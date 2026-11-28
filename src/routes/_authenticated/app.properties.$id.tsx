@@ -50,7 +50,7 @@ import { PropertyMediaManager } from "@/components/app/PropertyMediaManager";
 import { PropertyMediaLinks } from "@/components/app/PropertyMediaLinks";
 import { ListingAutofillCard } from "@/components/app/ai/ListingAutofillCard";
 import { AiFieldMarksContext } from "@/components/app/ai/AiFieldMarks";
-import { applyAutofillProposal, autofillKnownValues, clearAutofillField, currentAutofillValues, type AutofillSetters } from "@/components/app/ai/listing-autofill-apply";
+import { applyAutofillProposal, applyAutofillCorrection, autofillKnownValues, clearAutofillField, currentAutofillValues, type AutofillSetters } from "@/components/app/ai/listing-autofill-apply";
 import { withoutUnchosenDefaults } from "@/lib/ai/listing-autofill/empty";
 import { PropertyAcpCard } from "@/components/app/PropertyAcpCard";
 import { PropertyPromotionTab } from "@/components/app/PropertyPromotionTab";
@@ -1276,6 +1276,11 @@ function PropertyDetailContent() {
               <ListingAutofillCard
                 mode="edit"
                 propertyId={id}
+                portalCells={portalMatrix.data?.properties[id] ?? []}
+                onCorrection={(correction) => {
+                  if (inheritsLocation && ["city", "district", "address"].includes(correction.key)) return false;
+                  return applyAutofillCorrection(correction, autofillSetters, currentAutofillValues(details, { title: draft.title, description: draft.description, city: draft.city, district: draft.district, address: draft.address }, tx));
+                }}
                 onProposal={(p) => {
                   const { proposal, keys } = applyAutofillProposal(withoutInheritedLocation(p, inheritsLocation), autofillSetters, editAutofillCurrent());
                   setAiMarked(keys);

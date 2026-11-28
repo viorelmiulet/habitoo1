@@ -2,6 +2,7 @@
 import type { TransactionValue } from "@/components/app/PropertyTransactionFields";
 import { syncFloor } from "@/lib/property-floor";
 import { onlyEmptyFields, splitAutofillValues, type AutofillProposal } from "@/lib/ai/listing-autofill/schema";
+import type { AutofillCorrection } from "@/lib/ai/listing-autofill/review";
 
 export type AutofillSetters = {
   setDetails: (fn: (d: Record<string, unknown>) => Record<string, unknown>) => void;
@@ -56,4 +57,18 @@ export function clearAutofillField(key: string, setters: AutofillSetters): void 
   else if (key === "price") setters.setTx((t) => ({ ...t, sale_price: t.for_sale ? null : t.sale_price, rent_price: t.for_rent ? null : t.rent_price }));
   else if (key === "transaction" || key === "currency") return;
   else setters.setDetails((d) => ({ ...d, [key]: Array.isArray(d[key]) ? [] : null, ...(key === "floor_label" ? { floor: null } : {}) }));
+}
+
+/** Explicit single-field approval, with a stale-draft guard. No save or bulk acceptance. */
+export function applyAutofillCorrection(correction: AutofillCorrection, setters: AutofillSetters, current: Record<string, unknown>): boolean {
+  if (JSON.stringify(current[correction.key]) !== JSON.stringify(correction.current)) return false;
+  const { details, location, tx } = splitAutofillValues({ [correction.key]: correction.proposed });
+  if (typeof details["floor_label"] === "string") {
+    const synced = syncFloor(details["floor_label"], null);
+    details["floor"] = synced.floor;
+  }
+  if (Object.keys(details).length) setters.setDetails(d => ({ ...d, ...details }));
+  if (Object.keys(location).length) setters.setText(location);
+  if (Object.keys(tx).length) setters.setTx(t => applyAutofillTx(t, tx, false));
+  return true;
 }

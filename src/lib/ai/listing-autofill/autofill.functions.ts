@@ -16,6 +16,7 @@ const inputSchema = z.object({
     title: z.string().max(500).optional(),
     description: z.string().max(20000).optional(),
     known: z.record(z.string(), z.union([z.string().max(500), z.number(), z.boolean(), z.array(z.string().max(200)).max(60), z.null()])).optional(),
+    portalTargets: z.array(z.object({ portalId: z.string().max(100), portalName: z.string().max(200), key: z.string().max(100), label: z.string().max(500), reason: z.string().max(1500) })).max(240).optional(),
     location: z.object({
       propertyId: z.string().uuid().optional(), address: z.string().max(500).optional(), city: z.string().max(200).optional(),
       street: z.string().max(300).optional(), streetNumber: z.string().max(50).optional(), residentialComplex: z.string().max(300).optional(),

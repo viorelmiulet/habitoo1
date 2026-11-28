@@ -20,9 +20,12 @@ import { autofillListing } from "@/lib/ai/listing-autofill/autofill.functions";
 import {
   AUTOFILL_IMAGE_MAX_EDGE,
   AUTOFILL_MAX_PHOTOS,
+  AUTOFILL_FIELDS,
+  autofillFieldLabel,
   type AutofillProposal,
 } from "@/lib/ai/listing-autofill/schema";
-import { autofillCountLabel, autofillSummaryRows } from "@/lib/ai/listing-autofill/summary";
+import { autofillCountLabel, autofillSummaryRows, formatAutofillValue } from "@/lib/ai/listing-autofill/summary";
+import { portalAutofillTargets, needsAutofillDescriptionSuggestion, type AutofillCorrection } from "@/lib/ai/listing-autofill/review";
 import type { AutofillFormContext } from "@/lib/ai/listing-autofill/autofill.server";
 
 async function blobToBase64(blob: Blob): Promise<string> {
@@ -52,9 +55,11 @@ type Props = {
   missing: string[];
   /** Titlul, descrierea și valorile deja completate în formular, trimise ca context. */
   formContext?: () => AutofillFormContext;
+  portalCells?: Parameters<typeof portalAutofillTargets>[0];
+  onCorrection?: (correction: AutofillCorrection) => boolean;
 };
 
-export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propertyId, onProposal, marked, onRemoveField, onAcceptAll, missing, formContext }: Props) {
+export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propertyId, onProposal, marked, onRemoveField, onAcceptAll, missing, formContext, portalCells = [], onCorrection }: Props) {
   const { isEnabled, isLoading } = useAiFeatures();
   const queryClient = useQueryClient();
   const run = useServerFn(autofillListing);
@@ -71,6 +76,7 @@ export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propert
   currentPhotos.current = photos;
   const [applied, setApplied] = useState<AutofillProposal | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [reviewed, setReviewed] = useState<Record<string, "applied" | "ignored">>({});
 
   const existing = useQuery({
     queryKey: ["property-images", propertyId],
@@ -122,14 +128,16 @@ export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propert
         }));
       }
       const images = await Promise.all(files.map(prepareImage));
+      const context = formContext?.();
       const result = await run({ data: {
         images,
         text,
-        context: formContext?.(),
+        context: { ...context, portalTargets: portalAutofillTargets(portalCells, Object.fromEntries(Object.entries(AUTOFILL_FIELDS).map(([key, def]) => [key, def.label]))) },
       } });
       if (!result.ok) { setError(result.message); return; }
       const shown = onProposal(result.proposal);
       setApplied(shown);
+      setReviewed({});
       setShowAll(false);
       setOriginalPhotos(null);
       setCoverPreserved(false);
@@ -155,7 +163,8 @@ export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propert
         } else throw new Error("Pozele s-au schimbat. Analizează din nou.");
       } : null;
       const count = Object.keys(shown.values).length + (shown.title ? 1 : 0) + (shown.description ? 1 : 0);
-      toast.success(count ? `AI-ul a propus ${count} câmpuri. Verifică-le înainte de salvare.` : "AI-ul nu a găsit câmpuri noi de completat.");
+      const corrections = shown.corrections?.length ?? 0;
+      toast.success(count || corrections ? `AI-ul a propus ${count} câmpuri${corrections ? ` și ${corrections} valori de verificat` : ""}. Verifică-le înainte de salvare.` : "AI-ul nu a găsit câmpuri noi de completat.");
     } catch {
       setError("Nu am putut completa automat. Încearcă din nou sau completează manual.");
     } finally {
@@ -194,6 +203,14 @@ export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propert
 
   const summaryRows = applied ? autofillSummaryRows(applied, marked) : [];
   const visibleRows = showAll ? summaryRows : summaryRows.slice(0, 8);
+  const targets = applied?.portalTargets ?? [];
+  const completedTargets = targets.filter(t => {
+    if (!t.key) return false;
+    const proposed = reviewed[t.key] === "applied" ? applied?.corrections?.find(c => c.key === t.key)?.proposed : applied?.values[t.key];
+    return proposed !== undefined && JSON.stringify(ctxNow?.known?.[t.key]) === JSON.stringify(proposed);
+  });
+  const remainingTargets = targets.filter(t => !completedTargets.includes(t));
+  const targetLabels = (rows: typeof targets) => [...new Set(rows.map(t => `${t.portalName}: ${t.label}`))].join("; ");
 
   return (
     <div data-testid="listing-autofill-card">
@@ -221,6 +238,7 @@ export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propert
         </div>
       </div>
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      {mode === "edit" && needsAutofillDescriptionSuggestion(ctxNow?.description) ? <p className="text-sm text-muted-foreground">Descrierea e scurtă — folosește «Generează descriere cu AI»</p> : null}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
         <div className="flex flex-wrap gap-2">
           <Button type="button" disabled={!hasInput || busy} onClick={() => void submit()}>
@@ -230,6 +248,25 @@ export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propert
         </div>
         {applied ? <div className="flex-1 space-y-2 rounded-card border border-border bg-muted/40 p-3 text-sm" data-testid="autofill-summary">
           <p className="font-medium">Completat de AI: {autofillCountLabel(summaryRows.length)}</p>
+          {targets.length ? <>
+            <p><span className="font-medium">Completat pentru portaluri:</span> {completedTargets.length ? targetLabels(completedTargets) : "—"}</p>
+            {remainingTargets.length ? <p><span className="font-medium">Lipsește încă pentru portaluri:</span> {targetLabels(remainingTargets)}</p> : null}
+          </> : null}
+          {applied.corrections?.length ? <section className="space-y-2 border-t border-border pt-2" aria-label="Valori de verificat">
+            <p className="font-medium">Valori de verificat</p>
+            {applied.corrections.map(c => <div key={c.key} className="space-y-1 border-b border-border pb-2">
+              <p className="font-medium">{autofillFieldLabel(c.key)}</p>
+              <p>Valoarea actuală: {formatAutofillValue(c.key, c.current)} · Propunere: {formatAutofillValue(c.key, c.proposed)}</p>
+              <p className="break-words text-xs text-muted-foreground">{c.reason}</p>
+              {reviewed[c.key] ? <p>{reviewed[c.key] === "applied" ? "Aplicată în formular" : "Ignorată"}</p> : <div className="flex gap-2">
+                <Button type="button" size="sm" disabled={busy || !onCorrection} aria-label={`Aplică ${autofillFieldLabel(c.key)}`} onClick={() => {
+                  if (onCorrection?.(c)) setReviewed(r => ({ ...r, [c.key]: "applied" }));
+                  else toast.error("Valoarea din formular s-a schimbat. Analizează din nou.");
+                }}>Aplică</Button>
+                <Button type="button" size="sm" variant="ghost" disabled={busy} aria-label={`Ignoră ${autofillFieldLabel(c.key)}`} onClick={() => setReviewed(r => ({ ...r, [c.key]: "ignored" }))}>Ignoră</Button>
+              </div>}
+            </div>)}
+          </section> : null}
           {coverPreserved ? <p className="text-xs text-muted-foreground">Coperta aleasă de tine a rămas neschimbată.</p> : null}
           {orderPending ? <div className="flex flex-wrap gap-2"><Button type="button" size="sm" disabled={busy} onClick={() => void applyOrder()}>Aplică ordinea propusă</Button><Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { setOrderPending(false); pendingOrder.current = null; }}>Ignoră ordinea</Button></div> : null}
           {summaryRows.length || originalPhotos ? <>

@@ -4,7 +4,7 @@ export const AUTOFILL_COUNT_FIELDS = new Set([
 ]);
 
 export function isAutofillEmpty(key: string, value: unknown): boolean {
-  return value == null || value === "" || value === false ||
+  return value == null || value === "" || (value === false && !["flood_risk", "has_basement", "has_semi_basement", "has_ground_floor", "has_attic"].includes(key)) ||
     (Array.isArray(value) && value.length === 0) ||
     (AUTOFILL_COUNT_FIELDS.has(key) && (value === 0 || value === "0"));
 }

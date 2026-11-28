@@ -151,6 +151,25 @@ describe("ordine propusă, confirmare și anulare", () => {
 });
 
 describe("cardul Completează cu AI", () => {
+  it("corectura nu se aplică la analiză sau Acceptă tot; Aplică/Ignoră sunt independente", async () => {
+    enabled.value = true;
+    const correction = { key: "rooms", current: 3, proposed: 2, source: "text" as const, reason: "Descrierea spune 2 camere" };
+    runResult.value = proposalWith({ corrections: [correction], values: { bathrooms: 1 }, confidence: { bathrooms: "medium" }, sources: { bathrooms: "photos" } });
+    const onCorrection = vi.fn(() => true);
+    const onAcceptAll = vi.fn();
+    const tree = await render({ mode: "edit", marked: ["bathrooms"], formContext: () => ({ description: "Apartament cu 2 camere", known: { rooms: 3 } }), onCorrection, onAcceptAll });
+    await clickButton(tree.el, "Corectează cu AI");
+    expect(onCorrection).not.toHaveBeenCalled();
+    await clickButton(tree.el, "Acceptă tot");
+    expect(onAcceptAll).toHaveBeenCalledOnce();
+    expect(onCorrection).not.toHaveBeenCalled();
+    await clickButton(tree.el, "Ignoră");
+    expect(onCorrection).not.toHaveBeenCalled();
+    await clickButton(tree.el, "Corectează cu AI");
+    await clickButton(tree.el, "Aplică");
+    expect(onCorrection).toHaveBeenCalledExactlyOnceWith(correction);
+    await act(async () => tree.root.unmount());
+  });
   it("funcția oprită → cardul și butonul sunt ascunse", async () => {
     enabled.value = false;
     const { el } = await render();

@@ -1,3 +1,9 @@
+## Corectează cu AI — propuneri și valori de verificat
+- [x] Câmpuri noi cu nomenclatoare și surse permise; ținte din cerințele/mapperReasons ale portalurilor selectate din matricea existentă.
+- [x] Corecturi separate cu Aplică/Ignoră și protecție la schimbarea valorii între analiză și aprobare; textele existente rămân intacte, sugestie strict sub 300 caractere.
+- [x] 54/54 teste exclusiv noi/modificate, inclusiv afirmații negate; compilare OK. Formularul izolat verificat desktop/telefon cu răspuns AI simulat: 3 camere rămân 3 la analiză/Acceptă tot, devin 2 doar la Aplică, fără erori sau depășiri; fără apeluri AI, date ori publicare.
+- [ ] Verificarea în cont real: blocată deoarece contul solicitantului nu există în aplicație; nu s-a creat utilizator de test.
+
 ## Mesaje exacte ale erorilor portalurilor
 - [x] HomeZZ 400 era ignorat de clasificare; moderarea scria notificări legacy suprimate. Mecanism comun pentru transport, respingeri și retrageri, cu registry static/dinamic și redactare.
 - [x] Carduri: mesaj exact, moment și operație; fără schimbarea stărilor, publicării sau reîncercărilor. Cele două anunțuri sunt acum fără erori active; nicio retrimitere sau notificare retroactivă.

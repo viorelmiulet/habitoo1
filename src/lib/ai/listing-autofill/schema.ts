@@ -17,6 +17,7 @@ import { deriveAutofillValues, deriveTextFeatures, textDeniesOption, extractStat
 import { HISTORY_FIELDS, type HistoryProposal } from "./history";
 import { isAutofillFieldEmpty } from "./empty";
 import { buildMarketingFactSheet, validateMarketingFacts } from "@/lib/ai/agents/marketing/facts";
+import { HOUSE_LEVELS, newFieldEvidence, correctionTextEvidence, type AutofillCorrection, type AutofillPortalTarget } from "./review";
 
 export const AUTOFILL_MAX_PHOTOS = 20;
 export const AUTOFILL_IMAGE_MAX_EDGE = 1024;
@@ -35,6 +36,14 @@ const bool = (label: string, fromPhotos = true): FieldDef => ({ kind: "boolean",
 /** Câmpurile formularului pe care AI-ul le poate propune, cu nomenclatorul lor. */
 export const AUTOFILL_FIELDS: Record<string, FieldDef> = {
   property_type: sel("Tip proprietate", Object.keys(propertyTypeLabels)),
+  category: sel("Tip casă", taxonomy.houseTypeOptions, { fromPhotos: true }),
+  has_basement: bool("Subsol"),
+  has_semi_basement: bool("Demisol"),
+  has_ground_floor: bool("Parter"),
+  has_attic: bool("Mansardă"),
+  recessed_floors: num("Etaje retrase", true),
+  flood_risk: { kind: "boolean", label: "Risc de inundație", explicit: true },
+  land_classification: sel("Încadrare teren", ["intravilan", "extravilan"], { explicit: true }),
   transaction: sel("Tranzacție", ["sale", "rent"]),
   layout: sel("Compartimentare", taxonomy.layoutOptions),
   comfort: sel("Confort", taxonomy.comfortOptions),
@@ -113,6 +122,8 @@ export type AutofillProposal = {
   /** Indicii pozelor trimise, în ordinea propusă (coperta prima). */
   photoOrder: number[] | null;
   ignored: string[];
+  corrections?: AutofillCorrection[];
+  portalTargets?: AutofillPortalTarget[];
 };
 
 /** Forma brută cerută modelului. */
@@ -123,6 +134,8 @@ export const autofillResponseSchema = z.object({
     value: z.union([z.string(), z.number(), z.boolean(), z.array(z.string()), z.null()]),
     confidence: z.enum(["high", "medium", "low"]),
     source: z.enum(["spoken", "text", "photos"]),
+    evidence: z.string().max(1000).optional(),
+    reason: z.string().max(1000).optional(),
   })).max(240),
   title: z.string().nullable().optional(),
   description: z.string().nullable().optional(),
@@ -162,6 +175,7 @@ export type AutofillContext = {
   photoCount: number;
   history?: HistoryProposal;
   urban?: boolean;
+  portalTargets?: AutofillPortalTarget[];
 };
 
 /**
@@ -182,6 +196,7 @@ export function sanitizeAutofillResponse(raw: unknown, ctx: AutofillContext): Au
   const confidence: Record<string, AutofillConfidence> = {};
   const sources: Record<string, AutofillSource> = {};
   const ignored: string[] = [];
+  const evidenceByKey = new Map(response.fields.map(f => [f.key, f]));
 
   for (const field of response.fields) {
     // Text counts are parsed deterministically; photo counts remain reviewable proposals.
@@ -196,7 +211,7 @@ export function sanitizeAutofillResponse(raw: unknown, ctx: AutofillContext): Au
 
     let value: unknown = null;
     if (def.kind === "select") {
-      value = typeof field.value === "string" && def.options!.includes(field.value) ? field.value : null;
+      value = typeof field.value === "string" && def.options?.includes(field.value) ? field.value : null;
       if (value && field.key === "floor_label") {
         const label = plain(String(value));
         const digit = label.match(/\d+/)?.[0];
@@ -213,15 +228,18 @@ export function sanitizeAutofillResponse(raw: unknown, ctx: AutofillContext): Au
       const stated = valid && ((facts as Record<string, number | undefined>)[field.key] === n || numberStated(spoken, n!));
       value = valid && (!def.explicit || stated) && (fromSpoken ? stated : true) ? n : null;
     } else if (def.kind === "boolean") {
-      value = field.value === true ? true : null;
+      value = field.value === true ? true : (field.key === "flood_risk" || field.key in HOUSE_LEVELS) && field.value === false ? false : null;
     } else {
       const text = typeof field.value === "string" ? field.value.trim().slice(0, 200) : "";
       value = text && plain(spoken).includes(plain(text)) ? text : null;
     }
+    const type = ctx.current?.["property_type"] ?? facts.property_type;
+    if ((field.key === "category" || field.key in HOUSE_LEVELS) && !["house", "villa"].includes(String(type))) value = null;
+    if (fromSpoken && value !== null && !newFieldEvidence(field.key, value as AutofillValue, field.source === "spoken" ? agentSpoken : ctx.contextText ?? "", type)) value = null;
     if (value === null) { ignored.push(field.key); continue; }
     values[field.key] = value as AutofillValue;
     // Din poze: doar „de verificat”.
-    confidence[field.key] = fromSpoken ? field.confidence : "medium";
+    confidence[field.key] = field.key in HOUSE_LEVELS ? "medium" : fromSpoken ? field.confidence : "medium";
     sources[field.key] = fromSpoken ? (field.source as AutofillSource) : "photos";
   }
 
@@ -256,8 +274,8 @@ export function sanitizeAutofillResponse(raw: unknown, ctx: AutofillContext): Au
   }
 
   // Titlu și descriere: doar din fapte (regulile AI Marketing).
-  let title = response.title?.trim().slice(0, 120) || null;
-  let description = response.description?.trim().slice(0, 4000) || null;
+  let title = ctx.current?.["title"] ? null : response.title?.trim().slice(0, 120) || null;
+  let description = ctx.current?.["description"] ? null : response.description?.trim().slice(0, 4000) || null;
   if (title || description) {
     // Narrow exception: generated room counts may be reviewed, never generated prices/surfaces/floors.
     const generatedCandidates = extractStatedFacts([title, description].filter(Boolean).join("\n"));
@@ -304,7 +322,21 @@ export function sanitizeAutofillResponse(raw: unknown, ctx: AutofillContext): Au
   const order = validatedPhotoOrder(response.photo_order, ctx.photoCount);
   const photoOrder = order?.some((v, i) => v !== i) ? order : null;
 
-  return { values, confidence, sources, title: title ? normalizeListingText(title) : null, description: description ? normalizeListingText(description) : null, photoOrder, ignored };
+  const corrections: AutofillCorrection[] = [];
+  for (const [key, proposed] of Object.entries(values)) {
+    const current = ctx.current?.[key];
+    if (isAutofillFieldEmpty(ctx.current ?? {}, key) || JSON.stringify(current) === JSON.stringify(proposed)) continue;
+    const source = sources[key];
+    const field = evidenceByKey.get(key);
+    const sourceText = source === "spoken" ? agentSpoken : ctx.contextText ?? "";
+    const explicitNew = key === "category" || key in HOUSE_LEVELS || ["recessed_floors", "flood_risk", "land_classification"].includes(key);
+    const supported = source === "photos" ? Boolean(AUTOFILL_FIELDS[key]?.fromPhotos && field?.confidence === "high" && field.reason?.trim() && field.evidence?.trim())
+      : (source === "spoken" || source === "text") && (explicitNew ? newFieldEvidence(key, proposed, sourceText, ctx.current?.["property_type"] ?? facts.property_type) : correctionTextEvidence(key, proposed, sourceText, field?.evidence ?? ""));
+    if (!supported) { delete values[key]; delete confidence[key]; delete sources[key]; continue; }
+    corrections.push({ key, current: current as AutofillValue, proposed, source: source ?? "text", reason: source === "photos" ? `${field?.reason} (${field?.evidence})` : `Contradicție explicită în ${source === "spoken" ? "textul agentului" : "descriere/titlu"}: «${field?.evidence && plain(sourceText).includes(plain(field.evidence)) ? field.evidence : sourceText.slice(0, 700)}»` });
+    delete values[key]; delete confidence[key]; delete sources[key];
+  }
+  return { values, confidence, sources, corrections, portalTargets: ctx.portalTargets ?? [], title: title ? normalizeListingText(title) : null, description: description ? normalizeListingText(description) : null, photoOrder, ignored };
 }
 
 function isEmpty(value: unknown): boolean {
@@ -319,8 +351,9 @@ export function onlyEmptyFields(proposal: AutofillProposal, current: Record<stri
   for (const [key, value] of Object.entries(proposal.values)) {
     if (!isAutofillFieldEmpty(current, key)) continue;
     values[key] = value;
-    confidence[key] = proposal.confidence[key]!;
-    if (proposal.sources?.[key]) sources[key] = proposal.sources[key]!;
+    confidence[key] = proposal.confidence[key] ?? "medium";
+    const source = proposal.sources?.[key];
+    if (source) sources[key] = source;
   }
   return {
     ...proposal,
