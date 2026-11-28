@@ -1,3 +1,8 @@
+## Development developer details and feed fields
+- [x] Applied migration 0367: optional developer_phone and developer_email on developments; existing RLS unchanged.
+- [x] Added validated developer contact fields to the form and 15 additive fields to mapDevelopmentToFeed, preserving address privacy and the existing updated_at trigger.
+- [x] Updated section 10 and both identical OpenAPI documents; 16/16 tests in the modified feed-mapper file and typecheck passed; build OK, ready to commit without publishing.
+
 ## Încărcare rapidă Anunțuri particulari
 - [x] Migrările 0364–0366 aplicate: indecși, paginare/intercalare SQL și fațete agregate; cheile existente verificate fără diferențe, triggerul și coloanele generate păstrate, fără backfill necesar.
 - [x] Eliminare citiri în loturi; limită 15 secunde, eroare și Reîncearcă/Șterge filtrele; opțiunea existentă de 200/rânduri păstrată.

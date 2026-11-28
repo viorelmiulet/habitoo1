@@ -16,6 +16,18 @@ export type FeedDevelopment = {
   moneda: string | null; images: FeedImage[]; unitati: string[];
   pret_la_cerere: boolean; site_dezvoltator: string | null;
   agent_id: string | null; dataadaugare: string; datamodificare: string;
+  telefon_dezvoltator: string | null; email_dezvoltator: string | null;
+  adresa: string | null; suprafata_de_la: number | null; suprafata_pana_la: number | null;
+  pret_mp_de_la: number | null; data_incepere: string | null;
+  inaltime_tavan_de_la_cm: number | null; inaltime_tavan_pana_la_cm: number | null;
+  tip_imobil: string | null; nr_camere: string | null; suprafata_neta: number | null;
+  video_url: string | null; tur_virtual_url: string | null; servicii_la_distanta: boolean;
+};
+
+const textOrNull = (value: string | null) => value?.trim() || null;
+const httpsOrNull = (value: string | null) => {
+  const trimmed = textOrNull(value);
+  return trimmed && /^https:\/\/\S+$/i.test(trimmed) ? trimmed : null;
 };
 
 /** Automatic prices use only this feed's active units, never private unselected units. */
@@ -56,5 +68,12 @@ export function mapDevelopmentToFeed(d: DevelopmentRow, units: PropertyRow[], im
     pret_la_cerere: d.storia_hide_price === true, site_dezvoltator: /^https:\/\//i.test(d.developer_website ?? '') ? d.developer_website : null,
     agent_id: contactAgentId,
     dataadaugare: d.created_at, datamodificare: d.updated_at,
+    telefon_dezvoltator: textOrNull(d.developer_phone), email_dezvoltator: textOrNull(d.developer_email),
+    adresa: textOrNull(location.address), suprafata_de_la: d.area_from, suprafata_pana_la: d.area_to,
+    pret_mp_de_la: d.price_per_sqm_from, data_incepere: textOrNull(d.construction_start_date),
+    inaltime_tavan_de_la_cm: d.ceiling_height_from_cm, inaltime_tavan_pana_la_cm: d.ceiling_height_to_cm,
+    tip_imobil: textOrNull(d.estate_type), nr_camere: textOrNull(d.number_of_rooms), suprafata_neta: d.net_area_m2,
+    video_url: httpsOrNull(d.video_url), tur_virtual_url: httpsOrNull(d.virtual_tour_url),
+    servicii_la_distanta: d.remote_services,
   };
 }

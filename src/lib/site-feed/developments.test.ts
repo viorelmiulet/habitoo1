@@ -37,7 +37,7 @@ const I='44444444-4444-4444-8444-444444444444';
 const auth:FeedAuthOk={ok:true,organizationId:'org-a',tokenId:'test',tokenPrefix:'test',source:'portal_key',portal:'clickimob',scopes:['feed:read']};
 const req=(path='/developments')=>new Request('http://localhost:8080/api/public/sites/v1'+path);
 function parent(overrides:Row={}): DevelopmentRow {
-  return {id:D,organization_id:'org-a',status:'active',deleted_at:null,name:'Fictiv',developer_name:null,description:null,
+  return {id:D,organization_id:'org-a',status:'active',deleted_at:null,name:'Fictiv',developer_name:null,developer_phone:null,developer_email:null,description:null,
     address:null,area_from:null,area_to:null,construction_start_date:null,county_siruta_code:null,created_by:null,
     estate_type:null,storia_hide_price:false,developer_website:null,ceiling_height_from_cm:null,ceiling_height_to_cm:null,net_area_m2:null,number_of_rooms:null,remote_services:false,on_demand:false,video_url:null,virtual_tour_url:null,storia_auto_extend:false,locality_siruta_code:null,price_per_sqm_from:null,uat_siruta_code:null,
     city:null,county:null,district:null,street:'Privată',street_number:'9',lat:44.4,lng:26.1,location_precise:false,
@@ -133,4 +133,35 @@ it('serves development images through the shared watermark boundary only while e
 });
 it('keeps Partner API payload unchanged by development linkage',()=>{
   const p=unit('p1');expect(mapPartnerListing(p,[])).toEqual(mapPartnerListing({...p,development_id:null,market:null},[]));
+});
+
+it('maps every filled developer and development detail to the additive feed fields',()=>{
+  const mapped=mapDevelopmentToFeed(parent({
+    developer_phone:'0722123456',developer_email:'sales@example.invalid',address:'Strada Fictivă 10',location_precise:true,
+    area_from:45.5,area_to:120,price_per_sqm_from:1800,construction_start_date:'2026-03-15',
+    ceiling_height_from_cm:260,ceiling_height_to_cm:300,estate_type:'flats',number_of_rooms:'3',net_area_m2:78.2,
+    video_url:'https://example.invalid/video',virtual_tour_url:'https://example.invalid/tour',remote_services:true,
+  }),[],[],'https://example.org');
+  expect(mapped).toMatchObject({
+    telefon_dezvoltator:'0722123456',email_dezvoltator:'sales@example.invalid',adresa:'Strada Fictivă 10',
+    suprafata_de_la:45.5,suprafata_pana_la:120,pret_mp_de_la:1800,data_incepere:'2026-03-15',
+    inaltime_tavan_de_la_cm:260,inaltime_tavan_pana_la_cm:300,tip_imobil:'flats',nr_camere:'3',suprafata_neta:78.2,
+    video_url:'https://example.invalid/video',tur_virtual_url:'https://example.invalid/tour',servicii_la_distanta:true,
+  });
+});
+
+it('returns null for empty additive values and keeps remote services false',()=>{
+  const mapped=mapDevelopmentToFeed(parent({developer_phone:'  ',developer_email:'',address:'',video_url:'',virtual_tour_url:'   '}),[],[],'https://example.org');
+  expect(mapped).toMatchObject({
+    telefon_dezvoltator:null,email_dezvoltator:null,adresa:null,suprafata_de_la:null,suprafata_pana_la:null,
+    pret_mp_de_la:null,data_incepere:null,inaltime_tavan_de_la_cm:null,inaltime_tavan_pana_la_cm:null,
+    tip_imobil:null,nr_camere:null,suprafata_neta:null,video_url:null,tur_virtual_url:null,servicii_la_distanta:false,
+  });
+});
+
+it('accepts only https media links and keeps a non-precise address private',()=>{
+  const mapped=mapDevelopmentToFeed(parent({address:'Strada Privată 10',video_url:'http://example.invalid/video',virtual_tour_url:'javascript:alert(1)'}),[],[],'https://example.org');
+  expect(mapped.adresa).toBeNull();
+  expect(mapped.video_url).toBeNull();
+  expect(mapped.tur_virtual_url).toBeNull();
 });

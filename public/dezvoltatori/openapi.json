@@ -4579,6 +4579,112 @@
             ],
             "format": "uri",
             "description": "Site-ul dezvoltatorului (https) sau null."
+          },
+          "telefon_dezvoltator": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Telefonul dezvoltatorului; null când nu este completat."
+          },
+          "email_dezvoltator": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Emailul dezvoltatorului; null când nu este completat.",
+            "format": "email"
+          },
+          "adresa": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Adresa completată; null când lipsește sau locația nu este precisă."
+          },
+          "suprafata_de_la": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Suprafața minimă, în m²."
+          },
+          "suprafata_pana_la": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Suprafața maximă, în m²."
+          },
+          "pret_mp_de_la": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Prețul minim pe m², fără conversie."
+          },
+          "data_incepere": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data începerii construcției, în format ISO.",
+            "format": "date"
+          },
+          "inaltime_tavan_de_la_cm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Înălțimea minimă a tavanului, în centimetri."
+          },
+          "inaltime_tavan_pana_la_cm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Înălțimea maximă a tavanului, în centimetri."
+          },
+          "tip_imobil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Tipul unităților, transmis fără remapare."
+          },
+          "nr_camere": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Numărul de camere, transmis fără remapare."
+          },
+          "suprafata_neta": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Suprafața utilă, în m²."
+          },
+          "video_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Link video https; null pentru o valoare lipsă sau non-https.",
+            "format": "uri"
+          },
+          "tur_virtual_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Link tur virtual https; null pentru o valoare lipsă sau non-https.",
+            "format": "uri"
+          },
+          "servicii_la_distanta": {
+            "type": "boolean",
+            "description": "Indică prezentarea și consultanța online."
           }
         },
         "required": [
@@ -4608,7 +4714,22 @@
           "dataadaugare",
           "datamodificare",
           "pret_la_cerere",
-          "site_dezvoltator"
+          "site_dezvoltator",
+          "telefon_dezvoltator",
+          "email_dezvoltator",
+          "adresa",
+          "suprafata_de_la",
+          "suprafata_pana_la",
+          "pret_mp_de_la",
+          "data_incepere",
+          "inaltime_tavan_de_la_cm",
+          "inaltime_tavan_pana_la_cm",
+          "tip_imobil",
+          "nr_camere",
+          "suprafata_neta",
+          "video_url",
+          "tur_virtual_url",
+          "servicii_la_distanta"
         ],
         "example": {
           "id": "33333333-3333-4333-8333-333333333333",
@@ -4653,7 +4774,22 @@
           ],
           "agent_id": "55555555-5555-4555-8555-555555555555",
           "dataadaugare": "2026-11-01T07:00:00Z",
-          "datamodificare": "2026-11-20T07:00:00Z"
+          "datamodificare": "2026-11-20T07:00:00Z",
+          "telefon_dezvoltator": "0722123456",
+          "email_dezvoltator": "contact@example.invalid",
+          "adresa": null,
+          "suprafata_de_la": 45.5,
+          "suprafata_pana_la": 120,
+          "pret_mp_de_la": 1800,
+          "data_incepere": "2026-03-15",
+          "inaltime_tavan_de_la_cm": 260,
+          "inaltime_tavan_pana_la_cm": 300,
+          "tip_imobil": "flats",
+          "nr_camere": "3",
+          "suprafata_neta": 78.2,
+          "video_url": "https://example.invalid/video",
+          "tur_virtual_url": "https://example.invalid/tour",
+          "servicii_la_distanta": true
         }
       },
       "DevelopmentPage": {

@@ -815,6 +815,21 @@ Detaliul: `{ "data": {...}, "api_version": "habitoo-site-feed/1.1" }`. Retragere
 | Câmp | Tip | Semnificație |
 | --- | --- | --- |
 | `dezvoltator` | string sau null | Numele dezvoltatorului. |
+| `telefon_dezvoltator` | string sau null | Telefonul dezvoltatorului; null când nu este completat. |
+| `email_dezvoltator` | string sau null | Emailul dezvoltatorului; null când nu este completat. |
+| `adresa` | string sau null | Adresa completată; null când lipsește sau locația nu este precisă. |
+| `suprafata_de_la` | number sau null | Suprafața minimă, în m². |
+| `suprafata_pana_la` | number sau null | Suprafața maximă, în m². |
+| `pret_mp_de_la` | number sau null | Prețul minim pe m², fără conversie. |
+| `data_incepere` | string sau null | Data începerii construcției, în format ISO. |
+| `inaltime_tavan_de_la_cm` | number sau null | Înălțimea minimă a tavanului, în centimetri. |
+| `inaltime_tavan_pana_la_cm` | number sau null | Înălțimea maximă a tavanului, în centimetri. |
+| `tip_imobil` | string sau null | Tipul unităților, transmis fără remapare. |
+| `nr_camere` | string sau null | Numărul de camere, transmis fără remapare. |
+| `suprafata_neta` | number sau null | Suprafața utilă, în m². |
+| `video_url` | string sau null | Link video https; null pentru o valoare lipsă sau non-https. |
+| `tur_virtual_url` | string sau null | Link tur virtual https; null pentru o valoare lipsă sau non-https. |
+| `servicii_la_distanta` | boolean | Indică prezentarea și consultanța online. |
 | `localitate` | string sau null | Localitatea. |
 | `judet` | string sau null | Județul. |
 | `zona` | string sau null | Zona. |
@@ -854,6 +869,21 @@ Intervalul automat se calculează la citire doar din unitățile active eligibil
     "id": "33333333-3333-4333-8333-333333333333",
     "nume": "Ansamblu fictiv",
     "dezvoltator": "Dezvoltator fictiv",
+    "telefon_dezvoltator": "0722123456",
+    "email_dezvoltator": "contact@example.invalid",
+    "adresa": null,
+    "suprafata_de_la": 45.5,
+    "suprafata_pana_la": 120,
+    "pret_mp_de_la": 1800,
+    "data_incepere": "2026-03-15",
+    "inaltime_tavan_de_la_cm": 260,
+    "inaltime_tavan_pana_la_cm": 300,
+    "tip_imobil": "flats",
+    "nr_camere": "3",
+    "suprafata_neta": 78.2,
+    "video_url": "https://example.invalid/video",
+    "tur_virtual_url": "https://example.invalid/tour",
+    "servicii_la_distanta": true,
     "descriere": {
       "ro": "Exemplu fictiv de integrare.",
       "en": null
