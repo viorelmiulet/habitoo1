@@ -33,7 +33,18 @@ export type AiToolDeclaration = {
   parameters: Record<string, unknown>;
 };
 
+export type AiGroundingSource = { uri: string; title: string };
+export type AiGroundingSupport = {
+  startIndex: number | null;
+  endIndex: number | null;
+  text: string;
+  sourceIndices: number[];
+};
+export type AiGroundingMetadata = { sources: AiGroundingSource[]; supports: AiGroundingSupport[] };
+
 export type AiGenerateRequest = {
+  /** Activează instrumentul Google Search numai pentru cererea curentă. */
+  googleSearch?: boolean;
   /** Instrucțiunile de sistem: reguli, niciodată date CRM. */
   system: string;
   messages: AiProviderMessage[];
@@ -57,6 +68,8 @@ export type AiGenerateResult = {
   }[];
   inputTokens: number | null;
   outputTokens: number | null;
+  /** Surse și susțineri Google Search, numai când grounding-ul este cerut. */
+  grounding?: AiGroundingMetadata;
   /** Unmodified provider blocks, held in memory only for tool continuation. */
   rawAssistantContent?: Record<string, unknown>[];
 };

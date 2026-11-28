@@ -12,14 +12,42 @@ type GeminiPart = {
   thoughtSignature?: unknown;
 };
 
+type GeminiGrounding = {
+  groundingChunks?: { web?: { uri?: unknown; title?: unknown } }[];
+  groundingSupports?: {
+    segment?: { startIndex?: unknown; endIndex?: unknown; text?: unknown };
+    groundingChunkIndices?: unknown;
+  }[];
+};
+
 type GeminiPayload = {
-  candidates?: { content?: { parts?: GeminiPart[] }; finishReason?: unknown }[];
+  candidates?: { content?: { parts?: GeminiPart[] }; finishReason?: unknown; groundingMetadata?: GeminiGrounding }[];
   usageMetadata?: { promptTokenCount?: unknown; candidatesTokenCount?: unknown };
   promptFeedback?: { blockReason?: unknown };
 };
 
 function num(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function parseGrounding(raw: GeminiGrounding | undefined): AiGenerateResult["grounding"] {
+  if (!raw) return undefined;
+  const sources = (raw.groundingChunks ?? []).flatMap(chunk => {
+    const uri = chunk.web?.uri;
+    const title = chunk.web?.title;
+    return typeof uri === "string" && /^https:\/\//i.test(uri)
+      ? [{ uri, title: typeof title === "string" ? title : uri }]
+      : [];
+  });
+  const supports = (raw.groundingSupports ?? []).map(support => ({
+    startIndex: num(support.segment?.startIndex),
+    endIndex: num(support.segment?.endIndex),
+    text: typeof support.segment?.text === "string" ? support.segment.text : "",
+    sourceIndices: Array.isArray(support.groundingChunkIndices)
+      ? support.groundingChunkIndices.filter((index): index is number => typeof index === "number" && Number.isInteger(index) && index >= 0)
+      : [],
+  }));
+  return { sources, supports };
 }
 
 export function parseGeminiResponse(payload: unknown): AiGenerateResult {
@@ -70,5 +98,6 @@ export function parseGeminiResponse(payload: unknown): AiGenerateResult {
     toolCalls,
     inputTokens: num(data.usageMetadata?.promptTokenCount),
     outputTokens: num(data.usageMetadata?.candidatesTokenCount),
+    ...(candidate.groundingMetadata ? { grounding: parseGrounding(candidate.groundingMetadata) } : {}),
   };
 }

@@ -1,3 +1,9 @@
+## Descriere AI pentru ansambluri cu cercetare publică
+- [x] Dialog ai_description în creare/editare, câmpuri și maximum 20 de fotografii ale ansamblului, fără salvare automată.
+- [x] Gemini Google Search, filtrare prețuri/contacte/portaluri și contradicții; surse verificabile, excludere și regenerare.
+- [x] Cost 5/10 credite, fallback clar la eșecul cercetării și jurnal cu indicator/număr de surse; migrația 0362 aplicată.
+- [x] 14/14 teste exclusiv noi/modificate, typecheck și build OK, fără apeluri AI reale sau publicare. Verificarea în cont real este blocată: utilizatorul nu are cont în aplicație și nu s-au creat date de test.
+
 ## Titlu și descriere proprii per portal + generare AI
 - [x] Migrările 0359–0361: tabel, drepturi pe proprietate, audit și salvare atomică; actualizare prin coada de conținut doar pe portalurile publicate, clonare și sincronizare Partner API.
 - [x] Helper unic cu înlocuire independentă titlu/descriere, toate încărcătoarele push/feed/Partner API/catalog înainte de mapper, fără schimbări la mappere sau texte generale.

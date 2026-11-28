@@ -70,9 +70,8 @@ export function toGeminiContents(messages: AiProviderMessage[]): GeminiContent[]
   return contents;
 }
 
-function toGeminiTools(tools: AiToolDeclaration[]): Record<string, unknown>[] {
-  if (tools.length === 0) return [];
-  return [
+export function toGeminiTools(tools: AiToolDeclaration[], googleSearch = false): Record<string, unknown>[] {
+  const declarations = tools.length === 0 ? [] : [
     {
       functionDeclarations: tools.map((tool) => ({
         name: tool.name,
@@ -81,6 +80,7 @@ function toGeminiTools(tools: AiToolDeclaration[]): Record<string, unknown>[] {
       })),
     },
   ];
+  return googleSearch ? [...declarations, { googleSearch: {} }] : declarations;
 }
 
 /** Gemini 2.x folosește buget de raționament; Gemini 3 folosește nivel. */
@@ -102,7 +102,7 @@ export function createGeminiProvider(
       const body = {
         systemInstruction: { parts: [{ text: request.system }] },
         contents: toGeminiContents(request.messages),
-        tools: toGeminiTools(request.tools),
+        tools: toGeminiTools(request.tools, request.googleSearch === true),
         generationConfig: {
           temperature: 0.2,
           maxOutputTokens: request.maxOutputTokens ?? GEMINI_MAX_OUTPUT_TOKENS,

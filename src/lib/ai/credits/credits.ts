@@ -18,6 +18,7 @@ export const AI_CREDIT_ACTIONS = [
   "lead_message_analysis",
   "match_message",
   "owner_report",
+  "development_description_research",
 ] as const;
 export type AiCreditAction = (typeof AI_CREDIT_ACTIONS)[number];
 
@@ -32,6 +33,7 @@ export const AI_CREDIT_ACTION_LABELS: Record<AiCreditAction, string> = {
   lead_message_analysis: "Analiză mesaj lead",
   match_message: "Mesaj potrivire",
   owner_report: "Raport proprietar",
+  development_description_research: "Descriere ansamblu cu cercetare publică",
 };
 
 export const DEFAULT_AI_CREDIT_COSTS: Record<AiCreditAction, number> = {
@@ -45,6 +47,7 @@ export const DEFAULT_AI_CREDIT_COSTS: Record<AiCreditAction, number> = {
   lead_message_analysis: 1,
   match_message: 1,
   owner_report: 3,
+  development_description_research: 10,
 };
 
 export const AI_CREDIT_PLANS = ["basic", "pro", "unlimited"] as const;

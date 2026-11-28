@@ -2535,6 +2535,13 @@
       "when": 1795874974328,
       "tag": "0361_portal_text_partner_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 362,
+      "version": "7",
+      "when": 1795875347161,
+      "tag": "0362_development_description_research_credits",
+      "breakpoints": true
     }
   ]
 }
