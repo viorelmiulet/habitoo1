@@ -1,3 +1,9 @@
+## Încărcare rapidă Anunțuri particulari
+- [x] Migrările 0364–0366 aplicate: indecși, paginare/intercalare SQL și fațete agregate; cheile existente verificate fără diferențe, triggerul și coloanele generate păstrate, fără backfill necesar.
+- [x] Eliminare citiri în loturi; limită 15 secunde, eroare și Reîncearcă/Șterge filtrele; opțiunea existentă de 200/rânduri păstrată.
+- [x] 19/19 teste exclusiv noi/modificate; EXPLAIN pe 33.148 rânduri: Militari 1,688 ms, pagina completă 4,306 ms, fără filtre 203,832 ms, fațete 112,029 ms. Referință veche 4,9s furnizată de utilizator; citirea indexată înainte de indecșii noi: 18,126ms.
+- [ ] Verificarea încărcării complete sub 2s în cont real: solicitantul nu are cont asociat; nu s-a creat utilizator sau modificat date. Timpii SQL nu includ autentificarea/rețeaua/afișarea. Fără publicare; commit la final.
+
 ## Clonare exactă a anunțurilor
 - [x] Inventarierea tabelelor proprietății și separarea datelor anunțului de istoric, stare tehnică și portaluri; inventar explicit în property-duplicate-inventory.ts.
 - [x] Păstrarea tuturor câmpurilor, inclusiv statusurile; copierea pozelor/documentelor/textelor/configurației într-o singură tranzacție, cu fișiere curățate la eroare și fără selecții automate pe portaluri.

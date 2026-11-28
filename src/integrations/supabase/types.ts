@@ -15617,6 +15617,18 @@ export type Database = {
       }
       outreach_unsubscribe_rate: { Args: { _ip: string }; Returns: boolean }
       owner_can_auto_send: { Args: { _contact: string }; Returns: boolean }
+      owner_listings_facets: { Args: { _scope?: string }; Returns: Json }
+      owner_listings_page: {
+        Args: {
+          _filters?: Json
+          _limit?: number
+          _offset?: number
+          _sort?: string
+          _today?: string
+        }
+        Returns: Json
+      }
+      owner_listings_place_clause: { Args: { _choices: Json }; Returns: string }
       partner_api_apply_sync: {
         Args: {
           _agencies: Json

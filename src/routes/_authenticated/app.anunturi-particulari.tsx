@@ -12,6 +12,7 @@ import { ImportListingButton } from "@/components/app/ImportListingButton";
 import { ListingSourcePill } from "@/components/app/ListingSourcePill";
 import { countFilledValues } from "@/lib/filter-count";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { OwnerListingsLoadError } from "@/components/app/OwnerListingsLoadError";
 import { OwnerListingsTable } from "@/components/app/OwnerListingsTable";
 import { ArgusTab } from "@/components/app/argus/ArgusTab";
 import { FacebookRequestsTab } from "@/components/app/FacebookRequestsTab";
@@ -40,6 +41,7 @@ import { ListPagination, PageSizeSelect } from "@/components/app/ListPagination"
 import { useListState } from "@/hooks/use-list-state";
 import { useCurrentUser } from "@/hooks/use-session";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { withOwnerListingsTimeout } from "@/lib/owner-listings-timeout";
 import { geographyKey } from "@/lib/private-listing-geography";
 
 const searchSchema = z.object({
@@ -269,7 +271,8 @@ function PrivateListingsPage() {
   const habitooTab = search.lista !== "argus" && search.lista !== "cereri";
   const facets = useQuery({
     queryKey: ["owner-listing-facets", scope],
-    queryFn: () => fetchFacets({ data: { scope } }),
+    queryFn: () => withOwnerListingsTimeout(fetchFacets({ data: { scope } })),
+    retry: false,
     staleTime: 5 * 60_000,
     enabled: habitooTab,
   });
@@ -281,7 +284,7 @@ function PrivateListingsPage() {
       search.anNespecificat,
     ],
     queryFn: () =>
-      fetchListings({
+      withOwnerListingsTimeout(fetchListings({
         data: {
           scope,
           places: parsePlaceChoices(search.locuri),
@@ -297,7 +300,8 @@ function PrivateListingsPage() {
           yearUnknown: search.anNespecificat,
           sort: search.sortare,
         },
-      }),
+      })),
+    retry: false,
     placeholderData: (previous, previousQuery) => previousQuery?.queryKey[1] === scope ? keepPreviousData(previous) : undefined,
     enabled: habitooTab,
   });
@@ -672,8 +676,12 @@ function PrivateListingsPage() {
 
       <ListPagination page={page + 1} pages={pages} onGo={(p) => navigate({ search: (prev) => ({ ...prev, pagina: p > 1 ? p : undefined }) })} />
 
-      {listings.isError ? (
-        <p className="text-destructive">Anunțurile nu pot fi încărcate acum. Reîncearcă.</p>
+      {listings.isError || facets.isError ? (
+        <OwnerListingsLoadError
+          error={listings.error ?? facets.error}
+          onRetry={() => { void listings.refetch(); void facets.refetch(); }}
+          onClear={resetFilters}
+        />
       ) : listings.isLoading ? (
         <div className="flex flex-col gap-3">
           {Array.from({ length: 6 }).map((_, i) => (

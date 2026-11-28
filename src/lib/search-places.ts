@@ -8,7 +8,7 @@ export const placeChoiceSchema = z.object({
 });
 export type PlaceChoice = z.infer<typeof placeChoiceSchema>;
 export type SearchPlaceOption = { value: string; label: string; count: number; choice: PlaceChoice };
-export type SearchPlaceRow = { county?: string | null; city?: string | null; zone?: string | null; neighborhood?: string | null; district?: string | null };
+export type SearchPlaceRow = { county?: string | null; city?: string | null; zone?: string | null; neighborhood?: string | null; district?: string | null; count?: number };
 export const placeCityKey = (v?: string | null) => /^sector(ul)? [1-6]$/.test(geographyKey(v)) ? "bucuresti" : geographyKey((v ?? "").replace(/\s+Sector(ul)?\s+[1-6]\s*$/iu, ""));
 export const placeToken = (c: PlaceChoice) => JSON.stringify(c);
 export function parsePlaceChoices(value?: string): PlaceChoice[] {
@@ -38,7 +38,7 @@ export function buildSearchPlaces(rows: SearchPlaceRow[]): SearchPlaceOption[] {
     const cityLabel = city === "bucuresti" ? "București" : titleCaseRo((row.city ?? "").replace(/\s+Sector(ul)?\s+[1-6]\s*$/iu, ""));
     const add = (choice: PlaceChoice, label: string) => {
       const value = placeToken(choice); const old = options.get(value);
-      options.set(value, { value, choice, label: old?.label ?? label, count: (old?.count ?? 0) + 1 });
+      options.set(value, { value, choice, label: old?.label ?? label, count: (old?.count ?? 0) + (row.count ?? 1) });
     };
     if (county) add({ kind: "county", county, city: "", zone: "" }, `${countyLabel} (tot județul)`);
     if (!city) continue;

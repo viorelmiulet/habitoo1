@@ -5,7 +5,7 @@ export function geographyKey(value: string | null | undefined): string {
   return key.replace(/^sectorul ([1-6])$/, "sector $1");
 }
 
-export type GeographyRow = { city: string | null; county: string | null; zone: string | null; neighborhood: string | null; property_type?: string | null };
+export type GeographyRow = { city: string | null; county: string | null; zone: string | null; neighborhood: string | null; property_type?: string | null; count?: number };
 export type PlaceOption = { value: string; label: string; count: number; kind?: "sector" | "neighborhood"; sector?: string };
 export type ListingFacets = { counties: PlaceOption[]; localities: Record<string, PlaceOption[]>; zones: Record<string, PlaceOption[]>; propertyTypes: string[] };
 export const localityScope = (county?: string | null, city?: string | null) => `${geographyKey(county)}|${geographyKey(city)}`;
@@ -34,7 +34,7 @@ export function buildListingFacets(rows: GeographyRow[]): ListingFacets {
     const neighborhood = geographyKey(row.neighborhood);
     if (!/^sector [1-6]$/.test(sector) || !neighborhood) continue;
     const counts = neighborhoodSectors.get(neighborhood) ?? new Map<string, number>();
-    counts.set(sector, (counts.get(sector) ?? 0) + 1);
+    counts.set(sector, (counts.get(sector) ?? 0) + (row.count ?? 1));
     neighborhoodSectors.set(neighborhood, counts);
   }
   const neighborhoodSector = new Map(
@@ -45,12 +45,12 @@ export function buildListingFacets(rows: GeographyRow[]): ListingFacets {
   const localities = new Map<string, Map<string, PlaceOption>>();
   const zones = new Map<string, Map<string, PlaceOption>>();
   const types = new Set<string>();
-  const add = (map: Map<string, PlaceOption>, value: string | null, kind?: PlaceOption["kind"]) => {
+  const add = (map: Map<string, PlaceOption>, value: string | null, kind?: PlaceOption["kind"], count = 1) => {
     const key = geographyKey(value);
     if (!key || !value) return;
     const old = map.get(key);
     const label = /^sector [1-6]$/.test(key) ? `Sector ${key.slice(-1)}` : titleCaseRo(value);
-    map.set(key, { value: key, label: old?.label ?? label, count: (old?.count ?? 0) + 1, ...(kind ? { kind } : {}) });
+    map.set(key, { value: key, label: old?.label ?? label, count: (old?.count ?? 0) + count, ...(kind ? { kind } : {}) });
   };
   const bucket = (map: Map<string, Map<string, PlaceOption>>, key: string) => {
     let group = map.get(key);
@@ -58,18 +58,18 @@ export function buildListingFacets(rows: GeographyRow[]): ListingFacets {
     return group;
   };
   for (const row of rows) {
-    add(counties, row.county);
+    add(counties, row.county, undefined, row.count ?? 1);
     if (row.property_type) types.add(row.property_type);
     const county = geographyKey(row.county);
     const city = geographyKey(row.city);
     if (!city) continue;
-    add(bucket(localities, county), row.city);
+    add(bucket(localities, county), row.city, undefined, row.count ?? 1);
     // Empty county scope preserves older city-only links, including repeated names.
-    if (county) add(bucket(localities, ""), row.city);
+    if (county) add(bucket(localities, ""), row.city, undefined, row.count ?? 1);
     for (const scope of new Set([localityScope(row.county, row.city), localityScope(null, row.city)])) {
       const group = bucket(zones, scope);
-      if (city === "bucuresti" && /^sector [1-6]$/.test(geographyKey(row.zone))) add(group, row.zone, "sector");
-      add(group, row.neighborhood, "neighborhood");
+      if (city === "bucuresti" && /^sector [1-6]$/.test(geographyKey(row.zone))) add(group, row.zone, "sector", row.count ?? 1);
+      add(group, row.neighborhood, "neighborhood", row.count ?? 1);
     }
   }
   const alphabetic = (a: PlaceOption, b: PlaceOption) => a.label.localeCompare(b.label, "ro");
