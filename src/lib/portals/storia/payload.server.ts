@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 /**
  * Construcția payload-urilor Storia pentru o ofertă (server-only).
  * Aceleași reguli de eligibilitate ca feedul public: o ofertă nepublicată sau
@@ -30,9 +31,7 @@ export async function buildStoriaPayload(input: {
     .maybeSingle();
   if (!property) return { ok: false, reasons: ["Proprietatea nu a fost găsită."] };
 
-  const { readPortalDescription } = await import("@/lib/ai/agents/marketing/portal-description.server");
-  const description = await readPortalDescription(supabaseAdmin, input.organizationId, property, "storia");
-  const row = { ...property, description: description ?? property.description } as PropertyRow;
+  const [row] = await hydratePropertyPortalTexts(supabaseAdmin, input.organizationId, "storia", [property as PropertyRow]);
   if (!isPropertyFeedEligible(row)) {
     // Mesaj explicit: agentul trebuie să știe exact ce blochează publicarea.
     const reasons: string[] = [];

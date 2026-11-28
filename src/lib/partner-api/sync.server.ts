@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { readDevelopmentContacts } from "@/lib/developments/contact.server";
 /**
  * Recomputes the Partner API state for (portal, agency) pairs and records
@@ -72,7 +73,7 @@ export function supabaseSyncDeps(db: Admin): SyncDeps {
         images.push(...await readCompleteRows((from, to) => db.from("property_images").select("*").eq("organization_id", org).in("property_id", chunk)
           .eq("include_in_publish", true).eq("is_confidential", false).order("id").range(from, to)));
       }
-      const eligible = rows.filter(isPropertyFeedEligible);
+      const eligible = await hydratePropertyPortalTexts(db, org, portal, rows.filter(isPropertyFeedEligible));
       unitCache.set(`${portal}:${org}`, eligible);
       return eligible.map(row => mapPartnerListing(row, images.filter(img => img.property_id === row.id)));
     },

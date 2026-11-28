@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { CRM_URL } from "@/lib/host";
 import { agentPhotoUrl, feedImageUrl, type PropertyRow } from "@/lib/site-feed/mapper";
 import { mapPropertyToOfera, oferaCurrency, type OferaContact } from "./mapper";
@@ -10,7 +11,8 @@ export async function buildOferaPreview(propertyId: string) {
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   const { data: p, error } = await db.from("properties").select("*").eq("id", propertyId).is("deleted_at", null).maybeSingle();
   if (error || !p) throw new Error("Proprietatea nu a putut fi citită.");
-  const row = p as PropertyRow;
+  const [hydrated] = await hydratePropertyPortalTexts(db, p.organization_id, "ofera", [p]);
+  const row = hydrated as PropertyRow;
   const checked = async (query: PromiseLike<{ data: unknown; error: unknown }>) => {
     const r = await query;
     if (r.error) throw new Error("Datele pentru previzualizarea Ofera nu au putut fi citite.");

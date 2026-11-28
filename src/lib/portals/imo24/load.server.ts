@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 /**
  * Datele reale pentru publicarea imo24.ro (server-only): proprietatea, pozele,
  * emailul agentului, cursul BNR și dicționarele; apoi mapper-ul din pasul 2.
@@ -24,7 +25,7 @@ export async function buildImo24Bodies(
     .from("properties").select("*")
     .eq("id", input.propertyId).eq("organization_id", input.organizationId).maybeSingle();
   if (!property) return { ok: false, reasons: ["Proprietatea nu a fost găsită."] };
-  const row = property as PropertyRow;
+  const [row] = await hydratePropertyPortalTexts(supabaseAdmin, input.organizationId, "imo24", [property as PropertyRow]);
   if (!isPropertyFeedEligible(row)) {
     return { ok: false, reasons: ["Oferta nu este publicabilă: verifică statusul și publicarea pe site."] };
   }

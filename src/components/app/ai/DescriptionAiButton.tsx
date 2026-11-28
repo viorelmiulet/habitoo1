@@ -14,8 +14,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { compressImage, signedUrls, MEDIA_BUCKET } from "@/lib/storage";
 import { generateListingDescription } from "@/lib/ai/description/description.functions";
 import { applyDescriptionPreview, descriptionFieldOptions, descriptionValueLabel, DESCRIPTION_MAX_PHOTOS, DESCRIPTION_IMAGE_EDGE, DESCRIPTION_TONES, type DescriptionInput, type DescriptionResult } from "@/lib/ai/description/schema";
+import { defaultPortalDescriptionLength } from "@/lib/property-portal-texts";
 
-type Props = { title: string; description: string; getValues: () => Record<string, unknown>; photos?: File[]; propertyId?: string; onApply: (value: { title: string; description: string }) => void };
+type Props = { title: string; description: string; getValues: () => Record<string, unknown>; photos?: File[]; propertyId?: string; onApply: (value: { title: string; description: string }) => void; portal?: DescriptionInput["portal"]; buttonLabel?: string; allowAppend?: boolean };
 const NO_PHOTOS: File[] = [];
 async function prepareImage(file: File) {
   const { blob } = await compressImage(file, DESCRIPTION_IMAGE_EDGE, 0.78);
@@ -25,7 +26,7 @@ async function prepareImage(file: File) {
   return { mimeType: "image/jpeg" as const, base64: btoa(binary) };
 }
 
-export function DescriptionAiButton({ title, description, getValues, photos = NO_PHOTOS, propertyId, onApply }: Props) {
+export function DescriptionAiButton({ title, description, getValues, photos = NO_PHOTOS, propertyId, onApply, portal, buttonLabel = "Generează descriere cu AI", allowAppend = true }: Props) {
   const { isEnabled, isLoading } = useAiFeatures();
   const run = useServerFn(generateListingDescription);
   const queryClient = useQueryClient();
@@ -34,7 +35,7 @@ export function DescriptionAiButton({ title, description, getValues, photos = NO
   const [selected, setSelected] = useState<string[]>([]);
   const [excludedPhotos, setExcludedPhotos] = useState<string[]>([]);
   const [tone, setTone] = useState<DescriptionInput["tone"]>("professional");
-  const [length, setLength] = useState<DescriptionInput["length"]>("medium");
+  const [length, setLength] = useState<DescriptionInput["length"]>(portal ? defaultPortalDescriptionLength(portal.id) : "medium");
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const session = useRef(0);
@@ -77,7 +78,7 @@ export function DescriptionAiButton({ title, description, getValues, photos = NO
       const images = await Promise.all(files.map(prepareImage));
       const values = Object.fromEntries(selected.flatMap(k => fields[k] != null ? [[k, fields[k]]] : [])) as DescriptionInput["fields"];
       for (const [price, currency] of [["sale_price", "sale_currency"], ["rent_price", "rent_currency"]]) if (price && currency && selected.includes(price) && typeof fields[currency] === "string") values[currency] = fields[currency];
-      const response = await run({ data: { fields: values, selected, images, tone, length } });
+      const response = await run({ data: { fields: values, selected, images, tone, length, ...(portal ? { portal } : {}) } });
       if (session.current === generationSession) setResult(response);
     } catch (e) {
       if (session.current === generationSession) setError(e instanceof Error ? e.message : "Descrierea nu a putut fi generată.");
@@ -93,10 +94,10 @@ export function DescriptionAiButton({ title, description, getValues, photos = NO
     <Button type="button" variant="outline" size="sm" onClick={() => {
       session.current++; const values = getValues(); setFields(values); setSelected(descriptionFieldOptions(values).filter(f => f.checked).map(f => f.key));
       setExcludedPhotos([]); setResult(null); setError(null); setOpen(true);
-    }}><Sparkles className="size-4" />Generează descriere cu AI</Button>
+    }}><Sparkles className="size-4" />{buttonLabel}</Button>
     <Dialog open={open} onOpenChange={value => { if (!busy) { session.current++; setOpen(value); } }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-4xl" aria-describedby={undefined}>
-        <DialogHeader><DialogTitle>Generează descriere cu AI</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{portal ? `Generează cu AI pentru ${portal.name}` : "Generează descriere cu AI"}</DialogTitle></DialogHeader>
         <fieldset disabled={busy} className="min-w-0 space-y-4">
           <section className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-medium">Câmpuri</h3><div className="flex gap-1"><Button type="button" size="sm" variant="ghost" onClick={() => { setSelected([]); invalidatePreview(); }}>Debifează tot</Button><Button type="button" size="sm" variant="ghost" onClick={() => { setSelected(options.map(f => f.key)); invalidatePreview(); }}>Bifează tot</Button></div></div>
@@ -117,7 +118,7 @@ export function DescriptionAiButton({ title, description, getValues, photos = NO
           {!preview.valid ? <div role="alert" className="space-y-1 text-sm text-destructive"><p>Textul nu a trecut verificarea după regenerare.</p>{preview.warnings.map(w => <p key={w}>{w}</p>)}</div> : null}
           <Label htmlFor="description-ai-title">Titlu propus</Label><Input id="description-ai-title" readOnly value={preview.content.title} />
           <Label htmlFor="description-ai-body">Descriere propusă</Label><Textarea id="description-ai-body" readOnly value={preview.content.description} rows={8} />
-          <div className="flex flex-wrap gap-2"><Button type="button" disabled={!preview.valid || busy} onClick={() => apply("replace")}>Înlocuiește</Button><Button type="button" variant="outline" disabled={!preview.valid || busy} onClick={() => apply("append")}>Adaugă la final</Button><Button type="button" variant="ghost" disabled={busy} onClick={() => void generate()}>{busy ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}Regenerează</Button></div>
+          <div className="flex flex-wrap gap-2"><Button type="button" disabled={!preview.valid || busy} onClick={() => apply("replace")}>Înlocuiește</Button>{allowAppend ? <Button type="button" variant="outline" disabled={!preview.valid || busy} onClick={() => apply("append")}>Adaugă la final</Button> : null}<Button type="button" variant="ghost" disabled={busy} onClick={() => void generate()}>{busy ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}Regenerează</Button></div>
         </section> : <Button type="button" disabled={busy || !selected.length && !chosenImages.length || Boolean(propertyId && gallery.isLoading)} onClick={() => void generate()}>{busy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}{busy ? "Se generează…" : "Generează"}</Button>}
       </DialogContent>
     </Dialog>

@@ -12175,6 +12175,60 @@ export type Database = {
           },
         ]
       }
+      property_portal_texts: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          organization_id: string
+          portal_key: string
+          property_id: string
+          title: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          organization_id: string
+          portal_key: string
+          property_id: string
+          title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          organization_id?: string
+          portal_key?: string
+          property_id?: string
+          title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_portal_texts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "property_portal_texts_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       prospect_reviews: {
         Row: {
           created_at: string
@@ -15999,6 +16053,10 @@ export type Database = {
           _slug: string
         }
         Returns: undefined
+      }
+      save_property_portal_texts: {
+        Args: { _property: string; _texts: Json }
+        Returns: string[]
       }
       schedule_imo24_image_retry: {
         Args: {

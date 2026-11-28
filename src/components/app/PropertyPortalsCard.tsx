@@ -97,6 +97,8 @@ import {
 import { getPropertyAgencySite, setPropertyAgencySite } from "@/lib/agency-site.functions";
 import { AGENCY_SITE_LABEL, AGENCY_SITE_PORTAL_KEY, agencySiteRowLabel, agencySiteStatusLabel } from "@/lib/site-feed/agency-site";
 import { FACEBOOK_LISTING_FIX, facebookListingState } from "@/lib/facebook-catalog-status";
+import { PropertyPortalTextsPanel } from "@/components/app/PropertyPortalTextsPanel";
+import { PortalTextSuggestionBanner } from "@/components/app/PortalTextSuggestionBanner";
 
 /** „acum 4 min” / „acum 3 h” / data completă, pentru ultima sincronizare. */
 function syncAgo(iso: string) {
@@ -415,6 +417,7 @@ export const PropertyPortalsCard = forwardRef<
 
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [promotedChecked, setPromotedChecked] = useState<Record<string, boolean>>({});
+  const [portalTextsBulkOpen, setPortalTextsBulkOpen] = useState(false);
 
   useEffect(() => {
     if (cells.length === 0) return;
@@ -725,6 +728,7 @@ export const PropertyPortalsCard = forwardRef<
     .filter((value): value is string => Boolean(value))
     .sort()
     .at(-1);
+  const portalTextTargets = cells.filter(cell => (checked[cell.portalId] ?? cell.selected) && cell.availability === "available").map(cell => ({ portalId: cell.portalId, portalName: cell.portalName }));
   const latestOperationByPortal = new Map<string, NonNullable<typeof journal.data>[number]>();
   for (const item of journal.data ?? []) {
     if (!latestOperationByPortal.has(item.portal)) {
@@ -776,6 +780,11 @@ export const PropertyPortalsCard = forwardRef<
               ) : null}
             </div>
           </header>
+
+          <div className="mb-4 space-y-3">
+            <PortalTextSuggestionBanner propertyId={propertyId} userId={sessionUser?.userId} selectedPortalCount={portalTextTargets.length} onGenerate={() => setPortalTextsBulkOpen(true)} />
+            <PropertyPortalTextsPanel propertyId={propertyId} {...(organizationId ? { organizationId } : {})} portals={portalTextTargets} canManage={canManage} bulkOpen={portalTextsBulkOpen} onBulkOpenChange={setPortalTextsBulkOpen} />
+          </div>
 
           {contactBlock ? (
             <ContactBlockNotice

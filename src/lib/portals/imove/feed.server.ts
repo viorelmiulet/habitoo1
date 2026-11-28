@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { readFeedImages } from "@/lib/site-feed/complete-read.server";
 /**
  * Construcția feedului iMove.ro (server-only).
@@ -91,7 +92,7 @@ export async function buildImoveFeed(input: {
     .order("updated_at", { ascending: false })
     .range(from, from + perPage - 1);
 
-  const rows = (data ?? []) as PropertyRow[];
+  const rows = await hydratePropertyPortalTexts(supabaseAdmin, input.organizationId, IMOVE_PORTAL_ID, (data ?? []) as PropertyRow[]);
   const ids = rows.map((r) => r.id);
   const agentIds = [
     ...new Set(rows.map((r) => r.assigned_to).filter((v): v is string => Boolean(v))),
@@ -207,7 +208,7 @@ export async function imoveFeedContains(input: {
     .is("deleted_at", null)
     .maybeSingle();
   if (!property) return { visible: false, listing: null, reasons: ["Oferta nu mai există."] };
-  const row = property as PropertyRow;
+  const [row] = await hydratePropertyPortalTexts(supabaseAdmin, input.organizationId, "imove", [property as PropertyRow]);
   if (row.publish_status !== "published" || !FEED_PUBLIC_STATUSES.includes(row.status as never)) {
     return {
       visible: false,

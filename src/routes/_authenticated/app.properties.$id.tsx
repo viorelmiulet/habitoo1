@@ -55,6 +55,7 @@ import { applyAutofillProposal, applyAutofillCorrection, autofillKnownValues, cl
 import { withoutUnchosenDefaults } from "@/lib/ai/listing-autofill/empty";
 import { PropertyAcpCard } from "@/components/app/PropertyAcpCard";
 import { PropertyPromotionTab } from "@/components/app/PropertyPromotionTab";
+import { markPropertyForPortalTextSuggestion } from "@/components/app/PortalTextSuggestionBanner";
 import { MarketingAgentPanel } from "@/components/app/MarketingAgentPanel";
 
 import { PropertyHeroGallery } from "@/components/app/PropertyHeroGallery";
@@ -713,6 +714,7 @@ function PropertyDetailContent() {
           : `${created.documentsCopied} documente copiate`,
       ].join(" · ");
       toast.success(`Proprietate duplicată. ${details}.`);
+      markPropertyForPortalTextSuggestion(created.id);
       navigate({ to: "/app/properties/$id", params: { id: created.id } });
     },
     onError: (e: Error) => toastError(e),

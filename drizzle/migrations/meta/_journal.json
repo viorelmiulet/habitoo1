@@ -2514,6 +2514,27 @@
       "when": 1795869081776,
       "tag": "0358_portal_alert_transport_classification",
       "breakpoints": true
+    },
+    {
+      "idx": 359,
+      "version": "7",
+      "when": 1795874513713,
+      "tag": "0359_property_portal_texts",
+      "breakpoints": true
+    },
+    {
+      "idx": 360,
+      "version": "7",
+      "when": 1795874799940,
+      "tag": "0360_portal_text_clone_content_updates",
+      "breakpoints": true
+    },
+    {
+      "idx": 361,
+      "version": "7",
+      "when": 1795874974328,
+      "tag": "0361_portal_text_partner_sync",
+      "breakpoints": true
     }
   ]
 }

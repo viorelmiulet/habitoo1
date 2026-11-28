@@ -50,6 +50,7 @@ import { useCurrentUser } from "@/hooks/use-session";
 import { appHead } from "@/components/app/app-head";
 import { computeCompleteness, missingRequiredMessage } from "@/lib/property-completeness";
 import { PropertyCompletenessCard, completenessTargetId, focusCompletenessTarget } from "@/components/app/PropertyCompletenessCard";
+import { markPropertyForPortalTextSuggestion } from "@/components/app/PortalTextSuggestionBanner";
 
 /** Notificare neblocantă despre codul poștal dedus la salvare. */
 function postalNotice(report: { status: string; reasonLabel: string } | null): void {
@@ -255,6 +256,7 @@ function NewPropertyPage() {
       notifyProperstarFeedChanged();
       toast.success("Proprietatea a fost adăugată.");
       postalNotice(data.postal);
+      markPropertyForPortalTextSuggestion(data.id);
       navigate({ to: "/app/properties/$id", params: { id: data.id } });
       void notifyLeadMatchesForProperty(data.id, user?.organization?.id, () =>
         navigate({ to: "/app/properties/$id", params: { id: data.id }, search: { tab: "matching" } }),

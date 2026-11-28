@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 /**
  * HomeDirect (server-only): proprietatea → corpuri complete (mapper + agenție + agent + externalIds),
  * starea per tranzacție din `homedirect_listings` și amprentele agenției/agentului.
@@ -38,6 +39,7 @@ export type HomedirectPrepared = {
 
 /** Tot ce trebuie pentru o proprietate (fără apeluri de scriere la HomeDirect). */
 export async function prepareHomedirect(db: any, row: PropertyRow, directImages = false): Promise<HomedirectPrepared> {
+  [row] = await hydratePropertyPortalTexts(db, row.organization_id, HOMEDIRECT_PORTAL_KEY, [row]);
   const needsRate = [row.currency, row.sale_currency, row.rent_currency].some((c) => (c ?? "").toUpperCase() === "RON");
   const [{ data: images }, { data: org }, { data: profile }, rate, location] = await Promise.all([
     db.from("property_images").select("*").eq("organization_id", row.organization_id).eq("property_id", row.id),

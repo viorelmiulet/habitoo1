@@ -1,3 +1,4 @@
+import { clonePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { TablesInsert } from "@/integrations/supabase/types";
@@ -64,6 +65,7 @@ export const duplicateProperty = createServerFn({ method: "POST" })
 
     const copiedFiles: Array<{ bucket: string; path: string }> = [];
     try {
+      await clonePropertyPortalTexts(supabase, source.organization_id, source.id, created.id, userId);
       const imageRows: TablesInsert<"property_images">[] = [];
       for (const image of images ?? []) {
         if (!image.storage_path) {

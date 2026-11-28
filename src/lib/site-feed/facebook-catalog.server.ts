@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { readFeedImages } from "@/lib/site-feed/complete-read.server";
 import { errorResponse, type FeedAuthOk } from "@/lib/site-feed/auth.server";
 import { feedUrlsForRequest } from "@/lib/site-feed/config";
@@ -63,7 +64,7 @@ export async function loadFacebookCatalogInput(
   /** true (implicit) = doar anunțurile cu opt-in în Catalogul Facebook. */
   requireOptIn = true,
 ): Promise<{ properties: PropertyRow[]; imagesByProperty: Map<string, PropertyImageRow[]> }> {
-  const properties: PropertyRow[] = [];
+  let properties: PropertyRow[] = [];
   if (includeProperties) {
     for (let from = 0; ; from += PAGE) {
       let query = supabaseAdmin
@@ -90,6 +91,8 @@ export async function loadFacebookCatalogInput(
       if (!opted.has(properties[i]!.id)) properties.splice(i, 1);
     }
   }
+
+  properties = await hydratePropertyPortalTexts(supabaseAdmin, organizationId, "facebook_catalog", properties);
 
   const imagesByProperty = new Map<string, PropertyImageRow[]>();
   const ids = properties.map((p) => p.id);

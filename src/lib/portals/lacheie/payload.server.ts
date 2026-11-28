@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 /**
  * Construcția payload-urilor La Cheie pentru o ofertă (server-only).
  *
@@ -81,7 +82,7 @@ export async function buildLaCheiePayload(input: {
     .maybeSingle();
   if (!property) return { ok: false, reasons: ["Proprietatea nu a fost găsită."] };
 
-  const row = property as PropertyRow;
+  const [row] = await hydratePropertyPortalTexts(supabaseAdmin, input.organizationId, "lacheie", [property as PropertyRow]);
   if (!isPropertyFeedEligible(row)) {
     return {
       ok: false,

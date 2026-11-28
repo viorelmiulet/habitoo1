@@ -1,9 +1,10 @@
-## Titlu și descriere proprii per portal
-Blocat: creditele spațiului de lucru s-au epuizat după verificarea încărcătoarelor și a drepturilor; implementarea necesită credite disponibile. Nu s-au aplicat migrări și nu s-a modificat codul aplicației.
-- [ ] Tabel, drepturi pe proprietate, audit și salvare atomică; actualizare doar pe portalurile deja publicate prin coada existentă.
-- [ ] Helper unic cu înlocuire independentă titlu/descriere, toate încărcătoarele push/feed/Partner API/catalog înainte de mapper, fără schimbări la mappere sau texte generale.
-- [ ] Editor pe fiecare portal selectat, limite cunoscute și copiere la clonare simplă/ansamblu.
-- [ ] Migrări aplicate/verificate, teste exclusiv noi/modificate, verificare finală și commit, fără publicare reală.
+## Titlu și descriere proprii per portal + generare AI
+- [x] Migrările 0359–0361: tabel, drepturi pe proprietate, audit și salvare atomică; actualizare prin coada de conținut doar pe portalurile publicate, clonare și sincronizare Partner API.
+- [x] Helper unic cu înlocuire independentă titlu/descriere, toate încărcătoarele push/feed/Partner API/catalog înainte de mapper, fără schimbări la mappere sau texte generale.
+- [x] Editor pe fiecare portal selectat, limite cunoscute și copiere la clonare simplă/ansamblu.
+- [x] Dialog AI pe portal cu fapte/poze/ton/lungime, variante diferite și propuneri pentru toate portalurile fără text propriu; acceptare individuală sau globală, fără salvare automată.
+- [x] Banner după creare/clonare cu minimum două portaluri, „Nu acum” persistent local; credite/jurnal per portal.
+- [x] 50/50 teste exclusiv noi/modificate, inclusiv RLS/coadă; build OK, fără apeluri AI/publicare reală. Verificarea în cont real nu a fost efectuată.
 
 ## HomeZZ — imagini JPEG cu adresă simplă
 - [x] Rută publică semnată HMAC în cale, fără expirare cât timp imaginea e publicabilă; JPEG direct maximum 1024×768, watermark și reguli de acces comune. Secret nou generat securizat; conversie JPEG/PNG pur JS, alte surse eșuează sigur și se omit cu avertisment.

@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 /** ZonaTa (server-only): proprietatea → corpuri de anunț, plus starea salvată în `zonata_listings`. */
 import { isPropertyFeedEligible } from "@/lib/site-feed/mapper";
 import { mapPropertyToZonata, zonataExternalId, type ZonataListingBody } from "./mapper";
@@ -22,9 +23,10 @@ export async function buildZonataBodies(input: { organizationId: string; propert
   { ok: true; bodies: ZonataListingBody[]; warnings: string[] } | { ok: false; reasons: string[] }
 > {
   const db = await admin();
-  const { data: p } = await db.from("properties").select("*")
+  const { data: source } = await db.from("properties").select("*")
     .eq("id", input.propertyId).eq("organization_id", input.organizationId).maybeSingle();
-  if (!p) return { ok: false, reasons: ["Proprietatea nu a fost găsită."] };
+  if (!source) return { ok: false, reasons: ["Proprietatea nu a fost găsită."] };
+  const [p] = await hydratePropertyPortalTexts(db, input.organizationId, "zonata", [source]);
   if (!isPropertyFeedEligible(p)) return { ok: false, reasons: ["Oferta nu este publicabilă: verifică statusul și publicarea pe site."] };
   const { loadZonataImages, loadZonataNomenclature } = await import("./context.server");
   const [nomenclature, images] = await Promise.all([

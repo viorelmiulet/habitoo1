@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { readFeedImages } from "@/lib/site-feed/complete-read.server";
 /**
  * Construcția feedului XML Properstar (server-only).
@@ -183,7 +184,7 @@ export async function buildProperstarFeed(input: {
 
   const allRows = (propertyRows ?? []) as PropertyRow[];
   const capped = allRows.length > PROPERSTAR_MAX_ADVERTS;
-  const rows = allRows.slice(0, PROPERSTAR_MAX_ADVERTS);
+  const rows = await hydratePropertyPortalTexts(supabaseAdmin, input.organizationId, PROPERSTAR_PORTAL_ID, allRows.slice(0, PROPERSTAR_MAX_ADVERTS));
 
   const office: ProperstarOffice = {
     officeId: organization?.id ?? input.organizationId,

@@ -1,0 +1,48 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireActiveOrgAuth } from "@/lib/org-access";
+import { assertPortalPropertyAccess, resolvePublishingOrg, type AuthContext } from "@/lib/portals.functions";
+import { DESCRIPTION_KEYS, type DescriptionValue } from "@/lib/ai/description/schema";
+import type { PropertyPortalText } from "@/lib/property-portal-texts";
+
+const identity = z.object({ organizationId: z.string().uuid().optional(), propertyId: z.string().uuid() });
+const textSchema = z.object({ portalKey: z.string().trim().min(1).max(60), title: z.string().max(500), description: z.string().max(20000) });
+export type PropertyPortalTextsView = {
+  general: { title: string; description: string };
+  fields: Record<string, DescriptionValue>;
+  texts: PropertyPortalText[];
+};
+
+export const getPropertyPortalTexts = createServerFn({ method: "GET" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((raw: unknown) => identity.parse(raw))
+  .handler(async ({ data, context }): Promise<PropertyPortalTextsView> => {
+    const { organizationId, agentOnly } = await resolvePublishingOrg(context as unknown as AuthContext, data.organizationId);
+    await assertPortalPropertyAccess({ organizationId, propertyId: data.propertyId, agentOnly, userId: context.userId });
+    const [{ data: property, error }, { data: rows, error: textsError }] = await Promise.all([
+      context.supabase.from("properties").select("*").eq("id", data.propertyId).is("deleted_at", null).maybeSingle(),
+      context.supabase.from("property_portal_texts").select("portal_key,title,description").eq("property_id", data.propertyId),
+    ]);
+    if (error || !property) throw new Error("Anunțul nu a putut fi încărcat.");
+    if (textsError) throw new Error("Textele pe portaluri nu au putut fi încărcate.");
+    const fields: Record<string, DescriptionValue> = {};
+    for (const key of [...DESCRIPTION_KEYS, "sale_currency", "rent_currency"]) {
+      const value = (property as Record<string, unknown>)[key];
+      if (typeof value === "string" || typeof value === "number" || typeof value === "boolean" || Array.isArray(value) && value.every(v => typeof v === "string")) fields[key] = value as DescriptionValue;
+    }
+    return {
+      general: { title: property.title, description: property.description ?? "" }, fields,
+      texts: (rows ?? []).map(row => ({ portalKey: row.portal_key, title: row.title ?? "", description: row.description ?? "" })),
+    };
+  });
+
+export const savePropertyPortalTexts = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((raw: unknown) => identity.extend({ texts: z.array(textSchema).max(50) }).parse(raw))
+  .handler(async ({ data, context }): Promise<{ ok: true; queued: string[] }> => {
+    const { organizationId, agentOnly } = await resolvePublishingOrg(context as unknown as AuthContext, data.organizationId);
+    await assertPortalPropertyAccess({ organizationId, propertyId: data.propertyId, agentOnly, userId: context.userId });
+    const { data: queued, error } = await context.supabase.rpc("save_property_portal_texts", { _property: data.propertyId, _texts: data.texts });
+    if (error) throw new Error(error.message || "Textele pe portaluri nu au putut fi salvate.");
+    return { ok: true, queued: queued ?? [] };
+  });

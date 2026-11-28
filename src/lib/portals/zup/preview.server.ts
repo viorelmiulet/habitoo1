@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { CRM_URL } from "@/lib/host";
 import { feedImageUrl } from "@/lib/site-feed/mapper";
 import { mapPropertyToZup, type ZupRow } from "./mapper";
@@ -7,8 +8,9 @@ export async function loadZupPreview(propertyId: string, organizationId?: string
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   let query = db.from("properties").select("*").eq("id",propertyId).is("deleted_at",null);
   if (organizationId) query = query.eq("organization_id",organizationId);
-  const { data: p, error } = await query.maybeSingle();
-  if (error || !p) throw new Error("Proprietatea nu a putut fi citită.");
+  const { data: source, error } = await query.maybeSingle();
+  if (error || !source) throw new Error("Proprietatea nu a putut fi citită.");
+  const [p] = await hydratePropertyPortalTexts(db, source.organization_id, "zup", [source]);
   const [{ data: catalog, error: ce }, { data: images, error: ie }, profile] = await Promise.all([
     db.from("zup_nomenclature").select("snapshot").eq("id",1).maybeSingle(),
     db.from("property_images").select("id,storage_path").eq("property_id",propertyId).eq("organization_id",p.organization_id).eq("include_in_publish",true).or("is_confidential.eq.false,is_confidential.is.null").order("is_primary",{ascending:false,nullsFirst:false}).order("position").order("id"),

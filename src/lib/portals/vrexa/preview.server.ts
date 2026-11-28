@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { mapPropertyToVrexa, type VrexaMapResult } from "./mapper";
 
 /** SuperAdmin read-only preview; never imports the Vrexa client or credentials. */
@@ -7,7 +8,8 @@ export async function buildVrexaPreview(organizationId: string | null, propertyI
   if (organizationId) q = q.eq("organization_id", organizationId);
   const { data: p, error } = await q.maybeSingle();
   if (error || !p) throw new Error("Proprietatea nu a putut fi citită.");
-  const row = p as Record<string, any>;
+  const [hydrated] = await hydratePropertyPortalTexts(db, p.organization_id, "vrexa", [p]);
+  const row = hydrated as Record<string, any>;
   let agent: { name: string | null; email: string | null; phone: string | null } | null = null;
   if (row.assigned_to) {
     const { data: prof, error: pe } = await db.from("profiles").select("full_name, email, phone").eq("id", row.assigned_to).maybeSingle();

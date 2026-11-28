@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 /**
  * Construcția payload-urilor Imospot pentru o ofertă (server-only).
  * Reutilizează exact aceleași reguli de eligibilitate ca feedul public:
@@ -34,7 +35,7 @@ export async function buildImospotPayload(input: {
     .maybeSingle();
   if (!property) return { ok: false, reasons: ["Proprietatea nu a fost găsită."] };
 
-  const row = property as PropertyRow;
+  const [row] = await hydratePropertyPortalTexts(supabaseAdmin, input.organizationId, "imospot", [property as PropertyRow]);
   if (!isPropertyFeedEligible(row)) {
     return {
       ok: false,

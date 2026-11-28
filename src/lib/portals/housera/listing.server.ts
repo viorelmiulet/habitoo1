@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 /** Datele unui anunț Housera (server-only): maparea H3, pozele publice și starea salvată. */
 import { CRM_URL } from "@/lib/host";
 import { watermarkFromOrg } from "@/lib/watermark";
@@ -14,9 +15,10 @@ export async function loadHouseraMapping(organizationId: string, propertyId: str
   const db = await admin();
   const { loadHouseraSchema, refreshHouseraSchema } = await import("./taxonomy.server");
   const { mapPropertyToHousera } = await import("./mapper");
-  const { data: p } = await db.from("properties").select("*")
+  const { data: source } = await db.from("properties").select("*")
     .eq("id", propertyId).eq("organization_id", organizationId).is("deleted_at", null).maybeSingle();
-  if (!p) throw new Error("Proprietatea nu a fost găsită.");
+  if (!source) throw new Error("Proprietatea nu a fost găsită.");
+  const [p] = await hydratePropertyPortalTexts(db, organizationId, "housera", [source]);
   const cached = (await loadHouseraSchema(process.env)) ?? (await refreshHouseraSchema(process.env, actorId)).cached;
   let agentEmail: string | null = null;
   if (p.assigned_to) {

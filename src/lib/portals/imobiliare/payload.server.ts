@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 /**
  * Asamblarea anunțurilor Imobiliare.ro pentru o ofertă (server-only).
  *
@@ -87,7 +88,7 @@ export async function buildImobiliarePayload(input: {
     .maybeSingle();
   if (!property) return { ok: false, reasons: ["Proprietatea nu a fost găsită."], warnings };
 
-  const row = property as PropertyRow;
+  const [row] = await hydratePropertyPortalTexts(input.admin, input.organizationId, "imobiliare_ro", [property as PropertyRow]);
   const floorReasons = imobiliareFloorReasons({
     propertyType: row.property_type,
     floor: row.floor,

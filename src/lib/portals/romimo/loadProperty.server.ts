@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 /**
  * Citirea datelor reale pentru mapper-ul Romimo (server-only).
  *
@@ -54,7 +55,8 @@ export async function loadRomimoMapperInput(
     .maybeSingle();
   if (!property) return { ok: false, reasons: ["Proprietatea nu a fost găsită."] };
 
-  const row = property as Row;
+  const [hydrated] = await hydratePropertyPortalTexts(supabaseAdmin, input.organizationId, "romimo", [property]);
+  const row = hydrated as Row;
   const assignedTo = str(row["assigned_to"]);
 
   const [{ data: images }, { data: org }, agentResult] = await Promise.all([

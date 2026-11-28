@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 /**
  * Adaptor VDI.ro — PUSH REST cu cheia API a agenției (header `X-Api-Key`).
  *   POST /api?cat=add|edit|mod      agenții (`add` la prima creare, `edit` la actualizare)
@@ -283,7 +284,8 @@ const realDeps: VdiDeps = {
       .eq("organization_id", ctx.organizationId)
       .maybeSingle();
     if (!row) return { ok: false, reasons: ["proprietatea nu a fost găsită"] };
-    const r = row as Record<string, unknown>;
+    const [hydrated] = await hydratePropertyPortalTexts(db, ctx.organizationId, "vdi", [row]);
+    const r = hydrated as Record<string, unknown>;
     const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
     const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
     const { CRM_URL } = await import("@/lib/host");

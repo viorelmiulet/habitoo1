@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { mapAgent, mapPropertyToFeed, type ProfileRow, type PropertyRow, type PropertyImageRow } from '@/lib/site-feed/mapper';
 import { readFeedImages } from '@/lib/site-feed/complete-read.server';
 import { portalKeysFor } from '@/lib/site-feed/handlers.server';
@@ -19,7 +20,7 @@ export async function buildMvaPayload(organizationId: string, propertyId: string
   const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
   const { data, error } = await db.from('properties').select('*').eq('organization_id', organizationId).eq('id', propertyId).is('deleted_at', null).maybeSingle();
   if (error || !data) throw new Error('Anunțul nu poate fi citit.');
-  const row = data as unknown as PropertyRow;
+  const [row] = await hydratePropertyPortalTexts(db, organizationId, "mvaimobiliare", [data as unknown as PropertyRow]);
   const [images, agent, portals, development] = await Promise.all([
     readFeedImages<PropertyImageRow>(db, organizationId, [propertyId]),
     row.assigned_to ? db.from('profiles').select('*').eq('organization_id', organizationId).eq('id', row.assigned_to).maybeSingle() : Promise.resolve({ data: null, error: null }),

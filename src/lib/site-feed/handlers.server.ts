@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { readFeedImages } from "@/lib/site-feed/complete-read.server";
 /**
  * Logica feedului de proprietăți, într-un singur loc.
@@ -140,7 +141,7 @@ export async function handlePropertiesList(
   }
   if (error) throw error;
 
-  const rows = ((data ?? []) as PropertyRow[]).filter(isPropertyFeedEligible);
+  const rows = await hydratePropertyPortalTexts(supabaseAdmin, auth.organizationId, feedSelectionPortal(auth), ((data ?? []) as PropertyRow[]).filter(isPropertyFeedEligible));
   const ids = rows.map((r) => r.id);
   const agentIds = [
     ...new Set(rows.map((r) => r.assigned_to).filter((v): v is string => Boolean(v))),
@@ -231,7 +232,7 @@ export async function handlePropertyDetail(
     : await query.eq("reference", id);
   if (error) throw error;
 
-  const row = (data ?? [])[0] as PropertyRow | undefined;
+  let row = (data ?? [])[0] as PropertyRow | undefined;
   if (!row || !isPropertyFeedEligible(row)) {
     return { response: errorResponse(404, "Property not found."), items: 0 };
   }
@@ -242,6 +243,8 @@ export async function handlePropertyDetail(
       return { response: errorResponse(404, "Property not found."), items: 0 };
     }
   }
+
+  [row] = await hydratePropertyPortalTexts(supabaseAdmin, auth.organizationId, feedSelectionPortal(auth), [row]);
 
   const [images, agent, portalsByProperty] = await Promise.all([
     supabaseAdmin

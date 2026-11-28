@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 /**
  * Construcția feedului XML Kyero pentru BazarulDeCase.ro (server-only).
  * Aceleași oferte ca feedul JSON al portalului: agenția din token, oferte publicate,
@@ -28,13 +29,14 @@ export async function buildBazarulKyeroFeed(input: { organizationId: string; req
   const selectedIds = await selectedPropertyIdsForPortal(input.organizationId, input.portal ?? BAZARULDECASE_PORTAL);
   if (!selectedIds.length) return { xml: kyeroDocument([]), properties: 0, offers: 0, warnings: [] };
 
-  const rows: PropertyRow[] = [];
+  let rows: PropertyRow[] = [];
   for (let i = 0; i < selectedIds.length; i += 300) {
     const data = await readCompleteRows((from, to) => supabaseAdmin.from("properties").select("*")
       .eq("organization_id", input.organizationId).in("id", selectedIds.slice(i, i + 300))
       .eq("publish_status", "published").is("deleted_at", null).in("status", [...FEED_PUBLIC_STATUSES]).order("id").range(from, to));
     rows.push(...data.filter(isPropertyFeedEligible));
   }
+  rows = await hydratePropertyPortalTexts(supabaseAdmin, input.organizationId, input.portal ?? BAZARULDECASE_PORTAL, rows);
   rows.sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
   const ids = rows.map((r) => r.id);
   const agentIds = [...new Set(rows.map((r) => r.assigned_to).filter((v): v is string => !!v))];

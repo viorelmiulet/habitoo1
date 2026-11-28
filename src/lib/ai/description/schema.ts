@@ -32,6 +32,11 @@ export const descriptionInputSchema = z.object({
   images: z.array(z.object({ mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]), base64: z.string().regex(/^[A-Za-z0-9+/=]+$/).max(1_500_000) })).max(DESCRIPTION_MAX_PHOTOS),
   tone: z.enum(["professional", "warm", "premium"]),
   length: z.enum(["short", "medium", "long"]),
+  portal: z.object({
+    id: z.string().trim().min(1).max(60), name: z.string().trim().min(1).max(120),
+    titleMax: z.number().int().min(20).max(120), descriptionMax: z.number().int().min(300).max(6000),
+    avoidTexts: z.array(z.object({ title: z.string().max(120), description: z.string().max(6000) })).max(30),
+  }).optional(),
 });
 export type DescriptionInput = z.infer<typeof descriptionInputSchema>;
 export const descriptionResponseSchema = z.object({

@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { readFeedImages } from "@/lib/site-feed/complete-read.server";
 /**
  * Construcția datelor expuse către HomePitch (server-only).
@@ -73,7 +74,7 @@ export async function buildHomePitchFeed(query: HomePitchFeedQuery): Promise<Hom
   if (error) throw error;
 
   const selectedIds = await selectedPropertyIds(query.organizationId);
-  const rows = ((data ?? []) as PropertyRow[]).filter((row) => selectedIds.has(row.id));
+  const rows = await hydratePropertyPortalTexts(db, query.organizationId, "homepitch", ((data ?? []) as PropertyRow[]).filter((row) => selectedIds.has(row.id)));
 
   const ids = rows.map((r) => r.id);
   const agentIds = [

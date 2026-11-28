@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 /**
  * Vumsi (server-only): previzualizarea pentru o proprietate. Doar GET-uri către Vumsi
  * (oraș, utilizator/companie după ID-ul nostru); nu se creează nimic. Rezultatele (city_id,
@@ -103,8 +104,9 @@ export async function buildVumsiPreview(propertyId: string, deps: { db?: any; ge
   if (!snapshot || !mappings.categories.length || !mappings.types.length) {
     return { ok: false, setupMissing: true, reasons: [VUMSI_SETUP_MESSAGE], warnings: [], cityId: null, cityName: null, plans: [], user: empty, company: empty };
   }
-  const { data: p } = await db.from("properties").select("*").eq("id", propertyId).maybeSingle();
-  if (!p) throw new Error("Proprietatea nu a fost găsită.");
+  const { data: source } = await db.from("properties").select("*").eq("id", propertyId).maybeSingle();
+  if (!source) throw new Error("Proprietatea nu a fost găsită.");
+  const [p] = await hydratePropertyPortalTexts(db, source.organization_id, "vumsi", [source]);
   const get = deps.get !== undefined ? deps.get : hasVumsiKey() ? await defaultGetter() : null;
   const warnings: string[] = get ? [] : [`${VUMSI_KEY_MISSING_MESSAGE} Localitatea și conturile nu au fost verificate la Vumsi.`];
 

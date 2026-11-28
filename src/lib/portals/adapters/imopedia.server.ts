@@ -1,3 +1,4 @@
+import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 /**
  * Adaptor Imopedia.ro — SOAP: test conexiune (login → viewAgency → logout),
  * publicare/actualizare (login → saveAgent? → saveProperty → logout) și
@@ -477,8 +478,9 @@ async function admin() {
 const realDeps: ImopediaDeps = {
   async loadProperty(ctx, ref, agencyId) {
     const db = await admin();
-    const { data: row } = await db.from("properties").select("*").eq("id", ref.propertyId).eq("organization_id", ctx.organizationId).maybeSingle();
-    if (!row) return { ok: false, reasons: ["Proprietatea nu a fost găsită."] };
+    const { data: source } = await db.from("properties").select("*").eq("id", ref.propertyId).eq("organization_id", ctx.organizationId).maybeSingle();
+    if (!source) return { ok: false, reasons: ["Proprietatea nu a fost găsită."] };
+    const [row] = await hydratePropertyPortalTexts(db, ctx.organizationId, "imopedia", [source]);
     let agent: ImopediaAgent | null = null;
     if (row.assigned_to) {
       const { data: p } = await db.from("profiles").select("full_name, email, phone").eq("id", row.assigned_to).maybeSingle();
