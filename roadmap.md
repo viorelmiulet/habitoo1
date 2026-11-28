@@ -1,3 +1,10 @@
+## Titlu și descriere proprii per portal
+Blocat: creditele spațiului de lucru s-au epuizat după verificarea încărcătoarelor și a drepturilor; implementarea necesită credite disponibile. Nu s-au aplicat migrări și nu s-a modificat codul aplicației.
+- [ ] Tabel, drepturi pe proprietate, audit și salvare atomică; actualizare doar pe portalurile deja publicate prin coada existentă.
+- [ ] Helper unic cu înlocuire independentă titlu/descriere, toate încărcătoarele push/feed/Partner API/catalog înainte de mapper, fără schimbări la mappere sau texte generale.
+- [ ] Editor pe fiecare portal selectat, limite cunoscute și copiere la clonare simplă/ansamblu.
+- [ ] Migrări aplicate/verificate, teste exclusiv noi/modificate, verificare finală și commit, fără publicare reală.
+
 ## HomeZZ — imagini JPEG cu adresă simplă
 - [x] Rută publică semnată HMAC în cale, fără expirare cât timp imaginea e publicabilă; JPEG direct maximum 1024×768, watermark și reguli de acces comune. Secret nou generat securizat; conversie JPEG/PNG pur JS, alte surse eșuează sigur și se omit cu avertisment.
 - [x] HomeZZ trimite adrese .jpg fără query/redirect; verificare JPEG, hash v2 pentru retrimitere unică la următoarea actualizare și jurnale fără semnătură, inclusiv în răspunsuri/erori.
