@@ -8,6 +8,7 @@ import {
   HOMEZZ_CALLBACK_MAX_BYTES, constantTimeEqual, decodeHomezzBody, homezzCallbackEffect, parseHomezzCallback,
   redactHomezzCallback, sha256Hex, type HomezzCallback,
 } from "./callback";
+import { notifyPortalFailure } from "../failure-notification.server";
 
 export const HOMEZZ_EVENT_MAX_ATTEMPTS = 5;
 export const HOMEZZ_INLINE_BUDGET_MS = 1500;
@@ -134,16 +135,7 @@ export async function homezzCallbackDeps(admin?: Admin): Promise<HomezzCallbackD
       if (error) throw new Error("Anunțul HomeZZ nu a putut fi actualizat.");
     },
     async notify(n) {
-      const { data: p } = await db.from("properties").select("title, assigned_to").eq("id", n.propertyId).eq("organization_id", n.organizationId).maybeSingle();
-      if (!p?.assigned_to) return;
-      // ID stabil per eveniment + agent: o reluare nu dublează notificarea.
-      const x = await sha256Hex(JSON.stringify(["habitoo-homezz-event", n.eventId, p.assigned_to]));
-      const id = `${x.slice(0, 8)}-${x.slice(8, 12)}-5${x.slice(13, 16)}-${((parseInt(x[16]!, 16) & 0x3) | 0x8).toString(16)}${x.slice(17, 20)}-${x.slice(20, 32)}`;
-      const { error } = await db.from("notifications").upsert({
-        id, organization_id: n.organizationId, user_id: p.assigned_to, type: "portal_failure",
-        title: `${n.title}: „${p.title}”`, body: n.body, link: `/app/properties/${n.propertyId}?tab=publishing`,
-      }, { onConflict: "id", ignoreDuplicates: true });
-      if (error) throw new Error("Notificarea HomeZZ nu a putut fi salvată.");
+      await notifyPortalFailure(db, { organizationId: n.organizationId, propertyId: n.propertyId, portalKey: "homezz", portalName: "HomeZZ.ro + Lajumate.ro", error: n.body, code: "MODERATION_REJECTED" });
     },
     async finish(eventId, r) {
       await db.from("portal_webhook_events").update({

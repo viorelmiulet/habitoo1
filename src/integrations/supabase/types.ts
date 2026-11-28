@@ -10058,6 +10058,8 @@ export type Database = {
       portal_publications: {
         Row: {
           alert_error_key: string | null
+          alert_last_at: string | null
+          alert_message: string | null
           alert_operation: string | null
           alert_since: string | null
           alert_temporary: boolean
@@ -10083,6 +10085,8 @@ export type Database = {
         }
         Insert: {
           alert_error_key?: string | null
+          alert_last_at?: string | null
+          alert_message?: string | null
           alert_operation?: string | null
           alert_since?: string | null
           alert_temporary?: boolean
@@ -10108,6 +10112,8 @@ export type Database = {
         }
         Update: {
           alert_error_key?: string | null
+          alert_last_at?: string | null
+          alert_message?: string | null
           alert_operation?: string | null
           alert_since?: string | null
           alert_temporary?: boolean
@@ -15697,6 +15703,11 @@ export type Database = {
         Args: { _code?: string; _http?: number; _message: string }
         Returns: string
       }
+      portal_alert_display_name: {
+        Args: { _name?: string; _portal: string }
+        Returns: string
+      }
+      portal_alert_safe_text: { Args: { _text: string }; Returns: string }
       portal_bulk_arm: { Args: never; Returns: undefined }
       portal_bulk_tick: { Args: never; Returns: undefined }
       portal_index_key_touch: { Args: { _id: string }; Returns: undefined }

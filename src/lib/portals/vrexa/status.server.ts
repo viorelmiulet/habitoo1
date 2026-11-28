@@ -1,6 +1,7 @@
 /** Vrexa: citirea stării de moderare (GET), notificarea respingerilor și programarea. */
 import { applyVrexaRemote, parseVrexaOffers, vrexaListingState, vrexaNewRejections, vrexaOfferEnv, vrexaRejectionKey, type VrexaOffer, type VrexaPublishClient } from "./publish";
 import type { VrexaEnv } from "./config";
+import { notifyPortalFailure } from "../failure-notification.server";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Admin = any;
@@ -19,22 +20,9 @@ export type VrexaStatusDeps = {
   now?: () => number;
 };
 
-async function sha256(text: string): Promise<string> {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 /** Notificare în clopoțel pentru agentul responsabil, o singură dată per respingere. */
 export async function notifyVrexaRejection(admin: Admin, organizationId: string, propertyId: string, o: VrexaOffer): Promise<void> {
-  const { data: p } = await admin.from("properties").select("title, assigned_to").eq("id", propertyId).eq("organization_id", organizationId).maybeSingle();
-  if (!p?.assigned_to) return;
-  const x = await sha256(JSON.stringify(["habitoo-vrexa-rejection", vrexaRejectionKey(o), p.assigned_to]));
-  const id = `${x.slice(0, 8)}-${x.slice(8, 12)}-5${x.slice(13, 16)}-${((parseInt(x[16]!, 16) & 0x3) | 0x8).toString(16)}${x.slice(17, 20)}-${x.slice(20, 32)}`;
-  await admin.from("notifications").upsert({
-    id, organization_id: organizationId, user_id: p.assigned_to, type: "portal_failure",
-    title: `Vrexa a respins anunțul: „${p.title}”`, body: o.rejection_reason ?? "Anunțul a fost respins de Vrexa.",
-    link: `/app/properties/${propertyId}?tab=publishing`,
-  }, { onConflict: "id", ignoreDuplicates: true });
+  await notifyPortalFailure(admin, { organizationId, propertyId, portalKey: "vrexa", portalName: "Vrexa.ro", error: o.rejection_reason ?? "Anunțul a fost respins de Vrexa.", code: "MODERATION_REJECTED" });
 }
 
 /** Notifică respingerile noi și marchează ofertele ca notificate (modifică lista). */

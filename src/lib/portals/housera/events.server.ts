@@ -6,6 +6,7 @@
 import { applyHouseraEffect, houseraOfferFilter, houseraEventConnection, houseraEventEffect, type HouseraEvent, type HouseraListingRow } from "./events";
 import { parsePortalOffers } from "../imobiliare/offer-links";
 import type { HouseraLeadDeps } from "./leads.server";
+import { notifyPortalFailure } from "../failure-notification.server";
 
 const LEAD_TYPES = new Set(["lead.created", "lead.updated", "lead.message_received"]);
 
@@ -68,6 +69,10 @@ export async function recordHouseraEvent(admin: Admin, r: RecordInput): Promise<
 }
 
 async function notifyAgent(admin: Admin, orgId: string, propertyId: string, eventId: string, kind: "published" | "rejected", detail: string | null) {
+  if (kind === "rejected") {
+    await notifyPortalFailure(admin, { organizationId: orgId, propertyId, portalKey: "housera", portalName: "Housera.ro", error: detail ?? "Anunțul a fost respins de Housera.", code: "MODERATION_REJECTED" });
+    return;
+  }
   const { data: p } = await admin.from("properties").select("title,assigned_to").eq("id", propertyId).eq("organization_id", orgId).maybeSingle();
   if (!p?.assigned_to) return;
   const bytes = new TextEncoder().encode(JSON.stringify(["habitoo-housera-event", eventId, p.assigned_to]));
@@ -77,9 +82,9 @@ async function notifyAgent(admin: Admin, orgId: string, propertyId: string, even
   const id = `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
   await admin.from("notifications").upsert({
     id, organization_id: orgId, user_id: p.assigned_to,
-    type: kind === "published" ? "portal_published" : "portal_failure",
-    title: kind === "published" ? `Anunțul „${p.title}” este publicat pe Housera` : `Housera a respins anunțul „${p.title}”`,
-    body: kind === "rejected" ? detail : null,
+    type: "portal_published",
+    title: `Anunțul „${p.title}” este publicat pe Housera`,
+    body: null,
     link: `/app/properties/${propertyId}?tab=publishing`,
   }, { onConflict: "id", ignoreDuplicates: true });
 }

@@ -36,6 +36,7 @@ function fakeDb(offers: PortalOffer[]) {
   const listing = { id: "L1", organization_id: "org", property_id: "p1", status: "pending", portal_offers: offers, public_url: null, last_error: null, last_warning: null, published_at: null } as Record<string, unknown>;
   const listingUpdates: unknown[] = [];
   const admin = {
+    rpc: vi.fn(async () => ({ error: null })),
     from(table: string) {
       const q: Record<string, unknown> & { _filters: Array<[string, unknown]> } = { _filters: [] };
       let op: "select" | "insert" | "update" | "upsert" = "select";
@@ -79,6 +80,11 @@ const offer = (status = "pending"): PortalOffer => ({ transaction: "sale", refer
 const ev = (id: string, type: string, data: Record<string, unknown> = {}) => parseHouseraEvent({ id, type, created_at: "2026-11-05T19:00:00+00:00", data: { code: "HEWPUTA8", external_ref: "HB-p1-sale", ...data } })!;
 
 describe("procesarea evenimentelor Housera", () => {
+  it("rejection goes to the common transactional notification, preserving the received reason", async () => {
+    const db = fakeDb([offer()]);
+    await ingestPulledHouseraEvent(db.admin, "org", ev("REJ", "listing.rejected", { status: "rejected", reason: "Date de contact în text." }));
+    expect(db.admin.rpc).toHaveBeenCalledExactlyOnceWith("record_portal_alert", expect.objectContaining({ _portal: "housera", _code: "MODERATION_REJECTED", _message: expect.stringContaining("Date de contact în text.") }));
+  });
   it("același webhook-id de două ori → o singură procesare", async () => {
     const db = fakeDb([offer()]);
     const e = ev("01A", "listing.published", { status: "active", url: "https://housera.ro/anunt/hewputa8/x" });

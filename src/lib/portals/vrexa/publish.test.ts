@@ -108,18 +108,18 @@ describe("publicare Vrexa", () => {
   });
 
   it("rejected → eroare + o singură notificare; active → link salvat", async () => {
+    const rpc = vi.fn(async () => ({ error: null }));
     const onRejected = vi.fn(async (_o: string, _p: string, offers: VrexaOffer[]) => {
-      const admin = { from: () => ({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { title: "T", assigned_to: "u1" } }) }) }) }), upsert: upsert }) };
+      const admin = { rpc };
       await handleVrexaRejections(admin, "org1", "p1", offers);
     });
-    const upsert = vi.fn(async () => ({ error: null }));
     const rej = transport(() => json(200, { id: 5, status: "rejected", rejectionReason: "Poze neclare" }));
     const r = await adapter(rej.t, data(), onRejected).publishListing(ctx(), ref);
     expect(r.ok && r.data.portalStatus).toBe("error");
     if (r.ok) expect(r.data.message).toContain("Poze neclare");
     // Aceeași respingere citită din nou → nicio notificare nouă.
-    await handleVrexaRejections({ from: () => ({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { title: "T", assigned_to: "u1" } }) }) }) }), upsert }) }, "org1", "p1", offersOf(r));
-    expect(upsert).toHaveBeenCalledTimes(1);
+    await handleVrexaRejections({ rpc }, "org1", "p1", offersOf(r));
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("record_portal_alert", expect.objectContaining({ _portal: "vrexa", _message: "Poze neclare", _code: "MODERATION_REJECTED" }));
     const act = transport(() => json(200, { id: 5, status: "active", url: "https://test.vrexa.ro/anunt/5" }));
     const r2 = await adapter(act.t, data()).publishListing(ctx(), ref);
     expect(r2.ok && r2.data.publicUrl).toBe("https://test.vrexa.ro/anunt/5");

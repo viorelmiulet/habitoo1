@@ -1,3 +1,8 @@
+## Mesaje exacte ale erorilor portalurilor
+- [x] HomeZZ 400 era ignorat de clasificare; moderarea scria notificări legacy suprimate. Mecanism comun pentru transport, respingeri și retrageri, cu registry static/dinamic și redactare.
+- [x] Carduri: mesaj exact, moment și operație; fără schimbarea stărilor, publicării sau reîncercărilor. Cele două anunțuri sunt acum fără erori active; nicio retrimitere sau notificare retroactivă.
+- [x] Migrările 0356–0358 aplicate și verificate; 65/65 teste exclusiv noi/modificate și compilare OK, fără publicare. Verificarea în cont real nu este disponibilă: contul solicitantului nu există în aplicație; nu s-a creat utilizator de test.
+
 ## HomeZZ — fotografii directe verificate
 - [x] Adrese finale semnate proaspăt 25h, transformare 1024×768 contain cu original verificat de rezervă; GET maximum 8s/adresă, fără redirecturi, avertismente fără blocare și ordinea/limita/watermark păstrate.
 - [x] Hash versionat pentru retrimiterea la următoarea actualizare, jurnal cu număr/primele trei adrese fără semnături; 42/42 teste exclusiv noi/modificate și compilare OK, inclusiv flux pregătire→actualizare→fără retrimitere. HB-1649 confirmat read-only cu hash vechi și 17 poze; fără publicare, scrieri sau retrimitere reală.

@@ -18,6 +18,7 @@ import {
   publishRetryDelayFor,
   retryStatusLabel,
 } from "./transient-failure";
+import { notifyPortalFailure } from "./failure-notification.server";
 
 /**
  * Heartbeat: reîmprospătează `locked_at` doar pe rândul cu același `claim_token`
@@ -307,9 +308,7 @@ export async function runPortalPublishWorker(
         else if (decision.status === "done") stats.done += 1;
         else stats.failed += 1;
         if (decision.status !== "error" || job.republish_batch_id || job.mva_sync_id) continue;
-        await admin.from("notifications").insert({ organization_id: job.organization_id, user_id: job.requested_by,
-          type: "portal_publish_error", title: `${name}: publicarea a eșuat`, body: decision.message,
-          link: `/app/properties/${job.property_id}`, created_by: job.requested_by });
+        await notifyPortalFailure(admin, { organizationId: job.organization_id, propertyId: job.property_id, portalKey: job.portal_key, portalName: name, error: outcome?.message ?? decision.message, operation: job.enabled ? (job.operation ?? "publish") : "withdraw", ...(outcome?.code != null ? { code: outcome.code } : {}), ...(outcome?.httpStatus != null ? { httpStatus: outcome.httpStatus } : {}) }).catch(() => console.warn("[portal-alert] diagnostic recording failed"));
         continue;
       }
       if (decision.status === "queued") {
@@ -342,15 +341,7 @@ export async function runPortalPublishWorker(
       // Clopoțelul arată doar erori: succesul nu creează notificare.
       // Republicarea în lot trimite o singură notificare, la final.
       if (decision.ok || job.republish_batch_id || job.mva_sync_id) continue;
-      await admin.from("notifications").insert({
-        organization_id: job.organization_id,
-        user_id: job.requested_by,
-        type: "portal_publish_error",
-        title: `${name}: publicarea a eșuat`,
-        body: decision.message,
-        link: `/app/properties/${job.property_id}`,
-        created_by: job.requested_by,
-      });
+      await notifyPortalFailure(admin, { organizationId: job.organization_id, propertyId: job.property_id, portalKey: job.portal_key, portalName: name, error: outcome?.message ?? decision.message, operation: job.enabled ? (job.operation ?? "publish") : "withdraw", ...(outcome?.code != null ? { code: outcome.code } : {}), ...(outcome?.httpStatus != null ? { httpStatus: outcome.httpStatus } : {}) }).catch(() => console.warn("[portal-alert] diagnostic recording failed"));
     }
   }
   } finally {

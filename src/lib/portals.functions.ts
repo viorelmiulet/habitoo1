@@ -44,6 +44,7 @@ import {
   type PortalDefinition,
 } from "@/lib/portals/registry";
 import { PORTAL_ERROR_MESSAGE } from "@/lib/portals/errors";
+import { safePortalFailureText } from "@/lib/portals/failure-detail";
 import {
   displayListingPublicUrl,
   portalSaysOffline,
@@ -1717,6 +1718,18 @@ export async function executeListingAction(input: {
       ? { withdraw_reason: input.withdrawReason ?? "user" }
       : { withdraw_reason: null };
 
+  // Record the full transport diagnostics before state-only triggers see the
+  // error: HTTP 5xx must never be mistaken for an actionable moderation refusal.
+  if (!result.ok) {
+    const { notifyPortalFailure } = await import("@/lib/portals/failure-notification.server");
+    await notifyPortalFailure(admin, {
+      organizationId, propertyId, portalKey: definition.id,
+      portalName: portalDisplayName(definition.id), operation: action,
+      error: result.message, code: result.code,
+      ...(result.httpStatus != null ? { httpStatus: result.httpStatus } : {}),
+    }).catch(() => console.warn("[portal-alert] diagnostic recording failed"));
+  }
+
   const patch: Record<string, unknown> = {
     organization_id: organizationId,
     portal: definition.id,
@@ -2345,6 +2358,8 @@ export type PropertyPortalCell = {
   pushSupported: boolean;
   lastSyncAt: string | null;
   lastError: string | null;
+  lastErrorAt?: string | null;
+  errorOperation?: string | null;
   /** Avertisment de publicare reușită (ex. poze parțiale). */
   mediaWarning: string | null;
   externalId: string | null;
@@ -2601,7 +2616,7 @@ export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
       admin
         .from("portal_publications")
         .select(
-          "property_id, portal_key, enabled, status, last_synced_at, last_error, last_warning, external_ref, promoted, imobiliare_mode",
+          "property_id, portal_key, enabled, status, last_synced_at, last_error, last_warning, external_ref, promoted, imobiliare_mode, alert_message, alert_last_at, alert_operation",
         )
         .eq("organization_id", organizationId)
         .in("property_id", data.propertyIds),
@@ -2705,10 +2720,12 @@ export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
           state: applyPortalFeedback(state, feedback?.status),
           pushSupported,
           lastSyncAt: listing?.last_sync_at ?? pub?.last_synced_at ?? null,
+          lastErrorAt: feedback?.status === "rejected" ? feedback.occurred_at : pub?.alert_last_at ?? listing?.last_sync_at ?? pub?.last_synced_at ?? null,
+          errorOperation: pub?.alert_operation ?? null,
           lastError:
             feedback ? feedback.status === "rejected" ? (awaitReason(feedback.reasons)) : null : !pushSupported && state === "error"
               ? "Oferta este selectată, dar nu intră în feed: verifică statusul și publicarea pe site."
-              : (listing?.last_error ?? pub?.last_error ?? null),
+              : (() => { const message = pub?.alert_message ?? listing?.last_error ?? pub?.last_error; return message ? safePortalFailureText(message) : null; })(),
           // Avertisment (ex. poze parțiale) doar pe un anunț bifat și publicat, niciodată peste o eroare.
           mediaWarning:
             pub?.enabled === true && (state === "published" || state === "syncing" || state === "in_feed") && !(listing?.last_error ?? pub?.last_error)

@@ -6,6 +6,7 @@ import { hasVumsiKey } from "./config";
 import { vumsiRequest } from "./client.server";
 import { readListing, vumsiStatusShape } from "./publish";
 import { aggregateVumsiStatus, checkVumsiStatuses, vumsiShouldLogFailure, VUMSI_GONE_MESSAGE, type VumsiCheckFailure, vumsiCardView, vumsiListingPatch, vumsiOnOpenDue, vumsiScheduledDue, type VumsiStatusRow } from "./status";
+import { notifyPortalFailure } from "../failure-notification.server";
 
 type Row = VumsiStatusRow & { organization_id: string; property_id: string };
 const COLS = "organization_id,property_id,external_id,vumsi_uuid,status,public_url,expires_at,status_checked_at,deleted_at";
@@ -63,6 +64,9 @@ async function syncPortalListing(db: any, organizationId: string, propertyId: st
   const { data: current } = await db.from("portal_listings").select("last_error")
     .eq("organization_id", organizationId).eq("property_id", propertyId).eq("portal", "vumsi").maybeSingle();
   if (!current) return;
+  if (agg.status === 4 && agg.reason) {
+    await notifyPortalFailure(db, { organizationId, propertyId, portalKey: "vumsi", portalName: "Vumsi.com", error: agg.reason, code: "MODERATION_REJECTED" }).catch(() => console.warn("[portal-alert] diagnostic recording failed"));
+  }
   await db.from("portal_listings").update(vumsiListingPatch(agg, current.last_error ?? null, new Date().toISOString()))
     .eq("organization_id", organizationId).eq("property_id", propertyId).eq("portal", "vumsi");
 }

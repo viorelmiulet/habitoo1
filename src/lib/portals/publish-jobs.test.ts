@@ -39,6 +39,7 @@ function fakeDb(initial: Partial<Job>[] = []) {
   const admin = {
     rpc: async (name: string, args: { _limit: number; _lease_seconds: number; _jobs?: { portal_key: string; enabled: boolean }[] }) => {
       rpcs.push(name);
+      if (name === "record_portal_alert") { notifications.push(args); return { data: null, error: null }; }
       if (name === "start_portal_publish_jobs") {
         const keys: string[] = [];
         for (const row of args._jobs ?? []) {
@@ -193,7 +194,13 @@ describe("workerul", () => {
     expect(db.jobs[1]?.result_message).toMatch(/validarea/);
     // Doar eșecul notifică: exact o notificare, de tip eroare.
     expect(db.notifications).toHaveLength(1);
-    expect((db.notifications[0] as { type: string }).type).toBe("portal_publish_error");
+    expect(db.notifications[0]).toMatchObject({ _portal: "portal-1", _property: "prop", _message: "Storia a respins validarea anunțului." });
+  });
+  it("preserves the complete provider error and classification rather than the truncated job summary", async () => {
+    const db = fakeDb([{}]);
+    const message = "Rejected: " + "x".repeat(600);
+    await runPortalPublishWorker(db.admin, async job => ({ portalId: job.portal_key, ok: false, message, code: "INVALID_REQUEST", httpStatus: 400 }));
+    expect(db.notifications[0]).toMatchObject({ _message: message, _code: "INVALID_REQUEST", _http: 400 });
   });
 
   it("reîncearcă erorile temporare, cu pauză crescătoare, apoi le face finale", async () => {

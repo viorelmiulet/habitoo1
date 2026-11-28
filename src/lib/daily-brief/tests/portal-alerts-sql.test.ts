@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, afterAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
+import { STATIC_PORTALS, portalDisplayName } from '@/lib/portals/registry';
 
 const org='11111111-1111-4111-8111-111111111111', otherOrg='22222222-2222-4222-8222-222222222222', property='33333333-3333-4333-8333-333333333333', agent='44444444-4444-4444-8444-444444444444', admin='55555555-5555-4555-8555-555555555555';
 let db:PGlite;
@@ -11,7 +12,10 @@ beforeAll(async()=>{
  CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('test.uid',true),'')::uuid $$;
  CREATE FUNCTION public.current_org() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('test.org',true),'')::uuid $$;
  CREATE SCHEMA cron; CREATE FUNCTION cron.schedule(text,text,text) RETURNS bigint LANGUAGE sql AS $$ SELECT 1::bigint $$;
- CREATE TABLE public.properties(id uuid PRIMARY KEY,organization_id uuid,assigned_to uuid,deleted_at timestamptz,status text DEFAULT 'active',publish_status text DEFAULT 'published');
+ CREATE TABLE public.properties(id uuid PRIMARY KEY,organization_id uuid,assigned_to uuid,deleted_at timestamptz,status text DEFAULT 'active',publish_status text DEFAULT 'published',reference text DEFAULT 'HB-1649',title text DEFAULT 'Apartament de test');
+ CREATE TABLE public.dynamic_feed_portals(slug text PRIMARY KEY,display_name text);
+ CREATE TABLE public.portal_listings(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),organization_id uuid,property_id uuid,portal text,status text,last_error text,portal_offers jsonb DEFAULT '[]',last_event_at timestamptz);
+ CREATE TABLE public.partner_api_publications(organization_id uuid,property_id uuid,portal text,environment text,status text,reasons jsonb DEFAULT '[]');
  CREATE TABLE public.profiles(id uuid PRIMARY KEY,organization_id uuid,is_active boolean DEFAULT true);
  CREATE TABLE public.user_roles(user_id uuid,organization_id uuid,role text);
  CREATE TABLE public.portal_integrations(organization_id uuid,portal_key text,status text,last_error text);
@@ -24,9 +28,12 @@ beforeAll(async()=>{
  await db.exec(readFileSync('drizzle/migrations/0325_home_actions_portal_notifications.sql','utf8'));
  await db.exec(readFileSync('drizzle/migrations/0326_portal_alerts_fail_open.sql','utf8'));
  await db.exec(readFileSync('drizzle/migrations/0327_portal_alerts_stable_identity.sql','utf8'));
+ await db.exec(readFileSync('drizzle/migrations/0356_portal_exact_failure_alerts.sql','utf8'));
+ await db.exec(readFileSync('drizzle/migrations/0357_portal_alert_rejection_identity.sql','utf8'));
+ await db.exec(readFileSync('drizzle/migrations/0358_portal_alert_transport_classification.sql','utf8'));
 },15000);
 beforeEach(async()=>{
- await db.exec(`TRUNCATE public.portal_publications,public.portal_operation_logs,public.notifications,public.portal_integrations;
+ await db.exec(`TRUNCATE public.portal_publications,public.portal_operation_logs,public.notifications,public.portal_integrations,public.portal_listings,public.partner_api_publications,public.dynamic_feed_portals;
  UPDATE public.properties SET status='active',deleted_at=NULL,publish_status='published';
  INSERT INTO public.portal_publications(organization_id,property_id,portal_key) VALUES('${org}','${property}','storia');`);
 });
@@ -35,6 +42,88 @@ async function record(message:string,code:string|null=null,http:number|null=null
  await db.query('SELECT public.record_portal_alert($1,$2,$3,$4,$5,$6,$7,$8,$9)',[organization,property,'storia',operation,success,message,code,http,'Storia']);
 }
 async function unresolved(){return (await db.query<{n:number}>('SELECT count(*)::int n FROM public.notifications WHERE resolved_at IS NULL')).rows[0]?.n;}
+
+describe('exact portal failures, moderation and registry names',()=>{
+ const homezz='Modify error — {"internal_id":"Acest ID nu exista in baza noastra de date."}';
+ const rejection='Fotografia 11 conține o față umană vizibilă…';
+ async function select(portal:string){await db.query('INSERT INTO portal_publications(organization_id,property_id,portal_key) VALUES($1,$2,$3)',[org,property,portal]);}
+ async function notices(){return (await db.query<{title:string;body:string;link:string}>('SELECT title,body,link FROM notifications WHERE resolved_at IS NULL AND user_id=$1',[agent])).rows;}
+ it('HomeZZ HTTP 400 action_error creates exactly one notice per recipient with the exact message and reference',async()=>{
+  await select('homezz');
+  for(let i=0;i<2;i++) await db.query("INSERT INTO portal_operation_logs(organization_id,property_id,portal,operation,success,error_message,error_code,http_status) VALUES($1,$2,'homezz','publish',false,$3,'INVALID_REQUEST',400)",[org,property,homezz]);
+  expect(await notices()).toEqual([{title:'HomeZZ.ro + Lajumate.ro: eroare la HB-1649 – Apartament de test',body:homezz,link:`/app/properties/${property}?tab=publishing`}]);
+ });
+ it('Vrexa rejection bypasses the suppressed legacy notice and survives a transport success',async()=>{
+  await select('vrexa');
+  await db.query("INSERT INTO portal_listings(organization_id,property_id,portal,status,last_error,portal_offers) VALUES($1,$2,'vrexa','error',$3,$4)",[org,property,`Vrexa a respins anunțul: ${rejection}`,JSON.stringify([{status:'rejected',rejection_reason:rejection,rejection_notified:'already-marked'}])]);
+  await db.query("INSERT INTO portal_operation_logs(organization_id,property_id,portal,operation,success) VALUES($1,$2,'vrexa','publish',true)",[org,property]);
+  await db.exec('SELECT public.reconcile_portal_alerts()');
+  expect(await notices()).toEqual([{title:'Vrexa.ro: eroare la HB-1649 – Apartament de test',body:rejection,link:`/app/properties/${property}?tab=publishing`}]);
+ });
+ it('later successful listing publication resolves a moderation notification',async()=>{
+  await select('vrexa');
+  await db.query("INSERT INTO portal_listings(organization_id,property_id,portal,status,last_error,portal_offers) VALUES($1,$2,'vrexa','error',$3,$4)",[org,property,rejection,JSON.stringify([{status:'rejected',rejection_reason:rejection}])]);
+  await db.exec("UPDATE portal_listings SET status='published',last_error=NULL,portal_offers='[]'");
+  expect(await unresolved()).toBe(0);
+ });
+ it('Vrexa final publication state keeps the raw rejection and does not create a second notice',async()=>{
+  await select('vrexa');
+  await db.query("INSERT INTO portal_listings(organization_id,property_id,portal,status,last_error,portal_offers) VALUES($1,$2,'vrexa','error',$3,$4)",[org,property,`Vrexa a respins anunțul: ${rejection}`,JSON.stringify([{status:'rejected',rejection_reason:rejection}])]);
+  await db.query("UPDATE portal_publications SET status='error',last_error=$1 WHERE portal_key='vrexa'",[`Vrexa a respins anunțul: ${rejection}`]);
+  expect((await notices())[0]?.body).toBe(rejection);
+  expect((await db.query<{n:number}>("SELECT count(*)::int n FROM notifications WHERE portal_key='vrexa'")).rows[0]?.n).toBe(2);
+ });
+ it('transport metadata recorded before state writes keeps arbitrary HTTP 5xx text temporary',async()=>{
+  await record('Remote gateway unavailable',null,503,'update');
+  await db.query("UPDATE portal_publications SET status='error',last_error=$1",['Remote gateway unavailable']);
+  expect(await unresolved()).toBe(0);
+  expect((await db.query<{temporary:boolean}>('SELECT alert_temporary temporary FROM portal_publications')).rows[0]?.temporary).toBe(true);
+ });
+ it('the still-published old state writer cannot emit a premature HTTP 5xx notice before its log',async()=>{
+  await db.query("UPDATE portal_publications SET status='error',last_error=$1",['Remote gateway unavailable']);
+  await db.query("INSERT INTO portal_operation_logs(organization_id,property_id,portal,operation,success,error_message,http_status) VALUES($1,$2,'storia','publish',false,'Remote gateway unavailable',503)",[org,property]);
+  expect((await db.query<{n:number}>('SELECT count(*)::int n FROM notifications')).rows[0]?.n).toBe(0);
+ });
+ it('static names match every current registry entry',async()=>{
+  for(const portal of STATIC_PORTALS){
+   const row=(await db.query<{name:string}>('SELECT public.portal_alert_display_name($1) name',[portal.id])).rows[0];
+   expect(row?.name).toBe(portalDisplayName(portal.id));
+  }
+ });
+ it('dynamic registry names are used live, not technical IDs',async()=>{
+  await select('mvaimobiliare');
+  await db.exec("INSERT INTO dynamic_feed_portals VALUES('mvaimobiliare','mvaimobiliare.ro')");
+  await db.query("INSERT INTO partner_api_publications(organization_id,property_id,portal,environment,status,reasons) VALUES($1,$2,'mvaimobiliare','live','rejected',$3)",[org,property,JSON.stringify([{message:'Oferta nu este acceptată.'}])]);
+  expect((await notices())[0]).toMatchObject({title:'mvaimobiliare.ro: eroare la HB-1649 – Apartament de test',body:'Oferta nu este acceptată.'});
+ });
+ it('HomeZZ callback moderation codes 501/502 notify immediately, not as HTTP 5xx',async()=>{
+  await select('homezz');
+  await db.query("SELECT public.record_portal_alert($1,$2,'homezz','publish',false,'Fotografii necorespunzătoare.','MODERATION_REJECTED')",[org,property]);
+  expect((await notices())[0]?.body).toBe('Fotografii necorespunzătoare.');
+ });
+ it('temporary errors preserve the exact text and operation across the 24h reconciliation',async()=>{
+  await record('Remote gateway unavailable',null,503,'update');
+  expect(await unresolved()).toBe(0);
+  await db.exec("UPDATE portal_publications SET alert_since=now()-interval '24 hours 1 minute'");
+  await db.exec('SELECT public.reconcile_portal_alerts(); SELECT public.reconcile_portal_alerts()');
+  expect((await notices())[0]?.body).toBe('Remote gateway unavailable');
+  expect(await unresolved()).toBe(2);
+ });
+ it('notifications redact credentials before truncating to 500 characters',async()=>{
+  await record('Refuz token=private-fixture key="secret value" Authorization: Bearer hidden-fixture '+ 'x'.repeat(600),'INVALID_REQUEST',400);
+  const body=(await notices())[0]?.body;
+  expect(body?.length).toBe(500);
+  expect(body).not.toMatch(/private-fixture|secret value|hidden-fixture/);
+  expect(body).toContain('Refuz');
+ });
+ it('withdrawal errors notify even after deselection and resolve on successful DELETE',async()=>{
+  await db.exec('UPDATE portal_publications SET enabled=false');
+  await record('Delete denied','INVALID_REQUEST',400,'withdraw');
+  expect((await notices())[0]?.body).toBe('Delete denied');
+  await record('',null,null,'withdraw',true);
+  expect(await unresolved()).toBe(0);
+ });
+});
 
 describe('existing portal bell rules and fail-open triggers',()=>{
  it('a validation failure creates one notification per agency recipient and property/portal',async()=>{
@@ -54,7 +143,7 @@ describe('existing portal bell rules and fail-open triggers',()=>{
   await db.exec("UPDATE portal_publications SET alert_since=now()-interval '24 hours 1 minute'");
   await db.exec('SELECT public.reconcile_portal_alerts(); SELECT public.reconcile_portal_alerts();');
   expect(await unresolved()).toBe(2);
-  expect((await db.query<{title:string}>('SELECT title FROM notifications LIMIT 1')).rows[0]?.title).toBe('Portalul Storia nu răspunde de 24 h');
+  expect((await db.query<{body:string}>('SELECT body FROM notifications LIMIT 1')).rows[0]?.body).toBe('HTTP 500');
   expect((await db.query<{operation:string}>('SELECT alert_operation operation FROM portal_publications')).rows[0]?.operation).toBe('update');
  });
  it('successful publication resolves notifications automatically',async()=>{

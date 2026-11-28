@@ -1,7 +1,27 @@
 import { describe, expect, it, vi } from "vitest";
 import { notifyPortalFailure } from "./failure-notification.server";
+import { homezzCallbackDeps } from "./homezz/callback.server";
+import { notifyVrexaRejection } from "./vrexa/status.server";
 
 describe("portal failure notification boundary", () => {
+  it("HomeZZ moderation uses the same transactional alert, not a suppressed legacy insert", async () => {
+    const rpc = vi.fn(async () => ({ error: null }));
+    const deps = await homezzCallbackDeps({ rpc });
+    await deps.notify({ organizationId: "org", propertyId: "prop", eventId: "event", title: "Refuzat", body: "Fotografii necorespunzătoare." });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("record_portal_alert", expect.objectContaining({ _portal: "homezz", _message: "Fotografii necorespunzătoare.", _code: "MODERATION_REJECTED" }));
+  });
+  it("Vrexa passes the actual rejection reason to the common mechanism", async () => {
+    const rpc = vi.fn(async () => ({ error: null }));
+    const offer = { rejection_reason: "Fotografia 11 conține o față umană vizibilă…" } as Parameters<typeof notifyVrexaRejection>[3];
+    await notifyVrexaRejection({ rpc }, "org", "prop", offer);
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("record_portal_alert", expect.objectContaining({ _portal: "vrexa", _message: offer.rejection_reason, _code: "MODERATION_REJECTED" }));
+  });
+  it("redacts credentials before sending diagnostics to the database", async () => {
+    const rpc = vi.fn(async () => ({ error: null }));
+    const admin = { rpc } as unknown as Parameters<typeof notifyPortalFailure>[0];
+    await notifyPortalFailure(admin, { organizationId: "org", propertyId: "prop", portalKey: "homezz", portalName: "HomeZZ", error: "Rejected token=fixture-secret" });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("record_portal_alert", expect.objectContaining({ _message: "Rejected token=[redacted]" }));
+  });
   it("delegates the agency, property and failure to the existing transactional alert", async () => {
     const rpc = vi.fn(async () => ({ error: null }));
     const admin = { rpc } as unknown as Parameters<typeof notifyPortalFailure>[0];

@@ -5,6 +5,7 @@
 import { getZonataListing, readZonataListing, zonataStatusCheckDue, aggregateZonataStatus, zonataStatusMessage, ZONATA_PORTAL_STATUS, type ZonataStatus } from "./publish";
 import { loadZonataStored, saveZonataStates, type ZonataStoredListing } from "./load.server";
 import { normalizeZonataKey, isValidZonataKey, zonataKeyMode } from "./key";
+import { notifyPortalFailure } from "../failure-notification.server";
 
 const CHECKABLE = new Set<ZonataStatus>(["in_review", "active", "rejected"]);
 
@@ -44,6 +45,9 @@ async function syncPortalListing(input: { organizationId: string; propertyId: st
   if (!agg) return;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const rejected = live.find((r) => r.status === "rejected");
+  if (rejected?.rejected_reason) {
+    await notifyPortalFailure(supabaseAdmin, { ...input, portalKey: "zonata", portalName: "ZonaTa.ro", error: rejected.rejected_reason, code: "MODERATION_REJECTED" }).catch(() => console.warn("[portal-alert] diagnostic recording failed"));
+  }
   const url = live.find((r) => r.status === "active" && r.url)?.url;
   await (supabaseAdmin as any).from("portal_listings").update({
     status: ZONATA_PORTAL_STATUS[agg],
