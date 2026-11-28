@@ -1,0 +1,2 @@
+import { defineConfig } from "vitest/config";
+export default defineConfig({ resolve: { alias: { "@": new URL("./src", import.meta.url).pathname } }, test: { include: ["src/lib/portal-media/homezz-media.test.ts", "src/lib/portals/homezz/images.test.ts"], testTimeout: 15000 } });

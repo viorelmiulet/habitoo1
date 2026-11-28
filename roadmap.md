@@ -1,3 +1,14 @@
+## HomeZZ — imagini JPEG cu adresă simplă
+- [x] Rută publică semnată HMAC în cale, fără expirare cât timp imaginea e publicabilă; JPEG direct maximum 1024×768, watermark și reguli de acces comune. Secret nou generat securizat; conversie JPEG/PNG pur JS, alte surse eșuează sigur și se omit cu avertisment.
+- [x] HomeZZ trimite adrese .jpg fără query/redirect; verificare JPEG, hash v2 pentru retrimitere unică la următoarea actualizare și jurnale fără semnătură, inclusiv în răspunsuri/erori.
+- [x] Reguli actualizate; 22/22 teste exclusiv noi/modificate pentru semnătură, acces, dimensiuni, redimensionare, ordine/limită și retrimitere unică; fără publicare ori retrimitere live.
+
+## Generează descriere cu AI — fapte și poze alese
+- [x] Funcție ai_description separată, pornită implicit în lista SuperAdmin, dialog lângă Descriere în creare/editare; nu necesită migrare (cheile existente sunt text fără allowlist DB).
+- [x] Selecție de câmpuri și primele 20 poze neconfidențiale, ton/lungime, validateMarketingFacts și o singură regenerare factuală; aplicare numai în formular. Preț/adresă debifate implicit, titlul nu reintroduce cifre nealese; fără schimbări AI Marketing/Corectează cu AI.
+- [x] Aceeași rezervare/cost listing_autofill, eveniment ai_description fără texte/poze; 24/24 teste noi, fără generări reale sau publicare.
+- [ ] Verificare vizuală în cont real neefectuată; încercarea izolată în browser nu a pornit. Interacțiunile Înlocuiește/Adaugă, activarea și selecția au fost verificate în testele dialogului.
+
 ## Corectează cu AI — propuneri și valori de verificat
 - [x] Câmpuri noi cu nomenclatoare și surse permise; ținte din cerințele/mapperReasons ale portalurilor selectate din matricea existentă.
 - [x] Corecturi separate cu Aplică/Ignoră și protecție la schimbarea valorii între analiză și aprobare; textele existente rămân intacte, sugestie strict sub 300 caractere.

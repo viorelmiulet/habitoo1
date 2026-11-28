@@ -8,6 +8,7 @@ import { unitInheritsLocation, withoutInheritedLocation } from "@/lib/developmen
 import { DevelopmentLocationNote } from "@/components/app/developments/DevelopmentLocationNote";
 import { withoutUnchosenDefaults } from "@/lib/ai/listing-autofill/empty";
 import { ListingAutofillCard } from "@/components/app/ai/ListingAutofillCard";
+import { DescriptionAiButton } from "@/components/app/ai/DescriptionAiButton";
 import { AiFieldMarksContext, AiMark } from "@/components/app/ai/AiFieldMarks";
 import { applyAutofillProposal, autofillKnownValues, clearAutofillField, currentAutofillValues, type AutofillSetters } from "@/components/app/ai/listing-autofill-apply";
 import { uploadPropertyPhotos } from "@/lib/property-photo-upload";
@@ -358,6 +359,11 @@ function NewPropertyPage() {
           onTitle={(v) => set("title", v)}
           onDescription={(v) => set("description", v)}
           titlePlaceholder="Apartament 3 camere, Aviatorilor"
+          descriptionAction={<DescriptionAiButton title={form.title} description={form.description} photos={pendingPhotos}
+            getValues={() => ({ ...details, title: form.title, city: location.localityName || form.city, county: location.countyName || form.county, district: form.district, address: form.address,
+              transaction_kind: tx.for_sale && tx.for_rent ? "sale_and_rent" : tx.for_sale ? "sale" : tx.for_rent ? "rent" : "",
+              sale_price: tx.for_sale ? tx.sale_price : null, sale_currency: tx.sale_currency, rent_price: tx.for_rent ? tx.rent_price : null, rent_currency: tx.rent_currency })}
+            onApply={value => setForm(f => ({ ...f, ...value }))} />}
         />
 
         <div data-tour="new-location"><FormSection title="Localizare">

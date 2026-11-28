@@ -212,6 +212,7 @@ import { Route as ApiPublicPartnerV1MeRouteImport } from './routes/api/public/pa
 import { Route as ApiPublicPartnerV1StatsRouteImport } from './routes/api/public/partner/v1/stats'
 import { Route as ApiPublicPartnerV1TaxonomiesRouteImport } from './routes/api/public/partner/v1/taxonomies'
 import { Route as ApiPublicPartnerV1WebhookRouteImport } from './routes/api/public/partner/v1/webhook'
+import { Route as ApiPublicPortalMediaHomezzSplatRouteImport } from './routes/api/public/portal-media/homezz/$'
 import { Route as ApiPublicPortalV1AgencyRouteImport } from './routes/api/public/portal/v1/agency'
 import { Route as ApiPublicPortalV1AgentsRouteImport } from './routes/api/public/portal/v1/agents'
 import { Route as ApiPublicPortalV1DevelopmentsRouteImport } from './routes/api/public/portal/v1/developments'
@@ -1405,6 +1406,12 @@ const ApiPublicPartnerV1WebhookRoute =
     path: '/api/public/partner/v1/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicPortalMediaHomezzSplatRoute =
+  ApiPublicPortalMediaHomezzSplatRouteImport.update({
+    id: '/api/public/portal-media/homezz/$',
+    path: '/api/public/portal-media/homezz/$',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicPortalV1AgencyRoute = ApiPublicPortalV1AgencyRouteImport.update({
   id: '/api/public/portal/v1/agency',
   path: '/api/public/portal/v1/agency',
@@ -1962,6 +1969,7 @@ export interface FileRoutesByFullPath {
   '/api/public/partner/v1/stats': typeof ApiPublicPartnerV1StatsRoute
   '/api/public/partner/v1/taxonomies': typeof ApiPublicPartnerV1TaxonomiesRoute
   '/api/public/partner/v1/webhook': typeof ApiPublicPartnerV1WebhookRouteWithChildren
+  '/api/public/portal-media/homezz/$': typeof ApiPublicPortalMediaHomezzSplatRoute
   '/api/public/portal/v1/agency': typeof ApiPublicPortalV1AgencyRoute
   '/api/public/portal/v1/agents': typeof ApiPublicPortalV1AgentsRoute
   '/api/public/portal/v1/developments': typeof ApiPublicPortalV1DevelopmentsRouteWithChildren
@@ -2222,6 +2230,7 @@ export interface FileRoutesByTo {
   '/api/public/partner/v1/stats': typeof ApiPublicPartnerV1StatsRoute
   '/api/public/partner/v1/taxonomies': typeof ApiPublicPartnerV1TaxonomiesRoute
   '/api/public/partner/v1/webhook': typeof ApiPublicPartnerV1WebhookRouteWithChildren
+  '/api/public/portal-media/homezz/$': typeof ApiPublicPortalMediaHomezzSplatRoute
   '/api/public/portal/v1/agency': typeof ApiPublicPortalV1AgencyRoute
   '/api/public/portal/v1/agents': typeof ApiPublicPortalV1AgentsRoute
   '/api/public/portal/v1/developments': typeof ApiPublicPortalV1DevelopmentsRouteWithChildren
@@ -2488,6 +2497,7 @@ export interface FileRoutesById {
   '/api/public/partner/v1/stats': typeof ApiPublicPartnerV1StatsRoute
   '/api/public/partner/v1/taxonomies': typeof ApiPublicPartnerV1TaxonomiesRoute
   '/api/public/partner/v1/webhook': typeof ApiPublicPartnerV1WebhookRouteWithChildren
+  '/api/public/portal-media/homezz/$': typeof ApiPublicPortalMediaHomezzSplatRoute
   '/api/public/portal/v1/agency': typeof ApiPublicPortalV1AgencyRoute
   '/api/public/portal/v1/agents': typeof ApiPublicPortalV1AgentsRoute
   '/api/public/portal/v1/developments': typeof ApiPublicPortalV1DevelopmentsRouteWithChildren
@@ -2754,6 +2764,7 @@ export interface FileRouteTypes {
     | '/api/public/partner/v1/stats'
     | '/api/public/partner/v1/taxonomies'
     | '/api/public/partner/v1/webhook'
+    | '/api/public/portal-media/homezz/$'
     | '/api/public/portal/v1/agency'
     | '/api/public/portal/v1/agents'
     | '/api/public/portal/v1/developments'
@@ -3014,6 +3025,7 @@ export interface FileRouteTypes {
     | '/api/public/partner/v1/stats'
     | '/api/public/partner/v1/taxonomies'
     | '/api/public/partner/v1/webhook'
+    | '/api/public/portal-media/homezz/$'
     | '/api/public/portal/v1/agency'
     | '/api/public/portal/v1/agents'
     | '/api/public/portal/v1/developments'
@@ -3279,6 +3291,7 @@ export interface FileRouteTypes {
     | '/api/public/partner/v1/stats'
     | '/api/public/partner/v1/taxonomies'
     | '/api/public/partner/v1/webhook'
+    | '/api/public/portal-media/homezz/$'
     | '/api/public/portal/v1/agency'
     | '/api/public/portal/v1/agents'
     | '/api/public/portal/v1/developments'
@@ -3469,6 +3482,7 @@ export interface RootRouteChildren {
   ApiPublicPartnerV1StatsRoute: typeof ApiPublicPartnerV1StatsRoute
   ApiPublicPartnerV1TaxonomiesRoute: typeof ApiPublicPartnerV1TaxonomiesRoute
   ApiPublicPartnerV1WebhookRoute: typeof ApiPublicPartnerV1WebhookRouteWithChildren
+  ApiPublicPortalMediaHomezzSplatRoute: typeof ApiPublicPortalMediaHomezzSplatRoute
   ApiPublicPortalV1AgencyRoute: typeof ApiPublicPortalV1AgencyRoute
   ApiPublicPortalV1AgentsRoute: typeof ApiPublicPortalV1AgentsRoute
   ApiPublicPortalV1DevelopmentsRoute: typeof ApiPublicPortalV1DevelopmentsRouteWithChildren
@@ -4938,6 +4952,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPartnerV1WebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/portal-media/homezz/$': {
+      id: '/api/public/portal-media/homezz/$'
+      path: '/api/public/portal-media/homezz/$'
+      fullPath: '/api/public/portal-media/homezz/$'
+      preLoaderRoute: typeof ApiPublicPortalMediaHomezzSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/portal/v1/agency': {
       id: '/api/public/portal/v1/agency'
       path: '/api/public/portal/v1/agency'
@@ -5929,6 +5950,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicPartnerV1StatsRoute: ApiPublicPartnerV1StatsRoute,
   ApiPublicPartnerV1TaxonomiesRoute: ApiPublicPartnerV1TaxonomiesRoute,
   ApiPublicPartnerV1WebhookRoute: ApiPublicPartnerV1WebhookRouteWithChildren,
+  ApiPublicPortalMediaHomezzSplatRoute: ApiPublicPortalMediaHomezzSplatRoute,
   ApiPublicPortalV1AgencyRoute: ApiPublicPortalV1AgencyRoute,
   ApiPublicPortalV1AgentsRoute: ApiPublicPortalV1AgentsRoute,
   ApiPublicPortalV1DevelopmentsRoute:

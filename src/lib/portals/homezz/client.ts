@@ -45,7 +45,8 @@ export function redactHomezz(text: string, secrets: (string | null | undefined)[
     if (!s) continue;
     for (const form of new Set([s, encodeURIComponent(s), JSON.stringify(s).slice(1, -1)])) out = out.split(form).join("[ascuns]");
   }
-  return out.replace(/("(?:key|token)"\s*:\s*")[^"]*"/gi, '$1[ascuns]"').replace(/\b(key|token)=[^&\s"]*/gi, "$1=[ascuns]");
+  return out.replace(/("(?:key|token)"\s*:\s*")[^"]*"/gi, '$1[ascuns]"').replace(/\b(key|token)=[^&\s"]*/gi, "$1=[ascuns]")
+    .replace(/([0-9a-f-]{36})-[0-9a-f]{64}\.jpg/gi, "$1-***.jpg");
 }
 
 export function truncateHomezzRaw(text: string, limit = HOMEZZ_RAW_LIMIT_BYTES): string {

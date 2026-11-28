@@ -25,10 +25,11 @@ export function PropertyFormLayout({ aside, details, children }: { aside?: React
   );
 }
 
-export function PropertyTitleDescriptionPanel({ title, description, onTitle, onDescription, titleRequired, titlePlaceholder, stacked = false }: {
+export function PropertyTitleDescriptionPanel({ title, description, onTitle, onDescription, titleRequired, titlePlaceholder, stacked = false, descriptionAction }: {
   title: string; description: string; onTitle: (v: string) => void; onDescription: (v: string) => void;
   titleRequired?: boolean; titlePlaceholder?: string;
   stacked?: boolean;
+  descriptionAction?: ReactNode;
 }) {
   return (
     <FormSection title="Descriere și Titlu">
@@ -46,6 +47,7 @@ export function PropertyTitleDescriptionPanel({ title, description, onTitle, onD
         <label htmlFor="description" className={stacked ? "text-[15px]" : "pt-2 text-[15px] sm:text-right"}>Descriere<AiMark field="description" /> <span className="text-muted-foreground">({description.length}/{DESCRIPTION_COUNTER_MAX})</span></label>
         <div className="min-w-0 space-y-1">
           <PropertyDescriptionTextarea id="description" rows={stacked ? 12 : undefined} className={stacked ? "min-h-[300px] text-[15px] leading-6 sm:min-h-[300px]" : "text-[15px]"} value={description} onChange={(e) => onDescription(e.target.value)} />
+          {descriptionAction}
           <TextCorrectionControl field="description" value={description} onApply={onDescription} />
         </div>
       </div>

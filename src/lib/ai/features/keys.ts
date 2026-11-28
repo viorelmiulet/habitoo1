@@ -14,6 +14,7 @@ export const AI_FEATURE_KEYS = [
   "ai_video_voice",
   "acp_ai",
   "ai_listing_autofill",
+  "ai_description",
   "ai_lead_assist",
   "ai_active_matching",
   "ai_owner_report",
@@ -64,6 +65,11 @@ export const AI_FEATURES: { key: AiFeatureKey; label: string; description: strin
     key: "ai_listing_autofill",
     label: "Anunț din poze și voce",
     description: "Completează formularul proprietății din poze și voce, ca propuneri de verificat.",
+  },
+  {
+    key: "ai_description",
+    label: "Descriere din câmpuri și poze",
+    description: "Propune titlul și descrierea din faptele și fotografiile alese, cu aprobare în formular.",
   },
   {
     key: "ai_lead_assist",

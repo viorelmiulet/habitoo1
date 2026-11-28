@@ -49,6 +49,7 @@ import { ActivityDialog } from "@/components/app/ActivityDialog";
 import { PropertyMediaManager } from "@/components/app/PropertyMediaManager";
 import { PropertyMediaLinks } from "@/components/app/PropertyMediaLinks";
 import { ListingAutofillCard } from "@/components/app/ai/ListingAutofillCard";
+import { DescriptionAiButton } from "@/components/app/ai/DescriptionAiButton";
 import { AiFieldMarksContext } from "@/components/app/ai/AiFieldMarks";
 import { applyAutofillProposal, applyAutofillCorrection, autofillKnownValues, clearAutofillField, currentAutofillValues, type AutofillSetters } from "@/components/app/ai/listing-autofill-apply";
 import { withoutUnchosenDefaults } from "@/lib/ai/listing-autofill/empty";
@@ -1206,6 +1207,11 @@ function PropertyDetailContent() {
                 description={draft.description ?? ""}
                 onTitle={(v) => setDraft((d) => ({ ...d, title: v }))}
                 onDescription={(v) => setDraft((d) => ({ ...d, description: v }))}
+                descriptionAction={<DescriptionAiButton title={draft.title ?? ""} description={draft.description ?? ""} propertyId={id}
+                  getValues={() => ({ ...details, title: draft.title, city: location.localityName || draft.city, county: location.countyName || property.county, district: draft.district, address: draft.address,
+                    transaction_kind: tx.for_sale && tx.for_rent ? "sale_and_rent" : tx.for_sale ? "sale" : tx.for_rent ? "rent" : "",
+                    sale_price: tx.for_sale ? tx.sale_price : null, sale_currency: tx.sale_currency, rent_price: tx.for_rent ? tx.rent_price : null, rent_currency: tx.rent_currency })}
+                  onApply={value => setDraft(d => ({ ...d, ...value }))} />}
               />
 
             <div className={FORM_ACTIONS_BAR}>
