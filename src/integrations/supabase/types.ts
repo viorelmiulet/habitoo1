@@ -15186,6 +15186,17 @@ export type Database = {
         Returns: Json
       }
       development_unit_summary: { Args: { _id: string }; Returns: Json }
+      duplicate_property_exact: {
+        Args: {
+          _documents: Json
+          _images: Json
+          _owner_report_settings: Json
+          _portal_texts: Json
+          _property: Json
+          _source_id: string
+        }
+        Returns: Json
+      }
       email_job_finish: {
         Args: { _error?: string; _job_id: string; _ok: boolean }
         Returns: undefined

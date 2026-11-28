@@ -1,4 +1,3 @@
-import { clonePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { TablesInsert } from "@/integrations/supabase/types";
@@ -10,6 +9,7 @@ const DOCS_BUCKET = "crm-documents";
 
 export type DuplicatePropertyResult = {
   id: string;
+  reference: string | null;
   imagesCopied: number;
   documentsCopied: number;
 };
@@ -27,140 +27,107 @@ export const duplicateProperty = createServerFn({ method: "POST" })
     if (sourceError) throw new Error(sourceError.message);
     if (!source) throw new Error("Proprietatea nu există sau nu îți este asignată.");
 
-    const [{ data: images, error: imagesError }, { data: documents, error: documentsError }] =
-      await Promise.all([
-        supabase
-          .from("property_images")
-          .select("*")
-          .eq("property_id", source.id)
-          .order("position", { ascending: true }),
-        supabase
-          .from("documents")
-          .select("*")
-          .eq("entity_type", "property")
-          .eq("entity_id", source.id)
-          .order("created_at", { ascending: true }),
-      ]);
-    if (imagesError) throw new Error(imagesError.message);
-    if (documentsError) throw new Error(documentsError.message);
+    const [imagesResult, documentsResult, portalTextsResult, ownerReportResult] = await Promise.all([
+      supabase.from("property_images").select("*").eq("property_id", source.id).order("position", { ascending: true }),
+      supabase.from("documents").select("*").eq("entity_type", "property").eq("entity_id", source.id).order("created_at", { ascending: true }),
+      supabase.from("property_portal_texts").select("*").eq("organization_id", source.organization_id).eq("property_id", source.id).order("portal_key", { ascending: true }),
+      supabase.from("owner_report_settings").select("*").eq("property_id", source.id).maybeSingle(),
+    ]);
+    if (imagesResult.error) throw new Error(imagesResult.error.message);
+    if (documentsResult.error) throw new Error(documentsResult.error.message);
+    if (portalTextsResult.error) throw new Error(portalTextsResult.error.message);
+    if (ownerReportResult.error) throw new Error(ownerReportResult.error.message);
 
-    // Referința nouă vine din aceeași secvență globală ca la creare, deci nu
-    // se poate repeta nici între agenții, nici la duplicări simultane.
-    const { data: reference, error: referenceError } =
-      await supabase.rpc("next_property_reference");
+    // Referința nouă vine din aceeași secvență globală ca la creare.
+    const { data: reference, error: referenceError } = await supabase.rpc("next_property_reference");
     if (referenceError) throw new Error(referenceError.message);
 
-    const { data: created, error: createError } = await supabase
-      .from("properties")
-      .insert(
-        buildDuplicatedProperty(source, {
-          organizationId: source.organization_id,
-          actorId: userId,
-          reference,
-        }),
-      )
-      .select("id")
-      .single();
-    if (createError) throw new Error(createError.message);
-
+    const newId = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const property = buildDuplicatedProperty(source, { id: newId, organizationId: source.organization_id, actorId: userId, reference, now });
     const copiedFiles: Array<{ bucket: string; path: string }> = [];
+    const cleanupFiles = async () => {
+      for (const bucket of [MEDIA_BUCKET, DOCS_BUCKET]) {
+        const paths = copiedFiles.filter(file => file.bucket === bucket).map(file => file.path);
+        if (!paths.length) continue;
+        const { error } = await supabase.storage.from(bucket).remove(paths);
+        if (error) console.error("[property-duplicate] rollback storage failed", error.message);
+      }
+    };
+
     try {
-      await clonePropertyPortalTexts(supabase, source.organization_id, source.id, created.id, userId);
       const imageRows: TablesInsert<"property_images">[] = [];
-      for (const image of images ?? []) {
-        if (!image.storage_path) {
-          throw new Error("O fotografie veche nu are fișierul sursă asociat.");
-        }
-        const destination = duplicateStoragePath(
-          source.organization_id,
-          created.id,
-          image.storage_path,
-          `image-${image.position}.jpg`,
-        );
-        const { error } = await supabase.storage
-          .from(MEDIA_BUCKET)
-          .copy(image.storage_path, destination);
-        if (error)
-          throw new Error(
-            `Fotografia ${image.position + 1} nu a putut fi copiată: ${error.message}`,
-          );
+      for (const image of imagesResult.data ?? []) {
+        if (!image.storage_path) throw new Error("O fotografie veche nu are fișierul sursă asociat.");
+        const destination = duplicateStoragePath(source.organization_id, newId, image.storage_path, `image-${image.position}.jpg`);
+        const { error } = await supabase.storage.from(MEDIA_BUCKET).copy(image.storage_path, destination);
+        if (error) throw new Error(`Fotografia ${image.position + 1} nu a putut fi copiată: ${error.message}`);
         copiedFiles.push({ bucket: MEDIA_BUCKET, path: destination });
         imageRows.push({
-          organization_id: source.organization_id,
-          property_id: created.id,
+          ...image,
+          id: crypto.randomUUID(),
+          property_id: newId,
           url: destination,
           storage_path: destination,
-          position: image.position,
-          is_primary: image.is_primary,
-          is_confidential: image.is_confidential,
-          include_in_publish: image.include_in_publish,
-          alt: image.alt,
-          width: image.width,
-          height: image.height,
+          created_at: now,
+          updated_at: now,
           created_by: userId,
+          updated_by: userId,
         });
-      }
-      if (imageRows.length > 0) {
-        const { error } = await supabase.from("property_images").insert(imageRows);
-        if (error) throw new Error(`Fotografiile copiate nu au putut fi atașate: ${error.message}`);
       }
 
       const documentRows: TablesInsert<"documents">[] = [];
-      for (const document of documents ?? []) {
-        const destination = duplicateStoragePath(
-          source.organization_id,
-          created.id,
-          document.storage_path,
-          document.name,
-        );
-        const { error } = await supabase.storage
-          .from(DOCS_BUCKET)
-          .copy(document.storage_path, destination);
-        if (error)
-          throw new Error(`Documentul „${document.name}” nu a putut fi copiat: ${error.message}`);
+      for (const document of documentsResult.data ?? []) {
+        const destination = duplicateStoragePath(source.organization_id, newId, document.storage_path, document.name);
+        const { error } = await supabase.storage.from(DOCS_BUCKET).copy(document.storage_path, destination);
+        if (error) throw new Error(`Documentul „${document.name}” nu a putut fi copiat: ${error.message}`);
         copiedFiles.push({ bucket: DOCS_BUCKET, path: destination });
         documentRows.push({
-          organization_id: source.organization_id,
+          ...document,
+          id: crypto.randomUUID(),
           entity_type: "property",
-          entity_id: created.id,
-          name: document.name,
+          entity_id: newId,
           storage_path: destination,
-          mime_type: document.mime_type,
-          size_bytes: document.size_bytes,
+          created_at: now,
+          updated_at: now,
           created_by: userId,
+          updated_by: userId,
         });
       }
-      if (documentRows.length > 0) {
-        const { error } = await supabase.from("documents").insert(documentRows);
-        if (error) throw new Error(`Documentele copiate nu au putut fi atașate: ${error.message}`);
-      }
 
-      const { error: auditError } = await supabase.from("audit_logs").insert({
-        organization_id: source.organization_id,
-        actor_id: userId,
-        action: "property_duplicated",
-        entity: "property",
-        entity_id: source.id,
-        new_values: {
-          newId: created.id,
-          imagesCopied: imageRows.length,
-          documentsCopied: documentRows.length,
-        },
+      const portalTextRows: TablesInsert<"property_portal_texts">[] = (portalTextsResult.data ?? []).map(text => ({
+        ...text,
+        id: crypto.randomUUID(),
+        property_id: newId,
+        created_at: now,
+        updated_at: now,
         created_by: userId,
-      });
-      if (auditError) console.error("[property-duplicate] audit failed", auditError.message);
+        updated_by: userId,
+      }));
+      const ownerReport = ownerReportResult.data;
+      const ownerReportSettings: TablesInsert<"owner_report_settings"> | null = ownerReport ? {
+        ...ownerReport,
+        property_id: newId,
+        updated_at: now,
+        updated_by: userId,
+      } : null;
 
-      return {
-        id: created.id,
-        imagesCopied: imageRows.length,
-        documentsCopied: documentRows.length,
-      };
+      // Toate rândurile și auditul sunt inserate într-o singură tranzacție DB.
+      // Funcția nu citește și nu copiază selecții/listări/joburi de portal.
+      const { error } = await supabase.rpc("duplicate_property_exact", {
+        _source_id: source.id,
+        _property: property,
+        _images: imageRows,
+        _documents: documentRows,
+        _portal_texts: portalTextRows,
+        _owner_report_settings: ownerReportSettings,
+      });
+      if (error) throw new Error(error.message);
+
+      return { id: newId, reference, imagesCopied: imageRows.length, documentsCopied: documentRows.length };
     } catch (error) {
-      for (const bucket of [MEDIA_BUCKET, DOCS_BUCKET]) {
-        const paths = copiedFiles.filter((file) => file.bucket === bucket).map((file) => file.path);
-        if (paths.length > 0) await supabase.storage.from(bucket).remove(paths);
-      }
-      await supabase.from("properties").delete().eq("id", created.id);
+      // Tranzacția DB face rollback; fișierele storage au nevoie de compensație explicită.
+      await cleanupFiles();
       throw error;
     }
   });

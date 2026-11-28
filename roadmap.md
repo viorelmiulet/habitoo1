@@ -1,3 +1,9 @@
+## Clonare exactă a anunțurilor
+- [x] Inventarierea tabelelor proprietății și separarea datelor anunțului de istoric, stare tehnică și portaluri; inventar explicit în property-duplicate-inventory.ts.
+- [x] Păstrarea tuturor câmpurilor, inclusiv statusurile; copierea pozelor/documentelor/textelor/configurației într-o singură tranzacție, cu fișiere curățate la eroare și fără selecții automate pe portaluri.
+- [x] Aceeași acțiune Copy în listă și detaliu, confirmare, blocare dublu clic, toast cu referința și deschiderea clonei.
+- [x] 8/8 teste exclusiv noi/modificate și typecheck; fără clone reale, date modificate sau publicare. Commit final și raport de tabele.
+
 ## Descriere AI pentru ansambluri cu cercetare publică
 - [x] Dialog ai_description în creare/editare, câmpuri și maximum 20 de fotografii ale ansamblului, fără salvare automată.
 - [x] Gemini Google Search, filtrare prețuri/contacte/portaluri și contradicții; surse verificabile, excludere și regenerare.

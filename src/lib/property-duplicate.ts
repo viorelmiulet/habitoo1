@@ -2,7 +2,7 @@ import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 
 type PropertyRow = Tables<"properties">;
 
-/** Câmpuri care descriu starea tehnică/publică a sursei și nu aparțin copiei. */
+/** Numai identitatea, referința, actorul/datele și identificatorii publici externi se schimbă. */
 export const PROPERTY_DUPLICATE_EXCLUDED_FIELDS = [
   "id",
   "created_at",
@@ -10,36 +10,31 @@ export const PROPERTY_DUPLICATE_EXCLUDED_FIELDS = [
   "created_by",
   "updated_by",
   "reference",
-  "status",
-  "publish_status",
   "published_at",
   "external_id",
-  "deleted_at",
-  "last_activity_at",
 ] as const satisfies readonly (keyof PropertyRow)[];
 
-/** Construiește exclusiv datele descriptive ale proprietății duplicate. */
+/** Copie exactă: statusul, publicarea generală și toate datele descriptive rămân identice. */
 export function buildDuplicatedProperty(
   source: PropertyRow,
-  input: { organizationId: string; actorId: string; reference: string | null },
+  input: { id: string; organizationId: string; actorId: string; reference: string | null; now: string },
 ): TablesInsert<"properties"> {
   const copy = { ...source } as Record<string, unknown>;
   for (const key of PROPERTY_DUPLICATE_EXCLUDED_FIELDS) delete copy[key];
 
   return {
     ...(copy as TablesInsert<"properties">),
+    id: input.id,
     organization_id: input.organizationId,
+    created_at: input.now,
+    updated_at: input.now,
     created_by: input.actorId,
     updated_by: input.actorId,
-    // Titlul rămâne identic cu sursa; copia se distinge prin referința nouă.
-    title: source.title,
     reference: input.reference,
-    status: "draft",
-    publish_status: "draft",
+    status: source.status,
+    publish_status: source.publish_status,
     published_at: null,
     external_id: null,
-    deleted_at: null,
-    last_activity_at: null,
   };
 }
 

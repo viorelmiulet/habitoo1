@@ -24,6 +24,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = "Confirmă",
+  pendingLabel = "Se procesează…",
   cancelLabel = "Renunță",
   destructive = false,
   typeToConfirm,
@@ -35,6 +36,7 @@ export function ConfirmDialog({
   title: string;
   description?: ReactNode;
   confirmLabel?: string;
+  pendingLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
   /** Dacă e setat, utilizatorul trebuie să scrie exact acest text. */
@@ -101,7 +103,7 @@ export function ConfirmDialog({
                 "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
             )}
           >
-            {pending ? "Se procesează…" : confirmLabel}
+            {pending ? pendingLabel : confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

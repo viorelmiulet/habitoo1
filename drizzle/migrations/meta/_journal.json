@@ -2542,6 +2542,13 @@
       "when": 1795875347161,
       "tag": "0362_development_description_research_credits",
       "breakpoints": true
+    },
+    {
+      "idx": 363,
+      "version": "7",
+      "when": 1795875813777,
+      "tag": "0363_exact_property_duplication",
+      "breakpoints": true
     }
   ]
 }

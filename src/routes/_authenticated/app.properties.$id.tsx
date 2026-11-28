@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import { useServerFn } from "@tanstack/react-start";
-import { duplicateProperty } from "@/lib/property-duplicate.functions";
+import { ClonePropertyMenuItem } from "@/components/app/properties/ClonePropertyMenuItem";
 import { ArchivePropertyDialog } from "@/components/app/ArchivePropertyDialog";
 import { StatusChangeDialog } from "@/components/app/StatusChangeDialog";
 import { isWithdrawStatus } from "@/components/app/StatusWithdrawPreview";
@@ -55,7 +55,6 @@ import { applyAutofillProposal, applyAutofillCorrection, autofillKnownValues, cl
 import { withoutUnchosenDefaults } from "@/lib/ai/listing-autofill/empty";
 import { PropertyAcpCard } from "@/components/app/PropertyAcpCard";
 import { PropertyPromotionTab } from "@/components/app/PropertyPromotionTab";
-import { markPropertyForPortalTextSuggestion } from "@/components/app/PortalTextSuggestionBanner";
 import { MarketingAgentPanel } from "@/components/app/MarketingAgentPanel";
 
 import { PropertyHeroGallery } from "@/components/app/PropertyHeroGallery";
@@ -276,7 +275,6 @@ function PropertyDetailContent() {
   const [clientPhone, setClientPhone] = useState("");
   // Butonul unic „Publică” din antet declanșează și aplicarea bifelor de portal.
   const portalsRef = useRef<PropertyPortalsHandle | null>(null);
-  const duplicatePropertyFn = useServerFn(duplicateProperty);
   const unarchivePropertyFn = useServerFn(unarchiveProperty);
   const resolvePostalCode = useServerFn(resolvePropertyPostalCode);
   const [archiveOpen, setArchiveOpen] = useState(false);
@@ -698,28 +696,6 @@ function PropertyDetailContent() {
     onError: (e: Error) => toastError(e),
   });
 
-  const duplicate = useMutation({
-    mutationFn: async () => {
-      if (!property) throw new Error("Date insuficiente.");
-      return duplicatePropertyFn({ data: { propertyId: property.id } });
-    },
-    onSuccess: (created) => {
-      queryClient.invalidateQueries({ queryKey: ["properties"] });
-      const details = [
-        created.imagesCopied === 1
-          ? "1 fotografie copiată"
-          : `${created.imagesCopied} fotografii copiate`,
-        created.documentsCopied === 1
-          ? "1 document copiat"
-          : `${created.documentsCopied} documente copiate`,
-      ].join(" · ");
-      toast.success(`Proprietate duplicată. ${details}.`);
-      markPropertyForPortalTextSuggestion(created.id);
-      navigate({ to: "/app/properties/$id", params: { id: created.id } });
-    },
-    onError: (e: Error) => toastError(e),
-  });
-
   const addLead = useMutation({
     mutationFn: async () => {
       if (!orgId || !clientName.trim()) throw new Error("Numele este obligatoriu.");
@@ -995,7 +971,7 @@ function PropertyDetailContent() {
                 <DropdownMenuItem asChild><Link to="/app/comisioane" search={{ nou: true, proprietate: id }}>Adaugă comision</Link></DropdownMenuItem>
                 <DropdownMenuSeparator />
               </div>
-              <DropdownMenuItem onClick={() => duplicate.mutate()} disabled={duplicate.isPending}>Clonează</DropdownMenuItem>
+              {canDeleteProperty(user, property) ? <ClonePropertyMenuItem propertyId={property.id} /> : null}
               <DropdownMenuItem onClick={() => { setReadyPdf(null); setIncludeAllPhotos(true); setPresentationDialogOpen(true); }}><Download /> Generează fișa de proprietate</DropdownMenuItem>
               <DropdownMenuItem onClick={() => setAddClientOpen(true)}><UserPlus /> Adaugă client</DropdownMenuItem>
               <DropdownMenuSeparator />
