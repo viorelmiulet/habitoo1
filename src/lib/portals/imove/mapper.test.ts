@@ -155,6 +155,6 @@ describe("mapPropertyToImove", () => {
     );
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.listing.addressPublic).toBe("Str. Exemplu");
+    expect(result.listing.addressPublic).toBe("Sector 1");
   });
 });

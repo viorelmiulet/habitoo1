@@ -7,6 +7,7 @@
  *
  * Pozele NU fac parte din acest DTO: se încarcă separat (multipart).
  */
+import { publicCoords } from "@/lib/geo";
 import { resolveListingContact } from "@/lib/portals/listing-contact";
 import type { PrimulAnuntListingDto, PrimulAnuntPurpose } from "./types";
 
@@ -30,6 +31,7 @@ export type PrimulAnuntMapperProperty = {
   features: string[] | null;
   lat: number | null;
   lng: number | null;
+  location_precise?: boolean | null;
   postalCode: string | null;
   floor: number | null;
   buildingFloors: number | null;
@@ -198,8 +200,7 @@ export async function mapPropertyToPrimulAnunt(
   const features = (property.features ?? []).filter(
     (item): item is string => typeof item === "string",
   );
-  const lat = numeric(property.lat);
-  const lng = numeric(property.lng);
+  const coords = publicCoords(property);
   const postalCode = text(property.postalCode);
   // Portalul validează etajul ca text, nu ca număr.
   const floorNumber = integer(property.floor);
@@ -225,8 +226,8 @@ export async function mapPropertyToPrimulAnunt(
     ...(agentName ? { agent_name: agentName } : {}),
     ...(agentPhone ? { agent_phone: agentPhone } : {}),
     ...(agentEmail ? { agent_email: agentEmail } : {}),
-    ...(lat !== null && lng !== null
-      ? { lat, lng, location_precision: "exact" as const }
+    ...(coords
+      ? { lat: coords.lat, lng: coords.lng, location_precision: property.location_precise === true ? "exact" as const : "approximate" as const }
       : {}),
     ...(postalCode ? { postal_code: postalCode } : {}),
     ...(floor !== null ? { floor } : {}),

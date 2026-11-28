@@ -254,8 +254,8 @@ export function mapPropertyToHomePitch(
   // HomePitch cere lat/lng obligatoriu: dacă locația nu e marcată exactă,
   // trimitem coordonatele aproximative, nu excludem oferta.
   const coords = publicCoords(p);
-  const lat = coords ? coords.lat : numberOrNull(p.lat);
-  const lng = coords ? coords.lng : numberOrNull(p.lng);
+  const lat = coords?.lat ?? null;
+  const lng = coords?.lng ?? null;
   if (lat === null || lng === null || (lat === 0 && lng === 0)) {
     reasons.push("Lipsesc coordonatele (lat/lng) — HomePitch le cere obligatoriu.");
   }
@@ -311,7 +311,7 @@ export function mapPropertyToHomePitch(
       city_name: (p.city ?? "").trim() || null,
       zone_name: (p.district ?? "").trim() || null,
       street:
-        (p.location_precise ? (p.street ?? p.address ?? "") : (p.street ?? "")).trim() || null,
+        (p.location_precise === true ? (p.street ?? p.address ?? "") : "").trim() || null,
       lat: lat as number,
       lng: lng as number,
       rooms: numberOrNull(p.rooms),

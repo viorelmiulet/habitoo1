@@ -46,7 +46,7 @@ function prop(over: Partial<HouseraMapperProperty> = {}): HouseraMapperProperty 
   return {
     id: ID, property_type: "apartment", category: null, destination: null, for_sale: true, for_rent: false,
     title: "Apartament 3 camere Copou, renovat", description: "Apartament luminos cu trei camere, renovat complet în 2022, aproape de parc.",
-    lat: 47.1752, lng: 27.5701, city: "Iași", county: "Iași", district: "Copou", street: "Strada Vasile Lupu", street_number: "12",
+    lat: 47.1752, lng: 27.5701, location_precise: true, city: "Iași", county: "Iași", district: "Copou", street: "Strada Vasile Lupu", street_number: "12",
     postal_code: "700123", price: 120000, currency: "EUR", sale_price: 125000, sale_currency: "EUR", rent_price: 600, rent_currency: "EUR",
     negotiable: true, usable_surface: 72.456, surface: null, built_surface: 80, land_surface: null, balcony_surface: 6,
     terrace_surface: null, garden_surface: 20, rooms: 3, bedrooms: 2, bathrooms: 1, floor: 3, building_floors: 8, layout: "Decomandat",
@@ -64,7 +64,7 @@ describe("mapPropertyToHousera", () => {
     expect(r.listings[0].payload).toEqual({
       type: "apartment", subtype: "standard", transaction: "sale",
       title: "Apartament 3 camere Copou, renovat", description: prop().description, content_locale: "ro",
-      latitude: 47.1752, longitude: 27.5701, city: "Iași", street: "Strada Vasile Lupu", street_number: "12",
+      latitude: 47.1752, longitude: 27.5701, location_precision: "exact", city: "Iași", street: "Strada Vasile Lupu", street_number: "12",
       county: "Iași", area: "Copou", postal_code: "700123", country: "RO",
       price: 125000, price_currency: "EUR", negotiable: true,
       usable_area_sqm: 72.46, built_area_sqm: 80, surface_balconies: 6,

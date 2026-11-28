@@ -431,7 +431,7 @@ export function mapPropertyToImo24(p: Row, options: Imo24MapOptions = {}): Imo24
   } else if (!inRomania(coords.lat, coords.lng)) {
     reasons.push("Poziția de pe hartă este în afara României: corecteaz-o înainte de publicare.");
   }
-  const strada = (p.location_precise ? (p.street ?? p.address) : p.street)?.trim() || undefined;
+  const strada = (p.location_precise === true ? (p.street ?? p.address) : null)?.trim() || undefined;
 
   // Preț pe fiecare tranzacție.
   const prices = new Map<Imo24Transaction, number | null>();

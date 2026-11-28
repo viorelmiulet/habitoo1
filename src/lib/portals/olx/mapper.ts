@@ -5,6 +5,8 @@
 import { olxCategoryId, type OlxCategory, type OlxTaxonomy, type OlxTransaction } from "./taxonomy";
 
 export type OlxProperty = {
+  id?: string;
+  location_precise?: boolean | null;
   reference: string | null;
   propertyType: string | null;
   title: string | null;

@@ -26,6 +26,7 @@ const baseProperty: PrimulAnuntMapperProperty = {
   features: ["Balcon", "Aer condiționat"],
   lat: 44.435,
   lng: 26.02,
+  location_precise: true,
   postalCode: "060001",
   floor: 1,
   buildingFloors: 10,

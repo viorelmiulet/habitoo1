@@ -36,6 +36,7 @@ const baseProperty: RomimoMapperProperty = {
   district: "Militari",
   lat: 44.435,
   lng: 26.02,
+  location_precise: true,
   assignedTo: "agent-1",
   usableSurface: 52,
   builtSurface: 120,

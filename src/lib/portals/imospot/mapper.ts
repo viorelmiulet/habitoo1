@@ -323,9 +323,9 @@ export function mapPropertyToImospot(p: PropertyRow, options: ImospotMapOptions)
     const neighborhood = (p.district ?? "").trim();
     if (neighborhood) listing.location.neighborhood = neighborhood;
     // Strada exactă doar dacă locația este marcată ca publicabilă precis.
-    const street = p.location_precise
+    const street = p.location_precise === true
       ? (p.address ?? p.street ?? "").trim()
-      : (p.street ?? "").trim();
+      : "";
     if (street) listing.location.street = street;
     // Coordonatele respectă setarea de precizie: exacte doar cu `location_precise`.
     const coords = publicCoords(p);

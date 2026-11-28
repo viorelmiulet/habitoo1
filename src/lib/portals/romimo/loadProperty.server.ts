@@ -108,6 +108,7 @@ export async function loadRomimoMapperInput(
     district: str(row["district"]),
     lat: num(row["lat"]),
     lng: num(row["lng"]),
+    location_precise: row["location_precise"] === true,
     assignedTo,
     usableSurface: num(row["usable_surface"]),
     builtSurface: num(row["built_surface"]),

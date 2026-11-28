@@ -1,3 +1,7 @@
+## Locații estimative pe portaluri
+- [x] Auditarea tuturor mapperelor; corecții pentru 12 portaluri, coordonate publice și fără stradă/număr pentru locații neprecise. Housera confirmă location_precision; niciun indicator Imobiliare.ro neverificat nu este inventat.
+- [x] 165/165 teste exclusiv noi/modificate, inclusiv 29 cazuri noi și constructorii reali de payload cu dependențe simulate; build OK. Fără apeluri reale, date modificate sau publicare; commit la final.
+
 ## Development developer details and feed fields
 - [x] Applied migration 0367: optional developer_phone and developer_email on developments; existing RLS unchanged.
 - [x] Added validated developer contact fields to the form and 15 additive fields to mapDevelopmentToFeed, preserving address privacy and the existing updated_at trigger.

@@ -151,7 +151,7 @@ export function mapPropertyToVrexa(p: Row, ctx: VrexaMapContext): VrexaMapResult
 
   // Locație.
   const precise = p.location_precise === true;
-  const street = [str(p.street).trim(), precise ? str(p.street_number).trim() : ""].filter(Boolean).join(" ");
+  const street = precise ? [str(p.street).trim(), str(p.street_number).trim()].filter(Boolean).join(" ") : "";
   const address = vrexaCleanAddress([street, str(p.district), str(p.city), str(p.county)].map((s) => s.trim()).filter(Boolean).join(", "));
   const coords = publicCoords({ id: p.id, lat: num(p.lat), lng: num(p.lng), location_precise: precise });
   if (!coords) reasons.push("Completează poziția pe hartă pentru Vrexa.");

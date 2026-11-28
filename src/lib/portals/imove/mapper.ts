@@ -193,8 +193,8 @@ export function mapPropertyToImove(p: PropertyRow, options: ImoveMapOptions): Im
       propertyType: propertyType as ImovePropertyType,
       citySlug,
       districtSlug: imoveSlug(p.district),
-      // Adresa publică: doar strada/zona, nu numărul exact dacă lipsește acordul.
-      addressPublic: p.location_precise ? (p.address ?? null) : (p.street ?? p.district ?? null),
+      // Fără stradă sau număr când locația nu este precisă.
+      addressPublic: p.location_precise === true ? (p.address ?? null) : (p.district ?? null),
       rooms: p.rooms ?? null,
       bathrooms: p.bathrooms ?? null,
       usableArea: p.usable_surface ?? p.surface ?? null,

@@ -1,3 +1,4 @@
+import { publicCoords } from "@/lib/geo";
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 /**
  * Adaptor OLX.ro (cont prepaid) — Partner API 2.0, cu tokenul OAuth al agenției.
@@ -117,10 +118,11 @@ const norm = (s: string) =>
 export async function resolveOlxLocation(
   request: OlxRequest,
   organizationId: string,
-  p: { lat: number | null; lng: number | null; city: string | null; county: string | null },
+  p: { id: string; location_precise?: boolean | null; lat: number | null; lng: number | null; city: string | null; county: string | null },
 ): Promise<OlxLocation | null> {
-  if (p.lat !== null && p.lng !== null) {
-    const res = await request(organizationId, "GET", `/locations?latitude=${p.lat}&longitude=${p.lng}`);
+  const coords = publicCoords(p);
+  if (coords) {
+    const res = await request(organizationId, "GET", `/locations?latitude=${coords.lat}&longitude=${coords.lng}`);
     const raw = res.body?.["data"];
     const first = (Array.isArray(raw) ? raw[0] : raw) as Record<string, unknown> | undefined;
     const city = (first?.["city"] ?? {}) as Record<string, unknown>;
@@ -239,6 +241,8 @@ export function createOlxDirectAdapter(deps: OlxDirectDeps): PortalAdapter {
     const location = ctx.allowLiveRequests
       ? await inStage("găsirea localității", () =>
           resolveOlxLocation(deps.request, ctx.organizationId, {
+            id: loaded.property.id ?? ref.propertyId,
+            location_precise: loaded.property.location_precise === true,
             lat: loaded.property.lat,
             lng: loaded.property.lng,
             city: loaded.city,
@@ -479,6 +483,8 @@ export async function loadOlxProperty(ctx: PortalContext, ref: ListingRef): Prom
     city: str(r["city"]),
     county: str(r["county"]),
     property: {
+      id: String(r["id"]),
+      location_precise: r["location_precise"] === true,
       reference: str(r["reference"]),
       propertyType: str(r["property_type"]),
       title: str(r["title"]),

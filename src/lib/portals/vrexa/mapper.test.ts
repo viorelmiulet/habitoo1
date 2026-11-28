@@ -141,7 +141,7 @@ describe("mapPropertyToVrexa", () => {
     const r = mapPropertyToVrexa({ ...apartment, street: "Str. Lalelelor; [bl] *A*", location_precise: false } as never, ctx);
     if (!r.ok) throw new Error("blocat");
     const loc = r.listings[0]!.body.location as { address: string };
-    expect(loc.address).toBe("Str. Lalelelor bl A, Militari, București, București");
+    expect(loc.address).toBe("Militari, București, București");
     expect(/^[\p{L}\p{N} ,.\-()+/#'"&:°]+$/u.test(loc.address)).toBe(true);
   });
 

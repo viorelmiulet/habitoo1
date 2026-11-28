@@ -5,6 +5,7 @@
  * fără rețea și fără DB: generatorul de referință CRM (`next_property_reference`)
  * este injectat prin context, ca mapperul să rămână testabil.
  */
+import { publicCoords } from "@/lib/geo";
 import { resolveListingContact } from "@/lib/portals/listing-contact";
 import type { RomimoPicture, RomimoProperty, SaveArticleDto } from "./types";
 
@@ -77,6 +78,7 @@ export type RomimoMapperProperty = {
   district: string | null;
   lat: number | null;
   lng: number | null;
+  location_precise?: boolean | null;
   assignedTo: string | null;
   /** Caracteristici fizice folosite în `properties[]`. */
   usableSurface: number | null;
@@ -413,6 +415,7 @@ export async function mapPropertyToRomimo(
   if (reasons.length > 0) return { ok: false, reasons };
 
 
+  const coords = publicCoords(property);
   const now = context.now ?? new Date();
   const dto: Partial<SaveArticleDto> = {
     ad: {
@@ -436,12 +439,7 @@ export async function mapPropertyToRomimo(
       countyName: countyName as string,
       cityName: cityName as string,
       ...(text(property.district) ? { areaName: text(property.district) } : {}),
-      ...(typeof property.lat === "number" && Number.isFinite(property.lat)
-        ? { latitude: property.lat }
-        : {}),
-      ...(typeof property.lng === "number" && Number.isFinite(property.lng)
-        ? { longitude: property.lng }
-        : {}),
+      ...(coords ? { latitude: coords.lat, longitude: coords.lng } : {}),
     },
     properties: characteristics,
     pictures,

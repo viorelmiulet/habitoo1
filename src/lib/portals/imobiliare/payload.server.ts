@@ -9,7 +9,7 @@ import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { publicCoords } from "@/lib/geo";
+import { publicCoords, publicLocation } from "@/lib/geo";
 import { isPropertyFeedEligible, type PropertyRow } from "@/lib/site-feed/mapper";
 import { imobiliareCustomReference } from "./config";
 import { categoryApiFor, type CategoryCatalog } from "./categories.server";
@@ -159,6 +159,7 @@ export async function buildImobiliarePayload(input: {
 
 
   const coords = publicCoords(row);
+  const address = publicLocation(row);
   const plans: ImobiliareListingPlan[] = [];
   const reasons: string[] = [];
 
@@ -175,7 +176,9 @@ export async function buildImobiliarePayload(input: {
       description: row.description,
       price,
       currency,
-      address: [row.street, row.street_number].filter(Boolean).join(" ") || row.address,
+      address: address.precise
+        ? [address.street, address.street_number].filter(Boolean).join(" ") || address.address
+        : [row.district, row.city, row.county].filter(Boolean).join(", ") || null,
       latitude: coords?.lat ?? null,
       longitude: coords?.lng ?? null,
       imageCount: input.imageCount,

@@ -97,6 +97,7 @@ export async function loadPrimulAnuntMapperInput(
     features: strings(row["features"]),
     lat: num(row["lat"]),
     lng: num(row["lng"]),
+    location_precise: row["location_precise"] === true,
     postalCode: str(row["postal_code"]),
     floor: num(row["floor"]),
     buildingFloors: num(row["building_floors"]),

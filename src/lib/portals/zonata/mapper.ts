@@ -115,7 +115,7 @@ export function zonataDescription(p: Row): string {
 }
 
 export function zonataAddress(p: Row): string {
-  const street = (p.location_precise ? (p.street ?? p.address) : p.street)?.trim() ?? "";
+  const street = (p.location_precise === true ? (p.street ?? p.address) : null)?.trim() ?? "";
   const parts = [street, (p.district ?? "").trim(), stripAdminPrefix((p.city ?? "").trim()), stripAdminPrefix((p.county ?? "").trim())];
   const out: string[] = [];
   for (const part of parts) {

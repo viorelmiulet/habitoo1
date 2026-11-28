@@ -170,8 +170,8 @@ export async function buildLaCheiePayload(input: {
           resolveOptionId(input.catalog, "construction_stage", row.construction_stage) ??
           constructionStageFor(input.catalog, row.build_year),
         neighbourhood: row.district,
-        streetName: row.street,
-        streetNumber: row.street_number,
+        streetName: row.location_precise === true ? row.street : null,
+        streetNumber: row.location_precise === true ? row.street_number : null,
         lat: coords?.lat ?? null,
         lng: coords?.lng ?? null,
         petFriendly: petFriendlyFor(input.catalog, row.pet_friendly),

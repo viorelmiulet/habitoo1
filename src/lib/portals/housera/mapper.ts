@@ -7,6 +7,7 @@
  * vocabularul primit; ce nu are o potrivire sigură devine eroare blocantă
  * (identitate, câmpuri obligatorii) sau se omite (dotări, valori opționale).
  */
+import { publicCoords } from "@/lib/geo";
 import { houseraFieldApplies, houseraFieldValues, type HouseraSchema } from "./schema";
 
 export type HouseraMapperProperty = {
@@ -22,6 +23,7 @@ export type HouseraMapperProperty = {
   description: string | null;
   lat: number | null;
   lng: number | null;
+  location_precise?: boolean | null;
   city: string | null;
   county: string | null;
   district: string | null;
@@ -222,7 +224,7 @@ export function houseraMappingCodes(): Array<{ kind: string; code: string }> {
 
 const MAPPED_FIELDS = [
   "type", "subtype", "transaction", "title", "description", "content_locale", "latitude", "longitude", "city", "street",
-  "street_number", "county", "area", "postal_code", "country", "price", "price_currency", "negotiable", "usable_area_sqm",
+  "street_number", "location_precision", "county", "area", "postal_code", "country", "price", "price_currency", "negotiable", "usable_area_sqm",
   "built_area_sqm", "land_area_sqm", "surface_balconies", "surface_terrace", "surface_yard", "rooms", "bedrooms",
   "bathrooms", "floor", "total_floors", "partitioning", "year_built", "attic", "heating_types", "energy_certificate",
   "condition", "flood_risk", "land_classification", "features", "agent",
@@ -361,16 +363,22 @@ function mapOne(p: HouseraMapperProperty, schema: HouseraSchema, ctx: { agentEma
   payload["content_locale"] = "ro";
 
   // Locație
-  const lat = num(p.lat), lng = num(p.lng);
+  const rawLat = num(p.lat), rawLng = num(p.lng);
+  const validCoords = rawLat !== null && rawLng !== null && Math.abs(rawLat) <= 90 && Math.abs(rawLng) <= 180 && !(rawLat === 0 && rawLng === 0);
+  const coords = validCoords ? publicCoords(p) : null;
+  const lat = coords?.lat ?? null, lng = coords?.lng ?? null;
   if (lat === null || lng === null || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) errors.push("Coordonatele (latitudine/longitudine) lipsesc.");
   else { payload["latitude"] = lat; payload["longitude"] = lng; }
   const loc = normalizeHouseraLocality(p.city, p.county, p.district);
   const city = loc.city;
   if (!city) errors.push("Orașul lipsește."); else payload["city"] = city;
   const landClass = type === "land" ? landClassification(p) : null;
-  let street = txt(p.street);
-  let sn = txt(p.street_number);
-  if (!street) {
+  const precise = p.location_precise === true;
+  // Documented by https://api.housera.ro/ro/guides/location.md.
+  payload["location_precision"] = precise ? "exact" : "approximate";
+  let street = precise ? txt(p.street) : null;
+  let sn = precise ? txt(p.street_number) : null;
+  if (precise && !street) {
     const parsed = streetFromAddress(p.address);
     if (parsed.street) {
       street = parsed.street;
@@ -379,7 +387,7 @@ function mapOne(p: HouseraMapperProperty, schema: HouseraSchema, ctx: { agentEma
     }
   }
   if (street) payload["street"] = street.slice(0, 100);
-  else if (!(type === "land" && landClass === "outside_built_up_area")) errors.push("Strada lipsește.");
+  else if (precise && !(type === "land" && landClass === "outside_built_up_area")) errors.push("Strada lipsește.");
   if (sn) { if (/^[A-Za-z0-9](?:[A-Za-z0-9 ./,-]*[A-Za-z0-9])?$/.test(sn) && sn.length <= 16) payload["street_number"] = sn; else warnings.push("Numărul străzii nu respectă formatul Housera și a fost omis."); }
   put("county", loc.county);
   put("area", loc.area);

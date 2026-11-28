@@ -1,5 +1,7 @@
 # Portal rules
 
+- Property portal payloads and remote location lookups use publicCoords and disclose street/number only when location_precise === true; precision flags use documented portal fields (PrimulAnunț/Housera location_precision, Storia exact, Imopedia GEO_ACCURACY). Why: one deterministic public location without exposing private addresses or inventing API fields.
+
 - Per-portal titles/descriptions live in `property_portal_texts`, hydrate by destination before mapping with independent blank-field fallback, and clone without publication. Authenticated saves use the atomic audited RPC and the content-update queue only for already-published pairs; AI outputs remain drafts until explicit save. Why: one override rule across push, feeds and Partner snapshots without automatic publishing.
 
 - Storia expiration uses only API outdated per saved SALE/RENT UUID; webhook and meta share service-only storia_record_expiry with per-UUID ordering and atomic enabled→false logs/audit/notification only when every current UUID is outdated and property auto-renew=false. valid_to is informational; fixed expires_at is retired; outdated bypasses remote withdrawal/republish, partial expiry warns without changing aggregate status, and olx_direct remains independent. Why: portal-confirmed expiration without duplicate alerts or premature deselection.
