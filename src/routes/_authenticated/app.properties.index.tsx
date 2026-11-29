@@ -62,7 +62,7 @@ import { PortalRepublishButton } from "@/components/app/PortalRepublishDialog";
 import { StatusBadge } from "@/components/app/StatusBadge";
 import { CHROME_EXTENSION_URL } from "@/components/marketing/chrome-extension-content";
 import { IncompletePropertiesBand } from "@/components/app/properties/IncompletePropertiesBand";
-import { ClonePropertyDialog, ClonePropertyMenuItem } from "@/components/app/properties/ClonePropertyMenuItem";
+import { useCloneProperty, ClonePropertyMenuItem } from "@/components/app/properties/ClonePropertyMenuItem";
 import { ESSENTIALS_COLUMNS, missingEssentials, type EssentialsRow } from "@/lib/property-essentials";
 import { PortalLogoLinks } from "@/components/app/properties/PortalLogoLinks";
 import { portalLogoLayout } from "@/components/app/properties/portal-logo-layout";
@@ -187,8 +187,7 @@ function PropertiesPage() {
   const announceTools = () => { if (!toolsAnnounced.current) { toolsAnnounced.current = true; announceGuideContext("properties:tools"); } };
   useEffect(() => { if (selected.length > 0) announceTools(); }, [selected.length]);
   const [sendOfferTarget, setSendOfferTarget] = useState<string | null>(null);
-  // Dialogul de clonare stă în afara meniului ⋮, care se demontează la închidere.
-  const [cloneTarget, setCloneTarget] = useState<string | null>(null);
+  const cloneProperty = useCloneProperty();
   const [collaboratorOfferTarget, setCollaboratorOfferTarget] = useState<string | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<string[] | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
@@ -1060,7 +1059,7 @@ function PropertiesPage() {
                         <DropdownMenuItem disabled={Boolean(neutralOfferReason(p))} title={neutralOfferReason(p) ?? undefined} onSelect={() => setCollaboratorOfferTarget(p.id)}><Send /> Trimite unui colaborator</DropdownMenuItem>
                         {offerSendReason(p) ? <p className="max-w-64 px-2 py-1 text-xs text-muted-foreground">{offerSendReason(p)}</p> : null}
                         <DropdownMenuItem asChild><a href={`/app/properties/${p.id}?edit=true`}><Pencil /> Editează</a></DropdownMenuItem>
-                        {canDeleteProperty(user, p) ? <ClonePropertyMenuItem onRequest={() => setCloneTarget(p.id)} /> : null}
+                        {canDeleteProperty(user, p) ? <ClonePropertyMenuItem onRequest={() => cloneProperty(p.id)} /> : null}
                         <DropdownMenuItem asChild><a href={`/app/properties/${p.id}?tab=publishing`}><ExternalLink /> Publicare pe portaluri</a></DropdownMenuItem>
                         {p.status === "archived" ? <DropdownMenuItem disabled={unarchiveOne.isPending} onSelect={() => unarchiveOne.mutate(p.id)}><ArchiveRestore /> Dezarhivează</DropdownMenuItem> : null}
                         {permittedDelete ? <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleteTarget(p.id)}><Trash2 /> Șterge</DropdownMenuItem> : null}
@@ -1134,7 +1133,6 @@ function PropertiesPage() {
           setDeleteTarget(null);
         }}
       />
-      <ClonePropertyDialog propertyId={cloneTarget} onClose={() => setCloneTarget(null)} />
       {sendOfferTarget ? <SendOfferDialog propertyId={sendOfferTarget} open onOpenChange={open => !open && setSendOfferTarget(null)} /> : null}
       {collaboratorOfferTarget ? <SendCollaboratorOfferDialog propertyId={collaboratorOfferTarget} open onOpenChange={open => !open && setCollaboratorOfferTarget(null)} /> : null}
       <PromptDialog request={promptRequest} onClose={() => setPromptRequest(null)} />

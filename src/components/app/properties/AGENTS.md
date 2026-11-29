@@ -1,2 +1,2 @@
 - Property lists and cards share portalLogoLayout and PortalLogoLinks, measuring the photo and available cell width; preserve paired logos and listing links. Why: portal density must never exceed the photo height or clip destinations.
-- Dialogs opened from a dropdown item keep their state and markup in the page, outside `DropdownMenuContent` (`ClonePropertyMenuItem` only requests, `ClonePropertyDialog` confirms). Why: menu content unmounts on close and takes nested dialogs with it.
+- Dialogs opened from a dropdown item keep their state and markup in the page, outside `DropdownMenuContent`; direct cloning uses page-owned `useCloneProperty` with a synchronous lock and progress toast. Why: menu unmounts must not interrupt actions or permit duplicate clones.

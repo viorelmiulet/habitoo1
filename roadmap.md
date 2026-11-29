@@ -1,3 +1,8 @@
+## Clonează anunțul — direct, fără confirmare
+- [x] Eliminare dialog și stare în ambele pagini; mutație comună montată în pagină, toast de progres și blocare sincronă la dublu clic.
+- [x] 4/4 teste exclusiv modificate: click direct, dublu clic inclusiv redeschiderea meniului, succes, mesaj exact la eroare și reîncercare; build OK, fără publicare sau clone reale.
+- [ ] Verificare în cont real blocată: solicitantul nu are cont asociat; nu s-a creat utilizator și nu s-au modificat date.
+
 ## Acasă — Top acțiuni grupat și starea extensiei
 - [x] Grupuri pe tip cu număr, închise implicit, în ordinea priorității; rânduri compacte cu Deschide / Amână 1 zi / Ignoră; „Vezi toate” și „Ignoră toate” pe grup; filtrul agenției și „Actualizează” păstrate.
 - [x] Extensie conectată: doar buton mic verde spre Chrome Web Store; neconectată: bannerul actual.
