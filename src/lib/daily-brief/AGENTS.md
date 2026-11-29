@@ -3,3 +3,4 @@
 - Missing structured viewing feedback and message-read markers are skipped, never inferred from descriptions or lead notifications. Why: absent evidence must not create invented actions.
 - Price-review actions use the owner-report comparable engine only with ACP AI enabled, strict >10% and a full 30-day lead-free publication window; server-scoped lead counts include every agent without returning client data. Why: a hidden lead must never create a false price alert.
 - Portal alert triggers catch failures and return NEW; reconciliation isolates each pair and preserves its operation/temporary start. Why: notification failures must never block publication or other agencies.
+- Home groups actions with pure `groupHomeActions` (ACTION_ORDER, input order kept inside a group); group-wide ignore recomputes the list on the server and writes the same owner-only preferences. Why: grouping is presentation only and bulk ignore must never touch actions the caller cannot see.

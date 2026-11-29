@@ -6,6 +6,21 @@ export type ActionKind = typeof ACTION_ORDER[number];
 export type HomeAction = { id: string; kind: ActionKind; entityKey: string; title: string; reason: string; to: string; search?: Record<string,string>; button: string; at: string; source: string | null; propertyTitle: string | null; ageHours: number; agentId: string | null };
 export type Preference = { action_key: string; ignored: boolean; snoozed_until: string | null };
 export type ActionData = { version: 2; actions: HomeAction[]; computedAt: string; agents: { id: string; name: string }[]; isAdmin: boolean };
+/** Numele grupului afișat pe Acasă pentru fiecare tip de acțiune. */
+export const ACTION_GROUP_LABELS: Record<ActionKind,string> = {
+ qualified_lead:'Lead-uri prioritare', new_lead:'Lead-uri necontactate', overdue:'Follow-up și activități restante', viewing:'Vizionări azi și mâine',
+ match:'Potriviri netrimise', portal_message:'Mesaje de pe portaluri', price_review:'Prețuri de revizuit', required:'Anunțuri cu date lipsă',
+ old_listing:'Anunțuri vechi fără lead-uri', owner:'Proprietari de contactat', contract:'Contracte de urmărit', collaboration:'Colaborări fără răspuns', map:'Anunțuri particulari noi',
+};
+export type ActionGroup = { kind: ActionKind; label: string; actions: HomeAction[] };
+/** Grupează pe tip: grupurile urmează prioritatea tipului, iar în grup acțiunile păstrează ordinea primită. */
+export function groupHomeActions(actions: HomeAction[]): ActionGroup[] {
+ return ACTION_ORDER.flatMap(kind => { const list=actions.filter(a=>a.kind===kind); return list.length?[{kind,label:ACTION_GROUP_LABELS[kind],actions:list}]:[]; });
+}
+/** Rândurile salvate de „Ignoră toate” pentru un grup: doar acțiunile de tipul ales, ale utilizatorului curent. */
+export function ignoreRowsForKind(actions: HomeAction[], kind: ActionKind, owner: { userId: string; organizationId: string }) {
+ return actions.filter(a=>a.kind===kind).map(a=>({user_id:owner.userId,organization_id:owner.organizationId,action_key:a.id,ignored:true,snoozed_until:null}));
+}
 const DAY = 86400000;
 export function actionAgentScope(userId: string, isAdmin: boolean, requested?: string): string | null {
  if (!isAdmin && requested && requested !== userId) throw new Error('Nu ai acces la acțiunile altui agent.');

@@ -1,3 +1,9 @@
+## Acasă — Top acțiuni grupat și starea extensiei
+- [x] Grupuri pe tip cu număr, închise implicit, în ordinea priorității; rânduri compacte cu Deschide / Amână 1 zi / Ignoră; „Vezi toate” și „Ignoră toate” pe grup; filtrul agenției și „Actualizează” păstrate.
+- [x] Extensie conectată: doar buton mic verde spre Chrome Web Store; neconectată: bannerul actual.
+- [x] 16/16 teste exclusiv noi/modificate; build OK, fără publicare.
+- [ ] Verificarea vizuală în cont real: solicitantul nu are cont asociat; nu s-a creat utilizator de test.
+
 ## Clonează anunțul — dialog în afara meniului
 - [x] Reprodus: conținutul meniului se demonta la închidere și lua dialogul cu el, în listă și în pagina proprietății. Starea și `ClonePropertyDialog` sunt acum în pagină, în afara meniului.
 - [x] Server verificat: clona copiază toate coloanele sursei (inclusiv `street_frontage`), fără coloane generate, iar regula terenurilor ocolește clonarea; ultima clonare reușită în jurnal: 28 noiembrie 2026.
