@@ -1,3 +1,4 @@
+import { readPortalRows } from "../paginated-read.server";
 /**
  * Vumsi (server-only): verificarea statusului real (`GET /listings/{uuid}/`) și
  * sincronizarea în `portal_listings`. Doar citiri la Vumsi; nicio publicare/retragere.
@@ -94,12 +95,12 @@ export async function refreshVumsiStatus(organizationId: string, propertyId: str
 export async function pollVumsiStatuses(): Promise<{ checked: number; published: number }> {
   if (!hasVumsiKey()) return { checked: 0, published: 0 };
   const db = await admin();
-  const { data: pubs } = await db.from("portal_publications").select("organization_id,property_id")
-    .eq("portal_key", "vumsi").eq("enabled", true).limit(5000);
+  const { data: pubs } = await readPortalRows(() => db.from("portal_publications").select("organization_id,property_id")
+    .eq("portal_key", "vumsi").eq("enabled", true));
   const on = new Set(((pubs ?? []) as { organization_id: string; property_id: string }[]).map((p) => `${p.organization_id}:${p.property_id}`));
   if (!on.size) return { checked: 0, published: 0 };
-  const { data } = await db.from("vumsi_listings").select(COLS).not("vumsi_uuid", "is", null).is("deleted_at", null)
-    .order("status_checked_at", { ascending: true, nullsFirst: true }).limit(2000);
+  const { data } = await readPortalRows(() => db.from("vumsi_listings").select(COLS).not("vumsi_uuid", "is", null).is("deleted_at", null)
+    .order("status_checked_at", { ascending: true, nullsFirst: true }), 2000, ["organization_id", "external_id"]);
   const now = Date.now();
   const all = ((data ?? []) as Row[]).filter((r) => on.has(`${r.organization_id}:${r.property_id}`));
   const due = all.filter((r) => vumsiScheduledDue(r, now)).slice(0, VUMSI_POLL_LIMIT);

@@ -1,3 +1,4 @@
+import { readPortalRows } from "../paginated-read.server";
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { readFeedImages } from "@/lib/site-feed/complete-read.server";
 /**
@@ -117,11 +118,11 @@ export async function buildProperstarFeed(input: {
   const { baseUrl, publicSiteUrl } = feedUrlsForRequest(url);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-  const { data: publications } = await supabaseAdmin
+  const { data: publications } = await readPortalRows(() => supabaseAdmin
     .from("portal_publications")
     .select("property_id, enabled, withdrawn_at, updated_at")
     .eq("organization_id", input.organizationId)
-    .eq("portal_key", PROPERSTAR_PORTAL_ID);
+    .eq("portal_key", PROPERSTAR_PORTAL_ID));
 
   const rowsByProperty = new Map<
     string,
@@ -163,7 +164,7 @@ export async function buildProperstarFeed(input: {
   }
 
   const [{ data: propertyRows }, { data: organization }] = await Promise.all([
-    supabaseAdmin
+    readPortalRows(() => supabaseAdmin
       .from("properties")
       .select("*")
       .eq("organization_id", input.organizationId)
@@ -172,7 +173,7 @@ export async function buildProperstarFeed(input: {
       .is("deleted_at", null)
       .neq("status", "draft")
       .order("updated_at", { ascending: false })
-      .limit(PROPERSTAR_MAX_ADVERTS + 1),
+      .limit(PROPERSTAR_MAX_ADVERTS + 1), PROPERSTAR_MAX_ADVERTS + 1),
     supabaseAdmin
       .from("organizations")
       .select(

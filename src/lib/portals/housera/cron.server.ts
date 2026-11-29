@@ -1,3 +1,4 @@
+import { readPortalRows } from "../paginated-read.server";
 /** Cronurile Housera: recuperarea evenimentelor (15 min) și disponibilitatea (zilnic). */
 import { houseraBaseUrl, houseraConfigured, houseraEnv, splitHouseraOffers } from "./config";
 import { houseraConnectionUsable, reconcileHouseraEnvironment } from "./environment";
@@ -90,15 +91,15 @@ export async function runHouseraAvailabilityCron(nowMs = Date.now(), deps: House
   for (const c of await connections(admin, env)) {
     const org = c.organization_id;
     const [{ data: rows }, { data: pubs }] = await Promise.all([
-      admin.from("portal_listings").select("id, property_id, status, portal_offers").eq("organization_id", org).eq("portal", "housera"),
-      admin.from("portal_publications").select("property_id").eq("organization_id", org).eq("portal_key", "housera").eq("enabled", true),
+      readPortalRows(() => admin.from("portal_listings").select("id, property_id, status, portal_offers").eq("organization_id", org).eq("portal", "housera")),
+      readPortalRows(() => admin.from("portal_publications").select("property_id").eq("organization_id", org).eq("portal_key", "housera").eq("enabled", true)),
     ]);
     const listings = (rows ?? []) as Row[];
     const enabled = new Set(((pubs ?? []) as Array<{ property_id: string }>).map((p) => p.property_id));
     const propIds = listings.map((l) => l.property_id);
     // Confirmarea se face doar pentru proprietăți active ȘI publicate în Habitoo.
     const { data: props } = propIds.length
-      ? await admin.from("properties").select("id").in("id", propIds).eq("status", "active").eq("publish_status", "published").is("deleted_at", null)
+      ? await readPortalRows(() => admin.from("properties").select("id").in("id", propIds).eq("status", "active").eq("publish_status", "published").is("deleted_at", null))
       : { data: [] };
     const publishable = new Set(((props ?? []) as Array<{ id: string }>).map((p) => p.id));
     const byCode = new Map<string, Row>();

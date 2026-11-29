@@ -1,3 +1,4 @@
+import { readPortalRows } from "../paginated-read.server";
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { readFeedImages } from "@/lib/site-feed/complete-read.server";
 /**
@@ -54,12 +55,12 @@ export function parseImovePagination(url: URL): { page: number; perPage: number 
 /** Ofertele selectate pentru iMove, indiferent de eligibilitate. */
 export async function imoveSelectedPropertyIds(organizationId: string): Promise<string[]> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin
+  const { data } = await readPortalRows(() => supabaseAdmin
     .from("portal_publications")
     .select("property_id")
     .eq("organization_id", organizationId)
     .eq("portal_key", IMOVE_PORTAL_ID)
-    .eq("enabled", true);
+    .eq("enabled", true));
   return [...new Set((data ?? []).map((row) => row.property_id))];
 }
 

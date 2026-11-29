@@ -92,7 +92,8 @@ export const getRepublishBatch = createServerFn({ method: "POST" })
     const { data: batch } = await context.supabase.from("portal_republish_batches").select("*").eq("id", data.batchId).maybeSingle();
     if (!batch) throw new Error("Republicarea nu a fost găsită.");
     const admin = await loadAdmin();
-    const { data: jobs, error: jobsError } = await admin.from("portal_publish_jobs").select("property_id,portal_key,status,result_action,result_message,finished_at").eq("republish_batch_id", batch.id);
+    const { readPortalRows } = await import("@/lib/portals/paginated-read.server");
+    const { data: jobs, error: jobsError } = await readPortalRows(() => admin.from("portal_publish_jobs").select("property_id,portal_key,status,result_action,result_message,finished_at").eq("republish_batch_id", batch.id));
     if (jobsError) throw new Error("Progresul republicării nu a putut fi citit.");
     const queued = (jobs ?? []).filter((j) => j.status === "queued" || j.status === "running").length;
     const errors = (jobs ?? []).filter((j) => j.status === "error");
@@ -101,7 +102,7 @@ export const getRepublishBatch = createServerFn({ method: "POST" })
       ...(jobs ?? []).filter((j) => j.status === "done" && (j.result_action === "skipped" || j.result_action === "cancelled")).map((j) => ({ propertyId: j.property_id, portalId: j.portal_key, message: j.result_message ?? "Sărit." })),
     ];
     const ids = [...new Set([...errors.map((e) => e.property_id), ...skippedItems.map((s) => s.propertyId)])];
-    const { data: props } = ids.length ? await admin.from("properties").select("id,reference,title").in("id", ids) : { data: [] };
+    const { data: props } = ids.length ? await readPortalRows(() => admin.from("properties").select("id,reference,title").in("id", ids)) : { data: [] };
     const ref = (id: string) => { const p = (props ?? []).find((x) => x.id === id); return p?.reference ?? p?.title ?? id.slice(0, 8); };
     return {
       id: batch.id,

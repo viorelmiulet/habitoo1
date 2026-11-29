@@ -22,11 +22,12 @@ export const getPortalBulkOverview = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { organizationId } = await resolvePublishingOrg(context as never, data.organizationId);
     const admin = await loadAdmin();
+    const { readPortalRows } = await import("@/lib/portals/paginated-read.server");
     const [{ data: connections }, { data: keys }, { data: limits }, { data: publications }] = await Promise.all([
-      admin.from("portal_connections").select("portal,status,activated").eq("organization_id", organizationId),
-      admin.from("portal_api_keys").select("portal").eq("organization_id", organizationId).eq("status", "active"),
-      admin.from("portal_slot_limits").select("portal_key,total_slots").eq("organization_id", organizationId),
-      admin.from("portal_publications").select("portal_key").eq("organization_id", organizationId).eq("enabled", true),
+      readPortalRows(() => admin.from("portal_connections").select("portal,status,activated").eq("organization_id", organizationId)),
+      readPortalRows(() => admin.from("portal_api_keys").select("portal").eq("organization_id", organizationId).eq("status", "active")),
+      readPortalRows(() => admin.from("portal_slot_limits").select("portal_key,total_slots").eq("organization_id", organizationId)),
+      readPortalRows(() => admin.from("portal_publications").select("portal_key").eq("organization_id", organizationId).eq("enabled", true)),
     ]);
     const keyed = new Set((keys ?? []).map((row) => row.portal));
     return PORTALS.filter((portal) => !isPortalCovered(portal.id) && (connections ?? []).some((row) => row.portal === portal.id && row.activated === true)).map((portal) => {
@@ -60,10 +61,11 @@ export const startPortalBulkJob = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { organizationId, superadmin, agentOnly } = await resolvePublishingOrg(context as never, data.organizationId);
     const admin = await loadAdmin();
+    const { readPortalRows } = await import("@/lib/portals/paginated-read.server");
     const [{ data: connections }, { data: limits }, { data: current }] = await Promise.all([
-      admin.from("portal_connections").select("portal,activated").eq("organization_id", organizationId),
-      admin.from("portal_slot_limits").select("portal_key,total_slots").eq("organization_id", organizationId),
-      admin.from("portal_publications").select("property_id,portal_key,enabled,promoted").eq("organization_id", organizationId),
+      readPortalRows(() => admin.from("portal_connections").select("portal,activated").eq("organization_id", organizationId)),
+      readPortalRows(() => admin.from("portal_slot_limits").select("portal_key,total_slots").eq("organization_id", organizationId)),
+      readPortalRows(() => admin.from("portal_publications").select("property_id,portal_key,enabled,promoted").eq("organization_id", organizationId)),
     ]);
     const active = new Set((connections ?? []).filter((row) => row.activated === true).map((row) => row.portal));
     const accepted: typeof data.items = [];
@@ -114,10 +116,11 @@ export const getPortalBulkJob = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ jobId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const admin = await loadAdmin();
+    const { readPortalRows } = await import("@/lib/portals/paginated-read.server");
     const { data: job } = await context.supabase.from("portal_bulk_jobs").select("*").eq("id", data.jobId).maybeSingle();
     if (!job) throw new Error("Jobul nu a fost găsit.");
-    const { data: items } = await context.supabase.from("portal_bulk_items").select("*").eq("job_id", data.jobId).order("created_at");
+    const { data: items } = await readPortalRows(() => context.supabase.from("portal_bulk_items").select("*").eq("job_id", data.jobId).order("created_at"));
     const propertyIds = [...new Set((items ?? []).map((item) => item.property_id))];
-    const { data: properties } = propertyIds.length ? await admin.from("properties").select("id,reference,title").in("id", propertyIds) : { data: [] };
+    const { data: properties } = propertyIds.length ? await readPortalRows(() => admin.from("properties").select("id,reference,title").in("id", propertyIds)) : { data: [] };
     return { job, items: (items ?? []).map((item) => ({ ...item, property: (properties ?? []).find((property) => property.id === item.property_id) ?? null })) };
   });

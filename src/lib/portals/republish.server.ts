@@ -3,6 +3,7 @@
  * Fiecare job = o retrimitere „update” a anunțului existent; niciodată publish/withdraw.
  */
 import { getPortalDefinition, portalDisplayName, type PortalId } from "./registry";
+import { readPortalRows } from "./paginated-read.server";
 import {
   isPublishedPair,
   isRepublishableProperty,
@@ -20,10 +21,10 @@ export async function loadRepublishCandidates(admin: Admin, input: {
   organizationId: string; userId: string; scope: RepublishScope; portalFilter: string[] | null; superadmin: boolean;
 }) {
   const [{ data: properties }, { data: listings }, { data: publications }, { data: connections }] = await Promise.all([
-    admin.from("properties").select("id,status,deleted_at,assigned_to").eq("organization_id", input.organizationId).is("deleted_at", null),
-    admin.from("portal_listings").select("property_id,portal,status,external_id").eq("organization_id", input.organizationId),
-    admin.from("portal_publications").select("property_id,portal_key,enabled,status,withdrawn_at").eq("organization_id", input.organizationId).eq("enabled", true),
-    admin.from("portal_connections").select("portal,activated").eq("organization_id", input.organizationId),
+    readPortalRows(() => admin.from("properties").select("id,status,deleted_at,assigned_to").eq("organization_id", input.organizationId).is("deleted_at", null)),
+    readPortalRows(() => admin.from("portal_listings").select("property_id,portal,status,external_id").eq("organization_id", input.organizationId)),
+    readPortalRows(() => admin.from("portal_publications").select("property_id,portal_key,enabled,status,withdrawn_at").eq("organization_id", input.organizationId).eq("enabled", true)),
+    readPortalRows(() => admin.from("portal_connections").select("portal,activated").eq("organization_id", input.organizationId)),
   ]);
   const activePortals = new Set<string>(
     ((connections ?? []) as { portal: string; activated: boolean }[])
@@ -32,8 +33,8 @@ export async function loadRepublishCandidates(admin: Admin, input: {
   const failedIds = [...new Set(((publications ?? []) as { property_id: string; status?: string }[]).filter((p) => p.status === "error").map((p) => p.property_id))];
   let locallyBlocked = new Set<string>();
   for (let i = 0; i < failedIds.length; i += 200) {
-    const { data: logs } = await admin.from("portal_operation_logs").select("property_id,portal,success,error_code,http_status")
-      .eq("organization_id", input.organizationId).in("property_id", failedIds.slice(i, i + 200)).not("operation", "like", "step:%").order("created_at", { ascending: false }).limit(5000);
+    const { data: logs } = await readPortalRows(() => admin.from("portal_operation_logs").select("property_id,portal,success,error_code,http_status")
+      .eq("organization_id", input.organizationId).in("property_id", failedIds.slice(i, i + 200)).not("operation", "like", "step:%").order("created_at", { ascending: false }));
     locallyBlocked = new Set([...locallyBlocked, ...locallyBlockedPairs(logs ?? [])]);
   }
   return selectRepublishPairs({
@@ -80,9 +81,9 @@ export async function runRepublishJob(admin: Admin, job: {
 
 /** Actualizează progresul loturilor active; la final, o notificare în clopoțel. */
 export async function refreshRepublishBatches(admin: Admin) {
-  const { data: batches } = await admin.from("portal_republish_batches").select("*").eq("status", "running");
+  const { data: batches } = await readPortalRows(() => admin.from("portal_republish_batches").select("*").eq("status", "running"));
   for (const batch of batches ?? []) {
-    const { data: jobs } = await admin.from("portal_publish_jobs").select("status,result_ok,result_action").eq("republish_batch_id", batch.id);
+    const { data: jobs } = await readPortalRows(() => admin.from("portal_publish_jobs").select("status,result_ok,result_action").eq("republish_batch_id", batch.id));
     const rows = (jobs ?? []) as { status: string; result_ok: boolean | null; result_action: string | null }[];
     const pending = rows.some((r) => r.status === "queued" || r.status === "running");
     const skippedJobs = rows.filter((r) => r.status === "done" && (r.result_action === "skipped" || r.result_action === "cancelled")).length;

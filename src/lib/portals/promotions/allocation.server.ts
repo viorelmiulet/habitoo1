@@ -1,3 +1,4 @@
+import { readPortalRows } from "../paginated-read.server";
 /**
  * Promovări de portal — citirea configurării agenției și a consumului real.
  *
@@ -46,11 +47,11 @@ export async function loadPromotionSettings(
   admin: Admin,
   input: { organizationId: string; portalKey?: string },
 ): Promise<Map<string, PromotionServiceSetting>> {
-  const { data } = await admin
+  const { data } = await readPortalRows(() => admin
     .from(PROMOTION_SETTINGS_TABLE)
     .select("service_key, enabled, agency_cap")
     .eq("organization_id", input.organizationId)
-    .eq("portal_key", input.portalKey ?? IMOBILIARE_PORTAL_KEY);
+    .eq("portal_key", input.portalKey ?? IMOBILIARE_PORTAL_KEY));
   const rows = (data ?? []) as {
     service_key: string;
     enabled: boolean | null;
@@ -68,11 +69,11 @@ export async function loadPromotionAllocations(
   admin: Admin,
   input: { organizationId: string; portalKey?: string },
 ): Promise<Map<string, Map<string, number | null>>> {
-  const { data } = await admin
+  const { data } = await readPortalRows(() => admin
     .from(PROMOTION_ALLOCATIONS_TABLE)
     .select("service_key, user_id, amount")
     .eq("organization_id", input.organizationId)
-    .eq("portal_key", input.portalKey ?? IMOBILIARE_PORTAL_KEY);
+    .eq("portal_key", input.portalKey ?? IMOBILIARE_PORTAL_KEY));
   const rows = (data ?? []) as { service_key: string; user_id: string; amount: number | null }[];
   const byService = new Map<string, Map<string, number | null>>();
   for (const row of rows) {
@@ -90,12 +91,12 @@ export async function loadImobiliareReferenceOwners(
 ): Promise<Map<string, { propertyId: string; userId: string | null }>> {
   const { parseImobiliareReferences } = await import("@/lib/portals/imobiliare/references");
   const [{ data: listings }, { data: properties }] = await Promise.all([
-    admin
+    readPortalRows(() => admin
       .from("portal_listings")
       .select("property_id, external_id")
       .eq("organization_id", organizationId)
-      .eq("portal", IMOBILIARE_PORTAL_KEY),
-    admin.from("properties").select("id, assigned_to").eq("organization_id", organizationId),
+      .eq("portal", IMOBILIARE_PORTAL_KEY)),
+    readPortalRows(() => admin.from("properties").select("id, assigned_to").eq("organization_id", organizationId)),
   ]);
   const owners = new Map<string, string | null>(
     ((properties ?? []) as { id: string; assigned_to: string | null }[]).map((row) => [

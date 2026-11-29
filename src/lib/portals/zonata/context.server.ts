@@ -1,3 +1,4 @@
+import { readPortalRows } from "../paginated-read.server";
 /** ZonaTa: încărcarea nomenclatorului și a pozelor pentru mapper (server-only). */
 import type { ZonataSubcategory } from "./nomenclature";
 import type { ZonataImage } from "./mapper";
@@ -16,11 +17,11 @@ export const ZONATA_IMAGE_TTL_SECONDS = 24 * 60 * 60;
 export async function loadZonataImages(admin: any, organizationId: string, propertyIds: string[]): Promise<Map<string, ZonataImage[]>> {
   const out = new Map<string, ZonataImage[]>();
   if (propertyIds.length === 0) return out;
-  const { data, error } = await admin
+  const { data, error } = await readPortalRows(() => admin
       .from("property_images")
       .select("id, property_id, url, storage_path, is_primary, position, include_in_publish, is_confidential")
       .eq("organization_id", organizationId)
-      .in("property_id", propertyIds);
+      .in("property_id", propertyIds));
   if (error) throw new Error("Fotografiile ZonaTa nu au putut fi încărcate.");
   const rows = ((data ?? []) as any[])
     .filter((i) => i.include_in_publish === true && i.is_confidential !== true)

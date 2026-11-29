@@ -1,3 +1,4 @@
+import { readPortalRows } from "../paginated-read.server";
 /**
  * Retragerile provocate de reducerea alocărilor de promovare (server-only).
  *
@@ -89,11 +90,11 @@ export async function planPromotionServiceWithdrawals(input: {
 
   const ids = [...new Set(plan.map((item) => item.propertyId))];
   const [{ data: props }, { data: profiles }] = await Promise.all([
-    input.admin.from("properties").select("id, reference, title").in("id", ids),
-    input.admin
+    readPortalRows(() => input.admin.from("properties").select("id, reference, title").in("id", ids)),
+    readPortalRows(() => input.admin
       .from("profiles")
       .select("id, full_name, email")
-      .eq("organization_id", input.organizationId),
+      .eq("organization_id", input.organizationId)),
   ]);
   const propById = new Map(((props ?? []) as any[]).map((row) => [row.id as string, row]));
   const nameById = new Map(
@@ -208,11 +209,11 @@ export async function readPromotionWithdrawProgress(
     .maybeSingle();
   const job = (data ?? null) as any;
   if (!job) return null;
-  const { data: failures } = await admin
+  const { data: failures } = await readPortalRows(() => admin
     .from(ITEM_TABLE)
     .select("property_id, service_key, error")
     .eq("job_id", job.id)
-    .eq("status", "failed");
+    .eq("status", "failed"));
   return {
     id: job.id as string,
     status: job.status as PromotionWithdrawJobStatus,

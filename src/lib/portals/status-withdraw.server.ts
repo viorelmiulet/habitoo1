@@ -1,3 +1,4 @@
+import { readPortalRows } from "./paginated-read.server";
 /**
  * Retragerea automată de pe portaluri când proprietatea devine „Vândut”,
  * „Închiriat” sau „Arhivat” (server-only).
@@ -72,13 +73,12 @@ export async function planStatusWithdrawals(
   propertyIds: string[],
 ): Promise<PlannedWithdrawal[]> {
   if (propertyIds.length === 0) return [];
-  const { data, error } = await admin
+  const { data } = await readPortalRows(() => admin
     .from("portal_publications")
     .select("property_id, portal_key")
     .eq("organization_id", organizationId)
     .eq("enabled", true)
-    .in("property_id", propertyIds);
-  if (error) throw new Error(error.message);
+    .in("property_id", propertyIds));
   const out: PlannedWithdrawal[] = [];
   for (const row of (data ?? []) as { property_id: string; portal_key: string }[]) {
     const def = getPortalDefinition(row.portal_key);

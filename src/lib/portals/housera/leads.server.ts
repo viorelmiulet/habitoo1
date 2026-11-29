@@ -5,6 +5,7 @@
  * Jurnalul nu conține niciodată date de contact.
  */
 import { houseraOfferFilter, type HouseraEvent } from "./events";
+import { readPortalRows } from "../paginated-read.server";
 import type { HouseraClientLike } from "./publish";
 import { HouseraError } from "./client.server";
 import { activeHouseraEnv } from "./config";
@@ -113,8 +114,8 @@ async function insertMessage(admin: Admin, row: Record<string, unknown>): Promis
 /** Mesajul nostru întors de Housera: îl legăm de rândul existent, fără dublură. */
 async function claimOwnReply(admin: Admin, orgId: string, externalLeadId: string, houseraId: string, body: string | null): Promise<boolean> {
   const ext = `housera:msg:${houseraId}`;
-  const { data: rows } = await admin.from("portal_messages").select("id, external_message_id, body")
-    .eq("portal", "housera").eq("organization_id", orgId).eq("conversation_id", `housera:${externalLeadId}`).eq("direction", "out");
+  const { data: rows } = await readPortalRows(() => admin.from("portal_messages").select("id, external_message_id, body")
+    .eq("portal", "housera").eq("organization_id", orgId).eq("conversation_id", `housera:${externalLeadId}`).eq("direction", "out"));
   const list = (rows ?? []) as Array<{ id: string; external_message_id: string | null; body: string | null }>;
   if (list.some((r) => r.external_message_id === ext)) return true;
   const mine = list.find((r) => !r.external_message_id && (r.body ?? "").trim() === (body ?? "").trim());

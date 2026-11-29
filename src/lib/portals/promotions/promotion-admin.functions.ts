@@ -103,10 +103,11 @@ async function loadAgencyUsers(
   admin: Awaited<ReturnType<typeof loadAdmin>>,
   organizationId: string,
 ): Promise<{ userId: string; name: string }[]> {
-  const { data } = await admin
+  const { readPortalRows } = await import("../paginated-read.server");
+  const { data } = await readPortalRows(() => admin
     .from("profiles")
     .select("id, full_name, email")
-    .eq("organization_id", organizationId);
+    .eq("organization_id", organizationId));
   return ((data ?? []) as { id: string; full_name: string | null; email: string | null }[])
     .map((row) => ({ userId: row.id, name: row.full_name || row.email || "Utilizator" }))
     .sort((a, b) => a.name.localeCompare(b.name, "ro"));

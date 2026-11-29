@@ -6,6 +6,7 @@
  */
 import { isTransientPublishFailure } from "./transient-failure";
 import { isRepublishableProperty } from "./republish";
+import { readPortalRows } from "./paginated-read.server";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Admin = any;
@@ -69,12 +70,12 @@ export async function recoverTransientPublishErrors(admin: Admin, nowMs = Date.n
     const chunk = ids.slice(i, i + 200);
     const [{ data: props }, { data: jobs }] = await Promise.all([
       admin.from("properties").select("id,status,deleted_at,assigned_to").in("id", chunk),
-      admin.from("portal_publish_jobs").select("property_id,portal_key").in("property_id", chunk).in("status", ["queued", "running"]),
+      readPortalRows(() => admin.from("portal_publish_jobs").select("property_id,portal_key").in("property_id", chunk).in("status", ["queued", "running"])),
     ]);
     for (const p of props ?? []) properties.set(p.id, p);
     for (const j of jobs ?? []) activeJobs.add(`${j.property_id}|${j.portal_key}`);
   }
-  const { data: connections } = await admin.from("portal_connections").select("organization_id,portal,activated").eq("activated", true);
+  const { data: connections } = await readPortalRows(() => admin.from("portal_connections").select("organization_id,portal,activated").eq("activated", true));
   const activatedPortals = new Set<string>((connections ?? []).map((c: any) => `${c.organization_id}|${c.portal}`));
   const result = selectTransientRecovery({ publications, properties, activatedPortals, activeJobs, nowMs });
   if (result.jobs.length) {

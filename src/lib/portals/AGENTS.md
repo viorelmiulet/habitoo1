@@ -1,5 +1,7 @@
 # Portal rules
 
+- Complete organization inventories and batch reports use readPortalRows with fresh filtered queries, 1,000-row ranges and an id tie-breaker; read failures abort rather than return partial selections. Why: candidate selection and progress must include every page without changing eligibility or historical ordering.
+
 - Property portal payloads and remote location lookups use publicCoords and disclose street/number only when location_precise === true; precision flags use documented portal fields (PrimulAnunț/Housera location_precision, Storia exact, Imopedia GEO_ACCURACY). Why: one deterministic public location without exposing private addresses or inventing API fields.
 
 - Per-portal titles/descriptions live in `property_portal_texts`, hydrate by destination before mapping with independent blank-field fallback, and clone without publication. Authenticated saves use the atomic audited RPC and the content-update queue only for already-published pairs; AI outputs remain drafts until explicit save. Why: one override rule across push, feeds and Partner snapshots without automatic publishing.

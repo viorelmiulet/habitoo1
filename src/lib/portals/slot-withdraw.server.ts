@@ -1,3 +1,4 @@
+import { readPortalRows } from "./paginated-read.server";
 /**
  * Retragerile provocate de reducerea locurilor de publicare (server-only).
  *
@@ -46,18 +47,18 @@ export async function loadPortalSlotListings(
   portalKey: string,
 ): Promise<SlotListing[]> {
   const [{ data: publications }, { data: listings }, { data: properties }] = await Promise.all([
-    admin
+    readPortalRows(() => admin
       .from("portal_publications")
       .select("property_id, created_at")
       .eq("organization_id", organizationId)
       .eq("portal_key", portalKey)
-      .eq("enabled", true),
-    admin
+      .eq("enabled", true)),
+    readPortalRows(() => admin
       .from("portal_listings")
       .select("property_id, published_at")
       .eq("organization_id", organizationId)
-      .eq("portal", portalKey),
-    admin.from("properties").select("id, assigned_to").eq("organization_id", organizationId),
+      .eq("portal", portalKey)),
+    readPortalRows(() => admin.from("properties").select("id, assigned_to").eq("organization_id", organizationId)),
   ]);
 
   const publishedAt = new Map<string, string | null>(
@@ -106,11 +107,11 @@ export async function planPortalSlotWithdrawals(
       .eq("organization_id", input.organizationId)
       .eq("portal_key", input.portalKey)
       .maybeSingle(),
-    admin
+    readPortalRows(() => admin
       .from("portal_slot_allocations")
       .select("user_id, slots")
       .eq("organization_id", input.organizationId)
-      .eq("portal_key", input.portalKey),
+      .eq("portal_key", input.portalKey)),
   ]);
 
   const allocations = new Map<string, number | null>(
@@ -129,14 +130,14 @@ export async function planPortalSlotWithdrawals(
   // Ordinea afișată și cea de execuție: cel mai recent publicat primul.
   const ordered = sortListingsNewestFirst(listings.filter((row) => ids.includes(row.propertyId)));
   const [{ data: props }, { data: profiles }] = await Promise.all([
-    admin
+    readPortalRows(() => admin
       .from("properties")
       .select("id, reference, title")
       .in(
         "id",
         ordered.map((row) => row.propertyId),
-      ),
-    admin.from("profiles").select("id, full_name, email").eq("organization_id", input.organizationId),
+      )),
+    readPortalRows(() => admin.from("profiles").select("id, full_name, email").eq("organization_id", input.organizationId)),
   ]);
   const propById = new Map(((props ?? []) as any[]).map((row) => [row.id as string, row]));
   const nameById = new Map(
@@ -248,11 +249,11 @@ export async function readPortalSlotWithdrawProgress(
     .maybeSingle();
   const job = (data ?? null) as any;
   if (!job) return null;
-  const { data: failures } = await admin
+  const { data: failures } = await readPortalRows(() => admin
     .from(ITEM_TABLE)
     .select("property_id, error")
     .eq("job_id", job.id)
-    .eq("status", "failed");
+    .eq("status", "failed"));
   return {
     id: job.id as string,
     portalKey: job.portal_key as string,

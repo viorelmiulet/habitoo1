@@ -1,3 +1,4 @@
+import { readPortalRows } from "../paginated-read.server";
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { readFeedImages } from "@/lib/site-feed/complete-read.server";
 /**
@@ -46,12 +47,12 @@ async function admin() {
 /** Ofertele bifate pentru HomePitch de agenție. */
 async function selectedPropertyIds(organizationId: string): Promise<Set<string>> {
   const db = await admin();
-  const { data } = await db
+  const { data } = await readPortalRows(() => db
     .from("portal_publications")
     .select("property_id")
     .eq("organization_id", organizationId)
     .eq("portal_key", "homepitch")
-    .eq("enabled", true);
+    .eq("enabled", true));
   return new Set((data ?? []).map((row) => row.property_id));
 }
 
@@ -60,18 +61,18 @@ export async function buildHomePitchFeed(query: HomePitchFeedQuery): Promise<Hom
   const limit = Math.min(Math.max(query.limit ?? 100, 1), 200);
   const offset = Math.max(query.offset ?? 0, 0);
 
-  let select = db
-    .from("properties")
-    .select("*")
-    .eq("organization_id", query.organizationId)
-    .eq("publish_status", "published")
-    .is("deleted_at", null)
-    .in("status", query.isActiveOnly ? ["active"] : [...FEED_PUBLIC_STATUSES]);
-  if (query.propertyId) select = select.eq("id", query.propertyId);
-  if (query.updatedSince) select = select.gte("updated_at", query.updatedSince);
-
-  const { data, error } = await select.order("updated_at", { ascending: false });
-  if (error) throw error;
+  const { data } = await readPortalRows(() => {
+    let select = db
+      .from("properties")
+      .select("*")
+      .eq("organization_id", query.organizationId)
+      .eq("publish_status", "published")
+      .is("deleted_at", null)
+      .in("status", query.isActiveOnly ? ["active"] : [...FEED_PUBLIC_STATUSES]);
+    if (query.propertyId) select = select.eq("id", query.propertyId);
+    if (query.updatedSince) select = select.gte("updated_at", query.updatedSince);
+    return select.order("updated_at", { ascending: false });
+  });
 
   const selectedIds = await selectedPropertyIds(query.organizationId);
   const rows = await hydratePropertyPortalTexts(db, query.organizationId, "homepitch", ((data ?? []) as PropertyRow[]).filter((row) => selectedIds.has(row.id)));
@@ -85,7 +86,7 @@ export async function buildHomePitchFeed(query: HomePitchFeedQuery): Promise<Hom
       ? readFeedImages<PropertyImageRow>(db, query.organizationId, ids, { publishableOnly: false })
       : Promise.resolve({ data: [] as PropertyImageRow[] }),
     agentIds.length
-      ? db.from("profiles").select("id, full_name, email, phone").in("id", agentIds)
+      ? readPortalRows(() => db.from("profiles").select("id, full_name, email, phone").in("id", agentIds))
       : Promise.resolve({
           data: [] as {
             id: string;

@@ -5,6 +5,7 @@
  * și mutarea unei proprietăți către alt agent folosesc aceleași numărători.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readPortalRows } from "./paginated-read.server";
 
 import {
   checkPortalSlot,
@@ -94,18 +95,18 @@ export async function loadPortalSlotState(
         .eq("organization_id", organizationId)
         .eq("portal_key", portalKey)
         .maybeSingle(),
-      admin
+      readPortalRows(() => admin
         .from(ALLOCATION_TABLE)
         .select("user_id, slots")
         .eq("organization_id", organizationId)
-        .eq("portal_key", portalKey),
-      admin
+        .eq("portal_key", portalKey)),
+      readPortalRows(() => admin
         .from("portal_publications")
         .select("property_id")
         .eq("organization_id", organizationId)
         .eq("portal_key", portalKey)
-        .eq("enabled", true),
-      admin.from("properties").select("id, assigned_to").eq("organization_id", organizationId),
+        .eq("enabled", true)),
+      readPortalRows(() => admin.from("properties").select("id, assigned_to").eq("organization_id", organizationId)),
     ]);
 
   return computePortalSlotState({

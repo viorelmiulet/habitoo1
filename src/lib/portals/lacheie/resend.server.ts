@@ -1,3 +1,4 @@
+import { readPortalRows } from "../paginated-read.server";
 /**
  * Jobul durabil de retrimitere a portofoliului La Cheie (server-only).
  *
@@ -72,16 +73,16 @@ export async function collectLaCheieResendCandidates(
   organizationId: string,
 ): Promise<LaCheieResendCandidate[]> {
   const [{ data: publications }, { data: listings }] = await Promise.all([
-    admin
+    readPortalRows(() => admin
       .from("portal_publications")
       .select("property_id, enabled, withdraw_reason")
       .eq("organization_id", organizationId)
-      .eq("portal_key", LACHEIE_PORTAL_KEY),
-    admin
+      .eq("portal_key", LACHEIE_PORTAL_KEY)),
+    readPortalRows(() => admin
       .from("portal_listings")
       .select("property_id, withdraw_reason")
       .eq("organization_id", organizationId)
-      .eq("portal", LACHEIE_PORTAL_KEY),
+      .eq("portal", LACHEIE_PORTAL_KEY)),
   ]);
 
   const candidates: LaCheieResendCandidate[] = (publications ?? []).map((row: any) => ({
@@ -229,11 +230,11 @@ export async function readLaCheieResendProgress(
   const job = (await activeLaCheieResendJob(admin, organizationId)) ??
     (await latestLaCheieResendJob(admin, organizationId));
   if (!job) return null;
-  const { data: failures } = await admin
+  const { data: failures } = await readPortalRows(() => admin
     .from(ITEM_TABLE)
     .select("property_id, error")
     .eq("job_id", job.id)
-    .eq("status", "failed");
+    .eq("status", "failed"));
   return {
     id: job.id,
     status: job.status,

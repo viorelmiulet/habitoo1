@@ -40,10 +40,11 @@ export const getPortalSlotOverview = createServerFn({ method: "POST" })
 
     const admin = await loadAdmin();
     const state = await loadPortalSlotState(admin, organizationId, definition.id);
-    const { data: members } = await admin
+    const { readPortalRows } = await import("./paginated-read.server");
+    const { data: members } = await readPortalRows(() => admin
       .from("profiles")
       .select("id, full_name, email")
-      .eq("organization_id", organizationId);
+      .eq("organization_id", organizationId));
 
     return {
       portalId: definition.id,
@@ -323,19 +324,20 @@ export const getPortalSlotMatrix = createServerFn({ method: "POST" })
     const organizationId = await requireSlotAdminOrg(context as never, data.organizationId ?? null);
     const admin = await loadAdmin();
 
-    const { data: connections } = await admin
+    const { readPortalRows } = await import("./paginated-read.server");
+    const { data: connections } = await readPortalRows(() => admin
       .from("portal_connections")
       .select("portal, activated")
-      .eq("organization_id", organizationId);
+      .eq("organization_id", organizationId));
     const portalKeys = ((connections ?? []) as { portal: string; activated: boolean | null }[])
       .filter((row) => row.activated === true)
       .map((row) => row.portal)
       .filter((key) => getPortalDefinition(key) !== undefined);
 
-    const { data: members } = await admin
+    const { data: members } = await readPortalRows(() => admin
       .from("profiles")
       .select("id, full_name, email")
-      .eq("organization_id", organizationId);
+      .eq("organization_id", organizationId));
     const users = ((members ?? []) as { id: string; full_name: string | null; email: string | null }[])
       .map((member) => ({
         userId: member.id,

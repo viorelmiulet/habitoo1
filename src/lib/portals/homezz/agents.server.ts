@@ -4,6 +4,7 @@
  * loghează și nu se întorc niciodată.
  */
 import { homezzPost, type HomezzParams, type HomezzResult } from "./client";
+import { readPortalRows } from "../paginated-read.server";
 import { completeHomezzAgentPromotions, parseHomezzContractPromotions, type HomezzContractPromotion } from "./promotions";
 
 export type HomezzAgent = { email: string; name: string | null; phone: string | null; assignedSlots: number | null; remainingSlots: number | null; promotions: unknown };
@@ -272,8 +273,8 @@ export async function loadHomezzAgentRoster(organizationId: string) {
   const deps = await homezzAgentDeps();
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   const [{ data: members }, { data: allocs }, remote, contractPromotions] = await Promise.all([
-    db.from("profiles").select("id, full_name, email").eq("organization_id", organizationId).order("full_name"),
-    db.from("portal_slot_allocations").select("user_id, slots").eq("organization_id", organizationId).eq("portal_key", "homezz"),
+    readPortalRows(() => db.from("profiles").select("id, full_name, email").eq("organization_id", organizationId).order("full_name")),
+    readPortalRows(() => db.from("portal_slot_allocations").select("user_id, slots").eq("organization_id", organizationId).eq("portal_key", "homezz")),
     listHomezzAgents(organizationId, deps).then((a) => ({ agents: a, error: null as string | null }), (e: Error) => ({ agents: [] as HomezzAgent[], error: e.message })),
     loadHomezzContractPromotions(organizationId, deps),
   ]);

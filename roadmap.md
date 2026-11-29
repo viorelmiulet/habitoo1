@@ -1,3 +1,8 @@
+## Republicare completă pentru agenții mari
+- [x] Paginarea inventarului și tuturor jurnalelor pentru republicare; aceeași citire completă în Imoradar, rapoarte/progres, selecții în lot, sloturi/promovări, La Cheie, feeduri HomePitch/iMove/Properstar, Housera/ZonaTa și verificările Vumsi. Limitele explicite și ordinea cronologică sunt păstrate, cu identificator unic secundar.
+- [x] 15/15 teste exclusiv noi: 2.775 listings, 3.748 publications, 2.601 conexiuni, 6.001 loguri; handler-ele reale de previzualizare/pornire/raport și Imoradar simulate, erorile opresc selecțiile parțiale. Compilare automată OK; fără date schimbate, publicare sau republicări reale.
+- [ ] Verificarea previzualizării în cont real: solicitantul nu are cont asociat; nu s-au creat utilizatori sau modificat date pentru verificare.
+
 ## Locații estimative pe portaluri
 - [x] Auditarea tuturor mapperelor; corecții pentru 12 portaluri, coordonate publice și fără stradă/număr pentru locații neprecise. Housera confirmă location_precision; niciun indicator Imobiliare.ro neverificat nu este inventat.
 - [x] 165/165 teste exclusiv noi/modificate, inclusiv 29 cazuri noi și constructorii reali de payload cu dependențe simulate; build OK. Fără apeluri reale, date modificate sau publicare; commit la final.

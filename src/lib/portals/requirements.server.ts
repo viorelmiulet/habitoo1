@@ -1,3 +1,4 @@
+import { readPortalRows } from "./paginated-read.server";
 /**
  * Încărcarea datelor reale pentru validarea pre-publicare.
  *
@@ -33,18 +34,18 @@ async function imopediaReasonsLoader(admin: Admin, organizationId: string, prope
   ]);
   const nomenclature = await loadImopediaNomenclature(admin as any);
   const agencyId = parseImopediaAgencyId(((conn as any).settings ?? {})["agency_id"]) ?? 0;
-  const { data: listings } = await admin
+  const { data: listings } = await readPortalRows(() => admin
     .from("portal_listings")
     .select("property_id, external_id")
     .eq("organization_id", organizationId)
-    .eq("portal", "imopedia");
-  const { data: pubImages } = await admin
+    .eq("portal", "imopedia"));
+  const { data: pubImages } = await readPortalRows(() => admin
     .from("property_images")
     .select("property_id")
     .eq("organization_id", organizationId)
     .eq("include_in_publish", true)
     .eq("is_confidential", false)
-    .in("property_id", propertyIds);
+    .in("property_id", propertyIds));
   const imageCount = new Map<string, number>();
   for (const i of (pubImages ?? []) as any[]) imageCount.set(i.property_id, (imageCount.get(i.property_id) ?? 0) + 1);
   const ext = new Map(((listings ?? []) as any[]).map((l) => [l.property_id as string, (l.external_id as string | null) ?? null]));
@@ -250,16 +251,16 @@ export async function loadRequirementSubjects(
   if (propertyIds.length === 0) return result;
 
   const [{ data: properties }, { data: images }, { data: org }] = await Promise.all([
-    admin
+    readPortalRows(() => admin
       .from("properties")
       .select("*")
       .eq("organization_id", organizationId)
-      .in("id", propertyIds),
-    admin
+      .in("id", propertyIds)),
+    readPortalRows(() => admin
       .from("property_images")
       .select("property_id")
       .eq("organization_id", organizationId)
-      .in("property_id", propertyIds),
+      .in("property_id", propertyIds)),
     admin
       .from("organizations")
       .select("phone, material_phone")
@@ -282,10 +283,10 @@ export async function loadRequirementSubjects(
     ),
   ];
   const { data: profiles } = agentIds.length
-    ? await admin
+    ? await readPortalRows(() => admin
         .from("profiles")
         .select("id, full_name, email, phone")
-        .in("id", agentIds)
+        .in("id", agentIds))
     : { data: [] as any[] };
   const imopedia = await imopediaReasonsLoader(admin, organizationId, propertyIds);
   const zonata = await zonataReasonsLoader(admin, organizationId, propertyIds);

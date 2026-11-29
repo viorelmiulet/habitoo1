@@ -122,12 +122,13 @@ export const startImoradarBackfill = createServerFn({ method: "POST" })
     const organizationId = await requireSlotAdminOrg(context as never, data.organizationId ?? null);
     const userId = (context as unknown as { userId: string }).userId;
     const admin = await loadAdmin();
+    const { readPortalRows } = await import("@/lib/portals/paginated-read.server");
     if (await activeBatch(admin, organizationId)) throw new Error("O acțiune în lot rulează deja pentru agenție. Așteaptă să se termine.");
     const [{ data: listings }, { data: states }, { data: pubs }, { data: props }] = await Promise.all([
-      admin.from("portal_listings").select("property_id, status, external_id").eq("organization_id", organizationId).eq("portal", IMOBILIARE_PORTAL_KEY),
-      admin.from("imobiliare_promotion_states").select("property_id, value_boolean, manually_stopped").eq("organization_id", organizationId).eq("promotion_id", IMORADAR_PROMOTION_ID),
-      admin.from("portal_publications").select("property_id").eq("organization_id", organizationId).eq("portal_key", IMOBILIARE_PORTAL_KEY).eq("imoradar_opt_out", true),
-      admin.from("properties").select("id").eq("organization_id", organizationId).is("deleted_at", null),
+      readPortalRows(() => admin.from("portal_listings").select("property_id, status, external_id").eq("organization_id", organizationId).eq("portal", IMOBILIARE_PORTAL_KEY)),
+      readPortalRows(() => admin.from("imobiliare_promotion_states").select("property_id, value_boolean, manually_stopped").eq("organization_id", organizationId).eq("promotion_id", IMORADAR_PROMOTION_ID)),
+      readPortalRows(() => admin.from("portal_publications").select("property_id").eq("organization_id", organizationId).eq("portal_key", IMOBILIARE_PORTAL_KEY).eq("imoradar_opt_out", true)),
+      readPortalRows(() => admin.from("properties").select("id").eq("organization_id", organizationId).is("deleted_at", null)),
     ]);
     const live = new Set((props ?? []).map((p) => p.id));
     const selection = selectImoradarBackfill({
