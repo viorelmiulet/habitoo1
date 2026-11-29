@@ -125,9 +125,10 @@ semnat, temporar; nu se expun căi interne de storage sau credențiale.
   `titlu.en`, `descriere.en`, `custom1`, `custom2`, `vecinatati`,
   `eficienta_energetica`, `consum_specific`, `indice_emisii`,
   `consum_energie_regenerabila`, `energy.*`, iar pentru terenuri
-  `nrfronturistradale`, `frontstradal`, `latimedrumacces` (nu există coloane).
-  `tipteren` / `clasificareteren` depind de `properties.category`, care în
-  practică este încă necompletat.
+  `nrfronturistradale`, `latimedrumacces` (nu există coloane). `frontstradal`
+  vine din `properties.street_frontage` (metri) la terenuri. `tipteren` este
+  tipul terenului din `properties.destination` (cu `category` ca rezervă), iar
+  `clasificareteren` depinde de `properties.category`.
   `portals` provine din publicările active plus convenția de tag `portal:<nume>`.
 
 ## Sincronizare
@@ -204,7 +205,7 @@ Câmpurile fără echivalent real rămân expuse explicit ca `null`/listă goal�
 integratorul să vadă contractul complet: `stadiuconstructie_value`,
 `tipconstructie_value`, `starefinisaje_value`, `bucatarie_values`,
 `eficienta_energetica`, `consum_specific`, `indice_emisii`,
-`consum_energie_regenerabila`, `nrfronturistradale`, `frontstradal`,
+`consum_energie_regenerabila`, `nrfronturistradale`,
 `latimedrumacces`, plus cele listate în „Limitări cunoscute”.
 
 ## Câmpuri alimentate din secțiunile de detalii ale anunțului

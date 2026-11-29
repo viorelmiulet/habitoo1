@@ -80,6 +80,16 @@ describe("La Cheie — payload valid pe categorii", () => {
     expect(result.offer.year_built).toBe(0);
   });
 
+  it("teren: trimite street_front doar când frontul stradal este completat", () => {
+    const land = { category: "land", area: null, bedrooms: null, bathrooms: null, yearBuilt: null, numberOfRooms: null, landArea: 1200 } as const;
+    const withFront = buildLaCheieOffer(base({ ...land, streetFront: 22.5 }), AGENT);
+    expect(withFront.ok && withFront.offer.street_front).toBe("22.50");
+    const without = buildLaCheieOffer(base({ ...land, streetFront: null }), AGENT);
+    expect(without.ok && "street_front" in without.offer).toBe(false);
+    const house = buildLaCheieOffer(base({ category: "house", landArea: 400, streetFront: 10 }), AGENT);
+    expect(house.ok && "street_front" in house.offer).toBe(false);
+  });
+
   it("comercial: cere suprafață, băi, an și număr de camere", () => {
     const ok = buildLaCheieOffer(base({ category: "commercial", numberOfRooms: 5 }), AGENT);
     expect(ok.ok).toBe(true);

@@ -47,6 +47,26 @@ describe("mapPropertyToVrexa", () => {
     expect(b).not.toHaveProperty("vatIncluded");
   });
 
+  it("teren: trimite streetFrontage, plotType și accessType din fișă", () => {
+    const r = mapPropertyToVrexa(plot as never, ctx);
+    if (!r.ok) throw new Error(r.reasons.join());
+    expect(r.listings[0]!.body).toMatchObject({ type: "plot", streetFrontage: 20, plotType: "constructionLand", accessType: "asphaltRoad", plotClassification: "urbanArea" });
+  });
+
+  it.each([["Agricol", "agriculturalLand"], ["Pădure", "forest"], ["Livadă", "orchard"], ["Fâneață", "meadow"], ["Pășune", "pasture"], ["Iaz", "pond"]])("teren: tipul %s → %s", (destination, plotType) => {
+    const r = mapPropertyToVrexa({ ...plot, destination, street_arrangement: ["Neamenajate"] } as never, ctx);
+    if (!r.ok) throw new Error(r.reasons.join());
+    expect(r.listings[0]!.body).toMatchObject({ plotType, accessType: "dirtRoad" });
+  });
+
+  it("teren fără front stradal: blocat cu mesajul de completare", () => {
+    const r = mapPropertyToVrexa({ ...plot, street_frontage: null } as never, ctx);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.reasons).toContain("Completează frontul stradal (metri) pentru Vrexa.");
+    expect(r.reasons.join(" ")).not.toContain("nu are încă acest câmp");
+  });
+
   it("garsoniera → apartment cu 1 cameră", () => {
     const r = mapPropertyToVrexa({ ...apartment, property_type: "studio", rooms: null } as never, ctx);
     if (!r.ok) throw new Error(r.reasons.join());

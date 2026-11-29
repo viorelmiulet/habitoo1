@@ -159,6 +159,7 @@ export async function buildLaCheiePayload(input: {
         cityId: resolution.cityId,
         area: row.usable_surface ?? row.built_surface ?? row.surface ?? row.total_usable_surface,
         landArea: row.land_surface,
+        streetFront: row.street_frontage,
         bedrooms: row.bedrooms,
         bathrooms: row.bathrooms,
         yearBuilt: row.build_year,

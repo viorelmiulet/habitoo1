@@ -1,3 +1,10 @@
+## Câmpuri obligatorii la terenuri
+- [x] Migrările 0369–0370: `street_frontage` (numeric, ≥ 0) și regula de salvare pentru terenuri doar la scrierile directe ale utilizatorului; importurile, clonarea și schimbările de status nu sunt blocate.
+- [x] Formular: „Tip teren”, „Front stradal (m)”, „Amenajare stradă” la teren, obligatorii, cu erori lângă câmp la adăugare, editare și publicare.
+- [x] Vrexa (mesaj nou), LaCheie `street_front`, Storia/HomeZZ/Housera pentru tipurile noi, feed /sites/v1 `frontstradal` + `tipteren`, documentație actualizată; Imopedia și Imobiliare.ro neschimbate (fără câmp confirmat).
+- [x] 109/109 teste exclusiv noi/modificate; build OK, fără publicare.
+- [ ] Verificarea vizuală autentificată: solicitantul nu are cont asociat; nu s-a creat utilizator de test.
+
 ## Texte per portal în cardul Promovare
 - [x] Lista separată eliminată; bifă și editor în fiecare card activ compatibil, cu text păstrat la debifare prin migrarea aditivă 0368 și aceeași coadă de actualizare.
 - [x] Generare AI nouă din descriere, fotografii, utilități, caracteristici, zonă și ansamblu, fără prețuri, fapte inventate sau adresă privată; rezultat doar pentru revizuire.

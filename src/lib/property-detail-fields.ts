@@ -36,6 +36,7 @@ export const PROPERTY_DETAIL_FIELDS = [
   "terrace_surface",
   "garden_surface",
   "land_surface",
+  "street_frontage",
   // Clădire
   "construction_stage",
   "building_type",

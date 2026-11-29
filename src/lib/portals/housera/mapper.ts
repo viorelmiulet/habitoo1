@@ -100,7 +100,7 @@ const SUBTYPE_BY_CATEGORY: Record<string, Record<string, string>> = {
   commercial: { birou: "offices", birouri: "offices", retail: "retail", horeca: "horeca", cabinet: "practice", "spatiu stradal": "street_retail", "hala comerciala": "retail_hall", mall: "shopping_center", "cladire mixta": "mixed_building" },
   warehouse: { depozit: "standard", "hala industriala": "industrial_hall", "hala productie": "production_hall", logistic: "logistics", logistica: "logistics", frigorifica: "cold_storage" },
 };
-const LAND_SUBTYPE_BY_DESTINATION: Record<string, string> = { agricola: "agricultural", rezidentiala: "building", industriala: "industrial" };
+const LAND_SUBTYPE_BY_DESTINATION: Record<string, string> = { agricola: "agricultural", agricol: "agricultural", construibil: "building", rezidentiala: "building", industriala: "industrial", padure: "forest", livada: "orchard", pasune: "pasture" };
 
 function categoryTokens(p: HouseraMapperProperty): string[] {
   return (p.category ?? "").split(/[,;/|]/).map(norm).filter(Boolean);

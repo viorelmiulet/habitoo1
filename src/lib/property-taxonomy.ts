@@ -42,6 +42,17 @@ export const destinationOptions = [
   "Agricolă",
 ] as const;
 
+/** Tipul terenului (salvat în `destination` la proprietățile de tip teren). */
+export const landTypeOptions = ["Construibil", "Agricol", "Pădure", "Livadă", "Fâneață", "Pășune", "Iaz"] as const;
+
+/** Amenajarea carosabilului: valorile salvate în `street_arrangement` și eticheta la singular. */
+export const streetSurfaceOptions = [
+  { value: "Asfaltate", label: "Asfaltată" },
+  { value: "Betonate", label: "Betonată" },
+  { value: "Pietruite", label: "Pietruită" },
+  { value: "Neamenajate", label: "Neamenajată" },
+] as const;
+
 export const floorLabelOptions = [
   "Demisol",
   "Parter",

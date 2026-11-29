@@ -2584,6 +2584,20 @@
       "when": 1795952363408,
       "tag": "0368_portal_text_activation",
       "breakpoints": true
+    },
+    {
+      "idx": 369,
+      "version": "7",
+      "when": 1795975476960,
+      "tag": "0369_land_required_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 370,
+      "version": "7",
+      "when": 1795975762685,
+      "tag": "0370_land_required_guard_message",
+      "breakpoints": true
     }
   ]
 }

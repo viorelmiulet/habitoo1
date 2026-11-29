@@ -234,7 +234,7 @@ export function mapPropertyToVrexa(p: Row, ctx: VrexaMapContext): VrexaMapResult
     need("plotClassification", look(PLOT_CLASS, p.land_classification), "clasificarea terenului (intravilan/extravilan)");
     const frontage = num(p.street_frontage);
     if (frontage !== null && frontage >= 0) b.streetFrontage = Math.round(frontage);
-    else reasons.push("Vrexa cere frontul stradal (metri) la terenuri, iar fișa proprietății nu are încă acest câmp.");
+    else reasons.push("Completează frontul stradal (metri) pentru Vrexa.");
     need("plotArea", inRange(num(p.land_surface ?? p.surface), 1, 100000), "suprafața terenului");
     b.utilities = utilities;
     b.fenced = has([...list(p.features), ...list(p.misc_features)], "Împrejmuit", "Teren împrejmuit");

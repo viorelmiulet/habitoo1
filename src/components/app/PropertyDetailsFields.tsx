@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PropertyFeatureSections } from "@/components/app/PropertyFeatureSections";
-import { FormRow, FormSection } from "@/components/app/FormSection";
+import { FormRow, FormSection, RequiredMark } from "@/components/app/FormSection";
+import { streetSurfaceOf, withStreetSurface, type LandRequiredErrors } from "@/lib/property-land-required";
 import {
   Select,
   SelectContent,
@@ -21,6 +22,8 @@ import {
   comfortOptions,
   constructionStageOptions,
   destinationOptions,
+  landTypeOptions,
+  streetSurfaceOptions,
   floorLabelOptions,
   layoutOptions,
   houseTypeOptions,
@@ -40,6 +43,8 @@ type Props = {
   idPrefix?: string;
   value: PropertyDetailsValue;
   onChange: (patch: PropertyDetailsValue) => void;
+  /** Erorile câmpurilor obligatorii la teren, afișate lângă câmp după o salvare respinsă. */
+  errors?: LandRequiredErrors | undefined;
 };
 
 const NONE = "__none__";
@@ -63,24 +68,34 @@ type FieldCtx = {
   toggleInArray: (key: string, option: string, checked: boolean) => void;
 };
 
+function FieldError({ id, message }: { id: string; message?: string | undefined }) {
+  if (!message) return null;
+  return <p id={id} role="alert" className="mt-1 text-sm text-destructive">{message}</p>;
+}
+
 function SelectField({
   ctx,
   field,
   label,
   options,
+  required,
+  error,
 }: {
   ctx: FieldCtx;
   field: string;
   label: string;
   options: readonly string[];
+  required?: boolean;
+  error?: string | undefined;
 }) {
+  const current = ctx.str(field);
   return (
-    <FormRow compact htmlFor={`${ctx.idPrefix}-${field}`} label={<>{label}<AiMark field={field} /></>}>
+    <FormRow compact htmlFor={`${ctx.idPrefix}-${field}`} label={<>{label}{required ? <RequiredMark /> : null}<AiMark field={field} /></>}>
       <Select
-        value={ctx.str(field) || NONE}
+        value={current && (!required || options.includes(current)) ? current : NONE}
         onValueChange={(v) => ctx.setField(field, v === NONE ? null : v)}
       >
-        <SelectTrigger id={`${ctx.idPrefix}-${field}`} className={CONTROL}>
+        <SelectTrigger id={`${ctx.idPrefix}-${field}`} className={CONTROL} aria-invalid={error ? true : undefined} aria-describedby={error ? `${ctx.idPrefix}-${field}-error` : undefined}>
           <SelectValue placeholder="Selectează" />
         </SelectTrigger>
         <SelectContent>
@@ -92,6 +107,31 @@ function SelectField({
           ))}
         </SelectContent>
       </Select>
+      <FieldError id={`${ctx.idPrefix}-${field}-error`} message={error} />
+    </FormRow>
+  );
+}
+
+/** Terenuri: amenajarea carosabilului, salvată în lista `street_arrangement`. */
+function StreetSurfaceField({ ctx, error }: { ctx: FieldCtx; error?: string | undefined }) {
+  const id = `${ctx.idPrefix}-street_surface`;
+  return (
+    <FormRow compact htmlFor={id} label={<>Amenajare stradă<RequiredMark /></>}>
+      <Select
+        value={streetSurfaceOf(ctx.arr("street_arrangement")) ?? NONE}
+        onValueChange={(v) => ctx.setField("street_arrangement", withStreetSurface(ctx.arr("street_arrangement"), v === NONE ? null : v))}
+      >
+        <SelectTrigger id={id} className={CONTROL} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined}>
+          <SelectValue placeholder="Selectează" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NONE}>Nespecificat</SelectItem>
+          {streetSurfaceOptions.map((o) => (
+            <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <FieldError id={`${id}-error`} message={error} />
     </FormRow>
   );
 }
@@ -133,24 +173,32 @@ function NumberField({
   field,
   label,
   min = 0,
+  required,
+  error,
 }: {
   ctx: FieldCtx;
   field: string;
   label: string;
   /** Etajul poate fi negativ (demisol / subsol), restul câmpurilor nu. */
   min?: number;
+  required?: boolean;
+  error?: string | undefined;
 }) {
   return (
-    <FormRow compact htmlFor={`${ctx.idPrefix}-${field}`} label={<>{label}<AiMark field={field} /></>}>
+    <FormRow compact htmlFor={`${ctx.idPrefix}-${field}`} label={<>{label}{required ? <RequiredMark /> : null}<AiMark field={field} /></>}>
       <Input
         id={`${ctx.idPrefix}-${field}`}
         className={CONTROL}
         type="number"
-        inputMode={min < 0 ? undefined : field.endsWith("_surface") ? "decimal" : "numeric"}
+        inputMode={min < 0 ? undefined : field.endsWith("_surface") || field === "street_frontage" ? "decimal" : "numeric"}
         min={min}
+        step={field === "street_frontage" ? "any" : undefined}
         value={ctx.str(field)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${ctx.idPrefix}-${field}-error` : undefined}
         onChange={(e) => ctx.setField(field, e.target.value === "" ? null : Number(e.target.value))}
       />
+      <FieldError id={`${ctx.idPrefix}-${field}-error`} message={error} />
     </FormRow>
   );
 }
@@ -278,7 +326,7 @@ function DeclarationFields({ ctx, type }: { ctx: FieldCtx; type: string }) {
   );
 }
 
-export function PropertyDetailsFields({ idPrefix = "det", value, onChange }: Props) {
+export function PropertyDetailsFields({ idPrefix = "det", value, onChange, errors }: Props) {
   const valueRef = useRef(value);
   valueRef.current = value;
   const changeRef = useRef(onChange);
@@ -308,6 +356,7 @@ export function PropertyDetailsFields({ idPrefix = "det", value, onChange }: Pro
   }, [idPrefix]);
 
   const setField = ctx.setField;
+  const isLand = ctx.str("property_type") === "land";
 
 
   return (
@@ -334,7 +383,14 @@ export function PropertyDetailsFields({ idPrefix = "det", value, onChange }: Pro
           ) : null}
           <SelectField ctx={ctx} field="layout" label="Compartimentare" options={layoutOptions} />
           <SelectField ctx={ctx} field="comfort" label="Confort" options={comfortOptions} />
-          <SelectField ctx={ctx} field="destination" label="Destinație" options={destinationOptions} />
+          {isLand ? (
+            <>
+              <SelectField ctx={ctx} field="destination" label="Tip teren" options={landTypeOptions} required error={errors?.destination} />
+              <StreetSurfaceField ctx={ctx} error={errors?.street_arrangement} />
+            </>
+          ) : (
+            <SelectField ctx={ctx} field="destination" label="Destinație" options={destinationOptions} />
+          )}
           <NumberField ctx={ctx} field="rooms" label="Camere" />
           <NumberField ctx={ctx} field="bedrooms" label="Dormitoare" />
           <NumberField ctx={ctx} field="kitchens" label="Bucătării" />
@@ -368,6 +424,7 @@ export function PropertyDetailsFields({ idPrefix = "det", value, onChange }: Pro
           <NumberField ctx={ctx} field="terrace_surface" label="Terase (m²)" />
           <NumberField ctx={ctx} field="garden_surface" label="Suprafață grădină (m²)" />
           <NumberField ctx={ctx} field="land_surface" label="Teren (m²)" />
+          {isLand ? <NumberField ctx={ctx} field="street_frontage" label="Front stradal (m)" required error={errors?.street_frontage} /> : null}
         </div>
       </FormSection>
       <FormSection title="Clădire">

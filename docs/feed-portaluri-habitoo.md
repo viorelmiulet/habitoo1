@@ -171,10 +171,10 @@ Lista și detaliul folosesc aceeași schemă: **câmpurile existente plus cele d
 | `latitudine` | number sau null | Coordonată geografică publică. Exactă dacă agenția a ales locație precisă; altfel deplasare deterministă de maximum 300 m. null dacă lipsesc coordonatele. |
 | `tiplocuinta` | string sau null | Tip rezidențial numai pentru apartment, studio, house sau villa; null pentru celelalte tipuri. |
 | `tipimobil` | string sau null | Tipul proprietății, transmis textual fără remapare; vezi valorile cunoscute mai jos. |
-| `tipteren` | string sau null | Categoria textuală a terenului, numai la tip land; aceeași valoare în ambele câmpuri. Nu există enumerare închisă în feed. |
+| `tipteren` | string sau null | Tipul terenului din fișă (Construibil, Agricol, Pădure, Livadă, Fâneață, Pășune, Iaz), numai la tip land; dacă lipsește, categoria textuală a terenului. |
 | `clasificareteren` | string sau null | Categoria textuală a terenului, numai la tip land; aceeași valoare în ambele câmpuri. Nu există enumerare închisă în feed. |
 | `nrfronturistradale` | number sau null | Întotdeauna null; nu este derivată o valoare. |
-| `frontstradal` | number sau null | Întotdeauna null; nu este derivată o valoare. |
+| `frontstradal` | number sau null | Frontul stradal al terenului, în metri; null pentru alte tipuri sau când nu este completat. |
 | `latimedrumacces` | number sau null | Întotdeauna null; nu este derivată o valoare. |
 | `suprafatateren` | number sau null | Suprafața terenului. |
 | `nrcamere` | number sau null | Numărul camerelor. |

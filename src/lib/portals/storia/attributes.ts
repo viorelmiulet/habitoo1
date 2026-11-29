@@ -293,6 +293,8 @@ function accessTypesUrns(p: PropertyRow): string[] {
 function terrainTypeUrn(p: PropertyRow): string | null {
   const destination = norm(p.destination);
   if (/agricol/.test(destination)) return "urn:concept:agricultural";
+  if (/construibil/.test(destination)) return "urn:concept:building";
+  if (/padure/.test(destination)) return "urn:concept:woodland";
   if (/comercial/.test(destination)) return "urn:concept:commercial";
   if (/rezidential/.test(destination)) return "urn:concept:habitat";
   return null;

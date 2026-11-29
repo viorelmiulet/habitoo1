@@ -39,6 +39,7 @@ import { computeCompleteness, completenessInputFromRow, missingRequiredMessage, 
 import { PropertyCompletenessCard, completenessTargetId, focusCompletenessTarget } from "@/components/app/PropertyCompletenessCard";
 import { unarchiveProperty } from "@/lib/property-archive.functions";
 import { toastError } from "@/lib/errors";
+import { landRequiredErrors, landRequiredMessage } from "@/lib/property-land-required";
 import { FORM_ACTIONS_BAR, FormRow, FormSection } from "@/components/app/FormSection";
 import { HintedForm } from "@/components/app/HintedForm";
 import { DetailSkeleton } from "@/components/app/LoadingState";
@@ -382,6 +383,15 @@ function PropertyDetailContent() {
   const [location, setLocation] = useState<LocationValue>(emptyLocation);
   // Secțiunile de detalii (Detalii / Suprafețe / Clădire / Utilități / Finisaje / Dotări).
   const [details, setDetails] = useState<PropertyDetailsValue>({});
+  // Terenuri: erorile câmpurilor obligatorii apar lângă câmp după o salvare respinsă.
+  const [showLandErrors, setShowLandErrors] = useState(false);
+  /** Oprește salvarea unui teren fără tip, front stradal sau amenajarea străzii. */
+  const assertLandComplete = (patch: Record<string, unknown>) => {
+    const message = landRequiredMessage(landRequiredErrors(patch));
+    if (!message) return;
+    setShowLandErrors(true);
+    throw new Error(message);
+  };
   const chosenDetails = useRef(new Set<string>());
   const editAutofillCurrent = () => withoutUnchosenDefaults(
     currentAutofillValues(details, { title: draft.title, description: draft.description, city: draft.city, district: draft.district, address: draft.address }, tx),
@@ -466,6 +476,7 @@ function PropertyDetailContent() {
 
   const save = useMutation({
     mutationFn: async (patch: Record<string, unknown>) => {
+      assertLandComplete(patch);
       const assignmentWarnings = await savePropertyEdits({
         saveDetails: async () => {
           assertFormBelongsToProperty(formPropertyIdRef.current, id, property?.id);
@@ -628,6 +639,7 @@ function PropertyDetailContent() {
         if (!hasTransactionSelection(tx)) {
           throw new Error("Alege tipul tranzacției: de vânzare, de închiriere sau ambele.");
         }
+        assertLandComplete(buildEditPatch());
         const warnings = await savePropertyEdits({
           saveDetails: async () => {
             assertFormBelongsToProperty(formPropertyIdRef.current, id, property?.id);
@@ -764,7 +776,8 @@ function PropertyDetailContent() {
     { label: "Tip casă", value: ["house", "villa"].includes(property.property_type) ? property.category ?? "" : "" },
     { label: "Compartimentare", value: property.layout ?? "" },
     { label: "Confort", value: property.comfort ?? "" },
-    { label: "Destinație", value: property.destination ?? "" },
+    { label: property.property_type === "land" ? "Tip teren" : "Destinație", value: property.destination ?? "" },
+    { label: "Front stradal", value: property.property_type === "land" && property.street_frontage != null ? `${formatNumber(property.street_frontage)} m` : "" },
     { label: "Suprafață construită", value: property.built_surface ? `${formatNumber(property.built_surface)} m²` : "" },
     { label: "Suprafață teren", value: property.land_surface ? `${formatNumber(property.land_surface)} m²` : "" },
     { label: "Balcoane", value: property.balconies ? String(property.balconies) : "" },
@@ -1304,6 +1317,7 @@ function PropertyDetailContent() {
                   <PropertyDetailsFields
                     idPrefix="edit"
                     value={details}
+                    errors={showLandErrors ? landRequiredErrors(details) : undefined}
                     onChange={(patch) => {
                       Object.keys(patch).forEach((key) => chosenDetails.current.add(key));
                       setDetails((d) => ({ ...d, ...patch }));

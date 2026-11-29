@@ -11489,6 +11489,7 @@ export type Database = {
           storia_auto_renew: boolean | null
           street: string | null
           street_arrangement: string[]
+          street_frontage: number | null
           street_number: string | null
           surface: number | null
           tags: string[]
@@ -11634,6 +11635,7 @@ export type Database = {
           storia_auto_renew?: boolean | null
           street?: string | null
           street_arrangement?: string[]
+          street_frontage?: number | null
           street_number?: string | null
           surface?: number | null
           tags?: string[]
@@ -11779,6 +11781,7 @@ export type Database = {
           storia_auto_renew?: boolean | null
           street?: string | null
           street_arrangement?: string[]
+          street_frontage?: number | null
           street_number?: string | null
           surface?: number | null
           tags?: string[]
@@ -16294,6 +16297,7 @@ export type Database = {
           storia_auto_renew: boolean | null
           street: string | null
           street_arrangement: string[]
+          street_frontage: number | null
           street_number: string | null
           surface: number | null
           tags: string[]

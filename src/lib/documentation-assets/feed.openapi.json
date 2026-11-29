@@ -2696,7 +2696,7 @@
               "string",
               "null"
             ],
-            "description": "Categoria terenului, ca text liber; null pentru alte tipuri de proprietate sau când nu este precizată. Nu există o listă închisă de valori pentru acest câmp."
+            "description": "Tipul terenului din fișă (Construibil, Agricol, Pădure, Livadă, Fâneață, Pășune, Iaz); dacă lipsește, categoria terenului ca text liber. Null pentru alte tipuri de proprietate sau când nu este precizat."
           },
           "clasificareteren": {
             "type": [
@@ -2709,7 +2709,11 @@
             "type": "null"
           },
           "frontstradal": {
-            "type": "null"
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Frontul stradal al terenului, în metri; null pentru alte tipuri sau când nu este completat."
           },
           "latimedrumacces": {
             "type": "null"
@@ -3361,7 +3365,7 @@
           "ansamblu_id",
           "piata"
         ],
-        "description": "Toate câmpurile sunt prezente; null înseamnă valoare indisponibilă, nu câmp absent. Listele de valori includ null unde este permis. Câmpuri rezervate pentru compatibilitate, întotdeauna null: titlu.en, descriere.en, nrfronturistradale, frontstradal, latimedrumacces, caroiaj, pretfaratva, comisioncumparator, custom1, custom2, eficienta_energetica, consum_specific, indice_emisii, consum_energie_regenerabila, energy.clasa, energy.consum, energy.emisii."
+        "description": "Toate câmpurile sunt prezente; null înseamnă valoare indisponibilă, nu câmp absent. Listele de valori includ null unde este permis. Câmpuri rezervate pentru compatibilitate, întotdeauna null: titlu.en, descriere.en, nrfronturistradale, latimedrumacces, caroiaj, pretfaratva, comisioncumparator, custom1, custom2, eficienta_energetica, consum_specific, indice_emisii, consum_energie_regenerabila, energy.clasa, energy.consum, energy.emisii."
       },
       "FeedImage": {
         "type": "object",

@@ -25,6 +25,7 @@ import {
 } from "@/components/app/PropertyTransactionFields";
 import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
+import { landRequiredErrors, landRequiredMessage } from "@/lib/property-land-required";
 import { PageHeader } from "@/components/app/PageHeader";
 import { FORM_ACTIONS_BAR, FormSection } from "@/components/app/FormSection";
 import { HintedForm } from "@/components/app/HintedForm";
@@ -120,6 +121,8 @@ function NewPropertyPage() {
   // tip, camere, băi, etaj, suprafețe, an construcție, facilități.
   const [details, setDetails] = useState<PropertyDetailsValue>(NEW_DETAILS_DEFAULTS);
   const chosenDetails = useRef(new Set<string>());
+  // Terenuri: erorile câmpurilor obligatorii apar lângă câmp după o salvare respinsă.
+  const [showLandErrors, setShowLandErrors] = useState(false);
   // Vânzare / închiriere (pot fi active simultan), fiecare cu preț și monedă.
   const [tx, setTx] = useState<TransactionValue>(emptyTransaction);
   // Localizarea oficială (nomenclator SIRUTA); textul din `city`/`county` rămâne sincronizat cu selecția.
@@ -189,6 +192,11 @@ function NewPropertyPage() {
       if (!user?.organization?.id) throw new Error("Agenția nu este configurată.");
       if (!hasTransactionSelection(tx))
         throw new Error("Alege tipul tranzacției: de vânzare, de închiriere sau ambele.");
+      const landMessage = landRequiredMessage(landRequiredErrors(details));
+      if (landMessage) {
+        setShowLandErrors(true);
+        throw new Error(landMessage);
+      }
       if (form.status === "active") {
         const missing = missingRequiredMessage(completeness);
         if (missing) throw new Error(missing);
@@ -348,6 +356,7 @@ function NewPropertyPage() {
           details={<PropertyDetailsFields
             idPrefix="new"
             value={details}
+            errors={showLandErrors ? landRequiredErrors(details) : undefined}
             onChange={(patch) => {
               Object.keys(patch).forEach((key) => chosenDetails.current.add(key));
               setDetails((d) => ({ ...d, ...patch }));

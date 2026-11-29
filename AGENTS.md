@@ -31,6 +31,7 @@
 - Property features share stable taxonomy groups and one edit/create panel layout, with no saved display mode. Why: preserve values, focus and identical writes.
 - Location/overview edits share the page draft, guard and buildEditPatch; detail layouts use opt-in props. Why: presentation-only tabs without divergent writes.
 - Property PDFs share privacy-filtered fragments and measured pagination in a lazy browser renderer; hydrate overrides, use agency defaults and mobile ready-file clicks. Why: consistent privacy and delivery.
+- Land listings require land type (`destination`), `street_frontage` and a street surface in `street_arrangement`: `landRequiredErrors` in the form plus trigger `properties_land_required`, which checks only direct authenticated content writes. Why: imports, cloning and status changes must never be blocked.
 - Read nested AGENTS.md for scoped rules.
 - ZonaTa uses a scoped durable attempt journal. Why: interrupted jobs must leave evidence.
 - Video music uses private `video-music` storage with superadmin writes and signed reads; video/Reel posts record `music_track_id`. Facebook Reels use the Meta boundary and GET-only social-temp completion. Why: private tokens, music provenance and no duplicate publishing.

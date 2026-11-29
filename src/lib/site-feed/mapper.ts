@@ -6,6 +6,7 @@
 import { mediaLinkError, normalizeMediaLink, type MediaLinkKind } from "@/lib/property-media/links";
 import type { Tables } from "@/integrations/supabase/types";
 import { publicLocation } from "@/lib/geo";
+import { landTypeOptions } from "@/lib/property-taxonomy";
 
 export type PropertyRow = Tables<"properties">;
 export type PropertyImageRow = Tables<"property_images">;
@@ -279,6 +280,11 @@ function validMediaLink(raw: string | null | undefined, kind: MediaLinkKind): st
   return v && !mediaLinkError(v, kind) ? v : null;
 }
 
+/** Tipul terenului din fișă, doar dacă este o valoare din nomenclator. */
+function landType(value: string | null): string | null {
+  return value && (landTypeOptions as readonly string[]).includes(value) ? value : null;
+}
+
 export function mapPropertyToFeed(p: PropertyRow, options: MapPropertyOptions): FeedProperty {
   const isRent = p.transaction_kind === "rent";
   // O proprietate poate fi simultan de vânzare și de închiriere; feedul trimite
@@ -329,11 +335,12 @@ export function mapPropertyToFeed(p: PropertyRow, options: MapPropertyOptions): 
     latitudine: feedCoords?.lat ?? null,
     tiplocuinta: isResidential ? p.property_type : null,
     tipimobil: p.property_type,
-    tipteren: isLand ? (p.category ?? null) : null,
+    tipteren: isLand ? (landType(p.destination) ?? p.category ?? null) : null,
     clasificareteren: isLand ? (p.category ?? null) : null,
-    // Terenuri: Habitoo nu are coloane pentru fronturi stradale / drum de acces.
+    // Terenuri: frontul stradal vine din fișă; numărul de fronturi și lățimea
+    // drumului de acces nu au coloane și rămân null.
     nrfronturistradale: null,
-    frontstradal: null,
+    frontstradal: isLand ? (p.street_frontage ?? null) : null,
     latimedrumacces: null,
     suprafatateren: p.land_surface ?? null,
 

@@ -52,7 +52,7 @@ const INDUSTRIAL_TYPE: Record<string, number> = {
 };
 const FURNITURE: Record<string, number> = { complet: 1, mobilat: 1, "complet mobilat": 1, partial: 2, nemobilat: 3, neutilat: 4 };
 const TERRAIN_TYPE: Record<string, number> = {
-  construibil: 1, constructii: 1, agricol: 2, padure: 3, livada: 4, pasune: 5, faneata: 6, helesteu: 7,
+  construibil: 1, constructii: 1, agricol: 2, padure: 3, livada: 4, pasune: 5, faneata: 6, helesteu: 7, iaz: 7,
 };
 const TERRAIN_TYPE2: Record<string, number> = { intravilan: 1, extravilan: 2 };
 const STRUCTURE: Record<string, number> = {

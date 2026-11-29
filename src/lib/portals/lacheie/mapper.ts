@@ -273,6 +273,8 @@ export type LaCheiePropertyInput = {
   /** Suprafață utilă/construită, în m². */
   area?: number | null;
   landArea?: number | null;
+  /** Front stradal în metri; trimis doar la terenuri (`street_front`). */
+  streetFront?: number | null;
   bedrooms?: number | null;
   bathrooms?: number | null;
   yearBuilt?: number | null;
@@ -487,6 +489,9 @@ export function buildLaCheieOffer(
     draft[key] = value;
   };
 
+  if (input.category === "land" && typeof input.streetFront === "number" && Number.isFinite(input.streetFront) && input.streetFront >= 0) {
+    put("street_front", laCheieDecimal(input.streetFront));
+  }
   put("neighbourhood", input.neighbourhood?.trim());
   put("street_name", input.streetName?.trim());
   put("number", input.streetNumber?.trim());
