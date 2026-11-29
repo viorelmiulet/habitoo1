@@ -12186,6 +12186,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string | null
+          enabled: boolean
           id: string
           organization_id: string
           portal_key: string
@@ -12198,6 +12199,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
+          enabled?: boolean
           id?: string
           organization_id: string
           portal_key: string
@@ -12210,6 +12212,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
+          enabled?: boolean
           id?: string
           organization_id?: string
           portal_key?: string

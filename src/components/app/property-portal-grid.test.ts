@@ -52,6 +52,13 @@ describe("grila de publicare", () => {
     expect(view.match(/disabled=\{!editing \|\| !canManage\}/g)).toHaveLength(3);
   });
 
+  it("activează și editează textul propriu în card, fără lista separată de deasupra grilei", () => {
+    expect(view).toContain("PropertyPortalTextEditor");
+    expect(view).not.toContain("PropertyPortalTextsPanel");
+    expect(view).not.toContain("Titluri și descrieri diferite pe portaluri");
+    expect(view.lastIndexOf("PropertyPortalTextEditor")).toBeGreaterThan(view.indexOf("displayCellIndices.map(index =>"));
+  });
+
   it("ascunde jurnalul detaliat pentru agenție și păstrează doar starea scurtă de eroare", () => {
     expect(view).toContain("showPortalJournal = false");
     expect(view).toContain("{showPortalJournal ? (");

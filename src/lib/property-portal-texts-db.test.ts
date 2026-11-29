@@ -44,6 +44,8 @@ beforeAll(async () => {
   `);
   const migration = readFileSync("drizzle/migrations/0360_portal_text_clone_content_updates.sql", "utf8");
   await db.exec(migration.slice(migration.indexOf("CREATE OR REPLACE FUNCTION public.save_property_portal_texts")));
+  const activation = readFileSync("drizzle/migrations/0368_portal_text_activation.sql", "utf8");
+  await db.exec(activation.slice(0, activation.indexOf("DO $migration$")));
 });
 
 describe("drepturile și salvarea textelor pe portal", () => {
@@ -60,8 +62,15 @@ describe("drepturile și salvarea textelor pe portal", () => {
     const result = await db.query<{ save_property_portal_texts: string[] }>("select save_property_portal_texts($1,$2)", [OWN, JSON.stringify([{ portal_key: "homezz", title: "Titlu HomeZZ", description: "" }])]);
     expect(result.rows[0]?.save_property_portal_texts).toEqual(["homezz"]);
     await as(null);
-    expect((await db.query("select title,description from property_portal_texts")).rows[0]).toEqual({ title: "Titlu HomeZZ", description: null });
+    expect((await db.query("select title,description,enabled from property_portal_texts")).rows[0]).toEqual({ title: "Titlu HomeZZ", description: null, enabled: true });
     expect((await db.query("select operation from portal_publish_jobs")).rows[0]).toEqual({ operation: "update" });
     expect((await db.query("select action,actor_id from audit_logs")).rows[0]).toEqual({ action: "property_portal_texts.saved", actor_id: AGENT });
+  });
+  it("debifarea păstrează textul salvat și programează aceeași actualizare de conținut", async () => {
+    await as(AGENT);
+    const result = await db.query<{ save_property_portal_texts: string[] }>("select save_property_portal_texts($1,$2)", [OWN, JSON.stringify([{ portal_key: "homezz", title: "Titlu păstrat", description: "Descriere păstrată", enabled: false }])]);
+    expect(result.rows[0]?.save_property_portal_texts).toEqual(["homezz"]);
+    await as(null);
+    expect((await db.query("select title,description,enabled from property_portal_texts")).rows[0]).toEqual({ title: "Titlu păstrat", description: "Descriere păstrată", enabled: false });
   });
 });

@@ -1,6 +1,6 @@
 import type { DescriptionInput } from "@/lib/ai/description/schema";
 
-export type PropertyPortalText = { portalKey: string; title: string; description: string };
+export type PropertyPortalText = { portalKey: string; title: string; description: string; enabled: boolean };
 export type PortalTextLimits = { titleMax: number; descriptionMax: number };
 
 /** Limite confirmate în mappere; valorile generale rămân plafonul dialogului existent. */

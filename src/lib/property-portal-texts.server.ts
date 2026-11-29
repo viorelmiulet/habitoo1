@@ -6,6 +6,7 @@ type PortalTextRow = {
   portal_key: string;
   title: string | null;
   description: string | null;
+  enabled?: boolean;
 };
 type PropertyTextRow = {
   id: string;
@@ -29,7 +30,7 @@ export function applyPropertyPortalTexts<T extends PropertyTextRow>(
     .map(text => [text.property_id, text]));
   return properties.map(property => {
     const text = property.organization_id === organizationId ? byProperty.get(property.id) : undefined;
-    if (!text) return property;
+    if (!text || text.enabled === false) return property;
     return {
       ...property,
       ...(text.title?.trim() ? { title: text.title } : {}),
@@ -50,7 +51,7 @@ export async function hydratePropertyPortalTexts<T extends PropertyTextRow>(
   const texts: PortalTextRow[] = [];
   for (let i = 0; i < ids.length; i += BATCH_SIZE) {
     texts.push(...await readCompleteRows<PortalTextRow>((from, to) => db.from("property_portal_texts")
-      .select("organization_id,property_id,portal_key,title,description")
+      .select("organization_id,property_id,portal_key,title,description,enabled")
       .eq("organization_id", organizationId).eq("portal_key", portal)
       .in("property_id", ids.slice(i, i + BATCH_SIZE)).order("property_id").range(from, to)));
   }
@@ -66,7 +67,7 @@ export async function clonePropertyPortalTexts(
   actorId: string,
 ): Promise<void> {
   const texts = await readCompleteRows<PortalTextRow>((from, to) => db.from("property_portal_texts")
-    .select("organization_id,property_id,portal_key,title,description")
+    .select("organization_id,property_id,portal_key,title,description,enabled")
     .eq("organization_id", organizationId).eq("property_id", sourceId)
     .order("portal_key").range(from, to));
   for (let i = 0; i < texts.length; i += BATCH_SIZE) {
@@ -76,6 +77,7 @@ export async function clonePropertyPortalTexts(
       portal_key: text.portal_key,
       title: text.title,
       description: text.description,
+      enabled: text.enabled !== false,
       created_by: actorId,
       updated_by: actorId,
     })));

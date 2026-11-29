@@ -14,7 +14,7 @@ export const DESCRIPTION_LENGTHS = { short: 600, medium: 1200, long: 2000 } as c
 export const DESCRIPTION_TONES = { professional: "Profesional", warm: "Cald", premium: "Premium" } as const;
 export const DESCRIPTION_FIELD_LABELS: Record<string, string> = {
   ...Object.fromEntries(Object.entries(AUTOFILL_FIELDS).map(([k, d]) => [k, d.label])),
-  title: "Titlu", county: "Județ", transaction_kind: "Tranzacție", sale_price: "Preț vânzare", rent_price: "Preț închiriere",
+  title: "Titlu", county: "Județ", features: "Caracteristici", transaction_kind: "Tranzacție", sale_price: "Preț vânzare", rent_price: "Preț închiriere",
 };
 // No existing description, contacts, IDs, internal notes, agent or portal metadata.
 const EXCLUDED_KEYS = new Set(["price", "currency", "transaction"]);
@@ -36,6 +36,9 @@ export const descriptionInputSchema = z.object({
     id: z.string().trim().min(1).max(60), name: z.string().trim().min(1).max(120),
     titleMax: z.number().int().min(20).max(120), descriptionMax: z.number().int().min(300).max(6000),
     avoidTexts: z.array(z.object({ title: z.string().max(120), description: z.string().max(6000) })).max(30),
+    sourceDescription: z.string().max(20000).optional(),
+    locationPrecise: z.boolean().optional(),
+    development: z.record(z.string().max(100), z.union([z.string().max(20000), z.number().finite(), z.boolean(), z.array(z.string().max(200)).max(60)])).optional(),
   }).optional(),
 });
 export type DescriptionInput = z.infer<typeof descriptionInputSchema>;
@@ -83,9 +86,20 @@ export function selectedDescriptionFacts(input: Pick<DescriptionInput, "fields" 
   }
   return out;
 }
+export function descriptionFacts(input: DescriptionInput): DescriptionValues {
+  const facts = selectedDescriptionFacts(input);
+  if (!input.portal) return facts;
+  // Portal texts never contain prices; imprecise listings never disclose street/number.
+  delete facts["sale_price"]; delete facts["sale_currency"]; delete facts["rent_price"]; delete facts["rent_currency"];
+  if (input.portal.locationPrecise !== true) delete facts["address"];
+  if (input.portal.sourceDescription?.trim()) facts["description"] = input.portal.sourceDescription.trim();
+  for (const [key, value] of Object.entries(input.portal.development ?? {})) facts[`development_${key}`] = value;
+  return facts;
+}
 export function descriptionFactSheet(fields: DescriptionValues, visuals: string[]): MarketingFactSheet {
   const labelFacts = typeof fields["floor_label"] === "string" ? extractStatedFacts(fields["floor_label"]) : {};
-  const row = { ...labelFacts, ...fields, features: visuals, description: typeof fields["address"] === "string" ? fields["address"] : null };
+  const description = [fields["description"], fields["address"]].filter((value): value is string => typeof value === "string").join("\n");
+  const row = { ...labelFacts, ...fields, features: visuals, description: description || null };
   const facts = buildMarketingFactSheet(row);
   // Allowed non-numeric form values are evidence, never free text or unchecked values.
   facts.features.push(...Object.entries(fields).flatMap(([k, v]) => k !== "title" && typeof v === "string" ? [v] : []));

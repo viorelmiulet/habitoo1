@@ -2577,6 +2577,13 @@
       "when": 1795894374890,
       "tag": "0367_development_developer_contact",
       "breakpoints": true
+    },
+    {
+      "idx": 368,
+      "version": "7",
+      "when": 1795952363408,
+      "tag": "0368_portal_text_activation",
+      "breakpoints": true
     }
   ]
 }

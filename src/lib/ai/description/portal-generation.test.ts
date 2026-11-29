@@ -3,8 +3,8 @@ import type { AIProvider } from "@/lib/ai/providers/types";
 import { buildDescriptionRequest, generateDescription } from "./generate.server";
 import type { DescriptionInput } from "./schema";
 
-const portal = { id: "homezz", name: "HomeZZ", titleMax: 60, descriptionMax: 5000, avoidTexts: [{ title: "Titlu general", description: "Descriere generală" }] };
-const input: DescriptionInput = { fields: { property_type: "apartment", rooms: 2, usable_surface: 65, sale_price: 90000, title: "Titlu general" }, selected: ["property_type", "rooms", "usable_surface"], images: [], tone: "professional", length: "medium", portal };
+const portal = { id: "homezz", name: "HomeZZ", titleMax: 60, descriptionMax: 5000, avoidTexts: [{ title: "Titlu general", description: "Descriere generală" }], sourceDescription: "Apartament luminos cu bucătărie mobilată.", locationPrecise: false, development: { name: "Ansamblu Nord", amenities: ["loc de joacă"] } };
+const input: DescriptionInput = { fields: { property_type: "apartment", rooms: 2, usable_surface: 65, sale_price: 90000, address: "Strada Privată 9", utilities: ["Curent electric"], features: ["balcon"], title: "Titlu general" }, selected: ["property_type", "rooms", "usable_surface", "sale_price", "address", "utilities", "features"], images: [{ mimeType: "image/jpeg", base64: "Zm90bw==" }], tone: "professional", length: "medium", portal };
 const unique = { title: "Apartament luminos cu două camere", description: "Apartament cu 2 camere și 65 mp utili, într-o configurare practică.", visuals: [] };
 function provider(texts: typeof unique[]): AIProvider {
   let index = 0;
@@ -23,7 +23,22 @@ describe("generarea pentru un portal", () => {
     expect(serialized).toContain("maximum 5000");
     expect(serialized).toContain("altă structură");
     expect(serialized).toContain("65");
-    expect(serialized).not.toContain("90000");
+    expect(serialized).toContain("Apartament luminos cu bucătărie mobilată");
+    expect(serialized).toContain("Curent electric");
+    expect(serialized).toContain("balcon");
+    expect(serialized).toContain("Ansamblu Nord");
+    expect(serialized).toContain("creează un titlu și o descriere noi, nu o reformulare");
+    expect(serialized).toContain("nu include strada, numărul sau adresa exactă");
+    expect(request.messages[0]?.attachments).toHaveLength(1);
+    expect(request.messages[0]?.content).not.toContain("90000");
+    expect(request.messages[0]?.content).not.toContain("Strada Privată");
+  });
+  it("respinge prețul și adresa privată chiar dacă sunt bifate greșit pentru portal", async () => {
+    const p = provider([{ ...unique, description: "Preț 90000 EUR, Strada Privată 9." }, unique]);
+    const d = deps();
+    const result = await generateDescription({ organizationId: "org", userId: "agent" }, p, input, d.options);
+    expect(result.ok && result.valid).toBe(true);
+    expect(p.generate).toHaveBeenCalledTimes(2);
   });
   it("regenerează textul identic cu cel general și păstrează o singură rezervare de credite", async () => {
     const p = provider([{ title: "Titlu general", description: "Descriere generală", visuals: [] }, unique]);

@@ -1,3 +1,9 @@
+## Texte per portal în cardul Promovare
+- [x] Lista separată eliminată; bifă și editor în fiecare card activ compatibil, cu text păstrat la debifare prin migrarea aditivă 0368 și aceeași coadă de actualizare.
+- [x] Generare AI nouă din descriere, fotografii, utilități, caracteristici, zonă și ansamblu, fără prețuri, fapte inventate sau adresă privată; rezultat doar pentru revizuire.
+- [x] 49/49 teste exclusiv noi/modificate pentru activare/dezactivare, clonare, plasare și sursele promptului, cu AI simulat; build automat OK, fără apeluri reale sau publicare.
+- [ ] Verificarea vizuală autentificată: solicitantul nu are cont asociat; nu s-a creat utilizator de test și nu s-au modificat date reale.
+
 ## Republicare completă pentru agenții mari
 - [x] Paginarea inventarului și tuturor jurnalelor pentru republicare; aceeași citire completă în Imoradar, rapoarte/progres, selecții în lot, sloturi/promovări, La Cheie, feeduri HomePitch/iMove/Properstar, Housera/ZonaTa și verificările Vumsi. Limitele explicite și ordinea cronologică sunt păstrate, cu identificator unic secundar.
 - [x] 15/15 teste exclusiv noi: 2.775 listings, 3.748 publications, 2.601 conexiuni, 6.001 loguri; handler-ele reale de previzualizare/pornire/raport și Imoradar simulate, erorile opresc selecțiile parțiale. Compilare automată OK; fără date schimbate, publicare sau republicări reale.
