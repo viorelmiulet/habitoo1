@@ -21,3 +21,122 @@ export function stageChangeAction(from: string, to: string): "none" | "ask-lost-
   if (from === to) return "none";
   return to === "lost" ? "ask-lost-reason" : "move";
 }
+
+/** O singură etapă filtrată → tabel pe toată lățimea; altfel kanbanul. */
+export function pipelineLayout(stageParam: string): "table" | "board" {
+  return stageParam ? "table" : "board";
+}
+
+export type LeadFilterRow = {
+  name: string;
+  phone: string | null;
+  email: string | null;
+  assigned_to: string | null;
+  source: string | null;
+  campaign: string | null;
+};
+export type LeadFilters = { onlyMine: boolean; userId: string | null | undefined; agent: string; source: string; campaign: string; q: string };
+
+/** Filtrele de sus ale pipeline-ului; aceeași regulă pentru kanban și tabel. */
+export function leadMatchesFilters(lead: LeadFilterRow, f: LeadFilters): boolean {
+  if (f.onlyMine && lead.assigned_to !== f.userId) return false;
+  if (f.agent !== "all" && lead.assigned_to !== f.agent) return false;
+  if (f.source !== "all" && lead.source !== f.source) return false;
+  if (f.campaign !== "all" && lead.campaign !== f.campaign) return false;
+  if (f.q.trim()) {
+    const q = f.q.toLowerCase();
+    if (
+      !lead.name.toLowerCase().includes(q) &&
+      !(lead.phone ?? "").toLowerCase().includes(q) &&
+      !(lead.email ?? "").toLowerCase().includes(q)
+    )
+      return false;
+  }
+  return true;
+}
+
+export const LEAD_SORTS = ["date", "date_asc", "score", "score_asc", "name", "name_desc"] as const;
+export type LeadSort = (typeof LEAD_SORTS)[number];
+export type LeadSortColumn = "date" | "score" | "name";
+export const LEAD_SORT_LABELS: Record<LeadSort, string> = {
+  date: "Cele mai noi",
+  date_asc: "Cele mai vechi",
+  score: "Scor AI mare",
+  score_asc: "Scor AI mic",
+  name: "Nume A–Z",
+  name_desc: "Nume Z–A",
+};
+
+export function parseLeadSort(value: string | null | undefined): LeadSort {
+  return (LEAD_SORTS as readonly string[]).includes(value ?? "") ? (value as LeadSort) : "date";
+}
+
+export function leadSortColumn(sort: LeadSort): LeadSortColumn {
+  return sort.startsWith("score") ? "score" : sort.startsWith("name") ? "name" : "date";
+}
+
+const FIRST_DIRECTION: Record<LeadSortColumn, LeadSort> = { date: "date", score: "score", name: "name" };
+const OTHER_DIRECTION: Record<LeadSort, LeadSort> = {
+  date: "date_asc",
+  date_asc: "date",
+  score: "score_asc",
+  score_asc: "score",
+  name: "name_desc",
+  name_desc: "name",
+};
+
+/** Click pe antet: prima apăsare alege coloana, a doua inversează direcția. */
+export function nextLeadSort(current: LeadSort, column: LeadSortColumn): LeadSort {
+  return leadSortColumn(current) === column ? OTHER_DIRECTION[current] : FIRST_DIRECTION[column];
+}
+
+/** Data afișată și sortată: ultima interacțiune, altfel momentul primirii. */
+export function leadDateOf(lead: { last_interaction_at: string | null; created_at: string | null }): string | null {
+  return lead.last_interaction_at ?? lead.created_at;
+}
+
+type SortableLead = { id: string; name: string; last_interaction_at: string | null; created_at: string | null };
+
+/** Sortare stabilă; lead-urile fără scor AI rămân la final în ambele direcții. */
+export function sortLeads<L extends SortableLead>(
+  leads: readonly L[],
+  sort: LeadSort,
+  scoreOf: (lead: L) => number | null | undefined,
+): L[] {
+  const time = (l: L) => {
+    const d = leadDateOf(l);
+    const t = d ? new Date(d).getTime() : NaN;
+    return Number.isFinite(t) ? t : null;
+  };
+  const byDateDesc = (a: L, b: L) => (time(b) ?? -Infinity) - (time(a) ?? -Infinity);
+  const nullable = (x: number | null, y: number | null, dir: 1 | -1) => {
+    if (x === null && y === null) return 0;
+    if (x === null) return 1;
+    if (y === null) return -1;
+    return (x - y) * dir;
+  };
+  const column = leadSortColumn(sort);
+  const ascending = sort === "date_asc" || sort === "score_asc" || sort === "name";
+  const dir = ascending ? 1 : -1;
+  return leads
+    .map((lead, index) => ({ lead, index }))
+    .sort((a, b) => {
+      let r = 0;
+      if (column === "date") r = nullable(time(a.lead), time(b.lead), dir);
+      else if (column === "score") r = nullable(scoreOf(a.lead) ?? null, scoreOf(b.lead) ?? null, dir) || byDateDesc(a.lead, b.lead);
+      else r = a.lead.name.localeCompare(b.lead.name, "ro", { sensitivity: "base" }) * dir || byDateDesc(a.lead, b.lead);
+      return r || a.index - b.index;
+    })
+    .map((x) => x.lead);
+}
+
+export type LeadAiSummary = { request_created: boolean; proposed: number; draft: string | null };
+
+/** Stările AI ale unui lead, cu aceleași texte ca insignele de pe card. */
+export function leadAiStates(info: LeadAiSummary | null | undefined): { label: string; tone: "info" | "success" }[] {
+  if (!info) return [];
+  const states: { label: string; tone: "info" | "success" }[] = [];
+  if (info.request_created || info.proposed) states.push({ label: "AI: cerere extrasă", tone: "info" });
+  if (info.draft) states.push({ label: "AI: răspuns pregătit", tone: "success" });
+  return states;
+}

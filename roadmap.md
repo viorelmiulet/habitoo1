@@ -1,3 +1,9 @@
+## Pipeline lead-uri — tabel la o singură etapă
+- [x] O etapă filtrată: tabel pe toată lățimea (Nume, Proprietate, Sursă, Stare AI, Scor AI, Intenție, Agent, Dată, Acțiuni), click pe rând deschide lead-ul; „Toate etapele” păstrează kanbanul.
+- [x] Sortare după dată (implicit cele mai noi), scor AI și nume, păstrată cu filtrele listei; filtrele de sus se aplică prin aceeași regulă ca la kanban; pe telefon carduri compacte.
+- [x] 13/13 teste exclusiv noi; fără publicare.
+- [ ] Verificarea vizuală în cont real: solicitantul nu are cont asociat; nu s-a creat utilizator de test.
+
 ## Clonează anunțul — direct, fără confirmare
 - [x] Eliminare dialog și stare în ambele pagini; mutație comună montată în pagină, toast de progres și blocare sincronă la dublu clic.
 - [x] 4/4 teste exclusiv modificate: click direct, dublu clic inclusiv redeschiderea meniului, succes, mesaj exact la eroare și reîncercare; build OK, fără publicare sau clone reale.

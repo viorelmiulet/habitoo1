@@ -19,7 +19,8 @@ import {
   Pencil,
   AlertCircle,
 } from "lucide-react";
-import { resolveMobileStage, stageChangeAction } from "@/lib/lead-pipeline";
+import { leadMatchesFilters, parseLeadSort, pipelineLayout, resolveMobileStage, stageChangeAction } from "@/lib/lead-pipeline";
+import { LeadStageTable, portalKeyOf } from "@/components/app/LeadStageTable";
 import { DeleteLeadDialog, canDeleteLead } from "@/components/app/DeleteLeadDialog";
 import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
@@ -57,7 +58,7 @@ import { formatDateTime, formatMoney, relativeDays } from "@/lib/format";
 import { leadStageLabels, leadStages } from "@/lib/labels";
 import { leadLostReasons, logAudit } from "@/lib/crm";
 import type { Tables } from "@/integrations/supabase/types";
-import { PortalLogo, hasPortalLogo } from "@/components/app/PortalLogo";
+import { PortalLogo } from "@/components/app/PortalLogo";
 import { HouseraReplyBox, HouseraRetryButton } from "@/components/app/HouseraReplyBox";
 import { HomezzReplyBox, HomezzRetryButton } from "@/components/app/HomezzReplyBox";
 import { VrexaReplyBox, VrexaRetryButton } from "@/components/app/VrexaReplyBox";
@@ -102,31 +103,6 @@ const stageTone: Record<string, "neutral" | "success" | "warning" | "info" | "da
     lost: "danger",
   };
 
-/** Prezentare: potrivește o sursă textuală cu un portal care are logo local. */
-const SOURCE_PORTAL_KEYS = [
-  "storia",
-  "olx",
-  "imobiliare_ro",
-  "imobiliare",
-  "publi24",
-  "clickimob",
-  "imospot",
-  "homepitch",
-  "imove",
-];
-
-function portalKeyOf(source: string | null): string | null {
-  if (!source) return null;
-  const s = source.toLowerCase().replace(/[\s.-]/g, "_");
-  for (const key of SOURCE_PORTAL_KEYS) {
-    if (s.includes(key)) {
-      const normalized = key === "imobiliare" ? "imobiliare_ro" : key;
-      return hasPortalLogo(normalized) ? normalized : null;
-    }
-  }
-  return null;
-}
-
 const STALE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Lead fără nicio atingere de peste o săptămână. */
@@ -163,7 +139,7 @@ function emptyForm() {
   };
 }
 
-const leadListDefaults = { stage: "", onlyMine: false, q: "", agent: "all", source: "all", campaign: "all" };
+const leadListDefaults = { stage: "", onlyMine: false, q: "", agent: "all", source: "all", campaign: "all", sort: "date" };
 
 function LeadsPage() {
   const urlSearch = Route.useSearch();
@@ -191,6 +167,7 @@ function LeadsPage() {
   const setSourceFilter = (value: string) => persisted.set("source", value);
   const campaignFilter = persisted.state.campaign;
   const setCampaignFilter = (value: string) => persisted.set("campaign", value);
+  const leadSort = parseLeadSort(persisted.state.sort);
   const [detailLead, setDetailLead] = useState<Lead | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [dragOverStage, setDragOverStage] = useState<LeadStage | null>(null);
@@ -543,23 +520,11 @@ function LeadsPage() {
     [leads],
   );
 
-  const visible = leads.filter((l) => {
-    if (!leadMatchesPropertyFilter(l, propertyFilter)) return false;
-    if (onlyMine && l.assigned_to !== user?.userId) return false;
-    if (agentFilter !== "all" && l.assigned_to !== agentFilter) return false;
-    if (sourceFilter !== "all" && l.source !== sourceFilter) return false;
-    if (campaignFilter !== "all" && l.campaign !== campaignFilter) return false;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      if (
-        !l.name.toLowerCase().includes(q) &&
-        !(l.phone ?? "").toLowerCase().includes(q) &&
-        !(l.email ?? "").toLowerCase().includes(q)
-      )
-        return false;
-    }
-    return true;
-  });
+  const visible = leads.filter(
+    (l) =>
+      leadMatchesPropertyFilter(l, propertyFilter) &&
+      leadMatchesFilters(l, { onlyMine, userId: user?.userId, agent: agentFilter, source: sourceFilter, campaign: campaignFilter, q: search }),
+  );
 
   const isOverdue = (lead: Lead) =>
     lead.next_followup_at ? new Date(lead.next_followup_at).getTime() < Date.now() : false;
@@ -762,7 +727,22 @@ function LeadsPage() {
         </div>
       ) : (
         <div data-tour="leads-pipeline">
-          {isPhone ? (
+          {pipelineLayout(stageParam) === "table" ? (
+            <LeadStageTable
+              leads={visible.filter((l) => l.stage === stageParam)}
+              stageLabel={leadStageLabels[stageParam as LeadStage]}
+              sort={leadSort}
+              onSortChange={(next) => persisted.set("sort", next)}
+              compact={isPhone}
+              aiInfo={leadAiBadges}
+              propertyTitle={(id) => propertyById.get(id)}
+              agentName={(id) => agentById.get(id ?? "") ?? null}
+              canDelete={(l) => canDeleteLead(user, l)}
+              onOpen={setDetailLead}
+              onEdit={openEdit}
+              onDelete={(l) => setDeleteLeadId(l.id)}
+            />
+          ) : isPhone ? (
             <div className="space-y-3">
               <div role="tablist" aria-label="Etape" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {columns.map((stage) => {
