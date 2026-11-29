@@ -1,3 +1,9 @@
+## Clonează anunțul — dialog în afara meniului
+- [x] Reprodus: conținutul meniului se demonta la închidere și lua dialogul cu el, în listă și în pagina proprietății. Starea și `ClonePropertyDialog` sunt acum în pagină, în afara meniului.
+- [x] Server verificat: clona copiază toate coloanele sursei (inclusiv `street_frontage`), fără coloane generate, iar regula terenurilor ocolește clonarea; ultima clonare reușită în jurnal: 28 noiembrie 2026.
+- [x] 8/8 teste exclusiv modificate; build OK, fără publicare.
+- [ ] Verificarea în cont real: solicitantul nu are cont asociat; nu s-a creat utilizator de test și nu s-a clonat niciun anunț real.
+
 ## Câmpuri obligatorii la terenuri
 - [x] Migrările 0369–0370: `street_frontage` (numeric, ≥ 0) și regula de salvare pentru terenuri doar la scrierile directe ale utilizatorului; importurile, clonarea și schimbările de status nu sunt blocate.
 - [x] Formular: „Tip teren”, „Front stradal (m)”, „Amenajare stradă” la teren, obligatorii, cu erori lângă câmp la adăugare, editare și publicare.

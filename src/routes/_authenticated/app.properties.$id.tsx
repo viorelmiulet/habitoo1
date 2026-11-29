@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import { useServerFn } from "@tanstack/react-start";
-import { ClonePropertyMenuItem } from "@/components/app/properties/ClonePropertyMenuItem";
+import { ClonePropertyDialog, ClonePropertyMenuItem } from "@/components/app/properties/ClonePropertyMenuItem";
 import { ArchivePropertyDialog } from "@/components/app/ArchivePropertyDialog";
 import { StatusChangeDialog } from "@/components/app/StatusChangeDialog";
 import { isWithdrawStatus } from "@/components/app/StatusWithdrawPreview";
@@ -222,6 +222,8 @@ function PropertyDetailContent() {
   const { data: user } = useCurrentUser();
   const orgId = user?.organization?.id;
   const [sendOfferOpen, setSendOfferOpen] = useState(false);
+  // Dialogul de clonare stă în afara meniului, care se demontează la închidere.
+  const [cloneOpen, setCloneOpen] = useState(false);
   const [collaboratorOfferOpen, setCollaboratorOfferOpen] = useState(false);
   const [reassignOpen, setReassignOpen] = useState(false);
   const agencyLogoUrl = useAgencyLogoUrl(user?.organization?.logo_path);
@@ -984,7 +986,7 @@ function PropertyDetailContent() {
                 <DropdownMenuItem asChild><Link to="/app/comisioane" search={{ nou: true, proprietate: id }}>Adaugă comision</Link></DropdownMenuItem>
                 <DropdownMenuSeparator />
               </div>
-              {canDeleteProperty(user, property) ? <ClonePropertyMenuItem propertyId={property.id} /> : null}
+              {canDeleteProperty(user, property) ? <ClonePropertyMenuItem onRequest={() => setCloneOpen(true)} /> : null}
               <DropdownMenuItem onClick={() => { setReadyPdf(null); setIncludeAllPhotos(true); setPresentationDialogOpen(true); }}><Download /> Generează fișa de proprietate</DropdownMenuItem>
               <DropdownMenuItem onClick={() => setAddClientOpen(true)}><UserPlus /> Adaugă client</DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -1598,6 +1600,7 @@ function PropertyDetailContent() {
         </TabsContent>
       </Tabs>
 
+      <ClonePropertyDialog propertyId={cloneOpen ? id : null} onClose={() => setCloneOpen(false)} />
       <SendOfferDialog propertyId={id} open={sendOfferOpen} onOpenChange={setSendOfferOpen} />
       <SendCollaboratorOfferDialog propertyId={id} open={collaboratorOfferOpen} onOpenChange={setCollaboratorOfferOpen} />
       <ActivityDialog

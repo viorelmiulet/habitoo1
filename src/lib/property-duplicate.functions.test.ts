@@ -12,6 +12,8 @@ const source = {
   published_at: "2026-01-01T00:00:00Z", external_id: "external", created_at: "2025-01-01T00:00:00Z", updated_at: "2025-02-01T00:00:00Z",
   created_by: "old", updated_by: "old", deleted_at: null, last_activity_at: "2026-01-02T00:00:00Z", owner_contact_id: "owner",
   collaboration: false, collaboration_opted_out: false, video_url: "https://cdn.example/video", internal_notes: "Notă",
+  // Coloane adăugate ulterior: clona le copiază fără listă explicită de câmpuri.
+  property_type: "land", destination: "Agricol", street_frontage: 12.5, street_arrangement: ["Pietruite", "Iluminat stradal"], land_surface: 800,
 };
 const images = [
   { id: "img-1", organization_id: "org", property_id: SOURCE, url: "org/old/a.jpg", storage_path: "org/old/a.jpg", position: 0, is_primary: true, is_confidential: true, include_in_publish: false, is_floor_plan: true, source_url: "https://source.example/a", alt: "Copertă", width: 1200, height: 800, created_at: "2025-01-01", updated_at: "2025-01-01", created_by: "old", updated_by: "old" },
@@ -52,6 +54,9 @@ describe("duplicateProperty server", () => {
     const property = payload._property as Record<string, unknown>;
     expect(property).toMatchObject({ status: "sold", publish_status: "published", reference: NEW_REFERENCE, external_id: null, published_at: null, created_by: "actor", updated_by: "actor", owner_contact_id: "owner", collaboration: false, internal_notes: "Notă", video_url: "https://cdn.example/video" });
     expect(property.id).not.toBe(SOURCE);
+    expect(property).toMatchObject({ property_type: "land", destination: "Agricol", street_frontage: 12.5, street_arrangement: ["Pietruite", "Iluminat stradal"], land_surface: 800 });
+    // Copie exactă: nicio coloană a sursei nu lipsește din clonă.
+    expect(Object.keys(property).sort()).toEqual(Object.keys(source).sort());
     const copiedImages = payload._images as Record<string, unknown>[];
     expect(copiedImages).toHaveLength(2);
     expect(copiedImages[0]).toMatchObject({ position: 0, is_primary: true, is_confidential: true, include_in_publish: false, is_floor_plan: true, source_url: "https://source.example/a", alt: "Copertă", width: 1200, height: 800 });
