@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Facebook } from "lucide-react";
-import darkLogo from "@/assets/brand/habitoo-logo-dark.png.asset.json";
+import { PublicLogo } from "./PublicLogo";
 import { openCookiePreferences } from "@/lib/cookie-consent";
 import { FACEBOOK_URL } from "./structured-data";
 import { GOOGLE_PROFILE_URL, LEGAL_NAME, COMPANY_TAX_ID, COMPANY_REGISTER_ID } from "./public-identity";
@@ -22,7 +22,7 @@ export function PublicFooter({ description = "CRM imobiliar pentru agențiile di
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <Link to="/" className="block w-40" aria-label="Habitoo CRM — pagina principală">
-              <img src={darkLogo.url} alt="Habitoo CRM" width={160} height={75} loading="lazy" decoding="async" className="block h-auto w-40" />
+              <PublicLogo width={160} height={75} className="block h-auto w-40" />
             </Link>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted-foreground">
               {description}

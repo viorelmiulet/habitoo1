@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import darkLogo from "@/assets/brand/habitoo-logo-dark.png.asset.json";
+import { PublicLogo } from "@/components/marketing/PublicLogo";
+import { useApplyPublicTheme } from "@/hooks/use-theme";
 
 /**
  * Cadrul comun pentru ecranele din afara aplicației (autentificare, recuperare
@@ -23,13 +24,14 @@ export function AuthShell({
   /** Progres opțional 0–1, afișat ca bară aurie în capul cardului. */
   progress?: number;
 }) {
+  useApplyPublicTheme();
   return (
     <div className={"mk-root " + (width === "md" ? "flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10 sm:py-14" : "relative flex min-h-svh flex-col items-center justify-center overflow-x-hidden bg-navy px-4 py-10 text-navy-foreground sm:py-14")}>
       
       <div className={width === "md" ? "w-full max-w-[640px]" : "relative w-full max-w-md"}>
         <div className="flex justify-center">
           <Link to="/" className="block w-fit" aria-label="Habitoo CRM — pagina principală">
-            <img src={darkLogo.url} alt="Habitoo CRM" width={102} height={48} className="block h-12 w-auto max-w-none object-contain" loading="eager" decoding="async" />
+            <PublicLogo width={102} height={48} priority className="block h-12 w-auto max-w-none object-contain" />
           </Link>
         </div>
 

@@ -31,7 +31,7 @@ function AiConsole() {
         <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs ds-ai"><span className="ds-live-dot" /> Agent AI</span>
       </div>
       <div className="space-y-4 p-4 sm:p-5">
-        <p className="ml-auto max-w-[92%] rounded-2xl border border-border bg-[color:rgba(30,44,78,0.55)] px-4 py-3 text-[15px] leading-relaxed">
+        <p className="ml-auto max-w-[92%] rounded-2xl border border-border bg-[color:var(--ds-bubble)] px-4 py-3 text-[15px] leading-relaxed">
           Completează fișa din anunț și pregătește-l pentru Imobiliare.ro și Storia.<span className="ds-cursor ml-1" />
         </p>
         <div className="ds-card p-4">
@@ -87,7 +87,7 @@ export function HomeContent({ dynamic }: { dynamic: PortalDefinition[] }) {
         <section className="relative pt-[88px] lg:pt-[104px]">
           <Container className="grid items-center gap-12 pb-20 pt-8 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pb-28 lg:pt-14">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 rounded-full border border-[color:var(--ds-line-strong)] bg-[color:rgba(11,18,32,0.6)] px-3.5 py-1.5 font-mono text-xs ds-text-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[color:var(--ds-line-strong)] bg-[color:var(--ds-wash)] px-3.5 py-1.5 font-mono text-xs ds-text-2">
                 <span className="ds-live-dot" /> Habitoo AI · agentul tău lucrează acum
               </span>
               <h1 className="mt-7 text-[40px] leading-[1.04] text-balance sm:text-[52px] xl:text-[68px]">
@@ -108,7 +108,7 @@ export function HomeContent({ dynamic }: { dynamic: PortalDefinition[] }) {
           </Container>
         </section>
 
-        <section aria-label="Pe scurt" className="border-y border-border bg-[color:rgba(11,18,32,0.55)]">
+        <section aria-label="Pe scurt" className="border-y border-border bg-[color:var(--ds-wash)]">
           <Container>
             <ul className="grid grid-cols-2 gap-y-8 py-10 lg:grid-cols-4">
               {facts.map((f) => (

@@ -128,13 +128,13 @@ function PlanCard({ plan: p, cycle }: { plan: (typeof plans)[number]; cycle: Cyc
     <div
       className={cn(
         "ds-card relative flex h-full flex-col p-7",
-        p.featured && "border-[color:var(--ds-cyan)] bg-[linear-gradient(180deg,rgba(91,228,255,0.07),rgba(11,18,32,0.75))] shadow-[0_30px_90px_-40px_rgba(91,228,255,0.45)]",
+        p.featured && "border-[color:var(--ds-cyan)] bg-[linear-gradient(180deg,rgba(91,228,255,0.07),var(--ds-wash-strong))] shadow-[0_30px_90px_-40px_rgba(91,228,255,0.45)]",
       )}
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-2xl">{PLAN_LABELS[p.key]}</h2>
         {p.featured ? (
-          <span className="rounded-full bg-[color:var(--ds-cyan)] px-2.5 py-1 font-mono text-[10px] font-medium tracking-wider text-[#04131A] uppercase">Recomandat</span>
+          <span className="rounded-full bg-[color:var(--ds-cyan)] px-2.5 py-1 font-mono text-[10px] font-medium tracking-wider text-[color:var(--ds-cyan-ink)] uppercase">Recomandat</span>
         ) : null}
       </div>
       <p className="mt-3 text-sm leading-relaxed ds-text-2">{p.audience}</p>
@@ -147,7 +147,7 @@ function PlanCard({ plan: p, cycle }: { plan: (typeof plans)[number]; cycle: Cyc
           ? `Facturat anual, ${price.annualMonthly * 12}€/an (în loc de ${price.monthly}€/lună)`
           : "Facturat lunar"}
       </p>
-      <p className="mt-6 flex items-center gap-2.5 rounded-xl border border-border bg-[color:rgba(5,8,15,0.6)] px-4 py-3 text-[15px] font-semibold">
+      <p className="mt-6 flex items-center gap-2.5 rounded-xl border border-border bg-[color:var(--ds-wash-deep)] px-4 py-3 text-[15px] font-semibold">
         <Users className="size-4 ds-ai" aria-hidden />
         {p.key === "unlimited" ? "Agenți fără limită" : `Până la ${PLAN_AGENT_LIMITS[p.key]} agenți`}
       </p>
@@ -185,7 +185,7 @@ function PricingPage() {
             text="Alege plata lunară sau anuală. La plata anuală tariful lunar scade cu 50%, iar factura se emite o singură dată pentru 12 luni. Toate planurile încep cu 90 de zile gratuite."
             className="[&_[data-public-answer]]:mx-auto [&_[data-public-answer]]:text-left"
           />
-          <div role="group" aria-label="Perioada de plată" className="mt-9 inline-flex items-center gap-1 rounded-[14px] border border-border bg-[color:rgba(11,18,32,0.7)] p-1">
+          <div role="group" aria-label="Perioada de plată" className="mt-9 inline-flex items-center gap-1 rounded-[14px] border border-border bg-[color:var(--ds-wash-strong)] p-1">
             {(["monthly", "annual"] as const).map((c) => (
               <button
                 key={c}
@@ -194,7 +194,7 @@ function PricingPage() {
                 onClick={() => setCycle(c)}
                 className={cn(
                   "min-h-11 rounded-[10px] px-5 text-sm font-semibold transition-colors",
-                  cycle === c ? "bg-[color:var(--ds-cyan)] text-[#04131A]" : "ds-text-2 hover:text-foreground",
+                  cycle === c ? "bg-[color:var(--ds-cyan)] text-[color:var(--ds-cyan-ink)]" : "ds-text-2 hover:text-foreground",
                 )}
               >
                 {c === "monthly" ? "Lunar" : "Anual · -50%"}

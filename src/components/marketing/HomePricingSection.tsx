@@ -31,7 +31,7 @@ export function HomePricingSection() {
                 onClick={() => setCycle(value)}
                 className={cn(
                   "min-h-11 px-4 text-sm font-semibold",
-                  cycle === value ? "bg-[color:var(--ds-cyan)] text-[#04131A] hover:bg-[color:var(--ds-cyan)] hover:text-[#04131A]" : "text-muted-foreground",
+                  cycle === value ? "bg-[color:var(--ds-cyan)] text-[color:var(--ds-cyan-ink)] hover:bg-[color:var(--ds-cyan)] hover:text-[color:var(--ds-cyan-ink)]" : "text-muted-foreground",
                 )}
               >
                 {value === "monthly" ? "Lunar" : "Anual · -50%"}
@@ -51,7 +51,7 @@ export function HomePricingSection() {
                   featured ? "ds-card border-[color:var(--ds-cyan)] shadow-[0_30px_90px_-40px_rgba(91,228,255,0.45)]" : "ds-card",
                 )}
               >
-                {featured ? <span className="absolute top-6 right-6 rounded-full bg-[color:var(--ds-cyan)] px-2.5 py-1 font-mono text-[10px] font-medium tracking-wider text-[#04131A] uppercase">Recomandat</span> : null}
+                {featured ? <span className="absolute top-6 right-6 rounded-full bg-[color:var(--ds-cyan)] px-2.5 py-1 font-mono text-[10px] font-medium tracking-wider text-[color:var(--ds-cyan-ink)] uppercase">Recomandat</span> : null}
                 <h3 className={cn("text-xl font-semibold", featured ? "text-navy-foreground" : "text-navy")}>{PLAN_LABELS[key]}</h3>
                 <p className={cn("mt-5 flex items-baseline gap-1.5 text-5xl font-bold font-display tracking-[-0.04em]", featured ? "text-navy-foreground" : "text-navy")}>
                   {cycle === "annual" ? price.annualMonthly : price.monthly} €

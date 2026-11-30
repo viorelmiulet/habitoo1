@@ -3,8 +3,10 @@ import { CookieConsent } from "./CookieConsent";
 import { PublicFooter } from "./PublicFooter";
 import { PublicHeader } from "./PublicHeader";
 import { HomeHeader } from "./HomeHeader";
+import { useApplyPublicTheme } from "@/hooks/use-theme";
 
 export function PublicLayout({ children, footerDescription, homeHeader = false }: { children: ReactNode; footerDescription?: string; homeHeader?: boolean }) {
+  useApplyPublicTheme();
   return (
     <div className="mk-root flex min-h-screen flex-col bg-background text-foreground">
       <a

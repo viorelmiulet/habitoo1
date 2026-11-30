@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
-import { APP_DEEP_CLASS, DEFAULT_THEME, THEME_STORAGE_KEY as STORAGE_KEY, type ThemePreference } from "./theme-bootstrap";
-export { APP_DEEP_CLASS, DEFAULT_THEME, type ThemePreference } from "./theme-bootstrap";
+import { APP_DEEP_CLASS, DEFAULT_THEME, PUBLIC_DARK_CLASS, THEME_STORAGE_KEY as STORAGE_KEY, type ThemePreference } from "./theme-bootstrap";
+export { APP_DEEP_CLASS, DEFAULT_THEME, PUBLIC_DARK_CLASS, type ThemePreference } from "./theme-bootstrap";
 
 const EVENT = "habitoo:theme";
 
@@ -21,9 +21,10 @@ export function resolve(pref: ThemePreference): "light" | "dark" {
 }
 
 /**
- * Tema aplicației CRM (light / dark / system). Clasa `dark` este aplicată pe
- * <html> DOAR cât timp este montată o zonă autentificată (vezi `useApplyTheme`
- * în AppShell), astfel încât site-ul public rămâne neschimbat.
+ * Tema aleasă (light / dark / system), comună CRM-ului și paginilor publice.
+ * Clasa `dark` este aplicată pe <html> DOAR cât timp este montată o zonă
+ * autentificată (vezi `useApplyTheme` în AppShell); paginile publice folosesc
+ * clasa separată `public-dark` (vezi `useApplyPublicTheme`).
  */
 export function useTheme() {
   const [preference, setPreferenceState] = useState<ThemePreference>(DEFAULT_THEME);
@@ -82,5 +83,18 @@ export function useApplyTheme() {
       root.classList.remove(APP_DEEP_CLASS);
       root.style.colorScheme = "";
     };
+  }, [preference]);
+}
+
+/** Ține clasa `public-dark` de pe <html> în pas cu alegerea, pentru paginile publice. */
+export function useApplyPublicTheme() {
+  const { preference } = useTheme();
+
+  useLayoutEffect(() => {
+    const apply = () => document.documentElement.classList.toggle(PUBLIC_DARK_CLASS, resolve(readPreference()) === "dark");
+    apply();
+    const mql = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    mql?.addEventListener("change", apply);
+    return () => mql?.removeEventListener("change", apply);
   }, [preference]);
 }

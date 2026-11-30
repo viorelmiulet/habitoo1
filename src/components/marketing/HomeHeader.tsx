@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Menu } from "lucide-react";
 import { useEffect, useState } from "react";
-import darkLogo from "@/assets/brand/habitoo-logo-dark.png.asset.json";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -14,6 +13,8 @@ import {
 import { cn } from "@/lib/utils";
 import { CrmLink } from "./CrmLink";
 import { publicNav } from "./public-nav";
+import { PublicLogo } from "./PublicLogo";
+import { PublicThemeSwitch } from "./PublicThemeSwitch";
 
 export function HomeHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -39,15 +40,7 @@ export function HomeHeader() {
           className="flex h-full w-fit items-center"
           aria-label="Habitoo CRM — pagina principală"
         >
-          <img
-            src={darkLogo.url}
-            alt="Habitoo CRM"
-            width={85}
-            height={40}
-            className="block h-9 w-auto max-w-none object-contain lg:h-10"
-            loading="eager"
-            decoding="async"
-          />
+          <PublicLogo width={85} height={40} priority className="block h-9 w-auto max-w-none object-contain lg:h-10" />
           <span className="ml-3 hidden rounded-md border border-[color:var(--ds-line-strong)] px-1.5 py-0.5 font-mono text-[10px] tracking-wider ds-ai sm:inline">AI CRM</span>
         </Link>
 
@@ -66,6 +59,7 @@ export function HomeHeader() {
         </nav>
 
         <div className="hidden items-center justify-end gap-2 lg:flex">
+          <PublicThemeSwitch />
           <Button
             asChild
             variant="ghost"
@@ -80,6 +74,8 @@ export function HomeHeader() {
           </Button>
         </div>
 
+        <div className="flex items-center justify-end gap-2 lg:hidden">
+        <PublicThemeSwitch />
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger asChild>
             <Button
@@ -101,7 +97,7 @@ export function HomeHeader() {
                 className="block w-36"
                 aria-label="Habitoo CRM — pagina principală"
               >
-                <img src={darkLogo.url} alt="Habitoo CRM" width={85} height={40} className="h-9 w-auto" />
+                <PublicLogo width={85} height={40} className="h-9 w-auto" />
               </Link>
             </SheetHeader>
             <nav aria-label="Navigare mobilă" className="mt-10 flex flex-col gap-2">
@@ -130,6 +126,7 @@ export function HomeHeader() {
             </div>
           </SheetContent>
         </Sheet>
+        </div>
       </div>
     </header>
   );

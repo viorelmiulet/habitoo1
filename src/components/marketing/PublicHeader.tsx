@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Menu } from "lucide-react";
 import { useState } from "react";
-import darkLogo from "@/assets/brand/habitoo-logo-dark.png.asset.json";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -12,6 +11,8 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { publicNav } from "./public-nav";
+import { PublicLogo } from "./PublicLogo";
+import { PublicThemeSwitch } from "./PublicThemeSwitch";
 import { CrmLink } from "./CrmLink";
 
 export const navyButton = "ds-btn ds-btn-primary";
@@ -27,15 +28,7 @@ export function PublicHeader() {
           className="flex h-full w-fit items-center"
           aria-label="Habitoo CRM — pagina principală"
         >
-          <img
-            src={darkLogo.url}
-            alt="Habitoo CRM"
-            width={85}
-            height={40}
-            className="block h-9 w-auto max-w-none object-contain lg:h-10"
-            loading="eager"
-            decoding="async"
-          />
+          <PublicLogo width={85} height={40} priority className="block h-9 w-auto max-w-none object-contain lg:h-10" />
           <span className="ml-3 hidden rounded-md border border-[color:var(--ds-line-strong)] px-1.5 py-0.5 font-mono text-[10px] tracking-wider ds-ai sm:inline">AI CRM</span>
         </Link>
 
@@ -53,6 +46,7 @@ export function PublicHeader() {
         </nav>
 
         <div className="hidden items-center justify-end gap-2 lg:flex">
+          <PublicThemeSwitch />
           <Button asChild variant="ghost" className="h-10 rounded-full px-[18px] text-[15px] text-surface hover:bg-surface/10 hover:text-surface">
             <CrmLink to="/login">Autentificare</CrmLink>
           </Button>
@@ -67,6 +61,7 @@ export function PublicHeader() {
           <Button asChild variant="ghost" size="sm" className="hidden h-10 rounded-full text-surface hover:bg-surface/10 hover:text-surface sm:inline-flex">
             <CrmLink to="/login">Autentificare</CrmLink>
           </Button>
+          <PublicThemeSwitch />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button variant="outline" size="icon" className="size-11 rounded-full border-[color:var(--ds-line-strong)] bg-transparent text-navy-foreground hover:bg-surface/10 hover:text-surface" aria-label="Deschide meniul">
@@ -83,7 +78,7 @@ export function PublicHeader() {
                   className="block w-36"
                   aria-label="Habitoo CRM — pagina principală"
                 >
-                  <img src={darkLogo.url} alt="Habitoo CRM" width={85} height={40} className="h-9 w-auto" />
+                  <PublicLogo width={85} height={40} className="h-9 w-auto" />
                 </Link>
               </SheetHeader>
               <nav aria-label="Navigare mobilă" className="mt-10 flex flex-col gap-2">
