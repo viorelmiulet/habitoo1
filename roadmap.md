@@ -1,3 +1,9 @@
+## HomeZZ — alocarea promovărilor și promovarea pe anunț
+- [x] Alocare: `edit-agent` cu vectorul complet, un singur buton „Salvează promovările” pe agent, recitire și eroarea „HomeZZ nu a reținut alocarea” cu răspunsul exact, jurnal `agent_promotions` fără cheie.
+- [x] Promovare pe anunț: erorile de citire (token, agent, răspuns HomeZZ) și lipsa promovărilor apar în card; citirile eșuate se jurnalizează (`promotions_read`); după publicare/republicare citirea se face imediat.
+- [x] 24/24 teste exclusiv noi/modificate, fără apeluri reale; fără publicare.
+- [ ] HB-1649: de la republicarea din 30 nov, 05:46 UTC, cardul nu a mai făcut nicio citire HomeZZ (nici statistici, nici promovări), iar republicarea reface oferta fără citirea anterioară; un eșec vechi nu lăsa urme, deci cauza nu se poate dovedi din date. De verificat în cont real după publicarea aplicației.
+
 ## Pipeline lead-uri — tabel la o singură etapă
 - [x] O etapă filtrată: tabel pe toată lățimea (Nume, Proprietate, Sursă, Stare AI, Scor AI, Intenție, Agent, Dată, Acțiuni), click pe rând deschide lead-ul; „Toate etapele” păstrează kanbanul.
 - [x] Sortare după dată (implicit cele mai noi), scor AI și nume, păstrată cu filtrele listei; filtrele de sus se aplică prin aceeași regulă ca la kanban; pe telefon carduri compacte.

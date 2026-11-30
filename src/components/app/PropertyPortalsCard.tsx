@@ -550,6 +550,8 @@ export const PropertyPortalsCard = forwardRef<
     if (finished) {
       void queryClient.invalidateQueries({ queryKey: ["property-imobiliare-media", organizationId, propertyId] });
       void queryClient.invalidateQueries({ queryKey: ["property-imobiliare-promotions", organizationId, propertyId] });
+      // După publicare/republicare, promovările HomeZZ se citesc imediat.
+      void queryClient.invalidateQueries({ queryKey: ["homezz-promotions", organizationId, propertyId] });
       void queryClient.invalidateQueries({ queryKey: ["imoradar-preference", propertyId, organizationId ?? null] });
       void queryClient.invalidateQueries({
         queryKey: ["property-portals-selection", organizationId, propertyId],

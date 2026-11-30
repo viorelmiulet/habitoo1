@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomezzAgentsPanel } from "./HomezzAgentsPanel";
 
 vi.mock("@tanstack/react-start", async (original) => ({
@@ -66,9 +66,51 @@ describe("HomezzAgentsPanel", () => {
     const activeRow = Array.from(container.querySelectorAll("li")).find((li) => li.textContent?.includes("Agent activ"))!;
     const activePromotions = activeRow.querySelector("[data-homezz-agent-promotions]")!;
     expect(activePromotions.querySelectorAll("input")).toHaveLength(4);
-    expect(Array.from(activePromotions.querySelectorAll("button")).map((b) => b.textContent)).toEqual(["Salvează", "Salvează", "Salvează", "Salvează"]);
+    expect(Array.from(activePromotions.querySelectorAll("button")).map((b) => b.textContent)).toEqual(["Salvează promovările"]);
 
     const inactiveRow = Array.from(container.querySelectorAll("li")).find((li) => li.textContent?.includes("Agent neactivat"))!;
     expect(inactiveRow.querySelector("[data-homezz-agent-promotions]")).toBeNull();
+  });
+});
+
+describe("HomezzAgentsPanel — salvarea promovărilor", () => {
+  beforeEach(async () => {
+    // După salvare panoul recitește lista; răspunsul simulat rămâne cel afișat.
+    const { getHomezzAgents } = await import("@/lib/agency-portal-setup.functions");
+    vi.mocked(getHomezzAgents).mockImplementation((async () => client!.getQueryData(["homezz-agents", "self"])) as never);
+  });
+  const setValue = (input: HTMLInputElement, value: string) => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    act(() => { setter.call(input, value); input.dispatchEvent(new Event("input", { bubbles: true })); });
+  };
+  const saveButtons = (container: HTMLElement) => Array.from(container.querySelectorAll("button")).filter((b) => b.textContent?.startsWith("Salvează"));
+
+  it("un singur buton pe agent trimite toate tipurile deodată", async () => {
+    const { setHomezzAgentPromotionsFn } = await import("@/lib/agency-portal-setup.functions");
+    vi.mocked(setHomezzAgentPromotionsFn).mockResolvedValue({ email: "activ@example.ro", promotions: {} } as never);
+    const container = renderRoster();
+    const save = saveButtons(container);
+    expect(save).toHaveLength(1);
+    expect(save[0]!.textContent).toBe("Salvează promovările");
+    expect(save[0]!.disabled).toBe(true);
+    const inputs = Array.from(container.querySelectorAll<HTMLInputElement>("[data-homezz-agent-promotions] input"));
+    expect(inputs).toHaveLength(4);
+    setValue(inputs[0]!, "2");
+    setValue(inputs[3]!, "5");
+    expect(save[0]!.disabled).toBe(false);
+    await act(async () => { save[0]!.click(); });
+    expect(setHomezzAgentPromotionsFn).toHaveBeenCalledTimes(1);
+    expect(setHomezzAgentPromotionsFn).toHaveBeenCalledWith({ data: { userId: "active", promotions: { "3": 2, "6": 0, "9": 0, "7": 5 } } });
+  });
+
+  it("nepotrivirea după recitire rămâne afișată lângă agent cu textul exact", async () => {
+    const { setHomezzAgentPromotionsFn } = await import("@/lib/agency-portal-setup.functions");
+    const message = 'HomeZZ nu a reținut alocarea. Trimis: Premium 2, Prima Pagină 0, Top Listă 0, Reînnoire instant 0. HomeZZ arată: Premium 0, Prima Pagină 0, Top Listă 0, Reînnoire instant 0. Răspuns HomeZZ: {"meta":{"code":200}}';
+    vi.mocked(setHomezzAgentPromotionsFn).mockRejectedValue(new Error(message));
+    const container = renderRoster();
+    setValue(container.querySelector<HTMLInputElement>("[data-homezz-agent-promotions] input")!, "2");
+    await act(async () => { saveButtons(container)[0]!.click(); });
+    for (let i = 0; i < 20 && !container.querySelector("[data-homezz-promotions-error]"); i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect(container.querySelector("[data-homezz-promotions-error]")?.textContent).toBe(message);
   });
 });

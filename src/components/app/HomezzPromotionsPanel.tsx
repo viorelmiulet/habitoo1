@@ -19,7 +19,8 @@ export function HomezzPromotionsPanel({ organizationId, propertyId }: { organiza
   const stopFn = useServerFn(stopHomezzListingPromotion);
   const state = useQuery({
     queryKey: key,
-    queryFn: () => load({ data: { ...(organizationId ? { organizationId } : {}), propertyId } }).catch(() => ({ offers: [] })),
+    // Erorile nu se ascund: cardul arată mesajul exact.
+    queryFn: () => load({ data: { ...(organizationId ? { organizationId } : {}), propertyId } }),
     staleTime: 60 * 1000,
     retry: false,
   });
@@ -33,32 +34,45 @@ export function HomezzPromotionsPanel({ organizationId, propertyId }: { organiza
     onError: (e) => { setPending(null); toastError(e); },
   });
   const offers = state.data?.offers ?? [];
-  if (!offers.length) return null;
+  const readError = state.error
+    ? `Promovările HomeZZ nu au putut fi citite: ${state.error instanceof Error ? state.error.message : "eroare necunoscută"}`
+    : state.data?.error ?? null;
+  if (!offers.length && !readError) return null;
   return (
-    <div className="mt-2 space-y-2" data-homezz-promotions>
+    <div className="pointer-events-auto mt-2 space-y-2" data-homezz-promotions>
+      {readError ? <p role="alert" className="break-words text-xs font-medium text-destructive">{readError}</p> : null}
       {offers.map((o) => (
         <div key={o.internalId} className="space-y-1.5 text-xs">
-          <p className="text-muted-foreground">
-            {offers.length > 1 ? (o.transaction === "rent" ? "Închiriere: " : "Vânzare: ") : null}
-            {o.active
-              ? `Promovare activă: ${o.active.label}${o.active.startDate || o.active.endDate ? ` (${o.active.startDate ?? "?"} – ${o.active.endDate ?? "?"})` : ""}`
-              : "Fără promovare activă"}
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {o.buttons.map((b) => (
-              <Button key={b.id} type="button" size="compact" variant="outline" disabled={!b.enabled || run.isPending}
-                title={`${b.remaining} disponibile`}
-                onClick={() => setPending({ kind: "promote", internalId: o.internalId, promotionId: b.id, label: b.label })}>
-                {b.label}
-              </Button>
-            ))}
-            {o.active ? (
-              <Button type="button" size="compact" variant="ghost" disabled={run.isPending}
-                onClick={() => setPending({ kind: "stop", internalId: o.internalId, promotionId: o.active!.promotionId, label: o.active!.label })}>
-                Oprește promovarea
-              </Button>
-            ) : null}
-          </div>
+          {o.error ? (
+            <p role="alert" className="break-words font-medium text-destructive">
+              {offers.length > 1 ? (o.transaction === "rent" ? "Închiriere: " : "Vânzare: ") : null}{o.error}
+            </p>
+          ) : (
+            <>
+              <p className="text-muted-foreground">
+                {offers.length > 1 ? (o.transaction === "rent" ? "Închiriere: " : "Vânzare: ") : null}
+                {o.active
+                  ? `Promovare activă: ${o.active.label}${o.active.startDate || o.active.endDate ? ` (${o.active.startDate ?? "?"} – ${o.active.endDate ?? "?"})` : ""}`
+                  : "Fără promovare activă"}
+              </p>
+              {o.notice ? <p role="status" className="break-words font-medium text-warning-foreground" data-homezz-no-promotions>{o.notice}</p> : null}
+              <div className="flex flex-wrap gap-1.5">
+                {o.notice ? null : o.buttons.map((b) => (
+                  <Button key={b.id} type="button" size="compact" variant="outline" disabled={!b.enabled || run.isPending}
+                    title={`${b.remaining} disponibile`}
+                    onClick={() => setPending({ kind: "promote", internalId: o.internalId, promotionId: b.id, label: b.label })}>
+                    {b.label}
+                  </Button>
+                ))}
+                {o.active ? (
+                  <Button type="button" size="compact" variant="ghost" disabled={run.isPending}
+                    onClick={() => setPending({ kind: "stop", internalId: o.internalId, promotionId: o.active!.promotionId, label: o.active!.label })}>
+                    Oprește promovarea
+                  </Button>
+                ) : null}
+              </div>
+            </>
+          )}
         </div>
       ))}
       <Dialog open={pending !== null} onOpenChange={(v) => { if (!v && !run.isPending) setPending(null); }}>

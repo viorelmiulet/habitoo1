@@ -48,7 +48,18 @@ export async function homezzStatsDeps(): Promise<HomezzStatsDeps> {
       const { data } = await db.from("portal_listings").select("id, status, portal_offers").eq("organization_id", organizationId).eq("property_id", propertyId).eq("portal", "homezz").maybeSingle();
       return (data as never) ?? null;
     },
-    async saveOffers(id, offers) { await db.from("portal_listings").update({ portal_offers: offers as never } as never).eq("id", id); },
+    // Doar câmpurile de statistici, pe ofertele recitite: citirea paralelă a promovărilor și o publicare rămân intacte.
+    async saveOffers(id, offers) {
+      const { data } = await db.from("portal_listings").select("portal_offers").eq("id", id).maybeSingle();
+      const current = (data as { portal_offers?: unknown } | null)?.portal_offers;
+      if (!Array.isArray(current)) return;
+      const keyOf = (o: Record<string, unknown>) => String(o["internal_id"] ?? o["reference"] ?? "");
+      const next = (current as Record<string, unknown>[]).map((row) => {
+        const read = (offers as Record<string, unknown>[]).find((o) => keyOf(o) === keyOf(row));
+        return read && "stats_checked_at" in read ? { ...row, stats: read["stats"] ?? null, stats_checked_at: read["stats_checked_at"] } : row;
+      });
+      await db.from("portal_listings").update({ portal_offers: next as never } as never).eq("id", id);
+    },
     async getStats(organizationId, internalId) { return agents.post("get-stats", { key: await agents.agencyKey(organizationId), internal_id: internalId }); },
   };
 }

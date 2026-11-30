@@ -5,7 +5,7 @@
  */
 import { homezzPost, type HomezzParams, type HomezzResult } from "./client";
 import { readPortalRows } from "../paginated-read.server";
-import { completeHomezzAgentPromotions, parseHomezzContractPromotions, type HomezzContractPromotion } from "./promotions";
+import { HOMEZZ_PROMOTION_IDS, completeHomezzAgentPromotions, homezzPromotionLabel, parseHomezzContractPromotions, type HomezzContractPromotion } from "./promotions";
 
 export type HomezzAgent = { email: string; name: string | null; phone: string | null; assignedSlots: number | null; remainingSlots: number | null; promotions: unknown };
 export type HomezzAgentDeps = {
@@ -19,6 +19,8 @@ export type HomezzAgentDeps = {
   linkedEmail?: (organizationId: string, userId: string) => Promise<string | null>;
   /** Audit pentru modificarea promovărilor alocate. */
   auditPromotions?: (entry: { organizationId: string; actorId: string; userId: string; promotions: Record<string, number> }) => Promise<void>;
+  /** Jurnalul fiecărui `edit-agent` de promovări (`portal_operation_logs`), fără cheie sau token. */
+  logPromotions?: (entry: { organizationId: string; actorId: string; email: string; success: boolean; message: string | null; httpStatus: number | null; response: unknown }) => Promise<void>;
 };
 
 export const HOMEZZ_NO_ALLOCATION = "Setează numărul de anunțuri HomeZZ pentru acest agent.";
@@ -104,11 +106,18 @@ export async function activateHomezzAgent(
 
 // ---------------------------------------------------------------- promovări și sloturi per agent
 
-/** Alocarea de promovări pe tip (`edit-agent` cu `promotions[tip]`); refuzul HomeZZ se aruncă cu textul exact. */
+export const HOMEZZ_ALLOCATION_NOT_KEPT = "HomeZZ nu a reținut alocarea";
+const short = (text: string) => (text.length > 600 ? `${text.slice(0, 600)}…` : text);
+
+/**
+ * Alocarea de promovări a unui agent. `edit-agent` înlocuiește tot vectorul
+ * `promotions[tip]`, deci se trimit mereu toate tipurile: valorile curente
+ * din `agents` plus cele modificate. După salvare, `agents` se recitește și
+ * se compară cu ce s-a trimis. Fiecare `edit-agent` se jurnalizează fără cheie.
+ */
 export async function setHomezzAgentPromotions(
   organizationId: string, actorId: string, userId: string, promotions: Record<number, number>, deps: HomezzAgentDeps,
-): Promise<{ email: string }> {
-  const { HOMEZZ_PROMOTION_IDS } = await import("./promotions");
+): Promise<{ email: string; promotions: Record<string, number> }> {
   const clean: Record<string, number> = {};
   for (const [k, v] of Object.entries(promotions)) {
     const id = Number(k);
@@ -119,10 +128,41 @@ export async function setHomezzAgentPromotions(
   if (!Object.keys(clean).length) throw new Error("Nicio modificare.");
   const email = await deps.linkedEmail?.(organizationId, userId);
   if (!email) throw new Error("Agentul nu este activat pe HomeZZ.");
-  const r = await deps.post("edit-agent", { key: await deps.agencyKey(organizationId), email, promotions: clean });
-  if (!r.ok) fail(r);
-  await deps.auditPromotions?.({ organizationId, actorId, userId, promotions: clean });
-  return { email };
+  const current = (await listHomezzAgents(organizationId, deps)).find((a) => a.email === email);
+  if (!current) throw new Error(`Agentul ${email} nu apare în lista de agenți HomeZZ.`);
+  const totals = (agent: HomezzAgent) => Object.fromEntries(completeHomezzAgentPromotions(agent.promotions).map((p) => [String(p.id), p.total ?? 0]));
+  const before = totals(current);
+  const sent: Record<string, number> = {};
+  for (const id of HOMEZZ_PROMOTION_IDS) sent[String(id)] = clean[String(id)] ?? before[String(id)] ?? 0;
+  const describe = (v: Record<string, number>) => HOMEZZ_PROMOTION_IDS.map((id) => `${homezzPromotionLabel(id)} ${v[String(id)] ?? 0}`).join(", ");
+  const log = (success: boolean, message: string | null, r: HomezzResult, readBack: Record<string, number> | null) =>
+    deps.logPromotions?.({
+      organizationId, actorId, email, success, message, httpStatus: r.status,
+      response: { action: "edit-agent", params: { email, promotions: sent }, body: r.raw, read_back: readBack },
+    }).catch(() => undefined);
+
+  const r = await deps.post("edit-agent", { key: await deps.agencyKey(organizationId), email, promotions: sent });
+  if (!r.ok) {
+    await log(false, r.adError ? `${r.message} ${r.adError}` : r.message, r, null);
+    fail(r);
+  }
+  let after: HomezzAgent | undefined;
+  try {
+    after = (await listHomezzAgents(organizationId, deps)).find((a) => a.email === email);
+  } catch (e) {
+    const message = `HomeZZ a acceptat salvarea, dar alocarea nu a putut fi recitită: ${e instanceof Error ? e.message : "eroare"}`;
+    await log(false, message, r, null);
+    throw new Error(message);
+  }
+  const kept = after ? totals(after) : null;
+  if (!kept || HOMEZZ_PROMOTION_IDS.some((id) => kept[String(id)] !== sent[String(id)])) {
+    const message = `${HOMEZZ_ALLOCATION_NOT_KEPT}. Trimis: ${describe(sent)}. HomeZZ arată: ${kept ? describe(kept) : "agentul lipsește din listă"}. Răspuns HomeZZ: ${short(r.raw || r.message || "fără conținut")}`;
+    await log(false, message, r, kept);
+    throw new Error(message);
+  }
+  await log(true, null, r, kept);
+  await deps.auditPromotions?.({ organizationId, actorId, userId, promotions: sent });
+  return { email, promotions: sent };
 }
 
 /** După schimbarea alocării de sloturi: `edit-agent` cu noul `ads`, doar pentru agenții activați. Nu aruncă: întoarce avertismentul. */
@@ -220,6 +260,12 @@ export async function homezzAgentDeps(): Promise<HomezzAgentDeps> {
     async linkedEmail(organizationId, userId) {
       const { data } = await db.from("portal_agent_links").select("external_key").eq("organization_id", organizationId).eq("portal", "homezz").eq("user_id", userId).maybeSingle();
       return ((data as { external_key?: string | null } | null)?.external_key ?? "").trim().toLowerCase() || null;
+    },
+    async logPromotions(e) {
+      await db.from("portal_operation_logs").insert({
+        organization_id: e.organizationId, portal: "homezz", operation: "agent_promotions", success: e.success, actor_id: e.actorId,
+        error_message: e.message, http_status: e.httpStatus, external_id: e.email, portal_response: e.response as never,
+      } as never);
     },
     async auditPromotions(e) {
       const { error } = await db.from("audit_logs").insert({

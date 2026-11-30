@@ -4097,8 +4097,13 @@ export const getHomezzPromotions = createServerFn({ method: "POST" })
     const { organizationId, agentOnly } = await resolvePublishingOrg(context as unknown as AuthContext, data.organizationId);
     await assertPortalPropertyAccess({ organizationId, propertyId: data.propertyId, agentOnly, userId: context.userId });
     const { loadHomezzPromotions, homezzPromoDeps } = await import("@/lib/portals/homezz/promotions.server");
-    const offers = await homezzPromoDeps().then((d) => loadHomezzPromotions(d, organizationId, data.propertyId)).catch(() => null);
-    return { offers: offers ?? [] };
+    // Erorile nu se ascund: cardul afișează mesajul exact.
+    try {
+      const offers = await loadHomezzPromotions(await homezzPromoDeps(), organizationId, data.propertyId);
+      return { offers: offers ?? [], error: null as string | null };
+    } catch (e) {
+      return { offers: [], error: `Promovările HomeZZ nu au putut fi citite: ${e instanceof Error ? e.message : "eroare necunoscută"}` };
+    }
   });
 
 /** HomeZZ: aplică o promovare din pachetul agenției (confirmare obligatorie, fără reîncercare automată). */

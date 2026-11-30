@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { homezzPost, type HomezzParams, type HomezzResult } from "./client";
 import { homezzPromotionButtons, parseHomezzCheckPromotions, HOMEZZ_PROMOTION_UNKNOWN } from "./promotions";
-import { loadHomezzPromotions, promoteHomezzAd, stopHomezzPromotion, type HomezzPromoDeps } from "./promotions.server";
-import { setHomezzAgentPromotions, syncHomezzAgentSlots, type HomezzAgentDeps } from "./agents.server";
+import { applyHomezzPromoPatches, homezzNoPromotionsNotice, loadHomezzPromotions, promoteHomezzAd, stopHomezzPromotion, type HomezzPromoDeps } from "./promotions.server";
+import { HOMEZZ_ALLOCATION_NOT_KEPT, setHomezzAgentPromotions, syncHomezzAgentSlots, type HomezzAgentDeps } from "./agents.server";
 import { encodeHomezzForm } from "./client";
 
 const KEY = "SECRET-KEY-77", TOKEN = "SECRET-TOKEN-88";
@@ -28,10 +28,14 @@ function world(replies: Record<string, Reply>) {
     agencyKey: async () => KEY,
     withToken: async (_o, _e, run) => run(TOKEN),
     loadListing: async () => ({ id: "PL", status: "published", portal_offers: offers }),
-    saveOffers: async (_id, o) => { offers = o; },
+    savePromoState: async (_id, patches) => { offers = applyHomezzPromoPatches(offers, patches); },
     log: async (e) => { logs.push(e); },
+    logRead: async (e) => { logs.push({ operation: "promotions_read", ...e }); },
   };
-  return { deps, calls, logs, json, count: (a: string) => calls.filter((c) => c.action === a).length };
+  return {
+    deps, calls, logs, json, count: (a: string) => calls.filter((c) => c.action === a).length,
+    offers: () => offers as Record<string, unknown>[], setOffers: (o: unknown[]) => { offers = o; },
+  };
 }
 const okJson = (data: unknown) => new Response(JSON.stringify({ meta: { code: 200, message: "ok" }, data }), { status: 200 });
 
@@ -88,6 +92,60 @@ describe("HomeZZ promovări pe anunț", () => {
   });
 });
 
+describe("HomeZZ promovări pe anunț — erori vizibile", () => {
+  const bad = (message: string) => new Response(JSON.stringify({ meta: { code: 400, message }, data: {} }), { status: 400 });
+
+  it("refuzul HomeZZ la citire ajunge în card cu agentul și mesajul exact, și în jurnal", async () => {
+    const w = world({ "my-ads": () => okJson({ internal_id: "13761" }), "check-promotions": () => bad("Agent inexistent") });
+    const r = await loadHomezzPromotions(w.deps, "o", "p");
+    expect(r).toHaveLength(1);
+    expect(r![0]!.error).toBe("HomeZZ a refuzat citirea promovărilor (check-promotions) pentru agentul a@x.ro: Agent inexistent");
+    expect(r![0]!.buttons.every((b) => !b.enabled)).toBe(true);
+    expect(w.logs).toEqual([{ operation: "promotions_read", organizationId: "o", propertyId: "p", externalId: "13761", message: r![0]!.error }]);
+    expect(JSON.stringify(w.logs)).not.toContain(TOKEN);
+    // În același minut eroarea rămâne afișată, fără o nouă citire.
+    const again = await loadHomezzPromotions(w.deps, "o", "p");
+    expect(again![0]!.error).toBe(r![0]!.error);
+    expect(w.count("check-promotions")).toBe(1);
+  });
+
+  it("token imposibil de obținut → mesaj cu agentul și motivul", async () => {
+    const w = world({});
+    w.deps.withToken = async () => { throw new Error("Email inexistent"); };
+    const r = await loadHomezzPromotions(w.deps, "o", "p");
+    expect(r![0]!.error).toBe("Tokenul HomeZZ al agentului a@x.ro nu a putut fi obținut: Email inexistent");
+  });
+
+  it("agent fără promovări disponibile → mesajul cu emailul și locul alocării", async () => {
+    const w = world({ "my-ads": () => okJson({ internal_id: "13761" }), "check-promotions": () => okJson({ promotions: {} }) });
+    const r = await loadHomezzPromotions(w.deps, "o", "p");
+    expect(r![0]!.error).toBeNull();
+    expect(r![0]!.notice).toBe("Agentul a@x.ro nu are promovări HomeZZ disponibile. Alocă-le din Portaluri → HomeZZ → Agenți HomeZZ.");
+    expect(homezzNoPromotionsNotice("a@x.ro")).toBe(r![0]!.notice);
+    const some = world({ "my-ads": () => okJson({ internal_id: "13761" }), "check-promotions": () => okJson({ promotions: { 3: 1 } }) });
+    expect((await loadHomezzPromotions(some.deps, "o", "p"))![0]!.notice).toBeNull();
+  });
+
+  it("după republicare, prima deschidere citește imediat", async () => {
+    const w = world({ "my-ads": () => okJson({ internal_id: "13761" }), "check-promotions": () => okJson({ promotions: { 3: 1 } }) });
+    // Ca HB-1649: ofertă publicată, fără nicio citire salvată.
+    expect(w.offers()[0]!["promo_checked_at"]).toBeUndefined();
+    await loadHomezzPromotions(w.deps, "o", "p");
+    expect(w.count("check-promotions")).toBe(1);
+    expect(w.offers()[0]!["promo_checked_at"]).toBe("2026-11-24T20:00:00.000Z");
+    // O citire mai veche decât publicarea (cu 10 secunde în urmă) nu se refolosește.
+    w.setOffers([{ ...w.offers()[0]!, promo_checked_at: "2026-11-24T19:59:50.000Z", published_at: "2026-11-24T19:59:55.000Z" }]);
+    await loadHomezzPromotions(w.deps, "o", "p");
+    expect(w.count("check-promotions")).toBe(2);
+  });
+
+  it("salvarea stării atinge doar câmpurile promo_*, nu rescrie oferta", () => {
+    const current = [{ internal_id: "13761", url: "https://homezz.ro/nou.html", photos_hash: "h2" }];
+    const next = applyHomezzPromoPatches(current, [{ internalId: "13761", checkedAt: "T", state: null, error: "E" }]);
+    expect(next).toEqual([{ internal_id: "13761", url: "https://homezz.ro/nou.html", photos_hash: "h2", promo_checked_at: "T", promo_state: null, promo_error: "E" }]);
+  });
+});
+
 describe("HomeZZ promovări și sloturi per agent", () => {
   const ok: HomezzResult = { ok: true, status: 200, message: "", data: {}, raw: "" };
   function agentDeps(linked: string | null) {
@@ -101,12 +159,80 @@ describe("HomeZZ promovări și sloturi per agent", () => {
     return { deps, posts };
   }
 
-  it("modificarea alocării de promovări → edit-agent cu promotions[tip]", async () => {
-    const a = agentDeps("a@x.ro");
-    await setHomezzAgentPromotions("o", "admin", "u1", { 3: 5 }, a.deps);
-    expect(a.posts).toHaveLength(1);
-    expect(a.posts[0]!.action).toBe("edit-agent");
-    expect(encodeHomezzForm(a.posts[0]!.params)).toContain("promotions%5B3%5D=5");
+  /** HomeZZ simulat: `edit-agent` înlocuiește tot vectorul (tipurile netrimise devin 0), ca în realitate. */
+  function allocationWorld(start: Record<string, number>, opts: { keep?: boolean; editFails?: boolean } = {}) {
+    let stored = { ...start };
+    const posts: { action: string; params: HomezzParams }[] = [];
+    const logs: Record<string, unknown>[] = [];
+    const audits: Record<string, number>[] = [];
+    const deps: HomezzAgentDeps = {
+      post: async (action, params) => {
+        posts.push({ action, params });
+        if (action === "agents") {
+          return { ok: true, status: 200, message: "", raw: "", data: [{ email: "a@x.ro", promotions: Object.fromEntries(Object.entries(stored).map(([id, total]) => [id, { total, remaining: total }])) }] };
+        }
+        if (opts.editFails) return { ok: false, kind: "action_error", status: 400, message: "Depasire contract", adError: null, retryable: false, raw: '{"meta":{"code":400,"message":"Depasire contract"}}' };
+        if (opts.keep !== false) stored = { ...(params["promotions"] as Record<string, number>) };
+        return { ok: true, status: 200, message: "Successfully modified", data: {}, raw: '{"meta":{"code":200,"message":"Successfully modified"}}' };
+      },
+      agencyKey: async () => KEY, member: async () => null, allocation: async () => null,
+      link: async () => undefined, audit: async () => undefined,
+      linkedEmail: async () => "a@x.ro",
+      auditPromotions: async (e) => { audits.push(e.promotions); },
+      logPromotions: async (e) => { logs.push(e); },
+    };
+    return { deps, posts, logs, audits, stored: () => stored };
+  }
+
+  it("salvarea trimite vectorul complet: valorile curente plus cea modificată", async () => {
+    const w = allocationWorld({ 3: 2, 6: 1, 9: 4 });
+    const r = await setHomezzAgentPromotions("o", "admin", "u1", { 7: 5 }, w.deps);
+    const edits = w.posts.filter((p) => p.action === "edit-agent");
+    expect(edits).toHaveLength(1);
+    expect(edits[0]!.params["promotions"]).toEqual({ 3: 2, 6: 1, 9: 4, 7: 5 });
+    const form = encodeHomezzForm(edits[0]!.params);
+    for (const part of ["promotions%5B3%5D=2", "promotions%5B6%5D=1", "promotions%5B9%5D=4", "promotions%5B7%5D=5"]) expect(form).toContain(part);
+    // Celelalte tipuri nu ajung pe 0.
+    expect(w.stored()).toEqual({ 3: 2, 6: 1, 9: 4, 7: 5 });
+    expect(r.promotions).toEqual({ 3: 2, 6: 1, 9: 4, 7: 5 });
+    expect(w.audits).toEqual([{ 3: 2, 6: 1, 9: 4, 7: 5 }]);
+    // Ordinea: citire, salvare, recitire.
+    expect(w.posts.map((p) => p.action)).toEqual(["agents", "edit-agent", "agents"]);
+  });
+
+  it("toate tipurile dintr-o singură salvare → un singur edit-agent", async () => {
+    const w = allocationWorld({});
+    await setHomezzAgentPromotions("o", "admin", "u1", { 3: 2, 6: 2, 9: 2, 7: 2 }, w.deps);
+    expect(w.posts.filter((p) => p.action === "edit-agent")).toHaveLength(1);
+    expect(w.stored()).toEqual({ 3: 2, 6: 2, 9: 2, 7: 2 });
+  });
+
+  it("nepotrivire după recitire → „HomeZZ nu a reținut alocarea” cu răspunsul exact", async () => {
+    const w = allocationWorld({ 3: 2 }, { keep: false });
+    const error = await setHomezzAgentPromotions("o", "admin", "u1", { 7: 5 }, w.deps).catch((e: Error) => e);
+    expect(error).toBeInstanceOf(Error);
+    const message = (error as Error).message;
+    expect(message).toContain(HOMEZZ_ALLOCATION_NOT_KEPT);
+    expect(message).toContain("Trimis: Premium 2, Prima Pagină 0, Top Listă 0, Reînnoire instant 5");
+    expect(message).toContain("HomeZZ arată: Premium 2, Prima Pagină 0, Top Listă 0, Reînnoire instant 0");
+    expect(message).toContain('{"meta":{"code":200,"message":"Successfully modified"}}');
+    expect(w.audits).toEqual([]);
+    expect(w.logs.at(-1)).toMatchObject({ success: false });
+  });
+
+  it("fiecare edit-agent se jurnalizează cu parametrii și răspunsul, fără cheie", async () => {
+    const w = allocationWorld({ 3: 2 });
+    await setHomezzAgentPromotions("o", "admin", "u1", { 6: 1 }, w.deps);
+    expect(w.logs).toHaveLength(1);
+    expect(w.logs[0]).toMatchObject({
+      organizationId: "o", actorId: "admin", email: "a@x.ro", success: true, httpStatus: 200,
+      response: { action: "edit-agent", params: { email: "a@x.ro", promotions: { 3: 2, 6: 1, 9: 0, 7: 0 } }, body: '{"meta":{"code":200,"message":"Successfully modified"}}' },
+    });
+    const refused = allocationWorld({ 3: 2 }, { editFails: true });
+    await expect(setHomezzAgentPromotions("o", "admin", "u1", { 6: 99 }, refused.deps)).rejects.toThrow("Depasire contract");
+    expect(refused.logs).toHaveLength(1);
+    expect(refused.logs[0]).toMatchObject({ success: false, message: "Depasire contract", httpStatus: 400 });
+    expect(JSON.stringify([...w.logs, ...refused.logs])).not.toContain(KEY);
   });
 
   it("schimbarea sloturilor → edit-agent cu ads doar pentru agenți activați", async () => {
