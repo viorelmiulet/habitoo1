@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 
 describe("cardurile portalurilor pe mobil", () => {
   const superadmin = readFileSync("src/components/superadmin/PortalsCard.tsx", "utf8");
-  const agency = readFileSync("src/components/app/AgencyPortalCatalogCard.tsx", "utf8");
+  // Cardul din grila agenției e componenta comună a grilei.
+  const agency = readFileSync("src/components/app/PortalGridCard.tsx", "utf8");
 
   it("nu trunchiază numele portalurilor", () => {
     expect(superadmin).toContain('text-[17px] leading-6 font-bold break-words');

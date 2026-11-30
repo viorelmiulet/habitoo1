@@ -5,6 +5,7 @@ import { ImopediaPackageBoostInfo } from "@/components/app/ImopediaPackageBoostI
 import { PortalSlotsCard } from "@/components/app/PortalSlotsCard";
 import { VREXA_MESSAGES_DISABLED } from "@/lib/portals/vrexa/messages";
 import { useState } from "react";
+import type * as React from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -51,22 +52,27 @@ function BackLink() {
   );
 }
 
-export function AgencyPortalSetupPage({ portalId }: { portalId: string }) {
+/**
+ * `embedded` = conținutul panoului lateral din grila de portaluri (fără legătura
+ * „Înapoi” și fără lățimea de pagină). `connectionControls` înlocuiește doar
+ * blocul de conectare, restul secțiunilor rămân aceleași.
+ */
+export function AgencyPortalSetupPage({ portalId, embedded = false, connectionControls }: { portalId: string; embedded?: boolean; connectionControls?: React.ReactNode }) {
   const { data: user, isLoading } = useCurrentUser();
   const isAgencyAdmin = user?.roles.includes("agency_admin") === true;
   if (isLoading) return <InlineLoading label="Se încarcă…" />;
   if (!isAgencyAdmin) {
     return (
       <div className="space-y-4 p-5" data-agency-portal-denied>
-        <BackLink />
+        {embedded ? null : <BackLink />}
         <p className="text-sm text-muted-foreground">Doar administratorul agenției poate activa și configura portalurile.</p>
       </div>
     );
   }
-  return <AgencyPortalSetupBody portalId={portalId} organizationId={user?.organization?.id ?? null} />;
+  return <AgencyPortalSetupBody portalId={portalId} organizationId={user?.organization?.id ?? null} embedded={embedded} connectionControls={connectionControls} />;
 }
 
-function AgencyPortalSetupBody({ portalId, organizationId }: { portalId: string; organizationId: string | null }) {
+function AgencyPortalSetupBody({ portalId, organizationId, embedded, connectionControls }: { portalId: string; organizationId: string | null; embedded: boolean; connectionControls?: React.ReactNode }) {
   const queryClient = useQueryClient();
   const setupKey = ["agency-portal-setup", portalId] as const;
   const loadSetup = useServerFn(getAgencyPortalSetup);
@@ -214,7 +220,7 @@ function AgencyPortalSetupBody({ portalId, organizationId }: { portalId: string;
   if (setup.isError || !setup.data) {
     return (
       <div className="space-y-4 p-5">
-        <BackLink />
+        {embedded ? null : <BackLink />}
         <QueryError error={new Error("Portalul nu s-a încărcat. Încearcă din nou.")} onRetry={() => setup.refetch()} />
       </div>
     );
@@ -225,15 +231,16 @@ function AgencyPortalSetupBody({ portalId, organizationId }: { portalId: string;
   const isOAuth = OAUTH_PORTALS.has(s.id);
   const isLaCheie = s.id === LACHEIE_PORTAL_KEY;
   const busy = save.isPending || test.isPending || active.isPending;
+  const Heading = embedded ? "h2" : "h1";
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6" data-agency-portal-setup={s.id}>
-      <BackLink />
-      <section className="min-w-0 space-y-4 rounded-[14px] border border-border bg-card p-4 sm:p-5">
+    <div className={embedded ? "min-w-0" : "mx-auto max-w-3xl space-y-4 p-4 sm:p-6"} data-agency-portal-setup={s.id}>
+      {embedded ? null : <BackLink />}
+      <section className={embedded ? "min-w-0 space-y-4 p-4 pt-12 sm:p-6 sm:pt-12" : "min-w-0 space-y-4 rounded-[14px] border border-border bg-card p-4 sm:p-5"}>
         <div className="flex items-center gap-3">
           <PortalLogoStack portalId={s.id} name={s.displayName} size={48} className="shrink-0" />
           <div className="min-w-0">
-            <h1 className="text-xl font-bold break-words">{s.displayName}</h1>
+            <Heading className="text-xl font-bold break-words">{s.displayName}</Heading>
             <p className="text-sm text-muted-foreground" data-portal-state={s.connection.status}>
               {s.connection.activated ? status.label : "Neactivat"}
               {s.connection.lastSyncAt ? ` · Verificat: ${formatDateTime(s.connection.lastSyncAt)}` : ""}
@@ -263,7 +270,9 @@ function AgencyPortalSetupBody({ portalId, organizationId }: { portalId: string;
           </div>
         ) : null}
 
-        {isOAuth ? (
+        {connectionControls ? (
+          <div data-portal-connection className="min-w-0">{connectionControls}</div>
+        ) : isOAuth ? (
           <div className="flex flex-wrap gap-2">
             {s.id === "storia" && organizationId ? <StoriaAccountControls organizationId={organizationId}/> : s.id === "zup" ? (
               <>

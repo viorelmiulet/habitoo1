@@ -12,6 +12,7 @@ import { requireSlotAdminOrg } from "@/lib/portals/slots.server";
 import {
   promotionLimitRemaining,
   promotionLimitTypes,
+  promotionsRemainingTotal,
   validatePromotionLimits,
   type PromotionLimitsSaveResult,
   type PromotionLimitsView,
@@ -82,6 +83,37 @@ export const getPortalPromotionLimits = createServerFn({ method: "POST" })
         })),
       })),
     };
+  });
+
+/**
+ * Rezumatul de pe cardurile din grila de portaluri: promovările rămase ale
+ * agenției pe fiecare portal activat. Doar din datele Habitoo, fără apel la portal.
+ */
+export const getPortalPromotionSummary = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ organizationId: z.string().uuid().optional() }).parse(input))
+  .handler(async ({ data, context }): Promise<{ remaining: Record<string, number> }> => {
+    const organizationId = await requireSlotAdminOrg(context as never, data.organizationId ?? null);
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { getPortalDefinition } = await import("@/lib/portals/registry");
+    const { data: connections } = await db.from("portal_connections").select("portal").eq("organization_id", organizationId).eq("activated", true);
+    const limits = await import("./limits.server");
+    const deps = await limits.promotionLimitDeps();
+    const remaining: Record<string, number> = {};
+    for (const row of (connections ?? []) as { portal: string }[]) {
+      const definition = getPortalDefinition(row.portal);
+      const types = promotionLimitTypes(definition);
+      if (!definition || !types.length) continue;
+      const [totals, rows] = await Promise.all([deps.totals(organizationId, definition.id), deps.allocations(organizationId, definition.id)]);
+      const cells: { total: number | null; used: number }[] = [];
+      for (const type of types) {
+        const usage = await limits.loadPromotionLimitUsage(deps, { organizationId, portalKey: definition.id, serviceKey: type.key, rows });
+        cells.push({ total: totals.get(type.key) ?? null, used: usage.total });
+      }
+      const left = promotionsRemainingTotal(cells);
+      if (left !== null) remaining[definition.id] = left;
+    }
+    return { remaining };
   });
 
 export const savePortalPromotionLimits = createServerFn({ method: "POST" })

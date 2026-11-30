@@ -123,3 +123,13 @@ export type PromotionLimitsView = {
   agents: { userId: string; name: string; cells: Record<string, { allocated: number | null; used: number; remaining: number | null }> }[];
 };
 export type PromotionLimitsSaveResult = { portalErrors: { userId: string; message: string }[] };
+
+/**
+ * Promovările rămase ale agenției pe un portal, însumate pe tipurile care au un
+ * total setat; `null` = niciun total setat (nelimitat), deci nimic de arătat.
+ */
+export function promotionsRemainingTotal(types: { total: number | null; used: number }[]): number | null {
+  const limited = types.filter((t) => t.total !== null);
+  if (!limited.length) return null;
+  return limited.reduce((sum, t) => sum + (promotionLimitRemaining(t.total, t.used) ?? 0), 0);
+}

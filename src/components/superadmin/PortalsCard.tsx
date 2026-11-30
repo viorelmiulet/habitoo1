@@ -3,6 +3,11 @@ import { ImobiliarePromotionsAdminCard } from "@/components/app/ImobiliarePromot
 import { PortalPromotionLimitsCard, portalHasPromotionLimits } from "@/components/app/PortalPromotionLimitsCard";
 import { ImopediaPackageBoostInfo } from "@/components/app/ImopediaPackageBoostInfo";
 import { PortalSlotsCard } from "@/components/app/PortalSlotsCard";
+import { PortalGridCard, PORTAL_GRID_CLASS } from "@/components/app/PortalGridCard";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { getPortalSlotMatrix } from "@/lib/portals/slots.functions";
+import { getPortalPromotionSummary } from "@/lib/portals/promotions/promotion-limits.functions";
+import { imobiliareLast, portalCardStatus, portalCardSummary } from "@/lib/portals/portal-grid";
 import { StoriaAccountControls } from "@/components/app/StoriaAccountControls";
 /**
  * Hub-ul de portaluri imobiliare (Superadmin → Portaluri), per agenție.
@@ -115,6 +120,8 @@ export function PortalsCard({ organizationId, onSelectedChange }: { organization
   const hubKey = ["portal-hub", organizationId] as const;
   const queryClient = useQueryClient();
   const loadHub = useServerFn(getPortalHub);
+  const loadSlots = useServerFn(getPortalSlotMatrix);
+  const loadPromotions = useServerFn(getPortalPromotionSummary);
   const runSave = useServerFn(savePortalConnection);
   const runTest = useServerFn(testPortalConnection);
   const runDisconnect = useServerFn(disconnectPortal);
@@ -181,6 +188,15 @@ export function PortalsCard({ organizationId, onSelectedChange }: { organization
   > | null>(null);
 
   const hub = useQuery({ queryKey: hubKey, queryFn: () => loadHub({ data: { organizationId } }) });
+  // Rezumatul de pe carduri: aceleași cifre ca tabelele din panou, doar citire.
+  const slots = useQuery({
+    queryKey: ["portal-slot-matrix", organizationId],
+    queryFn: () => loadSlots({ data: { organizationId } }),
+  });
+  const promotions = useQuery({
+    queryKey: ["portal-promotion-summary", organizationId],
+    queryFn: () => loadPromotions({ data: { organizationId } }),
+  });
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: hubKey });
   };
@@ -377,6 +393,8 @@ export function PortalsCard({ organizationId, onSelectedChange }: { organization
     persistSelected(portalId);
   };
 
+  const panelItem = (hub.data ?? []).find((item) => item.portal.status === "available" && item.portal.id === selected);
+
   if (hub.isLoading) return <InlineLoading label="Se încarcă portalurile…" />;
   if (hub.isError) return <QueryError error={hub.error} onRetry={() => hub.refetch()} />;
 
@@ -387,74 +405,62 @@ export function PortalsCard({ organizationId, onSelectedChange }: { organization
         <header className="border-b border-border px-5 py-4">
           <h2 className="text-sm font-semibold tracking-wide uppercase">Portaluri</h2>
           <p className="text-xs text-muted-foreground">
-            Bifează portalul ca să-l activezi pentru agenție. Apar doar portalurile deja integrate
-            în Habitoo.
+            Bifează portalul ca să-l activezi pentru agenție, iar un click pe card îi deschide setările.
+            Apar doar portalurile deja integrate în Habitoo.
           </p>
         </header>
-        <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">
-          {(hub.data ?? [])
-            .filter((item) => item.portal.status === "available")
-            .map((item) => {
-              const name = portalDisplayName(item.portal.id);
-              const state = portalGridState({
-                connectionStatus: item.connection.status,
-              });
-              const isSelected = item.portal.id === selected;
-              return (
-                <div
-                  key={item.portal.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => select(item.portal.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      select(item.portal.id);
-                    }
-                  }}
-                  className={cn(
-                    "panel cursor-pointer p-4 transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
-                    isSelected ? "border-gold ring-2 ring-gold/40" : "",
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <PortalLogoStack
-                      portalId={item.portal.id}
-                      name={name}
-                      size={32}
-                      className="shrink-0"
-                    />
-                    <Checkbox
-                      checked={item.connection.activated}
-                      disabled={activation.isPending}
-                      onClick={(e) => e.stopPropagation()}
-                      onCheckedChange={(checked) => {
-                        if (checked) {
-                          activation.mutate({ portalId: item.portal.id, activated: true });
-                        } else {
-                          setConfirmDeactivate(item.portal.id);
-                        }
-                      }}
-                      aria-label={`Activează ${name} pentru agenție`}
-                    />
-                  </div>
-                  <h3 className="mt-3 text-[17px] leading-6 font-bold break-words">{name}</h3>
-                  <div data-portal-statuses className="mt-1 flex flex-wrap gap-2">
-                    <StatusBadge
-                      className="h-7 text-[13px]"
-                      tone={state.tone === "muted" ? "neutral" : state.tone}
-                      dot
-                    >
-                      {state.label}
-                    </StatusBadge>
-                  </div>
-                </div>
-              );
-            })}
+        <div data-portal-grid className={`${PORTAL_GRID_CLASS} p-5`}>
+          {imobiliareLast(
+            (hub.data ?? []).filter((item) => item.portal.status === "available"),
+            (item) => item.portal.id,
+          ).map((item) => {
+            const name = portalDisplayName(item.portal.id);
+            const slot = slots.data?.portals.find((p) => p.portalId === item.portal.id);
+            return (
+              <PortalGridCard
+                key={item.portal.id}
+                portalId={item.portal.id}
+                name={name}
+                status={portalCardStatus({
+                  activated: item.connection.activated,
+                  connectionStatus: item.connection.status,
+                })}
+                summary={portalCardSummary({
+                  slots: slot ? { used: slot.agencyUsed, total: slot.agencyTotal } : null,
+                  promotionsRemaining: promotions.data?.remaining[item.portal.id] ?? null,
+                })}
+                selected={item.portal.id === selected}
+                onOpen={() => select(item.portal.id)}
+                corner={
+                  <Checkbox
+                    checked={item.connection.activated}
+                    disabled={activation.isPending}
+                    onClick={(e) => e.stopPropagation()}
+                    onCheckedChange={(checked) => {
+                      if (checked) {
+                        activation.mutate({ portalId: item.portal.id, activated: true });
+                      } else {
+                        setConfirmDeactivate(item.portal.id);
+                      }
+                    }}
+                    aria-label={`Activează ${name} pentru agenție`}
+                  />
+                }
+              />
+            );
+          })}
         </div>
       </section>
 
-      {/* Configurarea portalului selectat: exact mecanismul existent, neschimbat. */}
+      {/* Panoul lateral al portalului selectat: exact mecanismul existent, neschimbat. */}
+      <Sheet open={panelItem !== undefined} onOpenChange={(next) => { if (!next) persistSelected(""); }}>
+        {panelItem ? (
+          <SheetContent
+            data-portal-panel={panelItem.portal.id}
+            aria-describedby={undefined}
+            className="w-full gap-0 space-y-4 overflow-y-auto p-3 pt-14 sm:max-w-3xl sm:p-5 sm:pt-14"
+          >
+            <SheetTitle className="sr-only">Setări {portalDisplayName(panelItem.portal.id)}</SheetTitle>
       {(hub.data ?? [])
         .filter((item) => item.portal.status === "available" && item.portal.id === selected)
         .map((item) => {
@@ -1172,6 +1178,9 @@ export function PortalsCard({ organizationId, onSelectedChange }: { organization
           </pre>
         </div>
       ) : null}
+          </SheetContent>
+        ) : null}
+      </Sheet>
 
       <ConfirmDialog
         open={confirmDisconnect !== null}

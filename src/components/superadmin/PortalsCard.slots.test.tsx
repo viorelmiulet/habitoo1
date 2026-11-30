@@ -53,15 +53,15 @@ it.each([true, false])("SuperAdmin: sloturi doar la portal activat=%s, după but
   state.activated = activated;
   const { container, root } = await renderPortal("superadmin");
   try {
-    const slots = container.querySelector('[data-slots="homezz"]');
+    const slots = document.body.querySelector('[data-slots="homezz"]');
     expect(Boolean(slots)).toBe(activated);
     if (activated) {
       expect(slots?.getAttribute("data-org")).toBe("o1");
-      const save = [...container.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Salvează");
-      const test = [...container.querySelectorAll("button")].find((b) => b.textContent?.includes("Testează conexiunea"));
+      const save = [...document.body.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Salvează");
+      const test = [...document.body.querySelectorAll("button")].find((b) => b.textContent?.includes("Testează conexiunea"));
       expect(save?.compareDocumentPosition(slots as Node) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
       expect(test?.compareDocumentPosition(slots as Node) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-      expect(slots?.compareDocumentPosition(container.querySelector("[data-homezz-agents]") as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(slots?.compareDocumentPosition(document.body.querySelector("[data-homezz-agents]") as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     }
   } finally { await cleanup(container, root); }
 });
@@ -71,12 +71,12 @@ it.each([[true, true], [false, true], [true, false]])("agenție: activat=%s admi
   state.admin = admin === true;
   const { container, root } = await renderPortal("agency");
   try {
-    const slots = container.querySelector('[data-slots="homezz"]');
+    const slots = document.body.querySelector('[data-slots="homezz"]');
     expect(Boolean(slots)).toBe(activated && admin);
     if (slots) {
-      const test = [...container.querySelectorAll("button")].find((b) => b.textContent?.includes("Testează conexiunea"));
+      const test = [...document.body.querySelectorAll("button")].find((b) => b.textContent?.includes("Testează conexiunea"));
       expect(test?.compareDocumentPosition(slots)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-      expect(slots.compareDocumentPosition(container.querySelector("[data-homezz-agents]") as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(slots.compareDocumentPosition(document.body.querySelector("[data-homezz-agents]") as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     }
   } finally { await cleanup(container, root); }
 });
@@ -86,12 +86,12 @@ it.each([true, false])("SuperAdmin: promovările Imobiliare.ro apar doar la acti
   state.activated = activated;
   const { container, root } = await renderPortal("superadmin");
   try {
-    const promotions = container.querySelector("[data-imobiliare-promotions]");
+    const promotions = document.body.querySelector("[data-imobiliare-promotions]");
     expect(Boolean(promotions)).toBe(activated);
     if (promotions) {
       expect(promotions.getAttribute("data-org")).toBe("o1");
       expect(promotions.getAttribute("data-embedded")).toBe("true");
-      expect(container.querySelector('[data-slots="imobiliare_ro"]')?.compareDocumentPosition(promotions)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(document.body.querySelector('[data-slots="imobiliare_ro"]')?.compareDocumentPosition(promotions)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     }
   } finally { await cleanup(container, root); }
 });
@@ -102,11 +102,11 @@ it.each([[true, true, true], [false, true, false], [true, false, false]])("agen�
   state.admin = admin === true;
   const { container, root } = await renderPortal("agency");
   try {
-    const promotions = container.querySelector("[data-imobiliare-promotions]");
+    const promotions = document.body.querySelector("[data-imobiliare-promotions]");
     expect(Boolean(promotions)).toBe(expected);
     if (promotions) {
       expect(promotions.getAttribute("data-embedded")).toBe("true");
-      expect(container.querySelector('[data-slots="imobiliare_ro"]')?.compareDocumentPosition(promotions)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(document.body.querySelector('[data-slots="imobiliare_ro"]')?.compareDocumentPosition(promotions)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     }
   } finally { await cleanup(container, root); }
 });
@@ -124,11 +124,38 @@ it.each([
   state.hasCredential = credential;
   const { container, root } = await renderPortal(area);
   try {
-    const info = container.querySelector("[data-imopedia-package]");
+    const info = document.body.querySelector("[data-imopedia-package]");
     expect(Boolean(info)).toBe(expected);
     if (info) {
       expect(info.getAttribute("data-org")).toBe(area === "superadmin" ? "o1" : null);
-      expect(container.querySelector('[data-slots="imopedia"]')?.compareDocumentPosition(info)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(document.body.querySelector('[data-slots="imopedia"]')?.compareDocumentPosition(info)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     }
+  } finally { await cleanup(container, root); }
+});
+
+it("SuperAdmin: portalul e un card cu starea lui, iar setările se deschid într-un panou lateral", async () => {
+  const { container, root } = await renderPortal("superadmin");
+  try {
+    const card = container.querySelector('[data-portal-grid] [data-portal-card="homezz"]');
+    expect(card?.querySelector("[data-portal-statuses]")?.textContent).toBe("Activ");
+    expect(container.querySelector("[data-slots]")).toBeNull();
+    const panel = document.body.querySelector('[data-portal-panel="homezz"]');
+    expect(panel?.getAttribute("role")).toBe("dialog");
+    expect(panel?.querySelector('[data-slots="homezz"]')).toBeTruthy();
+    expect(panel?.querySelector("[data-homezz-agents]")).toBeTruthy();
+  } finally { await cleanup(container, root); }
+});
+
+it("SuperAdmin: fără portal ales nu e deschis niciun panou, iar Imobiliare.ro e ordonat ultimul", async () => {
+  window.sessionStorage.clear();
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => root.render(<PortalsCard organizationId="o1" />));
+  try {
+    expect(container.querySelector('[data-portal-card="homezz"]')).toBeTruthy();
+    expect(document.body.querySelector("[data-portal-panel]")).toBeNull();
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/components/superadmin/PortalsCard.tsx", "utf8")).toMatch(/imobiliareLast\(\s*\(hub\.data \?\? \[\]\)/);
   } finally { await cleanup(container, root); }
 });

@@ -6,54 +6,60 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+const base = { availability: "available", companyDataMissing: [], request: null };
 const catalogRows = [
+  { ...base, id: "imobiliare_ro", displayName: "Imobiliare.ro", activated: true, activation: "approval", connectionStatus: "connected" },
+  { ...base, id: "homezz", displayName: "HomeZZ", activated: true, activation: "approval", connectionStatus: "connected" },
+  { ...base, id: "imo24", displayName: "imo24.ro", activated: false, activation: "self_service", connectionStatus: "disconnected" },
   {
-    id: "imospot",
-    displayName: "Imospot.ro",
-    availability: "available",
-    activated: false,
-    activation: "approval",
-    connectionStatus: "disconnected",
-    request: null,
-    companyDataMissing: [],
+    ...base, id: "vrexa", displayName: "Vrexa", activated: false, activation: "approval", connectionStatus: "disconnected",
+    request: { status: "pending", requestedAt: "2026-11-01T10:00:00Z", rejectionReason: null },
   },
-  {
-    id: "imo24",
-    displayName: "imo24.ro",
-    availability: "available",
-    activated: false,
-    activation: "self_service",
-    connectionStatus: "disconnected",
-    request: null,
-    companyDataMissing: [],
-  },
-  {
-    id: "zonata",
-    displayName: "ZonaTa.ro",
-    availability: "available",
-    activated: true,
-    activation: "approval",
-    connectionStatus: "connected",
-    request: null,
-    companyDataMissing: [],
-  },
-  { id: "housera", displayName: "Housera", availability: "available", activated: false, activation: "oauth", connectionStatus: "disconnected", request: null, companyDataMissing: [], houseraConfigured: true, houseraConnected: false, houseraOAuth: null },
-  { id: "zup", displayName: "ZUP", availability: "available", activated: false, activation: "oauth", connectionStatus: "disconnected", request: null, companyDataMissing: [], zupConfigured: false, zupConnected: false },
+  { ...base, id: "zonata", displayName: "ZonaTa.ro", activated: true, activation: "approval", connectionStatus: "error" },
+  { ...base, id: "housera", displayName: "Housera", activated: false, activation: "oauth", connectionStatus: "disconnected", houseraConfigured: true, houseraConnected: false, houseraOAuth: null },
+  { ...base, id: "ascuns", displayName: "Neintegrat", availability: "planned", activated: false, activation: "approval", connectionStatus: "disconnected" },
 ];
 
 vi.mock("@tanstack/react-router", async () => {
   const React = await import("react");
   return {
-    Link: ({ to, children, className, ...rest }: Record<string, unknown>) =>
-      React.createElement("a", { href: String(to), className: className as string, ...rest }, children as React.ReactNode),
+    Link: ({ to, children, className }: Record<string, unknown>) =>
+      React.createElement("a", { href: String(to), className: className as string }, children as React.ReactNode),
   };
 });
-vi.mock("@tanstack/react-start", () => ({
+vi.mock("@tanstack/react-start", async (original) => ({
+  ...await original<typeof import("@tanstack/react-start")>(),
   useServerFn: (fn: unknown) => fn,
 }));
 vi.mock("@/lib/portal-activation.functions", () => ({
   getAgencyPortalCatalog: async () => catalogRows,
   selfActivatePortal: async () => ({}),
+  requestPortalActivation: async () => ({}),
+}));
+vi.mock("@/lib/portals/slots.functions", () => ({
+  getPortalSlotMatrix: async () => ({
+    organizationId: "org-1", users: [],
+    portals: [
+      { portalId: "homezz", portalName: "HomeZZ", agencyTotal: 10, agencyUsed: 3, agencyRemaining: 7, cells: [] },
+      { portalId: "imobiliare_ro", portalName: "Imobiliare.ro", agencyTotal: null, agencyUsed: 0, agencyRemaining: null, cells: [] },
+    ],
+  }),
+}));
+vi.mock("@/lib/portals/promotions/promotion-limits.functions", () => ({
+  getPortalPromotionSummary: async () => ({ remaining: { homezz: 5 } }),
+}));
+vi.mock("@/lib/agency-portal-setup.functions", () => ({
+  getAgencyPortalSetup: async ({ data }: { data: { portalId: string } }) => ({
+    id: data.portalId, displayName: data.portalId === "homezz" ? "HomeZZ" : data.portalId, accessSource: "Datele de acces vin de la portal.",
+    connection: { status: "connected", activated: true, hasPortalCredential: true, hasWebhookSecret: false, externalAccountId: "cont", endpointUrl: null, lastSyncAt: null, lastSyncError: null },
+    fields: [{ key: "credential", target: "credentials", label: "Date de acces", secret: true }],
+    supportsConnectionTest: true, keys: [], usesHabitooKey: false, feedUrl: null, feedUrlCsv: null, feedKeyHint: null, instructions: null,
+  }),
+  issueAgencyPortalApiKey: async () => ({}),
+  revokeAgencyPortalApiKey: async () => ({}),
+  saveAgencyPortalConnection: async () => ({}),
+  setAgencyPortalActive: async () => ({}),
+  testAgencyPortalConnection: async () => ({}),
 }));
 vi.mock("@/lib/portals/storia.functions", () => ({ startStoriaAuthorization: async () => ({ url: "" }) }));
 vi.mock("@/lib/portals/olx.functions", () => ({ startOlxAuthorization: async () => ({ url: "" }) }));
@@ -63,7 +69,7 @@ vi.mock("@/lib/portals/zup.functions", () => ({
   testZupAuthorization: async () => ({ ok: true, message: "" }),
 }));
 vi.mock("@/hooks/use-session", () => ({
-  useCurrentUser: () => ({ data: { organization: { id: "org-1" } } }),
+  useCurrentUser: () => ({ isLoading: false, data: { roles: ["agency_admin"], organization: { id: "org-1" } } }),
 }));
 vi.mock("@/components/app/StoriaAccountControls", () => ({ StoriaAccountControls: () => null }));
 vi.mock("@/components/app/HouseraConnectionControls", () => ({
@@ -71,14 +77,27 @@ vi.mock("@/components/app/HouseraConnectionControls", () => ({
   useHouseraCallbackToast: () => undefined,
 }));
 vi.mock("@/components/app/FacebookCatalogCard", () => ({ FacebookCatalogCard: () => null }));
+vi.mock("@/components/app/LaCheieActivationPanel", () => ({ LaCheieActivationPanel: () => null }));
+vi.mock("@/components/app/ImopediaPackageBoostInfo", () => ({ ImopediaPackageBoostInfo: () => null }));
+vi.mock("@/components/app/ImobiliarePromotionsAdminCard", () => ({ ImobiliarePromotionsAdminCard: () => <section data-imobiliare-promotions /> }));
+vi.mock("@/components/app/PortalSlotsCard", () => ({ PortalSlotsCard: ({ portalId }: { portalId?: string }) => <section data-slots={portalId} /> }));
+vi.mock("@/components/app/PortalPromotionLimitsCard", () => ({
+  portalHasPromotionLimits: (id: string) => id === "homezz",
+  PortalPromotionLimitsCard: ({ portalId }: { portalId: string }) => <section data-promotion-limits={portalId} />,
+}));
+vi.mock("@/components/app/HomezzAgentsPanel", () => ({ HomezzAgentsPanel: () => <section data-homezz-agents /> }));
 vi.mock("@/components/app/PortalLogo", () => ({
   PortalLogoStack: ({ name }: { name: string }) => <span data-logo>{name}</span>,
 }));
 
 import { AgencyPortalCatalogCard } from "./AgencyPortalCatalogCard";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { PORTAL_GRID_CLASS } from "./PortalGridCard";
 
 let root: ReturnType<typeof createRoot> | null = null;
+
+async function flush() {
+  for (let i = 0; i < 4; i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+}
 
 async function renderCard() {
   document.body.innerHTML = "";
@@ -87,16 +106,9 @@ async function renderCard() {
   root = createRoot(host);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => {
-    root?.render(
-      <QueryClientProvider client={client}>
-        <TooltipProvider><AgencyPortalCatalogCard /></TooltipProvider>
-      </QueryClientProvider>,
-    );
+    root?.render(<QueryClientProvider client={client}><AgencyPortalCatalogCard /></QueryClientProvider>);
   });
-  // aștept încărcarea catalogului
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 0));
-  });
+  await flush();
 }
 
 afterEach(() => {
@@ -105,70 +117,86 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-function row(id: string): HTMLElement {
+function card(id: string): HTMLElement {
   const el = document.querySelector<HTMLElement>(`[data-portal-card='${id}']`);
-  if (!el) throw new Error(`rândul ${id} lipsește`);
+  if (!el) throw new Error(`cardul ${id} lipsește`);
   return el;
 }
+const cards = () => [...document.querySelectorAll<HTMLElement>("[data-portal-card]")];
+const statusOf = (id: string) => card(id).querySelector("[data-portal-statuses]")?.textContent;
 
-describe("rândurile din lista de portaluri (Setări)", () => {
-  it("numele portalului nu se rupe și nu se strânge (toate rândurile)", async () => {
+describe("grila de portaluri (Setări → Portaluri)", () => {
+  it("afișează toate portalurile integrate ca grilă de carduri, nu ca listă", async () => {
     await renderCard();
-    for (const id of ["imospot", "imo24", "zonata"]) {
-      const name = row(id).querySelector("p");
-      expect(name?.textContent).toBe(row(id).querySelector("[data-logo]")?.textContent);
-      expect(name?.className).toContain("whitespace-nowrap");
-      expect(name?.className).toContain("shrink-0");
+    const grid = document.querySelector<HTMLElement>("[data-portal-grid]")!;
+    expect(grid.className).toContain(PORTAL_GRID_CLASS);
+    expect(PORTAL_GRID_CLASS).toContain("grid-cols-1");
+    expect(PORTAL_GRID_CLASS).toContain("min-[420px]:grid-cols-2");
+    expect(PORTAL_GRID_CLASS).toContain("lg:grid-cols-3");
+    expect(PORTAL_GRID_CLASS).toContain("xl:grid-cols-4");
+    expect(cards().map((c) => c.getAttribute("data-portal-card")).sort()).toEqual(
+      ["homezz", "housera", "imo24", "imobiliare_ro", "vrexa", "zonata"],
+    );
+    expect(document.querySelector("ul.divide-y")).toBeNull();
+  });
+
+  it("fiecare card arată logo-ul, numele și starea corectă", async () => {
+    await renderCard();
+    for (const c of cards()) {
+      expect(c.querySelector("[data-logo]")?.textContent).toBe(c.querySelector("h3")?.textContent);
     }
+    expect(statusOf("homezz")).toBe("Activ");
+    expect(statusOf("imobiliare_ro")).toBe("Activ");
+    expect(statusOf("imo24")).toBe("Neactivat");
+    expect(statusOf("housera")).toBe("Neactivat");
+    expect(statusOf("vrexa")).toBe("Solicitat");
+    expect(statusOf("zonata")).toBe("Eroare");
   });
 
-  it("niciun text explicativ sub numele portalului (informația e în tooltip)", async () => {
+  it("Imobiliare.ro e mereu ultimul, deși catalogul îl întoarce primul", async () => {
     await renderCard();
-    for (const id of ["imospot", "imo24", "zonata", "housera"]) {
-      const li = row(id);
-      expect(li.textContent).not.toContain("Cheia API este emisă");
-      expect(li.textContent).not.toContain("Aprobarea trebuie dată");
-      expect(li.querySelector("div.mt-2")).toBeNull();
-    }
-    expect(row("imospot").querySelector("[data-portal-info]")).toBeTruthy();
+    const ids = cards().map((c) => c.getAttribute("data-portal-card"));
+    expect(ids.at(-1)).toBe("imobiliare_ro");
+    expect(ids.slice(0, -1)).toEqual(["homezz", "imo24", "vrexa", "zonata", "housera"]);
   });
 
-  it("Housera: butonul stă în coloana din dreapta, nu peste logo", async () => {
+  it("cardul arată pe scurt sloturile folosite și promovările rămase, doar unde există", async () => {
     await renderCard();
-    const li = row("housera");
-    const identity = li.querySelector("[data-portal-identity]")!;
-    const statuses = li.querySelector("[data-portal-statuses]")!;
-    expect(identity.querySelector("[data-housera-mock]")).toBeNull();
-    expect(statuses.querySelector("[data-housera-mock]")).toBeTruthy();
-    expect(identity.contains(statuses)).toBe(false);
+    expect(card("homezz").querySelector("[data-portal-summary]")?.textContent).toBe("Sloturi: 3 / 10Promovări rămase: 5");
+    expect(card("imobiliare_ro").querySelector("[data-portal-summary]")).toBeNull();
+    expect(card("imo24").querySelector("[data-portal-summary]")).toBeNull();
   });
 
-  it("ZUP neconfigurat: insigna Indisponibil, fără buton", async () => {
+  it("click pe card deschide panoul lateral cu secțiunile portalului", async () => {
     await renderCard();
-    const statuses = row("zup").querySelector("[data-portal-statuses]")!;
-    expect(statuses.textContent).toBe("Indisponibil");
-    expect(statuses.querySelector("button, a")).toBeNull();
+    expect(document.querySelector("[data-portal-panel]")).toBeNull();
+    await act(async () => { card("homezz").click(); });
+    await flush();
+    const panel = document.querySelector<HTMLElement>("[data-portal-panel='homezz']")!;
+    expect(panel).toBeTruthy();
+    expect(panel.getAttribute("role")).toBe("dialog");
+    expect(panel.querySelector("[data-agency-portal-setup='homezz']")).toBeTruthy();
+    expect(panel.textContent).not.toContain("Înapoi la portaluri");
+    const texts = [...panel.querySelectorAll("button")].map((b) => b.textContent?.trim());
+    expect(texts).toContain("Testează conexiunea");
+    expect(texts).toContain("Dezactivează");
+    const test = [...panel.querySelectorAll("button")].find((b) => b.textContent?.includes("Testează conexiunea"))!;
+    const slots = panel.querySelector("[data-slots='homezz']")!;
+    const limits = panel.querySelector("[data-promotion-limits='homezz']")!;
+    const agents = panel.querySelector("[data-homezz-agents]")!;
+    expect(test.compareDocumentPosition(slots)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(slots.compareDocumentPosition(limits)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(limits.compareDocumentPosition(agents)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it("fiecare rând are aceeași structură: nume + acțiuni pe primul rând", async () => {
+  it("Enter pe card deschide panoul, iar Housera păstrează conectarea proprie în panou", async () => {
     await renderCard();
-    for (const id of ["imospot", "imo24", "zonata"]) {
-      const li = row(id);
-      const headerRow = li.firstElementChild as HTMLElement;
-      expect(headerRow.className).toContain("sm:grid-cols-[minmax(0,1fr)_auto]");
-      const identity = headerRow.querySelector("[data-portal-identity]")!;
-      const statuses = headerRow.querySelector("[data-portal-statuses]")!;
-      expect(identity.querySelector("[data-logo]")).toBeTruthy();
-      expect(identity.querySelector("p")?.textContent).toBeTruthy();
-      expect(statuses.firstElementChild?.className).toContain("rounded-full");
-      expect(statuses.querySelector("a, button")?.className).toContain("min-w-44");
-    }
-  });
-
-  it("pe mobil butoanele ocupă toată lățimea (w-full, restrâns la sm:)", async () => {
-    await renderCard();
-    const imospotButton = row("imospot").querySelector("[data-portal-statuses] a, [data-portal-statuses] button");
-    expect(imospotButton?.className).toContain("w-full");
-    expect(imospotButton?.className).toContain("sm:w-auto");
+    await act(async () => {
+      card("housera").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    await flush();
+    const panel = document.querySelector<HTMLElement>("[data-portal-panel='housera']")!;
+    expect(panel.querySelector("[data-portal-connection] [data-housera-mock]")).toBeTruthy();
+    expect(card("housera").querySelector("[data-housera-mock]")).toBeNull();
   });
 });

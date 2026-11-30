@@ -65,6 +65,7 @@ export function PortalPromotionLimitsCard({ portalId, organizationId }: { portal
       else toast.success("Limitele de promovări au fost salvate.");
       setDraft({});
       void qc.invalidateQueries({ queryKey: key });
+      void qc.invalidateQueries({ queryKey: ["portal-promotion-summary"] });
       if (portalId === "homezz") void qc.invalidateQueries({ queryKey: ["homezz-agents"] });
     },
     onError: toastError,

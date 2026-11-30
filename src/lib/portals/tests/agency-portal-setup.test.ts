@@ -149,8 +149,10 @@ describe("configurare portal de către administratorul agenției", () => {
 describe("interfața", () => {
   it("„Solicită activarea” deschide pagina portalului, iar antetul e cel nou", () => {
     const src = readFileSync("src/components/app/AgencyPortalCatalogCard.tsx", "utf8");
-    expect(src).toContain('to="/app/portaluri/$portalId"');
-    expect(src).toContain("Setări portal");
+    // Cardul deschide aceeași configurare într-un panou lateral, nu printr-un link.
+    expect(src).toContain("<AgencyPortalSetupPage");
+    expect(src).toContain("embedded");
+    expect(src).toContain("data-portal-panel");
     expect(src).toContain("pe pagina fiecărui portal introduci datele de acces și îl activezi singur.");
   });
   it("pagina refuză agenta (doar rolul agency_admin)", () => {
