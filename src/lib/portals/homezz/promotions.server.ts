@@ -8,7 +8,7 @@
 import type { HomezzParams, HomezzResult } from "./client";
 import { parseHomezzOffers } from "./publish";
 import {
-  HOMEZZ_PROMO_TTL_MS, HOMEZZ_PROMOTION_IDS, HOMEZZ_PROMOTION_UNKNOWN, homezzPromotionButtons, homezzPromotionLabel,
+  HOMEZZ_PROMO_TTL_MS, HOMEZZ_PROMOTION_IDS, HOMEZZ_PROMOTION_TYPES, HOMEZZ_PROMOTION_UNKNOWN, homezzPromotionButtons, homezzPromotionLabel,
   parseHomezzCheckPromotions, parseHomezzMyAds, type HomezzActivePromotion, type HomezzAvailable,
 } from "./promotions";
 
@@ -26,6 +26,8 @@ export type HomezzPromoDeps = {
   now: () => Date;
   /** Limita Habitoo a agentului responsabil pentru tipul ales; `null` = promovarea e permisă. */
   checkLimit?: (e: { organizationId: string; propertyId: string; promotionId: number }) => Promise<string | null>;
+  /** Pentru card: ce îi mai rămâne agentului responsabil din limita Habitoo, pe tip (`remaining` `null` = nelimitat). */
+  limitStatus?: (e: { organizationId: string; propertyId: string }) => Promise<Record<string, { remaining: number | null; blocked: string | null }>>;
   /** Contorul „folosite”: +1 doar după `promote` confirmat, −1 după oprirea confirmată. */
   recordUsage?: (e: { organizationId: string; propertyId: string; promotionId: number; delta: number }) => Promise<void>;
 };
@@ -34,10 +36,21 @@ export type HomezzPromoOffer = {
   internalId: string; transaction: string | null; agentEmail: string | null;
   active: HomezzActivePromotion; available: HomezzAvailable;
   buttons: ReturnType<typeof homezzPromotionButtons>;
+  /** Cele patru tipuri, mereu: limita Habitoo a agentului și, separat, ce raportează HomeZZ. */
+  types: HomezzPromoType[];
   /** Citirea a eșuat: mesajul exact (token, agent, răspuns HomeZZ). */
   error: string | null;
   /** Citirea a reușit, dar agentul nu are nicio promovare disponibilă. */
   notice: string | null;
+};
+export type HomezzPromoType = {
+  id: number; label: string;
+  /** Disponibile raportate de HomeZZ; `null` = citirea HomeZZ a eșuat. */
+  homezzRemaining: number | null;
+  /** Rămase din limita Habitoo; `null` = nelimitat. */
+  habitooRemaining: number | null;
+  /** Mesajul de limită Habitoo atinsă; doar el dezactivează bifa. */
+  blocked: string | null;
 };
 type Cached = { active: HomezzActivePromotion; available: HomezzAvailable };
 type Read = { state: Cached; error: null } | { state: null; error: string };
@@ -86,8 +99,16 @@ export async function loadHomezzPromotions(deps: HomezzPromoDeps, org: string, p
   const patches: HomezzPromoPatch[] = [];
   const out: HomezzPromoOffer[] = [];
   const none = homezzPromotionButtons({});
+  // Limita Habitoo a agentului responsabil; dacă citirea eșuează, poarta de la trimitere rămâne cea care decide.
+  const limits = (await deps.limitStatus?.({ organizationId: org, propertyId }).catch(() => null)) ?? {};
+  const typesOf = (available: HomezzAvailable | null): HomezzPromoType[] => HOMEZZ_PROMOTION_TYPES.map((t) => ({
+    id: t.id, label: t.label,
+    homezzRemaining: available ? available[t.id]?.remaining ?? 0 : null,
+    habitooRemaining: limits[String(t.id)]?.remaining ?? null,
+    blocked: limits[String(t.id)]?.blocked ?? null,
+  }));
   for (const o of ctx.orphans) {
-    out.push({ internalId: o.internal_id, transaction: o.transaction ?? null, agentEmail: null, active: null, available: {}, buttons: none, error: HOMEZZ_PROMO_NO_AGENT, notice: null });
+    out.push({ internalId: o.internal_id, transaction: o.transaction ?? null, agentEmail: null, active: null, available: {}, buttons: none, types: [], error: HOMEZZ_PROMO_NO_AGENT, notice: null });
   }
   for (const o of ctx.offers) {
     const stored = rawOf(ctx.raw, o.internal_id)!;
@@ -107,7 +128,7 @@ export async function loadHomezzPromotions(deps: HomezzPromoDeps, org: string, p
     const buttons = homezzPromotionButtons(available);
     out.push({
       internalId: o.internal_id, transaction: o.transaction ?? null, agentEmail: email,
-      active: state?.active ?? null, available, buttons, error: state ? null : error ?? "Promovările HomeZZ nu au putut fi citite.",
+      active: state?.active ?? null, available, buttons, types: typesOf(state ? available : null), error: state ? null : error ?? "Promovările HomeZZ nu au putut fi citite.",
       notice: state && !buttons.some((b) => b.enabled) ? homezzNoPromotionsNotice(email) : null,
     });
   }
@@ -195,6 +216,10 @@ export async function homezzPromoDeps(): Promise<HomezzPromoDeps> {
     checkLimit: (e) => limits.ensurePromotionWithinLimit(limitDeps, {
       organizationId: e.organizationId, propertyId: e.propertyId, portalKey: "homezz", portalName: "HomeZZ",
       serviceKey: String(e.promotionId), typeLabel: homezzPromotionLabel(e.promotionId) ?? String(e.promotionId),
+    }),
+    limitStatus: (e) => limits.promotionLimitStatus(limitDeps, {
+      organizationId: e.organizationId, propertyId: e.propertyId, portalKey: "homezz", portalName: "HomeZZ",
+      types: HOMEZZ_PROMOTION_TYPES.map((t) => ({ key: String(t.id), label: t.label })),
     }),
     recordUsage: (e) => limits.recordPromotionUsage(limitDeps, {
       organizationId: e.organizationId, propertyId: e.propertyId, portalKey: "homezz", serviceKey: String(e.promotionId), delta: e.delta,

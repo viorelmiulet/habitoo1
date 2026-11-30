@@ -58,6 +58,44 @@ export async function ensurePromotionWithinLimit(
   });
 }
 
+export type PromotionLimitStatus = { remaining: number | null; blocked: string | null };
+
+/**
+ * Pentru card: cât îi mai rămâne agentului responsabil pe fiecare tip
+ * (`null` = nelimitat) și mesajul de limită atinsă, cu aceeași regulă ca poarta.
+ */
+export async function promotionLimitStatus(
+  deps: PromotionLimitDeps,
+  input: { organizationId: string; propertyId: string; portalKey: string; portalName: string; types: { key: string; label: string }[] },
+): Promise<Record<string, PromotionLimitStatus>> {
+  const [totals, rows, responsible] = await Promise.all([
+    deps.totals(input.organizationId, input.portalKey),
+    deps.allocations(input.organizationId, input.portalKey),
+    deps.responsible(input.organizationId, input.propertyId),
+  ]);
+  const out: Record<string, PromotionLimitStatus> = {};
+  for (const type of input.types) {
+    const agencyTotal = totals.get(type.key) ?? null;
+    const own = responsible.userId ? rows.find((r) => r.serviceKey === type.key && r.userId === responsible.userId) : undefined;
+    const allocation = own?.amount ?? null;
+    if (allocation === null && agencyTotal === null) { out[type.key] = { remaining: null, blocked: null }; continue; }
+    const usage = await loadPromotionLimitUsage(deps, {
+      organizationId: input.organizationId, portalKey: input.portalKey, serviceKey: type.key, rows, exceptPropertyId: input.propertyId,
+    });
+    const agentUsed = responsible.userId ? usage.byUser.get(responsible.userId) ?? 0 : 0;
+    const left = [allocation === null ? null : allocation - agentUsed, agencyTotal === null ? null : agencyTotal - usage.total]
+      .filter((v): v is number => v !== null);
+    out[type.key] = {
+      remaining: Math.max(Math.min(...left), 0),
+      blocked: checkPromotionLimit({
+        agentName: responsible.name, typeLabel: type.label, portalName: input.portalName,
+        allocation, agentUsed, agencyTotal, agencyUsed: usage.total,
+      }),
+    };
+  }
+  return out;
+}
+
 /** Contorul crește doar după succesul confirmat de portal (și scade la oprirea confirmată). */
 export async function recordPromotionUsage(
   deps: PromotionLimitDeps,

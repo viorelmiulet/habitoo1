@@ -1,3 +1,9 @@
+## HomeZZ — bife de promovare pe cardul anunțului
+- [x] Cele patru tipuri apar mereu, cu bifă și „rămase” (Habitoo și HomeZZ separat); doar limita Habitoo dezactivează bifa; nota la 0 raportat de HomeZZ.
+- [x] „Trimite promovarea”: confirmare, câte un `promote` per tip bifat, fără reîncercare; rezultat pe tip (succes sau mesajul exact), jurnalizat.
+- [x] 25/25 teste noi/modificate, fără apeluri reale; fără publicare.
+- [ ] Verificarea vizuală în cont real: nefăcută.
+
 ## Limite de promovări pe portal (total agenție + alocare pe agent)
 - [x] Model: extins `0068` cu contorul `promotion_allocations.used` (migrarea `0371`, scris doar de `promotion_usage_add`); NULL = nelimitat.
 - [x] Tabelul „Promovări” sub sloturi, în SuperAdmin → Agenții → Portaluri și Setări → Portaluri: HomeZZ (4 tipuri), Romimo, Imopedia, Ofera („Promovat”); Storia exclus, Imobiliare.ro păstrează cardul lui pe același model.

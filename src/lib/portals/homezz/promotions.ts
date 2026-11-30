@@ -13,6 +13,7 @@ export type HomezzPromotionId = (typeof HOMEZZ_PROMOTION_TYPES)[number]["id"];
 export const HOMEZZ_PROMOTION_IDS = HOMEZZ_PROMOTION_TYPES.map((t) => t.id) as number[];
 export const HOMEZZ_PROMOTION_CONFIRM = "Se consumă o promovare din pachetul HomeZZ al agenției.";
 export const HOMEZZ_PROMOTION_UNKNOWN = "Nu știm dacă promovarea a fost aplicată; verifică din nou peste un minut.";
+export const HOMEZZ_ZERO_AVAILABLE_NOTE = "HomeZZ raportează 0 disponibile; trimiterea poate fi refuzată";
 export const HOMEZZ_PROMO_TTL_MS = 60 * 1000;
 
 type Obj = Record<string, unknown>;

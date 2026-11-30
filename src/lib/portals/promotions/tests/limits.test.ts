@@ -7,9 +7,9 @@ import { describe, expect, it } from "vitest";
 
 import { homezzPost, type HomezzParams } from "@/lib/portals/homezz/client";
 import { HOMEZZ_AGENT_NOT_ACTIVATED, HOMEZZ_ALLOCATION_NOT_KEPT, syncHomezzPromotionLimits, type HomezzAgentDeps } from "@/lib/portals/homezz/agents.server";
-import { promoteHomezzAd, stopHomezzPromotion, type HomezzPromoDeps } from "@/lib/portals/homezz/promotions.server";
+import { loadHomezzPromotions, promoteHomezzAd, stopHomezzPromotion, type HomezzPromoDeps } from "@/lib/portals/homezz/promotions.server";
 import { checkPromotionLimit, promotionLimitTypes, promotionUsageMode, validatePromotionLimits } from "../limits";
-import { ensurePromotionWithinLimit, recordPromotionUsage, type PromotionLimitDeps, type PromotionLimitRow } from "../limits.server";
+import { ensurePromotionWithinLimit, promotionLimitStatus, recordPromotionUsage, type PromotionLimitDeps, type PromotionLimitRow } from "../limits.server";
 
 const HOMEZZ_TYPES = promotionLimitTypes({ id: "homezz" });
 
@@ -239,5 +239,48 @@ describe("salvarea trimite alocarea la HomeZZ", () => {
     expect(await syncHomezzPromotionLimits("o", "admin", [{ userId: "ana", values: { "3": 2 } }, { userId: "bogdan", values: { "3": null } }], inactive.deps))
       .toEqual([{ userId: "ana", message: HOMEZZ_AGENT_NOT_ACTIVATED }]);
     expect(inactive.edits()).toHaveLength(0);
+  });
+});
+
+describe("cardul HomeZZ: cele patru tipuri cu limita Habitoo și ce raportează HomeZZ", () => {
+  const status = (limits: ReturnType<typeof limitWorld>) => () => promotionLimitStatus(limits.deps, {
+    organizationId: "o", propertyId: "p", portalKey: "homezz", portalName: "HomeZZ", types: HOMEZZ_TYPES,
+  });
+
+  it("tipurile apar mereu, și când HomeZZ raportează 0; limita atinsă vine cu mesajul ei", async () => {
+    const limits = limitWorld({ totals: { "6": 5 }, rows: [
+      { serviceKey: "3", userId: "ana", amount: 2, used: 2 }, { serviceKey: "9", userId: "ana", amount: 3, used: 1 },
+      { serviceKey: "6", userId: "bogdan", amount: null, used: 4 },
+    ] });
+    const w = homezzWorld(limits, "ok");
+    const offers = await loadHomezzPromotions({ ...w.deps, limitStatus: status(limits) }, "o", "p");
+    expect(offers![0]!.types).toEqual([
+      { id: 3, label: "Premium", homezzRemaining: 0, habitooRemaining: 0, blocked: "Agentul Ana Pop a folosit toate promovările Premium alocate pe HomeZZ." },
+      // Agent nelimitat: rămâne ce a mai rămas din totalul agenției.
+      { id: 6, label: "Prima Pagină", homezzRemaining: 0, habitooRemaining: 1, blocked: null },
+      { id: 9, label: "Top Listă", homezzRemaining: 0, habitooRemaining: 2, blocked: null },
+      { id: 7, label: "Reînnoire instant", homezzRemaining: 0, habitooRemaining: null, blocked: null },
+    ]);
+  });
+
+  it("după un succes confirmat, „rămase” din limita Habitoo scade cu unu", async () => {
+    const limits = limitWorld({ rows: [{ serviceKey: "3", userId: "ana", amount: 2, used: 0 }] });
+    expect((await status(limits)())["3"]).toEqual({ remaining: 2, blocked: null });
+    await promoteHomezzAd(homezzWorld(limits, "ok").deps, promoInput);
+    expect((await status(limits)())["3"]).toEqual({ remaining: 1, blocked: null });
+    await promoteHomezzAd(homezzWorld(limits, "refused").deps, promoInput);
+    expect((await status(limits)())["3"]).toEqual({ remaining: 1, blocked: null });
+  });
+
+  it("refuzul HomeZZ se întoarce cu textul exact și se scrie în jurnal", async () => {
+    const limits = limitWorld();
+    const w = homezzWorld(limits, "refused");
+    const logs: { operation: string; success: boolean; message: string | null }[] = [];
+    const r = await promoteHomezzAd({ ...w.deps, log: async (e) => { logs.push(e); } }, promoInput);
+    expect(r.ok).toBe(false);
+    expect(r.message).toBe("Nu mai ai promovări disponibile");
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({ operation: "promote", success: false, message: "Nu mai ai promovări disponibile" });
+    expect(w.calls.filter((a) => a === "promote")).toHaveLength(1);
   });
 });
