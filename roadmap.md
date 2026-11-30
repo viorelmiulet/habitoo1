@@ -1,3 +1,9 @@
+## Tema CRM — comutator în meniul lateral
+- [x] Mutare sub agenție/deasupra Acasă, pictogramă cu tooltip când este restrâns.
+- [x] Light implicit, alegeri salvate păstrate și aplicare înainte de afișare, fără schimbarea site-ului public.
+- [x] 28/28 teste exclusiv noi/modificate; browser: primele 10 cadre au tema corectă (implicit/light/dark), pagina publică fără temă CRM; fără publicare.
+- [ ] Verificarea meniului într-un cont real: contul solicitantului nu este asociat; meniul și schimbarea preferinței au fost verificate în testele locale.
+
 ## HomeZZ — bife de promovare pe cardul anunțului
 - [x] Cele patru tipuri apar mereu, cu bifă și „rămase” (Habitoo și HomeZZ separat); doar limita Habitoo dezactivează bifa; nota la 0 raportat de HomeZZ.
 - [x] „Trimite promovarea”: confirmare, câte un `promote` per tip bifat, fără reîncercare; rezultat pe tip (succes sau mesajul exact), jurnalizat.

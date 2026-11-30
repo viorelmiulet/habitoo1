@@ -25,6 +25,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { PublicTrackers } from "@/components/marketing/PublicTrackers";
 import { getCurrentHostname } from "@/lib/current-host";
 import { getCrmUrl, isCrmPath, isPublicHostname } from "@/lib/host";
+import { CRM_THEME_BOOTSTRAP } from "@/hooks/theme-bootstrap";
 
 function NotFoundComponent() {
   const links = [
@@ -221,8 +222,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="ro">
+    <html lang="ro" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: CRM_THEME_BOOTSTRAP }} />
         <HeadContent />
       </head>
       <body>

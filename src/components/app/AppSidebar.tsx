@@ -59,7 +59,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { CurrentUser } from "@/hooks/use-session";
-import { ThemeMenuItems } from "@/components/app/ThemeSwitch";
+import { ThemeMenuItems, ThemeSwitch } from "@/components/app/ThemeSwitch";
 import sidebarMarkDark from "@/assets/brand/habitoo-mark-dark.png.asset.json";
 import { planLabel } from "@/lib/plans";
 import {
@@ -292,7 +292,7 @@ function AccountMenu({
             </Link>
           </DropdownMenuItem>
         ) : null}
-        <ThemeMenuItems />
+        {isPlatform ? <ThemeMenuItems /> : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <a href="https://docs.lovable.dev" target="_blank" rel="noreferrer">
@@ -469,6 +469,9 @@ export function AppSidebar({
         aria-label="Navigare principală"
         className="scrollbar-hidden flex-1 overflow-x-hidden overflow-y-auto px-2 pb-3"
       >
+        {!isPlatform ? <div className={cn("mb-1 flex min-h-11 items-center", collapsed ? "justify-center" : "px-2.5")}>
+          <ThemeSwitch collapsed={collapsed} />
+        </div> : null}
         {groups.map((group, index) => {
           const title = group.title;
           const expandable = Boolean(title && (group.collapsible || group.items.length > 1));

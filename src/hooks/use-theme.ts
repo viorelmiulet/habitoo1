@@ -1,13 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { APP_DEEP_CLASS, DEFAULT_THEME, THEME_STORAGE_KEY as STORAGE_KEY, type ThemePreference } from "./theme-bootstrap";
+export { APP_DEEP_CLASS, DEFAULT_THEME, type ThemePreference } from "./theme-bootstrap";
 
-export type ThemePreference = "light" | "dark" | "system";
-
-const STORAGE_KEY = "habitoo.theme";
 const EVENT = "habitoo:theme";
-/** Tema implicită a CRM-ului: „Deep Space” (întunecată). */
-export const DEFAULT_THEME: ThemePreference = "dark";
-/** Scope-ul tokenurilor „Deep Space”, aplicat pe <html> împreună cu `dark`. */
-export const APP_DEEP_CLASS = "app-deep";
 
 function readPreference(): ThemePreference {
   if (typeof window === "undefined") return DEFAULT_THEME;
@@ -32,15 +27,23 @@ export function resolve(pref: ThemePreference): "light" | "dark" {
  */
 export function useTheme() {
   const [preference, setPreferenceState] = useState<ThemePreference>(DEFAULT_THEME);
+  const [resolved, setResolved] = useState<"light" | "dark">("light");
 
   useEffect(() => {
-    setPreferenceState(readPreference());
-    const onChange = () => setPreferenceState(readPreference());
+    const onChange = () => {
+      const next = readPreference();
+      setPreferenceState(next);
+      setResolved(resolve(next));
+    };
+    onChange();
+    const mql = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    mql?.addEventListener("change", onChange);
     window.addEventListener(EVENT, onChange);
     window.addEventListener("storage", onChange);
     return () => {
       window.removeEventListener(EVENT, onChange);
       window.removeEventListener("storage", onChange);
+      mql?.removeEventListener("change", onChange);
     };
   }, []);
 
@@ -51,17 +54,18 @@ export function useTheme() {
       /* stocare indisponibilă */
     }
     setPreferenceState(next);
+    setResolved(resolve(next));
     window.dispatchEvent(new Event(EVENT));
   }, []);
 
-  return { preference, setPreference, resolved: resolve(preference) };
+  return { preference, setPreference, resolved };
 }
 
 /** Aplică tema pe <html> cât timp componenta apelantă este montată. */
 export function useApplyTheme() {
   const { preference } = useTheme();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const apply = () => {
       const mode = resolve(readPreference());

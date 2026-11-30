@@ -1,7 +1,8 @@
-/** Comutator temă „Întunecată / Luminoasă” (meniul utilizatorului). */
+/** Comutator temă din meniul lateral CRM. */
 import { Moon, SunMedium } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
 import { useTheme, type ThemePreference } from "@/hooks/use-theme";
 import { cn } from "@/lib/utils";
 
@@ -11,28 +12,30 @@ export const THEME_OPTIONS: { value: ThemePreference; label: string; icon: typeo
 ];
 
 export function nextTheme(current: ThemePreference): ThemePreference {
-  const i = THEME_OPTIONS.findIndex((o) => o.value === current);
-  return THEME_OPTIONS[(i + 1) % THEME_OPTIONS.length]!.value;
+  return current === "dark" ? "light" : "dark";
 }
 
 export function ThemeSwitch({ collapsed = false }: { collapsed?: boolean }) {
-  const { preference, setPreference } = useTheme();
+  const { resolved, setPreference } = useTheme();
 
   if (collapsed) {
-    const active = THEME_OPTIONS.find((o) => o.value === preference) ?? THEME_OPTIONS[0]!;
-    const next = THEME_OPTIONS.find((o) => o.value === nextTheme(preference))!;
+    const active = THEME_OPTIONS.find((o) => o.value === resolved);
+    const next = THEME_OPTIONS.find((o) => o.value === nextTheme(resolved));
+    if (!active || !next) return null;
     const Icon = active.icon;
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={() => setPreference(next.value)}
             aria-label={`Temă: ${active.label}. Treci la ${next.label}`}
-            className="grid size-9 place-items-center rounded-full border border-sidebar-border bg-sidebar-accent/40 text-sidebar-primary transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
+            className="mx-auto flex text-sidebar-primary hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-sidebar-ring"
           >
             <Icon className="size-4" aria-hidden />
-          </button>
+          </Button>
         </TooltipTrigger>
         <TooltipContent side="right">Temă: {active.label}</TooltipContent>
       </Tooltip>
@@ -42,24 +45,26 @@ export function ThemeSwitch({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <div role="radiogroup" aria-label="Temă" className="inline-flex items-center gap-0.5 rounded-full border border-sidebar-border bg-sidebar-accent/30 p-0.5">
       {THEME_OPTIONS.map((o) => {
-        const on = preference === o.value;
+        const on = resolved === o.value;
         const Icon = o.icon;
         return (
           <Tooltip key={o.value}>
             <TooltipTrigger asChild>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 role="radio"
                 aria-checked={on}
                 aria-label={o.label}
                 onClick={() => setPreference(o.value)}
                 className={cn(
-                  "grid size-8 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none",
+                  "grid size-11 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none",
                   on ? "bg-sidebar-foreground/15 text-sidebar-primary shadow-sm" : "text-sidebar-foreground/60 hover:text-sidebar-accent-foreground",
                 )}
               >
                 <Icon className="size-4" aria-hidden />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">{o.label}</TooltipContent>
           </Tooltip>

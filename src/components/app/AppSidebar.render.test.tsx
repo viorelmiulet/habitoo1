@@ -56,6 +56,29 @@ afterEach(() => {
 });
 
 describe("meniul lateral randat", () => {
+  it("alegerea temei este accesibilă înainte de Acasă și se păstrează", () => {
+    renderSidebar(agencyNavFor(true));
+    const dark = document.querySelector<HTMLButtonElement>('button[role="radio"][aria-label="Întunecată"]');
+    const home = document.querySelector('nav a[href="/app"]');
+    const agency = document.querySelector('[data-testid="agency-selector"]');
+    if (!dark || !home || !agency) throw new Error("Lipsesc controalele meniului");
+    expect(agency.compareDocumentPosition(dark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(dark.compareDocumentPosition(home) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    act(() => dark.click());
+    expect(window.localStorage.getItem("habitoo.theme")).toBe("dark");
+    expect(dark.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("comutatorul restrâns schimbă tema din pictogramă", () => {
+    renderSidebar(agencyNavFor(true), true);
+    const toggle = document.querySelector<HTMLButtonElement>('nav button[aria-label="Temă: Luminoasă. Treci la Întunecată"]');
+    if (!toggle) throw new Error("Lipsește comutatorul restrâns");
+    act(() => toggle.click());
+    expect(window.localStorage.getItem("habitoo.theme")).toBe("dark");
+    act(() => toggle.click());
+    expect(window.localStorage.getItem("habitoo.theme")).toBe("light");
+  });
+
   for (const admin of [true, false]) {
     it(`rol ${admin ? "admin" : "agent"}: arată numai paginile permise`, () => {
       renderSidebar(agencyNavFor(admin));
