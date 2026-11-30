@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import { AuthRouteError } from "@/components/auth/AuthRouteError";
-import { BrandLogo } from "@/components/brand/BrandLogo";
+import { PublicLogo } from "@/components/marketing/PublicLogo";
+import { useApplyPublicTheme } from "@/hooks/use-theme";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -117,6 +118,8 @@ export function LoginPage() {
     navigate({ to: target, replace: true });
   };
 
+  useApplyPublicTheme();
+
   return (
     <main className="mk-root relative min-h-svh overflow-x-hidden">
       <div className="relative mx-auto grid min-h-svh w-full max-w-[1440px] items-center gap-8 px-4 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(420px,520px)] lg:gap-16 lg:px-14 xl:gap-24 xl:px-20">
@@ -151,7 +154,7 @@ export function LoginPage() {
         <section className="login-card relative mx-auto w-full max-w-[520px] overflow-hidden bg-card p-6 text-card-foreground sm:p-9 lg:p-10" aria-labelledby="login-form-title">
           <div className="absolute inset-x-0 top-0 h-1 bg-gold" aria-hidden="true" />
           <Link to="/" className="mx-auto block w-fit" aria-label="Habitoo CRM — pagina principală">
-            <BrandLogo className="w-40 sm:w-44" priority />
+            <PublicLogo width={176} height={84} priority className="block h-auto w-40 max-w-full object-contain sm:w-44" />
           </Link>
 
           <div className="mt-7 text-center sm:mt-8">

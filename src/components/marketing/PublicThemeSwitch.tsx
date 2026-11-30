@@ -19,7 +19,7 @@ export function PublicThemeSwitch({ className }: { className?: string }) {
       onClick={() => setPreference(next.value)}
       aria-label={`Temă: ${active.label}. Treci la ${next.label}`}
       title={`Temă: ${active.label}`}
-      className={cn("size-11 shrink-0 rounded-full border-[color:var(--ds-line-strong)] bg-transparent text-navy-foreground hover:bg-surface/10 hover:text-surface", className)}
+      className={cn("size-11 shrink-0 rounded-full border-[color:var(--ds-line-strong)] bg-transparent text-navy-foreground hover:bg-accent hover:text-foreground", className)}
     >
       <Icon className="size-4" aria-hidden />
     </Button>

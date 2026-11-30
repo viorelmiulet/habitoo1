@@ -994,3 +994,7 @@
 - [x] Etichetă META și sitemap cu adresa Lovable, fără schimbarea sitemapului domeniului public; 11/11 teste modificate și verificare locală.
 - [x] Publicare aprobată, etichetă live confirmată, verificare reușită și proprietate URL-prefix adăugată.
 - [x] Sitemap trimis după confirmarea adresei live.
+
+## Tema paginilor publice
+- [x] Comutator soare/lună în antetul public (ecran mare și telefon), light implicit, alegerea salvată păstrată fără flash; tema închisă publică neschimbată.
+- [x] 42/42 teste ale temei și verificare în browser pe telefon și desktop; build OK, fără publicare.

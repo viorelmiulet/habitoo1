@@ -6,6 +6,7 @@ import { CrmLink } from "@/components/marketing/CrmLink";
 import { FaqSection } from "@/components/marketing/FaqSection";
 import { IntegratedPortalsSection } from "@/components/marketing/IntegratedPortalsSection";
 import { HomeHeader } from "@/components/marketing/HomeHeader";
+import { useApplyPublicTheme } from "@/hooks/use-theme";
 import { HomePricingSection } from "@/components/marketing/HomePricingSection";
 import { PublicFooter } from "@/components/marketing/PublicFooter";
 import { Reveal } from "@/components/marketing/Reveal";
@@ -77,6 +78,7 @@ export function HomeContent({ dynamic }: { dynamic: PortalDefinition[] }) {
     { value: "1 click", label: "preluare cu Habitoo Catch" },
     { value: "100%", label: "date izolate per agenție" },
   ];
+  useApplyPublicTheme();
   return (
     <div className="mk-root min-h-screen overflow-x-hidden">
       <a href="#continut" className="sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:not-sr-only focus:rounded-lg focus:bg-background focus:px-4 focus:py-2">

@@ -1059,6 +1059,8 @@ html:not(.public-dark) .mk-root {
   --warning-text: #8A6324;
   --gold-dark: #8A6324;
   --gold-tint: #F6EEDF;
+  /* Regulile .mk-page-hero citesc tokenul global; pe fundal deschis textul e cel secundar. */
+  --color-navy-foreground: var(--ds-text-2);
 
   color-scheme: light;
   background-image:
@@ -1069,7 +1071,8 @@ html:not(.public-dark) .mk-root {
 html:not(.public-dark) .mk-root :where(.panel, .hp-card, .hp-card-dark, .bg-card, .home-bento-card, .ds-card, .ds-table-box) { box-shadow: 0 1px 2px rgba(14, 30, 43, 0.05); }
 html:not(.public-dark) .mk-root .mk-navy-bg, html:not(.public-dark) .mk-root .ds-panel { background: linear-gradient(160deg, #FFFFFF, #EDF1F5); }
 html:not(.public-dark) .mk-root :where(input, textarea, select, [role="combobox"]) { border-color: rgba(14, 30, 43, 0.24); }
-html:not(.public-dark) .mk-root :where(.text-gold, .text-gold-dark) { color: #8A6324; }
+html:not(.public-dark) .mk-root :where(.text-gold, .text-gold-dark, .text-primary):not(:where(.bg-sidebar, .bg-sidebar *, .ds-cover-fallback *)) { color: #8A6324; }
+html:not(.public-dark) .mk-root .mk-page-hero :is(.text-gold-dark, .bg-primary\/8) { color: #8A6324; }
 html:not(.public-dark) .mk-root .mk-page-hero :where(a, button).bg-navy { color: var(--ds-gold-ink); }
 html:not(.public-dark) .mk-root :where(a, button):is(.hover\:text-surface:hover, .text-surface) { color: var(--ds-text); }
 html:not(.public-dark) .mk-root :where(a, button).hover\:bg-surface\/10:hover { background-color: rgba(14, 30, 43, 0.06); }
@@ -1089,7 +1092,7 @@ html:not(.public-dark) .mk-root :where(.ds-logo-plate, .ds-plate, .integration-n
 html:not(.public-dark) .mk-root .ds-feature-card:hover { border-color: rgba(14, 30, 43, 0.35); }
 html:not(.public-dark) .mk-root .ds-icon-tile { background: rgba(10, 108, 128, 0.08); border-color: rgba(10, 108, 128, 0.22); }
 html:not(.public-dark) .mk-root .ds-table tbody tr:nth-child(even) { background: rgba(14, 30, 43, 0.025); }
-html:not(.public-dark) .mk-root .ds-cover-frame { background: #FFFFFF; }
+html:not(.public-dark) .mk-root .ds-cover-frame { background: #FFFFFF; min-width: 0; overflow: hidden; }
 /* Logo: varianta bleumarin pe fundal deschis, cea albă pe fundal închis. */
 html:not(.public-dark) .mk-logo-dark, html.public-dark .mk-logo-light { display: none; }
 

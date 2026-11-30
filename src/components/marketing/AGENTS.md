@@ -1,1 +1,2 @@
 - Public theme: scoped `.mk-root` tokens + `ds-*` utilities in src/styles.css, never global `:root`. Why: CRM keeps its palette.
+- Public light is the default via `html:not(.public-dark) .mk-root` overrides; the head bootstrap and `useApplyPublicTheme` set only `public-dark` from the shared saved choice, never the CRM `dark` class; theme-dependent colors use `--ds-*` variables and `PublicLogo`. Why: no flash, and the dark public look and CRM theme stay untouched.

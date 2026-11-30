@@ -230,7 +230,7 @@ function PricingPage() {
             {[...includedAi.map((t) => ["AI", t] as const), ...included.map((t) => ["CRM", t] as const)].map(([tag, item]) => (
               <li
                 key={item}
-                className={cn("flex items-start gap-3 rounded-[14px] border p-4 text-sm", tag === "AI" ? "border-[color:rgba(91,228,255,0.3)] bg-[color:rgba(91,228,255,0.04)]" : "border-border bg-[color:rgba(11,18,32,0.6)]")}
+                className={cn("flex items-start gap-3 rounded-[14px] border p-4 text-sm", tag === "AI" ? "border-[color:rgba(91,228,255,0.3)] bg-[color:rgba(91,228,255,0.04)]" : "border-border bg-[color:var(--ds-wash)]")}
               >
                 <span className={cn("rounded-md border px-1.5 py-0.5 font-mono text-[10px]", tag === "AI" ? "border-[color:rgba(91,228,255,0.4)] ds-ai" : "border-border ds-text-3")}>{tag}</span>
                 <span>{item}</span>
