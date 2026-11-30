@@ -15,21 +15,29 @@ export type EnqueueInput = {
   actorId: string;
   data: {
     propertyId: string;
-    selections: { portalId: string; enabled: boolean; promoted?: boolean; oferaIntent?: "activate" | "resend"; imobiliarePromotions?: import("./imobiliare/card-promotions").ImobiliarePromotionChanges; imobiliareMode?: ImobiliarePublicationMode }[];
+    selections: { portalId: string; enabled: boolean; promoted?: boolean; /** Bifă de promovare apăsată pe card: limita atinsă oprește cererea înainte de coadă. */ promotionToggle?: boolean; oferaIntent?: "activate" | "resend"; imobiliarePromotions?: import("./imobiliare/card-promotions").ImobiliarePromotionChanges; imobiliareMode?: ImobiliarePublicationMode }[];
     syncExisting: boolean;
   };
   loadAdmin: () => Promise<Admin>;
   activatedPortalIds: (organizationId: string) => Promise<Set<string>>;
   /** Pornit de o programare: nu anulează programarea care rulează. */
   fromSchedule?: boolean;
+  /** Limita de promovări pentru bifa „Promovat”; mesajul blochează cererea. Implicit: limitele reale. */
+  checkPromotedLimit?: (input: { organizationId: string; propertyId: string; portalKey: string; portalName: string }) => Promise<string | null>;
 };
+
+async function defaultPromotedLimit(input: { organizationId: string; propertyId: string; portalKey: string; portalName: string }): Promise<string | null> {
+  const limits = await import("./promotions/limits.server");
+  const { PROMOTED_FLAG_SERVICE } = await import("./promotions/limits");
+  return limits.ensurePromotionWithinLimit(await limits.promotionLimitDeps(), { ...input, serviceKey: PROMOTED_FLAG_SERVICE, typeLabel: "Promovat" });
+}
 
 export async function enqueuePublishJobsForOrg(input: EnqueueInput) {
   const admin = await input.loadAdmin();
   const allowed = input.superadmin ? null : await input.activatedPortalIds(input.organizationId);
   const { data: publications } = await admin
     .from("portal_publications")
-    .select("portal_key, enabled, imobiliare_mode")
+    .select("portal_key, enabled, imobiliare_mode, promoted")
     .eq("organization_id", input.organizationId)
     .eq("property_id", input.data.propertyId);
   const previous = new Map<string, boolean>(
@@ -66,6 +74,20 @@ export async function enqueuePublishJobsForOrg(input: EnqueueInput) {
     if (wanted.enabled && definition.status !== "available") {
       results.push({ portalId: definition.id, portalName: name, queued: false, message: `Integrarea ${name} nu este încă disponibilă.` });
       continue;
+    }
+    // Bifa „Promovat” apăsată pe card: limita agentului atinsă blochează bifarea, fără nicio cerere către portal.
+    if (wanted.enabled && wanted.promotionToggle && wanted.promoted === true && definition.supports_promoted_flag === true
+      && (publications ?? []).find((p: { portal_key: string }) => p.portal_key === definition.id)?.promoted !== true) {
+      let blocked: string | null;
+      try {
+        blocked = await (input.checkPromotedLimit ?? defaultPromotedLimit)({ organizationId: input.organizationId, propertyId: input.data.propertyId, portalKey: definition.id, portalName: definition.display_name });
+      } catch {
+        blocked = `Limita de promovări pe ${definition.display_name} nu a putut fi verificată, deci anunțul nu a fost promovat.`;
+      }
+      if (blocked) {
+        results.push({ portalId: definition.id, portalName: name, queued: false, message: blocked });
+        continue;
+      }
     }
     const savedMode = (publications ?? []).find((p: { portal_key: string }) => p.portal_key === definition.id)?.imobiliare_mode;
     const mode = wanted.imobiliareMode ?? (savedMode === "imoradar_only" ? "imoradar_only" : undefined);

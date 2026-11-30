@@ -32,7 +32,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { ChevronDown, ExternalLink } from "lucide-react";
+import { ChevronDown, ExternalLink, Loader2 } from "lucide-react";
 
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HomezzPromotionsPanel } from "@/components/app/HomezzPromotionsPanel";
@@ -64,6 +64,7 @@ import { StatusPill, type StatusPillState } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { effectivePromoted } from "@/lib/portals/promotion-flag";
+import { promotionToggleFailure, sendPromotionToggle } from "@/lib/portals/promotion-toggle";
 import { PortalLogo, PortalLogoStack } from "@/components/app/PortalLogo";
 import { getMyPortalSlot } from "@/lib/portals/slots.functions";
 import { PropertyImobiliarePromotionsCard } from "@/components/app/PropertyImobiliarePromotionsCard";
@@ -416,11 +417,19 @@ export const PropertyPortalsCard = forwardRef<
 
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [promotedChecked, setPromotedChecked] = useState<Record<string, boolean>>({});
+  /** Bife de promovare trimise direct: portal → valoarea dinainte (pentru revenire la eroare). */
+  const promoToggles = useRef(new Map<string, boolean>());
+  const imobiliareToggle = useRef<string | null>(null);
+  const [promoSending, setPromoSending] = useState<Record<string, boolean>>({});
+  const [promoErrors, setPromoErrors] = useState<Record<string, string>>({});
+  const [imobiliareSendingId, setImobiliareSendingId] = useState<string | null>(null);
+  const [imobiliareToggleErrors, setImobiliareToggleErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (cells.length === 0) return;
     setChecked(Object.fromEntries(cells.map((c) => [c.portalId, c.selected])));
-    setPromotedChecked(Object.fromEntries(cells.map((c) => [c.portalId, c.promoted])));
+    // O bifă „Promovat” aflată în trimitere își păstrează valoarea până la rezultatul portalului.
+    setPromotedChecked((prev) => Object.fromEntries(cells.map((c) => [c.portalId, promoToggles.current.has(c.portalId) ? prev[c.portalId] ?? c.promoted : c.promoted])));
   }, [cells]);
 
   /** „Promovat” e valabil doar cât timp „Publicat” e bifat. */
@@ -543,6 +552,22 @@ export const PropertyPortalsCard = forwardRef<
       finished = true;
       if (job.portalId === "imobiliare_ro") setImobiliareDrafts({});
       const name = cells.find((c) => c.portalId === job.portalId)?.portalName ?? job.portalId;
+      // Bifa trimisă direct: la refuz revine la starea dinainte, cu mesajul exact al portalului dedesubt.
+      const before = promoToggles.current.get(job.portalId);
+      if (before !== undefined) {
+        promoToggles.current.delete(job.portalId);
+        const failure = promotionToggleFailure(job, name);
+        if (failure) {
+          setPromotedChecked((prev) => ({ ...prev, [job.portalId]: before }));
+          setPromoErrors((prev) => ({ ...prev, [job.portalId]: failure }));
+        }
+      }
+      if (job.portalId === "imobiliare_ro" && imobiliareToggle.current) {
+        const id = imobiliareToggle.current;
+        imobiliareToggle.current = null;
+        setImobiliareSendingId(null);
+        if (!job.ok) setImobiliareToggleErrors((prev) => ({ ...prev, [id]: promotionToggleFailure(job, name) ?? "" }));
+      }
       if (job.ok && job.message?.includes("Avertisment:")) toast.warning(job.message);
       else if (job.ok) toast.success(`${name}: ${job.action === "withdrawn" ? "retras" : job.action === "updated" ? "actualizat" : "publicat"}`);
       else toast.error(job.message ? `${name}: ${job.message}` : `${name}: publicarea a eșuat.`);
@@ -595,6 +620,42 @@ export const PropertyPortalsCard = forwardRef<
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [checked, promotedChecked, imobiliareChanges, imobiliareMode, propertyId, organizationId, enqueueFn, queryClient, activePortals, scheduleByPortal],
   );
+
+  /** „Promovat” pe un anunț deja publicat: se aplică sau se retrage imediat, cu o singură cerere și fără confirmare. */
+  const togglePromotedNow = async (cell: PropertyPortalCell, next: boolean) => {
+    const before = promotedValue(cell) === true;
+    setPromotedChecked((prev) => ({ ...prev, [cell.portalId]: next }));
+    setPromoErrors((prev) => ({ ...prev, [cell.portalId]: "" }));
+    setPromoSending((prev) => ({ ...prev, [cell.portalId]: true }));
+    promoToggles.current.set(cell.portalId, before);
+    const sent = await sendPromotionToggle(enqueueFn, {
+      organizationId, propertyId, portalName: cell.portalName,
+      selection: { portalId: cell.portalId, enabled: true, promotionToggle: true, promoted: next },
+    });
+    if (!sent.queued) {
+      promoToggles.current.delete(cell.portalId);
+      setPromotedChecked((prev) => ({ ...prev, [cell.portalId]: before }));
+      setPromoErrors((prev) => ({ ...prev, [cell.portalId]: sent.message }));
+    } else void queryClient.invalidateQueries({ queryKey: jobsKey });
+    setPromoSending((prev) => ({ ...prev, [cell.portalId]: false }));
+  };
+
+  /** Promovare Imobiliare.ro bifată sau debifată pe un anunț deja publicat: pleacă imediat doar această diferență. */
+  const toggleImobiliarePromotionNow = async (id: string, next: boolean) => {
+    setImobiliareToggleErrors((prev) => ({ ...prev, [id]: "" }));
+    setImobiliareSendingId(id);
+    imobiliareToggle.current = id;
+    const sent = await sendPromotionToggle(enqueueFn, {
+      organizationId, propertyId, portalName: "Imobiliare.ro",
+      selection: { portalId: "imobiliare_ro", enabled: true, promotionToggle: true, imobiliareMode, imobiliarePromotions: { [id]: next } },
+    });
+    if (!sent.queued) {
+      imobiliareToggle.current = null;
+      setImobiliareSendingId(null);
+      setImobiliareDrafts((draft) => Object.fromEntries(Object.entries(draft).filter(([key]) => key !== id)));
+      setImobiliareToggleErrors((prev) => ({ ...prev, [id]: sent.message }));
+    } else void queryClient.invalidateQueries({ queryKey: jobsKey });
+  };
 
   const applyPending = useCallback(async () => {
     const portalsActionable = canManage && actionable.length > 0;
@@ -1300,18 +1361,19 @@ export const PropertyPortalsCard = forwardRef<
                             <Checkbox
                               id={`portal-${cell.portalId}-promoted`}
                               checked={promotedValue(cell)}
-                              disabled={disabled || !value}
+                              disabled={disabled || !value || promoSending[cell.portalId] === true}
                               aria-label={`Promovat pe ${cell.portalName}`}
-                              onCheckedChange={(next) =>
-                                setPromotedChecked((prev) => ({
-                                  ...prev,
-                                  [cell.portalId]: next === true,
-                                }))
-                              }
+                              onCheckedChange={(next) => {
+                                // Anunț deja publicat: bifat = aplicat, debifat = retras, imediat. Altfel pleacă odată cu publicarea.
+                                if (cell.selected && cell.state === "published") void togglePromotedNow(cell, next === true);
+                                else setPromotedChecked((prev) => ({ ...prev, [cell.portalId]: next === true }));
+                              }}
                             />
                             Promovat
+                            {promoSending[cell.portalId] || (busy && promoToggles.current.has(cell.portalId)) ? <Loader2 className="size-3.5 animate-spin" aria-label="Se trimite" /> : null}
                           </label>
                         ) : null}
+                        {cell.promotionFlag && promoErrors[cell.portalId] ? <p role="alert" data-portal-promoted-error={cell.portalId} className="basis-full break-words text-xs text-destructive">{promoErrors[cell.portalId]}</p> : null}
                         {cell.portalId === "zonata" && cell.selected ? <ZonataStatusPanel organizationId={organizationId} propertyId={propertyId} /> : null}
                         {cell.portalId === "zup" && (cell.selected || cell.externalId) ? <ZupStatusPanel organizationId={organizationId} propertyId={propertyId} /> : null}
                         {cell.portalId === "zonata" && isSuperadmin ? <ZonataPreviewButton propertyId={propertyId} /> : null}
@@ -1331,7 +1393,7 @@ export const PropertyPortalsCard = forwardRef<
                         <Label className="flex items-center gap-2 text-xs" htmlFor="imobiliare-mode-imoradar"><RadioGroupItem id="imobiliare-mode-imoradar" value="imoradar_only" />Doar imoradar24</Label>
                       </RadioGroup>
                       <div data-tour="promo-imobiliare">
-                      <PropertyImobiliarePromotionsCard view={imobiliareView.data} drafts={effectiveImobiliareDrafts} disabled={!editing || !canManage || busy || imobiliareMode === "imoradar_only"} errors={promotionErrors} onChange={(id, next) => setImobiliareDrafts((draft) => ({ ...draft, [id]: next }))} onRefresh={() => void refreshImobiliareSlots()} loading={imobiliareMode !== "imoradar_only" && (imobiliareView.isFetching || refreshingSlots)} loadError={imobiliareMode !== "imoradar_only" && imobiliareView.error instanceof Error ? imobiliareView.error.message : undefined} />
+                      <PropertyImobiliarePromotionsCard view={imobiliareView.data} drafts={effectiveImobiliareDrafts} disabled={!editing || !canManage || busy || imobiliareMode === "imoradar_only"} errors={{ ...promotionErrors, ...Object.fromEntries(Object.entries(imobiliareToggleErrors).filter(([, message]) => message)) }} sendingId={imobiliareSendingId} onChange={(id, next) => { setImobiliareDrafts((draft) => ({ ...draft, [id]: next })); if (typeof next === "boolean" && imobiliarePublished) void toggleImobiliarePromotionNow(id, next); }} onRefresh={() => void refreshImobiliareSlots()} loading={imobiliareMode !== "imoradar_only" && (imobiliareView.isFetching || refreshingSlots)} loadError={imobiliareMode !== "imoradar_only" && imobiliareView.error instanceof Error ? imobiliareView.error.message : undefined} />
                       </div>
                     </> : null}
 

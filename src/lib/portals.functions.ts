@@ -3172,6 +3172,8 @@ const applySelectionSchema = z.object({
         enabled: z.boolean(),
         /** Doar portalurile cu promovare prin flag (ex. Romimo); lipsă = neschimbat. */
         promoted: z.boolean().optional(),
+        /** Bifă de promovare apăsată pe card: limita atinsă oprește cererea înainte de coadă. */
+        promotionToggle: z.boolean().optional(),
         oferaIntent: z.enum(["activate", "resend"]).optional(),
         imobiliarePromotions: imobiliarePromotionChangesSchema.optional(),
         imobiliareMode: imobiliarePublicationModeSchema.optional(),
