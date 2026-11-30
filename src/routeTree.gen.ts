@@ -98,6 +98,7 @@ import { Route as AuthenticatedSuperadminPortalsRouteImport } from './routes/_au
 import { Route as AuthenticatedSuperadminPortaluriApiRouteImport } from './routes/_authenticated/superadmin.portaluri-api'
 import { Route as AuthenticatedSuperadminPortaluriFeedRouteImport } from './routes/_authenticated/superadmin.portaluri-feed'
 import { Route as AuthenticatedSuperadminQaRouteImport } from './routes/_authenticated/superadmin.qa'
+import { Route as AuthenticatedSuperadminReclameRouteImport } from './routes/_authenticated/superadmin.reclame'
 import { Route as AuthenticatedSuperadminSetariPortaluriRouteImport } from './routes/_authenticated/superadmin.setari-portaluri'
 import { Route as AuthenticatedSuperadminStareAgentiiRouteImport } from './routes/_authenticated/superadmin.stare-agentii'
 import { Route as AuthenticatedSuperadminStatisticiRouteImport } from './routes/_authenticated/superadmin.statistici'
@@ -748,6 +749,12 @@ const AuthenticatedSuperadminQaRoute =
   AuthenticatedSuperadminQaRouteImport.update({
     id: '/qa',
     path: '/qa',
+    getParentRoute: () => AuthenticatedSuperadminRoute,
+  } as any)
+const AuthenticatedSuperadminReclameRoute =
+  AuthenticatedSuperadminReclameRouteImport.update({
+    id: '/reclame',
+    path: '/reclame',
     getParentRoute: () => AuthenticatedSuperadminRoute,
   } as any)
 const AuthenticatedSuperadminSetariPortaluriRoute =
@@ -1854,6 +1861,7 @@ export interface FileRoutesByFullPath {
   '/superadmin/portaluri-api': typeof AuthenticatedSuperadminPortaluriApiRoute
   '/superadmin/portaluri-feed': typeof AuthenticatedSuperadminPortaluriFeedRoute
   '/superadmin/qa': typeof AuthenticatedSuperadminQaRoute
+  '/superadmin/reclame': typeof AuthenticatedSuperadminReclameRoute
   '/superadmin/setari-portaluri': typeof AuthenticatedSuperadminSetariPortaluriRoute
   '/superadmin/stare-agentii': typeof AuthenticatedSuperadminStareAgentiiRoute
   '/superadmin/statistici': typeof AuthenticatedSuperadminStatisticiRoute
@@ -2115,6 +2123,7 @@ export interface FileRoutesByTo {
   '/superadmin/portaluri-api': typeof AuthenticatedSuperadminPortaluriApiRoute
   '/superadmin/portaluri-feed': typeof AuthenticatedSuperadminPortaluriFeedRoute
   '/superadmin/qa': typeof AuthenticatedSuperadminQaRoute
+  '/superadmin/reclame': typeof AuthenticatedSuperadminReclameRoute
   '/superadmin/setari-portaluri': typeof AuthenticatedSuperadminSetariPortaluriRoute
   '/superadmin/stare-agentii': typeof AuthenticatedSuperadminStareAgentiiRoute
   '/superadmin/statistici': typeof AuthenticatedSuperadminStatisticiRoute
@@ -2382,6 +2391,7 @@ export interface FileRoutesById {
   '/_authenticated/superadmin/portaluri-api': typeof AuthenticatedSuperadminPortaluriApiRoute
   '/_authenticated/superadmin/portaluri-feed': typeof AuthenticatedSuperadminPortaluriFeedRoute
   '/_authenticated/superadmin/qa': typeof AuthenticatedSuperadminQaRoute
+  '/_authenticated/superadmin/reclame': typeof AuthenticatedSuperadminReclameRoute
   '/_authenticated/superadmin/setari-portaluri': typeof AuthenticatedSuperadminSetariPortaluriRoute
   '/_authenticated/superadmin/stare-agentii': typeof AuthenticatedSuperadminStareAgentiiRoute
   '/_authenticated/superadmin/statistici': typeof AuthenticatedSuperadminStatisticiRoute
@@ -2649,6 +2659,7 @@ export interface FileRouteTypes {
     | '/superadmin/portaluri-api'
     | '/superadmin/portaluri-feed'
     | '/superadmin/qa'
+    | '/superadmin/reclame'
     | '/superadmin/setari-portaluri'
     | '/superadmin/stare-agentii'
     | '/superadmin/statistici'
@@ -2910,6 +2921,7 @@ export interface FileRouteTypes {
     | '/superadmin/portaluri-api'
     | '/superadmin/portaluri-feed'
     | '/superadmin/qa'
+    | '/superadmin/reclame'
     | '/superadmin/setari-portaluri'
     | '/superadmin/stare-agentii'
     | '/superadmin/statistici'
@@ -3176,6 +3188,7 @@ export interface FileRouteTypes {
     | '/_authenticated/superadmin/portaluri-api'
     | '/_authenticated/superadmin/portaluri-feed'
     | '/_authenticated/superadmin/qa'
+    | '/_authenticated/superadmin/reclame'
     | '/_authenticated/superadmin/setari-portaluri'
     | '/_authenticated/superadmin/stare-agentii'
     | '/_authenticated/superadmin/statistici'
@@ -4152,6 +4165,13 @@ declare module '@tanstack/react-router' {
       path: '/qa'
       fullPath: '/superadmin/qa'
       preLoaderRoute: typeof AuthenticatedSuperadminQaRouteImport
+      parentRoute: typeof AuthenticatedSuperadminRoute
+    }
+    '/_authenticated/superadmin/reclame': {
+      id: '/_authenticated/superadmin/reclame'
+      path: '/reclame'
+      fullPath: '/superadmin/reclame'
+      preLoaderRoute: typeof AuthenticatedSuperadminReclameRouteImport
       parentRoute: typeof AuthenticatedSuperadminRoute
     }
     '/_authenticated/superadmin/setari-portaluri': {
@@ -5519,6 +5539,7 @@ interface AuthenticatedSuperadminRouteChildren {
   AuthenticatedSuperadminPortaluriApiRoute: typeof AuthenticatedSuperadminPortaluriApiRoute
   AuthenticatedSuperadminPortaluriFeedRoute: typeof AuthenticatedSuperadminPortaluriFeedRoute
   AuthenticatedSuperadminQaRoute: typeof AuthenticatedSuperadminQaRoute
+  AuthenticatedSuperadminReclameRoute: typeof AuthenticatedSuperadminReclameRoute
   AuthenticatedSuperadminSetariPortaluriRoute: typeof AuthenticatedSuperadminSetariPortaluriRoute
   AuthenticatedSuperadminStareAgentiiRoute: typeof AuthenticatedSuperadminStareAgentiiRoute
   AuthenticatedSuperadminStatisticiRoute: typeof AuthenticatedSuperadminStatisticiRoute
@@ -5557,6 +5578,7 @@ const AuthenticatedSuperadminRouteChildren: AuthenticatedSuperadminRouteChildren
     AuthenticatedSuperadminPortaluriFeedRoute:
       AuthenticatedSuperadminPortaluriFeedRoute,
     AuthenticatedSuperadminQaRoute: AuthenticatedSuperadminQaRoute,
+    AuthenticatedSuperadminReclameRoute: AuthenticatedSuperadminReclameRoute,
     AuthenticatedSuperadminSetariPortaluriRoute:
       AuthenticatedSuperadminSetariPortaluriRoute,
     AuthenticatedSuperadminStareAgentiiRoute:

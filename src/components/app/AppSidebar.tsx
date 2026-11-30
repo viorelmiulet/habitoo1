@@ -170,6 +170,7 @@ export const superadminNav: NavGroup[] = [
       { label: "Funcții AI", to: "/superadmin/ai-features", icon: Bot },
       { label: "Email", to: "/superadmin/mail", icon: Mail },
       { label: "Campanii email", to: "/superadmin/campanii-email", icon: Users },
+      { label: "Reclame", to: "/superadmin/reclame", icon: ChartBar },
       { label: "Blog", to: "/superadmin/blog", icon: Newspaper },
       { label: "Noutăți", to: "/superadmin/noutati", icon: Megaphone },
       { label: "Muzică video", to: "/superadmin/muzica", icon: Music2 },
