@@ -592,7 +592,7 @@ export const resendImospotKeyRequest = createServerFn({ method: "POST" })
     return notifyKeyRequest(data.requestId, context.userId, { force: true });
   });
 
-const keyPortalInput = z.object({ portal: z.enum(["imospot", "vdi"]).default("imospot") });
+const keyPortalInput = z.object({ portal: z.enum(["imospot", "vdi", "vrexa"]).default("imospot") });
 
 export const getImospotSettings = createServerFn({ method: "POST" })
   .middleware([requireActiveOrgAuth])

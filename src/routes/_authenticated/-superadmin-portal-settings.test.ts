@@ -12,6 +12,7 @@ const MOVED = [
   "<StoriaUnmatchedCard",
   '<ImospotSettingsCard portal="imospot"',
   '<ImospotSettingsCard portal="vdi"',
+  '<ImospotSettingsCard portal="vrexa"',
   "<LaCheieCard",
   "Publicarea ofertelor pe portaluri",
 ];

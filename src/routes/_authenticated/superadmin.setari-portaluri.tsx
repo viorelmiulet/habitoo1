@@ -106,6 +106,7 @@ function PortalSettingsPage() {
       <div className="mt-6 space-y-6">
         <ImospotSettingsCard portal="imospot" />
         <ImospotSettingsCard portal="vdi" />
+        <ImospotSettingsCard portal="vrexa" />
       </div>
 
       {organizationId ? (

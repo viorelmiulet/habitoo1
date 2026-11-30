@@ -27,7 +27,7 @@ export const IMOSPOT_DEFAULT_SETTINGS: ImospotSettings = {
  * Portalurile la care cheia API o emite portalul după cererea Habitoo
  * (activare prin aprobare automată + email). Același flux, text pe portal.
  */
-export type KeyRequestPortalId = "imospot" | "vdi" | "mvaimobiliare";
+export type KeyRequestPortalId = "imospot" | "vdi" | "mvaimobiliare" | "vrexa";
 type KeyRequestPortalConfig = {
   label: string;
   settingsKey: string;
@@ -64,6 +64,14 @@ export const KEY_REQUEST_PORTALS: Record<KeyRequestPortalId, KeyRequestPortalCon
     settingsKey: "mvaimobiliare_key_request",
     defaults: { to: "contact@mvaimobiliare.ro", from: "contact@habitoo.ro", cc: "contact@habitoo.ro" },
     intro: "Bună ziua,\n\nVă rugăm să emiteți cheia API mvaimobiliare.ro pentru agenția de mai jos, partener Habitoo CRM:",
+    outro: [KEY_SEND_LINE, THANKS],
+  },
+  vrexa: {
+    label: "Vrexa.ro",
+    settingsKey: "vrexa_key_request",
+    defaults: { to: "roland.andrei@gmail.com", from: "contact@habitoo.ro", cc: "contact@habitoo.ro" },
+    intro:
+      "Bună ziua,\n\nVă rugăm să creați contul Vrexa.ro și să emiteți cheia API Vrexa pentru agenția de mai jos, partener Habitoo CRM:",
     outro: [KEY_SEND_LINE, THANKS],
   },
 };

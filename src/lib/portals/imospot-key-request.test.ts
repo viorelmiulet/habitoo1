@@ -193,3 +193,55 @@ describe("cererea de cheie VDI.ro (același flux)", () => {
     expect(derivePortalConnectionStatus({ ...base, hasPortalCredential: true, lastError: "Cheie invalida" })).toBe("error");
   });
 });
+
+describe("cererea de activare Vrexa.ro (același flux)", () => {
+  function vrexaHarness() {
+    const h = harness({ row: { portal: "vrexa" } });
+    h.deps.loadSettings = async (p) => KEY_REQUEST_PORTALS[p].defaults;
+    return h;
+  }
+  it("emailul are destinatarul, subiectul și datele firmei corecte", async () => {
+    const h = vrexaHarness();
+    expect(await notifyKeyRequestForRequest(h.deps, "r1")).toEqual({ status: "sent" });
+    const email = (h.send.mock.calls as unknown[][])[0]![0] as ReturnType<typeof buildImospotEmail>;
+    expect(email.to).toBe("roland.andrei@gmail.com");
+    expect(email.from).toBe("Habitoo CRM <contact@habitoo.ro>");
+    expect(email.cc).toBe("contact@habitoo.ro");
+    expect(email.replyTo).toBe("ana@test.ro");
+    expect(email.subject).toBe("Solicitare cheie API Vrexa.ro — Test Imobiliare SRL (CUI RO123456)");
+    expect(email.text).toBe([
+      "Bună ziua,",
+      "",
+      "Vă rugăm să creați contul Vrexa.ro și să emiteți cheia API Vrexa pentru agenția de mai jos, partener Habitoo CRM:",
+      "",
+      "- Denumirea agenției: Agenția Test",
+      "- Denumirea legală: Test Imobiliare SRL",
+      "- CUI: RO123456",
+      "- Nr. înregistrare (Registrul Comerțului): J40/1/2020",
+      "- Persoana care administrează contul: Ana Pop",
+      "- Email administrator: ana@test.ro",
+      "- Telefon: 0722123456",
+      "- Oraș: Cluj-Napoca",
+      "",
+      ...KEY_REQUEST_PORTALS.vdi.outro.join("\n\n").split("\n"),
+      "",
+    ].join("\n"));
+    expect(KEY_REQUEST_PORTALS.vrexa.outro).toEqual(KEY_REQUEST_PORTALS.vdi.outro);
+    expect(email.text).not.toContain("Imospot");
+    expect(email.text).not.toContain("VDI");
+    expect(KEY_REQUEST_PORTALS.vrexa).toMatchObject({ label: "Vrexa.ro", settingsKey: "vrexa_key_request" });
+  });
+  it("trimiterea se face o singură dată la aprobare; retrimiterea este deliberată", async () => {
+    const h = vrexaHarness();
+    expect(await notifyKeyRequestForRequest(h.deps, "r1")).toEqual({ status: "sent" });
+    expect(await notifyKeyRequestForRequest(h.deps, "r1")).toEqual({ status: "skipped", reason: "already_sent" });
+    expect(h.send).toHaveBeenCalledTimes(1);
+    expect(await notifyKeyRequestForRequest(h.deps, "r1", { force: true })).toEqual({ status: "sent" });
+    expect(h.send).toHaveBeenCalledTimes(2);
+    // Cererea neaprobată nu trimite nimic.
+    const pending = harness({ row: { portal: "vrexa", status: "pending" } });
+    expect(await notifyKeyRequestForRequest(pending.deps, "r1")).toEqual({ status: "skipped", reason: "not_applicable" });
+    expect(pending.send).not.toHaveBeenCalled();
+    expect(portalActivationMode("vrexa")).toBe("approval");
+  });
+});
