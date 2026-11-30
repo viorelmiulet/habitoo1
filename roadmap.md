@@ -1,3 +1,11 @@
+## Limite de promovări pe portal (total agenție + alocare pe agent)
+- [x] Model: extins `0068` cu contorul `promotion_allocations.used` (migrarea `0371`, scris doar de `promotion_usage_add`); NULL = nelimitat.
+- [x] Tabelul „Promovări” sub sloturi, în SuperAdmin → Agenții → Portaluri și Setări → Portaluri: HomeZZ (4 tipuri), Romimo, Imopedia, Ofera („Promovat”); Storia exclus, Imobiliare.ro păstrează cardul lui pe același model.
+- [x] Validare: total ≤ contractul portalului, suma alocărilor ≤ total; poarta dinaintea promovării pentru agentul responsabil; „folosite” crește doar la succes confirmat.
+- [x] HomeZZ: alocarea se trimite din același „Salvează” (vector complet, recitire); refuzul apare lângă agent, limita Habitoo rămâne salvată.
+- [x] 63/63 teste exclusiv noi/modificate, fără apeluri reale; fără publicare.
+- [ ] Verificarea vizuală în cont real: nefăcută (nu există cont de test asociat).
+
 ## HomeZZ — alocarea promovărilor și promovarea pe anunț
 - [x] Alocare: `edit-agent` cu vectorul complet, un singur buton „Salvează promovările” pe agent, recitire și eroarea „HomeZZ nu a reținut alocarea” cu răspunsul exact, jurnal `agent_promotions` fără cheie.
 - [x] Promovare pe anunț: erorile de citire (token, agent, răspuns HomeZZ) și lipsa promovărilor apar în card; citirile eșuate se jurnalizează (`promotions_read`); după publicare/republicare citirea se face imediat.

@@ -59,6 +59,9 @@ function fakeAdmin(rows: Rows) {
         (rows[table] ?? []).filter((row) =>
           filters.every(({ column, value }) => row[column] === value),
         ),
+      // Citirile complete (`readPortalRows`) ordonează și paginează.
+      order: () => api,
+      range: async (from: number, to: number) => ({ data: api.matching().slice(from, to + 1), error: null }),
       maybeSingle: async () => ({ data: api.matching()[0] ?? null, error: null }),
       then: (resolve: (value: { data: Record<string, unknown>[]; error: null }) => unknown) =>
         Promise.resolve({ data: api.matching(), error: null }).then(resolve),
@@ -258,6 +261,23 @@ describe("poarta server-side", () => {
     expect(result).toEqual({ ok: true, consumes: 1 });
     // Fără plafon nu citim consumul de la portal.
     expect(slotListings).not.toHaveBeenCalled();
+  });
+
+  it("limita atinsă numește agentul responsabil, tipul și portalul", async () => {
+    const rows = baseRows({
+      profiles: [{ id: AGENT, full_name: "Ana Pop", email: "ana@example.ro" }],
+      promotion_service_settings: [
+        { organization_id: ORG, portal_key: "imobiliare_ro", service_key: "tl", enabled: true, agency_cap: null },
+      ],
+      promotion_allocations: [
+        { organization_id: ORG, portal_key: "imobiliare_ro", service_key: "tl", user_id: AGENT, amount: 1 },
+      ],
+    });
+    const result = await ensure(rows, true, false);
+    expect(result).toEqual({
+      ok: false,
+      message: `Agentul Ana Pop a folosit toate promovările ${imobiliarePromotion("tl")!.label} alocate pe Imobiliare.ro.`,
+    });
   });
 
   it("refuză activarea când alocarea agentului este consumată de anunțurile lui", async () => {

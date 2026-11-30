@@ -24,6 +24,10 @@ export type HomezzPromoDeps = {
   logRead?: (e: { organizationId: string; propertyId: string; externalId: string; message: string }) => Promise<void>;
   log: (e: { organizationId: string; propertyId: string; operation: "promote" | "promote_stop"; success: boolean; message: string | null; httpStatus: number | null; externalId: string; response: unknown }) => Promise<void>;
   now: () => Date;
+  /** Limita Habitoo a agentului responsabil pentru tipul ales; `null` = promovarea e permisă. */
+  checkLimit?: (e: { organizationId: string; propertyId: string; promotionId: number }) => Promise<string | null>;
+  /** Contorul „folosite”: +1 doar după `promote` confirmat, −1 după oprirea confirmată. */
+  recordUsage?: (e: { organizationId: string; propertyId: string; promotionId: number; delta: number }) => Promise<void>;
 };
 
 export type HomezzPromoOffer = {
@@ -158,8 +162,13 @@ export async function promoteHomezzAd(deps: HomezzPromoDeps, input: { organizati
   if (input.confirmed !== true) throw new Error("Confirmă folosirea promovării.");
   if (!HOMEZZ_PROMOTION_IDS.includes(input.promotionId)) throw new Error("Tip de promovare necunoscut.");
   const o = await target(deps, input.organizationId, input.propertyId, input.internalId);
+  // Limita agentului responsabil se verifică înaintea oricărui apel către HomeZZ.
+  const blocked = await deps.checkLimit?.({ organizationId: input.organizationId, propertyId: input.propertyId, promotionId: input.promotionId });
+  if (blocked) return { ok: false, message: blocked, active: undefined };
   // O singură trimitere: `promote` nu este idempotent, fără reîncercare automată.
   const r = await deps.withToken(input.organizationId, o.agent_email!, (token) => deps.post("promote", { token, internal_id: input.internalId, promotion_id: input.promotionId }));
+  // Promovările folosite cresc doar la succesul confirmat de HomeZZ.
+  if (r.ok) await deps.recordUsage?.({ organizationId: input.organizationId, propertyId: input.propertyId, promotionId: input.promotionId, delta: 1 }).catch(() => undefined);
   return finish(deps, { org: input.organizationId, propertyId: input.propertyId, internalId: input.internalId, email: o.agent_email!, operation: "promote", action: "promote" }, r,
     `${homezzPromotionLabel(input.promotionId)} a fost aplicată pe HomeZZ.`);
 }
@@ -169,6 +178,8 @@ export async function stopHomezzPromotion(deps: HomezzPromoDeps, input: { organi
   const o = await target(deps, input.organizationId, input.propertyId, input.internalId);
   const key = await deps.agencyKey(input.organizationId);
   const r = await deps.post("replace-ad-promotion", { key, old_internal_id: input.internalId, new_internal_id: 0, promotion_id: input.promotionId });
+  // HomeZZ face promovarea oprită din nou disponibilă, deci se scade din cele folosite.
+  if (r.ok) await deps.recordUsage?.({ organizationId: input.organizationId, propertyId: input.propertyId, promotionId: input.promotionId, delta: -1 }).catch(() => undefined);
   return finish(deps, { org: input.organizationId, propertyId: input.propertyId, internalId: input.internalId, email: o.agent_email!, operation: "promote_stop", action: "replace-ad-promotion" }, r,
     "Promovarea a fost oprită pe HomeZZ.");
 }
@@ -177,8 +188,17 @@ export async function homezzPromoDeps(): Promise<HomezzPromoDeps> {
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   const a = await import("./agents.server");
   const agents = await a.homezzAgentDeps();
+  const limits = await import("@/lib/portals/promotions/limits.server");
+  const limitDeps = await limits.promotionLimitDeps();
   return {
     now: () => new Date(),
+    checkLimit: (e) => limits.ensurePromotionWithinLimit(limitDeps, {
+      organizationId: e.organizationId, propertyId: e.propertyId, portalKey: "homezz", portalName: "HomeZZ",
+      serviceKey: String(e.promotionId), typeLabel: homezzPromotionLabel(e.promotionId) ?? String(e.promotionId),
+    }),
+    recordUsage: (e) => limits.recordPromotionUsage(limitDeps, {
+      organizationId: e.organizationId, propertyId: e.propertyId, portalKey: "homezz", serviceKey: String(e.promotionId), delta: e.delta,
+    }),
     post: agents.post,
     agencyKey: agents.agencyKey,
     withToken: (org, email, run) => a.withHomezzEmailToken(org, email, agents, run),

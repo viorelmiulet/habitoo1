@@ -1612,7 +1612,22 @@ export async function executeListingAction(input: {
       .maybeSingle();
     savedPromoted = (pubRow as { promoted?: boolean } | null)?.promoted === true;
   }
-  const requestedPromoted = action === "withdraw" ? false : (input.promoted ?? savedPromoted);
+  let requestedPromoted = action === "withdraw" ? false : (input.promoted ?? savedPromoted);
+  // Limita de promovări a agentului responsabil: blochează doar promovarea, nu publicarea.
+  let promotionLimitError: string | null = null;
+  if (promotionFlag && requestedPromoted && !savedPromoted) {
+    try {
+      const limits = await import("@/lib/portals/promotions/limits.server");
+      const { PROMOTED_FLAG_SERVICE } = await import("@/lib/portals/promotions/limits");
+      promotionLimitError = await limits.ensurePromotionWithinLimit(await limits.promotionLimitDeps(), {
+        organizationId, propertyId, portalKey: definition.id, portalName: definition.display_name,
+        serviceKey: PROMOTED_FLAG_SERVICE, typeLabel: "Promovat",
+      });
+    } catch {
+      promotionLimitError = `Limita de promovări pe ${definition.display_name} nu a putut fi verificată, deci anunțul nu a fost promovat.`;
+    }
+    if (promotionLimitError) requestedPromoted = false;
+  }
 
   const { toPortalError } = await import("@/lib/portals/errors");
   let result: Awaited<ReturnType<typeof adapter.publishListing>>;
@@ -1859,6 +1874,8 @@ export async function executeListingAction(input: {
       for (const promotionError of promotionErrors) await logOperation({ organizationId, propertyId, actorId, portal: definition.id, operation: `promotion:${promotionError.promotionId}:error`, success: false, errorCode: "PORTAL_ERROR", errorMessage: promotionError.message, durationMs: elapsed() }).catch(() => undefined);
     }
   }
+
+  if (promotionLimitError) promotionErrors = [...promotionErrors, { promotionId: "promoted", message: promotionLimitError }];
 
   // imoradar24: doar după o PUBLICARE reușită pe Imobiliare.ro, doar acest serviciu.
   if (definition.id === "imobiliare_ro" && action === "publish" && !input.imobiliareMode && result.ok && status !== "error" && input.imobiliarePromotions?.promote_imoradar === undefined) {

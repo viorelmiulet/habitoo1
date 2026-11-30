@@ -2598,6 +2598,13 @@
       "when": 1795975762685,
       "tag": "0370_land_required_guard_message",
       "breakpoints": true
+    },
+    {
+      "idx": 371,
+      "version": "7",
+      "when": 1796021823893,
+      "tag": "0371_promotion_limits_usage",
+      "breakpoints": true
     }
   ]
 }

@@ -11118,6 +11118,7 @@ export type Database = {
           service_key: string
           updated_at: string
           updated_by: string | null
+          used: number
           user_id: string
         }
         Insert: {
@@ -11129,6 +11130,7 @@ export type Database = {
           service_key: string
           updated_at?: string
           updated_by?: string | null
+          used?: number
           user_id: string
         }
         Update: {
@@ -11140,6 +11142,7 @@ export type Database = {
           service_key?: string
           updated_at?: string
           updated_by?: string | null
+          used?: number
           user_id?: string
         }
         Relationships: [
@@ -15810,6 +15813,16 @@ export type Database = {
       profile_public_slug_for: {
         Args: { _id: string; _name: string; _org: string }
         Returns: string
+      }
+      promotion_usage_add: {
+        Args: {
+          _delta: number
+          _organization_id: string
+          _portal_key: string
+          _service_key: string
+          _user_id: string
+        }
+        Returns: number
       }
       promotion_withdraw_arm: { Args: never; Returns: undefined }
       promotion_withdraw_tick: { Args: never; Returns: undefined }

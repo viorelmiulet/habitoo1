@@ -113,6 +113,9 @@ export function checkPromotionAllocation(input: {
   userId: string | null;
   current: boolean | number | null;
   next: boolean | number;
+  /** Numele agentului responsabil și al portalului: mesajul comun de limită atinsă. */
+  agentName?: string | null;
+  portalName?: string;
 }): PromotionCheck {
   const consumes = promotionConsumption(input.kind, input.current, input.next);
   if (consumes <= 0) return { ok: true, consumes: 0 };
@@ -127,12 +130,14 @@ export function checkPromotionAllocation(input: {
     if (agentUsed + consumes > input.allocation) {
       return {
         ok: false,
-        message: promotionAgentLimitMessage({
-          label: input.label,
-          kind: input.kind,
-          used: agentUsed,
-          limit: input.allocation,
-        }),
+        message: input.agentName && input.portalName
+          ? `Agentul ${input.agentName} a folosit toate promovările ${input.label} alocate pe ${input.portalName}.`
+          : promotionAgentLimitMessage({
+              label: input.label,
+              kind: input.kind,
+              used: agentUsed,
+              limit: input.allocation,
+            }),
       };
     }
   }

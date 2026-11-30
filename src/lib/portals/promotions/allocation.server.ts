@@ -472,7 +472,17 @@ export async function ensureImobiliarePromotionAllowed(input: {
         })
       : emptyPromotionUsage(null);
 
+  // Numele agentului responsabil apare în mesajul de limită atinsă.
+  let agentName: string | null = null;
+  if (allocation !== null && userId) {
+    const { data: profile } = await input.admin.from("profiles").select("full_name, email").eq("id", userId).maybeSingle();
+    const row = profile as { full_name: string | null; email: string | null } | null;
+    agentName = row?.full_name || row?.email || null;
+  }
+
   return checkPromotionAllocation({
+    agentName,
+    portalName: "Imobiliare.ro",
     label: input.definition.label,
     kind: input.definition.kind,
     enabled: setting.enabled,

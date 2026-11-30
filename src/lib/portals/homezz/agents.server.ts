@@ -165,6 +165,53 @@ export async function setHomezzAgentPromotions(
   return { email, promotions: sent };
 }
 
+export const HOMEZZ_AGENT_NOT_ACTIVATED = "Agentul nu este activat pe HomeZZ, deci alocarea nu a fost trimisă la HomeZZ.";
+
+/**
+ * După salvarea limitelor în Habitoo: trimite la HomeZZ alocarea fiecărui agent
+ * (`edit-agent` cu vectorul complet, cu recitire). Nu aruncă: limita din Habitoo
+ * rămâne salvată, iar mesajul HomeZZ se întoarce pe agent. Tipurile nelimitate
+ * în Habitoo păstrează valoarea curentă de la HomeZZ.
+ */
+export async function syncHomezzPromotionLimits(
+  organizationId: string, actorId: string, rows: { userId: string; values: Record<string, number | null> }[], deps: HomezzAgentDeps,
+): Promise<{ userId: string; message: string }[]> {
+  const wanted = rows.flatMap((row) => {
+    const promotions: Record<number, number> = {};
+    for (const id of HOMEZZ_PROMOTION_IDS) {
+      const v = row.values[String(id)];
+      if (typeof v === "number") promotions[id] = v;
+    }
+    return Object.keys(promotions).length ? [{ userId: row.userId, promotions }] : [];
+  });
+  if (!wanted.length) return [];
+  const errors: { userId: string; message: string }[] = [];
+  let agents: HomezzAgent[];
+  try {
+    agents = await listHomezzAgents(organizationId, deps);
+  } catch (e) {
+    const message = `Alocarea nu a fost trimisă la HomeZZ: ${e instanceof Error ? e.message : "eroare necunoscută"}`;
+    return wanted.map((w) => ({ userId: w.userId, message }));
+  }
+  for (const w of wanted) {
+    try {
+      const email = await deps.linkedEmail?.(organizationId, w.userId);
+      if (!email) {
+        if (Object.values(w.promotions).some((v) => v > 0)) errors.push({ userId: w.userId, message: HOMEZZ_AGENT_NOT_ACTIVATED });
+        continue;
+      }
+      const current = agents.find((a) => a.email === email);
+      const totals = current ? new Map(completeHomezzAgentPromotions(current.promotions).map((p) => [p.id, p.total ?? 0])) : null;
+      // HomeZZ arată deja aceleași valori: nu se retrimite nimic.
+      if (totals && Object.entries(w.promotions).every(([id, v]) => totals.get(Number(id)) === v)) continue;
+      await setHomezzAgentPromotions(organizationId, actorId, w.userId, w.promotions, deps);
+    } catch (e) {
+      errors.push({ userId: w.userId, message: e instanceof Error ? e.message : "HomeZZ nu a confirmat alocarea." });
+    }
+  }
+  return errors;
+}
+
 /** După schimbarea alocării de sloturi: `edit-agent` cu noul `ads`, doar pentru agenții activați. Nu aruncă: întoarce avertismentul. */
 export async function syncHomezzAgentSlots(
   organizationId: string, userId: string, ads: number, deps: HomezzAgentDeps,
