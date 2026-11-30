@@ -32,7 +32,7 @@ const types = (over: Record<number, Partial<TypeRow>> = {}): TypeRow[] =>
     id, label, homezzRemaining: 0, habitooRemaining: null, blocked: null, ...over[id],
   }));
 const offer = (over: Record<string, unknown>) => ({
-  internalId: "16491", transaction: "sale", agentEmail: "agent@example.ro", active: null, available: {}, buttons: [], types: types(), error: null, notice: null, ...over,
+  internalId: "16491", transaction: "sale", agentEmail: "agent@example.ro", active: null, actives: [], available: {}, buttons: [], types: types(), error: null, notice: null, ...over,
 });
 const PROPERTY = "11111111-1111-4111-8111-111111111111";
 
@@ -73,28 +73,36 @@ describe("HomezzPromotionsPanel", () => {
     expect(orphan.querySelectorAll("button")).toHaveLength(0);
   });
 
-  it("cele patru bife apar și sunt active și când HomeZZ raportează 0, cu nota de avertizare", async () => {
+  it("cele patru bife apar și sunt active și când HomeZZ raportează 0; pe tip rămâne doar „rămase”", async () => {
     const c = await render(async () => ({ offers: [offer({ types: types({ 3: { habitooRemaining: 2 }, 6: { homezzRemaining: 1 } }) })], error: null }));
     const rows = Array.from(c.querySelectorAll("[data-homezz-promotion-type]"));
     expect(rows.map((r) => r.querySelector("label")?.textContent)).toEqual(["Premium", "Prima Pagină", "Top Listă", "Reînnoire instant"]);
     expect([3, 6, 9, 7].map((id) => box(c, id).disabled)).toEqual([false, false, false, false]);
-    expect(rows[0]!.textContent).toContain("rămase: Habitoo 2 · HomeZZ 0");
-    expect(rows[1]!.textContent).toContain("rămase: Habitoo nelimitat · HomeZZ 1");
-    expect(rows[0]!.querySelector("[data-homezz-zero-note]")?.textContent).toBe("HomeZZ raportează 0 disponibile; trimiterea poate fi refuzată");
-    expect(rows[1]!.querySelector("[data-homezz-zero-note]")).toBeNull();
+    expect(rows[0]!.textContent).toBe("Premiurămase: Habitoo 2 · HomeZZ 0".replace("Premiu", "Premium"));
+    expect(rows[1]!.textContent).toBe("Prima Paginărămase: Habitoo nelimitat · HomeZZ 1");
+    expect(c.textContent).not.toContain("HomeZZ raportează 0 disponibile");
     expect(c.textContent).toContain("Fără promovare activă");
     expect(byText("Trimite promovarea").disabled).toBe(true);
   });
 
-  it("limita Habitoo atinsă dezactivează doar bifa acelui tip, cu mesajul de limită", async () => {
+  it("limita Habitoo atinsă nu apare pe card: bifa rămâne activă, iar mesajul apare în rezultatul trimiterii", async () => {
     const blocked = "Agentul Ana Pop a folosit toate promovările Premium alocate pe HomeZZ.";
+    // Serverul nu trimite cererea pentru tipul cu limita atinsă și întoarce mesajul de limită.
+    vi.mocked(promoteHomezzListing).mockImplementation((async ({ data }: { data: { promotionId: number } }) =>
+      data.promotionId === 3 ? { ok: false, message: blocked } : { ok: true, message: "Prima Pagină a fost aplicată pe HomeZZ." }) as never);
     const c = await render(async () => ({ offers: [offer({ types: types({ 3: { habitooRemaining: 0, homezzRemaining: 5, blocked } }) })], error: null }));
-    expect(box(c, 3).disabled).toBe(true);
-    expect(c.querySelector('[data-homezz-promotion-type="3"] [data-homezz-limit-reached]')?.textContent).toBe(blocked);
-    expect([6, 9, 7].map((id) => box(c, id).disabled)).toEqual([false, false, false]);
+    expect(box(c, 3).disabled).toBe(false);
+    expect(c.textContent).not.toContain("a folosit toate promovările");
+    expect(c.querySelector('[data-homezz-promotion-type="3"]')?.textContent).toBe("Premiumrămase: Habitoo 0 · HomeZZ 5");
     await click(box(c, 3));
-    expect(byText("Trimite promovarea").disabled).toBe(true);
-    expect(promoteHomezzListing).not.toHaveBeenCalled();
+    await click(box(c, 6));
+    await click(byText("Trimite promovarea"));
+    await click(byText("Confirmă"));
+    await settle(() => c.querySelector("[data-homezz-promotion-results]") !== null);
+    const failed = c.querySelector('[data-homezz-promotion-result="3"]')!;
+    expect(failed.getAttribute("role")).toBe("alert");
+    expect(failed.textContent).toBe(`Premium: ${blocked}`);
+    expect(c.querySelector('[data-homezz-promotion-result="6"]')?.textContent).toBe("Prima Pagină: Prima Pagină a fost aplicată pe HomeZZ.");
   });
 
   it("trimiterea cere confirmare și face câte o cerere per tip bifat; refuzul HomeZZ apare cu textul exact", async () => {
@@ -122,12 +130,28 @@ describe("HomezzPromotionsPanel", () => {
     expect(vi.mocked(getHomezzPromotions).mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("promovarea activă și „Oprește promovarea” rămân", async () => {
+  it("fiecare tip activ apare cu perioada și „Retrage”, fără bifă; retragerea cere confirmare", async () => {
     vi.mocked(stopHomezzListingPromotion).mockResolvedValue({ ok: true, message: "Promovarea a fost oprită pe HomeZZ." } as never);
-    const c = await render(async () => ({ offers: [offer({ active: { promotionId: 3, label: "Premium", startDate: "2026-11-30", endDate: "2026-12-07" } })], error: null }));
-    expect(c.textContent).toContain("Promovare activă: Premium (2026-11-30 – 2026-12-07)");
-    await click(byText("Oprește promovarea"));
+    const actives = [
+      { promotionId: 3, label: "Premium", startDate: "2026-11-30 09:41:37", endDate: "2026-12-27 23:59:59" },
+      { promotionId: 9, label: "Top Listă", startDate: "2026-11-30 09:41:43", endDate: "2026-12-27 23:59:59" },
+    ];
+    const c = await render(async () => ({ offers: [offer({ active: actives[0], actives })], error: null }));
+    const rows = Array.from(c.querySelectorAll("[data-homezz-active-promotion]"));
+    expect(rows.map((r) => r.querySelector("span")?.textContent)).toEqual([
+      "Activă: Premium (30.11.2026 09:41 – 27.12.2026 23:59)",
+      "Activă: Top Listă (30.11.2026 09:41 – 27.12.2026 23:59)",
+    ]);
+    expect(rows.map((r) => r.querySelector("button")?.textContent)).toEqual(["Retrage", "Retrage"]);
+    expect(c.textContent).not.toContain("Fără promovare activă");
+    // Bifa unui tip deja activ nu apare; rămân doar celelalte tipuri.
+    expect(Array.from(c.querySelectorAll("[data-homezz-promotion-type]")).map((r) => r.getAttribute("data-homezz-promotion-type"))).toEqual(["6", "7"]);
+    expect(c.querySelectorAll('[role="checkbox"]')).toHaveLength(2);
+    await click(rows[1]!.querySelector("button")!);
+    expect(stopHomezzListingPromotion).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("Retragi promovarea Top Listă?");
     await click(byText("Confirmă"));
-    expect(stopHomezzListingPromotion).toHaveBeenCalledWith({ data: { propertyId: PROPERTY, internalId: "16491", confirmed: true, promotionId: 3 } });
+    expect(stopHomezzListingPromotion).toHaveBeenCalledTimes(1);
+    expect(stopHomezzListingPromotion).toHaveBeenCalledWith({ data: { propertyId: PROPERTY, internalId: "16491", confirmed: true, promotionId: 9 } });
   });
 });

@@ -1,6 +1,7 @@
 /**
  * Promovări HomeZZ pe anunț: citire (`my-ads` + `check-promotions`, cel mult o
- * dată pe minut per anunț; erorile ajung în card și în jurnal), `promote` și oprire (`replace-ad-promotion` cu
+ * dată pe minut per anunț; erorile ajung în card și în jurnal, iar răspunsul brut
+ * `my-ads` se jurnalizează la fiecare citire), `promote` și oprire (`replace-ad-promotion` cu
  * `new_internal_id=0`). Acțiunile cer confirmare, nu se reîncearcă niciodată
  * automat; la timeout/rețea se citește `my-ads`. Jurnal fără token/cheie.
  * Promovările nu modifică publicarea. Dependențe injectabile.
@@ -9,7 +10,7 @@ import type { HomezzParams, HomezzResult } from "./client";
 import { parseHomezzOffers } from "./publish";
 import {
   HOMEZZ_PROMO_TTL_MS, HOMEZZ_PROMOTION_IDS, HOMEZZ_PROMOTION_TYPES, HOMEZZ_PROMOTION_UNKNOWN, homezzPromotionButtons, homezzPromotionLabel,
-  parseHomezzCheckPromotions, parseHomezzMyAds, type HomezzActivePromotion, type HomezzAvailable,
+  parseHomezzCheckPromotions, parseHomezzMyAds, type HomezzActive, type HomezzActivePromotion, type HomezzAvailable,
 } from "./promotions";
 
 export type HomezzPromoDeps = {
@@ -22,6 +23,8 @@ export type HomezzPromoDeps = {
   savePromoState: (listingId: string, patches: HomezzPromoPatch[]) => Promise<void>;
   /** Jurnalul unei citiri eșuate (`portal_operation_logs`, operation `promotions_read`), fără token sau cheie. */
   logRead?: (e: { organizationId: string; propertyId: string; externalId: string; message: string }) => Promise<void>;
+  /** Răspunsul brut `my-ads` al fiecărei citiri (`promotions_read`), deja fără token. */
+  logMyAds?: (e: { organizationId: string; propertyId: string; externalId: string; success: boolean; message: string | null; httpStatus: number | null; response: unknown }) => Promise<void>;
   log: (e: { organizationId: string; propertyId: string; operation: "promote" | "promote_stop"; success: boolean; message: string | null; httpStatus: number | null; externalId: string; response: unknown }) => Promise<void>;
   now: () => Date;
   /** Limita Habitoo a agentului responsabil pentru tipul ales; `null` = promovarea e permisă. */
@@ -35,6 +38,8 @@ export type HomezzPromoDeps = {
 export type HomezzPromoOffer = {
   internalId: string; transaction: string | null; agentEmail: string | null;
   active: HomezzActivePromotion; available: HomezzAvailable;
+  /** Toate promovările active ale anunțului, câte una pe tip, cu perioada fiecăreia. */
+  actives: HomezzActive[];
   buttons: ReturnType<typeof homezzPromotionButtons>;
   /** Cele patru tipuri, mereu: limita Habitoo a agentului și, separat, ce raportează HomeZZ. */
   types: HomezzPromoType[];
@@ -52,7 +57,9 @@ export type HomezzPromoType = {
   /** Mesajul de limită Habitoo atinsă; doar el dezactivează bifa. */
   blocked: string | null;
 };
-type Cached = { active: HomezzActivePromotion; available: HomezzAvailable };
+type Cached = { active: HomezzActivePromotion; actives?: HomezzActive[]; available: HomezzAvailable };
+/** Stările salvate înainte de `actives` au doar `active`. */
+const activesOf = (state: Cached | null): HomezzActive[] => state?.actives ?? (state?.active ? [state.active] : []);
 type Read = { state: Cached; error: null } | { state: null; error: string };
 
 const errText = (r: Extract<HomezzResult, { ok: false }>) => (r.adError ? `${r.message} ${r.adError}` : r.message);
@@ -60,7 +67,7 @@ export const homezzNoPromotionsNotice = (email: string) =>
   `Agentul ${email} nu are promovări HomeZZ disponibile. Alocă-le din Portaluri → HomeZZ → Agenți HomeZZ.`;
 export const HOMEZZ_PROMO_NO_AGENT = "Anunțul HomeZZ nu are un agent salvat, deci promovările nu pot fi citite. Republică anunțul pe HomeZZ.";
 
-async function readOffer(deps: HomezzPromoDeps, org: string, internalId: string, email: string): Promise<Read> {
+async function readOffer(deps: HomezzPromoDeps, org: string, propertyId: string, internalId: string, email: string): Promise<Read> {
   const call = async (action: "my-ads" | "check-promotions", params: HomezzParams) => {
     try {
       return await deps.withToken(org, email, (token) => deps.post(action, { token, ...params }));
@@ -70,12 +77,19 @@ async function readOffer(deps: HomezzPromoDeps, org: string, internalId: string,
     }
   };
   const [ad, promos] = await Promise.all([call("my-ads", { internal_id: internalId }), call("check-promotions", {})]);
+  if (typeof ad !== "string") {
+    await deps.logMyAds?.({
+      organizationId: org, propertyId, externalId: internalId, success: ad.ok, message: ad.ok ? null : errText(ad),
+      httpStatus: ad.status, response: { action: "my-ads", body: ad.raw },
+    }).catch(() => undefined);
+  }
   for (const [action, r] of [["my-ads", ad], ["check-promotions", promos]] as const) {
     if (typeof r === "string") return { state: null, error: r };
     if (!r.ok) return { state: null, error: `HomeZZ a refuzat citirea promovărilor (${action}) pentru agentul ${email}: ${errText(r)}` };
   }
   const okAd = ad as Extract<HomezzResult, { ok: true }>, okPromos = promos as Extract<HomezzResult, { ok: true }>;
-  return { state: { active: parseHomezzMyAds(okAd.data, internalId).active, available: parseHomezzCheckPromotions(okPromos.data) }, error: null };
+  const mine = parseHomezzMyAds(okAd.data, internalId);
+  return { state: { active: mine.active, actives: mine.actives, available: parseHomezzCheckPromotions(okPromos.data) }, error: null };
 }
 
 async function activeOffers(deps: HomezzPromoDeps, org: string, propertyId: string) {
@@ -108,7 +122,7 @@ export async function loadHomezzPromotions(deps: HomezzPromoDeps, org: string, p
     blocked: limits[String(t.id)]?.blocked ?? null,
   }));
   for (const o of ctx.orphans) {
-    out.push({ internalId: o.internal_id, transaction: o.transaction ?? null, agentEmail: null, active: null, available: {}, buttons: none, types: [], error: HOMEZZ_PROMO_NO_AGENT, notice: null });
+    out.push({ internalId: o.internal_id, transaction: o.transaction ?? null, agentEmail: null, active: null, actives: [], available: {}, buttons: none, types: [], error: HOMEZZ_PROMO_NO_AGENT, notice: null });
   }
   for (const o of ctx.offers) {
     const stored = rawOf(ctx.raw, o.internal_id)!;
@@ -119,7 +133,7 @@ export async function loadHomezzPromotions(deps: HomezzPromoDeps, org: string, p
     const publishedAt = Date.parse(String(stored["published_at"] ?? ""));
     const fresh = Number.isFinite(at) && now.getTime() - at < HOMEZZ_PROMO_TTL_MS && !(Number.isFinite(publishedAt) && at < publishedAt);
     if (opts.force || !fresh || (!state && !error)) {
-      const read = await readOffer(deps, org, o.internal_id, email).catch((e: unknown): Read => ({ state: null, error: `Promovările HomeZZ nu au putut fi citite: ${e instanceof Error ? e.message : "eroare necunoscută"}` }));
+      const read = await readOffer(deps, org, propertyId, o.internal_id, email).catch((e: unknown): Read => ({ state: null, error: `Promovările HomeZZ nu au putut fi citite: ${e instanceof Error ? e.message : "eroare necunoscută"}` }));
       state = read.state; error = read.error;
       patches.push({ internalId: o.internal_id, checkedAt: now.toISOString(), state, error });
       if (error) await deps.logRead?.({ organizationId: org, propertyId, externalId: o.internal_id, message: error }).catch(() => undefined);
@@ -128,7 +142,7 @@ export async function loadHomezzPromotions(deps: HomezzPromoDeps, org: string, p
     const buttons = homezzPromotionButtons(available);
     out.push({
       internalId: o.internal_id, transaction: o.transaction ?? null, agentEmail: email,
-      active: state?.active ?? null, available, buttons, types: typesOf(state ? available : null), error: state ? null : error ?? "Promovările HomeZZ nu au putut fi citite.",
+      active: state?.active ?? null, actives: activesOf(state), available, buttons, types: typesOf(state ? available : null), error: state ? null : error ?? "Promovările HomeZZ nu au putut fi citite.",
       notice: state && !buttons.some((b) => b.enabled) ? homezzNoPromotionsNotice(email) : null,
     });
   }
@@ -149,9 +163,9 @@ export function applyHomezzPromoPatches(offers: unknown, patches: HomezzPromoPat
 
 export type HomezzPromoActionResult = { ok: boolean; message: string; active: HomezzActivePromotion | undefined };
 
-async function afterUncertain(deps: HomezzPromoDeps, org: string, internalId: string, email: string): Promise<HomezzActivePromotion | undefined> {
+async function afterUncertain(deps: HomezzPromoDeps, org: string, internalId: string, email: string): Promise<HomezzActive[] | undefined> {
   const r = await deps.withToken(org, email, (token) => deps.post("my-ads", { token, internal_id: internalId })).catch(() => null);
-  return r?.ok ? parseHomezzMyAds(r.data, internalId).active : undefined;
+  return r?.ok ? parseHomezzMyAds(r.data, internalId).actives : undefined;
 }
 
 async function finish(deps: HomezzPromoDeps, base: { org: string; propertyId: string; internalId: string; email: string; operation: "promote" | "promote_stop"; action: string }, r: HomezzResult, okMessage: string): Promise<HomezzPromoActionResult> {
@@ -164,10 +178,11 @@ async function finish(deps: HomezzPromoDeps, base: { org: string; propertyId: st
     return { ok: true, message: okMessage, active: undefined };
   }
   if (r.kind === "timeout" || r.kind === "network_error") {
-    const active = await afterUncertain(deps, base.org, base.internalId, base.email);
+    const actives = await afterUncertain(deps, base.org, base.internalId, base.email);
     await loadHomezzPromotions(deps, base.org, base.propertyId, { force: true }).catch(() => null);
-    if (active === undefined) return { ok: false, message: HOMEZZ_PROMOTION_UNKNOWN, active: undefined };
-    return { ok: false, message: active ? `HomeZZ nu a răspuns la timp. Starea reală: ${active.label} activă.` : "HomeZZ nu a răspuns la timp. Starea reală: fără promovare activă.", active };
+    if (actives === undefined) return { ok: false, message: HOMEZZ_PROMOTION_UNKNOWN, active: undefined };
+    const real = actives.length === 0 ? "fără promovare activă" : actives.length === 1 ? `${actives[0]!.label} activă` : `promovări active: ${actives.map((x) => x.label).join(", ")}`;
+    return { ok: false, message: `HomeZZ nu a răspuns la timp. Starea reală: ${real}.`, active: actives[0] ?? null };
   }
   return { ok: false, message: errText(r), active: undefined };
 }
@@ -242,6 +257,12 @@ export async function homezzPromoDeps(): Promise<HomezzPromoDeps> {
       await db.from("portal_operation_logs").insert({
         organization_id: e.organizationId, property_id: e.propertyId, portal: "homezz", operation: "promotions_read", success: false,
         error_message: e.message, external_id: e.externalId,
+      } as never);
+    },
+    async logMyAds(e) {
+      await db.from("portal_operation_logs").insert({
+        organization_id: e.organizationId, property_id: e.propertyId, portal: "homezz", operation: "promotions_read", success: e.success,
+        error_message: e.message, http_status: e.httpStatus, external_id: e.externalId, portal_response: e.response as never,
       } as never);
     },
     async log(e) {

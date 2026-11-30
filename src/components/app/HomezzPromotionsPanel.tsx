@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
 import { getHomezzPromotions, promoteHomezzListing, stopHomezzListingPromotion } from "@/lib/portals.functions";
-import { HOMEZZ_PROMOTION_CONFIRM, HOMEZZ_ZERO_AVAILABLE_NOTE } from "@/lib/portals/homezz/promotions";
+import { HOMEZZ_PROMOTION_CONFIRM, formatHomezzDate } from "@/lib/portals/homezz/promotions";
 
 type Chosen = { promotionId: number; label: string };
 type Pending =
@@ -16,9 +16,10 @@ type Pending =
 type Outcome = { promotionId: number; label: string; ok: boolean; message: string };
 
 /**
- * Promovările HomeZZ ale anunțului publicat: cele patru tipuri apar mereu, cu
- * bifă; doar limita Habitoo dezactivează bifa. Trimiterea cere confirmare,
- * face câte o cerere per tip bifat și nu se reîncearcă automat.
+ * Promovările HomeZZ ale anunțului publicat: fiecare tip activ apare cu perioada
+ * și „Retrage”; celelalte tipuri au bifă, mereu activă, și „rămase”. Trimiterea
+ * cere confirmare, face câte o cerere per tip bifat și nu se reîncearcă automat;
+ * limita Habitoo atinsă apare doar în rezultat, pe tipul respectiv.
  */
 export function HomezzPromotionsPanel({ organizationId, propertyId }: { organizationId?: string | undefined; propertyId: string }) {
   const qc = useQueryClient();
@@ -78,56 +79,57 @@ export function HomezzPromotionsPanel({ organizationId, propertyId }: { organiza
       {readError ? <p role="alert" className="break-words text-xs font-medium text-destructive">{readError}</p> : null}
       {offers.map((o) => {
         const prefix = offers.length > 1 ? (o.transaction === "rent" ? "Închiriere: " : "Vânzare: ") : null;
-        const chosen = o.types.filter((t) => !t.blocked && checked[`${o.internalId}:${t.id}`]).map((t) => ({ promotionId: t.id, label: t.label }));
+        const activeIds = new Set(o.actives.map((a) => a.promotionId));
+        const chosen = o.types.filter((t) => !activeIds.has(t.id) && checked[`${o.internalId}:${t.id}`]).map((t) => ({ promotionId: t.id, label: t.label }));
+        const free = o.types.filter((t) => !activeIds.has(t.id));
         return (
           <div key={o.internalId} className="space-y-1.5 text-xs">
-            {o.error ? <p role="alert" className="break-words font-medium text-destructive" data-homezz-read-error>{prefix}{o.error}</p> : (
-              <p className="text-muted-foreground">
-                {prefix}
-                {o.active
-                  ? `Promovare activă: ${o.active.label}${o.active.startDate || o.active.endDate ? ` (${o.active.startDate ?? "?"} – ${o.active.endDate ?? "?"})` : ""}`
-                  : "Fără promovare activă"}
-              </p>
-            )}
-            {o.types.length ? (
+            {o.error ? <p role="alert" className="break-words font-medium text-destructive" data-homezz-read-error>{prefix}{o.error}</p> : o.actives.length === 0 ? (
+              <p className="text-muted-foreground">{prefix}Fără promovare activă</p>
+            ) : prefix ? <p className="text-muted-foreground">{prefix.replace(": ", "")}</p> : null}
+            {o.actives.length ? (
+              <ul className="space-y-1" data-homezz-active-promotions>
+                {o.actives.map((a) => (
+                  <li key={a.promotionId} data-homezz-active-promotion={a.promotionId} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                    <span className="min-w-0 break-words font-medium">
+                      Activă: {a.label}{a.startDate || a.endDate ? ` (${formatHomezzDate(a.startDate)} – ${formatHomezzDate(a.endDate)})` : ""}
+                    </span>
+                    <Button type="button" size="compact" variant="outline" className="shrink-0" disabled={busy}
+                      onClick={() => setPending({ kind: "stop", internalId: o.internalId, promotionId: a.promotionId, label: a.label })}>
+                      {stop.isPending && stop.variables?.internalId === o.internalId && stop.variables.promotionId === a.promotionId ? "Se retrage…" : "Retrage"}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {free.length ? (
               <ul className="space-y-1.5" data-homezz-promotion-types>
-                {o.types.map((t) => {
+                {free.map((t) => {
                   const id = `homezz-promo-${o.internalId}-${t.id}`;
                   return (
                     <li key={t.id} data-homezz-promotion-type={t.id}>
                       <div className="flex min-h-6 items-center gap-2">
-                        <Checkbox id={id} disabled={t.blocked !== null || busy}
-                          checked={t.blocked === null && checked[`${o.internalId}:${t.id}`] === true}
+                        <Checkbox id={id} disabled={busy}
+                          checked={checked[`${o.internalId}:${t.id}`] === true}
                           onCheckedChange={(v) => setChecked((c) => ({ ...c, [`${o.internalId}:${t.id}`]: v === true }))} />
                         <label htmlFor={id} className="min-w-0 font-medium">{t.label}</label>
                         <span className="text-muted-foreground">
                           rămase: Habitoo {t.habitooRemaining === null ? "nelimitat" : t.habitooRemaining} · HomeZZ {t.homezzRemaining === null ? "necunoscut" : t.homezzRemaining}
                         </span>
                       </div>
-                      {t.blocked ? (
-                        <p role="status" className="break-words pl-6 font-medium text-destructive" data-homezz-limit-reached>{t.blocked}</p>
-                      ) : t.homezzRemaining === 0 ? (
-                        <p className="break-words pl-6 text-muted-foreground" data-homezz-zero-note>{HOMEZZ_ZERO_AVAILABLE_NOTE}</p>
-                      ) : null}
                     </li>
                   );
                 })}
               </ul>
             ) : null}
-            <div className="flex flex-wrap gap-1.5">
-              {o.types.length ? (
+            {free.length ? (
+              <div className="flex flex-wrap gap-1.5">
                 <Button type="button" size="compact" variant="outline" disabled={busy || chosen.length === 0}
                   onClick={() => setPending({ kind: "promote", internalId: o.internalId, types: chosen })}>
                   {send.isPending && send.variables?.internalId === o.internalId ? "Se trimite…" : "Trimite promovarea"}
                 </Button>
-              ) : null}
-              {o.active ? (
-                <Button type="button" size="compact" variant="ghost" disabled={busy}
-                  onClick={() => setPending({ kind: "stop", internalId: o.internalId, promotionId: o.active!.promotionId, label: o.active!.label })}>
-                  Oprește promovarea
-                </Button>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
             {outcomes[o.internalId]?.length ? (
               <ul className="space-y-0.5" data-homezz-promotion-results>
                 {outcomes[o.internalId]!.map((r) => (
@@ -145,11 +147,11 @@ export function HomezzPromotionsPanel({ organizationId, propertyId }: { organiza
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {pending?.kind === "stop" ? `Oprești promovarea ${pending.label}?` : `Trimiți pe HomeZZ: ${pending?.types.map((t) => t.label).join(", ") ?? ""}?`}
+              {pending?.kind === "stop" ? `Retragi promovarea ${pending.label}?` : `Trimiți pe HomeZZ: ${pending?.types.map((t) => t.label).join(", ") ?? ""}?`}
             </DialogTitle>
             <DialogDescription>
               {pending?.kind === "stop"
-                ? "Promovarea se oprește pe HomeZZ și redevine disponibilă în pachetul agenției."
+                ? "Promovarea se retrage de pe anunț pe HomeZZ și redevine disponibilă în pachetul agenției."
                 : `${HOMEZZ_PROMOTION_CONFIRM} Se trimite câte o cerere pentru fiecare tip bifat, fără reîncercare automată.`}
             </DialogDescription>
           </DialogHeader>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { homezzPost, type HomezzParams, type HomezzResult } from "./client";
-import { homezzPromotionButtons, parseHomezzCheckPromotions, HOMEZZ_PROMOTION_UNKNOWN } from "./promotions";
+import { formatHomezzDate, homezzPromotionButtons, parseHomezzCheckPromotions, parseHomezzMyAds, HOMEZZ_PROMOTION_UNKNOWN } from "./promotions";
 import { applyHomezzPromoPatches, homezzNoPromotionsNotice, loadHomezzPromotions, promoteHomezzAd, stopHomezzPromotion, type HomezzPromoDeps } from "./promotions.server";
 import { HOMEZZ_ALLOCATION_NOT_KEPT, setHomezzAgentPromotions, syncHomezzAgentSlots, type HomezzAgentDeps } from "./agents.server";
 import { encodeHomezzForm } from "./client";
@@ -11,6 +11,7 @@ type Reply = (params: HomezzParams) => Response | "timeout";
 function world(replies: Record<string, Reply>) {
   const calls: { action: string; params: HomezzParams }[] = [];
   const logs: unknown[] = [];
+  const usage: number[] = [];
   let offers: unknown[] = [{ transaction: "sale", internal_id: "13761", agent_email: "a@x.ro", deleted: false }];
   const json = (code: number, data: unknown, message = "ok") => new Response(JSON.stringify({ meta: { code, message }, data }), { status: code === 200 ? 200 : code });
   const transport = async (url: string, init: RequestInit) => {
@@ -31,9 +32,11 @@ function world(replies: Record<string, Reply>) {
     savePromoState: async (_id, patches) => { offers = applyHomezzPromoPatches(offers, patches); },
     log: async (e) => { logs.push(e); },
     logRead: async (e) => { logs.push({ operation: "promotions_read", ...e }); },
+    logMyAds: async (e) => { logs.push({ operation: "promotions_read", ...e }); },
+    recordUsage: async (e) => { usage.push(e.delta); },
   };
   return {
-    deps, calls, logs, json, count: (a: string) => calls.filter((c) => c.action === a).length,
+    deps, calls, logs, usage, json, count: (a: string) => calls.filter((c) => c.action === a).length,
     offers: () => offers as Record<string, unknown>[], setOffers: (o: unknown[]) => { offers = o; },
   };
 }
@@ -101,7 +104,7 @@ describe("HomeZZ promovări pe anunț — erori vizibile", () => {
     expect(r).toHaveLength(1);
     expect(r![0]!.error).toBe("HomeZZ a refuzat citirea promovărilor (check-promotions) pentru agentul a@x.ro: Agent inexistent");
     expect(r![0]!.buttons.every((b) => !b.enabled)).toBe(true);
-    expect(w.logs).toEqual([{ operation: "promotions_read", organizationId: "o", propertyId: "p", externalId: "13761", message: r![0]!.error }]);
+    expect(w.logs.filter((l) => !("response" in (l as object)))).toEqual([{ operation: "promotions_read", organizationId: "o", propertyId: "p", externalId: "13761", message: r![0]!.error }]);
     expect(JSON.stringify(w.logs)).not.toContain(TOKEN);
     // În același minut eroarea rămâne afișată, fără o nouă citire.
     const again = await loadHomezzPromotions(w.deps, "o", "p");
@@ -249,5 +252,66 @@ describe("HomeZZ promovări și sloturi per agent", () => {
     a.deps.post = async () => ({ ok: false, kind: "action_error", status: 400, message: "Depasire contract", adError: null, retryable: false, raw: "" });
     const r = await syncHomezzAgentSlots("o", "u1", 99, a.deps);
     expect(r.warning).toContain("Depasire contract");
+  });
+});
+
+describe("HomeZZ my-ads: mai multe promovări active", () => {
+  // Forma reală a răspunsului `my-ads` (anunțul 16501).
+  const real = {
+    suceess: true,
+    ads: [{
+      internal_id: "16501", homezz_url: "https://homezz.ro/anunt-4316423", ljm_url: "https://example.invalid/anunt-1",
+      promotion: [
+        { id: 3, start: "2026-11-30 09:41:37", end: "2026-12-27 23:59:59" },
+        { id: 6, start: "2026-11-30 09:41:40", end: "2026-12-27 23:59:59" },
+        { id: 9, start: "2026-11-30 09:41:43", end: "2026-12-27 23:59:59" },
+      ],
+      deleted: false,
+    }],
+  };
+
+  it("parserul întoarce toate promovările active, cu tipul și perioada fiecăreia", () => {
+    const ad = parseHomezzMyAds(real, "16501");
+    expect(ad.found).toBe(true);
+    expect(ad.deleted).toBe(false);
+    expect(ad.actives).toEqual([
+      { promotionId: 3, label: "Premium", startDate: "2026-11-30 09:41:37", endDate: "2026-12-27 23:59:59" },
+      { promotionId: 6, label: "Prima Pagină", startDate: "2026-11-30 09:41:40", endDate: "2026-12-27 23:59:59" },
+      { promotionId: 9, label: "Top Listă", startDate: "2026-11-30 09:41:43", endDate: "2026-12-27 23:59:59" },
+    ]);
+    expect(ad.active).toEqual(ad.actives[0]);
+    expect(formatHomezzDate("2026-11-30 09:41:37")).toBe("30.11.2026 09:41");
+  });
+
+  it("fără promovări, alt anunț sau forma veche", () => {
+    expect(parseHomezzMyAds({ ads: [{ internal_id: "16501", promotion: [], deleted: false }] }, "16501").actives).toEqual([]);
+    expect(parseHomezzMyAds(real, "99999")).toEqual({ found: false, deleted: false, active: null, actives: [] });
+    // Dintre mai multe anunțuri se alege cel cerut.
+    const two = { ads: [{ internal_id: "1", promotion: [{ id: 7 }] }, ...real.ads] };
+    expect(parseHomezzMyAds(two, "16501").actives.map((a) => a.promotionId)).toEqual([3, 6, 9]);
+    expect(parseHomezzMyAds({ internal_id: "13761", promotion_id: 3, start_date: "2026-11-20", end_date: "2026-12-20" }, "13761").actives)
+      .toEqual([{ promotionId: 3, label: "Premium", startDate: "2026-11-20", endDate: "2026-12-20" }]);
+  });
+
+  it("cardul primește toate promovările active, iar răspunsul brut my-ads se jurnalizează fără token", async () => {
+    const w = world({ "my-ads": () => okJson({ ...real, ads: [{ ...real.ads[0]!, internal_id: "13761" }] }), "check-promotions": () => okJson({ promotions: [], cancelled_promotions: [] }) });
+    const r = await loadHomezzPromotions(w.deps, "o", "p");
+    expect(r![0]!.actives.map((a) => a.label)).toEqual(["Premium", "Prima Pagină", "Top Listă"]);
+    const logged = w.logs.find((l) => (l as { response?: { action?: string } }).response?.action === "my-ads") as { success: boolean; externalId: string; response: { body: string } };
+    expect(logged.success).toBe(true);
+    expect(logged.externalId).toBe("13761");
+    expect(logged.response.body).toContain('"promotion":[{"id":3');
+    expect(JSON.stringify(w.logs)).not.toContain(TOKEN);
+    // O stare salvată înainte de `actives` se citește în continuare.
+    w.setOffers([{ transaction: "sale", internal_id: "13761", agent_email: "a@x.ro", deleted: false, promo_checked_at: "2026-11-24T19:59:30Z", promo_state: { active: { promotionId: 6, label: "Prima Pagină", startDate: null, endDate: null }, available: {} } }]);
+    expect((await loadHomezzPromotions(w.deps, "o", "p"))![0]!.actives.map((a) => a.promotionId)).toEqual([6]);
+  });
+
+  it("retragerea unui tip trimite replace-ad-promotion cu new_internal_id=0 pentru acel tip și scade cu unu folosite", async () => {
+    const w = world({ "replace-ad-promotion": () => okJson({}) });
+    const r = await stopHomezzPromotion(w.deps, { organizationId: "o", propertyId: "p", internalId: "13761", promotionId: 9, confirmed: true });
+    expect(r.ok).toBe(true);
+    expect(w.calls.filter((c) => c.action === "replace-ad-promotion").map((c) => c.params)).toEqual([expect.objectContaining({ old_internal_id: "13761", new_internal_id: "0", promotion_id: "9" })]);
+    expect(w.usage).toEqual([-1]);
   });
 });

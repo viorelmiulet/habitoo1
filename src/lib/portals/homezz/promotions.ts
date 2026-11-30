@@ -13,7 +13,6 @@ export type HomezzPromotionId = (typeof HOMEZZ_PROMOTION_TYPES)[number]["id"];
 export const HOMEZZ_PROMOTION_IDS = HOMEZZ_PROMOTION_TYPES.map((t) => t.id) as number[];
 export const HOMEZZ_PROMOTION_CONFIRM = "Se consumă o promovare din pachetul HomeZZ al agenției.";
 export const HOMEZZ_PROMOTION_UNKNOWN = "Nu știm dacă promovarea a fost aplicată; verifică din nou peste un minut.";
-export const HOMEZZ_ZERO_AVAILABLE_NOTE = "HomeZZ raportează 0 disponibile; trimiterea poate fi refuzată";
 export const HOMEZZ_PROMO_TTL_MS = 60 * 1000;
 
 type Obj = Record<string, unknown>;
@@ -48,17 +47,47 @@ export function parseHomezzCheckPromotions(data: unknown): HomezzAvailable {
   return out;
 }
 
-export type HomezzActivePromotion = { promotionId: number; label: string; startDate: string | null; endDate: string | null } | null;
-export type HomezzMyAd = { found: boolean; deleted: boolean; active: HomezzActivePromotion };
+export type HomezzActive = { promotionId: number; label: string; startDate: string | null; endDate: string | null };
+export type HomezzActivePromotion = HomezzActive | null;
+/** `actives`: toate promovările active ale anunțului (cel mult una pe tip); `active` = prima, pentru mesajele de stare. */
+export type HomezzMyAd = { found: boolean; deleted: boolean; active: HomezzActivePromotion; actives: HomezzActive[] };
 
+/**
+ * Răspunsul real `my-ads`: `data.ads[]`, fiecare cu `promotion: [{ id, start, end }]`
+ * (câte o intrare pe tip activ). Se acceptă și forma veche, cu `promotion_id`,
+ * `start_date` și `end_date` direct pe anunț.
+ */
 export function parseHomezzMyAds(data: unknown, internalId: string): HomezzMyAd {
   const candidates: unknown[] = Array.isArray(data) ? data : isObj(data) ? (Array.isArray(data["ads"]) ? data["ads"] as unknown[] : isObj(data["ad"]) ? [data["ad"]] : [data]) : [];
-  const ad = candidates.find((c) => isObj(c) && (str(c["internal_id"]) === null || str(c["internal_id"]) === internalId)) as Obj | undefined;
-  if (!ad) return { found: false, deleted: false, active: null };
+  const ads = candidates.filter(isObj);
+  const ad = ads.find((c) => str(c["internal_id"]) === internalId) ?? ads.find((c) => str(c["internal_id"]) === null);
+  if (!ad) return { found: false, deleted: false, active: null, actives: [] };
   const deleted = ad["deleted"] === true || ad["deleted"] === 1 || ad["deleted"] === "1";
-  const pid = num(ad["promotion_id"]);
-  const active = pid && pid > 0 ? { promotionId: pid, label: homezzPromotionLabel(pid)!, startDate: str(ad["start_date"]), endDate: str(ad["end_date"]) } : null;
-  return { found: true, deleted, active };
+  const byId = new Map<number, HomezzActive>();
+  const add = (idRaw: unknown, e: Obj) => {
+    const id = num(idRaw);
+    if (id === null || id <= 0 || byId.has(id)) return;
+    byId.set(id, { promotionId: id, label: homezzPromotionLabel(id)!, startDate: str(e["start"]) ?? str(e["start_date"]), endDate: str(e["end"]) ?? str(e["end_date"]) });
+  };
+  for (const list of [ad["promotion"], ad["promotions"]]) {
+    if (Array.isArray(list)) for (const e of list) { if (isObj(e)) add(e["id"] ?? e["promotion_id"] ?? e["type"], e); }
+    else if (isObj(list)) {
+      if (list["id"] !== undefined || list["promotion_id"] !== undefined) add(list["id"] ?? list["promotion_id"], list);
+      else for (const [k, e] of Object.entries(list)) { if (isObj(e)) add(e["id"] ?? e["promotion_id"] ?? k, e); }
+    }
+  }
+  add(ad["promotion_id"], ad);
+  const order = (id: number) => { const i = HOMEZZ_PROMOTION_IDS.indexOf(id); return i < 0 ? HOMEZZ_PROMOTION_IDS.length : i; };
+  const actives = [...byId.values()].sort((x, y) => order(x.promotionId) - order(y.promotionId));
+  return { found: true, deleted, active: actives[0] ?? null, actives };
+}
+
+/** `2026-11-30 09:41:37` → `30.11.2026 09:41`; orice altă formă rămâne cum a venit. */
+export function formatHomezzDate(value: string | null): string {
+  if (!value) return "?";
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(value);
+  if (!m) return value;
+  return `${m[3]}.${m[2]}.${m[1]}${m[4] ? ` ${m[4]}:${m[5]}` : ""}`;
 }
 
 /** Butoane: active doar pentru tipurile cu cel puțin o promovare disponibilă. */
