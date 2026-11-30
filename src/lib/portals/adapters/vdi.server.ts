@@ -27,6 +27,7 @@ import {
   type VdiParsed,
   type VdiProperty,
 } from "../vdi/mapper";
+import { portalAgentQuery } from "@/lib/portals/agent-contact.server";
 
 export type VdiAgentInfo = {
   userId: string;
@@ -302,7 +303,7 @@ const realDeps: VdiDeps = {
     const assignedTo = str(r["assigned_to"]);
     let agent: VdiAgentInfo | null = null;
     if (assignedTo) {
-      const { data: p } = await db.from("profiles").select("full_name, email, phone, avatar_url").eq("id", assignedTo).maybeSingle();
+      const { data: p } = await portalAgentQuery(db, "vdi", assignedTo, db.from("profiles").select("full_name, email, phone, avatar_url").eq("id", assignedTo).maybeSingle());
       if (p) agent = { userId: assignedTo, fullName: p.full_name, email: p.email, phone: p.phone, avatarUrl: p.avatar_url };
     }
     return {

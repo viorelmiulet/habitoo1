@@ -21,6 +21,7 @@ import {
   type HomedirectFullBody,
   type HomedirectStored,
 } from "./publish";
+import { portalAgentQuery } from "@/lib/portals/agent-contact.server";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -45,7 +46,7 @@ export async function prepareHomedirect(db: any, row: PropertyRow, directImages 
     db.from("property_images").select("*").eq("organization_id", row.organization_id).eq("property_id", row.id),
     db.from("organizations").select("id,name,email,phone,material_phone,logo_url,logo_path,watermark_enabled,watermark_position,watermark_scale_percent,watermark_opacity_percent,watermark_margin_percent").eq("id", row.organization_id).maybeSingle(),
     row.assigned_to
-      ? db.from("profiles").select("id,full_name,email,phone,avatar_url").eq("id", row.assigned_to).maybeSingle()
+      ? portalAgentQuery(db, HOMEDIRECT_PORTAL_KEY, row.assigned_to, db.from("profiles").select("id,full_name,email,phone,avatar_url").eq("id", row.assigned_to).maybeSingle())
       : Promise.resolve({ data: null }),
     needsRate
       ? (async () => {

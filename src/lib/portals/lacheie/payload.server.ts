@@ -31,6 +31,7 @@ import {
   type LaCheieOffer,
   type LaCheieTransaction,
 } from "./mapper";
+import { portalAgentQuery } from "@/lib/portals/agent-contact.server";
 
 export type LaCheiePayloadBuild =
   | { ok: true; offers: { transaction: LaCheieTransaction; offer: LaCheieOffer }[]; warnings: string[] }
@@ -101,11 +102,11 @@ export async function buildLaCheiePayload(input: {
       .order("position", { ascending: true }),
     supabaseAdmin.from("organizations").select("phone").eq("id", input.organizationId).maybeSingle(),
     row.assigned_to
-      ? supabaseAdmin
+      ? portalAgentQuery(supabaseAdmin, "lacheie", row.assigned_to, supabaseAdmin
           .from("profiles")
           .select("id, full_name, email, phone")
           .eq("id", row.assigned_to)
-          .maybeSingle()
+          .maybeSingle())
       : Promise.resolve({ data: null }),
   ]);
 

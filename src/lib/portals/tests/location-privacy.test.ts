@@ -23,9 +23,9 @@ const db = vi.hoisted(() => ({
   from: (table: string) => {
     const data = () => table === "properties" ? state.property
       : table === "profiles" ? { id: "agent", full_name: "Ana Pop", email: "ana@example.ro", phone: "+40722111222" }
-      : table === "property_images" ? [] : { phone: "+40722111222" };
+      : table === "property_images" || table === "portal_agent_contacts" ? [] : { phone: "+40722111222" };
     const query = {
-      select: () => query, eq: () => query, order: () => query,
+      select: () => query, eq: () => query, in: () => query, order: () => query,
       maybeSingle: async () => ({ data: data(), error: null }),
       then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: data(), error: null }).then(resolve),
     };

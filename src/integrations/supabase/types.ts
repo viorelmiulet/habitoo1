@@ -9121,6 +9121,50 @@ export type Database = {
           },
         ]
       }
+      portal_agent_contacts: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          organization_id: string
+          phone: string | null
+          portal: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          organization_id: string
+          phone?: string | null
+          portal: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          organization_id?: string
+          phone?: string | null
+          portal?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_agent_contacts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       portal_agent_links: {
         Row: {
           created_at: string

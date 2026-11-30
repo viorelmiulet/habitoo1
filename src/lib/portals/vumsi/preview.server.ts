@@ -22,6 +22,7 @@ import {
   type VumsiMappings,
   type VumsiUserPayload,
 } from "./mapper";
+import { portalAgentQuery } from "@/lib/portals/agent-contact.server";
 
 export type VumsiPreview = {
   ok: boolean;
@@ -112,7 +113,7 @@ export async function buildVumsiPreview(propertyId: string, deps: { db?: any; ge
 
   const [{ data: org }, { data: profile }, city] = await Promise.all([
     db.from("organizations").select("id,name,legal_name,cui,city,registered_address,material_address").eq("id", p.organization_id).maybeSingle(),
-    p.assigned_to ? db.from("profiles").select("id,full_name,email,phone").eq("id", p.assigned_to).maybeSingle() : Promise.resolve({ data: null }),
+    p.assigned_to ? portalAgentQuery(db, "vumsi", p.assigned_to, db.from("profiles").select("id,full_name,email,phone").eq("id", p.assigned_to).maybeSingle()) : Promise.resolve({ data: null }),
     resolveCity(db, p as PropertyRow, get),
   ]);
   const mapped = mapPropertyToVumsi(p as PropertyRow, { attributes: snapshot.attributes ?? {}, mappings, cityId: city.id });

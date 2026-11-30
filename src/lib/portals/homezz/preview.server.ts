@@ -1,6 +1,7 @@
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { mapPropertyToHomezz, type HomezzMapResult } from "./mapper";
 import { homezzCountyCode, resolveHomezzLocation, type HomezzArea, type HomezzCity, type HomezzLocationResult } from "./location";
+import { portalAgentQuery } from "@/lib/portals/agent-contact.server";
 
 export type HomezzPreviewLoaders = {
   cities: (countyCode: string) => Promise<HomezzCity[]>;
@@ -44,7 +45,7 @@ export async function buildHomezzPreview(organizationId: string | null, property
   const row = hydrated as Record<string, any>;
   let agent: { name: string | null; phone: string | null } | null = null;
   if (row.assigned_to) {
-    const { data: prof, error: pe } = await db.from("profiles").select("full_name, phone").eq("id", row.assigned_to).maybeSingle();
+    const { data: prof, error: pe } = await portalAgentQuery(db, "homezz", row.assigned_to, db.from("profiles").select("full_name, phone").eq("id", row.assigned_to).maybeSingle());
     if (pe) throw new Error("Agentul responsabil nu a putut fi citit.");
     if (prof) agent = { name: (prof as any).full_name ?? null, phone: (prof as any).phone ?? null };
   }

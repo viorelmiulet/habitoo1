@@ -1,5 +1,6 @@
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { mapPropertyToVrexa, type VrexaMapResult } from "./mapper";
+import { portalAgentQuery } from "@/lib/portals/agent-contact.server";
 
 /** SuperAdmin read-only preview; never imports the Vrexa client or credentials. */
 export async function buildVrexaPreview(organizationId: string | null, propertyId: string): Promise<VrexaMapResult> {
@@ -12,7 +13,7 @@ export async function buildVrexaPreview(organizationId: string | null, propertyI
   const row = hydrated as Record<string, any>;
   let agent: { name: string | null; email: string | null; phone: string | null } | null = null;
   if (row.assigned_to) {
-    const { data: prof, error: pe } = await db.from("profiles").select("full_name, email, phone").eq("id", row.assigned_to).maybeSingle();
+    const { data: prof, error: pe } = await portalAgentQuery(db, "vrexa", row.assigned_to, db.from("profiles").select("full_name, email, phone").eq("id", row.assigned_to).maybeSingle());
     if (pe) throw new Error("Agentul responsabil nu a putut fi citit.");
     if (prof) agent = { name: (prof as any).full_name ?? null, email: (prof as any).email ?? null, phone: (prof as any).phone ?? null };
   }

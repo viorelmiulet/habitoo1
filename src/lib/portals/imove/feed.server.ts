@@ -20,6 +20,7 @@ import {
   type PropertyRow,
 } from "@/lib/site-feed/mapper";
 import { mapPropertyToImove, type ImoveListing } from "./mapper";
+import { portalAgentQuery, portalAgentsQuery } from "@/lib/portals/agent-contact.server";
 
 export const IMOVE_PORTAL_ID = "imove";
 export const IMOVE_FEED_PATH = "/api/public/portal/v1/imove/feed";
@@ -104,7 +105,7 @@ export async function buildImoveFeed(input: {
       ? readFeedImages<PropertyImageRow>(supabaseAdmin, input.organizationId, ids)
       : Promise.resolve({ data: [] as PropertyImageRow[] }),
     agentIds.length
-      ? supabaseAdmin.from("profiles").select("id, full_name, email, phone").in("id", agentIds)
+      ? portalAgentsQuery(supabaseAdmin, IMOVE_PORTAL_ID, supabaseAdmin.from("profiles").select("id, full_name, email, phone").in("id", agentIds))
       : Promise.resolve({
           data: [] as {
             id: string;
@@ -227,11 +228,11 @@ export async function imoveFeedContains(input: {
       .eq("include_in_publish", true)
       .eq("is_confidential", false),
     row.assigned_to
-      ? supabaseAdmin
+      ? portalAgentQuery(supabaseAdmin, IMOVE_PORTAL_ID, row.assigned_to, supabaseAdmin
           .from("profiles")
           .select("id, full_name, email, phone")
           .eq("id", row.assigned_to)
-          .maybeSingle()
+          .maybeSingle())
       : Promise.resolve({ data: null }),
   ]);
 

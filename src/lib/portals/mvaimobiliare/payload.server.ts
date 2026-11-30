@@ -6,6 +6,7 @@ import { feedUrlsForRequest } from '@/lib/site-feed/config';
 import { CRM_URL } from '@/lib/host';
 import { clickimobAgencyContact, type ClickimobOrgRow } from '../clickimob/index-feed';
 import { indexLogoUrl } from '../clickimob/index-feed.server';
+import { portalAgentQuery } from "@/lib/portals/agent-contact.server";
 
 export async function buildMvaAgency(organizationId: string) {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
@@ -23,7 +24,7 @@ export async function buildMvaPayload(organizationId: string, propertyId: string
   const [row] = await hydratePropertyPortalTexts(db, organizationId, "mvaimobiliare", [data as unknown as PropertyRow]);
   const [images, agent, portals, development] = await Promise.all([
     readFeedImages<PropertyImageRow>(db, organizationId, [propertyId]),
-    row.assigned_to ? db.from('profiles').select('*').eq('organization_id', organizationId).eq('id', row.assigned_to).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    row.assigned_to ? portalAgentQuery(db, "mvaimobiliare", row.assigned_to, db.from('profiles').select('*').eq('organization_id', organizationId).eq('id', row.assigned_to).maybeSingle()) : Promise.resolve({ data: null, error: null }),
     portalKeysFor(organizationId, [propertyId]),
     row.development_id ? db.from('developments').select('storia_hide_price').eq('organization_id', organizationId).eq('id', row.development_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
   ]);

@@ -12,6 +12,7 @@ import {
   type PropertyRow,
 } from "@/lib/site-feed/mapper";
 import { mapPropertyToImospot, type ImospotMapResult } from "./mapper";
+import { portalAgentQuery } from "@/lib/portals/agent-contact.server";
 
 export type ImospotPayloadBuild =
   | {
@@ -55,11 +56,11 @@ export async function buildImospotPayload(input: {
       .eq("id", input.organizationId)
       .maybeSingle(),
     row.assigned_to
-      ? supabaseAdmin
+      ? portalAgentQuery(supabaseAdmin, "imospot", row.assigned_to, supabaseAdmin
           .from("profiles")
           .select("full_name, email, phone")
           .eq("id", row.assigned_to)
-          .maybeSingle()
+          .maybeSingle())
       : Promise.resolve({ data: null }),
   ]);
 

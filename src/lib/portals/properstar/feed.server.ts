@@ -35,6 +35,7 @@ import {
   type ProperstarOffice,
   PROPERSTAR_AGENCY_POSTAL_USED,
 } from "./mapper";
+import { portalAgentsQuery } from "@/lib/portals/agent-contact.server";
 
 export const PROPERSTAR_PORTAL_ID = "properstar";
 export const PROPERSTAR_FEED_PATH_PREFIX = "/api/public/feed/properstar";
@@ -208,10 +209,10 @@ export async function buildProperstarFeed(input: {
       ? readFeedImages<PropertyImageRow>(supabaseAdmin, input.organizationId, ids)
       : Promise.resolve({ data: [] as PropertyImageRow[] }),
     agentIds.length
-      ? supabaseAdmin
+      ? portalAgentsQuery(supabaseAdmin, PROPERSTAR_PORTAL_ID, supabaseAdmin
           .from("profiles")
           .select("id, full_name, email, phone, avatar_url")
-          .in("id", agentIds)
+          .in("id", agentIds))
       : Promise.resolve({
           data: [] as {
             id: string;

@@ -16,6 +16,7 @@ import {
   type PropertyRow,
 } from "@/lib/site-feed/mapper";
 import { mapPropertyToHomePitch, type HomePitchProperty } from "./mapper";
+import { portalAgentsQuery } from "@/lib/portals/agent-contact.server";
 
 export type HomePitchExclusion = { propertyId: string; title: string; reasons: string[] };
 
@@ -86,7 +87,7 @@ export async function buildHomePitchFeed(query: HomePitchFeedQuery): Promise<Hom
       ? readFeedImages<PropertyImageRow>(db, query.organizationId, ids, { publishableOnly: false })
       : Promise.resolve({ data: [] as PropertyImageRow[] }),
     agentIds.length
-      ? readPortalRows(() => db.from("profiles").select("id, full_name, email, phone").in("id", agentIds))
+      ? portalAgentsQuery(db, "homepitch", readPortalRows(() => db.from("profiles").select("id, full_name, email, phone").in("id", agentIds)))
       : Promise.resolve({
           data: [] as {
             id: string;

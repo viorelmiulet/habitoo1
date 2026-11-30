@@ -4,6 +4,7 @@ import { agentPhotoUrl, feedImageUrl, type PropertyRow } from "@/lib/site-feed/m
 import { mapPropertyToOfera, oferaCurrency, type OferaContact } from "./mapper";
 import { resolveOferaLocation } from "./location";
 import type { OferaCategory, OferaPlace } from "./nomenclature";
+import { portalAgentQuery } from "@/lib/portals/agent-contact.server";
 
 export const OFERA_CURRENCY_KEY = "ofera_price_currency";
 /** Read-only preview: no Ofera transport or partner token is imported. */
@@ -23,7 +24,7 @@ export async function buildOferaPreview(propertyId: string) {
     checked(db.from("ofera_counties").select("*").eq("active", true)),
     checked(db.from("portal_connections").select("settings").eq("organization_id", row.organization_id).eq("portal", "ofera").maybeSingle()),
     checked(db.from("property_images").select("id,is_primary,position,storage_path,updated_at").eq("property_id", propertyId).eq("organization_id", row.organization_id).eq("include_in_publish", true).or("is_confidential.eq.false,is_confidential.is.null").order("is_primary", { ascending: false, nullsFirst: false }).order("position")),
-    row.assigned_to ? checked(db.from("profiles").select("id,full_name,email,phone,avatar_url").eq("id", row.assigned_to).eq("organization_id", row.organization_id).maybeSingle()) : Promise.resolve(null),
+    row.assigned_to ? checked(portalAgentQuery(db, "ofera", row.assigned_to, db.from("profiles").select("id,full_name,email,phone,avatar_url").eq("id", row.assigned_to).eq("organization_id", row.organization_id).maybeSingle())) : Promise.resolve(null),
     checked(db.from("platform_settings").select("value").eq("key", OFERA_CURRENCY_KEY).maybeSingle()),
     checked(db.from("organizations").select("logo_path,watermark_enabled,watermark_position,watermark_scale_percent,watermark_opacity_percent,watermark_margin_percent").eq("id", row.organization_id).maybeSingle()),
   ]);

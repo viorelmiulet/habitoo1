@@ -13,6 +13,7 @@ import {
 } from "@/lib/site-feed/mapper";
 import { storiaAgentPhotoUrl, type AgentPhotoProfile } from "./agent-photo";
 import { mapPropertyToStoria, type StoriaListing } from "./mapper";
+import { portalAgentQuery } from "@/lib/portals/agent-contact.server";
 
 export type StoriaPayloadBuild =
   { ok: true; listings: StoriaListing[]; warnings: string[] } | { ok: false; reasons: string[] };
@@ -64,11 +65,11 @@ export async function buildStoriaPayload(input: {
       .eq("id", input.organizationId)
       .maybeSingle(),
     row.assigned_to
-      ? supabaseAdmin
+      ? portalAgentQuery(supabaseAdmin, "storia", row.assigned_to, supabaseAdmin
           .from("profiles")
           .select("id, full_name, email, phone, avatar_url, is_active, public_profile_hidden")
           .eq("id", row.assigned_to)
-          .maybeSingle()
+          .maybeSingle())
       : Promise.resolve({ data: null }),
   ]);
 

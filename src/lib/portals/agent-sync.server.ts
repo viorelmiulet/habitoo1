@@ -18,8 +18,9 @@ async function syncImobiliare(admin: Admin, job: PublishJobRow, agentId: string)
     username: ctx.externalAccountId, credential: ctx.portalCredential,
   });
   if (!session.ok) return { ok: false, message: session.message };
-  const { data: profile } = await admin
-    .from("profiles").select("id, full_name, email, phone").eq("id", agentId).maybeSingle();
+  const { portalAgentQuery } = await import("./agent-contact.server");
+  const { data: profile } = await portalAgentQuery(admin, "imobiliare_ro", agentId, admin
+    .from("profiles").select("id, full_name, email, phone").eq("id", agentId).maybeSingle());
   if (!profile) return { ok: false, message: "agentul nu a fost găsit" };
   const { ensureImobiliareAgent, updateImobiliareAgent } = await import("./imobiliare/agents.server");
   const ensured = await ensureImobiliareAgent({ admin, session: session.session, organizationId: job.organization_id, profile });

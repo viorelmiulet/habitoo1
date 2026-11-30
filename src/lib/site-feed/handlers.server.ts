@@ -312,8 +312,12 @@ export async function handleAgentsList(
   }
   if (error) throw error;
 
+  // Feedul unui portal primește emailul și telefonul de portal ale agentului, dacă sunt setate.
+  const { withPortalAgentContacts } = await import("@/lib/portals/agent-contact.server");
+  const agentRows = await withPortalAgentContacts(supabaseAdmin, feedSelectionPortal(auth), (data ?? []) as ProfileRow[]);
+
   const feed = buildPaginatedFeed({
-    data: ((data ?? []) as ProfileRow[]).map((p) => mapAgent(p, feedUrlsForRequest(url).baseUrl)),
+    data: agentRows.map((p) => mapAgent(p, feedUrlsForRequest(url).baseUrl)),
     total: count ?? 0,
     page,
     perPage,

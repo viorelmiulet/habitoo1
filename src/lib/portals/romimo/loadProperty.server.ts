@@ -8,6 +8,7 @@ import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
  */
 import { CRM_URL } from "@/lib/host";
 import type { RomimoMapperContext, RomimoMapperProperty } from "./mapper";
+import { portalAgentQuery } from "@/lib/portals/agent-contact.server";
 
 export type RomimoMapperInput =
   | {
@@ -73,11 +74,11 @@ export async function loadRomimoMapperInput(
       .eq("id", input.organizationId)
       .maybeSingle(),
     assignedTo
-      ? supabaseAdmin
+      ? portalAgentQuery(supabaseAdmin, "romimo", assignedTo, supabaseAdmin
           .from("profiles")
           .select("full_name, email, phone")
           .eq("id", assignedTo)
-          .maybeSingle()
+          .maybeSingle())
       : Promise.resolve({ data: null }),
   ]);
 

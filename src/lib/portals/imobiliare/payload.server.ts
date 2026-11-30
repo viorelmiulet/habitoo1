@@ -18,6 +18,7 @@ import { ensureImobiliareAgent } from "./agents.server";
 import type { ImobiliareSession } from "./auth.server";
 import { buildImobiliareListing, imobiliareFloorReasons, type ImobiliareListing } from "./mapper";
 import { resolveImobiliareContactPhone, resolveImobiliareWhatsapp } from "./contact";
+import { portalAgentQuery } from "@/lib/portals/agent-contact.server";
 
 type Admin = SupabaseClient<Database>;
 
@@ -128,11 +129,12 @@ export async function buildImobiliarePayload(input: {
   const agentIds: number[] = [];
   let agentPhone: string | null = null;
   if (row.assigned_to) {
-    const { data: profile } = await input.admin
+    // Emailul rămâne contul agentului la Imobiliare.ro; doar telefonul de portal se aplică.
+    const { data: profile } = await portalAgentQuery(input.admin, "imobiliare_ro", row.assigned_to, input.admin
       .from("profiles")
       .select("id, full_name, email, phone")
       .eq("id", row.assigned_to)
-      .maybeSingle();
+      .maybeSingle());
     if (profile) {
       const sync = await ensureImobiliareAgent({
         admin: input.admin,

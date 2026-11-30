@@ -85,6 +85,7 @@ vi.mock("@/components/app/PortalPromotionLimitsCard", () => ({
   portalHasPromotionLimits: (id: string) => id === "homezz",
   PortalPromotionLimitsCard: ({ portalId }: { portalId: string }) => <section data-promotion-limits={portalId} />,
 }));
+vi.mock("@/components/app/PortalAgentContactsCard", () => ({ PortalAgentContactsCard: ({ portalId }: { portalId: string }) => <section data-agent-contacts={portalId} /> }));
 vi.mock("@/components/app/HomezzAgentsPanel", () => ({ HomezzAgentsPanel: () => <section data-homezz-agents /> }));
 vi.mock("@/components/app/PortalLogo", () => ({
   PortalLogoStack: ({ name }: { name: string }) => <span data-logo>{name}</span>,

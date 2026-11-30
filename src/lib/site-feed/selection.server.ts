@@ -21,5 +21,7 @@ export async function selectedPropertyIdsForPortal(organizationId: string, porta
     agents.push(...await readCompleteRows((from, to) => supabaseAdmin.from("profiles").select("id, full_name, email, phone")
       .eq("organization_id", organizationId).in("id", agentIds.slice(i, i + 300)).order("id").range(from, to)));
   }
-  return idsWithAgentPhone(props, agents);
+  // Telefonul de portal al agentului contează la fel ca cel din profil.
+  const { withPortalAgentContacts } = await import("@/lib/portals/agent-contact.server");
+  return idsWithAgentPhone(props, await withPortalAgentContacts(supabaseAdmin, portal, agents));
 }

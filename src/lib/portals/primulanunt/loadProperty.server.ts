@@ -11,6 +11,7 @@ import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
  * (text), `building_floors` (int).
  */
 import type { PrimulAnuntMapperContext, PrimulAnuntMapperProperty } from "./mapper";
+import { portalAgentQuery } from "@/lib/portals/agent-contact.server";
 
 export type PrimulAnuntMapperInput =
   | {
@@ -66,11 +67,11 @@ export async function loadPrimulAnuntMapperInput(
       .eq("id", input.organizationId)
       .maybeSingle(),
     assignedTo
-      ? supabaseAdmin
+      ? portalAgentQuery(supabaseAdmin, "primulanunt", assignedTo, supabaseAdmin
           .from("profiles")
           .select("full_name, email, phone")
           .eq("id", assignedTo)
-          .maybeSingle()
+          .maybeSingle())
       : Promise.resolve({ data: null }),
   ]);
 

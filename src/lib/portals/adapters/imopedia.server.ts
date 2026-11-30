@@ -58,6 +58,7 @@ import {
   savePropertyFields,
   type ImopediaAgent,
 } from "../imopedia/publish";
+import { portalAgentQuery } from "@/lib/portals/agent-contact.server";
 
 export type ImopediaDeps = ImopediaClientDeps & {
   loadProperty?: (
@@ -483,7 +484,7 @@ const realDeps: ImopediaDeps = {
     const [row] = await hydratePropertyPortalTexts(db, ctx.organizationId, "imopedia", [source]);
     let agent: ImopediaAgent | null = null;
     if (row.assigned_to) {
-      const { data: p } = await db.from("profiles").select("full_name, email, phone").eq("id", row.assigned_to).maybeSingle();
+      const { data: p } = await portalAgentQuery(db, "imopedia", row.assigned_to, db.from("profiles").select("full_name, email, phone").eq("id", row.assigned_to).maybeSingle());
       if (p) agent = { userId: row.assigned_to, fullName: p.full_name, email: p.email, phone: p.phone };
     }
     const { loadImopediaNomenclature, imopediaMapContext } = await import("../imopedia/context.server");

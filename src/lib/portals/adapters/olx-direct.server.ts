@@ -23,6 +23,7 @@ import { OlxHttpError, olxExactHttpText } from "../olx/errors";
 import { maskSecrets } from "../operation-logs";
 import { mapPropertyToOlx, type OlxLocation, type OlxProperty } from "../olx/mapper";
 import { olxCategoryChain, type OlxTaxonomy } from "../olx/taxonomy";
+import { portalAgentQuery } from "@/lib/portals/agent-contact.server";
 
 type Method = "GET" | "POST" | "PUT" | "DELETE";
 export type OlxRequest = (
@@ -473,7 +474,7 @@ export async function loadOlxProperty(ctx: PortalContext, ref: ListingRef): Prom
   let agentPhone: string | null = null;
   const assignedTo = str(r["assigned_to"]);
   if (assignedTo) {
-    const { data: p } = await db.from("profiles").select("full_name, phone").eq("id", assignedTo).maybeSingle();
+    const { data: p } = await portalAgentQuery(db, "olx_direct", assignedTo, db.from("profiles").select("full_name, phone").eq("id", assignedTo).maybeSingle());
     agentName = p?.full_name ?? null;
     agentPhone = p?.phone ?? null;
   }

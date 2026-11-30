@@ -10,6 +10,7 @@ import { selectedPropertyIdsForPortal } from "@/lib/site-feed/selection.server";
 import { readCompleteRows } from "@/lib/site-feed/complete-read.server";
 import { publicLocation } from "@/lib/geo";
 import { BAZARULDECASE_PORTAL, kyeroDocument, kyeroProperties } from "./kyero";
+import { withPortalAgentContacts } from "@/lib/portals/agent-contact.server";
 
 export type KyeroFeedBuild = { xml: string; properties: number; offers: number; warnings: string[] };
 
@@ -53,7 +54,8 @@ export async function buildBazarulKyeroFeed(input: { organizationId: string; req
     agents.push(...await readCompleteRows((from, to) => supabaseAdmin.from("profiles").select("id, email, phone")
       .eq("organization_id", input.organizationId).in("id", agentIds.slice(i, i + 300)).order("id").range(from, to)));
   }
-  const agentById = new Map(agents.map(a => [a.id, a]));
+  // Feedul trimite contactul de portal al agentului, dacă e setat.
+  const agentById = new Map((await withPortalAgentContacts(supabaseAdmin, input.portal ?? BAZARULDECASE_PORTAL, agents)).map(a => [a.id, a]));
   const imagesBy = new Map<string, PropertyImageRow[]>();
   for (const img of images.filter(isImageFeedEligible)) imagesBy.set(img.property_id, [...(imagesBy.get(img.property_id) ?? []), img]);
 
