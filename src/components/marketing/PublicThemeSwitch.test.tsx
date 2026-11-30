@@ -63,11 +63,22 @@ describe("comutatorul de temă de pe paginile publice", () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
   });
 
+  it("rândul din meniul de pe telefon schimbă aceeași temă", () => {
+    render(<><PublicPage /><PublicThemeSwitch withLabel /></>);
+    const row = document.querySelector<HTMLButtonElement>('[data-public-theme-switch="menu"]');
+    expect(row?.textContent).toBe("Temă: Luminoasă");
+    act(() => row?.click());
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+    expect(root().contains(PUBLIC_DARK_CLASS)).toBe(true);
+  });
+
   it("apare în ambele antete publice, iar aspectul public aplică tema", () => {
     for (const file of ["HomeHeader.tsx", "PublicHeader.tsx"]) {
       const source = readFileSync(`src/components/marketing/${file}`, "utf8");
       // O dată pentru ecrane mari, o dată lângă meniul de pe telefon.
       expect(source.match(/<PublicThemeSwitch \/>/g)?.length).toBe(2);
+      // Și ca rând în meniul de pe telefon.
+      expect(source.match(/<PublicThemeSwitch withLabel \/>/g)?.length).toBe(1);
     }
     for (const file of ["src/components/marketing/PublicLayout.tsx", "src/components/marketing/home/HomeContent.tsx", "src/components/auth/AuthShell.tsx", "src/routes/login.tsx"]) {
       expect(readFileSync(file, "utf8")).toContain("useApplyPublicTheme();");

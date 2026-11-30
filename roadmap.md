@@ -998,3 +998,4 @@
 ## Tema paginilor publice
 - [x] Comutator soare/lună în antetul public (ecran mare și telefon), light implicit, alegerea salvată păstrată fără flash; tema închisă publică neschimbată.
 - [x] 42/42 teste ale temei și verificare în browser pe telefon și desktop; build OK, fără publicare.
+- [x] Comutatorul apare și ca rând în meniul de pe telefon, cu tooltip pe pictogramă; agenții, profil, ofertă, anunțuri, integrări și dezvoltatori verificate în ambele teme.

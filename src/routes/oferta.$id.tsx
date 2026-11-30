@@ -146,7 +146,7 @@ function OfferPage() {
                     loading={index === 0 ? "eager" : "lazy"}
                     className="aspect-[4/3] w-full object-cover"
                   />
-                  {index === 5 && photos.length > 6 ? <span className="absolute inset-0 flex items-center justify-center bg-foreground/60 text-3xl font-semibold text-background">+{photos.length - 6}</span> : null}
+                  {index === 5 && photos.length > 6 ? <span className="absolute inset-0 flex items-center justify-center bg-black/60 text-3xl font-semibold text-white">+{photos.length - 6}</span> : null}
                 </Button>
               ))}
             </div>

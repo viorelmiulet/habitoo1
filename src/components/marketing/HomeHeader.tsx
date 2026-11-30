@@ -112,6 +112,9 @@ export function HomeHeader() {
                 </Link>
               ))}
             </nav>
+            <div className="mt-4 border-t border-border pt-4">
+              <PublicThemeSwitch withLabel />
+            </div>
             <div className="mt-8 grid gap-3">
               <Button asChild className="ds-btn ds-btn-primary h-12">
                 <CrmLink to="/register" onClick={() => setMenuOpen(false)}>
