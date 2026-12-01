@@ -210,7 +210,7 @@ function ReportsPage() {
 
       {isAgencyAdmin ? (
         <Tabs value={view} onValueChange={(v) => setView(v as "summary" | "team")}>
-          <div className="max-w-full overflow-x-auto [scrollbar-width:none]">
+          <div className="scrollbar-hidden max-w-full overflow-x-auto">
             <TabsList className="w-max">
               <TabsTrigger value="summary">Rezumat</TabsTrigger>
               <TabsTrigger value="team">Echipă și portofoliu</TabsTrigger>
@@ -228,7 +228,7 @@ function ReportsPage() {
         <div className="w-full min-w-0 space-y-1">
           <p className="text-[13px] text-muted-foreground">Perioadă</p>
           <Tabs value={period} onValueChange={(v) => setPeriod(v as PeriodOption)}>
-            <div className="max-w-full overflow-x-auto [scrollbar-width:none]">
+            <div className="scrollbar-hidden max-w-full overflow-x-auto">
               <TabsList data-tour="reports-period" variant="segmented" className="w-max">
                 <TabsTrigger value="month">Luna asta</TabsTrigger>
                 <TabsTrigger value="3months">Ultimele 3 luni</TabsTrigger>

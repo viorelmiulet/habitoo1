@@ -148,7 +148,7 @@ export function PropertyFilterPanel(props: PropertyFilterPanelProps) {
 
   return (
     <div>
-      <div role="tablist" aria-label="Categorie proprietate" className="flex overflow-x-auto border-b border-border">
+      <div role="tablist" aria-label="Categorie proprietate" className="scrollbar-hidden flex overflow-x-auto border-b border-border">
         {PROPERTY_TYPE_TABS.map((t) => (
           <button key={t.value} type="button" role="tab" aria-selected={tab === t.value} onClick={() => onTab(t.value)}
             className={cn("relative h-10 shrink-0 px-4 text-[15px] font-bold", tab === t.value ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>

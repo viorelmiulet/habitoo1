@@ -254,7 +254,7 @@ function Gallery({ images, title }: { images: string[]; title: string }) {
         ) : null}
       </div>
       {images.length > 1 ? (
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="scrollbar-hidden flex gap-2 overflow-x-auto pb-1">
           {images.map((src, i) => (
             <button
               key={`${src}-${i}`}

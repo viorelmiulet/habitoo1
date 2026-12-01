@@ -335,7 +335,7 @@ function PrivateListingsPage() {
         description="Anunțuri de la proprietari, aduse automat din alte site-uri. Verifică datele înainte să contactezi proprietarul."
       />
 
-      <div data-tour="map-tabs" className="flex gap-5 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-6" role="tablist" aria-label="Sursa anunțurilor">
+      <div data-tour="map-tabs" className="flex gap-5 overflow-x-auto border-b border-border scrollbar-hidden sm:gap-6" role="tablist" aria-label="Sursa anunțurilor">
         {([
           { value: "", label: "MAP Habitoo" },
           { value: "facebook", label: "MAP Facebook" },
@@ -383,7 +383,7 @@ function PrivateListingsPage() {
           apply(draft);
         }}
       >
-        <div data-tour="map-categories" className="flex gap-5 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Categorie proprietate">
+        <div data-tour="map-categories" className="flex gap-5 overflow-x-auto border-b border-border scrollbar-hidden" role="tablist" aria-label="Categorie proprietate">
           {Object.entries(TAB_LABELS).map(([value, label]) => {
             const active = (search.tab ?? "toate") === value;
             return (

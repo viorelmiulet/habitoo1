@@ -10,7 +10,7 @@ import { offerSendReason } from "@/lib/offer-client";
 import { formatFloorLabel } from "@/lib/property-floor";
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BarChart3,
   Building2,
@@ -86,6 +86,7 @@ import { PropertySheetHeader } from "@/components/app/property-sheet/PropertyShe
 import { PropertyFormLayout, PropertyTitleDescriptionPanel } from "@/components/app/PropertyFormLayout";
 import { PropertyMainPhoto } from "@/components/app/PropertyMainPhoto";
 import { propertyTabFromSearch } from "@/lib/property-tabs";
+import { hasRightOverflow } from "@/lib/horizontal-overflow";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ListingCheckDialog, LISTING_CHECK_EVENT, type ListingSuggestionApply } from "@/components/app/ListingCheckDialog";
@@ -233,6 +234,21 @@ function PropertyDetailContent() {
   /** Fila activă; butonul din antet duce direct la fluxul ACP. */
   const [tab, setTab] = useState(() => propertyTabFromSearch(search.tab));
   const [checkOpen, setCheckOpen] = useState(false);
+  const tabsBarRef = useRef<HTMLDivElement>(null);
+  const [tabsShowRightFade, setTabsShowRightFade] = useState(false);
+  const updateTabsRightFade = useCallback(() => {
+    const element = tabsBarRef.current;
+    setTabsShowRightFade(element ? hasRightOverflow(element) : false);
+  }, []);
+  useEffect(() => {
+    const element = tabsBarRef.current;
+    if (!element) return;
+    updateTabsRightFade();
+    const observer = new ResizeObserver(updateTabsRightFade);
+    observer.observe(element);
+    for (const child of element.children) observer.observe(child);
+    return () => observer.disconnect();
+  }, [updateTabsRightFade]);
   // Motorul de ghiduri află ce filă s-a deschis și când pornește editarea.
   useEffect(() => { announceGuideContext(`property-tab:${tab}`); }, [tab]);
   useEffect(() => { if (editing) announceGuideContext("property:editing"); }, [editing]);
@@ -1028,7 +1044,8 @@ function PropertyDetailContent() {
 
       <ListingCheckDialog open={checkOpen} onOpenChange={setCheckOpen} propertyIds={[id]} onGo={onCheckIssue} onApply={onApplySuggestion} />
       <Tabs value={tab} onValueChange={setTab}>
-        <div className="sticky top-14 z-20 -mx-1 overflow-x-auto bg-background px-1 sm:top-16" data-property-tabs-bar>
+        <div className="sticky top-14 z-20 -mx-1 bg-background sm:top-16">
+        <div ref={tabsBarRef} onScroll={updateTabsRightFade} className="scrollbar-hidden overflow-x-auto px-1" data-property-tabs-bar>
         <TabsList className="h-auto w-max min-w-full justify-start gap-1 rounded-none border-b border-border bg-transparent p-0" aria-label="Secțiunile proprietății" data-tour="property-tabs">
           {[
             ["agent", "Agent"],
@@ -1054,6 +1071,8 @@ function PropertyDetailContent() {
             </TabsTrigger>
           ))}
         </TabsList>
+        </div>
+        {tabsShowRightFade ? <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-background via-background/75 to-transparent" /> : null}
         </div>
 
         <TabsContent value="agent" className="space-y-6">

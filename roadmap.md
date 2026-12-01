@@ -1,3 +1,8 @@
+## Bare de derulare ascunse pe taburi și chips
+- [x] Utility-ul `scrollbar-hidden` pe benzile indicate și pe celelalte taburi/chips orizontale; tabelele și kanbanul rămân neschimbate.
+- [x] Fade dreapta pe taburile proprietății doar când mai există conținut, actualizat la derulare și redimensionare.
+- [x] 16/16 teste exclusiv noi/modificate, build OK; fără publicare.
+
 ## Preț ascuns doar la ansamblu
 - [x] Eliminarea moștenirii în feed (listă și detaliu), mvaimobiliare și unitățile Storia; setarea ansamblului și atributele proprii păstrate.
 - [x] 21/21 teste în cele trei fișiere modificate; feed listă/detaliu și publicare/actualizare MVA simulate, preț Storia și atribute proprii păstrate; build OK, fără apeluri reale, publicare sau schimbări de date.

@@ -744,7 +744,7 @@ function LeadsPage() {
             />
           ) : isPhone ? (
             <div className="space-y-3">
-              <div role="tablist" aria-label="Etape" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div role="tablist" aria-label="Etape" className="scrollbar-hidden -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
                 {columns.map((stage) => {
                   const count = visible.filter((l) => l.stage === stage).length;
                   const active = stage === activeMobileStage;

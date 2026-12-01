@@ -21,6 +21,13 @@ describe("fila Promovare a fișei", () => {
     for (const old of ['value="leads"', 'value="activities"', 'value="marketing"']) expect(page).not.toContain(old);
     expect(page).toContain("/app/leads?proprietate=${id}");
   });
+  it("bara de taburi păstrează derularea orizontală și ascunde bara gri", () => {
+    const markerAt = page.indexOf("data-property-tabs-bar");
+    expect(markerAt).toBeGreaterThan(-1);
+    const openingTag = page.slice(page.lastIndexOf("<div", markerAt), page.indexOf(">", markerAt) + 1);
+    expect(openingTag).toContain("overflow-x-auto");
+    expect(openingTag).toContain("scrollbar-hidden");
+  });
   it.each([["description", "<PropertyTitleDescriptionPanel"], ["price", "<PropertyTransactionFields"]])("fila %s salvează prin aceeași funcție, fără dubluri", (value, panel) => {
     const start = page.indexOf(`<TabsContent value="${value}"`);
     const body = page.slice(start, page.indexOf("</TabsContent>", start));

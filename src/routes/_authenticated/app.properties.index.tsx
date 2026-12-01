@@ -815,7 +815,7 @@ function PropertiesPage() {
         ) : null}
 
         <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
-          <div data-tour="properties-views" className="inline-flex w-fit max-w-full overflow-x-auto rounded-[10px] bg-muted p-1">
+          <div data-tour="properties-views" className="scrollbar-hidden inline-flex w-fit max-w-full overflow-x-auto rounded-[10px] bg-muted p-1">
             {([["list", "Afișare în Listă", List], ["grid", "Carduri", LayoutGrid], ["publish", "Publicare", Send]] as const).map(([key, label, Icon]) => (
               <button key={key} type="button" data-tour={key === "publish" ? "properties-view-publish" : undefined} aria-pressed={view === key} onClick={() => setView(key)} className={cn("inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-4 text-[15px]", view === key ? "bg-surface font-bold text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:text-foreground")}>
                 <Icon className="size-4" aria-hidden /> {label}
