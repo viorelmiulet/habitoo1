@@ -1,4 +1,5 @@
 import { notifyLeadMatchesForProperty } from "@/components/app/LeadMatches";
+import { usePreventFileNavigation } from "@/hooks/use-external-file-drop";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -83,6 +84,7 @@ export const Route = createFileRoute("/_authenticated/app/properties/new")({
 const NEW_DETAILS_DEFAULTS: PropertyDetailsValue = { property_type: "apartment" };
 
 function NewPropertyPage() {
+  usePreventFileNavigation();
   const search = Route.useSearch();
   const [developmentId, setDevelopmentId] = useState<string | null>(search.development ?? null);
   const { data: development } = useQuery({ ...developmentOptions(developmentId ?? ""), enabled: Boolean(developmentId) });

@@ -1,3 +1,9 @@
+## Poze prin drag and drop
+- [x] Zonă de drop pentru anunț nou și întreaga zonă Media existentă, validare comună imagine/15 MB, ordine și copertă păstrate.
+- [x] Doar fișiere externe, evidențiere stabilă, blocarea navigării în afara zonelor pe cele două pagini.
+- [x] 12/12 teste exclusiv noi, încărcări simulate în componentele reale; build OK; fără publicare sau date modificate.
+- [ ] Verificarea în cont real: solicitantul nu are cont asociat previzualizării; nu s-a creat utilizator de test și nu s-au încărcat fotografii reale.
+
 ## Vrexa — producție pentru agenții
 - [x] Agențiile fără selector salvează doar producție; SuperAdmin păstrează selectorul și mediul existent.
 - [x] Conexiuni noi pe producție, etichete păstrate, URL valid obligatoriu la salvarea cheii, fără modificarea datelor existente.

@@ -1,4 +1,5 @@
 import { PropertyCaptureSource } from "@/components/app/PropertyCaptureSource";
+import { usePreventFileNavigation } from "@/hooks/use-external-file-drop";
 import { PropertyFacebookPosts } from "@/components/app/PropertyFacebookPosts";
 import { assertFormBelongsToProperty } from "@/lib/property-form-guard";
 import { SendOfferDialog } from "@/components/app/SendOfferDialog";
@@ -209,6 +210,7 @@ export const Route = createFileRoute("/_authenticated/app/properties/$id")({
 });
 
 function PropertyDetailPage() {
+  usePreventFileNavigation();
   const { id } = Route.useParams();
   // Fișa se remontează la fiecare proprietate: nicio stare de editare nu trece de la una la alta.
   return <PropertyDetailContent key={id} />;

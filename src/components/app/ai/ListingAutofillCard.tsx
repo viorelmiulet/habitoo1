@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/sonner";
+import { propertyPhotoFiles } from "@/lib/property-photo-files";
+import { useExternalFileDrop } from "@/hooks/use-external-file-drop";
 import { FormSection } from "@/components/app/FormSection";
 import { useAiFeatures } from "@/hooks/use-ai-features";
 import { supabase } from "@/integrations/supabase/client";
@@ -91,6 +93,16 @@ export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propert
   const existingImages = (existing.data ?? []).filter((i) => i.storage_path).slice(0, AUTOFILL_MAX_PHOTOS);
 
   const [previews, setPreviews] = useState<string[]>([]);
+  const addPhotos = (list: FileList | null) => {
+    if (!list || !onPhotosChange) return;
+    const accepted = propertyPhotoFiles(list);
+    accepted.errors.forEach((message) => toast.error(message));
+    if (!accepted.files.length) return;
+    const next = [...currentPhotos.current, ...accepted.files];
+    if (next.length > AUTOFILL_MAX_PHOTOS) toast.info(`Analizăm primele ${AUTOFILL_MAX_PHOTOS} poze.`);
+    onPhotosChange(next);
+  };
+  const { dragOver, dropHandlers } = useExternalFileDrop(addPhotos, mode === "new");
   useEffect(() => {
     if (mode !== "new") return;
     const urls = photos.map((f) => URL.createObjectURL(f));
@@ -103,13 +115,6 @@ export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propert
   const photoCount = mode === "new" ? photos.length : existingImages.length;
   const ctxNow = formContext?.();
   const hasInput = photoCount > 0 || text.trim().length > 0 || Boolean(ctxNow?.description?.trim() || ctxNow?.title?.trim());
-
-  const addPhotos = (list: FileList | null) => {
-    if (!list || !onPhotosChange) return;
-    const next = [...photos, ...Array.from(list).filter((f) => f.type.startsWith("image/"))];
-    if (next.length > AUTOFILL_MAX_PHOTOS) toast.info(`Analizăm primele ${AUTOFILL_MAX_PHOTOS} poze.`);
-    onPhotosChange(next);
-  };
 
   const submit = async () => {
     setError(null);
@@ -216,7 +221,12 @@ export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propert
     <div data-testid="listing-autofill-card">
     <FormSection title="Completează cu AI" description="Încarcă pozele și scrie câteva fraze. AI-ul propune valori; tu le verifici înainte de salvare.">
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-2">
+        <div
+          data-testid="listing-photo-drop"
+          className={`relative space-y-2 ${dragOver ? "rounded-control outline-2 outline-gold bg-gold-tint" : ""}`}
+          {...dropHandlers}
+        >
+          {dragOver ? <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-control bg-card/90 text-sm font-medium text-foreground">Lasă pozele aici</div> : null}
           <Label>Poze {photoCount ? `(${Math.min(photoCount, AUTOFILL_MAX_PHOTOS)})` : ""}</Label>
           {mode === "new" ? <>
             <input ref={fileRef} type="file" accept="image/*" multiple className="sr-only" aria-label="Alege pozele" onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} />

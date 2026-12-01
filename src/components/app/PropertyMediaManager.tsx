@@ -33,6 +33,8 @@ import { moveItem, withPrimaryFirst } from "@/lib/media-order";
 import { rememberManualCover } from "@/lib/ai/listing-autofill/photo-order";
 import { PhotoReviewPanel } from "@/components/app/ai/PhotoReviewPanel";
 import { toast } from "@/components/ui/sonner";
+import { propertyPhotoFiles } from "@/lib/property-photo-files";
+import { useExternalFileDrop } from "@/hooks/use-external-file-drop";
 import { toastError } from "@/lib/errors";
 import { notifyProperstarFeedChanged } from "@/lib/portals/properstar-cache";
 import { EmptyState } from "@/components/app/EmptyState";
@@ -88,7 +90,6 @@ export function PropertyMediaManager({
 }) {
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [dragOver, setDragOver] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [signed, setSigned] = useState<Record<string, string>>({});
   const [cacheBust, setCacheBust] = useState<Record<string, number>>({});
@@ -274,21 +275,16 @@ export function PropertyMediaManager({
     onError: (e: Error) => toastError(e),
   });
 
-  const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
-
   const handleFiles = (files: FileList | null) => {
     if (!files || files.length === 0) return;
     // FileList-ul devine gol când resetăm inputul, deci copiem fișierele imediat.
-    const all = Array.from(files);
-    const imageFiles = all.filter((f) => f.type.startsWith("image/"));
-    const tooLarge = imageFiles.filter((f) => f.size > MAX_UPLOAD_BYTES);
-    const valid = imageFiles.filter((f) => f.size <= MAX_UPLOAD_BYTES);
-    if (all.length !== imageFiles.length) toast.error("Doar fișierele imagine pot fi încărcate.");
-    if (tooLarge.length > 0) toast.error("Unele imagini depășesc 15 MB și au fost ignorate.");
-    if (valid.length === 0) return;
+    const accepted = propertyPhotoFiles(files);
+    accepted.errors.forEach((message) => toast.error(message));
+    if (accepted.files.length === 0) return;
     setUploading(true);
-    upload.mutate(valid);
+    upload.mutate(accepted.files);
   };
+  const { dragOver, dropHandlers } = useExternalFileDrop(handleFiles, !uploading);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -311,7 +307,11 @@ export function PropertyMediaManager({
   };
 
   return (
-    <div className="space-y-4">
+    <div
+      data-testid="property-media-drop"
+      className={`space-y-4 ${dragOver ? "rounded-control outline-2 outline-gold bg-gold-tint" : ""}`}
+      {...dropHandlers}
+    >
       <PhotoReviewPanel key={propertyId} propertyId={propertyId} photos={images.filter((i) => !i.is_confidential).map((i) => ({ id: i.id, url: imgUrl(i) }))}
         onOrder={async (ids) => { const order = [...ids, ...images.filter((i) => !ids.includes(i.id)).map((i) => i.id)]; await reorder.mutateAsync(order.flatMap((id) => { const image = images.find((i) => i.id === id); return image ? [image] : []; })); }}
         onExclude={async (id) => { await patch.mutateAsync({ id, values: { include_in_publish: false } }); }} />
@@ -320,19 +320,9 @@ export function PropertyMediaManager({
         className={`flex flex-col items-center justify-center gap-2 rounded-[14px] border-2 border-dashed bg-card p-6 text-center transition-colors sm:p-8 ${
           dragOver ? "border-gold bg-gold-tint" : "border-border"
         }`}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragOver(true);
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragOver(false);
-          handleFiles(e.dataTransfer.files);
-        }}
       >
         <Images className="size-8 text-muted-foreground" />
-        <p className="text-sm text-muted-foreground">Trage imaginile aici sau</p>
+        <p className="text-sm text-muted-foreground">{dragOver ? "Lasă pozele aici" : "Trage imaginile aici sau"}</p>
         <input
           ref={inputRef}
           type="file"
