@@ -46,7 +46,7 @@ beforeEach(() => {
 
 it("the actual preview and start handlers retain all 2,775 pairs", async () => {
   expect(await call(getRepublishPreview, { scope: "all", portalKeys: null })).toMatchObject({ listings: 2775, portals: 1, perPortal: [{ portalId: "imobiliare_ro", queued: 2775 }] });
-  expect(await call(startRepublish, { scope: "all", portalKeys: null })).toEqual({ batchId: "batch" });
+  expect(await call(startRepublish, { scope: "all", portalKeys: null })).toEqual({ batchId: "batch", listings: 2775, developments: 0 });
   const started = state.rpc.mock.calls.find(c => c[0] === "start_portal_republish_batch")?.[1] as Record<string, unknown> | undefined;
   expect((started?.["_pairs"] as unknown[])?.length).toBe(2775);
   expect(started?.["_pairs"]).toContainEqual(expect.objectContaining({ property_id: rowId(2500), portal_key: "imobiliare_ro" }));

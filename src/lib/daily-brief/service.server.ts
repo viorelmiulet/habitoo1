@@ -14,7 +14,7 @@ export async function dailyActions(db:SupabaseClient<Database>,userId:string,inp
  let ranking:unknown=null;
  const previous=cache.data?.data as unknown as ActionData & {ranking?:unknown};
  if(previous?.version===2)ranking=previous.ranking;
- if(!cache.data){const saved=await db.from('daily_briefs').upsert({user_id:userId,organization_id:org,brief_date:date,data:computed as unknown as Json,ai_attempted:false},{onConflict:'user_id,brief_date',ignoreDuplicates:true});if(saved.error)throw new Error('Rezumatul nu a putut fi salvat.');}
+ if(!cache.data){const saved=await db.from('daily_briefs').upsert({user_id:userId,organization_id:org,brief_date:date,data:computed as unknown as NonNullable<Json>,ai_attempted:false},{onConflict:'user_id,brief_date',ignoreDuplicates:true});if(saved.error)throw new Error('Rezumatul nu a putut fi salvat.');}
  if(!input.refresh){const claim=await db.from('daily_briefs').update({ai_attempted:true}).eq('user_id',userId).eq('organization_id',org).eq('brief_date',date).eq('ai_attempted',false).select('id');if(claim.error)throw new Error('Rezumatul nu este disponibil.');if(claim.data?.length){const {generateDailyRanking}=await import('./sentence.server');ranking=await generateDailyRanking(org,userId,computed.actions);}}
  const {isAiFeatureEnabled}=await import('@/lib/ai/features/features.server');
  const enabled=await isAiFeatureEnabled(org,'ai_daily_brief');
@@ -25,6 +25,6 @@ export async function dailyActions(db:SupabaseClient<Database>,userId:string,inp
  const normalized=ids.length?{ids:[...new Set(ids),...computed.actions.filter(a=>!ids.includes(a.id)).map(a=>a.id)],recommendation:r?.recommendation??''}:null;
  const ordered=enabled?applyAiOrder(computed.actions,normalized):{actions:computed.actions,recommendation:null};
  const result={...computed,actions:ordered.actions};
- const save=await db.from('daily_briefs').update({data:{...result,ranking} as unknown as Json,ai_sentence:ordered.recommendation,updated_at:new Date().toISOString()}).eq('user_id',userId).eq('organization_id',org).eq('brief_date',date);if(save.error)throw new Error('Rezumatul nu a putut fi salvat.');
+ const save=await db.from('daily_briefs').update({data:{...result,ranking} as unknown as NonNullable<Json>,ai_sentence:ordered.recommendation,updated_at:new Date().toISOString()}).eq('user_id',userId).eq('organization_id',org).eq('brief_date',date);if(save.error)throw new Error('Rezumatul nu a putut fi salvat.');
  return {data:result,sentence:ordered.recommendation};
 }

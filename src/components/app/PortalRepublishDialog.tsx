@@ -8,7 +8,7 @@ import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
 import { getRepublishBatch, getRepublishPreview, startRepublish, stopRepublishBatch } from "@/lib/portals/republish.functions";
 import { cn } from "@/lib/utils";
-import { splitRepublishSkipped } from "@/lib/portals/republish";
+import { developmentCountText, splitRepublishSkipped } from "@/lib/portals/republish";
 import { useCurrentUser } from "@/hooks/use-session";
 
 type Scope = "mine" | "all";
@@ -48,7 +48,7 @@ export function PortalRepublishButton({ organizationId, reportBatchId }: { organ
     const key = `${storageKey}:reported:${batchId}`;
     if (window.localStorage.getItem(key)) return;
     window.localStorage.setItem(key, "true");
-    toast.success(`Republicare terminată: ${batch.succeeded} reușite, ${batch.failed} erori`);
+    toast.success(republishDoneText(batch));
   }, [batch, batchId, storageKey]);
   return (
     <>
@@ -109,7 +109,7 @@ function PortalRepublishDialog({ open, organizationId, batch, onClose, onStarted
     onError: (error: Error) => toastError(error),
   });
   const toggle = (id: string) => setPortalFilter((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
-  const blocked = Boolean(preview?.activeBatchId) || mutation.isPending || (preview?.listings ?? 0) === 0;
+  const blocked = Boolean(preview?.activeBatchId) || mutation.isPending || ((preview?.listings ?? 0) === 0 && (preview?.developments ?? 0) === 0);
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
@@ -124,6 +124,14 @@ function PortalRepublishDialog({ open, organizationId, batch, onClose, onStarted
             <p className="font-semibold">{batch.status === "done" ? "Republicare terminată" : "Republicare în curs…"}</p>
             {batch.stalled ? <p role="alert" className="font-semibold text-destructive">Republicarea pare blocată</p> : null}
             <p>{batch.succeeded} reușite · {batch.failed} erori · {(() => { const sk = splitRepublishSkipped(batch.skippedItems); return `${sk.busy.length} deja în curs${sk.other.length ? ` · ${sk.other.length} sărite` : ""}`; })()}{batch.pending ? ` · ${batch.pending} în așteptare` : ""} (din {batch.total})</p>
+            {batch.developments?.total ? (
+              <section className="rounded-2xl border border-border p-3" data-testid="republish-summary">
+                <p><span className="font-semibold">Ansambluri:</span> {developmentCountText(batch.developments.total)} în coadă · {batch.developments.succeeded} retrimise · {batch.developments.failed} erori{batch.developments.pending ? ` · ${batch.developments.pending} în așteptare` : ""}</p>
+                <p><span className="font-semibold">Anunțuri:</span> {republishCountText(batch.listingsQueued ?? batch.total, 0)} în coadă · {batch.succeeded} reușite · {batch.failed} erori</p>
+                <p className="mt-1 text-xs text-muted-foreground">Unitățile de pe Storia se retrimit după ce Storia confirmă ansamblul.</p>
+              </section>
+            ) : null}
+            {batch.developments?.errors.length ? <section><p className="font-semibold text-destructive">Erori la ansambluri</p><ul className="max-h-40 space-y-1 overflow-auto">{batch.developments.errors.map((e, i) => <li key={i}>{e.development} · {e.portal}: {e.message}</li>)}</ul></section> : null}
             {batch.errors.length ? <section><p className="font-semibold text-destructive">Erori</p><ul className="max-h-40 space-y-1 overflow-auto">{batch.errors.map((e, i) => <li key={i}>{e.listing} · {e.portal}: {e.message}</li>)}</ul></section> : null}
             {(() => { const sk = splitRepublishSkipped(batch.skippedItems); return (<>
             {sk.busy.length ? <section><p className="font-semibold">Deja în curs de sincronizare</p><ul className="max-h-40 space-y-1 overflow-auto text-muted-foreground">{sk.busy.map((e, i) => <li key={i}>{e.listing} · {e.portal}: {e.message}</li>)}</ul></section> : null}
@@ -152,9 +160,10 @@ function PortalRepublishDialog({ open, organizationId, batch, onClose, onStarted
             {isLoading ? <p>Se calculează…</p> : preview ? (
               <div className="rounded-2xl border border-border p-3">
                 <p className="font-semibold">{preview.listings} anunțuri pe {preview.portals} portaluri vor fi republicate</p>
+                {preview.developments ? <p className="mt-1">Întâi se retrimit {developmentCountText(preview.developments)}, apoi anunțurile lor.</p> : null}
                 <ul className="mt-2 space-y-1">
-                  {preview.perPortal.filter((p) => p.queued > 0 || (p.retry ?? 0) > 0).map((p) => (
-                    <li key={p.portalId} className="flex items-start justify-between gap-3"><span className="min-w-0 flex-1">{p.name}</span><span className="shrink-0 text-right tabular-nums">{republishCountText(p.queued, p.retry ?? 0)}</span></li>
+                  {preview.perPortal.filter((p) => p.queued > 0 || (p.retry ?? 0) > 0 || (p.developments ?? 0) > 0).map((p) => (
+                    <li key={p.portalId} className="flex items-start justify-between gap-3"><span className="min-w-0 flex-1">{p.name}</span><span className="shrink-0 text-right tabular-nums">{[p.developments ? developmentCountText(p.developments) : null, p.queued > 0 || (p.retry ?? 0) > 0 ? republishCountText(p.queued, p.retry ?? 0) : null].filter(Boolean).join(" · ")}</span></li>
                   ))}
                 </ul>
               </div>
@@ -172,6 +181,13 @@ function PortalRepublishDialog({ open, organizationId, batch, onClose, onStarted
       </DialogContent>
     </Dialog>
   );
+}
+
+/** Completion toast: developments and listings reported separately when developments were queued. */
+export function republishDoneText(batch: { succeeded: number; failed: number; listingsQueued?: number; developments?: { total: number; failed: number } }): string {
+  if (!batch.developments?.total) return `Republicare terminată: ${batch.succeeded} reușite, ${batch.failed} erori`;
+  const errors = batch.failed + batch.developments.failed;
+  return `Republicare terminată: ${developmentCountText(batch.developments.total)} și ${republishCountText(batch.listingsQueued ?? batch.succeeded + batch.failed, 0)} în coadă, ${errors} erori`;
 }
 
 /** „2 anunțuri + 25 de reîncercat” — Romanian numeral agreement. */

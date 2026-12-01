@@ -77,7 +77,7 @@ export const confirmCallRequest = createServerFn({ method: "POST" })
       if (data.entity.kind === "lead") {
         // Reuse the existing locked, transactional lead confirmation and matching flow.
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data: insight, error } = await supabaseAdmin.from("lead_ai_insights").insert({ organization_id: scope.organizationId, lead_id: data.entity.id, message_id: null, source_kind: "note", status: "done", source_text: [...new Set(changes.map(c => c.evidence))].join("\n"), extracted: JSON.parse(JSON.stringify(patch)) as import("@/integrations/supabase/types").Json, proposed_changes: changes as unknown as import("@/integrations/supabase/types").Json }).select("id").single();
+        const { data: insight, error } = await supabaseAdmin.from("lead_ai_insights").insert({ organization_id: scope.organizationId, lead_id: data.entity.id, message_id: null, source_kind: "note", status: "done", source_text: [...new Set(changes.map(c => c.evidence))].join("\n"), extracted: JSON.parse(JSON.stringify(patch)) as import("@/integrations/supabase/types").Json, proposed_changes: changes as unknown as NonNullable<import("@/integrations/supabase/types").Json> }).select("id").single();
         if (error || !insight) throw new Error("Cererea nu a fost salvată.");
         const r = await context.supabase.rpc("confirm_lead_ai_request", { _insight: insight.id, _fields: changes.map(c => c.field) });
         // This is a confirmed call proposal, not a new lead analysis/score or reply.

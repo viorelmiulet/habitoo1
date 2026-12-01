@@ -11,6 +11,8 @@ import {
   isRetryFailedPair,
   locallyBlockedPairs,
   selectRepublishPairs,
+  selectRepublishDevelopments,
+  DEVELOPMENT_PUSH_PORTALS,
   type RepublishScope,
 } from "./republish";
 
@@ -41,6 +43,40 @@ export async function loadRepublishCandidates(admin: Admin, input: {
     scope: input.scope, userId: input.userId, portalFilter: input.portalFilter, activePortals,
     properties: properties ?? [], listings: listings ?? [], publications: publications ?? [], locallyBlocked,
   });
+}
+
+/** Account that publishes developments on each development platform. */
+const DEVELOPMENT_CONNECTIONS: Record<string, string> = { storia: "storia_developer" };
+
+/**
+ * Developments to refresh with the agency's listings, plus the development of every attached listing.
+ * Complete paged reads; a read failure aborts instead of returning a partial selection.
+ */
+export async function loadRepublishDevelopments(admin: Admin, input: {
+  organizationId: string; userId: string; scope: RepublishScope; portalFilter: string[] | null;
+}) {
+  const [{ data: developments }, { data: publications }, { data: connections }, { data: units }] = await Promise.all([
+    readPortalRows(() => admin.from("developments").select("id,status,deleted_at,assigned_to,created_by").eq("organization_id", input.organizationId).is("deleted_at", null)),
+    readPortalRows(() => admin.from("development_portal_publications").select("development_id,portal,status,external_uuid,desired_active").eq("organization_id", input.organizationId)),
+    readPortalRows(() => admin.from("portal_connections").select("portal,status").eq("organization_id", input.organizationId)),
+    readPortalRows(() => admin.from("properties").select("id,development_id").eq("organization_id", input.organizationId).is("deleted_at", null).not("development_id", "is", null)),
+  ]);
+  const ids = [...new Set((publications as { development_id: string }[]).map((p) => p.development_id))];
+  const selections: { development_id: string; portal_key: string; enabled: boolean | null }[] = [];
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data } = await readPortalRows(() => admin.from("development_portal_selections").select("development_id,portal_key,enabled")
+      .in("development_id", ids.slice(i, i + 200)).eq("enabled", true), Infinity, ["development_id", "portal_key"]);
+    selections.push(...data);
+  }
+  const connected = new Set((connections as { portal: string; status: string | null }[]).filter((c) => c.status === "connected").map((c) => c.portal));
+  const connectedPortals = new Set([...DEVELOPMENT_PUSH_PORTALS].filter((portal) => connected.has(DEVELOPMENT_CONNECTIONS[portal] ?? portal)));
+  return {
+    developments: selectRepublishDevelopments({
+      scope: input.scope, userId: input.userId, portalFilter: input.portalFilter, connectedPortals,
+      developments, publications, selections,
+    }),
+    unitDevelopment: new Map((units as { id: string; development_id: string }[]).map((u) => [u.id, u.development_id])),
+  };
 }
 
 export type RepublishExecute = (input: {
@@ -85,7 +121,12 @@ export async function refreshRepublishBatches(admin: Admin) {
   for (const batch of batches ?? []) {
     const { data: jobs } = await readPortalRows(() => admin.from("portal_publish_jobs").select("status,result_ok,result_action").eq("republish_batch_id", batch.id));
     const rows = (jobs ?? []) as { status: string; result_ok: boolean | null; result_action: string | null }[];
-    const pending = rows.some((r) => r.status === "queued" || r.status === "running");
+    let pending = rows.some((r) => r.status === "queued" || r.status === "running");
+    if (!pending && (batch.developments_total ?? 0) > 0) {
+      // Developments of the batch share the worker; the report waits for them too.
+      const { data: devJobs } = await readPortalRows(() => admin.from("storia_development_jobs").select("status").eq("republish_batch_id", batch.id));
+      pending = (devJobs as { status: string }[]).some((r) => r.status === "queued" || r.status === "running");
+    }
     const skippedJobs = rows.filter((r) => r.status === "done" && (r.result_action === "skipped" || r.result_action === "cancelled")).length;
     const succeeded = rows.filter((r) => r.status === "done" && r.result_action !== "skipped" && r.result_action !== "cancelled").length;
     const failed = rows.filter((r) => r.status === "error").length;

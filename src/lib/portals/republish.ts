@@ -134,6 +134,8 @@ export function republishStartArgs(input: {
   skippedItems: { propertyId: string; portalId: string; message: string }[];
   pairs: { propertyId: string; portalId: string; nextAttemptAt: string }[];
   busyMessage: string;
+  /** Developments refreshed first, in the same transaction. */
+  developments?: string[];
 }) {
   return {
     _org: input.organizationId, _requested_by: input.userId, _scope: input.scope, _portal_keys: input.portalKeys,
@@ -141,6 +143,7 @@ export function republishStartArgs(input: {
     _skipped_items: input.skippedItems,
     _pairs: input.pairs.map((p) => ({ property_id: p.propertyId, portal_key: p.portalId, next_attempt_at: p.nextAttemptAt })),
     _busy_message: input.busyMessage,
+    ...(input.developments?.length ? { _developments: input.developments } : {}),
   };
 }
 
@@ -154,4 +157,80 @@ export const REPUBLISH_BUSY_MESSAGE = "Se sincronizează deja; sărit.";
 export function splitRepublishSkipped<T extends { message: string }>(items: T[]) {
   const busy = items.filter((i) => i.message === REPUBLISH_BUSY_MESSAGE);
   return { busy, other: items.filter((i) => i.message !== REPUBLISH_BUSY_MESSAGE) };
+}
+
+
+/* ---- Developments: refreshed first, then their listings ---- */
+
+/** Platforms that publish the development itself as a separate entity. Feed/Partner parents are pulled, never pushed. */
+export const DEVELOPMENT_PUSH_PORTALS = new Set(["storia"]);
+export type RepublishDevelopment = { id: string; status: string | null; deleted_at: string | null; assigned_to: string | null; created_by: string | null };
+export type RepublishDevelopmentPublication = { development_id: string; portal: string; status: string | null; external_uuid: string | null; desired_active: boolean | null };
+export type RepublishDevelopmentSelection = { development_id: string; portal_key: string; enabled: boolean | null };
+export type RepublishDevelopmentPair = { developmentId: string; portalId: string };
+
+/** Only active (not archived, not draft, not deleted) developments already live and still selected on a development platform. */
+export function selectRepublishDevelopments(input: {
+  scope: RepublishScope;
+  userId: string;
+  portalFilter: string[] | null;
+  /** Development platforms whose account is connected for the agency. */
+  connectedPortals: Set<string>;
+  developments: RepublishDevelopment[];
+  publications: RepublishDevelopmentPublication[];
+  selections: RepublishDevelopmentSelection[];
+}): RepublishDevelopmentPair[] {
+  const byId = new Map(input.developments.map((d) => [d.id, d]));
+  const selected = new Set(input.selections.filter((s) => s.enabled === true).map((s) => `${s.development_id}|${s.portal_key}`));
+  const seen = new Set<string>();
+  const out: RepublishDevelopmentPair[] = [];
+  for (const publication of input.publications) {
+    const key = `${publication.development_id}|${publication.portal}`;
+    if (seen.has(key)) continue;
+    const development = byId.get(publication.development_id);
+    if (!development || development.deleted_at || development.status !== "active") continue;
+    if (input.scope === "mine" && (development.assigned_to ?? development.created_by) !== input.userId) continue;
+    if (!DEVELOPMENT_PUSH_PORTALS.has(publication.portal) || !input.connectedPortals.has(publication.portal)) continue;
+    if (input.portalFilter && !input.portalFilter.includes(publication.portal)) continue;
+    if (publication.status !== "published" || !publication.external_uuid || publication.desired_active !== true) continue;
+    if (!selected.has(key)) continue;
+    seen.add(key);
+    out.push({ developmentId: publication.development_id, portalId: publication.portal });
+  }
+  return out;
+}
+
+/**
+ * Batch content with developments: each listing pair once; listings of a refreshed development come
+ * right after it; development units never go as separate adverts on a development platform
+ * (the parent's confirmed refresh sends them through its own queue).
+ */
+export function planRepublishWithDevelopments(input: {
+  pairs: RepublishPair[];
+  developments: RepublishDevelopmentPair[];
+  /** propertyId → developmentId, for listings attached to a development. */
+  unitDevelopment: Map<string, string>;
+}): { developmentIds: string[]; pairs: RepublishPair[] } {
+  const developmentIds = [...new Set(input.developments.map((d) => d.developmentId))];
+  const order = new Map(developmentIds.map((id, i) => [id, i]));
+  const seen = new Set<string>();
+  const units: RepublishPair[] = [];
+  const rest: RepublishPair[] = [];
+  for (const pair of input.pairs) {
+    const key = `${pair.propertyId}|${pair.portalId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const developmentId = input.unitDevelopment.get(pair.propertyId);
+    if (developmentId && DEVELOPMENT_PUSH_PORTALS.has(pair.portalId)) continue;
+    (developmentId && order.has(developmentId) ? units : rest).push(pair);
+  }
+  const rank = (p: RepublishPair) => order.get(input.unitDevelopment.get(p.propertyId) ?? "") ?? 0;
+  units.sort((a, b) => rank(a) - rank(b));
+  return { developmentIds, pairs: [...units, ...rest] };
+}
+
+/** „1 ansamblu”, „3 ansambluri”, „20 de ansambluri”. */
+export function developmentCountText(n: number): string {
+  if (n === 1) return "1 ansamblu";
+  return `${n} ${(n % 100 === 0 && n > 0) || n % 100 >= 20 ? "de " : ""}ansambluri`;
 }
