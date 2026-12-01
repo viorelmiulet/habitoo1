@@ -1,3 +1,7 @@
+## Preț ascuns doar la ansamblu
+- [x] Eliminarea moștenirii în feed (listă și detaliu), mvaimobiliare și unitățile Storia; setarea ansamblului și atributele proprii păstrate.
+- [x] 21/21 teste în cele trei fișiere modificate; feed listă/detaliu și publicare/actualizare MVA simulate, preț Storia și atribute proprii păstrate; build OK, fără apeluri reale, publicare sau schimbări de date.
+
 ## Poze prin drag and drop
 - [x] Zonă de drop pentru anunț nou și întreaga zonă Media existentă, validare comună imagine/15 MB, ordine și copertă păstrate.
 - [x] Doar fișiere externe, evidențiere stabilă, blocarea navigării în afara zonelor pe cele două pagini.

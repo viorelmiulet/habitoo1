@@ -136,7 +136,7 @@ export type FeedProperty = {
   tur_virtual_url: string | null;
   /** URL-ul pozei marcate releveu (rămâne și în `images`). */
   releveu: string | null;
-  /** true doar pentru unitățile unui ansamblu cu prețul ascuns. */
+  /** Nu moștenește setarea de preț ascuns a ansamblului. */
   pret_la_cerere: boolean;
 };
 
@@ -239,8 +239,6 @@ export type MapPropertyOptions = {
    * `portal_publications`. Se combină cu tagurile legacy `portal:<nume>`.
    */
   portalKeys?: string[];
-  /** Ansamblul părinte are prețul ascuns (`developments.storia_hide_price`). */
-  developmentHidePrice?: boolean;
 };
 
 /** Finisajele publicabile, adunate din grupurile de checkbox ale formularului. */
@@ -406,7 +404,7 @@ export function mapPropertyToFeed(p: PropertyRow, options: MapPropertyOptions): 
     video_url: validMediaLink(p.video_url, "video"),
     tur_virtual_url: validMediaLink(p.virtual_tour_url, "virtual_tour"),
     releveu: floorPlan ? feedImageUrl(options.baseUrl, floorPlan.id) : null,
-    pret_la_cerere: Boolean(p.development_id) && options.developmentHidePrice === true,
+    pret_la_cerere: false,
     parcare_value: p.parking ?? null,
     balcon_value: typeof p.balcony === "boolean" ? p.balcony : null,
     utilitati_values: p.utilities ?? [],

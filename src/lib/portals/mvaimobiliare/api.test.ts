@@ -9,7 +9,7 @@ import { buildMvaPayload, buildMvaAgency } from './payload.server';
 import { properstarEntityId } from '../properstar/mapper';
 import { getPortalDefinition } from '../registry';
 import { mapAgent, mapPropertyToFeed, type PropertyRow, type ProfileRow } from '@/lib/site-feed/mapper';
-import { handlePropertiesList, handleAgentsList } from '@/lib/site-feed/handlers.server';
+import { handlePropertiesList, handlePropertyDetail, handleAgentsList } from '@/lib/site-feed/handlers.server';
 import { clickimobAgencyContact } from '../clickimob/index-feed';
 import { indexLogoUrl } from '../clickimob/index-feed.server';
 import { isTransientPublishFailure } from '../transient-failure';
@@ -37,7 +37,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   db = fakeMvaDb({
     organizations: [{ id: ORG, name: 'Agenția Test', legal_name: 'Test SRL', email: 'office@example.org', phone: '0700000000', material_email: 'material@example.org', material_phone: '0700000001', material_website: 'https://example.org', material_address: 'Adresa agenției', city: 'București', logo_path: 'private/logo.png', updated_at: '2026-11-26' }],
-    properties: [{ id: 'p1', reference: 'HB/123', organization_id: ORG, assigned_to: 'agent1', title: 'Apartament', status: 'active', publish_status: 'published', transaction: 'sale', deleted_at: null, development_id: 'dev1' }],
+    properties: [{ id: 'p1', reference: 'HB/123', organization_id: ORG, assigned_to: 'agent1', title: 'Apartament', status: 'active', publish_status: 'published', transaction: 'sale', for_sale: true, sale_price: 120000, sale_currency: 'EUR', deleted_at: null, development_id: 'dev1' }],
     profiles: [{ id: 'agent1', organization_id: ORG, full_name: 'Agent Test', email: 'agent@example.org', phone: '0700000002', is_active: true, avatar_url: 'private/avatar.png' }],
     property_images: [{ id: 'img1', organization_id: ORG, property_id: 'p1', include_in_publish: true, is_confidential: false, is_primary: true, sort_order: 0 }],
     portal_publications: [{ organization_id: ORG, property_id: 'p1', portal_key: 'mvaimobiliare', enabled: true }],
@@ -83,7 +83,11 @@ describe('API mvaimobiliare.ro — exclusiv simulată', () => {
     const row = db.rows['properties']?.[0] as PropertyRow | undefined;
     const profile = db.rows['profiles']?.[0] as ProfileRow | undefined;
     if (!row || !profile) throw new Error('Missing fixtures');
-    expect(payload.property).toEqual(mapPropertyToFeed(row, { baseUrl: 'https://crm.habitoo.ro', publicSiteUrl: 'https://www.habitoo.ro', images: db.rows['property_images'] as any, agent: profile, portalKeys: ['mvaimobiliare'], developmentHidePrice: true }));
+    expect(payload.property).toEqual(mapPropertyToFeed(row, { baseUrl: 'https://crm.habitoo.ro', publicSiteUrl: 'https://www.habitoo.ro', images: db.rows['property_images'] as any, agent: profile, portalKeys: ['mvaimobiliare'] }));
+    expect(payload.property.pret_la_cerere).toBe(false);
+    expect(payload.property.pretvanzare).toBe(120000);
+    const detail = await handlePropertyDetail(new Request('https://crm.habitoo.ro/api/public/sites/v1/properties/HB%2F123'), auth, 'HB/123');
+    expect((await detail.response.json()).data).toMatchObject({ pret_la_cerere: false, pretvanzare: 120000 });
     expect(payload.agent).toEqual(mapAgent(profile, 'https://crm.habitoo.ro'));
     fetchMock.mockImplementation(async () => reply({ status: 'published', url: 'https://www.mvaimobiliare.ro/anunt/confirmat' }));
     for (const operation of [mvaimobiliareAdapter.publishListing, mvaimobiliareAdapter.updateListing]) {

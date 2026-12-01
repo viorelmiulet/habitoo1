@@ -22,17 +22,16 @@ export async function buildMvaPayload(organizationId: string, propertyId: string
   const { data, error } = await db.from('properties').select('*').eq('organization_id', organizationId).eq('id', propertyId).is('deleted_at', null).maybeSingle();
   if (error || !data) throw new Error('Anunțul nu poate fi citit.');
   const [row] = await hydratePropertyPortalTexts(db, organizationId, "mvaimobiliare", [data as unknown as PropertyRow]);
-  const [images, agent, portals, development] = await Promise.all([
+  const [images, agent, portals] = await Promise.all([
     readFeedImages<PropertyImageRow>(db, organizationId, [propertyId]),
     row.assigned_to ? portalAgentQuery(db, "mvaimobiliare", row.assigned_to, db.from('profiles').select('*').eq('organization_id', organizationId).eq('id', row.assigned_to).maybeSingle()) : Promise.resolve({ data: null, error: null }),
     portalKeysFor(organizationId, [propertyId]),
-    row.development_id ? db.from('developments').select('storia_hide_price').eq('organization_id', organizationId).eq('id', row.development_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
   ]);
-  if (agent.error || development.error) throw new Error('Datele anunțului nu pot fi citite complet.');
+  if (agent.error) throw new Error('Datele anunțului nu pot fi citite complet.');
   const profile = agent.data as unknown as ProfileRow | null;
   const urls = feedUrlsForRequest(CRM_URL);
   return {
-    property: mapPropertyToFeed(row, { ...urls, images: images.data, agent: profile, portalKeys: portals.get(propertyId) ?? [], developmentHidePrice: development.data?.storia_hide_price === true }),
+    property: mapPropertyToFeed(row, { ...urls, images: images.data, agent: profile, portalKeys: portals.get(propertyId) ?? [] }),
     agent: profile?.is_active === true ? mapAgent(profile, urls.baseUrl) : null,
   };
 }

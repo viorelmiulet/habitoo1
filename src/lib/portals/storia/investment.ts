@@ -2,17 +2,14 @@ import type {Tables} from '@/integrations/supabase/types';
 import type {StoriaAdvert} from './mapper';
 import taxonomy from './reference/investments-taxonomy.json';
 import {publicCoords} from '@/lib/geo';
-import {storiaAttributeSpec} from './taxonomy-snapshot';
 import {storiaAmenityAttributes,developmentReferenceId} from '@/lib/developments/amenities';
 import {mediaLinkError,normalizeMediaLink} from '@/lib/property-media/links';
 import {investmentAttributeFields,missingInvestmentFields} from './investment-readiness';
-const HIDE_PRICE='urn:concept:hide-price';
 export function investmentPublishGate(connected:boolean){return connected?null:'Conectează contul dezvoltator Storia; contul agenției nu poate publica ansambluri.';}
-/** Unitățile primesc hide-price doar dacă taxonomia categoriei lor îl conține (anunțurile simple nu trec niciodată pe aici). */
-export function withInvestmentParent(advert:StoriaAdvert,parent:{status:string;external_uuid:string|null},opts:{hidePrice?:boolean}={}):StoriaAdvert{
+/** Atașează unitatea fără să moștenească prețul ascuns; atributele proprii rămân intacte. */
+export function withInvestmentParent(advert:StoriaAdvert,parent:{status:string;external_uuid:string|null}):StoriaAdvert{
  if(parent.status!=='published'||!parent.external_uuid)throw new Error('Investiția nu este încă publicată cu succes.');
  const out:StoriaAdvert={...advert,market:'primary',parent_uuid:parent.external_uuid};
- if(storiaAttributeSpec(advert.category_urn,HIDE_PRICE))out.attributes=[...(advert.attributes??[]).filter(a=>a.urn!==HIDE_PRICE),{urn:HIDE_PRICE,value:opts.hidePrice?'urn:concept:yes':'urn:concept:no'}];
  return out;
 }
 export function investmentEventStatus(code:string|null,eventType:string|null){if(code==='active')return 'published';if(code==='removed_by_parent_ad'||code==='removed_by_user'||/(deactivated|deleted)_success$/.test(eventType??''))return 'withdrawn';if(/_error$/.test(eventType??''))return 'error';return 'pending';}

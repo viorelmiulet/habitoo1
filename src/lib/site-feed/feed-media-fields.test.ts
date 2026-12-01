@@ -21,11 +21,14 @@ describe("feed: video, tur virtual, releveu, preț la cerere", () => {
   it("shortlink → null", () => {
     expect(mapPropertyToFeed(prop({ video_url: "https://youtu.be/abc" }), { baseUrl: base }).video_url).toBeNull();
   });
-  it("unitate dintr-un ansamblu cu preț ascuns → pret_la_cerere true", () => {
-    expect(mapPropertyToFeed(prop({ development_id: "d" }), { baseUrl: base, developmentHidePrice: true }).pret_la_cerere).toBe(true);
+  it("unitate dintr-un ansamblu → preț vizibil, fără moștenire", () => {
+    const f = mapPropertyToFeed(prop({ development_id: "d", for_sale: true, sale_price: 120000, for_rent: true, rent_price: 600 }), { baseUrl: base });
+    expect(f.pret_la_cerere).toBe(false);
+    expect(f.pretvanzare).toBe(120000);
+    expect(f.pretinchiriere).toBe(600);
   });
   it("proprietate simplă → pret_la_cerere false", () => {
-    const f = mapPropertyToFeed(prop(), { baseUrl: base, developmentHidePrice: true });
+    const f = mapPropertyToFeed(prop(), { baseUrl: base });
     expect(f.pret_la_cerere).toBe(false);
     expect(f.releveu).toBeNull();
   });
