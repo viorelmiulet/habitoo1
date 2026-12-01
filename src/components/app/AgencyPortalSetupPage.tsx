@@ -5,6 +5,8 @@ import { PortalAgentContactsCard } from "@/components/app/PortalAgentContactsCar
 import { ImopediaPackageBoostInfo } from "@/components/app/ImopediaPackageBoostInfo";
 import { PortalSlotsCard } from "@/components/app/PortalSlotsCard";
 import { VREXA_MESSAGES_DISABLED } from "@/lib/portals/vrexa/messages";
+import { VrexaEnvironmentField } from "@/components/app/VrexaEnvironmentField";
+import { vrexaEnvLabel, type VrexaEnv } from "@/lib/portals/vrexa/config";
 import { useState } from "react";
 import type * as React from "react";
 import { Link } from "@tanstack/react-router";
@@ -96,6 +98,7 @@ function AgencyPortalSetupBody({ portalId, organizationId, embedded, connectionC
   const catalogItem = (catalog.data ?? []).find((i) => i.id === portalId) ?? null;
 
   const [values, setValues] = useState<Record<string, string>>({});
+  const [vrexaEnvironment, setVrexaEnvironment] = useState<VrexaEnv | undefined>();
   const [replacing, setReplacing] = useState<Record<string, boolean>>({});
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
   const [confirmRevoke, setConfirmRevoke] = useState<string | null>(null);
@@ -108,7 +111,8 @@ function AgencyPortalSetupBody({ portalId, organizationId, embedded, connectionC
 
   const collect = () => {
     const fields = setup.data?.fields ?? [];
-    const out: { externalAccountId?: string; credential?: string; endpointUrl?: string; webhookSecret?: string } = {};
+    const out: { externalAccountId?: string; credential?: string; endpointUrl?: string; webhookSecret?: string; vrexaEnv?: VrexaEnv } = {};
+    if (portalId === "vrexa") out.vrexaEnv = vrexaEnvironment ?? setup.data?.connection.vrexaEnv ?? "test";
     for (const f of fields) {
       const v = values[f.key];
       if (v === undefined) continue;
@@ -120,7 +124,7 @@ function AgencyPortalSetupBody({ portalId, organizationId, embedded, connectionC
     }
     return out;
   };
-  const dirty = Object.values(values).some((v) => v !== undefined);
+  const dirty = Object.values(values).some((v) => v !== undefined) || (vrexaEnvironment !== undefined && vrexaEnvironment !== setup.data?.connection.vrexaEnv);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -131,6 +135,7 @@ function AgencyPortalSetupBody({ portalId, organizationId, embedded, connectionC
     },
     onSuccess: () => {
       setValues({});
+      setVrexaEnvironment(undefined);
       setReplacing({});
       invalidate();
       toast.success("Datele de acces au fost salvate.");
@@ -244,6 +249,7 @@ function AgencyPortalSetupBody({ portalId, organizationId, embedded, connectionC
             <Heading className="text-xl font-bold break-words">{s.displayName}</Heading>
             <p className="text-sm text-muted-foreground" data-portal-state={s.connection.status}>
               {s.connection.activated ? status.label : "Neactivat"}
+              {s.id === "vrexa" ? ` · ${vrexaEnvLabel(s.connection.vrexaEnv ?? "test")}` : ""}
               {s.connection.lastSyncAt ? ` · Verificat: ${formatDateTime(s.connection.lastSyncAt)}` : ""}
             </p>
           </div>
@@ -297,6 +303,7 @@ function AgencyPortalSetupBody({ portalId, organizationId, embedded, connectionC
           <LaCheieActivationPanel organizationId={organizationId} />
         ) : (
           <>
+            {s.id === "vrexa" ? <VrexaEnvironmentField value={vrexaEnvironment ?? s.connection.vrexaEnv ?? "test"} onChange={setVrexaEnvironment} disabled={busy} /> : null}
             {s.fields.length ? (
               <div className="grid gap-3 sm:grid-cols-2" data-portal-fields>
                 {s.fields.map((field) => {

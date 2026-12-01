@@ -18,6 +18,13 @@ export function vrexaConnectionEnv(settings: unknown, env: Env): VrexaEnv {
   return saved === "production" || saved === "test" ? saved : vrexaEnv(env);
 }
 
+/** Alegerea explicită înlocuiește mediul vechi; nu mută cursoare sau anunțuri. */
+export function vrexaSettingsForSave(settings: Record<string, unknown>, selected: VrexaEnv | undefined, env: Env): Record<string, unknown> {
+  const mode = selected ?? vrexaConnectionEnv(settings, env);
+  if (!vrexaBaseUrl(mode, env)) throw new Error(VREXA_NO_PRODUCTION_URL);
+  return { ...settings, vrexa_env: mode };
+}
+
 /** Baza HTTPS pentru mediu sau `null` (producție fără adresă validă). */
 export function vrexaBaseUrl(mode: VrexaEnv, env: Env): string | null {
   if (mode === "test") return VREXA_TEST_URL;

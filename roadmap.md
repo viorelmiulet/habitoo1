@@ -1,3 +1,9 @@
+## Vrexa — mediu per conexiune
+- [x] Selector Test/Producție pentru SuperAdmin și admin agenție, implicit din VREXA_ENV, mediu afișat lângă stare.
+- [x] Salvare explicită, producție fără URL valid refuzată fără cereri; cursoare și anunțuri separate păstrate.
+- [x] 26/26 teste exclusiv noi/modificate; formularul schimbă mediul, salvează o singură dată și recitește alegerea prin servicii simulate; build OK, fără publicare sau apeluri reale.
+- Verificarea într-un cont real nu este disponibilă: solicitantul nu are cont asociat previzualizării; nu s-au creat conturi și nu s-au modificat date.
+
 ## Tema CRM — comutator în meniul lateral
 - [x] Mutare sub agenție/deasupra Acasă, pictogramă cu tooltip când este restrâns.
 - [x] Light implicit, alegeri salvate păstrate și aplicare înainte de afișare, fără schimbarea site-ului public.

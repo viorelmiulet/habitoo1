@@ -23,6 +23,7 @@ import {
   type PortalConnectionStatus,
 } from "@/lib/portals/registry";
 import { PORTAL_ERROR_MESSAGE } from "@/lib/portals/errors";
+import { vrexaConnectionEnv, type VrexaEnv } from "@/lib/portals/vrexa/config";
 
 export class AgencyPortalAccessError extends Error {
   readonly status = 403;
@@ -100,6 +101,7 @@ export type AgencyPortalSetup = {
     lastSyncError: string | null;
     /** Vrexa: mesajele sunt oprite în contul Vrexa (`messages_disabled`). */
     vrexaMessagesDisabled?: boolean;
+    vrexaEnv?: VrexaEnv;
   };
   keys: { id: string; label: string; keyPrefix: string; lastUsedAt: string | null; requestCount: number }[];
 };
@@ -170,7 +172,7 @@ export async function loadAgencyPortalSetup(organizationId: string, portalId: st
             : null,
       lastSyncAt: row?.last_sync_at ?? null,
       lastSyncError: row?.last_sync_error ?? null,
-      ...(definition.id === "vrexa" ? { vrexaMessagesDisabled: typeof settings["vrexa_messages_disabled_at"] === "string" } : {}),
+      ...(definition.id === "vrexa" ? { vrexaMessagesDisabled: typeof settings["vrexa_messages_disabled_at"] === "string", vrexaEnv: vrexaConnectionEnv(settings, process.env) } : {}),
     },
     keys: (keys ?? []).map((k) => ({
       id: k.id,
@@ -189,6 +191,7 @@ const saveInput = z.object({
   credential: z.string().trim().min(1).max(500).optional(),
   endpointUrl: z.string().trim().max(300).optional(),
   webhookSecret: z.string().trim().min(8).max(500).optional(),
+  vrexaEnv: z.enum(["test", "production"]).optional(),
 });
 
 export async function saveAgencyPortal(context: Ctx, input: z.infer<typeof saveInput>) {

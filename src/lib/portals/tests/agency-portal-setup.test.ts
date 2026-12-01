@@ -60,6 +60,16 @@ beforeEach(() => {
 });
 
 describe("configurare portal de către administratorul agenției", () => {
+  it.each(["test", "production"] as const)("Vrexa transmite alegerea %s la salvarea comună", async (vrexaEnv) => {
+    const m = await load();
+    await m.saveAgencyPortal(ctx(true), { portalId: "vrexa", vrexaEnv });
+    expect(save).toHaveBeenCalledExactlyOnceWith({ organizationId: OWN, actorId: "u1", data: { portalId: "vrexa", vrexaEnv } });
+  });
+  it("Vrexa afișează mediul conexiunii, nu valoarea implicită globală", async () => {
+    connection = { activated: true, settings: { vrexa_env: "production" } };
+    const m = await load();
+    expect((await m.loadAgencyPortalSetup(OWN, "vrexa")).connection.vrexaEnv).toBe("production");
+  });
   it("MVA: cheia poate fi introdusă doar de SuperAdmin, nu de administratorul agenției", async () => {
     const m = await load();
     expect(m.agencyEditableFields("mvaimobiliare")).toEqual([]);

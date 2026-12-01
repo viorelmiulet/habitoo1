@@ -1,4 +1,6 @@
 import { HomezzAgentsPanel } from "@/components/app/HomezzAgentsPanel";
+import { VrexaEnvironmentField } from "@/components/app/VrexaEnvironmentField";
+import { vrexaEnvLabel, type VrexaEnv } from "@/lib/portals/vrexa/config";
 import { ImobiliarePromotionsAdminCard } from "@/components/app/ImobiliarePromotionsAdminCard";
 import { PortalPromotionLimitsCard, portalHasPromotionLimits } from "@/components/app/PortalPromotionLimitsCard";
 import { PortalAgentContactsCard } from "@/components/app/PortalAgentContactsCard";
@@ -144,6 +146,7 @@ export function PortalsCard({ organizationId, onSelectedChange }: { organization
   const [credential, setCredential] = useState<Record<string, string>>({});
   const [webhookSecret, setWebhookSecret] = useState<Record<string, string>>({});
   const [endpoint, setEndpoint] = useState<Record<string, string>>({});
+  const [vrexaEnvironment, setVrexaEnvironment] = useState<Partial<Record<string, VrexaEnv>>>({});
   // Credențialele rămân mascate implicit; dezvăluirea se face la cerere, per câmp.
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
 
@@ -213,12 +216,14 @@ export function PortalsCard({ organizationId, onSelectedChange }: { organization
       // Formatele cerute de portal (ex. email) se semnalează înainte de salvare.
       const formatError = validatePortalConfigValues(input.portalId, values);
       if (formatError) throw new Error(formatError);
-      return runSave({ data: { organizationId, portalId: input.portalId, ...values, webhookSecret: secret } });
+      const environment = input.portalId === "vrexa" ? { vrexaEnv: vrexaEnvironment[organizationId] ?? hub.data?.find((item) => item.portal.id === "vrexa")?.connection.vrexaEnv ?? "test" as const } : {};
+      return runSave({ data: { organizationId, portalId: input.portalId, ...values, webhookSecret: secret, ...environment } });
     },
 
 
     onSuccess: (_r, input) => {
       setCredential((prev) => ({ ...prev, [input.portalId]: "" }));
+      if (input.portalId === "vrexa") setVrexaEnvironment((prev) => { const next = { ...prev }; delete next[organizationId]; return next; });
       invalidate();
       toast.success("Configurarea portalului a fost salvată.");
     },
@@ -385,7 +390,8 @@ export function PortalsCard({ organizationId, onSelectedChange }: { organization
         (accountId[selected] !== undefined &&
           accountId[selected] !== (current.connection.externalAccountId ?? "")) ||
         (endpoint[selected] !== undefined &&
-          endpoint[selected] !== (current.connection.endpointUrl ?? ""))
+          endpoint[selected] !== (current.connection.endpointUrl ?? "")) ||
+        (selected === "vrexa" && vrexaEnvironment[organizationId] !== undefined && vrexaEnvironment[organizationId] !== current.connection.vrexaEnv)
       : false;
     if (currentDirty) {
       setConfirmSwitch(portalId);
@@ -478,7 +484,8 @@ export function PortalsCard({ organizationId, onSelectedChange }: { organization
             (accountId[item.portal.id] !== undefined &&
               accountId[item.portal.id] !== (item.connection.externalAccountId ?? "")) ||
             (endpoint[item.portal.id] !== undefined &&
-              endpoint[item.portal.id] !== (item.connection.endpointUrl ?? ""));
+              endpoint[item.portal.id] !== (item.connection.endpointUrl ?? "")) ||
+            (item.portal.id === "vrexa" && vrexaEnvironment[organizationId] !== undefined && vrexaEnvironment[organizationId] !== item.connection.vrexaEnv);
           return (
             <div
               key={item.portal.id}
@@ -536,6 +543,7 @@ export function PortalsCard({ organizationId, onSelectedChange }: { organization
                     dot
                   >
                     {badge.label}
+                    {item.portal.id === "vrexa" ? ` · ${vrexaEnvLabel(item.connection.vrexaEnv ?? "test")}` : ""}
                   </StatusBadge>
                   <StatusBadge
                     className={
@@ -663,6 +671,7 @@ export function PortalsCard({ organizationId, onSelectedChange }: { organization
                     ) : null}
 
                     <div className="grid gap-3 sm:grid-cols-2">
+                      {item.portal.id === "vrexa" ? <VrexaEnvironmentField value={vrexaEnvironment[organizationId] ?? item.connection.vrexaEnv ?? "test"} onChange={(value) => setVrexaEnvironment((prev) => ({ ...prev, [organizationId]: value }))} disabled={save.isPending} /> : null}
                       {item.portal.configuration_schema.fields.map((field) => {
                         const value =
                           field.target === "external_account_id"

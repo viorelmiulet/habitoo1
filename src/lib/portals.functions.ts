@@ -75,6 +75,7 @@ export type PortalHubItem = {
     hasWebhookSecret: boolean;
     /** ZonaTa: modul cheii salvate (din prefix), niciodată cheia. */
     keyMode?: "live" | "test" | null;
+    vrexaEnv?: "test" | "production";
     endpointUrl: string | null;
     allowLiveRequests: boolean;
     /** Superadmin a activat explicit portalul pentru această agenție. */
@@ -647,6 +648,7 @@ export const getPortalHub = createServerFn({ method: "POST" })
           externalAccountId: row?.external_account_id ?? null,
           hasPortalCredential: Boolean(row?.portal_credentials_encrypted),
           hasWebhookSecret: typeof settings["webhook_secret_encrypted"] === "string",
+          ...(portal.id === "vrexa" ? { vrexaEnv: vrexaConnectionEnv(settings, process.env) } : {}),
           keyMode:
             settings["key_mode"] === "live" || settings["key_mode"] === "test"
               ? (settings["key_mode"] as "live" | "test")
@@ -739,6 +741,7 @@ const saveSchema = z.object({
   credential: z.string().trim().min(1).max(500).optional(),
   endpointUrl: z.string().trim().max(300).optional(),
   webhookSecret: z.string().trim().min(8).max(500).optional(),
+  vrexaEnv: z.enum(["test", "production"]).optional(),
 });
 
 /**
@@ -910,7 +913,7 @@ export async function savePortalConnectionCore(input: {
     const admin = await loadAdmin();
     const { encryptPortalCredential } = await import("@/lib/portals/crypto.server");
     const { row, ctx: savedContext } = await buildContext(organizationId, definition);
-    const settings = { ...((row?.settings ?? {}) as Record<string, unknown>) };
+    let settings = { ...((row?.settings ?? {}) as Record<string, unknown>) };
     if (data.endpointUrl !== undefined && definition.id === "ofera") {
       const providerId = oferaProviderId(data.endpointUrl);
       if (providerId !== null) settings["id_furnizor"] = providerId;
@@ -931,8 +934,8 @@ export async function savePortalConnectionCore(input: {
       settings["webhook_secret_encrypted"] = encryptPortalCredential(data.webhookSecret);
     }
     if (definition.id === "vrexa") {
-      const { vrexaConnectionEnv } = await import("@/lib/portals/vrexa/config");
-      settings["vrexa_env"] = vrexaConnectionEnv(settings, process.env);
+      const { vrexaSettingsForSave } = await import("@/lib/portals/vrexa/config");
+      settings = vrexaSettingsForSave(settings, data.vrexaEnv, process.env);
     }
     // Trimiterile reale nu au comutator separat: urmează mereu activarea.
     settings["allow_live"] = row?.activated === true;
