@@ -16,16 +16,19 @@ vi.mock("@tanstack/react-start", async (importOriginal) => {
 });
 vi.mock("@/lib/org-access", () => ({ requireActiveOrgAuth: {} }));
 vi.mock("@/lib/portals/crypto.server", () => ({ encryptPortalCredential: () => "encrypted", decryptPortalCredential: () => "fixture" }));
+vi.mock("@/lib/portals/imospot-key-request.server", () => ({ retryPendingKeyRequests: vi.fn() }));
 
 let row: Record<string, unknown> | null = null;
 const updates = vi.fn();
 const inserts = vi.fn();
+const upserts = vi.fn();
 function chain(table: string) {
   const q: Record<string, unknown> = {};
   for (const key of ["select", "eq"]) q[key] = () => q;
   q["maybeSingle"] = async () => ({ data: row, error: null });
   q["update"] = (patch: unknown) => { updates(table, patch); return q; };
   q["insert"] = (patch: unknown) => { inserts(table, patch); return q; };
+  q["upsert"] = (patch: unknown) => { upserts(table, patch); return q; };
   q["then"] = (resolve: (value: unknown) => unknown) => resolve({ data: null, error: null });
   return q;
 }
@@ -37,7 +40,7 @@ const save = async (vrexaEnv?: "test" | "production") => {
 
 beforeEach(() => {
   row = { id: "connection", activated: true, settings: { vrexa_env: "test", vrexa_messages_cursor: { test: "40", production: "8" } } };
-  updates.mockClear(); inserts.mockClear();
+  updates.mockClear(); inserts.mockClear(); upserts.mockClear();
   vi.stubEnv("VREXA_ENV", "test");
   vi.stubEnv("VREXA_PRODUCTION_URL", "https://production.vrexa.invalid");
 });
@@ -58,11 +61,32 @@ describe("mediul Vrexa la salvarea conexiunii", () => {
     await save("test");
     expect(updates).toHaveBeenCalledWith("portal_connections", expect.objectContaining({ settings: expect.objectContaining({ vrexa_env: "test" }) }));
   });
-  it.each(["test", "production"] as const)("conexiunile noi folosesc VREXA_ENV=%s", async (mode) => {
+  it.each(["test", "production"] as const)("conexiunile noi folosesc producția chiar cu VREXA_ENV=%s", async (mode) => {
     row = null;
     vi.stubEnv("VREXA_ENV", mode);
     await save();
-    expect(inserts).toHaveBeenCalledWith("portal_connections", expect.objectContaining({ settings: expect.objectContaining({ vrexa_env: mode }) }));
+    expect(inserts).toHaveBeenCalledWith("portal_connections", expect.objectContaining({ settings: expect.objectContaining({ vrexa_env: "production" }) }));
+  });
+  it("o conexiune nouă pornește pe producție chiar dacă SuperAdmin trimite test", async () => {
+    row = null;
+    await save("test");
+    expect(inserts).toHaveBeenCalledWith("portal_connections", expect.objectContaining({ settings: expect.objectContaining({ vrexa_env: "production" }) }));
+  });
+  it("SuperAdmin păstrează testul existent la salvarea fără schimbarea selectorului", async () => {
+    vi.stubEnv("VREXA_ENV", "production");
+    await save();
+    expect(updates).toHaveBeenCalledWith("portal_connections", expect.objectContaining({ settings: expect.objectContaining({ vrexa_env: "test" }) }));
+  });
+  it.each([true, false])("crearea prin activare (%s) pornește pe producție", async (activated) => {
+    row = null;
+    const { applyPortalActivationForOrg } = await import("@/lib/portals.functions");
+    await applyPortalActivationForOrg({ organizationId: "fixture-org", actorId: "fixture-admin", portalId: "vrexa", activated });
+    expect(upserts).toHaveBeenCalledWith("portal_connections", expect.objectContaining({ settings: { vrexa_env: "production", allow_live: activated } }));
+  });
+  it("activarea păstrează mediul test al conexiunii existente", async () => {
+    const { applyPortalActivationForOrg } = await import("@/lib/portals.functions");
+    await applyPortalActivationForOrg({ organizationId: "2fda8e02-0d9b-435a-8cf6-0be2309f44aa", actorId: "fixture-admin", portalId: "vrexa", activated: false });
+    expect(upserts).toHaveBeenCalledWith("portal_connections", expect.objectContaining({ settings: expect.objectContaining({ vrexa_env: "test" }) }));
   });
   it.each(["", "invalid", "http://vrexa.invalid", "https://user:password@vrexa.invalid"])("producția fără URL HTTPS valid (%s) refuză salvarea fără cereri", async (url) => {
     vi.stubEnv("VREXA_PRODUCTION_URL", url);

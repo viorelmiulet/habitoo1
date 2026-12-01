@@ -648,7 +648,7 @@ export const getPortalHub = createServerFn({ method: "POST" })
           externalAccountId: row?.external_account_id ?? null,
           hasPortalCredential: Boolean(row?.portal_credentials_encrypted),
           hasWebhookSecret: typeof settings["webhook_secret_encrypted"] === "string",
-          ...(portal.id === "vrexa" ? { vrexaEnv: vrexaConnectionEnv(settings, process.env) } : {}),
+          ...(portal.id === "vrexa" ? { vrexaEnv: row ? vrexaConnectionEnv(settings, process.env) : "production" as const } : {}),
           keyMode:
             settings["key_mode"] === "live" || settings["key_mode"] === "test"
               ? (settings["key_mode"] as "live" | "test")
@@ -771,6 +771,7 @@ export async function applyPortalActivationForOrg(input: {
     .maybeSingle();
   const settings = {
     ...((existing?.settings ?? {}) as Record<string, unknown>),
+    ...(!existing && definition.id === "vrexa" ? { vrexa_env: "production" } : {}),
     allow_live: activated,
   };
   // Portalurile fără credențiale (ex. Properstar) sunt gata de folosit imediat
@@ -935,7 +936,7 @@ export async function savePortalConnectionCore(input: {
     }
     if (definition.id === "vrexa") {
       const { vrexaSettingsForSave } = await import("@/lib/portals/vrexa/config");
-      settings = vrexaSettingsForSave(settings, data.vrexaEnv, process.env);
+      settings = vrexaSettingsForSave(settings, row ? data.vrexaEnv ?? vrexaConnectionEnv(settings, process.env) : "production", process.env);
     }
     // Trimiterile reale nu au comutator separat: urmează mereu activarea.
     settings["allow_live"] = row?.activated === true;

@@ -172,7 +172,7 @@ export async function loadAgencyPortalSetup(organizationId: string, portalId: st
             : null,
       lastSyncAt: row?.last_sync_at ?? null,
       lastSyncError: row?.last_sync_error ?? null,
-      ...(definition.id === "vrexa" ? { vrexaMessagesDisabled: typeof settings["vrexa_messages_disabled_at"] === "string", vrexaEnv: vrexaConnectionEnv(settings, process.env) } : {}),
+      ...(definition.id === "vrexa" ? { vrexaMessagesDisabled: typeof settings["vrexa_messages_disabled_at"] === "string", vrexaEnv: row ? vrexaConnectionEnv(settings, process.env) : "production" as const } : {}),
     },
     keys: (keys ?? []).map((k) => ({
       id: k.id,
@@ -203,7 +203,8 @@ export async function saveAgencyPortal(context: Ctx, input: z.infer<typeof saveI
   const formatError = validatePortalConfigValues(definition.id, values);
   if (formatError) throw new Error(formatError);
   const { savePortalConnectionCore } = await import("@/lib/portals.functions");
-  await savePortalConnectionCore({ organizationId, actorId: context.userId, data: values });
+  // Nici o valoare trimisă de formular nu poate activa testul prin fluxul agenției.
+  await savePortalConnectionCore({ organizationId, actorId: context.userId, data: { ...values, ...(definition.id === "vrexa" ? { vrexaEnv: "production" as const } : {}) } });
   return { ok: true as const };
 }
 

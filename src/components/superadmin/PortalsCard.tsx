@@ -216,7 +216,7 @@ export function PortalsCard({ organizationId, onSelectedChange }: { organization
       // Formatele cerute de portal (ex. email) se semnalează înainte de salvare.
       const formatError = validatePortalConfigValues(input.portalId, values);
       if (formatError) throw new Error(formatError);
-      const environment = input.portalId === "vrexa" ? { vrexaEnv: vrexaEnvironment[organizationId] ?? hub.data?.find((item) => item.portal.id === "vrexa")?.connection.vrexaEnv ?? "test" as const } : {};
+      const environment = input.portalId === "vrexa" && vrexaEnvironment[organizationId] !== undefined ? { vrexaEnv: vrexaEnvironment[organizationId] } : {};
       return runSave({ data: { organizationId, portalId: input.portalId, ...values, webhookSecret: secret, ...environment } });
     },
 
@@ -543,7 +543,7 @@ export function PortalsCard({ organizationId, onSelectedChange }: { organization
                     dot
                   >
                     {badge.label}
-                    {item.portal.id === "vrexa" ? ` · ${vrexaEnvLabel(item.connection.vrexaEnv ?? "test")}` : ""}
+                    {item.portal.id === "vrexa" ? ` · ${vrexaEnvLabel(item.connection.vrexaEnv ?? "production")}` : ""}
                   </StatusBadge>
                   <StatusBadge
                     className={
@@ -671,7 +671,7 @@ export function PortalsCard({ organizationId, onSelectedChange }: { organization
                     ) : null}
 
                     <div className="grid gap-3 sm:grid-cols-2">
-                      {item.portal.id === "vrexa" ? <VrexaEnvironmentField value={vrexaEnvironment[organizationId] ?? item.connection.vrexaEnv ?? "test"} onChange={(value) => setVrexaEnvironment((prev) => ({ ...prev, [organizationId]: value }))} disabled={save.isPending} /> : null}
+                      {item.portal.id === "vrexa" ? <VrexaEnvironmentField value={vrexaEnvironment[organizationId] ?? item.connection.vrexaEnv ?? "production"} onChange={(value) => setVrexaEnvironment((prev) => ({ ...prev, [organizationId]: value }))} disabled={save.isPending} /> : null}
                       {item.portal.configuration_schema.fields.map((field) => {
                         const value =
                           field.target === "external_account_id"

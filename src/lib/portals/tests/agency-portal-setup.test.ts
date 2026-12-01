@@ -60,10 +60,25 @@ beforeEach(() => {
 });
 
 describe("configurare portal de către administratorul agenției", () => {
-  it.each(["test", "production"] as const)("Vrexa transmite alegerea %s la salvarea comună", async (vrexaEnv) => {
+  it.each(["test", "production"] as const)("agenția salvează producție chiar dacă trimite %s", async (vrexaEnv) => {
     const m = await load();
     await m.saveAgencyPortal(ctx(true), { portalId: "vrexa", vrexaEnv });
-    expect(save).toHaveBeenCalledExactlyOnceWith({ organizationId: OWN, actorId: "u1", data: { portalId: "vrexa", vrexaEnv } });
+    expect(save).toHaveBeenCalledExactlyOnceWith({ organizationId: OWN, actorId: "u1", data: { portalId: "vrexa", vrexaEnv: "production" } });
+  });
+  it.each([{ externalAccountId: "client-fixture" }, { credential: "secret-fixture" }])("agenția salvează cheia pe producție fără selector: %j", async (credentials) => {
+    const m = await load();
+    await m.saveAgencyPortal(ctx(true), { portalId: "vrexa", ...credentials });
+    expect(save).toHaveBeenCalledExactlyOnceWith({ organizationId: OWN, actorId: "u1", data: { portalId: "vrexa", ...credentials, vrexaEnv: "production" } });
+  });
+  it("o conexiune nouă este afișată pe producție indiferent de VREXA_ENV", async () => {
+    const m = await load();
+    expect((await m.loadAgencyPortalSetup(OWN, "vrexa")).connection.vrexaEnv).toBe("production");
+  });
+  it("citirea agenției Test portal păstrează testul și nu salvează date", async () => {
+    connection = { activated: true, settings: { vrexa_env: "test" } };
+    const m = await load();
+    expect((await m.loadAgencyPortalSetup("2fda8e02-0d9b-435a-8cf6-0be2309f44aa", "vrexa")).connection.vrexaEnv).toBe("test");
+    expect(save).not.toHaveBeenCalled();
   });
   it("Vrexa afișează mediul conexiunii, nu valoarea implicită globală", async () => {
     connection = { activated: true, settings: { vrexa_env: "production" } };

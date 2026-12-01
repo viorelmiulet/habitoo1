@@ -18,9 +18,9 @@ export function vrexaConnectionEnv(settings: unknown, env: Env): VrexaEnv {
   return saved === "production" || saved === "test" ? saved : vrexaEnv(env);
 }
 
-/** Alegerea explicită înlocuiește mediul vechi; nu mută cursoare sau anunțuri. */
+/** Conexiunile noi pornesc pe producție; alegerea explicită schimbă doar conexiunile existente. */
 export function vrexaSettingsForSave(settings: Record<string, unknown>, selected: VrexaEnv | undefined, env: Env): Record<string, unknown> {
-  const mode = selected ?? vrexaConnectionEnv(settings, env);
+  const mode = selected ?? (settings["vrexa_env"] === "test" || settings["vrexa_env"] === "production" ? settings["vrexa_env"] : "production");
   if (!vrexaBaseUrl(mode, env)) throw new Error(VREXA_NO_PRODUCTION_URL);
   return { ...settings, vrexa_env: mode };
 }

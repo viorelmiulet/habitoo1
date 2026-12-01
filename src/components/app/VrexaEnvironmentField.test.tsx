@@ -8,7 +8,7 @@ import type { VrexaEnv } from "@/lib/portals/vrexa/config";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let savedEnv: VrexaEnv = "test";
-const save = vi.fn(async ({ data }: { data: { vrexaEnv?: VrexaEnv } }) => { if (data.vrexaEnv) savedEnv = data.vrexaEnv; return { ok: true }; });
+const save = vi.fn(async (_input: { data: { credential?: string } }) => { savedEnv = "production"; return { ok: true }; });
 vi.mock("@tanstack/react-start", async (original) => ({ ...await original<typeof import("@tanstack/react-start")>(), useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({ Link: () => null }));
 vi.mock("@/hooks/use-session", () => ({ useCurrentUser: () => ({ isLoading: false, data: { roles: ["agency_admin"], organization: { id: "org" } } }) }));
@@ -56,20 +56,21 @@ beforeEach(() => {
 });
 afterEach(async () => { await act(async () => { root?.unmount(); }); client?.clear(); root = null; document.body.innerHTML = ""; });
 
-describe("alegerea mediului în configurarea Vrexa", () => {
-  it("salvează producția o singură dată și o recitește după reîncărcarea formularului", async () => {
+describe("configurarea Vrexa de către agenție", () => {
+  it("nu permite alegerea testului și salvează cheia o singură dată, apoi recitește producția", async () => {
     await renderPage();
-    const select = document.querySelector<HTMLButtonElement>("[role=combobox]");
-    if (!select) throw new Error("Selector absent");
-    await act(async () => { select.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })); });
-    await flush();
-    const option = document.querySelector<HTMLElement>('[role="option"][data-state="unchecked"]');
-    if (!option) throw new Error("Opțiune absentă");
-    await act(async () => { option.click(); });
+    expect(document.querySelector("[role=combobox]")).toBeNull();
+    const replace = [...document.querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent?.includes("Înlocuiește"));
+    if (!replace) throw new Error("Butonul de înlocuire absent");
+    await act(async () => { replace.click(); });
+    const input = document.querySelector<HTMLInputElement>("#vrexa-credential");
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    if (!input || !setValue) throw new Error("Câmpul secret absent");
+    await act(async () => { setValue.call(input, "secret-fixture"); input.dispatchEvent(new Event("input", { bubbles: true })); });
     const button = [...document.querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent?.includes("Salvează datele"));
     if (!button) throw new Error("Buton absent");
     await act(async () => { button.click(); }); await flush();
-    expect(save).toHaveBeenCalledExactlyOnceWith({ data: { portalId: "vrexa", vrexaEnv: "production" } });
+    expect(save).toHaveBeenCalledExactlyOnceWith({ data: { portalId: "vrexa", credential: "secret-fixture" } });
     expect(client?.getQueryData<AgencyPortalSetup>(["agency-portal-setup", "vrexa"])?.connection.vrexaEnv).toBe("production");
   });
 });

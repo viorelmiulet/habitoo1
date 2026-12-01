@@ -1,3 +1,9 @@
+## Vrexa — producție pentru agenții
+- [x] Agențiile fără selector salvează doar producție; SuperAdmin păstrează selectorul și mediul existent.
+- [x] Conexiuni noi pe producție, etichete păstrate, URL valid obligatoriu la salvarea cheii, fără modificarea datelor existente.
+- [x] 35/35 teste din cele trei fișiere modificate; build OK; fără cereri reale sau publicare.
+- Verificarea în cont real rămâne indisponibilă: solicitantul nu are cont asociat; formularul și salvarea au fost verificate cu servicii simulate, fără creare de conturi sau schimbarea datelor existente.
+
 ## Vrexa — mediu per conexiune
 - [x] Selector Test/Producție pentru SuperAdmin și admin agenție, implicit din VREXA_ENV, mediu afișat lângă stare.
 - [x] Salvare explicită, producție fără URL valid refuzată fără cereri; cursoare și anunțuri separate păstrate.
