@@ -213,13 +213,15 @@ describe("HomeZZ adapter", () => {
     expect(logged).not.toContain("OTHER-TOKEN");
   });
 
-  it("agent neactivat → niciun apel", async () => {
+  it("agent neactivat în dry-run → niciun apel sau activare", async () => {
     const sent: string[] = [];
-    const a = createHomezzAdapter(async (url) => { sent.push(url); return new Response("{}"); }, { load: async () => ({ ...base, agentEmail: null }), withToken: async (_o, _e, run) => run("TOKEN") });
-    const r = await a.publishListing!(ctx, { propertyId: "p1", externalId: null });
+    const autoActivate = vi.fn(async () => "nou@x.ro");
+    const a = createHomezzAdapter(async (url) => { sent.push(url); return new Response("{}"); }, { load: async () => ({ ...base, agentEmail: null }), withToken: async (_o, _e, run) => run("TOKEN"), autoActivate });
+    const r = await a.publishListing({ organizationId: "o1", portalCredential: "SECRET-KEY", allowLiveRequests: false } as never, { propertyId: "p1", externalId: null });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.message).toBe("Agentul responsabil nu este activat pe HomeZZ.");
     expect(sent).toEqual([]);
+    expect(autoActivate).not.toHaveBeenCalled();
   });
 
   it("reactualizare cu agent neactivat → activare automată, apoi trimitere cu agentul activat", async () => {
@@ -230,33 +232,55 @@ describe("HomeZZ adapter", () => {
       withToken: async (_o, email, run) => { tokens.push(email); return run("TOKEN"); },
       autoActivate: async (o, actor, user) => { activated.push([o, actor, user]); return "Nou@x.ro"; },
     });
-    const r = await a.updateListing!(ctx, { propertyId: "p1", externalId: null, homezzAutoActivate: true, actorId: "actor-1" });
+    const r = await a.updateListing(ctx, { propertyId: "p1", externalId: null, actorId: "actor-1" });
     expect(r.ok).toBe(true);
     expect(activated).toEqual([["o1", "actor-1", "u1"]]);
     expect(new Set(tokens)).toEqual(new Set(["nou@x.ro"]));
   });
 
-  it("publicare obișnuită cu agent neactivat → fără activare automată", async () => {
+  it.each(["publishListing", "updateListing"] as const)("%s obișnuită cu agent neactivat → activare automată înainte de trimitere", async (action) => {
+    const steps: string[] = [];
+    const autoActivate = vi.fn(async () => { steps.push("activate-agent"); return "Nou@x.ro"; });
+    const a = createHomezzAdapter(async (url) => { steps.push(url.split("/").at(-1) ?? ""); return new Response(JSON.stringify({ meta: { code: 200 }, data: { id: 77, url: "https://homezz.ro/new.html" } })); }, { load: async () => ({ ...base, agentEmail: null }), withToken: async (_o, email, run) => { expect(email).toBe("nou@x.ro"); return run("TOKEN"); }, autoActivate });
+    const r = await a[action](ctx, { propertyId: "p1", externalId: null, actorId: "actor-1" });
+    expect(r.ok).toBe(true);
+    expect(autoActivate).toHaveBeenCalledExactlyOnceWith("o1", "actor-1", "u1");
+    expect(steps).toEqual(["activate-agent", "ad-info", "insert"]);
+    if (r.ok) expect(r.data.offers?.[0]).toMatchObject({ agent_email: "nou@x.ro" });
+  });
+
+  it("agent deja activat → publicare fără activare repetată", async () => {
     const autoActivate = vi.fn(async () => "nou@x.ro");
-    const a = createHomezzAdapter(async () => new Response("{}"), { load: async () => ({ ...base, agentEmail: null }), withToken: async (_o, _e, run) => run("TOKEN"), autoActivate });
-    const r = await a.publishListing!(ctx, { propertyId: "p1", externalId: null });
-    expect(r.ok).toBe(false);
+    const a = createHomezzAdapter(async () => new Response(JSON.stringify({ meta: { code: 200 }, data: { id: 77 } })), { load: async () => base, withToken: async (_o, _e, run) => run("TOKEN"), autoActivate });
+    const r = await a.publishListing(ctx, { propertyId: "p1", externalId: null, actorId: "actor-1" });
+    expect(r.ok).toBe(true);
     expect(autoActivate).not.toHaveBeenCalled();
   });
 
-  it("activarea automată refuzată → eroare cu mesajul HomeZZ, niciun anunț trimis", async () => {
+  it.each(["publishListing", "updateListing"] as const)("%s: activarea automată refuzată → eroare cu mesajul HomeZZ, niciun anunț trimis", async (action) => {
     const sent: string[] = [];
     const a = createHomezzAdapter(async (url) => { sent.push(url); return new Response("{}"); }, {
       load: async () => ({ ...base, agentEmail: null }), withToken: async (_o, _e, run) => run("TOKEN"),
       autoActivate: async () => { throw new Error("Limita de agenți a fost atinsă."); },
     });
-    const r = await a.updateListing!(ctx, { propertyId: "p1", externalId: null, homezzAutoActivate: true, actorId: "actor-1" });
+    const r = await a[action](ctx, { propertyId: "p1", externalId: null, actorId: "actor-1" });
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.message).toBe("Agentul responsabil nu a putut fi activat automat pe HomeZZ: Limita de agenți a fost atinsă.");
       expect(r.code).toBe("INVALID_REQUEST");
     }
     expect(sent).toEqual([]);
+  });
+
+  it("publicare cu alocare selectivă lipsă → păstrează refuzul și nu trimite anunțul", async () => {
+    const transport = vi.fn(async () => new Response("{}"));
+    const a = createHomezzAdapter(transport, {
+      load: async () => ({ ...base, agentEmail: null }),
+      autoActivate: async () => { throw new Error("Setează numărul de anunțuri HomeZZ pentru acest agent."); },
+    });
+    const r = await a.publishListing(ctx, { propertyId: "p1", externalId: null, actorId: "actor-1" });
+    expect(r).toMatchObject({ ok: false, code: "VALIDATION_ERROR", message: "Setează numărul de anunțuri HomeZZ pentru acest agent." });
+    expect(transport).not.toHaveBeenCalled();
   });
 
   it("token și cheie absente din jurnal și mesaje", async () => {

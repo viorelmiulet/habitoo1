@@ -149,7 +149,7 @@ export async function listHomezzAgents(organizationId: string, deps: HomezzAgent
 export async function activateHomezzAgent(
   organizationId: string, actorId: string, userId: string, input: { confirmed: boolean; auto?: boolean }, deps: HomezzAgentDeps,
 ): Promise<{ action: "add-agent" | "edit-agent" | "unchanged"; email: string }> {
-  // `auto` = activarea făcută de reactualizare: fără confirmare și fără alocare în Habitoo.
+  // `auto` = activarea făcută de publicare/reactualizare: fără confirmare și fără alocare în Habitoo.
   const auto = input.auto === true;
   if (!auto && input.confirmed !== true) throw new Error("Confirmă activarea pe HomeZZ.");
   const allocation = await deps.allocation(organizationId, userId);

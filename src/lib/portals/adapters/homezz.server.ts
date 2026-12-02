@@ -85,8 +85,8 @@ export function createHomezzAdapter(transport: HomezzTransport = homezzRelayTran
       if (!key) return { ok: false, code: "CONFIG_ERROR", message: "Lipsește cheia API HomeZZ.ro a agenției.", detail: "homezz_no_key" };
       const data = { ...(await load(ctx.organizationId, ref.propertyId, { withdraw: false })) };
       if (!data.mapping.ok) return { ok: false, code: "VALIDATION_ERROR", message: `Anunțul nu poate fi trimis la HomeZZ: ${data.mapping.reasons.join(" ")}`, detail: "homezz_mapping_errors" };
-      // Reactualizarea activează singură agentul responsabil, fără alocare în Habitoo.
-      const auto = ref.homezzAutoActivate === true ? ref.actorId ?? data.assignedTo : null;
+      // Orice publicare/actualizare activează singură agentul responsabil; retragerea nu îl activează.
+      const auto = ref.actorId ?? data.assignedTo;
       if (data.assignedTo && !data.agentEmail && auto && ctx.allowLiveRequests) {
         try {
           data.agentEmail = (await autoActivate(ctx.organizationId, auto, data.assignedTo)).trim().toLowerCase() || null;
