@@ -23,6 +23,9 @@ export type HomezzAgentDeps = {
   logPromotions?: (entry: { organizationId: string; actorId: string; email: string; success: boolean; message: string | null; httpStatus: number | null; response: unknown }) => Promise<void>;
 };
 
+export type HomezzAllocationMode = "dynamic" | "selective" | "unknown";
+export type HomezzContractSlots = { total: number; allocated: number | null; remaining: number | null };
+
 export const HOMEZZ_NO_ALLOCATION = "Setează numărul de anunțuri HomeZZ pentru acest agent.";
 export const HOMEZZ_TOKEN_TTL_MS = 100 * 60 * 1000;
 
@@ -41,6 +44,82 @@ export function parseHomezzAgents(data: unknown): HomezzAgent[] {
     if (!email) return [];
     return [{ email: email.toLowerCase(), name: str(r["name"]), phone: str(r["phone"]), assignedSlots: num(r["assigned_slots"]), remainingSlots: num(r["remaining_slots"]), promotions: r["promotions"] ?? null }];
   });
+}
+
+// ---------------------------------------------------------------- tipul de alocare
+
+const ALLOCATION_KEY = /^(allocation|allocation_type|allocation_mode|allocation_method|slots?_allocation|slots?_allocation_type|dynamic_allocation|is_dynamic)$/i;
+
+/** Indicatorul explicit din `details-agency` (rădăcină sau `contract`), dacă există. */
+export function parseHomezzAllocationIndicator(data: unknown): HomezzAllocationMode | null {
+  const root = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : null;
+  if (!root) return null;
+  const contract = root["contract"];
+  for (const scope of [root, contract && typeof contract === "object" && !Array.isArray(contract) ? (contract as Record<string, unknown>) : null]) {
+    if (!scope) continue;
+    for (const [k, v] of Object.entries(scope)) {
+      if (!ALLOCATION_KEY.test(k)) continue;
+      if (/dynamic/i.test(k)) {
+        if (v === true || v === 1 || v === "1" || v === "true") return "dynamic";
+        if (v === false || v === 0 || v === "0" || v === "false") return "selective";
+      }
+      if (typeof v === "string") {
+        if (/d[iy]nami/i.test(v)) return "dynamic";
+        if (/sele[ck]tiv/i.test(v)) return "selective";
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Alocare dinamică: toți agenții publică din sloturile contractului, fără
+ * alocare pe agent (`assigned_slots` = 0, `remaining_slots` negativ = anunțuri
+ * active). Indicatorul din `details-agency` are prioritate; fără el, modul se
+ * deduce din `agents`. Fără dovezi, modul rămâne necunoscut (tratat ca selectiv).
+ */
+export function detectHomezzAllocationMode(agents: HomezzAgent[], details: unknown = null): HomezzAllocationMode {
+  const indicator = parseHomezzAllocationIndicator(details);
+  if (indicator) return indicator;
+  if (!agents.length) return "unknown";
+  if (agents.some((a) => (a.assignedSlots ?? 0) > 0)) return "selective";
+  if (agents.every((a) => a.assignedSlots === 0) && agents.some((a) => (a.remainingSlots ?? 0) < 0)) return "dynamic";
+  return "unknown";
+}
+
+/** Anunțurile active ale agentului în modul dinamic: −`remaining_slots`, minim 0. */
+export const homezzActiveAds = (remainingSlots: number | null): number => Math.max(0, -(remainingSlots ?? 0));
+
+/** `details-agency` → `contract.slots`; forma absentă nu inventează o limită. */
+export function parseHomezzContractSlots(data: unknown): HomezzContractSlots | null {
+  const contract = (data as { contract?: unknown } | null)?.contract;
+  if (!contract || typeof contract !== "object") return null;
+  const c = contract as Record<string, unknown>;
+  const total = num(c["slots"]);
+  return total === null ? null : { total, allocated: num(c["slots_allocated"]), remaining: num(c["slots_remaining"]) };
+}
+
+/** Citire neblocantă a `details-agency`; `null` la refuz sau excepție. */
+export async function loadHomezzAgencyDetails(organizationId: string, deps: HomezzAgentDeps): Promise<{ data: unknown } | null> {
+  try {
+    const r = await deps.post("details-agency", { key: await deps.agencyKey(organizationId) });
+    return r.ok ? { data: r.data } : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function resolveHomezzAllocationMode(organizationId: string, deps: HomezzAgentDeps, agents: HomezzAgent[]): Promise<HomezzAllocationMode> {
+  return detectHomezzAllocationMode(agents, (await loadHomezzAgencyDetails(organizationId, deps))?.data ?? null);
+}
+
+/** Pentru sincronizări: `true` doar când modul dinamic e confirmat; orice eșec de citire păstrează fluxul selectiv. */
+async function isHomezzDynamic(organizationId: string, deps: HomezzAgentDeps, agents?: HomezzAgent[]): Promise<boolean> {
+  try {
+    return (await resolveHomezzAllocationMode(organizationId, deps, agents ?? await listHomezzAgents(organizationId, deps))) === "dynamic";
+  } catch {
+    return false;
+  }
 }
 
 /** 24 de caractere, cu literă mare, literă mică, cifră și simbol (minimum HomeZZ: 11). */
@@ -71,19 +150,29 @@ export async function activateHomezzAgent(
   organizationId: string, actorId: string, userId: string, input: { confirmed: boolean }, deps: HomezzAgentDeps,
 ): Promise<{ action: "add-agent" | "edit-agent" | "unchanged"; email: string }> {
   if (input.confirmed !== true) throw new Error("Confirmă activarea pe HomeZZ.");
-  const ads = await deps.allocation(organizationId, userId);
-  if (ads === null || ads < 1) throw new Error(HOMEZZ_NO_ALLOCATION);
+  const allocation = await deps.allocation(organizationId, userId);
+  const hasAllocation = allocation !== null && allocation >= 1;
   const member = await deps.member(organizationId, userId);
   const email = member?.email?.trim().toLowerCase();
   if (!member || !email) throw new Error("Agentul nu aparține agenției sau nu are email.");
   const name = member.name?.trim() || email;
   const phone = digits(member.phone);
   const key = await deps.agencyKey(organizationId);
-  const existing = (await listHomezzAgents(organizationId, deps)).find((a) => a.email === email);
+  let agents: HomezzAgent[];
+  try {
+    agents = await listHomezzAgents(organizationId, deps);
+  } catch (e) {
+    throw hasAllocation ? e : new Error(HOMEZZ_NO_ALLOCATION);
+  }
+  // Alocare dinamică: fără alocare pe agent (`ads: 0` la creare, fără `ads` la editare).
+  const dynamic = (await resolveHomezzAllocationMode(organizationId, deps, agents)) === "dynamic";
+  if (!dynamic && !hasAllocation) throw new Error(HOMEZZ_NO_ALLOCATION);
+  const ads = dynamic ? 0 : allocation!;
+  const existing = agents.find((a) => a.email === email);
   let action: "add-agent" | "edit-agent" | "unchanged";
   if (existing) {
     const changes: HomezzParams = {};
-    if (existing.assignedSlots !== ads) changes["ads"] = ads;
+    if (!dynamic && existing.assignedSlots !== ads) changes["ads"] = ads;
     if ((existing.name ?? "") !== name) changes["name"] = name;
     if (phone && digits(existing.phone) !== phone) changes["phone"] = phone;
     action = Object.keys(changes).length ? "edit-agent" : "unchanged";
@@ -193,6 +282,8 @@ export async function syncHomezzPromotionLimits(
     const message = `Alocarea nu a fost trimisă la HomeZZ: ${e instanceof Error ? e.message : "eroare necunoscută"}`;
     return wanted.map((w) => ({ userId: w.userId, message }));
   }
+  // Alocare dinamică: HomeZZ nu are alocare pe agent; limitele rămân doar în Habitoo.
+  if (await isHomezzDynamic(organizationId, deps, agents)) return [];
   for (const w of wanted) {
     try {
       const email = await deps.linkedEmail?.(organizationId, w.userId);
@@ -219,6 +310,8 @@ export async function syncHomezzAgentSlots(
   try {
     const email = await deps.linkedEmail?.(organizationId, userId);
     if (!email) return { sent: false, warning: null };
+    // Alocare dinamică: sloturile sunt ale contractului, nu ale agentului.
+    if (await isHomezzDynamic(organizationId, deps)) return { sent: false, warning: null };
     const r = await deps.post("edit-agent", { key: await deps.agencyKey(organizationId), email, ads });
     if (!r.ok) return { sent: true, warning: `HomeZZ nu a acceptat noua alocare: ${r.adError ? `${r.message} ${r.adError}` : r.message}` };
     return { sent: true, warning: null };
@@ -348,15 +441,20 @@ type RosterRemote = { agents: HomezzAgent[]; error: string | null };
 /** Construcție pură a rosterului, separată de citirile DB/HomeZZ pentru reguli testabile. */
 export function buildHomezzAgentRoster(
   members: RosterMember[], allocations: RosterAllocation[], remote: RosterRemote, contractPromotions: HomezzContractPromotion[] | null,
+  details: unknown = null,
 ) {
   const byEmail = new Map(remote.agents.map((a) => [a.email, a]));
   const slots = new Map(allocations.map((a) => [a.user_id, a.slots]));
   return {
     error: remote.error,
     contractPromotions,
+    allocationMode: detectHomezzAllocationMode(remote.agents, details),
+    contractSlots: parseHomezzContractSlots(details),
+    /** Suma anunțurilor active ale tuturor agenților HomeZZ (relevantă în modul dinamic). */
+    activeAds: remote.agents.reduce((sum, a) => sum + homezzActiveAds(a.remainingSlots), 0),
     members: members.map((m) => {
       const a = m.email ? byEmail.get(m.email.trim().toLowerCase()) : undefined;
-      return { userId: m.id, name: m.full_name ?? m.email ?? "", email: m.email, allocation: slots.get(m.id) ?? null, active: Boolean(a), promotions: a ? completeHomezzAgentPromotions(a.promotions) : [], assignedSlots: a?.assignedSlots ?? null, remainingSlots: a?.remainingSlots ?? null };
+      return { userId: m.id, name: m.full_name ?? m.email ?? "", email: m.email, allocation: slots.get(m.id) ?? null, active: Boolean(a), promotions: a ? completeHomezzAgentPromotions(a.promotions) : [], assignedSlots: a?.assignedSlots ?? null, remainingSlots: a?.remainingSlots ?? null, activeAds: a ? homezzActiveAds(a.remainingSlots) : 0 };
     }),
   };
 }
@@ -365,13 +463,14 @@ export function buildHomezzAgentRoster(
 export async function loadHomezzAgentRoster(organizationId: string) {
   const deps = await homezzAgentDeps();
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-  const [{ data: members }, { data: allocs }, remote, contractPromotions] = await Promise.all([
+  const [{ data: members }, { data: allocs }, remote, details] = await Promise.all([
     readPortalRows(() => db.from("profiles").select("id, full_name, email").eq("organization_id", organizationId).order("full_name")),
     readPortalRows(() => db.from("portal_slot_allocations").select("user_id, slots").eq("organization_id", organizationId).eq("portal_key", "homezz")),
     listHomezzAgents(organizationId, deps).then((a) => ({ agents: a, error: null as string | null }), (e: Error) => ({ agents: [] as HomezzAgent[], error: e.message })),
-    loadHomezzContractPromotions(organizationId, deps),
+    loadHomezzAgencyDetails(organizationId, deps),
   ]);
   return buildHomezzAgentRoster(
-    (members ?? []) as RosterMember[], (allocs ?? []) as RosterAllocation[], remote, contractPromotions,
+    (members ?? []) as RosterMember[], (allocs ?? []) as RosterAllocation[], remote,
+    details ? parseHomezzContractPromotions(details.data) : null, details?.data ?? null,
   );
 }

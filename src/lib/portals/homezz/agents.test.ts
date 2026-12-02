@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  HOMEZZ_NO_ALLOCATION, activateHomezzAgent, buildHomezzAgentRoster, clearHomezzTokenCache, getHomezzAgentToken,
-  isValidHomezzPassword, loadHomezzContractPromotions, withHomezzAgentToken, type HomezzAgentDeps,
+  HOMEZZ_ALLOCATION_NOT_KEPT, HOMEZZ_NO_ALLOCATION, activateHomezzAgent, buildHomezzAgentRoster, clearHomezzTokenCache,
+  detectHomezzAllocationMode, getHomezzAgentToken, isValidHomezzPassword, loadHomezzContractPromotions,
+  parseHomezzAllocationIndicator, syncHomezzAgentSlots, syncHomezzPromotionLimits, withHomezzAgentToken, type HomezzAgentDeps,
 } from "./agents.server";
 import { parseHomezzContractPromotions } from "./promotions";
 import type { HomezzResult } from "./client";
@@ -35,13 +36,13 @@ describe("activateHomezzAgent", () => {
     const { d, calls } = deps({}, [{ email: "ana@x.ro", name: "Ana Pop", phone: "0722111222", assigned_slots: 5 }]);
     const r = await activateHomezzAgent("o", "a", "u", { confirmed: true }, d);
     expect(r.action).toBe("unchanged");
-    expect(calls.map((c) => c.action)).toEqual(["agents"]);
+    expect(calls.map((c) => c.action)).toEqual(["agents", "details-agency"]);
   });
   it("agent existent cu ads diferit → doar edit-agent", async () => {
     const { d, calls } = deps({}, [{ email: "ana@x.ro", name: "Ana Pop", phone: "0722111222", assigned_slots: 2 }]);
     await activateHomezzAgent("o", "a", "u", { confirmed: true }, d);
-    expect(calls.map((c) => c.action)).toEqual(["agents", "edit-agent"]);
-    expect(calls[1]!.params).toEqual({ key: "SECRET-KEY", email: "ana@x.ro", ads: 5 });
+    expect(calls.map((c) => c.action)).toEqual(["agents", "details-agency", "edit-agent"]);
+    expect(calls[2]!.params).toEqual({ key: "SECRET-KEY", email: "ana@x.ro", ads: 5 });
   });
   it("agent nou → add-agent cu parolă validă și acorduri", async () => {
     const { d, calls } = deps();
@@ -56,10 +57,13 @@ describe("activateHomezzAgent", () => {
     expect(auditArg).not.toContain("SECRET-KEY");
     expect(d.link).toHaveBeenCalledWith("o", "u", "ana@x.ro");
   });
-  it("fără alocare → refuz fără apeluri", async () => {
-    const { d, calls } = deps({ allocation: async () => null });
-    await expect(activateHomezzAgent("o", "a", "u", { confirmed: true }, d)).rejects.toThrow(HOMEZZ_NO_ALLOCATION);
-    expect(calls).toHaveLength(0);
+  it("fără alocare, în modul selectiv sau necunoscut → refuz fără add-agent/edit-agent", async () => {
+    for (const agents of [[], [{ email: "alt@x.ro", assigned_slots: 3, remaining_slots: 1 }]]) {
+      const { d, calls } = deps({ allocation: async () => null }, agents);
+      await expect(activateHomezzAgent("o", "a", "u", { confirmed: true }, d)).rejects.toThrow(HOMEZZ_NO_ALLOCATION);
+      expect(calls.some((c) => c.action === "add-agent" || c.action === "edit-agent")).toBe(false);
+      expect(d.link).not.toHaveBeenCalled();
+    }
   });
   it("fără confirmare → niciun apel", async () => {
     const { d, calls } = deps();
@@ -142,5 +146,79 @@ describe("roster și contract HomeZZ", () => {
     const thrown = deps().d;
     thrown.post = async () => { throw new Error("HomeZZ nu a răspuns"); };
     expect(await loadHomezzContractPromotions("o", thrown)).toBeNull();
+  });
+});
+
+describe("alocare dinamică HomeZZ", () => {
+  const a = (assignedSlots: number | null, remainingSlots: number | null, email = "x@x.ro") => ({ email, name: null, phone: null, assignedSlots, remainingSlots, promotions: null });
+  /** Cont dinamic: `assigned_slots` 0 peste tot, `remaining_slots` negativ = anunțuri active. */
+  const dynamicAgents = [
+    { email: "principal@x.ro", name: "Cont principal", phone: "0700000000", assigned_slots: 0, remaining_slots: -5 },
+    { email: "alt@x.ro", name: "Alt agent", phone: "0711111111", assigned_slots: 0, remaining_slots: 0 },
+  ];
+
+  it("detectarea modului: dinamic, selectiv, necunoscut", () => {
+    expect(detectHomezzAllocationMode([a(0, -5), a(0, 0)])).toBe("dynamic");
+    expect(detectHomezzAllocationMode([a(10, 8), a(0, 0)])).toBe("selective");
+    expect(detectHomezzAllocationMode([a(3, -1)])).toBe("selective");
+    expect(detectHomezzAllocationMode([])).toBe("unknown");
+    expect(detectHomezzAllocationMode([a(0, 0), a(0, 0)])).toBe("unknown");
+    expect(detectHomezzAllocationMode([a(null, -2)])).toBe("unknown");
+  });
+
+  it("indicatorul din details-agency are prioritate față de deducția din agents", () => {
+    expect(detectHomezzAllocationMode([a(10, 8)], { contract: { allocation_type: "dynamic" } })).toBe("dynamic");
+    expect(detectHomezzAllocationMode([a(0, -5)], { allocation: "Selectiva" })).toBe("selective");
+    expect(detectHomezzAllocationMode([], { contract: { dynamic_allocation: 1 } })).toBe("dynamic");
+    expect(parseHomezzAllocationIndicator({ contract: { slots: 10, package: "Basic" } })).toBeNull();
+  });
+
+  it("activare fără alocare: add-agent cu ads 0, fără HOMEZZ_NO_ALLOCATION", async () => {
+    const { d, calls } = deps({ allocation: async () => null }, dynamicAgents);
+    const r = await activateHomezzAgent("o", "a", "u", { confirmed: true }, d);
+    expect(r).toEqual({ action: "add-agent", email: "ana@x.ro" });
+    expect(calls.find((c) => c.action === "add-agent")!.params).toMatchObject({ ads: 0, email: "ana@x.ro", name: "Ana Pop" });
+    expect(d.audit).toHaveBeenCalledWith(expect.objectContaining({ action: "add-agent", ads: 0 }));
+  });
+
+  it("agent existent: edit-agent doar cu numele și telefonul schimbate, niciodată ads", async () => {
+    const existing = [...dynamicAgents, { email: "ana@x.ro", name: "Ana Veche", phone: "0799999999", assigned_slots: 0, remaining_slots: -2 }];
+    const { d, calls } = deps({ allocation: async () => 5 }, existing);
+    await activateHomezzAgent("o", "a", "u", { confirmed: true }, d);
+    expect(calls.find((c) => c.action === "edit-agent")!.params).toEqual({ key: "SECRET-KEY", email: "ana@x.ro", name: "Ana Pop", phone: "0722111222" });
+
+    const same = deps({ allocation: async () => 5 }, [...dynamicAgents, { email: "ana@x.ro", name: "Ana Pop", phone: "0722111222", assigned_slots: 0, remaining_slots: -2 }]);
+    expect((await activateHomezzAgent("o", "a", "u", { confirmed: true }, same.d)).action).toBe("unchanged");
+    expect(same.calls.some((c) => c.action === "edit-agent")).toBe(false);
+  });
+
+  it("sloturile și promovările nu se trimit la HomeZZ și nu întorc erori", async () => {
+    const { d, calls } = deps({ linkedEmail: async () => "alt@x.ro" }, dynamicAgents);
+    expect(await syncHomezzAgentSlots("o", "u", 7, d)).toEqual({ sent: false, warning: null });
+    expect(await syncHomezzPromotionLimits("o", "admin", [{ userId: "u", values: { "3": 2, "6": 1, "9": 4, "7": 5 } }], d)).toEqual([]);
+    expect(calls.some((c) => c.action === "edit-agent")).toBe(false);
+  });
+
+  it("modul selectiv rămâne neschimbat: sloturile și promovările se trimit", async () => {
+    const selective = [{ email: "alt@x.ro", name: "Alt agent", phone: null, assigned_slots: 4, remaining_slots: 2 }];
+    const { d, calls } = deps({ linkedEmail: async () => "alt@x.ro" }, selective);
+    expect(await syncHomezzAgentSlots("o", "u", 7, d)).toEqual({ sent: true, warning: null });
+    expect(calls.find((c) => c.action === "edit-agent")!.params).toEqual({ key: "SECRET-KEY", email: "alt@x.ro", ads: 7 });
+    const errors = await syncHomezzPromotionLimits("o", "admin", [{ userId: "u", values: { "3": 2 } }], d);
+    // HomeZZ simulat nu reține vectorul, deci refuzul ajunge la agent ca până acum.
+    expect(errors[0]!.message).toContain(HOMEZZ_ALLOCATION_NOT_KEPT);
+    expect(calls.filter((c) => c.action === "edit-agent").at(-1)!.params["promotions"]).toEqual({ 3: 2, 6: 0, 9: 0, 7: 0 });
+  });
+
+  it("rosterul expune modul, anunțurile active și limita din contract", () => {
+    const members = [{ id: "m1", full_name: "Cont principal", email: "principal@x.ro" }, { id: "m2", full_name: "Alt agent", email: "alt@x.ro" }];
+    const remote = { agents: [a(0, -5, "principal@x.ro"), a(0, -2, "alt@x.ro"), a(0, 3, "extern@x.ro")], error: null };
+    const roster = buildHomezzAgentRoster(members, [], remote, null, { contract: { slots: 10, slots_allocated: 0, slots_remaining: 3 } });
+    expect(roster.allocationMode).toBe("dynamic");
+    expect(roster.activeAds).toBe(7);
+    expect(roster.contractSlots).toEqual({ total: 10, allocated: 0, remaining: 3 });
+    expect(roster.members.map((m) => m.activeAds)).toEqual([5, 2]);
+    expect(buildHomezzAgentRoster(members, [], { agents: [a(10, 8, "principal@x.ro")], error: null }, null).allocationMode).toBe("selective");
+    expect(buildHomezzAgentRoster(members, [], { agents: [], error: "x" }, null)).toMatchObject({ allocationMode: "unknown", contractSlots: null });
   });
 });

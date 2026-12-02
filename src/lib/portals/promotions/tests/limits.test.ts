@@ -192,6 +192,7 @@ function allocationWorld(start: Record<string, number>, opts: { keep?: boolean; 
       if (action === "agents") {
         return { ok: true, status: 200, message: "", raw: "", data: [{ email: "a@x.ro", promotions: Object.fromEntries(Object.entries(stored).map(([id, total]) => [id, { total, remaining: total }])) }] };
       }
+      if (action === "details-agency") return { ok: true, status: 200, message: "", raw: "", data: {} };
       if (opts.keep !== false) stored = { ...(params["promotions"] as Record<string, number>) };
       return { ok: true, status: 200, message: "Successfully modified", data: {}, raw: '{"meta":{"code":200,"message":"Successfully modified"}}' };
     },

@@ -241,7 +241,7 @@ describe("HomeZZ promovări și sloturi per agent", () => {
   it("schimbarea sloturilor → edit-agent cu ads doar pentru agenți activați", async () => {
     const on = agentDeps("a@x.ro");
     expect((await syncHomezzAgentSlots("o", "u1", 7, on.deps)).sent).toBe(true);
-    expect(on.posts[0]).toMatchObject({ action: "edit-agent", params: { email: "a@x.ro", ads: 7 } });
+    expect(on.posts.find((p) => p.action === "edit-agent")).toMatchObject({ params: { email: "a@x.ro", ads: 7 } });
     const off = agentDeps(null);
     expect((await syncHomezzAgentSlots("o", "u2", 7, off.deps)).sent).toBe(false);
     expect(off.posts).toEqual([]);

@@ -11,6 +11,15 @@ import { activateHomezzAgentFn, getHomezzAgents } from "@/lib/agency-portal-setu
 export const HOMEZZ_ACTIVATION_WARNING =
   "Dacă acest email are deja cont pe HomeZZ.ro, anunțurile lui de pe HomeZZ.ro și Lajumate.ro vor fi dezactivate automat, iar agentul nu le va mai putea administra din contul lui. Prin activare, agentul acceptă Termenii și Politica de confidențialitate HomeZZ.ro.";
 
+export const HOMEZZ_DYNAMIC_ALLOCATION_NOTE = "Contul HomeZZ folosește alocare dinamică: toți agenții publică din sloturile contractului.";
+
+/** „5 anunțuri active”, „1 anunț activ”, „20 de anunțuri active”. */
+export function homezzActiveAdsLabel(n: number): string {
+  if (n === 1) return "1 anunț activ";
+  const last = n % 100;
+  return `${n}${n > 0 && (last === 0 || last >= 20) ? " de" : ""} anunțuri active`;
+}
+
 /** Agenții agenției la HomeZZ; activare doar individuală, cu confirmare bifată. */
 export function HomezzAgentsPanel({ organizationId }: { organizationId?: string | undefined }) {
   const qc = useQueryClient();
@@ -25,13 +34,27 @@ export function HomezzAgentsPanel({ organizationId }: { organizationId?: string 
     onSuccess: () => { toast.success("Agentul a fost activat pe HomeZZ."); setTarget(null); void qc.invalidateQueries({ queryKey: key }); },
     onError: toastError,
   });
+  const dynamic = roster.data?.allocationMode === "dynamic";
   return (
     <section className="space-y-2" data-homezz-agents>
       <h3 className="text-sm font-semibold">Agenți HomeZZ</h3>
       {roster.isLoading ? <p className="text-sm text-muted-foreground">Se încarcă…</p> : null}
       {roster.error ? <p role="alert" className="text-sm text-destructive">{roster.error.message}</p> : null}
       {roster.data?.error ? <p role="alert" className="text-sm text-destructive">{roster.data.error}</p> : null}
-      {roster.data?.contractPromotions?.length ? (
+      {dynamic && roster.data ? (
+        <div className="space-y-1 rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground" data-homezz-dynamic-allocation>
+          <p className="font-medium text-foreground">
+            Alocare dinamică: {roster.data.activeAds}{roster.data.contractSlots ? ` / ${roster.data.contractSlots.total}` : ""} sloturi folosite din contract
+          </p>
+          {roster.data.contractPromotions?.length ? (
+            <p data-homezz-dynamic-promotions>
+              <span className="font-medium text-foreground">Promovări folosite din contract:</span>{" "}
+              {roster.data.contractPromotions.map((p) => `${p.label} ${Math.max(0, p.total - p.remaining)} / ${p.total}`).join(" · ")}
+            </p>
+          ) : null}
+          <p>{HOMEZZ_DYNAMIC_ALLOCATION_NOTE}</p>
+        </div>
+      ) : roster.data?.contractPromotions?.length ? (
         <p className="text-xs text-muted-foreground" data-homezz-contract-promotions>
           <span className="font-medium text-foreground">Promovări în contract:</span>{" "}
           {roster.data.contractPromotions.map((p) => `${p.label} ${p.allocated}/${p.total} alocate`).join(" · ")}
@@ -43,10 +66,10 @@ export function HomezzAgentsPanel({ organizationId }: { organizationId?: string 
             <div className="min-w-0">
               <p className="font-medium">{m.name}</p>
               <p className="text-xs text-muted-foreground">
-                {m.active ? `Activ · ${m.assignedSlots ?? "–"} sloturi alocate, ${m.remainingSlots ?? "–"} rămase` : "Neactivat"}
-                {m.allocation === null ? " · fără alocare HomeZZ" : ` · alocare Habitoo: ${m.allocation}`}
+                {!m.active ? "Neactivat" : dynamic ? `Activ · ${homezzActiveAdsLabel(m.activeAds)}` : `Activ · ${m.assignedSlots ?? "–"} sloturi alocate, ${m.remainingSlots ?? "–"} rămase`}
+                {dynamic ? "" : m.allocation === null ? " · fără alocare HomeZZ" : ` · alocare Habitoo: ${m.allocation}`}
               </p>
-              {m.active ? (
+              {m.active && !dynamic ? (
                 // Doar citire: alocarea se schimbă din tabelul „Promovări” al portalului, cu un singur „Salvează”.
                 <p className="mt-1 text-xs text-muted-foreground" data-homezz-agent-promotions>
                   {m.promotions.map((p) => `${p.label}: ${p.remaining ?? "–"} rămase din ${p.total ?? 0}`).join(" · ")}
