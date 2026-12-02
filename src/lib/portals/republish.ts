@@ -97,8 +97,11 @@ export function selectRepublishPairs(input: {
   return { queued, autoPull, retry };
 }
 
+/** Same text as `HOMEZZ_AGENT_NOT_LINKED` in `homezz/publish.ts`. */
+export const HOMEZZ_AGENT_NOT_ACTIVATED_TEXT = "Agentul responsabil nu este activat pe HomeZZ.";
+
 /** Latest log per pair: a failure that never reached the portal (no HTTP status) and was our data check. */
-export function locallyBlockedPairs(logs: { property_id: string | null; portal: string; success: boolean; error_code: string | null; http_status: number | null }[]): Set<string> {
+export function locallyBlockedPairs(logs: { property_id: string | null; portal: string; success: boolean; error_code: string | null; http_status: number | null; error_message?: string | null }[]): Set<string> {
   const seen = new Set<string>();
   const out = new Set<string>();
   for (const log of logs) { // newest first
@@ -106,6 +109,8 @@ export function locallyBlockedPairs(logs: { property_id: string | null; portal: 
     const key = `${log.property_id}|${log.portal}`;
     if (seen.has(key)) continue;
     seen.add(key);
+    // HomeZZ: an agent that was not activated is activated by the republish itself, so the pair is retried.
+    if (log.portal === "homezz" && (log.error_message ?? "").startsWith(HOMEZZ_AGENT_NOT_ACTIVATED_TEXT)) continue;
     if (!log.success && log.http_status == null && log.error_code === "VALIDATION_ERROR") out.add(key);
   }
   return out;

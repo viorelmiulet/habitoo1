@@ -1649,6 +1649,8 @@ export async function executeListingAction(input: {
         actorId,
       } : {}),
       ...(definition.id === "imo24" ? { actorId } : {}),
+      // Reactualizarea activează singură agentul HomeZZ, fără alocare manuală.
+      ...(definition.id === "homezz" && input.operationLabel === "republish" ? { actorId, homezzAutoActivate: true } : {}),
       ...(definition.id === "ofera" ? { oferaIntent: input.oferaIntent, withdrawReason: input.withdrawReason } : {}),
       ...(definition.id === "housera" ? { withdrawReason: input.withdrawReason } : {}),
     };

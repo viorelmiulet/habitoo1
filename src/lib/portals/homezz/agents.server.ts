@@ -147,9 +147,11 @@ export async function listHomezzAgents(organizationId: string, deps: HomezzAgent
 }
 
 export async function activateHomezzAgent(
-  organizationId: string, actorId: string, userId: string, input: { confirmed: boolean }, deps: HomezzAgentDeps,
+  organizationId: string, actorId: string, userId: string, input: { confirmed: boolean; auto?: boolean }, deps: HomezzAgentDeps,
 ): Promise<{ action: "add-agent" | "edit-agent" | "unchanged"; email: string }> {
-  if (input.confirmed !== true) throw new Error("Confirmă activarea pe HomeZZ.");
+  // `auto` = activarea făcută de reactualizare: fără confirmare și fără alocare în Habitoo.
+  const auto = input.auto === true;
+  if (!auto && input.confirmed !== true) throw new Error("Confirmă activarea pe HomeZZ.");
   const allocation = await deps.allocation(organizationId, userId);
   const hasAllocation = allocation !== null && allocation >= 1;
   const member = await deps.member(organizationId, userId);
@@ -162,10 +164,12 @@ export async function activateHomezzAgent(
   try {
     agents = await listHomezzAgents(organizationId, deps);
   } catch (e) {
-    throw hasAllocation ? e : new Error(HOMEZZ_NO_ALLOCATION);
+    throw hasAllocation || auto ? e : new Error(HOMEZZ_NO_ALLOCATION);
   }
   // Alocare dinamică: fără alocare pe agent (`ads: 0` la creare, fără `ads` la editare).
-  const dynamic = (await resolveHomezzAllocationMode(organizationId, deps, agents)) === "dynamic";
+  const mode = await resolveHomezzAllocationMode(organizationId, deps, agents);
+  // Activarea automată fără alocare tratează modul necunoscut ca dinamic; selectivul cere în continuare alocarea.
+  const dynamic = mode === "dynamic" || (auto && !hasAllocation && mode === "unknown");
   if (!dynamic && !hasAllocation) throw new Error(HOMEZZ_NO_ALLOCATION);
   const ads = dynamic ? 0 : allocation!;
   const existing = agents.find((a) => a.email === email);

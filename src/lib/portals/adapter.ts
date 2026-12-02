@@ -64,6 +64,8 @@ export type ListingRef = {
   imobiliareMode?: import("./imobiliare/card-promotions").ImobiliarePublicationMode;
   imobiliareModeChanged?: boolean;
   actorId?: string | null;
+  /** HomeZZ only: the republish activates the responsible agent itself, without a Habitoo allocation. */
+  homezzAutoActivate?: boolean;
 };
 
 export type ListingOutcome = {

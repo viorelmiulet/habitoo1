@@ -153,3 +153,23 @@ describe("R2: reîncercarea selecțiilor respinse", () => {
     expect(execute).not.toHaveBeenCalled();
   });
 });
+
+describe("HomeZZ: agent neactivat la reactualizare", () => {
+  it("perechea blocată de „agent neactivat” este reîncercată; alte verificări locale rămân blocate", () => {
+    const blocked = locallyBlockedPairs([
+      { property_id: "a", portal: "homezz", success: false, error_code: "VALIDATION_ERROR", http_status: null, error_message: "Agentul responsabil nu este activat pe HomeZZ." },
+      { property_id: "b", portal: "homezz", success: false, error_code: "VALIDATION_ERROR", http_status: null, error_message: "Anunțul nu poate fi trimis la HomeZZ: lipsește prețul." },
+      { property_id: "c", portal: "homedirect", success: false, error_code: "VALIDATION_ERROR", http_status: null, error_message: "Agentul responsabil nu este activat pe HomeZZ." },
+    ]);
+    expect([...blocked].sort()).toEqual(["b|homezz", "c|homedirect"]);
+    const picked = selectRepublishPairs({
+      scope: "all", userId: "u", portalFilter: null, activePortals: new Set(["homezz"]),
+      properties: [{ id: "a", status: "active", deleted_at: null, assigned_to: "u" }, { id: "b", status: "active", deleted_at: null, assigned_to: "u" }],
+      listings: [{ property_id: "a", portal: "homezz", status: "error", external_id: null }, { property_id: "b", portal: "homezz", status: "error", external_id: null }],
+      publications: [{ property_id: "a", portal_key: "homezz", enabled: true, status: "error" }, { property_id: "b", portal_key: "homezz", enabled: true, status: "error" }],
+      locallyBlocked: blocked,
+    });
+    expect(picked.retry).toEqual([{ propertyId: "a", portalId: "homezz" }]);
+    expect(picked.queued).toEqual([]);
+  });
+});

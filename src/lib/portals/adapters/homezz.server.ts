@@ -42,7 +42,13 @@ export type HomezzAdapterDeps = {
   load?: (organizationId: string, propertyId: string, opts: { withdraw: boolean }) => Promise<HomezzListingData>;
   /** Rulează o acțiune cu token-ul agentului cu acest email HomeZZ (reînnoit o dată la eroare de token). */
   withToken?: (organizationId: string, email: string, run: (token: string) => Promise<import("../homezz/client").HomezzResult>) => Promise<import("../homezz/client").HomezzResult>;
+  /** Activează agentul responsabil pe HomeZZ fără alocare în Habitoo; întoarce emailul HomeZZ. */
+  autoActivate?: (organizationId: string, actorId: string, userId: string) => Promise<string>;
 };
+
+/** Same text as `HOMEZZ_NO_ALLOCATION` (server-only module, imported lazily elsewhere). */
+const HOMEZZ_NO_ALLOCATION_TEXT = "Setează numărul de anunțuri HomeZZ pentru acest agent.";
+export const HOMEZZ_AUTO_ACTIVATE_FAILED = "Agentul responsabil nu a putut fi activat automat pe HomeZZ";
 
 function publishFail(e: unknown): PortalFail {
   if (e instanceof HomezzPublishError) {
@@ -57,6 +63,10 @@ export function createHomezzAdapter(transport: HomezzTransport = homezzRelayTran
   const withToken = deps.withToken ?? (async (o: string, email: string, run: (t: string) => Promise<import("../homezz/client").HomezzResult>) => {
     const a = await import("../homezz/agents.server");
     return a.withHomezzEmailToken(o, email, await a.homezzAgentDeps(), run);
+  });
+  const autoActivate = deps.autoActivate ?? (async (o: string, actorId: string, userId: string) => {
+    const a = await import("../homezz/agents.server");
+    return (await a.activateHomezzAgent(o, actorId, userId, { confirmed: false, auto: true }, await a.homezzAgentDeps())).email;
   });
   const clientFor = (ctx: PortalContext, key: string, defaultEmail: string | null): HomezzPublishClient => ({
     agency: (action, params) => homezzPost(action, { key, ...params }, transport),
@@ -73,8 +83,19 @@ export function createHomezzAdapter(transport: HomezzTransport = homezzRelayTran
     try {
       const key = (ctx.portalCredential ?? "").trim();
       if (!key) return { ok: false, code: "CONFIG_ERROR", message: "Lipsește cheia API HomeZZ.ro a agenției.", detail: "homezz_no_key" };
-      const data = await load(ctx.organizationId, ref.propertyId, { withdraw: false });
+      const data = { ...(await load(ctx.organizationId, ref.propertyId, { withdraw: false })) };
       if (!data.mapping.ok) return { ok: false, code: "VALIDATION_ERROR", message: `Anunțul nu poate fi trimis la HomeZZ: ${data.mapping.reasons.join(" ")}`, detail: "homezz_mapping_errors" };
+      // Reactualizarea activează singură agentul responsabil, fără alocare în Habitoo.
+      const auto = ref.homezzAutoActivate === true ? ref.actorId ?? data.assignedTo : null;
+      if (data.assignedTo && !data.agentEmail && auto && ctx.allowLiveRequests) {
+        try {
+          data.agentEmail = (await autoActivate(ctx.organizationId, auto, data.assignedTo)).trim().toLowerCase() || null;
+        } catch (e) {
+          const reason = redactHomezz(e instanceof Error ? e.message : "", [key]);
+          const allocation = reason === HOMEZZ_NO_ALLOCATION_TEXT;
+          return { ok: false, code: allocation ? "VALIDATION_ERROR" : "INVALID_REQUEST", message: allocation ? reason : `${HOMEZZ_AUTO_ACTIVATE_FAILED}${reason ? `: ${reason}` : "."}`, detail: "homezz_agent_auto_activate_failed" };
+        }
+      }
       if (!data.assignedTo || !data.agentEmail) return { ok: false, code: "VALIDATION_ERROR", message: HOMEZZ_AGENT_NOT_LINKED, detail: "homezz_agent_not_linked" };
       const ads = data.mapping.ads;
       if (!ctx.allowLiveRequests) {

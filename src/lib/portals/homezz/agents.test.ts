@@ -65,6 +65,26 @@ describe("activateHomezzAgent", () => {
       expect(d.link).not.toHaveBeenCalled();
     }
   });
+  it("activare automată (reactualizare): fără confirmare și fără alocare, add-agent cu ads 0 în modul necunoscut", async () => {
+    const { d, calls } = deps({ allocation: async () => null });
+    const r = await activateHomezzAgent("o", "a", "u", { confirmed: false, auto: true }, d);
+    expect(r).toEqual({ action: "add-agent", email: "ana@x.ro" });
+    expect(calls.find((c) => c.action === "add-agent")!.params).toMatchObject({ ads: 0, email: "ana@x.ro" });
+    expect(d.link).toHaveBeenCalledWith("o", "u", "ana@x.ro");
+  });
+  it("activare automată: agent existent pe HomeZZ → doar legat, alocarea lui rămâne neatinsă", async () => {
+    const { d, calls } = deps({ allocation: async () => null }, [{ email: "ana@x.ro", name: "Ana Pop", phone: "0722111222", assigned_slots: 0, remaining_slots: -3 }]);
+    const r = await activateHomezzAgent("o", "a", "u", { confirmed: false, auto: true }, d);
+    expect(r.action).toBe("unchanged");
+    expect(calls.some((c) => c.action === "add-agent" || c.action === "edit-agent")).toBe(false);
+    expect(d.link).toHaveBeenCalledWith("o", "u", "ana@x.ro");
+  });
+  it("activare automată în modul selectiv fără alocare → refuz, niciun agent creat", async () => {
+    const { d, calls } = deps({ allocation: async () => null }, [{ email: "alt@x.ro", assigned_slots: 3, remaining_slots: 1 }]);
+    await expect(activateHomezzAgent("o", "a", "u", { confirmed: false, auto: true }, d)).rejects.toThrow(HOMEZZ_NO_ALLOCATION);
+    expect(calls.some((c) => c.action === "add-agent" || c.action === "edit-agent")).toBe(false);
+    expect(d.link).not.toHaveBeenCalled();
+  });
   it("fără confirmare → niciun apel", async () => {
     const { d, calls } = deps();
     await expect(activateHomezzAgent("o", "a", "u", { confirmed: false }, d)).rejects.toThrow();
