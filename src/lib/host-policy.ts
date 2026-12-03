@@ -2,7 +2,7 @@
  * Politica de domenii la marginea serverului (pură, testabilă):
  * - habitoo.ro/* → 301 www.habitoo.ro/*
  * - paginile de prezentare pe crm.* → 301 www.habitoo.ro
- * - robots.txt diferit pe crm.*
+ * - robots.txt pe www blochează doar /app, /superadmin și /login; crm.* blochează tot
  * - X-Robots-Tag: noindex, nofollow pe HTML-ul de pe crm.* (nu pe /api/public, media).
  */
 import { PUBLIC_SITE_URL, isCrmHostname } from "./host";
@@ -32,147 +32,75 @@ export const CRM_ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
 
 export const PUBLIC_ROBOTS_TXT = `User-agent: Googlebot
 Allow: /
-Disallow: /api/
 Disallow: /app
 Disallow: /superadmin
 Disallow: /login
-Disallow: /register
-Disallow: /auth/
-Disallow: /forgot-password
-Disallow: /reset-password
-Disallow: /semnare
 
 User-agent: Bingbot
 Allow: /
-Disallow: /api/
 Disallow: /app
 Disallow: /superadmin
 Disallow: /login
-Disallow: /register
-Disallow: /auth/
-Disallow: /forgot-password
-Disallow: /reset-password
-Disallow: /semnare
 
 User-agent: GPTBot
 Allow: /
-Disallow: /api/
 Disallow: /app
 Disallow: /superadmin
 Disallow: /login
-Disallow: /register
-Disallow: /auth/
-Disallow: /forgot-password
-Disallow: /reset-password
-Disallow: /semnare
 
 User-agent: OAI-SearchBot
 Allow: /
-Disallow: /api/
 Disallow: /app
 Disallow: /superadmin
 Disallow: /login
-Disallow: /register
-Disallow: /auth/
-Disallow: /forgot-password
-Disallow: /reset-password
-Disallow: /semnare
 
 User-agent: ChatGPT-User
 Allow: /
-Disallow: /api/
 Disallow: /app
 Disallow: /superadmin
 Disallow: /login
-Disallow: /register
-Disallow: /auth/
-Disallow: /forgot-password
-Disallow: /reset-password
-Disallow: /semnare
 
 User-agent: ClaudeBot
 Allow: /
-Disallow: /api/
 Disallow: /app
 Disallow: /superadmin
 Disallow: /login
-Disallow: /register
-Disallow: /auth/
-Disallow: /forgot-password
-Disallow: /reset-password
-Disallow: /semnare
 
 User-agent: Claude-SearchBot
 Allow: /
-Disallow: /api/
 Disallow: /app
 Disallow: /superadmin
 Disallow: /login
-Disallow: /register
-Disallow: /auth/
-Disallow: /forgot-password
-Disallow: /reset-password
-Disallow: /semnare
 
 User-agent: PerplexityBot
 Allow: /
-Disallow: /api/
 Disallow: /app
 Disallow: /superadmin
 Disallow: /login
-Disallow: /register
-Disallow: /auth/
-Disallow: /forgot-password
-Disallow: /reset-password
-Disallow: /semnare
 
 User-agent: Google-Extended
 Allow: /
-Disallow: /api/
 Disallow: /app
 Disallow: /superadmin
 Disallow: /login
-Disallow: /register
-Disallow: /auth/
-Disallow: /forgot-password
-Disallow: /reset-password
-Disallow: /semnare
 
 User-agent: Applebot-Extended
 Allow: /
-Disallow: /api/
 Disallow: /app
 Disallow: /superadmin
 Disallow: /login
-Disallow: /register
-Disallow: /auth/
-Disallow: /forgot-password
-Disallow: /reset-password
-Disallow: /semnare
 
 User-agent: CCBot
 Allow: /
-Disallow: /api/
 Disallow: /app
 Disallow: /superadmin
 Disallow: /login
-Disallow: /register
-Disallow: /auth/
-Disallow: /forgot-password
-Disallow: /reset-password
-Disallow: /semnare
 
 User-agent: *
 Allow: /
-Disallow: /api/
 Disallow: /app
 Disallow: /superadmin
 Disallow: /login
-Disallow: /register
-Disallow: /auth/
-Disallow: /forgot-password
-Disallow: /reset-password
-Disallow: /semnare
 
 Sitemap: https://www.habitoo.ro/sitemap.xml
 `;

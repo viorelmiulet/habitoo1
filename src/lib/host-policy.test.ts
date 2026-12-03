@@ -10,14 +10,22 @@ describe("host policy", () => {
     expect(decideEdge(req("https://crm.habitoo.ro/anunturi-proprietari"))).toEqual({ kind: "redirect", location: "https://crm.habitoo.ro/app/anunturi-particulari" });
     expect(decideEdge(req("https://www.habitoo.ro/anunturi-proprietari"))).toEqual({ kind: "pass" });
   });
-  it("www permite fiecare crawler public, blocând doar căi tehnice; crm blochează tot", () => {
+  it("www blochează doar app, superadmin și login pentru fiecare crawler; crm blochează tot", () => {
     expect(CRM_ROBOTS_TXT).toBe("User-agent: *\nDisallow: /\n");
-    for (const agent of ["GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended", "CCBot", "*"]) {
+    const agents = ["Googlebot", "Bingbot", "GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "PerplexityBot", "Google-Extended", "Applebot-Extended", "CCBot", "*"];
+    expect(PUBLIC_ROBOTS_TXT.match(/^User-agent:/gm)).toHaveLength(agents.length);
+    for (const agent of agents) {
       const block = PUBLIC_ROBOTS_TXT.split("\n\n").find(b => b.startsWith(`User-agent: ${agent}\n`));
       expect(block).toContain("Allow: /\n");
-      expect(block).toContain("Disallow: /api/");
-      expect(block).toContain("Disallow: /app");
+      expect(block?.split("\n").filter(line => line.startsWith("Disallow:"))).toEqual([
+        "Disallow: /app",
+        "Disallow: /superadmin",
+        "Disallow: /login",
+      ]);
       expect(block).not.toContain("/anunturi-proprietari");
+    }
+    for (const path of ["/api/", "/register", "/auth/", "/forgot-password", "/reset-password", "/semnare"]) {
+      expect(PUBLIC_ROBOTS_TXT).not.toContain(`Disallow: ${path}`);
     }
     expect(PUBLIC_ROBOTS_TXT).toContain("Sitemap: https://www.habitoo.ro/sitemap.xml");
   });
@@ -68,7 +76,7 @@ describe("host policy", () => {
     expect(PUBLIC_ROBOTS_TXT).toContain("Allow: /");
     expect(PUBLIC_ROBOTS_TXT).toContain("Disallow: /app");
     expect(PUBLIC_ROBOTS_TXT).toContain("Disallow: /superadmin");
-    expect(PUBLIC_ROBOTS_TXT).toContain("Disallow: /api/");
+    expect(PUBLIC_ROBOTS_TXT).not.toContain("Disallow: /api/");
   });
   it("X-Robots-Tag doar pe HTML crm, nu pe api/public sau non-HTML", () => {
     expect(shouldTagNoindex(req("https://crm.habitoo.ro/app"), html)).toBe(true);
