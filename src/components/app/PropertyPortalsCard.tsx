@@ -171,7 +171,9 @@ export type PortalApplyResult = {
  * aplică exact bifele curente. `null` = nimic de aplicat (sau retragere anulată).
  */
 export type PropertyPortalsHandle = {
-  applyPending: () => Promise<{ results: PortalApplyResult[]; portalsQueued: number } | null>;
+  applyPending: () => Promise<{ results: PortalApplyResult[]; portalsQueued: number; failed?: PortalApplyResult[] } | null>;
+  /** Portalurile bifate acum (folosit de formularul de proprietate nouă). */
+  selectedPortals: () => { portalId: string; portalName: string }[];
 };
 
 export const PropertyPortalsCard = forwardRef<
@@ -191,8 +193,12 @@ export const PropertyPortalsCard = forwardRef<
     publishPending?: boolean;
     /** Jurnalul detaliat este disponibil numai în suprafața dedicată SuperAdmin. */
     showPortalJournal?: boolean;
+    /** Proprietatea nu există încă (formularul „Adaugă proprietate”): doar bifele, fără citiri pe proprietate. */
+    draft?: boolean;
+    /** Numărul de portaluri bifate, la fiecare schimbare. */
+    onSelectionChange?: (count: number) => void;
   }
->(function PropertyPortalsCard({ organizationId, propertyId, assignedTo, onCompleteMissing, onOpenMedia, editing, onPublish, publishPending, showPortalJournal = false }, ref) {
+>(function PropertyPortalsCard({ organizationId, propertyId, assignedTo, onCompleteMissing, onOpenMedia, editing, onPublish, publishPending, showPortalJournal = false, draft = false, onSelectionChange }, ref) {
   const queryClient = useQueryClient();
   const loadMatrix = useServerFn(getPropertiesPortalMatrix);
   const isSuperadmin = useCurrentUser().data?.isSuperadmin === true;
@@ -203,12 +209,13 @@ export const PropertyPortalsCard = forwardRef<
   // HomeZZ: la deschiderea tabului, completează linkul Lajumate (serverul limitează la o dată pe minut).
   const refreshLajumateFn = useServerFn(refreshHomezzLajumateLinks);
   useEffect(() => {
+    if (draft) return;
     let cancelled = false;
     void refreshLajumateFn({ data: { ...(organizationId ? { organizationId } : {}), propertyId } })
       .then((r) => { if (!cancelled && r.saved > 0) void queryClient.invalidateQueries({ queryKey: ["property-portals-selection", organizationId, propertyId] }); })
       .catch(() => undefined);
     return () => { cancelled = true; };
-  }, [organizationId, propertyId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [organizationId, propertyId, draft]); // eslint-disable-line react-hooks/exhaustive-deps
   // HomeZZ: statisticile anunțului publicat (serverul citește cel mult o dată la 10 minute); la eroare linia lipsește.
   const homezzStatsFn = useServerFn(getHomezzListingStats);
   const homezzStats = useQuery({
@@ -216,16 +223,18 @@ export const PropertyPortalsCard = forwardRef<
     queryFn: () => homezzStatsFn({ data: { ...(organizationId ? { organizationId } : {}), propertyId } }).catch(() => ({ line: null })),
     staleTime: 10 * 60 * 1000,
     retry: false,
+    enabled: !draft,
   });
   // Vrexa nu trimite notificări: starea se citește la deschiderea tabului (serverul limitează la o dată pe minut).
   const vrexaRefreshFn = useServerFn(refreshVrexaListingStatus);
   useEffect(() => {
+    if (draft) return;
     let cancelled = false;
     void vrexaRefreshFn({ data: { ...(organizationId ? { organizationId } : {}), propertyId } })
       .then((r) => { if (!cancelled && r.refreshed) void queryClient.invalidateQueries({ queryKey: ["property-portals-selection", organizationId, propertyId] }); })
       .catch(() => undefined);
     return () => { cancelled = true; };
-  }, [organizationId, propertyId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [organizationId, propertyId, draft]); // eslint-disable-line react-hooks/exhaustive-deps
   const [olxRechecking, setOlxRechecking] = useState(false);
   const recheckOlx = async () => {
     setOlxRechecking(true);
@@ -243,6 +252,7 @@ export const PropertyPortalsCard = forwardRef<
   const autoWithdrawals = useQuery({
     queryKey: ["property-auto-withdrawals", propertyId],
     queryFn: () => loadAutoWithdrawals({ data: { propertyId } }),
+    enabled: !draft,
     refetchInterval: (q) =>
       q.state.data?.some((w) => w.status === "queued" || w.status === "running") ? 15_000 : false,
   });
@@ -266,6 +276,7 @@ export const PropertyPortalsCard = forwardRef<
       loadRequirements({
         data: { ...(organizationId ? { organizationId } : {}), propertyId },
       }),
+    enabled: !draft,
   });
   const requirementRows = requirements.data;
   const loadJournal = useServerFn(getPropertyPortalJournal);
@@ -273,6 +284,7 @@ export const PropertyPortalsCard = forwardRef<
     queryKey: ["property-portal-journal", organizationId, propertyId] as const,
     queryFn: () =>
       loadJournal({ data: { ...(organizationId ? { organizationId } : {}), propertyId } }),
+    enabled: !draft,
   });
   const requirementByPortal = useMemo(() => {
     type Report = NonNullable<typeof requirementRows>[number];
@@ -328,6 +340,7 @@ export const PropertyPortalsCard = forwardRef<
   const collab = useQuery({
     queryKey: collabKey,
     queryFn: () => loadCollab({ data: { propertyId } }),
+    enabled: !draft,
   });
   const collabRow = collab.data ?? null;
   /** Rândul apare doar dacă agenția participă la rețeaua de colaborare. */
@@ -389,6 +402,7 @@ export const PropertyPortalsCard = forwardRef<
   const fb = useQuery({
     queryKey: fbKey,
     queryFn: () => loadFb({ data: { ...(organizationId ? { organizationId } : {}), propertyId } }),
+    enabled: !draft,
   });
   const [fbChecked, setFbChecked] = useState<boolean | null>(null);
   useEffect(() => {
@@ -405,6 +419,7 @@ export const PropertyPortalsCard = forwardRef<
   const site = useQuery({
     queryKey: ["property-agency-site", organizationId, propertyId] as const,
     queryFn: () => loadSite({ data: { ...(organizationId ? { organizationId } : {}), propertyId } }),
+    enabled: !draft,
   });
   const [siteChecked, setSiteChecked] = useState<boolean | null>(null);
   useEffect(() => {
@@ -444,7 +459,7 @@ export const PropertyPortalsCard = forwardRef<
   const imobiliareMedia = useQuery({
     queryKey: ["property-imobiliare-media", organizationId, propertyId],
     queryFn: () => loadImobiliareMedia({ data: { propertyId, ...(organizationId ? { organizationId } : {}) } }),
-    enabled: imobiliareCell?.configured === true,
+    enabled: !draft && imobiliareCell?.configured === true,
     staleTime: 30_000,
   });
   const imobiliareSelected = Boolean(imobiliareCell && (checked.imobiliare_ro ?? imobiliareCell.selected));
@@ -453,7 +468,7 @@ export const PropertyPortalsCard = forwardRef<
   const imobiliareModeChanged = imobiliareMode !== (imobiliareCell?.imobiliareConfirmedMode ?? "combined");
   const imobiliarePublished = imobiliareCell?.state === "published" && !imobiliareModeChanged;
   const promotionQueryKey = ["property-imobiliare-promotions", organizationId, propertyId] as const;
-  const imobiliareView = useQuery({ queryKey: promotionQueryKey, queryFn: () => loadImobiliarePromotions({ data: { propertyId, ...(organizationId ? { organizationId } : {}) } }), enabled: imobiliareSelected && imobiliareMode !== "imoradar_only" });
+  const imobiliareView = useQuery({ queryKey: promotionQueryKey, queryFn: () => loadImobiliarePromotions({ data: { propertyId, ...(organizationId ? { organizationId } : {}) } }), enabled: !draft && imobiliareSelected && imobiliareMode !== "imoradar_only" });
   const [refreshingSlots, setRefreshingSlots] = useState(false);
   const refreshImobiliareSlots = async () => {
     setRefreshingSlots(true);
@@ -466,7 +481,7 @@ export const PropertyPortalsCard = forwardRef<
       setRefreshingSlots(false);
     }
   };
-  const imoradarPreference = useQuery({ queryKey: ["imoradar-preference", propertyId, organizationId ?? null], queryFn: () => loadImoradarPreference({ data: { propertyId, ...(organizationId ? { organizationId } : {}) } }), enabled: imobiliareSelected && imobiliareMode !== "imoradar_only" });
+  const imoradarPreference = useQuery({ queryKey: ["imoradar-preference", propertyId, organizationId ?? null], queryFn: () => loadImoradarPreference({ data: { propertyId, ...(organizationId ? { organizationId } : {}) } }), enabled: !draft && imobiliareSelected && imobiliareMode !== "imoradar_only" });
   const [imobiliareDrafts, setImobiliareDrafts] = useState<ImobiliarePromotionChanges>({});
   useEffect(() => { setImobiliareDrafts({}); setImobiliareModeDraft(null); }, [propertyId]);
   const effectiveImobiliareDrafts: ImobiliarePromotionChanges = { ...(!imobiliarePublished ? { promote_imoradar: imoradarPreference.data?.checked === true && !imoradarPreference.data.manuallyStopped } : {}), ...imobiliareDrafts };
@@ -495,6 +510,10 @@ export const PropertyPortalsCard = forwardRef<
     (c) => c.availability === "available" && (checked[c.portalId] ?? c.selected),
   );
   const actionable = [...new Set([...dirty, ...toSync])];
+  const selectedCount = toSync.length;
+  useEffect(() => { onSelectionChange?.(selectedCount); }, [selectedCount]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Portalurile refuzate la ultima înscriere în coadă (pentru apelantul care afișează singur rezultatul). */
+  const enqueueFailures = useRef<PortalApplyResult[]>([]);
 
   /**
    * Starea joburilor vine din baza de date (coada durabilă de pe server):
@@ -506,6 +525,7 @@ export const PropertyPortalsCard = forwardRef<
     queryKey: jobsKey,
     queryFn: () =>
       loadJobs({ data: { ...(organizationId ? { organizationId } : {}), propertyId } }),
+    enabled: !draft,
     refetchInterval: (q) =>
       q.state.data?.some((j) => j.status === "queued" || j.status === "running") ? 3_000 : false,
   });
@@ -525,6 +545,7 @@ export const PropertyPortalsCard = forwardRef<
   const schedules = useQuery({
     queryKey: schedulesKey,
     queryFn: () => loadSchedules({ data: { ...(organizationId ? { organizationId } : {}), propertyId } }),
+    enabled: !draft,
     refetchInterval: (q) => ((q.state.data?.length ?? 0) > 0 ? 60_000 : false),
   });
   const scheduleByPortal = useMemo(
@@ -613,12 +634,14 @@ export const PropertyPortalsCard = forwardRef<
           syncExisting: true,
         },
       });
-      for (const r of out.results) if (!r.queued && r.message) toast.error(r.message);
+      enqueueFailures.current = out.results.filter((r) => !r.queued).map((r) => ({ portalId: r.portalId, portalName: r.portalName, ok: false, message: r.message }));
+      // Formularul de proprietate nouă afișează singur portalurile refuzate.
+      if (!draft) for (const r of out.results) if (!r.queued && r.message) toast.error(r.message);
       void queryClient.invalidateQueries({ queryKey: jobsKey });
       return out.results.filter((r) => r.queued).length;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [checked, promotedChecked, imobiliareChanges, imobiliareMode, propertyId, organizationId, enqueueFn, queryClient, activePortals, scheduleByPortal],
+    [checked, promotedChecked, imobiliareChanges, imobiliareMode, propertyId, organizationId, enqueueFn, queryClient, activePortals, scheduleByPortal, draft],
   );
 
   /** „Promovat” pe un anunț deja publicat: se aplică sau se retrage imediat, cu o singură cerere și fără confirmare. */
@@ -741,9 +764,10 @@ export const PropertyPortalsCard = forwardRef<
 
     // Portalurile NU se execută aici: se înscriu joburi pe server (rapid).
     let portalsQueued = 0;
+    enqueueFailures.current = [];
     if (portalsActionable) portalsQueued = await enqueuePortals(actionable);
 
-    return { results, portalsQueued };
+    return { results, portalsQueued, failed: enqueueFailures.current };
   }, [
     canManage,
     actionable,
@@ -767,7 +791,9 @@ export const PropertyPortalsCard = forwardRef<
     queryClient,
   ]);
 
-  useImperativeHandle(ref, () => ({ applyPending }), [applyPending]);
+  const selectedKey = toSync.map((c) => c.portalId).join(",");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useImperativeHandle(ref, () => ({ applyPending, selectedPortals: () => toSync.map((c) => ({ portalId: c.portalId, portalName: c.portalName })) }), [applyPending, selectedKey]);
 
   if (matrix.isLoading || collab.isLoading)
     return <InlineLoading label="Se încarcă publicarea pe portaluri…" />;
@@ -849,7 +875,7 @@ export const PropertyPortalsCard = forwardRef<
             />
           ) : null}
           <ul data-tour="publishing-portals" className="grid min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:text-xs [&_button:not([role=checkbox]):not([role=radio])]:h-auto [&_button:not([role=checkbox]):not([role=radio])]:min-h-7 [&_button:not([role=checkbox]):not([role=radio])]:px-2 [&_button:not([role=checkbox]):not([role=radio])]:py-1 [&_input]:h-8">
-            <li className="min-w-0">
+            <li className={cn("min-w-0", draft && "hidden")}>
               <Card className={cn("relative min-h-14 min-w-0 gap-3 rounded-[14px] border-border bg-card p-3 text-sm", fbValue && "border-gold ring-1 ring-gold/40", fbState.key === "excluded" && "bg-warning/10")}>
                 <label htmlFor="portal-facebook-catalog" aria-label="Catalog Facebook" className={cn("absolute inset-0 z-0", editing && canManage && canEditFacebookCatalog && !fb.isLoading ? "cursor-pointer" : "cursor-default")} />
                 <div className="relative z-10 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 pointer-events-none">

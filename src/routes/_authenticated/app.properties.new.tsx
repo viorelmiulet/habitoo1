@@ -53,6 +53,18 @@ import { appHead } from "@/components/app/app-head";
 import { computeCompleteness, missingRequiredMessage } from "@/lib/property-completeness";
 import { PropertyCompletenessCard, completenessTargetId, focusCompletenessTarget } from "@/components/app/PropertyCompletenessCard";
 import { markPropertyForPortalTextSuggestion } from "@/components/app/PortalTextSuggestionBanner";
+import { PropertyPortalsCard, type PropertyPortalsHandle } from "@/components/app/PropertyPortalsCard";
+import { getPropertyPortalRequirements } from "@/lib/portals.functions";
+import { publishPropertyChecked } from "@/lib/property-completeness.functions";
+import { failedPortalNames, newPropertySaveLabel, publishPropertyWithPortals, selectedPortalsMissingMessage } from "@/lib/property-publish-flow";
+import { logAudit } from "@/lib/crm";
+
+/** Rezultatul publicării pornite din formular, după ce proprietatea a fost salvată. */
+type NewPublishOutcome =
+  | { kind: "queued"; failed: string[] }
+  | { kind: "blocked"; message: string };
+
+const NEW_FORM_ID = "new-property-form";
 
 /** Notificare neblocantă despre codul poștal dedus la salvare. */
 function postalNotice(report: { status: string; reasonLabel: string } | null): void {
@@ -165,6 +177,14 @@ function NewPropertyPage() {
   };
 
   const resolvePostalCode = useServerFn(resolvePropertyPostalCode);
+  // Portalurile se bifează înainte de salvare: id-ul proprietății e ales aici,
+  // ca același card să trimită bifele imediat după inserare.
+  const [propertyId] = useState(() => crypto.randomUUID());
+  const portalsRef = useRef<PropertyPortalsHandle | null>(null);
+  const [selectedPortals, setSelectedPortals] = useState(0);
+  const [publishMissing, setPublishMissing] = useState<string | null>(null);
+  const publishCheckedFn = useServerFn(publishPropertyChecked);
+  const loadPortalRequirements = useServerFn(getPropertyPortalRequirements);
 
   // Fotografiile se adaugă după prima salvare, deci o proprietate nouă pornește fără copertă.
   const completeness = computeCompleteness({
@@ -203,6 +223,17 @@ function NewPropertyPage() {
         const missing = missingRequiredMessage(completeness);
         if (missing) throw new Error(missing);
       }
+      // Cu portaluri bifate, publicarea cere aceleași câmpuri ca pe pagina
+      // proprietății; fără ele nu se salvează și nu se trimite nimic.
+      const portalsToPublish = portalsRef.current?.selectedPortals() ?? [];
+      setPublishMissing(null);
+      if (portalsToPublish.length > 0) {
+        const missing = missingRequiredMessage(completeness);
+        if (missing) {
+          setPublishMissing(missing);
+          throw new Error(missing);
+        }
+      }
       // Referință unică pe toată platforma: o secvență în baza de date, nu
       // „max + 1” per agenție (doi agenți care salvau simultan puteau primi
       // același număr, iar numerele se dublau între agenții).
@@ -212,6 +243,7 @@ function NewPropertyPage() {
       const { data, error } = await supabase
         .from("properties")
         .insert({
+          id: propertyId,
           organization_id: user.organization.id,
           development_id: developmentId,
           ...(developmentId ? { market: "primary" } : {}),
@@ -259,15 +291,49 @@ function NewPropertyPage() {
           reasonLabel: error instanceof Error ? error.message : "eroare necunoscută",
         };
       }
-      return { ...data, postal };
+      // Publicarea pornește doar după salvare, poze și cod poștal. Orice refuz
+      // lasă proprietatea salvată și nepublicată; nimic nu se trimite parțial.
+      let publish: NewPublishOutcome | null = null;
+      if (portalsToPublish.length > 0) {
+        try {
+          const rows = await loadPortalRequirements({ data: { propertyId: data.id } });
+          const missing = selectedPortalsMissingMessage(portalsToPublish.map((p) => p.portalId), rows);
+          if (missing) publish = { kind: "blocked", message: missing };
+          else {
+            const { portals, portalsError } = await publishPropertyWithPortals({
+              publishChecked: () => publishCheckedFn({ data: { propertyId: data.id } }),
+              audit: () => logAudit({ organizationId: user.organization?.id, actorId: user.userId, action: "property_published", entity: "property", entityId: data.id }),
+              applyPortals: () => portalsRef.current?.applyPending(),
+            });
+            const failed = failedPortalNames(portals?.failed ?? []);
+            publish = { kind: "queued", failed: portalsError && failed.length === 0 ? portalsToPublish.map((p) => p.portalName) : failed };
+          }
+        } catch (error) {
+          publish = { kind: "blocked", message: error instanceof Error ? error.message : "Publicarea nu a putut porni." };
+        }
+      }
+      return { ...data, postal, publish };
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["properties"] });
       notifyProperstarFeedChanged();
-      toast.success("Proprietatea a fost adăugată.");
+      const publish = data.publish;
+      if (publish?.kind === "blocked") {
+        toast.success("Proprietatea a fost adăugată.");
+        toast.error(`Proprietatea nu a fost publicată. ${publish.message}`);
+      } else if (publish && publish.failed.length > 0) {
+        toast.success("Proprietatea a fost adăugată.");
+        toast.error(`Publicarea a eșuat pe: ${publish.failed.join(", ")}.`);
+      } else if (publish) {
+        toast.success("Proprietatea a fost adăugată. Publicarea pe portaluri continuă în fundal.");
+      } else toast.success("Proprietatea a fost adăugată.");
+      if (publish) {
+        queryClient.invalidateQueries({ queryKey: ["property-portals-selection"] });
+        queryClient.invalidateQueries({ queryKey: ["property-publish-jobs"] });
+      }
       postalNotice(data.postal);
       markPropertyForPortalTextSuggestion(data.id);
-      navigate({ to: "/app/properties/$id", params: { id: data.id } });
+      navigate({ to: "/app/properties/$id", params: { id: data.id }, ...(publish ? { search: { tab: "publishing" } } : {}) });
       void notifyLeadMatchesForProperty(data.id, user?.organization?.id, () =>
         navigate({ to: "/app/properties/$id", params: { id: data.id }, search: { tab: "matching" } }),
       );
@@ -291,7 +357,9 @@ function NewPropertyPage() {
       <aside className="min-w-0 lg:sticky lg:top-[7.5rem] lg:order-last">
         <PropertyCompletenessCard result={completeness} onItem={onCompletenessItem} />
       </aside>
+      <div className="min-w-0 space-y-4">
       <HintedForm
+        id={NEW_FORM_ID}
         className="min-w-0 space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
@@ -446,6 +514,20 @@ function NewPropertyPage() {
         </FormSection>
         </PropertyFormLayout>
         </AiFieldMarksContext.Provider>
+      </HintedForm>
+
+        {/* În afara formularului: butoanele cardului nu trebuie să îl trimită. */}
+        <div data-tour="new-portals"><FormSection title="Portaluri" description="Bifează portalurile pe care se publică anunțul la salvare.">
+          <PropertyPortalsCard
+            ref={portalsRef}
+            draft
+            editing
+            propertyId={propertyId}
+            assignedTo={user?.userId ?? null}
+            onSelectionChange={setSelectedPortals}
+          />
+        </FormSection></div>
+        {publishMissing ? <p role="alert" data-testid="new-publish-missing" className="rounded-control border border-destructive/40 bg-danger-tint p-3 text-sm text-destructive">Anunțul nu poate fi publicat încă. {publishMissing}</p> : null}
 
         <div className={FORM_ACTIONS_BAR}>
           <Button
@@ -456,11 +538,11 @@ function NewPropertyPage() {
           >
             Renunță
           </Button>
-          <Button data-tour="new-save" type="submit" className="w-full sm:w-auto" disabled={create.isPending}>
-            {create.isPending ? "Se salvează…" : "Salvează proprietatea"}
+          <Button data-tour="new-save" type="submit" form={NEW_FORM_ID} className="w-full sm:w-auto" disabled={create.isPending}>
+            {newPropertySaveLabel(selectedPortals, create.isPending)}
           </Button>
         </div>
-      </HintedForm>
+      </div>
       </div>
     </>
   );

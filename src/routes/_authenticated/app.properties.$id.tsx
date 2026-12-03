@@ -36,6 +36,7 @@ import { StatusChangeDialog } from "@/components/app/StatusChangeDialog";
 import { isWithdrawStatus } from "@/components/app/StatusWithdrawPreview";
 import { changePropertyStatus } from "@/lib/property-status.functions";
 import { publishPropertyChecked } from "@/lib/property-completeness.functions";
+import { publishPropertyWithPortals } from "@/lib/property-publish-flow";
 import { computeCompleteness, completenessInputFromRow, missingRequiredMessage, type CompletenessKey } from "@/lib/property-completeness";
 import { PropertyCompletenessCard, completenessTargetId, focusCompletenessTarget } from "@/components/app/PropertyCompletenessCard";
 import { unarchiveProperty } from "@/lib/property-archive.functions";
@@ -675,24 +676,19 @@ function PropertyDetailContent() {
       // O ofertă publicată nu poate rămâne „Ciornă”: statusul ciornă este exclus
       // din feeduri și din portaluri, deci publicarea îl trece pe „Activ”.
       // Verificarea câmpurilor obligatorii rulează și pe server.
-      await publishCheckedFn({ data: { propertyId: id } });
-      await logAudit({
-        organizationId: orgId,
-        actorId: user?.userId,
-        action: "property_published",
-        entity: "property",
-        entityId: id,
-      });
-
       // Catalogul Facebook și colaborarea se salvează aici (rapid); portalurile
       // pleacă separat în fundal și NU se așteaptă.
-      let portals: { results: { ok: boolean; message: string | null }[]; portalsQueued: number } | null = null;
-      let portalsError: string | null = null;
-      try {
-        portals = (await portalsRef.current?.applyPending()) ?? null;
-      } catch (e) {
-        portalsError = e instanceof Error ? e.message : "Aplicarea portalurilor a eșuat.";
-      }
+      const { portals, portalsError } = await publishPropertyWithPortals({
+        publishChecked: () => publishCheckedFn({ data: { propertyId: id } }),
+        audit: () => logAudit({
+          organizationId: orgId,
+          actorId: user?.userId,
+          action: "property_published",
+          entity: "property",
+          entityId: id,
+        }),
+        applyPortals: () => portalsRef.current?.applyPending(),
+      });
       return { saved: editing, portals, portalsError };
     },
     onSuccess: ({ saved, portals, portalsError }) => {
