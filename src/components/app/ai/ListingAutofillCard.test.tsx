@@ -181,6 +181,24 @@ describe("cardul Completează cu AI", () => {
     const button = [...el.querySelectorAll("button")].find((b) => b.textContent?.includes("Completează cu AI"));
     expect(button?.disabled).toBe(true);
   });
+  it("zona de poze este o grilă întinsă, cu miniaturi egale și butonul „Adaugă”", async () => {
+    enabled.value = true;
+    const { el } = await render();
+    const drop = el.querySelector('[data-testid="listing-photo-drop"]')!;
+    expect(drop.parentElement?.className).toContain("items-stretch");
+    expect(drop.className).toContain("flex-col");
+    const grid = el.querySelector('[data-testid="listing-photo-grid"]')!;
+    const classes = grid.className.split(" ");
+    expect(classes).toEqual(expect.arrayContaining(["grid", "grid-cols-3", "flex-1", "auto-rows-fr"]));
+    expect(classes).not.toContain("flex-wrap");
+    const add = [...grid.querySelectorAll("button")].find((b) => b.textContent?.includes("Adaugă"));
+    expect(add).toBeTruthy();
+    expect(add!.className).toContain("size-full");
+    expect(add!.className).toContain("aspect-square");
+    expect(add!.className).not.toContain("size-16");
+    expect(drop.lastElementChild?.textContent).toContain("Pozele se adaugă în galeria proprietății la salvare");
+  });
+
   it("cardul nu mai afișează înregistrarea vocală", async () => {
     enabled.value = true;
     const { el } = await render();

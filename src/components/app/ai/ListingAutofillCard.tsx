@@ -220,24 +220,24 @@ export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propert
   return (
     <div data-testid="listing-autofill-card">
     <FormSection title="Completează cu AI" description="Încarcă pozele și scrie câteva fraze. AI-ul propune valori; tu le verifici înainte de salvare.">
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid items-stretch gap-4 md:grid-cols-2">
         <div
           data-testid="listing-photo-drop"
-          className={`relative space-y-2 ${dragOver ? "rounded-control outline-2 outline-gold bg-gold-tint" : ""}`}
+          className={`relative flex flex-col gap-2 ${dragOver ? "rounded-control outline-2 outline-gold bg-gold-tint" : ""}`}
           {...dropHandlers}
         >
           {dragOver ? <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-control bg-card/90 text-sm font-medium text-foreground">Lasă pozele aici</div> : null}
           <Label>Poze {photoCount ? `(${Math.min(photoCount, AUTOFILL_MAX_PHOTOS)})` : ""}</Label>
           {mode === "new" ? <>
             <input ref={fileRef} type="file" accept="image/*" multiple className="sr-only" aria-label="Alege pozele" onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} />
-            <div className="flex flex-wrap gap-2">
-              {previews.map((url, i) => <div key={url} className="relative size-16 overflow-hidden rounded-control border border-border">
+            <div data-testid="listing-photo-grid" className="grid flex-1 auto-rows-fr grid-cols-3 gap-2 lg:grid-cols-4">
+              {previews.map((url, i) => <div key={url} className="relative aspect-square size-full overflow-hidden rounded-control border border-border">
                 <img src={url} alt={`Poza ${i + 1}`} className="size-full object-cover" />
                 {i === 0 ? <span className="absolute bottom-0 left-0 right-0 bg-primary/85 text-center text-[10px] text-primary-foreground">Copertă</span> : null}
                 {i > 0 ? <Button type="button" size="icon" variant="secondary" disabled={busy} title="Alege coperta" aria-label={`Alege poza ${i + 1} drept copertă`} className="absolute bottom-0 left-0 size-5" onClick={() => { const chosen = photos[i]; if (!chosen) return; manualCover.current = chosen; onPhotosChange?.([chosen, ...photos.filter((p) => p !== chosen)]); }}><ImagePlus className="size-3" /></Button> : null}
                 <Button type="button" size="icon" variant="secondary" disabled={busy} aria-label={`Elimină poza ${i + 1}`} className="absolute right-0.5 top-0.5 size-5 rounded-full" onClick={() => onPhotosChange?.(photos.filter((_, j) => j !== i))}><X className="size-3" /></Button>
               </div>)}
-              <Button type="button" variant="outline" className="size-16 flex-col gap-0.5 p-0 text-[11px]" onClick={() => fileRef.current?.click()}><ImagePlus className="size-4" />Adaugă</Button>
+              <Button type="button" variant="outline" className="aspect-square size-full flex-col gap-0.5 p-0 text-[11px]" onClick={() => fileRef.current?.click()}><ImagePlus className="size-4" />Adaugă</Button>
             </div>
             <p className="text-xs text-muted-foreground">Pozele se adaugă în galeria proprietății la salvare.</p>
           </> : <p className="text-sm text-muted-foreground">{existingImages.length ? `Se analizează ${existingImages.length} fotografii din galeria proprietății.` : "Proprietatea nu are încă fotografii. Încarcă-le din fila Media."}</p>}
