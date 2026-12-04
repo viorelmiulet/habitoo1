@@ -1,13 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { ChevronDown, ChevronUp, ExternalLink, MapPin, Phone, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { appHead } from "@/components/app/app-head";
-import { SearchPlacesPicker } from "@/components/app/SearchPlacesPicker";
-import { legacyPlaceChoices, parsePlaceChoices, serializePlaces } from "@/lib/search-places";
+import { OwnerPlacesPicker } from "@/components/app/OwnerPlacesPicker";
+import { legacyPlaceChoices, serializePlaces } from "@/lib/search-places";
+import { buildOwnerPlaceTree, parseOwnerPlaces } from "@/lib/owner-places";
 import { ImportListingButton } from "@/components/app/ImportListingButton";
 import { ListingSourcePill } from "@/components/app/ListingSourcePill";
 import { countFilledValues } from "@/lib/filter-count";
@@ -31,6 +32,7 @@ import {
 } from "@/components/ui/select";
 import {
   getOwnerListingFacets,
+  getOwnerListingPlaceTree,
   getOwnerListings,
   type OwnerListing,
 } from "@/lib/listings.functions";
@@ -203,6 +205,7 @@ function PrivateListingsPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const fetchListings = useServerFn(getOwnerListings);
   const fetchFacets = useServerFn(getOwnerListingFacets);
+  const fetchPlaceTree = useServerFn(getOwnerListingPlaceTree);
   const rooms = (search.camere ?? "")
     .split(",")
     .map(Number)
@@ -274,6 +277,14 @@ function PrivateListingsPage() {
     staleTime: 5 * 60_000,
     enabled: habitooTab,
   });
+  const placeRows = useQuery({
+    queryKey: ["owner-listing-place-tree"],
+    queryFn: () => withOwnerListingsTimeout(fetchPlaceTree()),
+    retry: false,
+    staleTime: 5 * 60_000,
+    enabled: habitooTab,
+  });
+  const placeTree = useMemo(() => buildOwnerPlaceTree(placeRows.data ?? []), [placeRows.data]);
   const listings = useQuery({
     queryKey: [
       "owner-listings", search.locuri, search.tab, search.judet, search.oras, selectedZones.join(","), rooms.join(","), search.q, page, pageSize,
@@ -284,7 +295,7 @@ function PrivateListingsPage() {
     queryFn: () =>
       withOwnerListingsTimeout(fetchListings({
         data: {
-          places: parsePlaceChoices(search.locuri),
+          places: parseOwnerPlaces(search.locuri),
           category: search.tab,
           county: search.judet, city: search.oras, zone: selectedZones.length ? selectedZones : undefined, rooms, q: search.q, page, pageSize,
           source, transaction: search.tranzactie,
@@ -418,7 +429,7 @@ function PrivateListingsPage() {
               <SelectItem value="rent_day">Închiriere pe zi</SelectItem>
             </SelectContent>
           </Select></div>
-          <div data-tour="map-places"><SearchPlacesPicker options={facets.data?.places ?? []} value={draft.locuri} onApply={(locuri) => { if (!locuri && Object.keys(search).every(k => ["locuri", "judet", "oras", "zona", "lista"].includes(k) || search[k as keyof typeof search] === undefined)) clearListState(); const next = { ...draft, locuri, judet: "", oras: "", zona: [] }; setDraft(next); void apply(next); }} /></div>
+          <div data-tour="map-places"><OwnerPlacesPicker tree={placeTree} loading={placeRows.isLoading} error={placeRows.isError} value={draft.locuri} onApply={(locuri) => { if (!locuri && Object.keys(search).every(k => ["locuri", "judet", "oras", "zona", "lista"].includes(k) || search[k as keyof typeof search] === undefined)) clearListState(); const next = { ...draft, locuri, judet: "", oras: "", zona: [] }; setDraft(next); void apply(next); }} /></div>
           <div className="hidden sm:contents"><Select value={draft.zile || ALL} onValueChange={(v) => patch({ zile: v === ALL ? "" : v })}>
             <SelectTrigger aria-label="Zile în piață"><SelectValue placeholder="Zile în piață" /></SelectTrigger>
             <SelectContent>

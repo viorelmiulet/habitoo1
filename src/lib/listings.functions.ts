@@ -1,6 +1,7 @@
 // Modulul „Anunțuri particulari”: citește anunțurile importate (hbsync) ca
 // utilizatorul conectat. Orice agent sau administrator de agenție activă are acces.
-import { buildSearchPlaces, placeChoiceSchema, type SearchPlaceOption } from "./search-places";
+import { buildSearchPlaces, type SearchPlaceOption } from "./search-places";
+import { ownerPlaceChoiceSchema, type OwnerPlaceTreeRow } from "./owner-places";
 import { withOwnerListingsTimeout } from "./owner-listings-timeout";
 import { isListPageSize } from "@/lib/list-page-size";
 import { createServerFn } from "@tanstack/react-start";
@@ -45,7 +46,7 @@ export type OwnerListing = {
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
 export const privateListingsFiltersSchema = z.object({
-  places: z.array(placeChoiceSchema).optional(),
+  places: z.array(ownerPlaceChoiceSchema).max(200).optional(),
   county: z.string().max(100).optional(),
   city: z.string().max(80).optional(),
   zone: z.array(z.string().max(80)).max(30).optional(),
@@ -110,6 +111,15 @@ export const getOwnerListingFacets = createServerFn({ method: "GET" })
     if (error) throw new Error("Localizările nu pot fi încărcate acum. Reîncearcă.");
     const rows = (data ?? []) as unknown as GeographyRow[];
     return { ...buildListingFacets(rows), places: buildSearchPlaces(rows) };
+  });
+
+/** Județ → Sector/Localitate → Cartier, numărate în SQL din coloanele normalizate folosite la filtrare. */
+export const getOwnerListingPlaceTree = createServerFn({ method: "GET" })
+  .middleware([requireActiveOrgAuth])
+  .handler(async ({ context }): Promise<OwnerPlaceTreeRow[]> => {
+    const { data, error } = await withOwnerListingsTimeout(context.supabase.rpc("owner_listings_place_tree").abortSignal(AbortSignal.timeout(14_000)));
+    if (error) throw new Error("Localizările nu pot fi încărcate acum. Reîncearcă.");
+    return (Array.isArray(data) ? data : []) as unknown as OwnerPlaceTreeRow[];
   });
 
 const LISTING_COLUMNS =

@@ -16048,6 +16048,10 @@ export type Database = {
         Returns: Json
       }
       owner_listings_place_clause: { Args: { _choices: Json }; Returns: string }
+      owner_listings_place_tree: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       partner_api_apply_sync: {
         Args: {
           _agencies: Json
