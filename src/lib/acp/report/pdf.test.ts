@@ -78,8 +78,12 @@ const model = buildAcpReportModel({
 
 describe("raport ACP — PDF", () => {
   it("N. produce un fișier PDF valid, cu diacritice", async () => {
-    const bytes = await buildAcpReportPdf(model);
+    const bytes = await buildAcpReportPdf({ ...model, demand: {
+      exact: { own: 1, network: 2, total: 3 },
+      flexible: { own: 0, network: 1, total: 1 },
+      score: 4, scoreLabel: "Mediu", asOf: "2026-12-04T17:22:00Z",
+    } });
     expect(bytes.byteLength).toBeGreaterThan(3_000);
     expect(Buffer.from(bytes.slice(0, 5)).toString()).toBe("%PDF-");
-  }, 30_000);
+  });
 });

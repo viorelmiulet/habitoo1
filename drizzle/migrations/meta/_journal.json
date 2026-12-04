@@ -2633,6 +2633,13 @@
       "when": 1796402711476,
       "tag": "0375_remove_facebook_owner_listings",
       "breakpoints": true
+    },
+    {
+      "idx": 376,
+      "version": "7",
+      "when": 1796409700356,
+      "tag": "0376_retire_facebook_remaining_data",
+      "breakpoints": true
     }
   ]
 }

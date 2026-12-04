@@ -39,6 +39,12 @@ describe("potrivire exactă vs flexibilă", () => {
     expect(classifyDemand(req({ transaction: "rent" }), prop)).toBeNull();
     expect(classifyDemand(req({ propertyType: "Casă" }), prop)).toBeNull();
   });
+  it("păstrează subzonele Militari și localitatea ansamblului", () => {
+    expect(classifyDemand(req({ cities: ["București"], zones: ["Lujerului"] }), prop)).toBe("exact");
+    expect(classifyDemand(req({ cities: ["Chiajna"], zones: [] }), {
+      ...prop, county: "București", city: "Sector 6", title: "Apartament Militari Residence",
+    })).toBe("exact");
+  });
 });
 
 describe("numărare", () => {

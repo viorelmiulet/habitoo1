@@ -16424,10 +16424,6 @@ export type Database = {
         Returns: number
       }
       purge_old_listings: { Args: Record<PropertyKey, never>; Returns: number }
-      purge_old_social_requests: {
-        Args: Record<PropertyKey, never>
-        Returns: number
-      }
       qa_purge_demo_organization: { Args: { _org: string }; Returns: string[] }
       qa_reset_demo_organization: { Args: { _org: string }; Returns: Json }
       queue_storia_development: {
@@ -16786,39 +16782,6 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "properties"
-          isOneToOne: false
-          isSetofReturn: true
-        }
-      }
-      search_social_requests_places: {
-        Args: { _choices: Json }
-        Returns: {
-          author_name: string | null
-          budget_max: number | null
-          budget_min: number | null
-          city: string | null
-          county: string | null
-          currency: string | null
-          external_id: string
-          first_seen_at: string
-          group_name: string | null
-          id: string
-          phone: string | null
-          posted_at: string | null
-          property_type: string | null
-          publisher_type: string | null
-          rooms: number | null
-          source: string
-          text: string | null
-          transaction_type: string | null
-          updated_at: string
-          url: string | null
-          zone: string | null
-          zones: string[]
-        }[]
-        SetofOptions: {
-          from: "*"
-          to: "social_requests"
           isOneToOne: false
           isSetofReturn: true
         }
