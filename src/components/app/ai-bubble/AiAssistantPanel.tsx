@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Copy, History, Plus, Sparkles } from "lucide-react";
+import { Copy, History, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import {
   managerApprovalView,
 } from "@/components/app/ai/AssistantApprovalCard";
 import { LISTING_CHECK_EVENT } from "@/components/app/listing-check-event";
+import { AiRobot } from "./AiRobot";
 import {
   getAiConversation,
   listAiConversations,
@@ -333,8 +334,8 @@ export function AiAssistantPanel({
         className="flex h-dvh w-screen max-w-none flex-col gap-0 p-0 sm:w-[460px] sm:max-w-[460px]"
       >
         <SheetHeader className="space-y-2 border-b border-border px-4 py-3 pr-14 text-left">
-          <SheetTitle className="flex items-center gap-2 text-base">
-            <Sparkles aria-hidden className="size-4 text-ai" />
+          <SheetTitle className="flex items-center gap-3 text-base">
+            <AiRobot variant="full" waving thinking={busy} className="h-14 w-auto" />
             Asistent AI
           </SheetTitle>
           <SheetDescription className="sr-only">
@@ -420,10 +421,13 @@ export function AiAssistantPanel({
           ) : (
             <>
               {entries.length === 0 && !approval ? (
-                <p className="text-sm text-muted-foreground">
-                  Întreabă despre proprietăți, clienți, lead-uri, cereri, ACP și activități sau cere
-                  o acțiune. Orice modificare se face doar după aprobarea ta.
-                </p>
+                <div data-testid="assistant-empty" className="flex flex-col items-center gap-4 py-6 text-center">
+                  <AiRobot variant="full" waving className="h-32 w-auto" />
+                  <p className="text-sm text-muted-foreground">
+                    Întreabă despre proprietăți, clienți, lead-uri, cereri, ACP și activități sau
+                    cere o acțiune. Orice modificare se face doar după aprobarea ta.
+                  </p>
+                </div>
               ) : null}
               {entries.map((entry, index) => (
                 <div
