@@ -95,6 +95,17 @@ describe("import fără telefoane", () => {
     expect(FACEBOOK_SOURCE_REJECTED).toBe("Sursa Facebook nu mai este acceptată în Anunțuri particulari.");
   });
 
+  it("trimite valorile de localizare ale sursei în coloane separate, fără să schimbe formatul primit", async () => {
+    const { buildListingRow } = await import("@/routes/api/public/listings/upsert");
+    expect(buildListingRow({ source: "olx", external_id: "g1", city: "Bucuresti", zone: "Sector 1", neighborhood: "Militari" }))
+      .toMatchObject({
+        city: "Bucuresti", zone: "Sector 1", neighborhood: "Militari",
+        source_city: "Bucuresti", source_county: null, source_zone: "Sector 1", source_neighborhood: "Militari",
+      });
+    expect(buildListingRow({ source: "olx", external_id: "g2" }))
+      .toMatchObject({ source_city: null, source_county: null, source_zone: null, source_neighborhood: null });
+  });
+
   it("păstrează telefonul primit pentru sursa homezz, dar nu pentru storia", async () => {
     const { buildListingRow } = await import("@/routes/api/public/listings/upsert");
     expect(buildListingRow({ source: "homezz", external_id: "hz1", phone: "0744555666" }))

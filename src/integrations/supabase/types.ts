@@ -5830,6 +5830,10 @@ export type Database = {
           rooms: number | null
           scraped_at: string | null
           source: string
+          source_city: string | null
+          source_county: string | null
+          source_neighborhood: string | null
+          source_zone: string | null
           surface: number | null
           title: string | null
           transaction_type: string | null
@@ -5878,6 +5882,10 @@ export type Database = {
           rooms?: number | null
           scraped_at?: string | null
           source: string
+          source_city?: string | null
+          source_county?: string | null
+          source_neighborhood?: string | null
+          source_zone?: string | null
           surface?: number | null
           title?: string | null
           transaction_type?: string | null
@@ -5925,6 +5933,10 @@ export type Database = {
           rooms?: number | null
           scraped_at?: string | null
           source?: string
+          source_city?: string | null
+          source_county?: string | null
+          source_neighborhood?: string | null
+          source_zone?: string | null
           surface?: number | null
           title?: string | null
           transaction_type?: string | null
@@ -14991,6 +15003,21 @@ export type Database = {
         Args: { _request: string }
         Returns: undefined
       }
+      canonical_listing_geography: {
+        Args: {
+          _city: string
+          _county: string
+          _neighborhood: string
+          _title: string
+          _zone: string
+        }
+        Returns: {
+          city: string
+          county: string
+          neighborhood: string
+          zone: string
+        }[]
+      }
       chat_directory: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -15758,6 +15785,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      listing_fold_name: { Args: { v: string }; Returns: string }
       listing_image_replace: {
         Args: { _job_id: string; _stored_url: string }
         Returns: boolean
@@ -16604,6 +16632,10 @@ export type Database = {
           rooms: number | null
           scraped_at: string | null
           source: string
+          source_city: string | null
+          source_county: string | null
+          source_neighborhood: string | null
+          source_zone: string | null
           surface: number | null
           title: string | null
           transaction_type: string | null

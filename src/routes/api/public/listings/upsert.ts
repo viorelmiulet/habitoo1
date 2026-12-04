@@ -240,6 +240,11 @@ export function buildListingRow(input: unknown): Record<string, unknown> {
   for (const [key, value] of Object.entries(listing)) {
     if (!skip.has(key) && value !== undefined) row[key] = value;
   }
+  // Valorile de localizare ale sursei se păstrează separat; triggerul calculează din ele localizarea canonică.
+  row.source_county = listing.county ?? null;
+  row.source_city = listing.city ?? null;
+  row.source_zone = listing.zone ?? null;
+  row.source_neighborhood = listing.neighborhood ?? null;
   row.url = normalizeListingUrl(listing.source, listing.url, listing.external_id, listing.title);
   row.transaction_type = labelTransaction(listing.transaction_type);
   row.property_type = labelPropertyType(listing.property_type);
