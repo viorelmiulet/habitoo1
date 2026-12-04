@@ -3,11 +3,9 @@
  * Cererile altor agenții (doar cele cu colaborarea activă) nu ies niciodată din
  * această funcție ca rânduri: nu se returnează nume, buget, contact sau agenție.
  */
-import { SOCIAL_REQUESTS_RETENTION_DAYS } from "../../social-requests";
 import {
   countDemand,
   demandFromCrmRequest,
-  demandFromSocialRequest,
   type AcpReportDemand,
   type DemandProperty,
   type DemandSource,
@@ -52,19 +50,9 @@ export async function loadReportDemand(
           admin.from("requests").select(CRM_COLUMNS).eq("status", "active").in("kind", kinds).in("organization_id", orgs).order("id").range(from, to),
         )
       : Promise.resolve([]);
-  const since = new Date(now.getTime() - SOCIAL_REQUESTS_RETENTION_DAYS * 86_400_000).toISOString();
-  const [own, network, social] = await Promise.all([
+  const [own, network] = await Promise.all([
     crm([organizationId]),
     crm(partnerIds),
-    pages((from, to) =>
-      admin
-        .from("social_requests")
-        .select("id,transaction_type,property_type,rooms,budget_min,budget_max,currency,county,city,zones,publisher_type")
-        .gte("first_seen_at", since)
-        .or("publisher_type.is.null,publisher_type.neq.agentie")
-        .order("id")
-        .range(from, to),
-    ),
   ]);
 
   const items: { id: string; source: DemandSource; request: DemandRequest }[] = [
@@ -72,8 +60,6 @@ export async function loadReportDemand(
     ...(own as any[]).map((r) => ({ id: r.id, source: "own" as const, request: demandFromCrmRequest(r) })),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ...(network as any[]).map((r) => ({ id: r.id, source: "network" as const, request: demandFromCrmRequest(r) })),
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ...(social as any[]).map((r) => ({ id: r.id, source: "facebook" as const, request: demandFromSocialRequest(r) })),
   ];
   return countDemand(property, items, asOf);
 }

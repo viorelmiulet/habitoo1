@@ -557,7 +557,7 @@ export async function buildAcpReportPdf(
       const circleW = 110;
       const tableW = CW - circleW - 16;
       const labelW = 108;
-      const cols = ["Cereri proprii", "Cereri rețea Habitoo", "Cereri Facebook", "Total"];
+      const cols = ["Cereri proprii", "Cereri rețea Habitoo", "Total"];
       const colW = (tableW - labelW) / cols.length;
       const x0 = M + 10;
       let y = top + 10;
@@ -570,10 +570,10 @@ export async function buildAcpReportPdf(
       rows.forEach(([label, c], ri) => {
         if (ri === 0) box(page, x0 - 4, y - 5, tableW, 22, { fill: WHITE, radius: 5 });
         text(page, label, x0, y + 2, 8.4, { font: bold, color: INK });
-        [c.own, c.network, c.facebook, c.total].forEach((v, i) => {
+        [c.own, c.network, c.own + c.network].forEach((v, i) => {
           const sv = String(v);
-          const f = i === 3 ? bold : regular;
-          text(page, sv, x0 + labelW + i * colW + (colW - f.widthOfTextAtSize(sv, 9)) / 2, y + 2, 9, { font: f, color: i === 3 ? NAVY : INK });
+          const f = i === 2 ? bold : regular;
+          text(page, sv, x0 + labelW + i * colW + (colW - f.widthOfTextAtSize(sv, 9)) / 2, y + 2, 9, { font: f, color: i === 2 ? NAVY : INK });
         });
         y += 24;
       });

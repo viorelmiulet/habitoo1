@@ -48,8 +48,8 @@ describe("numărare", () => {
       { id: "r1", source: "own", request: req() },
       { id: "r2", source: "own", request: req({ zones: ["Berceni"] }) },
     ], "2026-10-28T00:00:00Z");
-    expect(d.exact).toEqual({ own: 1, network: 0, facebook: 0, total: 1 });
-    expect(d.flexible).toEqual({ own: 1, network: 0, facebook: 0, total: 1 });
+    expect(d.exact).toEqual({ own: 1, network: 0, total: 1 });
+    expect(d.flexible).toEqual({ own: 1, network: 0, total: 1 });
     expect(d.score).toBe(2);
   });
   it("nicio cerere → fără scor", () => {
@@ -63,6 +63,7 @@ describe("numărare", () => {
 function fakeAdmin(tables: Record<string, Record<string, unknown>[]>) {
   return {
     from(name: string) {
+      if (name === "social_requests") throw new Error("Cererile Facebook nu trebuie citite");
       let rows = [...(tables[name] ?? [])];
       const q = {
         select: () => q,
@@ -102,12 +103,12 @@ describe("loadReportDemand", () => {
     ],
   });
 
-  it("ignoră inactive/vechi/agenții Facebook, numără rețeaua doar dacă participă și întoarce doar numere", async () => {
+  it("numără doar cererile proprii și rețeaua participantă, fără citirea cererilor Facebook", async () => {
     const d = await loadReportDemand(admin, "own", prop, now);
-    expect(d.exact).toEqual({ own: 1, network: 1, facebook: 1, total: 3 });
-    expect(d.flexible).toEqual({ own: 0, network: 1, facebook: 0, total: 1 });
-    expect(d.score).toBe(4);
-    expect(d.scoreLabel).toBe("Mediu");
+    expect(d.exact).toEqual({ own: 1, network: 1, total: 2 });
+    expect(d.flexible).toEqual({ own: 0, network: 1, total: 1 });
+    expect(d.score).toBe(3);
+    expect(d.scoreLabel).toBe("Scăzut");
     const json = JSON.stringify(d);
     for (const leak of ["p1", "x1", "Ion", "0722", "70000", "85000"]) expect(json).not.toContain(leak);
     expect(Object.keys(d).sort()).toEqual(["asOf", "exact", "flexible", "score", "scoreLabel"]);

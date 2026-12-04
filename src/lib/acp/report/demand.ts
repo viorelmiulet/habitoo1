@@ -1,18 +1,17 @@
 /**
  * Analiza cererii pe piață pentru raportul ACP — funcții PURE.
  *
- * Numără cererile active care se potrivesc cu proprietatea analizată, pe trei
- * surse (proprii / rețea Habitoo / Facebook) și două niveluri (exactă /
+ * Numără cererile active care se potrivesc cu proprietatea analizată, pe două
+ * surse (proprii / rețea Habitoo) și două niveluri (exactă /
  * flexibilă). Fiecare cerere e numărată o singură dată; exacta are prioritate.
  * Cifrele se calculează la generarea raportului și sunt înghețate în PDF.
- * Regulile de tip și de localitate/zonă refolosesc pe cele ale potrivirilor
- * Facebook (`propertyTypeKey`, `requestPlaceRelation`).
+ * Regulile de tip și de localitate/zonă folosesc potrivirea deterministă ACP.
  */
-import { propertyTypeKey, requestPlaceRelation, type PropertyForMatch } from "../../social-requests";
+import { propertyTypeKey, requestPlaceRelation, type PropertyForMatch } from "./demand-place";
 
-export type DemandSource = "own" | "network" | "facebook";
+export type DemandSource = "own" | "network";
 
-/** Formă comună pentru `requests` și `social_requests`. */
+/** Forma cererilor CRM. */
 export type DemandRequest = {
   transaction: "sale" | "rent" | null;
   propertyType: string | null;
@@ -41,7 +40,7 @@ export type DemandProperty = {
   address?: string | null;
 };
 
-export type DemandCounts = { own: number; network: number; facebook: number; total: number };
+export type DemandCounts = { own: number; network: number; total: number };
 export type AcpReportDemand = {
   exact: DemandCounts;
   flexible: DemandCounts;
@@ -117,7 +116,7 @@ export function countDemand(
   requests: { id: string; source: DemandSource; request: DemandRequest }[],
   asOf: string,
 ): AcpReportDemand {
-  const zero = (): DemandCounts => ({ own: 0, network: 0, facebook: 0, total: 0 });
+  const zero = (): DemandCounts => ({ own: 0, network: 0, total: 0 });
   const exact = zero(), flexible = zero();
   const seen = new Set<string>();
   for (const item of requests) {
@@ -148,17 +147,3 @@ export function demandFromCrmRequest(row: {
   };
 }
 
-/** Rând `social_requests` → DemandRequest. */
-export function demandFromSocialRequest(row: {
-  transaction_type: string | null; property_type: string | null; rooms: number | null;
-  budget_min: number | null; budget_max: number | null; currency: string | null;
-  county: string | null; city: string | null; zones: string[] | null;
-}): DemandRequest {
-  const rooms = num(row.rooms);
-  return {
-    transaction: row.transaction_type === "inchiriere" ? "rent" : row.transaction_type === "cumparare" ? "sale" : null,
-    propertyType: row.property_type, roomsMin: rooms, roomsMax: rooms, surfaceMin: null,
-    budgetMin: num(row.budget_min), budgetMax: num(row.budget_max), currency: row.currency,
-    county: row.county, cities: row.city ? [row.city] : [], zones: (row.zones ?? []).filter(Boolean),
-  };
-}
