@@ -15,9 +15,7 @@ import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/com
 import { OwnerListingsLoadError } from "@/components/app/OwnerListingsLoadError";
 import { OwnerListingsTable } from "@/components/app/OwnerListingsTable";
 import { ArgusTab } from "@/components/app/argus/ArgusTab";
-import { FacebookRequestsTab } from "@/components/app/FacebookRequestsTab";
 import { HabitooMapIcon } from "@/components/brand/HabitooMapIcon";
-import facebookAsset from "@/assets/facebook-brand.svg.asset.json";
 import argusAsset from "@/assets/argus-official.png.asset.json";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -35,7 +33,7 @@ import {
   getOwnerListings,
   type OwnerListing,
 } from "@/lib/listings.functions";
-import { type PrivateListingsSort } from "@/lib/private-listings";
+import { mapListTab, withoutRetiredMapSearch, type PrivateListingsSort } from "@/lib/private-listings";
 import { normalizeListPageSize, type ListPageSize } from "@/lib/list-page-size";
 import { ListPagination, PageSizeSelect } from "@/components/app/ListPagination";
 import { useListState } from "@/hooks/use-list-state";
@@ -45,7 +43,7 @@ import { withOwnerListingsTimeout } from "@/lib/owner-listings-timeout";
 import { geographyKey } from "@/lib/private-listing-geography";
 
 const searchSchema = z.object({
-  // Lipsa listei păstrează linkurile vechi în MAP Habitoo.
+  // Lipsa listei și filele retrase (`facebook`, `cereri`) din linkurile vechi duc la MAP Habitoo.
   lista: z.string().optional(),
   tab: z.enum(["apartamente", "case", "comerciale", "terenuri"]).optional(),
   locuri: z.string().optional(),
@@ -58,6 +56,7 @@ const searchSchema = z.object({
   pagina: z.coerce.number().int().min(1).optional(),
   perPagina: z.coerce.number().int().optional(),
   sortare: z.enum(["newest", "price_asc", "price_desc", "surface_desc"]).optional(),
+  // `facebook` rămâne acceptat doar ca linkurile vechi să nu dea eroare; este scos imediat din URL.
   sursa: z.enum(["storia", "imobiliare", "olx", "romimo", "imoradar", "anuntul", "facebook", "homezz"]).optional(),
   tranzactie: z.enum(["sale", "rent", "rent_day"]).optional(),
   tip: z.string().max(80).optional(), // linkuri vechi, înlocuit de tab
@@ -83,7 +82,6 @@ const SOURCE_LABELS: Record<string, string> = {
   romimo: "Romimo",
   imoradar: "Imoradar24",
   anuntul: "Anuntul.ro",
-  facebook: "Facebook",
   homezz: "Homezz.ro",
 };
 
@@ -115,11 +113,9 @@ export const Route = createFileRoute("/_authenticated/app/anunturi-particulari")
   component: PrivateListingsPage,
 });
 
-/** MAP Habitoo is the default tab, so `lista=habitoo` and no `lista` are the same list state. */
+/** MAP Habitoo is the default tab: `lista=habitoo`, no `lista` and the retired tabs are the same list state. */
 function canonicalMapSearch(search: Record<string, unknown>) {
-  if (search.lista !== "habitoo") return search;
-  const { lista: _omit, ...rest } = search;
-  return rest;
+  return withoutRetiredMapSearch(search);
 }
 
 const ROOM_OPTIONS = [1, 2, 3, 4, 5];
@@ -177,7 +173,7 @@ function draftFromSearch(search: Search): Draft {
     zile: search.zile === undefined ? "" : String(search.zile),
     pretMin: numText(search.pretMin),
     pretMax: numText(search.pretMax),
-    sursa: search.lista === "facebook" || search.sursa === "facebook" ? "" : search.sursa ?? "",
+    sursa: search.sursa === "facebook" ? "" : search.sursa ?? "",
     id: search.id ?? "",
     camere: (search.camere ?? "")
       .split(",")
@@ -201,8 +197,8 @@ const parseNum = (text: string): number | undefined => {
 
 function PrivateListingsPage() {
   const search = Route.useSearch();
-  const scope = search.lista === "facebook" ? "facebook" : "habitoo";
-  const source = scope === "facebook" || search.sursa === "facebook" ? undefined : search.sursa;
+  const tab = mapListTab(search.lista);
+  const source = search.sursa === "facebook" ? undefined : search.sursa;
   const navigate = useNavigate({ from: Route.fullPath });
   const fetchListings = useServerFn(getOwnerListings);
   const fetchFacets = useServerFn(getOwnerListingFacets);
@@ -219,12 +215,13 @@ function PrivateListingsPage() {
       navigate({ search: (prev) => ({ ...prev, pagina: undefined, perPagina: size === 15 ? undefined : size }), replace: true }),
     [navigate],
   );
-  // `?lista=habitoo` is the default tab: keep a single canonical URL without it.
-  useEffect(() => { if (search.lista === "habitoo") void navigate({ search: (prev) => ({ ...prev, lista: undefined }), replace: true, resetScroll: false }); }, [search.lista, navigate]);
+  // MAP Habitoo is the default tab: keep a single canonical URL, also for old Facebook links.
+  const retiredSearch = (search.lista !== undefined && tab === "habitoo") || search.sursa === "facebook";
+  useEffect(() => { if (retiredSearch) void navigate({ search: (prev) => withoutRetiredMapSearch(prev), replace: true, resetScroll: false }); }, [retiredSearch, navigate]);
   const clearListState = useListState({
-    list: scope === "facebook" ? "map-facebook" : "map-habitoo",
+    list: "map-habitoo",
     family: "map-last", userId: currentUser?.userId, search, canonicalize: canonicalMapSearch,
-    enabled: search.lista !== "argus" && search.lista !== "cereri",
+    enabled: tab === "habitoo",
     apply: (saved) => { const parsed = searchSchema.safeParse(saved); if (parsed.success) void navigate({ search: parsed.data, replace: true, resetScroll: false }); },
   });
 
@@ -247,7 +244,7 @@ function PrivateListingsPage() {
         zile: next.zile === "" ? undefined : Number(next.zile),
         pretMin: parseNum(next.pretMin),
         pretMax: parseNum(next.pretMax),
-        sursa: scope === "facebook" ? undefined : (next.sursa || undefined) as Search["sursa"],
+        sursa: (next.sursa || undefined) as Search["sursa"],
         id: next.id.trim() || undefined,
         camere: next.camere.length ? [...next.camere].sort().join(",") : undefined,
         mpMin: parseNum(next.mpMin),
@@ -264,21 +261,21 @@ function PrivateListingsPage() {
 
   const resetFilters = () => {
     clearListState();
-    void navigate({ search: scope === "facebook" ? { lista: "facebook" } : {}, replace: true });
+    void navigate({ search: {}, replace: true });
   };
 
   // În tabul „Argus” lista Habitoo nu se încarcă deloc.
-  const habitooTab = search.lista !== "argus" && search.lista !== "cereri";
+  const habitooTab = tab === "habitoo";
   const facets = useQuery({
-    queryKey: ["owner-listing-facets", scope],
-    queryFn: () => withOwnerListingsTimeout(fetchFacets({ data: { scope } })),
+    queryKey: ["owner-listing-facets"],
+    queryFn: () => withOwnerListingsTimeout(fetchFacets()),
     retry: false,
     staleTime: 5 * 60_000,
     enabled: habitooTab,
   });
   const listings = useQuery({
     queryKey: [
-      "owner-listings", scope, search.locuri, search.tab, search.judet, search.oras, selectedZones.join(","), rooms.join(","), search.q, page, pageSize,
+      "owner-listings", search.locuri, search.tab, search.judet, search.oras, selectedZones.join(","), rooms.join(","), search.q, page, pageSize,
       source, search.tranzactie, search.tip, search.pretMin, search.pretMax, search.mpMin, search.mpMax,
       search.sortare, search.zile, search.id, search.etajMin, search.etajMax, search.anMin, search.anMax,
       search.anNespecificat,
@@ -286,7 +283,6 @@ function PrivateListingsPage() {
     queryFn: () =>
       withOwnerListingsTimeout(fetchListings({
         data: {
-          scope,
           places: parsePlaceChoices(search.locuri),
           category: search.tab,
           county: search.judet, city: search.oras, zone: selectedZones.length ? selectedZones : undefined, rooms, q: search.q, page, pageSize,
@@ -302,7 +298,7 @@ function PrivateListingsPage() {
         },
       })),
     retry: false,
-    placeholderData: (previous, previousQuery) => previousQuery?.queryKey[1] === scope ? keepPreviousData(previous) : undefined,
+    placeholderData: keepPreviousData,
     enabled: habitooTab,
   });
 
@@ -338,11 +334,9 @@ function PrivateListingsPage() {
       <div data-tour="map-tabs" className="flex gap-5 overflow-x-auto border-b border-border scrollbar-hidden sm:gap-6" role="tablist" aria-label="Sursa anunțurilor">
         {([
           { value: "", label: "MAP Habitoo" },
-          { value: "facebook", label: "MAP Facebook" },
-          { value: "cereri", label: "Cereri Facebook" },
           { value: "argus", label: "Argus" },
         ] as const).map(({ value, label }) => {
-          const active = (search.lista === "argus" || search.lista === "facebook" || search.lista === "cereri" ? search.lista : "") === value;
+          const active = (tab === "argus" ? "argus" : "") === value;
           return (
             <Button
               data-tour={`map-tab-${value || "habitoo"}`}
@@ -363,17 +357,15 @@ function PrivateListingsPage() {
                 })
               }
             >
-              {value === "" ? <HabitooMapIcon /> : <img src={value === "facebook" || value === "cereri" ? facebookAsset.url : argusAsset.url} alt="" className="size-4 shrink-0 object-contain" />}
+              {value === "" ? <HabitooMapIcon /> : <img src={argusAsset.url} alt="" className="size-4 shrink-0 object-contain" />}
               {label}
             </Button>
           );
         })}
       </div>
 
-      {search.lista === "argus" ? (
+      {tab === "argus" ? (
         <ArgusTab />
-      ) : search.lista === "cereri" ? (
-        <FacebookRequestsTab />
       ) : (
       <>
       <form
@@ -467,15 +459,15 @@ function PrivateListingsPage() {
         {extendedOpen ? (
           <div className="hidden space-y-3 rounded-[14px] border border-border bg-card p-4 sm:block sm:p-5">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {scope === "habitoo" ? <Select value={draft.sursa || ALL} onValueChange={(v) => patch({ sursa: v === ALL ? "" : v })}>
+              <Select value={draft.sursa || ALL} onValueChange={(v) => patch({ sursa: v === ALL ? "" : v })}>
                 <SelectTrigger aria-label="Sursă"><SelectValue placeholder="Sursă" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={ALL}>Toate sursele</SelectItem>
-                  {Object.entries(SOURCE_LABELS).filter(([k]) => k !== "facebook").map(([k, v]) => (
+                  {Object.entries(SOURCE_LABELS).map(([k, v]) => (
                     <SelectItem key={k} value={k}>{v}</SelectItem>
                   ))}
                 </SelectContent>
-              </Select> : null}
+              </Select>
               <Input value={draft.id} onChange={(e) => patch({ id: e.target.value })} placeholder="ID anunț" aria-label="ID anunț" />
               <div className="flex items-center gap-1" role="group" aria-label="Camere">
                 <span className="mr-1 text-sm text-muted-foreground">Camere</span>
@@ -564,15 +556,15 @@ function PrivateListingsPage() {
           </div>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {scope === "habitoo" ? <Select value={draft.sursa || ALL} onValueChange={(v) => patch({ sursa: v === ALL ? "" : v })}>
+              <Select value={draft.sursa || ALL} onValueChange={(v) => patch({ sursa: v === ALL ? "" : v })}>
                 <SelectTrigger aria-label="Sursă"><SelectValue placeholder="Sursă" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={ALL}>Toate sursele</SelectItem>
-                  {Object.entries(SOURCE_LABELS).filter(([k]) => k !== "facebook").map(([k, v]) => (
+                  {Object.entries(SOURCE_LABELS).map(([k, v]) => (
                     <SelectItem key={k} value={k}>{v}</SelectItem>
                   ))}
                 </SelectContent>
-              </Select> : null}
+              </Select>
               <Input value={draft.id} onChange={(e) => patch({ id: e.target.value })} placeholder="ID anunț" aria-label="ID anunț" />
               <div className="flex items-center gap-1" role="group" aria-label="Camere">
                 <span className="mr-1 text-sm text-muted-foreground">Camere</span>
@@ -768,7 +760,7 @@ function ListingRow({ listing }: { listing: OwnerListing }) {
               <>
                 {" – "}
                 <a href={listing.url} target="_blank" rel="noopener noreferrer" className="relative z-10 text-primary underline">
-                  {listing.source === "facebook" ? "Vezi postarea pe Facebook" : `vezi anunțul pe ${SOURCE_LABELS[listing.source] ?? listing.source}`}
+                  {`vezi anunțul pe ${SOURCE_LABELS[listing.source] ?? listing.source}`}
                 </a>
               </>
             ) : null}
@@ -797,7 +789,7 @@ function ListingRow({ listing }: { listing: OwnerListing }) {
         {listing.url ? (
           <Button asChild className="h-auto min-h-11 flex-1 whitespace-normal sm:min-h-10 sm:flex-none">
             <a href={listing.url} target="_blank" rel="noopener noreferrer">
-              {listing.source === "facebook" ? "Vezi postarea pe Facebook" : "Anunțul original"} <ExternalLink className="size-4 shrink-0" />
+              Anunțul original <ExternalLink className="size-4 shrink-0" />
             </a>
           </Button>
         ) : null}

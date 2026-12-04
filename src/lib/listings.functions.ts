@@ -44,7 +44,6 @@ export type OwnerListing = {
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
 export const privateListingsFiltersSchema = z.object({
-  scope: z.enum(["habitoo", "facebook"]).optional(),
   places: z.array(placeChoiceSchema).optional(),
   county: z.string().max(100).optional(),
   city: z.string().max(80).optional(),
@@ -54,7 +53,7 @@ export const privateListingsFiltersSchema = z.object({
   page: z.number().int().min(0).max(1000).optional(),
   pageSize: z.number().int().refine(isListPageSize, "Mărime de pagină invalidă.").optional(),
   sort: z.enum(["newest", "price_asc", "price_desc", "surface_desc"]).optional(),
-  source: z.enum(["storia", "imobiliare", "olx", "romimo", "imoradar", "anuntul", "facebook", "homezz"]).optional(),
+  source: z.enum(["storia", "imobiliare", "olx", "romimo", "imoradar", "anuntul", "homezz"]).optional(),
   transaction: z.enum(["sale", "rent", "rent_day"]).optional(),
   priceMin: z.number().min(0).max(1e9).optional(),
   priceMax: z.number().min(0).max(1e9).optional(),
@@ -105,11 +104,8 @@ export const getOwnerListings = createServerFn({ method: "GET" })
 /** SQL aggregates every geography/type group; only weighted groups cross the wire. */
 export const getOwnerListingFacets = createServerFn({ method: "GET" })
   .middleware([requireActiveOrgAuth])
-  .inputValidator((input: unknown) => z.object({ scope: z.enum(["habitoo", "facebook"]).optional() }).parse(input ?? {}))
-  .handler(async ({ data: input, context }): Promise<ListingFacets & { places: SearchPlaceOption[] }> => {
-    const { data, error } = await withOwnerListingsTimeout(context.supabase.rpc("owner_listings_facets", {
-      _scope: input.scope ?? "habitoo",
-    }).abortSignal(AbortSignal.timeout(14_000)));
+    .handler(async ({ context }): Promise<ListingFacets & { places: SearchPlaceOption[] }> => {
+    const { data, error } = await withOwnerListingsTimeout(context.supabase.rpc("owner_listings_facets").abortSignal(AbortSignal.timeout(14_000)));
     if (error) throw new Error("Localizările nu pot fi încărcate acum. Reîncearcă.");
     const rows = (data ?? []) as unknown as GeographyRow[];
     return { ...buildListingFacets(rows), places: buildSearchPlaces(rows) };

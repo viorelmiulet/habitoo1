@@ -18,7 +18,22 @@ export const PRIVATE_LISTINGS_ORDER: Record<Exclude<PrivateListingsSort, "newest
 };
 
 /** Ordinea fixă a surselor în ciclul de intercalare dintr-o zi. */
-export const PRIVATE_LISTINGS_SOURCE_CYCLE = ["storia", "romimo", "olx", "imoradar", "imobiliare", "anuntul", "facebook", "homezz"] as const;
+export const PRIVATE_LISTINGS_SOURCE_CYCLE = ["storia", "romimo", "olx", "imoradar", "imobiliare", "anuntul", "homezz"] as const;
+
+/** Filele paginii „Anunțuri particulari”. Orice altă valoare din URL, inclusiv filele retrase
+ * `facebook` și `cereri` din linkurile vechi, cade pe MAP Habitoo. */
+export type MapListTab = "habitoo" | "argus";
+export function mapListTab(lista: unknown): MapListTab {
+  return lista === "argus" ? "argus" : "habitoo";
+}
+
+/** Curăță din URL fila și sursa Facebook retrase, ca linkurile vechi să deschidă MAP Habitoo fără eroare. */
+export function withoutRetiredMapSearch<T extends Record<string, unknown>>(search: T): T {
+  const next: Record<string, unknown> = { ...search };
+  if (mapListTab(next["lista"]) === "habitoo") delete next["lista"];
+  if (next["sursa"] === "facebook") delete next["sursa"];
+  return next as T;
+}
 
 export type FirstSeenRow = { id: string; source: string; first_seen_at: string | null };
 

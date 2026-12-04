@@ -208,14 +208,33 @@ export function normalizeListingUrl(
   return null;
 }
 
+export const FACEBOOK_SOURCE_REJECTED = "Sursa Facebook nu mai este acceptată în Anunțuri particulari.";
+
+/** Rândurile cu sursa retrasă `facebook` sunt respinse unul câte unul; restul lotului continuă. */
+export function splitRejectedSources<T extends { source?: unknown; external_id?: unknown }>(
+  listings: T[],
+): { accepted: T[]; errors: { reference: string; message: string }[] } {
+  const accepted: T[] = [];
+  const errors: { reference: string; message: string }[] = [];
+  for (const listing of listings) {
+    if (typeof listing?.source === "string" && listing.source.trim().toLowerCase() === "facebook") {
+      errors.push({
+        reference: typeof listing.external_id === "string" && listing.external_id ? listing.external_id : "invalid",
+        message: FACEBOOK_SOURCE_REJECTED,
+      });
+    } else accepted.push(listing);
+  }
+  return { accepted, errors };
+}
+
 /** Strip ignored incoming fields and prepare only supported database fields. */
 export function buildListingRow(input: unknown): Record<string, unknown> {
   const listing = listingSchema.parse(input);
   const row: Record<string, unknown> = {
     source: listing.source,
     external_id: listing.external_id,
-    // Telefonul se păstrează pentru Anuntul.ro, Facebook și Homezz.ro (număr public în pagină); celelalte surse rămân fără.
-    phone: ["anuntul", "facebook", "homezz"].includes(listing.source) ? (listing.phone ?? null) : null,
+    // Telefonul se păstrează pentru Anuntul.ro și Homezz.ro (număr public în pagină); celelalte surse rămân fără.
+    phone: ["anuntul", "homezz"].includes(listing.source) ? (listing.phone ?? null) : null,
   };
   const skip = new Set(["source", "external_id", "phone", "perioada", "period", "rooms_label", "images"]);
   for (const [key, value] of Object.entries(listing)) {
@@ -271,7 +290,16 @@ export const Route = createFileRoute("/api/public/listings/upsert")({
         } catch {
           return json({ success: false, error: "invalid_json" }, 400);
         }
-        const parsed = bodySchema.safeParse(raw);
+        // Sursa Facebook este respinsă pe rând, înaintea validării, ca restul lotului să fie importat.
+        const incoming = (raw as { listings?: unknown } | null)?.listings;
+        const split = Array.isArray(incoming)
+          ? splitRejectedSources(incoming as { source?: unknown; external_id?: unknown }[])
+          : null;
+        if (split && split.errors.length > 0 && split.accepted.length === 0) {
+          return json({ success: false, error: "source_not_accepted", inserted: 0, rejected: split.errors.length, errors: split.errors }, 422);
+        }
+        const rejected = split?.errors ?? [];
+        const parsed = bodySchema.safeParse(split ? { ...(raw as object), listings: split.accepted } : raw);
         if (!parsed.success) {
           return json(
             { success: false, error: "invalid_body", details: parsed.error.issues.slice(0, 5) },
@@ -365,7 +393,10 @@ export const Route = createFileRoute("/api/public/listings/upsert")({
           else queued = jobs.length;
         }
 
-        return json({ success: true, inserted: rows.length, images_queued: queued });
+        return json({
+          success: true, inserted: rows.length, images_queued: queued,
+          ...(rejected.length > 0 ? { rejected: rejected.length, errors: rejected } : {}),
+        });
       },
     },
   },

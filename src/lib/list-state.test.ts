@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compactListSearch, listStateKey, readListState, validateListSearch } from "./list-state";
+import { mapListTab, withoutRetiredMapSearch } from "./private-listings";
 
 describe("persistent applied list state", () => {
   const memory = new Map<string, string>();
@@ -12,8 +13,15 @@ describe("persistent applied list state", () => {
   it("never shares filters between different agents on the same computer", () => {
     expect(readListState(storage, "agent-b", "map-habitoo")).toBeNull();
   });
-  it("keeps MAP Facebook independent of MAP Habitoo", () => {
-    expect(readListState(storage, "agent-a", "map-facebook")).toBeNull();
+  it("scope=facebook din URL cade pe MAP Habitoo, cu filtrele păstrate", () => {
+    expect(mapListTab("facebook")).toBe("habitoo");
+    expect(mapListTab("cereri")).toBe("habitoo");
+    expect(mapListTab(undefined)).toBe("habitoo");
+    expect(mapListTab("argus")).toBe("argus");
+    expect(withoutRetiredMapSearch({ lista: "facebook", sursa: "facebook", judet: "Cluj", pagina: 2 })).toEqual({ judet: "Cluj", pagina: 2 });
+    expect(withoutRetiredMapSearch({ lista: "cereri", tranzactie: "rent" })).toEqual({ tranzactie: "rent" });
+    expect(withoutRetiredMapSearch({ lista: "habitoo", sursa: "olx" })).toEqual({ sursa: "olx" });
+    expect(withoutRetiredMapSearch({ lista: "argus", sursa: "olx" })).toEqual({ lista: "argus", sursa: "olx" });
   });
   it("clearing a list leaves a new visit without saved filters", () => {
     memory.set(listStateKey("agent-a", "properties"), JSON.stringify({ search: { page: 2, rooms: "3" }, scroll: 900 }));

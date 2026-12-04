@@ -2626,6 +2626,13 @@
       "when": 1796367967639,
       "tag": "0374_unit_portal_choice_independent",
       "breakpoints": true
+    },
+    {
+      "idx": 375,
+      "version": "7",
+      "when": 1796402711476,
+      "tag": "0375_remove_facebook_owner_listings",
+      "breakpoints": true
     }
   ]
 }

@@ -16,7 +16,7 @@ type Row = GeographyRow & { id: string; source: string; first_seen_at: string | 
 type Page = { total: number; newToday: number; items: Row[] };
 const rows: Row[] = Array.from({ length: 256 }, (_, i) => ({
   id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
-  source: ["storia", "romimo", "olx", "imoradar", "imobiliare", "anuntul", "facebook", "homezz", "unknown-a", "unknown-b"][i % 10] ?? "storia",
+  source: ["storia", "romimo", "olx", "imoradar", "imobiliare", "anuntul", "homezz", "unknown-a", "unknown-b", "unknown-c"][i % 10] ?? "storia",
   first_seen_at: i === 95 ? null : `2026-11-${i % 3 === 0 ? "27" : "28"}T${String(i % 6 + 8).padStart(2, "0")}:00:00Z`,
   is_owner: i % 11 !== 0, county: i % 4 === 0 ? "Ilfov" : "București", city: i % 4 === 0 ? "Chiajna" : "București",
   zone: i % 4 === 0 ? "Militari" : "Sector 6", neighborhood: i % 2 === 0 ? "Militari" : "Titan",
@@ -46,6 +46,9 @@ beforeAll(async () => {
   await db.exec(readFileSync("drizzle/migrations/0364_owner_listings_indexed_pagination.sql", "utf8"));
   await db.exec(readFileSync("drizzle/migrations/0365_owner_listings_day_alias.sql", "utf8"));
   await db.exec(readFileSync("drizzle/migrations/0366_owner_listings_preserve_page_sizes.sql", "utf8"));
+  // 0375: doar definițiile de funcții (ștergerea datelor și constrângerea nu se aplică tabelului de test).
+  const retired = readFileSync("drizzle/migrations/0375_remove_facebook_owner_listings.sql", "utf8");
+  await db.exec(retired.slice(retired.indexOf("-- 2)"), retired.indexOf("CREATE OR REPLACE FUNCTION public.refresh_public_llms_statistics")));
   await db.exec("SET ROLE authenticated");
 });
 afterAll(async () => { await db.close(); });
@@ -72,7 +75,7 @@ describe("SQL reproduces the former filters and interleaveNewest", () => {
     expect(result.rows[0]?.result.items).toHaveLength(200);
   });
   it.each(cases)("$name: same IDs, total, order and newToday across pages", async ({ places, extra, match }) => {
-    const expected = interleaveNewest(rows.filter(r => r.is_owner && r.source !== "facebook" && placeMatches(r, places) && (!match || match(r))));
+    const expected = interleaveNewest(rows.filter(r => r.is_owner && placeMatches(r, places) && (!match || match(r))));
     expect(expected.length).toBeGreaterThan(0);
     const actual: string[] = [];
     for (let offset = 0; offset < expected.length + 15; offset += 15) {
@@ -88,14 +91,16 @@ describe("SQL reproduces the former filters and interleaveNewest", () => {
     const expected = interleaveNewest(rows.filter(r => r.is_owner && r.source === "olx" && r.city === "București" && ["Militari", "Titan"].includes(r.neighborhood ?? "")));
     expect((await page({ city: "bucuresti", zone: ["militari", "titan"], source: "olx" })).items.map(r => r.id)).toEqual(expected.slice(0,15).map(r => r.id));
   });
-  it("preserves Facebook scope and RLS", async () => {
-    const expected = interleaveNewest(rows.filter(r => r.is_owner && r.source === "facebook"));
-    expect((await page({ scope: "facebook" })).items.map(r => r.id)).toEqual(expected.slice(0,15).map(r => r.id));
+  it("ignores the retired Facebook scope and keeps RLS", async () => {
+    const expected = interleaveNewest(rows.filter(r => r.is_owner));
+    const legacy = await page({ scope: "facebook" });
+    expect(legacy.total).toBe(expected.length);
+    expect(legacy.items.map(r => r.id)).toEqual(expected.slice(0,15).map(r => r.id));
     expect((await page({ source: "blocked" })).total).toBe(0);
     expect((await page({ source: "facebook" })).total).toBe(0);
   });
   it.each(["price_asc", "price_desc", "surface_desc"])("preserves %s", async sort => {
-    const expected = rows.filter(r => r.is_owner && r.source !== "facebook").sort((a,b) => sort === "price_asc" ? a.price-b.price : sort === "price_desc" ? b.price-a.price : b.surface-a.surface);
+    const expected = rows.filter(r => r.is_owner).sort((a,b) => sort === "price_asc" ? a.price-b.price : sort === "price_desc" ? b.price-a.price : b.surface-a.surface);
     const result = await page({}, 15, sort);
     expect(result.total).toBe(expected.length);
     expect(result.items.map(r => r.id)).toEqual(expected.slice(15,30).map(r => r.id));
@@ -106,7 +111,7 @@ describe("SQL reproduces the former filters and interleaveNewest", () => {
   it("weighted SQL facets equal the original complete-row facets", async () => {
     const result = await db.query<{ result: GeographyRow[] }>("SELECT owner_listings_facets('habitoo') result");
     const grouped = result.rows[0]?.result ?? [];
-    const original = rows.filter(r => r.is_owner && r.source !== "facebook");
+    const original = rows.filter(r => r.is_owner);
     expect(grouped.length).toBeLessThan(original.length);
     expect(buildSearchPlaces(grouped)).toEqual(buildSearchPlaces(original));
     expect(buildListingFacets(grouped)).toEqual(buildListingFacets(original));
@@ -114,10 +119,10 @@ describe("SQL reproduces the former filters and interleaveNewest", () => {
 });
 
 it("real server handlers read one page/one aggregate RPC, never batches", async () => {
-  const rpc = vi.fn((name: string, args: Record<string, unknown>) => ({ abortSignal: () => ({ then: async (resolve: (r: unknown) => void) => {
+  const rpc = vi.fn((name: string, args: Record<string, unknown> = {}) => ({ abortSignal: () => ({ then: async (resolve: (r: unknown) => void) => {
     const result = name === "owner_listings_page"
       ? await db.query<{ result: unknown }>("SELECT owner_listings_page($1::jsonb,$2,$3,$4,$5::timestamptz) result", [JSON.stringify(args['_filters']),args['_offset'],args['_limit'],args['_sort'],args['_today']])
-      : await db.query<{ result: unknown }>("SELECT owner_listings_facets($1) result",[args['_scope']]);
+      : await db.query<{ result: unknown }>("SELECT owner_listings_facets() result");
     resolve({data:result.rows[0]?.result,error:null});
   } }) }));
   const from = vi.fn(); const context = {supabase:{rpc,from}};
@@ -125,6 +130,6 @@ it("real server handlers read one page/one aggregate RPC, never batches", async 
   const result = await handler({data:privateListingsFiltersSchema.parse({places:legacyPlaceChoices(undefined,"București","Militari")}),context});
   expect(result.total).toBeGreaterThan(0); expect(rpc).toHaveBeenCalledTimes(1); expect(from).not.toHaveBeenCalled();
   const facets = getOwnerListingFacets as unknown as (v:unknown) => Promise<{places:unknown[]}>;
-  expect((await facets({data:{scope:"habitoo"},context})).places.length).toBeGreaterThan(0);
+  expect((await facets({context})).places.length).toBeGreaterThan(0);
   expect(rpc).toHaveBeenCalledTimes(2);
 });

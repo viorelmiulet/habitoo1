@@ -1,88 +1,10 @@
-// Cererile clienților din grupurile publice (Facebook): validare import și potrivire cu proprietăți.
-import { z } from "zod";
-import { toLenientNumber } from "@/routes/api/public/listings/upsert";
+// Cererile clienților deja salvate: potrivire cu proprietăți. Importul lor a fost retras; rândurile rămase expiră în 30 de zile.
 import { geographyKey } from "./private-listing-geography";
 import { placeCityKey, placeMatches, type PlaceChoice } from "./search-places";
 import { detectResidentialComplex } from "./acp/complexes";
 import { zoneRelation } from "./bucharest-zones";
 
-export const SOCIAL_REQUESTS_MAX_PER_CALL = 500;
 export const SOCIAL_REQUESTS_RETENTION_DAYS = 30;
-
-/** Bugete scrise românește: „90.000 €”, „1.200.000”, „85 mii”, „90k”. */
-export function budgetNumber(v: unknown): unknown {
-  if (typeof v !== "string") return toLenientNumber(v);
-  const t = v.replace(/\s/g, "");
-  const grouped = /\d{1,3}(?:[.,]\d{3})+(?![\d.,])/.exec(t);
-  const base = grouped ? Number(grouped[0].replace(/[.,]/g, "")) : toLenientNumber(t);
-  if (typeof base !== "number") return base;
-  return /\d(mii|k)\b/i.test(t) || /\d(mii|k)$/i.test(t) ? base * 1000 : base;
-}
-
-const lenient = (int = false) =>
-  z.preprocess((v) => {
-    const n = int ? toLenientNumber(v, { int }) : budgetNumber(v);
-    return typeof n === "number" && (!Number.isFinite(n) || n < 0) ? null : n;
-  }, z.number().nonnegative().nullish());
-
-const fold = (v: unknown) => (typeof v === "string" ? geographyKey(v) : v);
-
-export function normalizeRequestTransaction(v: unknown): "cumparare" | "inchiriere" | null {
-  const k = typeof v === "string" ? geographyKey(v) : "";
-  if (!k) return null;
-  if (/(inchir|rent|lease|chirie)/.test(k)) return "inchiriere";
-  if (/(cumpar|buy|sale|vanz|achiz)/.test(k)) return "cumparare";
-  return null;
-}
-export function normalizePublisherType(v: unknown): "particular" | "neclar" | "agentie" | null {
-  const k = typeof v === "string" ? geographyKey(v) : "";
-  if (!k) return null;
-  if (/agent/.test(k)) return "agentie";
-  if (/(particular|owner|private|persoana)/.test(k)) return "particular";
-  return "neclar";
-}
-
-const optText = (max: number) => z.preprocess((v) => (typeof v === "string" ? v.trim() || null : v), z.string().max(max).nullish());
-
-export const socialRequestSchema = z.object({
-  source: z.string().min(1).max(50).regex(/^[a-z0-9_.-]+$/),
-  external_id: z.string().min(1).max(200),
-  url: z.string().url().max(2000).nullish(),
-  group_name: optText(300),
-  posted_at: z.string().datetime({ offset: true }).nullish(),
-  // Textele mai lungi se taie la 5000 de caractere în loc să respingă tot lotul.
-  text: z.preprocess((v) => (typeof v === "string" ? v.slice(0, 5000) : v), z.string().max(5000).nullish()),
-  author_name: optText(200),
-  publisher_type: z.preprocess(fold, z.string().max(50).nullish()),
-  transaction_type: z.string().max(50).nullish(),
-  property_type: optText(100),
-  rooms: z.preprocess((v) => { const n = toLenientNumber(v, { int: true }); return typeof n === "number" && (n < 0 || n > 20) ? null : n; }, z.number().int().nullish()),
-  budget_min: lenient(),
-  budget_max: lenient(),
-  currency: optText(8),
-  county: optText(100),
-  city: optText(100),
-  zone: z.union([z.string().max(500), z.array(z.string().max(150)).max(30)]).nullish(),
-  phone: optText(50),
-});
-export const socialRequestsBodySchema = z.object({ requests: z.array(socialRequestSchema).min(1).max(SOCIAL_REQUESTS_MAX_PER_CALL) });
-
-export function buildSocialRequestRow(input: unknown): Record<string, unknown> {
-  const r = socialRequestSchema.parse(input);
-  const zones = Array.isArray(r.zone) ? r.zone.map((z) => z.trim()).filter(Boolean) : null;
-  let min = r.budget_min ?? null, max = r.budget_max ?? null;
-  if (min !== null && max !== null && min > max) [min, max] = [max, min];
-  return {
-    source: r.source, external_id: r.external_id, url: r.url ?? null, group_name: r.group_name ?? null,
-    posted_at: r.posted_at ?? null, text: r.text ?? null, author_name: r.author_name ?? null,
-    publisher_type: normalizePublisherType(r.publisher_type), transaction_type: normalizeRequestTransaction(r.transaction_type),
-    property_type: r.property_type ?? null, rooms: r.rooms ?? null, budget_min: min, budget_max: max,
-    currency: r.currency ? r.currency.toUpperCase().replace("€", "EUR") : (min !== null || max !== null ? "EUR" : null),
-    county: r.county ?? null, city: r.city ?? null,
-    zone: zones ? zones.join(", ") || null : (r.zone as string | null | undefined) ?? null,
-    zones: zones ?? [], phone: r.phone ?? null,
-  };
-}
 
 export const REQUEST_TRANSACTION_LABELS = { cumparare: "Cumpărare", inchiriere: "Închiriere" } as const;
 export const REQUEST_PROPERTY_TYPES = ["Apartament", "Casă", "Teren", "Spațiu comercial", "Birou"] as const;

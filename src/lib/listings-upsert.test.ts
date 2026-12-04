@@ -83,10 +83,16 @@ describe("import fără telefoane", () => {
     expect(row).toMatchObject({ source: "anuntul", external_id: "a1", phone: "0744555666" });
   });
 
-  it("păstrează telefonul primit pentru sursa facebook", async () => {
-    const { buildListingRow } = await import("@/routes/api/public/listings/upsert");
-    expect(buildListingRow({ source: "facebook", external_id: "fb1", phone: "0744555666" }))
-      .toMatchObject({ source: "facebook", external_id: "fb1", phone: "0744555666" });
+  it("respinge rândurile cu sursa facebook, cu mesaj în română, fără a opri restul lotului", async () => {
+    const { splitRejectedSources, FACEBOOK_SOURCE_REJECTED } = await import("@/routes/api/public/listings/upsert");
+    const storia = { source: "storia", external_id: "s1" };
+    const result = splitRejectedSources([{ source: "facebook", external_id: "fb1" }, storia, { source: "Facebook" }]);
+    expect(result.accepted).toEqual([storia]);
+    expect(result.errors).toEqual([
+      { reference: "fb1", message: FACEBOOK_SOURCE_REJECTED },
+      { reference: "invalid", message: FACEBOOK_SOURCE_REJECTED },
+    ]);
+    expect(FACEBOOK_SOURCE_REJECTED).toBe("Sursa Facebook nu mai este acceptată în Anunțuri particulari.");
   });
 
   it("păstrează telefonul primit pentru sursa homezz, dar nu pentru storia", async () => {

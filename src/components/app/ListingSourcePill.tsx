@@ -1,4 +1,3 @@
-import facebookAsset from "@/assets/facebook-brand.svg.asset.json";
 import argusAsset from "@/assets/argus-official.png.asset.json";
 import imobiliareLogo from "@/assets/portals/imobiliare_ro.png";
 import olxLogo from "@/assets/portals/olx.png";
@@ -18,7 +17,6 @@ const SOURCE_LOGOS: Record<string, string> = {
   imoradar: imoradarLogo,
   anuntul: anuntulLogo,
   homezz: homezzLogo,
-  facebook: facebookAsset.url,
   argus: argusAsset.url,
 };
 

@@ -2,7 +2,7 @@ import type { GuideDefinition } from './onboarding-tour';
 const roles: GuideDefinition['roles']=['agent','agency_admin','superadmin'];
 export const stage4Guides:GuideDefinition[]=[
  {id:'anunturi-particulari',title:'Anunțuri particulari',group:'Anunțuri',path:'/app/anunturi-particulari',roles,steps:[
-  {id:'tabs',title:'Cele trei file',text:'MAP Habitoo nu include Facebook. MAP Facebook arată doar Facebook. Argus folosește conexiunea agenției, fără a importa anunțurile în CRM.',selector:'[data-tour="map-tabs"]'},
+  {id:'tabs',title:'Cele două file',text:'MAP Habitoo arată anunțurile de la proprietari aduse din alte site-uri. Argus folosește conexiunea agenției, fără a importa anunțurile în CRM.',selector:'[data-tour="map-tabs"]'},
   {id:'categories',title:'Tipul anunțului',text:'Apartamente, case, comerciale, terenuri sau toate: alegi categoria înainte de căutare.',selector:'[data-tour="map-categories"]'},
   {id:'filters',title:'Mai multe filtre',text:'Arată-mi filtrele de preț, camere, suprafață, etaj și sursă. Doar deschidem panoul.',selector:'[data-tour="map-filters-toggle"]',mode:'show',show:'map-filters'},
   {id:'places',title:'Localități și zone',text:'Arată-mi lista. Poți alege zone, localități și județe diferite; rezultatele se potrivesc oricărei alegeri. Etichetele se șterg individual.',selector:'[data-tour="map-places"]',mode:'show',show:'map-places'},
@@ -17,7 +17,7 @@ export const stage4Guides:GuideDefinition[]=[
   {id:'phone',title:'Telefonul',text:'Telefonul apare numai când sursa îl permite și există. Apăsarea lui deschide apelul; ghidul nu sună.',selector:'[data-tour="listing-phone"]'},
   {id:'comments',title:'Comentarii între agenți',text:'Comentariile sunt vizibile agenților din toate agențiile. Numele și agenția autorului apar lângă mesaj; evită datele sensibile.',selector:'[data-tour="listing-comments"]'},
   {id:'write',title:'Mesajul tău',text:'Poți scrie aici, dar comentariul pleacă doar când apeși Trimite. Nu trimitem nimic prin ghid.',selector:'[data-tour="listing-comment-input"]'},
-  {id:'original',title:'Anunțul original',text:'Linkul deschide sursa într-o filă separată. Pentru Facebook deschide postarea originală.',selector:'[data-tour="listing-original"]'},
+  {id:'original',title:'Anunțul original',text:'Linkul deschide sursa într-o filă separată.',selector:'[data-tour="listing-original"]'},
   {id:'import',title:'Importul este separat',text:'Importă în portofoliu cere acordul proprietarului și creează o ciornă. Fereastra are propriul ghid.',selector:'[data-tour="listing-import-open"]'},
  ]},
  {id:'anunturi-import',title:'Import în portofoliu',group:'Anunțuri',path:'/app/*',context:'listing:import',roles,steps:[

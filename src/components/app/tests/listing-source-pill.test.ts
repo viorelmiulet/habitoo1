@@ -4,9 +4,12 @@ import { countActiveFilters, countFilledValues } from "@/lib/filter-count";
 
 describe("listingSourceLogo", () => {
   it("portalurile cu logo folosesc imaginea lor, nu iconul MAP Habitoo", () => {
-    for (const s of ["storia", "olx", "imobiliare", "romimo", "imoradar", "anuntul", "homezz", "facebook", "argus"]) {
+    for (const s of ["storia", "olx", "imobiliare", "romimo", "imoradar", "anuntul", "homezz", "argus"]) {
       expect(listingSourceLogo(s).kind).toBe("image");
     }
+  });
+  it("sursa retrasă facebook nu mai are logo", () => {
+    expect(listingSourceLogo("facebook")).toEqual({ kind: "none" });
   });
   it("iconul MAP Habitoo doar pentru sursa habitoo", () => {
     expect(listingSourceLogo("habitoo")).toEqual({ kind: "habitoo" });

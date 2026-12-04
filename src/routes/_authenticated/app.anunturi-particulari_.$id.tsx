@@ -42,7 +42,6 @@ const SOURCE_LABELS: Record<string, string> = {
   romimo: "Romimo",
   imoradar: "Imoradar24",
   anuntul: "Anuntul.ro",
-  facebook: "Facebook",
   homezz: "Homezz.ro",
 };
 
@@ -93,10 +92,10 @@ function OwnerListingDetailPage() {
   return <ListingDetail listing={listing.data} />;
 }
 
-function BackLink({ source }: { source?: string }) {
+function BackLink() {
   return (
     <Button asChild variant="ghost" size="sm" className="-ml-2">
-      <Link to="/app/anunturi-particulari" search={source === "facebook" ? { lista: "facebook" } : {}}>
+      <Link to="/app/anunturi-particulari" search={{}}>
         <ArrowLeft className="size-4" /> Înapoi la anunțuri
       </Link>
     </Button>
@@ -127,7 +126,7 @@ function ListingDetail({ listing }: { listing: OwnerListing }) {
 
   return (
     <div data-tour="listing-detail" className="space-y-6">
-      <BackLink source={listing.source} />
+      <BackLink />
       <PageHeader
         title={listing.title?.trim() || "Anunț fără titlu"}
         description={place || undefined}
@@ -191,7 +190,7 @@ function ListingDetail({ listing }: { listing: OwnerListing }) {
               {listing.url ? (
                 <Button asChild className="h-auto min-h-11 w-full whitespace-normal sm:min-h-10">
                   <a data-tour="listing-original" href={listing.url} target="_blank" rel="noopener noreferrer">
-                    {listing.source === "facebook" ? "Vezi postarea pe Facebook" : "Anunțul original"} <ExternalLink className="size-4" />
+                    Anunțul original <ExternalLink className="size-4" />
                   </a>
                 </Button>
               ) : null}
