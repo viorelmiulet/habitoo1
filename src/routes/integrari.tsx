@@ -14,11 +14,11 @@ import { Container, Section, SectionHeading } from "@/components/marketing/Secti
 import { publicHead } from "@/components/marketing/public-head";
 import { pageJsonLd } from "@/components/marketing/structured-data";
 import { getPublicDynamicFeedPortals } from "@/lib/dynamic-feed-portals.functions";
-import { hasPortalLogo, portalLogoSrc } from "@/components/app/PortalLogo";
+import { publicPortalLogoSrc } from "@/components/app/PortalLogo";
 
-/** Plăcuță deschisă cu logo-ul real + numele dedesubt; fără logo rămâne chip-ul text. */
+/** Plăcuță deschisă cu logo-ul real (local sau dinamic) + numele dedesubt; fără niciun logo rămâne chip-ul text. */
 export function PortalChip({ portalId, name, logoUrl }: { portalId: string; name: string; logoUrl?: string | null }) {
-  const src = logoUrl || (hasPortalLogo(portalId) ? portalLogoSrc(portalId) : undefined);
+  const src = logoUrl || publicPortalLogoSrc(portalId);
   if (!src) return <span className="ds-card inline-block px-3 py-2 text-sm font-medium text-navy">{name}</span>;
   return <span className="ds-card ds-feature-card flex w-36 flex-col items-center gap-2 p-2.5"><span className="ds-logo-plate w-full" data-logo-plate><img src={src} alt={`Logo ${name}`} width={120} height={36} loading="lazy" decoding="async" /></span><span className="w-full truncate text-center font-mono text-xs ds-text-2">{name}</span></span>;
 }

@@ -77,6 +77,15 @@ export function portalLogoSrc(portalId: string): string | undefined {
   return PORTAL_LOGOS[portalId];
 }
 
+/**
+ * Logo-ul public al portalului: cel local din lista fixă, altfel logo-ul
+ * dinamic din definiția portalului (ex. cel servit de feed). `undefined` doar
+ * când nu există niciunul.
+ */
+export function publicPortalLogoSrc(portalId: string): string | undefined {
+  return PORTAL_LOGOS[portalId] ?? getPortalDefinition(portalId)?.logo_url ?? undefined;
+}
+
 /** Există logo local pentru portalul dat? */
 export function hasPortalLogo(portalId: string): boolean {
   return Boolean(PORTAL_LOGOS[portalId]);
@@ -97,7 +106,7 @@ type Props = {
 
 export function PortalLogo({ portalId, name, fallback, size = 32, className, alt }: Props) {
   const [failed, setFailed] = useState(false);
-  const src = PORTAL_LOGOS[portalId] ?? getPortalDefinition(portalId)?.logo_url;
+  const src = publicPortalLogoSrc(portalId);
   const initials = fallback ?? name.slice(0, 2).toUpperCase();
 
   return (

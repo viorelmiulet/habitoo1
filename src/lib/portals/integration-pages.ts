@@ -844,7 +844,13 @@ export function integrationPageAliases(): { alias: string; slug: string }[] {
 
 /** Slug-ul paginii pentru un portal (inclusiv portaluri acoperite de un grup, ex. olx → storia). */
 export function integrationSlugFor(portalId: string): string | null {
-  return CONTENT[portalIntegrationOwner(portalId)]?.slug ?? CONTENT[portalId]?.slug ?? null;
+  return (
+    CONTENT[portalIntegrationOwner(portalId)]?.slug ??
+    CONTENT[portalId]?.slug ??
+    // Pagini statice cu text curatoriat în afara CONTENT (ex. mvaimobiliare.ro).
+    INTEGRATION_PAGES.find((page) => page.portalId === portalId)?.slug ??
+    null
+  );
 }
 
 export const RELATED_CTA_TEXT = "Creează agenția în câteva minute sau cere o demonstrație, ca să vezi integrarea pe anunțurile tale.";

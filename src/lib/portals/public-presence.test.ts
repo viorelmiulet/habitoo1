@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasPortalLogo } from "@/components/app/PortalLogo";
+import { publicPortalLogoSrc } from "@/components/app/PortalLogo";
 import { BLOG_SITE_URL, buildStaticSitemapXml } from "@/lib/blog-discovery";
 import { homepagePortals, integrationPageBySlug, integrationSlugFor } from "./integration-pages";
 import { INTEGRATION_OVERVIEW } from "./integration-overview";
@@ -69,7 +69,7 @@ describe.each(available)("public presence: $display_name ($id)", (portal) => {
 
   it("has its logo included on the homepage, without catalog or covered-portal exemptions", () => {
     expect(homepageIds.has(portal.id), `${portal.id}: absent from homepage logo list`).toBe(true);
-    expect(hasPortalLogo(portal.id), `${portal.id}: missing official logo asset`).toBe(true);
+    expect(Boolean(publicPortalLogoSrc(portal.id)), `${portal.id}: missing official logo asset`).toBe(true);
   });
 
   it("has its public integration URL in the sitemap", () => {
