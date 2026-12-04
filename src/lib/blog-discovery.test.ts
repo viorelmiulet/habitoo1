@@ -59,8 +59,8 @@ describe("llms public", () => {
   });
   it.each(PLAN_KEYS)("keeps %s prices and seats synchronized with the price page", (key) => {
     const price = PLAN_PRICES[key];
-    expect(build()).toContain(`${PLAN_LABELS[key]}: ${price.monthly} €/lună, ${planAgentLimitLabel(key)}`);
-    expect(build()).toContain(`${price.annualMonthly * 12} €/an (${price.annualMonthly} €/lună équivalent)`.replace("équivalent", "echivalent"));
+    expect(build()).toContain(`${PLAN_LABELS[key]}: ${price.monthly} € + TVA/lună, ${planAgentLimitLabel(key)}`);
+    expect(build()).toContain(`${price.annualMonthly * 12} €/an + TVA (${price.annualMonthly} € + TVA/lună équivalent)`.replace("équivalent", "echivalent"));
     expect((1 - price.annualMonthly / price.monthly) * 100).toBe(50);
   });
   it("lists only public published articles and eligible partners, never authors", () => {

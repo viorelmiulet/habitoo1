@@ -126,5 +126,5 @@ export function formatEur(value: number): string {
 }
 
 export function exampleSentence(c: CostComparison): string {
-  return `Exemplu: ${c.agents} agenți × ${formatEur(c.pricePerAgent)} pe agent pe lună = ${formatEur(c.currentMonthly)} pe lună, adică ${formatEur(c.currentAnnual)} pe an. Cu Habitoo ${c.planLabel}: ${formatEur(c.habitooMonthly)} pe lună la plata lunară sau ${formatEur(c.habitooAnnual)} pe an la plata anuală, cu 50% reducere.`;
+  return `Exemplu: ${c.agents} agenți × ${formatEur(c.pricePerAgent)} pe agent pe lună = ${formatEur(c.currentMonthly)} pe lună, adică ${formatEur(c.currentAnnual)} pe an. Cu Habitoo ${c.planLabel}: ${formatEur(c.habitooMonthly)} + TVA pe lună la plata lunară sau ${formatEur(c.habitooAnnual)} + TVA pe an la plata anuală, cu 50% reducere.`;
 }

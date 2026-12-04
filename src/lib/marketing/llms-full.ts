@@ -1,7 +1,7 @@
 import { FEATURE_PAGES } from "./feature-pages";
 import { INTEGRATION_PAGES, DYNAMIC_INTEGRATION_PAGES, dynamicIntegrationPages, portalsLabel, publicPortalCount } from "@/lib/portals/integration-pages";
 import type { PortalDefinition } from "@/lib/portals/registry";
-import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, planAgentLimitLabel } from "@/lib/plans";
+import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, planAgentLimitLabel } from "@/lib/plans";
 import { contentModified } from "./content-revisions";
 import type { LlmsStatistics } from "@/lib/blog-discovery";
 import { ownerStatisticsText } from "@/components/marketing/owner-listings-content";
@@ -26,7 +26,7 @@ export function buildLlmsFullTxt(statistics: LlmsStatistics | null = null, obser
     const text = slug === "intrebari-frecvente" ? PUBLIC_FAQ_GROUPS.map(group=>`### ${group.title}\n\n${faqMarkdown(group.faqs)}`).join("\n\n") : body.replaceAll("{{PUBLIC_STATISTICS}}", statText).replaceAll("{{PORTALS_LABEL}}", portals);
     return section(slug === "home" ? "/" : `/${slug}`, slug === "home" ? "Habitoo CRM" : slug.replaceAll("-", " "), text);
   });
-  const prices = PLAN_KEYS.map(key => `${PLAN_LABELS[key]}: ${PLAN_PRICES[key].monthly} €/lună; ${PLAN_PRICES[key].annualMonthly * 12} €/an; ${planAgentLimitLabel(key)}.`).join("\n\n");
+  const prices = PLAN_KEYS.map(key => `${PLAN_LABELS[key]}: ${PLAN_PRICES[key].monthly} € ${PLAN_VAT_NOTE}/lună; ${PLAN_PRICES[key].annualMonthly * 12} €/an ${PLAN_VAT_NOTE}; ${planAgentLimitLabel(key)}.`).join("\n\n");
   const features = FEATURE_PAGES.map(p => section(`/functionalitati/${p.slug}`, p.name, [p.h1, ...p.intro, "### Ce câștigi", ...p.benefits.map(b => `**${b.title}**\n\n${b.text}`), "### Cum funcționează", ...p.steps.map(s => `**${s.title}**\n\n${s.text}`), faqMarkdown(p.faq)].join("\n\n")));
   const integrations = [...INTEGRATION_PAGES, ...(dynamic ? dynamicIntegrationPages(dynamic) : DYNAMIC_INTEGRATION_PAGES)].map(p => section(`/integrari/${p.slug}`, p.name, [...p.intro, p.whyHabitoo, "### Ce poți face", ...p.canDo, "### Cum lucrezi", ...p.dailyWork, "### Activare", p.activationText, ...p.notes, faqMarkdown(p.faq)].join("\n\n")));
   const blog = BLOG_ARTICLES_2026_11.map(a => `## ${a.title}\n\nSource: ${SITE}/blog/${a.slug}\n\nActualizat: ${BLOG_ARTICLES_REVISION}\n\n${a.excerpt}\n\n${faqMarkdown(a.faq)}`);

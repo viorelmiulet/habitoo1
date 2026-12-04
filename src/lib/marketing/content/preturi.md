@@ -12,7 +12,7 @@ LunarAnual · -50%
 
 Pentru agenții mici sau agenți independenți care vor ordine în portofoliu și în clienți.
 
-10€/lună
+10 € + TVA /lună
 
 Facturat lunar
 
@@ -36,7 +36,7 @@ LunarAnual · -50%
 
 Pentru echipe care lucrează zilnic în CRM și au nevoie de pipeline, obiective și rapoarte.
 
-40€/lună
+40 € + TVA /lună
 
 Facturat lunar
 
@@ -58,7 +58,7 @@ LunarAnual · -50%
 
 Pentru agenții cu mai multe birouri și echipe care cresc fără plafon de locuri.
 
-100€/lună
+100 € + TVA /lună
 
 Facturat lunar
 
@@ -99,7 +99,7 @@ Orice agenție nouă primește 90 de zile de acces gratuit, fără card bancar, 
 
 ### Cum funcționează reducerea la plata anuală?
 
-La plata anuală tariful lunar este cu 50% mai mic, dar factura se emite o singură dată, pentru 12 luni: 60 €/an pentru Basic, 240 €/an pentru Pro și 600 €/an pentru Unlimited.
+La plata anuală tariful lunar este cu 50% mai mic, dar factura se emite o singură dată, pentru 12 luni: 60 €/an + TVA pentru Basic, 240 €/an + TVA pentru Pro și 600 €/an + TVA pentru Unlimited.
 
 ### Ce înseamnă limita de agenți?
 

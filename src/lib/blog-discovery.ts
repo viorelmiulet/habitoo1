@@ -1,7 +1,7 @@
 import { featurePaths } from "@/lib/marketing/feature-pages";
 import { DYNAMIC_INTEGRATION_PAGES, INTEGRATION_PAGES, type IntegrationPage } from "@/lib/portals/integration-pages";
 import type { BlogStatus } from "@/lib/blog";
-import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, planAgentLimitLabel } from "@/lib/plans";
+import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, planAgentLimitLabel } from "@/lib/plans";
 import { marketSourceName } from "@/lib/market/sources";
 import { SITE_NAME, LEGAL_NAME, COMPANY_TAX_ID, COMPANY_REGISTER_ID, FACEBOOK_URL, GOOGLE_PROFILE_URL } from "@/components/marketing/public-identity";
 import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY } from "@/components/marketing/structured-data";
@@ -115,7 +115,7 @@ export function buildLlmsTxt(posts: DiscoverableBlogPost[], now: Date, hasPartne
   const prices = PLAN_KEYS.map((key) => {
     const price = PLAN_PRICES[key];
     const discount = Math.round((1 - price.annualMonthly / price.monthly) * 100);
-    return `- ${PLAN_LABELS[key]}: ${price.monthly} €/lună, ${planAgentLimitLabel(key)}; plata anuală: ${price.annualMonthly * 12} €/an (${price.annualMonthly} €/lună echivalent), reducere ${discount}%.`;
+    return `- ${PLAN_LABELS[key]}: ${price.monthly} € ${PLAN_VAT_NOTE}/lună, ${planAgentLimitLabel(key)}; plata anuală: ${price.annualMonthly * 12} €/an ${PLAN_VAT_NOTE} (${price.annualMonthly} € ${PLAN_VAT_NOTE}/lună echivalent), reducere ${discount}%.`;
   }).join("\n");
   return `# ${SITE_NAME}
 > Habitoo CRM este un CRM imobiliar cu AI, în limba română, pentru agențiile și agenții imobiliari din România. Reunește proprietățile, clienții, cererile, lead-urile și echipa, publică anunțurile pe portalurile imobiliare și adună anunțurile de la proprietari din mai multe portaluri.

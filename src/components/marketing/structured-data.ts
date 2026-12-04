@@ -125,6 +125,7 @@ export function planOffersJsonLd(): Ld {
         price: PLAN_PRICES[key].monthly,
         priceCurrency: "EUR",
         unitText: "MONTH",
+        valueAddedTaxIncluded: false,
       },
     })),
   };

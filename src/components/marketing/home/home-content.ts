@@ -32,7 +32,7 @@ export const HOME_FAQ: FaqItem[] = [
   },
   {
     q: "Cât costă Habitoo CRM?",
-    a: "Habitoo are trei planuri: Basic la 10 €/lună, pentru până la 3 agenți; Pro la 40 €/lună, pentru până la 10 agenți; Unlimited la 100 €/lună, fără limită de agenți. La plata anuală prețul lunar scade cu 50%. Toate planurile încep cu 90 de zile gratuite, fără card bancar.",
+    a: "Habitoo are trei planuri: Basic la 10 € + TVA/lună, pentru până la 3 agenți; Pro la 40 € + TVA/lună, pentru până la 10 agenți; Unlimited la 100 € + TVA/lună, fără limită de agenți. La plata anuală prețul lunar scade cu 50%. Toate planurile încep cu 90 de zile gratuite, fără card bancar.",
   },
   {
     q: "Pot testa Habitoo gratuit?",

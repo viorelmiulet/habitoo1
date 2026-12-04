@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { PLAN_AGENT_LIMITS, PLAN_LABELS, PLAN_PRICES, type PlanKey } from "@/lib/plans";
+import { PLAN_AGENT_LIMITS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, type PlanKey } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import { CrmLink } from "./CrmLink";
 import { LaunchOfferBadge } from "./LaunchOfferBadge";
@@ -55,10 +55,10 @@ export function HomePricingSection() {
                 <h3 className={cn("text-xl font-semibold", featured ? "text-navy-foreground" : "text-navy")}>{PLAN_LABELS[key]}</h3>
                 <p className={cn("mt-5 flex items-baseline gap-1.5 text-5xl font-bold font-display tracking-[-0.04em]", featured ? "text-navy-foreground" : "text-navy")}>
                   {cycle === "annual" ? price.annualMonthly : price.monthly} €
-                  <span className={cn("text-base font-medium", featured ? "text-navy-muted" : "text-muted-foreground")}>/lună</span>
+                  <span className={cn("text-base font-medium", featured ? "text-navy-muted" : "text-muted-foreground")}>{PLAN_VAT_NOTE} /lună</span>
                 </p>
                 <p className={cn("mt-2 text-sm", featured ? "text-navy-muted" : "text-muted-foreground")}>
-                  {cycle === "annual" ? `Facturat anual, ${price.annualMonthly * 12} €/an` : "Facturat lunar"}
+                  {cycle === "annual" ? `Facturat anual, ${price.annualMonthly * 12} €/an ${PLAN_VAT_NOTE}` : "Facturat lunar"}
                 </p>
                 <p className={cn("mt-6 text-sm font-medium", featured ? "text-navy-foreground" : "text-foreground")}>
                   {key === "unlimited" ? "agenți fără limită" : `până la ${PLAN_AGENT_LIMITS[key]} agenți`}

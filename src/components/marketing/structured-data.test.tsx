@@ -134,6 +134,7 @@ describe("JSON-LD public", () => {
       expect(o.priceCurrency).toBe("EUR");
       expect(o.url).toBe("https://www.habitoo.ro/preturi");
       expect((o.priceSpecification as Node).unitText).toBe("MONTH");
+      expect((o.priceSpecification as Node).valueAddedTaxIncluded).toBe(false);
       expect((o.priceSpecification as Node)["@type"]).toBe("UnitPriceSpecification");
     }
   });
@@ -142,8 +143,8 @@ describe("JSON-LD public", () => {
     const homeFaq = ld(Home).find((x) => x["@type"] === "FAQPage");
     const pricingFaq = ld(Pricing).find((x) => x["@type"] === "FAQPage");
     const text = JSON.stringify([homeFaq, pricingFaq]);
-    expect(text).toContain("Pro la 40 €/lună");
-    expect(text).toContain("60 €/an pentru Basic, 240 €/an pentru Pro și 600 €/an pentru Unlimited");
+    expect(text).toContain("Pro la 40 € + TVA/lună");
+    expect(text).toContain("60 €/an + TVA pentru Basic, 240 €/an + TVA pentru Pro și 600 €/an + TVA pentru Unlimited");
     expect(text).not.toMatch(/Pro la 20 €|120\s*€\/an/);
   });
 

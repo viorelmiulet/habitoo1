@@ -65,6 +65,9 @@ export function seatLimitLabel(maxUsers?: number | null): string {
   return String(maxUsers);
 }
 
+/** Mențiunea de TVA afișată lângă prețurile abonamentelor pe site-ul public. */
+export const PLAN_VAT_NOTE = "+ TVA";
+
 /** Tariful aplicat în funcție de termenul abonamentului (30 zile = lunar, 12 luni = anual). */
 export function planPriceLabel(plan?: string | null, term?: string | null): string {
   const price = PLAN_PRICES[normalizePlan(plan)];

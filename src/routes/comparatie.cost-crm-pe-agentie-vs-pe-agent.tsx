@@ -51,8 +51,8 @@ function CostCalculatorPage() {
             </div>
             <div className="rounded-[14px] border border-primary p-5">
               <h2 className="text-lg font-semibold text-navy">Habitoo {r.planLabel}, preț pe agenție</h2>
-              <p className="mt-3 text-base">Plată lunară: <strong>{formatEur(r.habitooMonthly)}</strong> pe lună ({formatEur(r.habitooAnnualMonthlyBilling)} pe an)</p>
-              <p className="mt-1 text-base">Plată anuală, −50%: <strong>{formatEur(r.habitooAnnual)}</strong> pe an</p>
+              <p className="mt-3 text-base">Plată lunară: <strong>{formatEur(r.habitooMonthly)} + TVA</strong> pe lună ({formatEur(r.habitooAnnualMonthlyBilling)} + TVA pe an)</p>
+              <p className="mt-1 text-base">Plată anuală, −50%: <strong>{formatEur(r.habitooAnnual)} + TVA</strong> pe an</p>
             </div>
           </div>
           <p className="mt-6 text-base text-muted-foreground">

@@ -40,7 +40,7 @@ export const PUBLIC_FAQ_GROUPS: { id: string; title: string; faqs: { q: string; 
     faqs: [
       {
         q: "Cât costă Habitoo CRM?",
-        a: "Planul Basic costă 10 € pe lună, Pro 40 € pe lună, iar Unlimited 100 € pe lună. Basic include până la 3 agenți, Pro până la 10, iar Unlimited nu are limită de agenți. Detaliile sunt pe pagina Prețuri.",
+        a: "Planul Basic costă 10 € + TVA pe lună, Pro 40 € + TVA pe lună, iar Unlimited 100 € + TVA pe lună. Basic include până la 3 agenți, Pro până la 10, iar Unlimited nu are limită de agenți. Detaliile sunt pe pagina Prețuri.",
       },
       {
         q: "Există o perioadă de probă gratuită?",
@@ -48,7 +48,7 @@ export const PUBLIC_FAQ_GROUPS: { id: string; title: string; faqs: { q: string; 
       },
       {
         q: "Am reducere dacă plătesc anual?",
-        a: "Da, la plata anuală tariful lunar este cu 50% mai mic. Factura se emite o singură dată pentru 12 luni: 60 € pentru Basic, 240 € pentru Pro și 600 € pentru Unlimited.",
+        a: "Da, la plata anuală tariful lunar este cu 50% mai mic. Factura se emite o singură dată pentru 12 luni: 60 € + TVA pentru Basic, 240 € + TVA pentru Pro și 600 € + TVA pentru Unlimited.",
       },
       {
         q: "Cum plătesc abonamentul?",

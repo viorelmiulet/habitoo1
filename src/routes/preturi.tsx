@@ -10,12 +10,12 @@ import { Reveal } from "@/components/marketing/Reveal";
 import { Container, Section, SectionHeading } from "@/components/marketing/Section";
 import { pageJsonLd, planOffersJsonLd } from "@/components/marketing/structured-data";
 import { publicHead } from "@/components/marketing/public-head";
-import { PLAN_AGENT_LIMITS, PLAN_LABELS, PLAN_PRICES, type PlanKey } from "@/lib/plans";
+import { PLAN_AGENT_LIMITS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, type PlanKey } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 const TITLE = "Prețuri CRM imobiliar: planuri Basic, Pro, Unlimited";
 const DESCRIPTION =
-  "Planurile Habitoo CRM: Basic 10€, Pro 40€ și Unlimited 100€ pe lună, cu 50% reducere la plata anuală. Alege planul potrivit pentru agenția ta imobiliară.";
+  "Planurile Habitoo CRM: Basic 10 € + TVA, Pro 40 € + TVA și Unlimited 100 € + TVA pe lună, cu 50% reducere la plata anuală. Alege planul potrivit pentru agenția ta imobiliară.";
 
 
 export const Route = createFileRoute("/preturi")({
@@ -88,7 +88,7 @@ const faq: FaqItem[] = [
   },
   {
     q: "Cum funcționează reducerea la plata anuală?",
-    a: "La plata anuală tariful lunar este cu 50% mai mic, dar factura se emite o singură dată, pentru 12 luni: 60 €/an pentru Basic, 240 €/an pentru Pro și 600 €/an pentru Unlimited.",
+    a: "La plata anuală tariful lunar este cu 50% mai mic, dar factura se emite o singură dată, pentru 12 luni: 60 €/an + TVA pentru Basic, 240 €/an + TVA pentru Pro și 600 €/an + TVA pentru Unlimited.",
   },
 
   {
@@ -140,11 +140,11 @@ function PlanCard({ plan: p, cycle }: { plan: (typeof plans)[number]; cycle: Cyc
       <p className="mt-3 text-sm leading-relaxed ds-text-2">{p.audience}</p>
       <p className="mt-8 flex items-baseline gap-1.5 font-display text-5xl font-bold tracking-[-0.04em]">
         {monthly} €
-        <span className="font-sans text-base font-normal tracking-normal ds-text-2">/lună</span>
+        <span className="font-sans text-base font-normal tracking-normal ds-text-2">{PLAN_VAT_NOTE} /lună</span>
       </p>
       <p className="mt-3 font-mono text-xs ds-text-3">
         {cycle === "annual"
-          ? `Facturat anual, ${price.annualMonthly * 12}€/an (în loc de ${price.monthly}€/lună)`
+          ? `Facturat anual, ${price.annualMonthly * 12} €/an ${PLAN_VAT_NOTE} (în loc de ${price.monthly} € ${PLAN_VAT_NOTE}/lună)`
           : "Facturat lunar"}
       </p>
       <p className="mt-6 flex items-center gap-2.5 rounded-xl border border-border bg-[color:var(--ds-wash-deep)] px-4 py-3 text-[15px] font-semibold">

@@ -51,7 +51,7 @@ describe("SEO1 public delivery", () => {
     const response=llmsFullResponse();expect(response.status).toBe(200);
     const body=await response.text();
     for(const section of ["## Prețuri și planuri","## Funcționalități","## Integrări","întrebări fréquente".replace("fréquente","frecvente")]) expect(body.toLowerCase()).toContain(section.toLowerCase());
-    expect(body).toContain("/functionalitati/proprietati");expect(body).toContain("Basic: 10 €/lună; 60 €/an");
+    expect(body).toContain("/functionalitati/proprietati");expect(body).toContain("Basic: 10 € + TVA/lună; 60 €/an + TVA");
   });
   it("sitemap uses editorial revision not generation time; includes images and opt-in profiles", () => {
     const xml=buildSitemapXml([{slug:"exemplu",title:"Articol",excerpt:"Test",status:"published",published_at:"2026-10-01T00:00:00Z",updated_at:"2026-11-02T12:00:00Z",cover_image_url:"/assets/blog/example.jpg"}],new Date("2027-01-01"),true,[{name:"Demo",slug:"demo",logoUrl:null},{name:"Private",slug:null,logoUrl:null}]);
