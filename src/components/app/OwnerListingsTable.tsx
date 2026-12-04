@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { ExternalLink, Phone } from "lucide-react";
 import type { OwnerListing } from "@/lib/listings.functions";
+import { formatListingPlace, listingHeadlineSuffix, listingPriceSuffix, listingShowsPricePerM2 } from "@/lib/owner-listing-display";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ListingSourcePill } from "@/components/app/ListingSourcePill";
@@ -17,9 +18,8 @@ function typeLabel(t: string | null) {
 }
 
 export function listingHeadline(l: OwnerListing): string {
-  const rent = l.transactionType ? /rent|inch/i.test(l.transactionType) : false;
   const rooms = l.rooms !== null && l.rooms > 0 ? ` cu ${l.rooms} ${l.rooms === 1 ? "cameră" : "camere"}` : "";
-  return `${typeLabel(l.propertyType)}${rooms} ${rent ? "de închiriat" : "de vânzare"}`;
+  return `${typeLabel(l.propertyType)}${rooms} ${listingHeadlineSuffix(l.transactionType)}`;
 }
 
 export function listingAge(fromIso: string | null, now = Date.now()): string | null {
@@ -72,10 +72,8 @@ export function OwnerListingsTable({ items, sourceLabels }: { items: OwnerListin
               l.floor ? `et. ${l.floor}` : null,
               l.yearBuilt ? String(l.yearBuilt) : null,
             ].filter(Boolean);
-            const rent = l.transactionType ? /rent|inch/i.test(l.transactionType) : false;
-            const perDay = l.transactionType ? /pe zi|day/i.test(l.transactionType) : false;
             const ppm = l.pricePerM2 ?? (l.price !== null && l.surface ? l.price / l.surface : null);
-            const place = [l.zone, l.city ?? l.location, l.county].filter(Boolean).join(", ");
+            const place = formatListingPlace(l);
             const label = sourceLabels[l.source] ?? l.source;
             const updated = l.scrapedAt ?? l.firstSeenAt;
             return (
@@ -110,9 +108,9 @@ export function OwnerListingsTable({ items, sourceLabels }: { items: OwnerListin
                   ) : (
                     <>
                       <div className="text-base font-extrabold">
-                        {fmtNum(l.price)} {cur(l.currency)}{rent ? (perDay ? " / zi" : " / lună") : ""}
+                        {fmtNum(l.price)} {cur(l.currency)}{listingPriceSuffix(l.transactionType)}
                       </div>
-                      {!rent && ppm ? <div className="text-xs text-muted-foreground">{fmtNum(ppm)} {cur(l.currency)}/mp</div> : null}
+                      {listingShowsPricePerM2(l.transactionType) && ppm ? <div className="text-xs text-muted-foreground">{fmtNum(ppm)} {cur(l.currency)}/mp</div> : null}
                     </>
                   )}
                 </TableCell>

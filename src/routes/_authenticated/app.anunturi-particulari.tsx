@@ -14,6 +14,7 @@ import { countFilledValues } from "@/lib/filter-count";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { OwnerListingsLoadError } from "@/components/app/OwnerListingsLoadError";
 import { OwnerListingsTable } from "@/components/app/OwnerListingsTable";
+import { formatListingPlace, listingPriceSuffix, listingTransactionLabel } from "@/lib/owner-listing-display";
 import { ArgusTab } from "@/components/app/argus/ArgusTab";
 import { HabitooMapIcon } from "@/components/brand/HabitooMapIcon";
 import argusAsset from "@/assets/argus-official.png.asset.json";
@@ -707,9 +708,7 @@ function PrivateListingsPage() {
 }
 
 function ListingRow({ listing }: { listing: OwnerListing }) {
-  const place = [listing.zone, listing.city ?? listing.location, listing.county]
-    .filter(Boolean)
-    .join(", ");
+  const place = formatListingPlace(listing);
   const specs = [
     listing.propertyType?.trim() || null,
     listing.rooms !== null ? `${listing.rooms} camere` : null,
@@ -717,13 +716,7 @@ function ListingRow({ listing }: { listing: OwnerListing }) {
     listing.floor ? `Etaj ${listing.floor}` : null,
   ].filter(Boolean);
   const firstImage = listing.images[0] ?? null;
-  const transaction = listing.transactionType
-    ? /pe zi/i.test(listing.transactionType)
-      ? "Închiriere pe zi"
-      : /rent|inch/i.test(listing.transactionType)
-        ? "Închiriere"
-        : "Vânzare"
-    : null;
+  const transaction = listingTransactionLabel(listing.transactionType);
   return (
     <article className="relative flex min-w-0 flex-col gap-3 rounded-[14px] border border-border bg-card p-3 transition-colors hover:border-gold/50 sm:flex-row sm:gap-4">
       {firstImage ? (
@@ -766,7 +759,7 @@ function ListingRow({ listing }: { listing: OwnerListing }) {
             ) : null}
           </p>
         ) : (
-          <p className="text-base font-extrabold tabular-nums text-foreground">{money(listing.price, listing.currency)}</p>
+          <p className="text-base font-extrabold tabular-nums text-foreground">{money(listing.price, listing.currency)}{listingPriceSuffix(listing.transactionType)}</p>
         )}
         {specs.length ? <p className="text-sm">{specs.join(" · ")}</p> : null}
         {place ? (

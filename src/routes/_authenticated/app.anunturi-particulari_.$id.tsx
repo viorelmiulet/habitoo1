@@ -18,6 +18,12 @@ import { ImportListingButton } from "@/components/app/ImportListingButton";
 import { OwnerApproachDraft } from '@/components/app/ai/OwnerApproachDraft';
 import { PossibleDuplicatesPanel } from '@/components/app/ai/PossibleDuplicatesPanel';
 import { appHead } from "@/components/app/app-head";
+import {
+  formatListingPlace,
+  listingPriceSuffix,
+  listingShowsPricePerM2,
+  listingTransactionLabel,
+} from "@/lib/owner-listing-display";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -58,13 +64,6 @@ function money(value: number | null, currency: string | null) {
   }
 }
 
-function transactionLabel(value: string | null) {
-  if (!value) return null;
-  if (/pe zi/i.test(value)) return "Închiriere pe zi";
-  if (/rent|inch/i.test(value)) return "Închiriere";
-  return "Vânzare";
-}
-
 function OwnerListingDetailPage() {
   const { id } = Route.useParams();
   const fetchListing = useServerFn(getOwnerListing);
@@ -103,10 +102,8 @@ function BackLink() {
 }
 
 function ListingDetail({ listing }: { listing: OwnerListing }) {
-  const place = [listing.zone, listing.city ?? listing.location, listing.county]
-    .filter(Boolean)
-    .join(", ");
-  const transaction = transactionLabel(listing.transactionType);
+  const place = formatListingPlace(listing);
+  const transaction = listingTransactionLabel(listing.transactionType);
   const details: [string, string | null][] = [
     ["Tip proprietate", listing.propertyType?.trim() || null],
     ["Camere", listing.rooms !== null ? String(listing.rooms) : null],
@@ -114,7 +111,7 @@ function ListingDetail({ listing }: { listing: OwnerListing }) {
     ["Etaj", listing.floor],
     [
       "Preț pe m²",
-      listing.pricePerM2 !== null ? money(listing.pricePerM2, listing.currency) : null,
+      listing.pricePerM2 !== null && listingShowsPricePerM2(listing.transactionType) ? money(listing.pricePerM2, listing.currency) : null,
     ],
     ["Tip anunț", transaction],
     ["Sursă", SOURCE_LABELS[listing.source] ?? listing.source],
@@ -156,6 +153,7 @@ function ListingDetail({ listing }: { listing: OwnerListing }) {
             {listing.price !== null ? (
               <p className="text-2xl font-extrabold tabular-nums text-foreground">
                 {money(listing.price, listing.currency)}
+                {listingPriceSuffix(listing.transactionType)}
               </p>
             ) : (
               <p className="font-medium text-muted-foreground">Preț nedisponibil</p>

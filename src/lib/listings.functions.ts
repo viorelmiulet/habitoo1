@@ -28,6 +28,7 @@ export type OwnerListing = {
   floor: string | null;
   city: string | null;
   zone: string | null;
+  neighborhood: string | null;
   location: string | null;
   county: string | null;
   propertyType: string | null;
@@ -112,7 +113,7 @@ export const getOwnerListingFacets = createServerFn({ method: "GET" })
   });
 
 const LISTING_COLUMNS =
-  "id, source, title, price, currency, price_per_m2, rooms, surface, floor, city, zone, location, county, property_type, transaction_type, url, description, images, scraped_at, first_seen_at, phone, year_built";
+  "id, source, title, price, currency, price_per_m2, rooms, surface, floor, city, zone, neighborhood, location, county, property_type, transaction_type, url, description, images, scraped_at, first_seen_at, phone, year_built";
 
 type ListingRow = {
   id: string;
@@ -126,6 +127,7 @@ type ListingRow = {
   floor: string | null;
   city: string | null;
   zone: string | null;
+  neighborhood?: string | null;
   location: string | null;
   county: string | null;
   property_type: string | null;
@@ -152,6 +154,7 @@ function toOwnerListing(row: ListingRow): OwnerListing {
     floor: row.floor,
     city: row.city,
     zone: row.zone,
+    neighborhood: row.neighborhood ?? null,
     location: row.location,
     county: row.county,
     propertyType: row.property_type,
