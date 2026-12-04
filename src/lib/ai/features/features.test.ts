@@ -46,22 +46,22 @@ describe("meniul lateral", () => {
     const groups = filterAiNavigation(agencyNav, disabled);
     const paths = groups.flatMap((group) => group.items.map((item) => String(item.to)));
     for (const path of Object.keys(AI_NAV_FEATURE)) expect(paths).not.toContain(path);
-    expect(groups.some((group) => group.title === "Asistent AI")).toBe(false);
+    expect(groups.some((group) => group.items.some((item) => item.label === "Studio AI"))).toBe(false);
     expect(paths).toContain("/app/properties");
   });
 
   it("afișează doar funcțiile activate", () => {
-    const groups = filterAiNavigation(agencyNav, { ...disabled, ai_crm: true });
-    const aiGroup = groups.find((group) => group.title === "Asistent AI");
-    expect(aiGroup?.items.map((item) => String(item.to))).toEqual(["/app/ai-crm"]);
+    const groups = filterAiNavigation(agencyNav, { ...disabled, ai_media: true });
+    const aiGroup = groups.find((group) => group.items.some((item) => item.label === "Studio AI"));
+    expect(aiGroup?.items.map((item) => String(item.to))).toEqual(["/app/ai-media"]);
   });
 });
 
 describe("gărzile din punctele de intrare", () => {
   const files: [string, string][] = [
     ["src/lib/ai/ai.functions.ts", "ai_assistant"],
-    ["src/lib/ai/agents/crm/crm.functions.ts", "ai_crm"],
-    ["src/lib/ai/agents/manager/manager.functions.ts", "ai_manager"],
+    ["src/lib/ai/agents/crm/crm.functions.ts", "ai_assistant"],
+    ["src/lib/ai/agents/manager/manager.functions.ts", "ai_assistant"],
     ["src/lib/ai/agents/marketing/marketing.functions.ts", "ai_marketing"],
   ];
 

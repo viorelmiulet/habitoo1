@@ -1,33 +1,221 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
-import { createRoot } from "react-dom/client";
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-function render(el: React.ReactElement) { const c = document.createElement("div"); document.body.appendChild(c); act(() => createRoot(c).render(el)); return c; }
+import { createRoot, type Root } from "react-dom/client";
 import { readFileSync } from "node:fs";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const navigate = vi.fn();
-let path = "/app";
-vi.mock("@tanstack/react-router", () => ({ useLocation: () => ({ pathname: path }), useNavigate: () => navigate }));
+const m = vi.hoisted(() => ({
+  path: "/app",
+  search: {} as Record<string, unknown>,
+  enabled: true,
+  replace: vi.fn(),
+  send: vi.fn(),
+  ask: vi.fn(),
+  decide: vi.fn(),
+  runPlan: vi.fn(),
+  decidePlan: vi.fn(),
+  generate: vi.fn(),
+}));
+vi.mock("@tanstack/react-router", () => ({
+  useLocation: () => ({ pathname: m.path, href: m.path, search: m.search }),
+  useRouter: () => ({ history: { replace: m.replace } }),
+}));
+vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@/hooks/use-ai-features", () => ({
+  useAiFeatures: () => ({ isLoading: false, isEnabled: (key: string) => m.enabled && key === "ai_assistant" }),
+}));
+vi.mock("@/lib/ai/ai-client", () => ({
+  sendAiMessage: m.send,
+  listAiConversations: vi.fn(async () => []),
+  getAiConversation: vi.fn(async () => []),
+}));
+vi.mock("@/lib/ai/agents/crm/crm-client", () => ({
+  askCrmAgent: m.ask,
+  decideCrmAction: m.decide,
+  listCrmAgentRuns: vi.fn(async () => []),
+}));
+vi.mock("@/lib/ai/agents/manager/manager-client", () => ({
+  runManagerPlan: m.runPlan,
+  decideManagerPlan: m.decidePlan,
+  listManagerPlans: vi.fn(async () => []),
+}));
+vi.mock("@/lib/ai/agents/marketing/marketing-client", () => ({ generateMarketing: m.generate }));
+
 import { AiAgentBubble } from "./AiAgentBubble";
+import { LegacyAssistantRedirect } from "./LegacyAssistantRedirect";
+import { resetAssistantStore } from "./assistant-store";
 
-describe("AiAgentBubble", () => {
-  it("se randează și deschide Agentul AI la click", () => {
-    path = "/app";
-    const c = render(<AiAgentBubble />);
-    act(() => (c.querySelector('button[aria-label="Deschide Agentul AI"]') as HTMLButtonElement).click());
-    expect(navigate).toHaveBeenCalledWith({ to: "/app/ai" });
+const PROPERTY = "11111111-2222-4333-8444-555555555555";
+const LEAD = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+const roots: Root[] = [];
+function unmountAll() {
+  act(() => {
+    for (const root of roots.splice(0)) root.unmount();
   });
-  it("se ascunde când agentul e deschis", () => {
-    path = "/app/ai";
-    const c = render(<AiAgentBubble />);
-    expect(c.firstChild).toBeNull();
+  document.body.innerHTML = "";
+}
+
+async function mount(element: React.ReactElement) {
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  roots.push(root);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  await act(async () => {
+    root.render(<QueryClientProvider client={client}>{element}</QueryClientProvider>);
   });
-  it("layout-urile autentificate nu mai montează bula Mesaje, ci bula AI", () => {
+  return host;
+}
+const bubble = () => document.querySelector<HTMLButtonElement>('[data-testid="ai-agent-bubble"]');
+const panel = () => document.querySelector('[data-testid="assistant-panel"]');
+const suggestions = () =>
+  [...document.querySelectorAll('[data-testid="assistant-suggestions"] button')].map((b) => b.textContent);
+async function click(text: string) {
+  const button = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === text);
+  if (!button) throw new Error(`lipsește butonul ${text}`);
+  await act(async () => {
+    button.click();
+  });
+  await act(async () => {
+    await Promise.resolve();
+  });
+}
+async function openOn(path: string, search: Record<string, unknown> = {}) {
+  m.path = path;
+  m.search = search;
+  await mount(<AiAgentBubble />);
+  await act(async () => {
+    bubble()?.click();
+  });
+}
+
+beforeEach(() => {
+  m.enabled = true;
+  m.path = "/app";
+  m.search = {};
+  for (const fn of [m.replace, m.send, m.ask, m.decide, m.runPlan, m.decidePlan, m.generate]) fn.mockReset();
+  resetAssistantStore();
+});
+afterEach(unmountAll);
+
+describe("bula asistentului AI", () => {
+  it.each(["/app", "/app/calendar", `/app/properties/${PROPERTY}`, "/app/settings"])(
+    "deschide panoul pe %s fără să părăsească pagina",
+    async (path) => {
+      await openOn(path);
+      expect(panel()).not.toBeNull();
+      expect(document.body.textContent).toContain("Conversație nouă");
+      expect(document.body.textContent).toContain("Istoric");
+      expect(document.querySelector('textarea[aria-label="Mesaj pentru asistent"]')).not.toBeNull();
+      expect(m.replace).not.toHaveBeenCalled();
+    },
+  );
+
+  it("sugestiile diferă pe Acasă, proprietate și lead", async () => {
+    await openOn("/app");
+    expect(suggestions()).toEqual(["Ce am de făcut azi?", "Lead-uri fără follow-up"]);
+    unmountAll();
+    resetAssistantStore();
+    await openOn(`/app/properties/${PROPERTY}`);
+    expect(suggestions()).toEqual(["Verifică anunțul", "Scrie descriere", "Postare pentru social media"]);
+    unmountAll();
+    resetAssistantStore();
+    await openOn("/app/leads", { lead: LEAD });
+    expect(suggestions()).toEqual(["Propune răspuns", "Ce proprietăți i se potrivesc?"]);
+  });
+
+  it("agenție fără asistent → fără bulă", async () => {
+    m.enabled = false;
+    await mount(<AiAgentBubble />);
+    expect(bubble()).toBeNull();
+    expect(panel()).toBeNull();
+  });
+
+  it("o acțiune propusă nu se execută fără aprobare", async () => {
+    m.ask.mockResolvedValue({
+      status: "ok",
+      answer: "Am pregătit un follow-up.",
+      warnings: [],
+      sources: [],
+      toolCalls: [],
+      contextUsed: [],
+      intent: "action",
+      run: {
+        id: "run-1",
+        status: "suspended",
+        proposalLabel: "Creează follow-up",
+        approved: null,
+        execution: null,
+        proposal: {
+          tool: "create_followup",
+          argumentsJson: "{}",
+          entity: { type: "lead", id: LEAD, label: "Ion Popescu" },
+          changes: [{ field: "due", label: "Termen", from: null, to: "mâine" }],
+          reason: "Lead fără contact de 7 zile.",
+          assigneeLabel: null,
+          dueAt: null,
+        },
+      },
+    });
+    m.decide.mockResolvedValue({
+      ok: true,
+      run: { id: "run-1", approved: true, execution: { ok: true, message: "Follow-up creat." } },
+    });
+    await openOn("/app");
+    await click("Lead-uri fără follow-up");
+    expect(m.ask).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('[data-testid="assistant-approval"]')).not.toBeNull();
+    expect(document.body.textContent).toContain("Așteaptă aprobarea ta");
+    expect(m.decide).not.toHaveBeenCalled();
+    await click("Aprobă");
+    expect(m.decide).toHaveBeenCalledWith({ data: { runId: "run-1", approved: true } });
+    expect(document.body.textContent).toContain("Acțiune aprobată: Follow-up creat.");
+    expect(document.querySelector('[data-testid="assistant-approval"]')).toBeNull();
+  });
+
+  it("textul de marketing folosește proprietatea curentă și rămâne propunere", async () => {
+    m.generate.mockResolvedValue({
+      status: "ok",
+      run: { results: [{ content: { title: "Apartament luminos", body: "Descriere.", cta: null, hashtags: [] } }] },
+    });
+    await openOn(`/app/properties/${PROPERTY}`);
+    await click("Scrie descriere");
+    expect(m.generate).toHaveBeenCalledWith({
+      data: expect.objectContaining({ propertyIds: [PROPERTY], contentType: "listing" }),
+    });
+    expect(document.body.textContent).toContain("Apartament luminos");
+    expect(document.body.textContent).toContain("Nu a fost salvată pe proprietate.");
+  });
+});
+
+describe("rutele vechi", () => {
+  it("redirecționează către pagina anterioară, cu panoul deschis", async () => {
+    await mount(<AiAgentBubble />);
+    m.path = "/app/ai-crm";
+    await mount(<><AiAgentBubble /><LegacyAssistantRedirect /></>);
+    expect(m.replace).toHaveBeenCalledWith("/app");
+    expect(panel()).not.toBeNull();
+  });
+  it("păstrează pagina de pe care s-a venit", async () => {
+    m.path = "/app/calendar";
+    await mount(<AiAgentBubble />);
+    m.path = "/app/ai-marketing";
+    await mount(<LegacyAssistantRedirect />);
+    expect(m.replace).toHaveBeenCalledWith("/app/calendar");
+  });
+  it.each(["ai", "ai-crm", "ai-manager", "ai-marketing"])("/app/%s nu mai are pagină proprie", (route) => {
+    const source = readFileSync(`src/routes/_authenticated/app.${route}.tsx`, "utf8");
+    expect(source).toContain("component: LegacyAssistantRedirect");
+    expect(source).not.toMatch(/PageHeader|AiFeatureGate/);
+  });
+});
+
+describe("layoutul aplicației", () => {
+  it("montează bula AI pe toate paginile din /app", () => {
     const app = readFileSync("src/routes/_authenticated/app.tsx", "utf8");
-    const sa = readFileSync("src/routes/_authenticated/superadmin.tsx", "utf8");
     expect(app).not.toMatch(/Messenger/);
-    expect(sa).not.toMatch(/Messenger/);
     expect(app).toMatch(/<AiAgentBubble \/>/);
   });
 });

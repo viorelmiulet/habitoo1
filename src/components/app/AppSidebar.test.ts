@@ -8,7 +8,7 @@ describe("meniul lateral compact", () => {
   it("păstrează ordinea celor trei secțiuni și grupurile", () => {
     expect(agencyNav.map(g => g.title ?? g.items[0]?.label)).toEqual([
       "Acasă", "Proprietăți", "Lead-uri", "Clienți", "Contracte", "Calendar", "Matching",
-      "Colaborare", "Anunțuri particulari", "ACP", "Asistent AI", "Comisioane", "Rapoarte", "Setări",
+      "Colaborare", "Anunțuri particulari", "ACP", "Studio AI", "Comisioane", "Rapoarte", "Setări",
     ]);
     expect(agencyNav.filter(g => g.section).map(g => g.section)).toEqual(["Principal", "Organizare", "Piață și marketing", "Cont"]);
     expect(agencyNav.find(g => g.title === "Clienți")?.items.map(i => i.to)).toEqual(["/app/contacts", "/app/requests"]);
@@ -27,14 +27,23 @@ describe("meniul lateral compact", () => {
     expect(paths(true)).toContain("/abonament");
     expect(agencyNavFor(true).flatMap(g => g.items).find(i => i.to === "/app/settings")?.label).toBe("Setări agenție");
   });
-  it("fără AI activat grupul Asistent AI dispare", () => {
-    expect(filterAiNavigation(agencyNav, {} as AiFeatureMap).some(g => g.title === "Asistent AI")).toBe(false);
+  it("meniul nu mai are grupul „Asistent AI”, dar are „Studio AI” ca element separat", () => {
+    expect(agencyNav.some(g => g.title === "Asistent AI")).toBe(false);
+    const all = agencyNav.flatMap(g => g.items.map(i => String(i.to)));
+    for (const path of ["/app/ai", "/app/ai-crm", "/app/ai-manager", "/app/ai-marketing"]) expect(all).not.toContain(path);
+    const studio = agencyNav.find(g => g.items.some(i => i.to === "/app/ai-media"));
+    expect(studio?.title).toBeUndefined();
+    expect(studio?.items.map(i => i.label)).toEqual(["Studio AI"]);
+    const index = agencyNav.indexOf(studio!);
+    expect(agencyNav[index - 1]?.title).toBe("ACP");
+    expect(agencyNav[index + 1]?.section).toBe("Cont");
   });
-  it("păstrează numai funcțiile AI activate, chiar dacă rămâne una", () => {
-    const nav = filterAiNavigation(agencyNav, { ai_crm: true } as AiFeatureMap);
-    expect(nav.find(g => g.title === "Asistent AI")?.items.map(i => i.to)).toEqual(["/app/ai-crm"]);
-    expect(Object.keys(AI_NAV_FEATURE)).toHaveLength(5);
-    expect(nav.find(g => g.title === "Asistent AI")?.collapsible).toBe(true);
+  it("Studio AI urmează comutatorul lui, nu pe cel al asistentului", () => {
+    const has = (features: Partial<AiFeatureMap>) => filterAiNavigation(agencyNav, features as AiFeatureMap).flatMap(g => g.items.map(i => String(i.to))).includes("/app/ai-media");
+    expect(has({})).toBe(false);
+    expect(has({ ai_assistant: true })).toBe(false);
+    expect(has({ ai_media: true })).toBe(true);
+    expect(Object.keys(AI_NAV_FEATURE)).toEqual(["/app/ai-media"]);
   });
   it("Date piață rămâne numai pentru SuperAdmin", () => {
     expect(withMarketDataNav(agencyNav, false).flatMap(g => g.items).map(i => i.to)).not.toContain("/app/acp/date-piata");

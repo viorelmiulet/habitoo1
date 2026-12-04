@@ -47,7 +47,7 @@ async function resolveActor(userId: string): Promise<AiActor | null> {
 export type ManagerTurn = import("./runtime.server").ManagerTurnResult;
 export type ManagerRun = import("./runtime.server").ManagerRunView;
 export type ManagerDecisionResult = import("./runtime.server").ManagerDecision;
-const AI_FEATURE: AiFeatureKey = "ai_manager";
+const AI_FEATURE: AiFeatureKey = "ai_assistant";
 
 /** Mesajul de indisponibilitate când agenția nu are funcția activată. */
 async function aiFeatureBlocked(organizationId: string): Promise<string | null> {

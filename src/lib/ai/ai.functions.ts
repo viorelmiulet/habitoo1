@@ -189,7 +189,7 @@ export const sendAiMessage = createServerFn({ method: "POST" })
       const {data:allowed,error}=await context.supabase.rpc('has_role',{_user_id:userId,_role:'agency_admin'});
       if(error || allowed!==true)return emptyAiResponse('failed','Aceste întrebări sunt disponibile doar administratorului agenției.');
       const {isAiFeatureEnabled}=await import('./features/features.server');
-      if(!await isAiFeatureEnabled(actor.organizationId,'ai_manager'))return emptyAiResponse('failed','Funcția AI este dezactivată.');
+      if(!await isAiFeatureEnabled(actor.organizationId,'ai_assistant'))return emptyAiResponse('failed','Funcția AI este dezactivată.');
       const {readAgencyInsight}=await import('./agents/manager/agency-insights.server');
       try{
         const result=await readAgencyInsight(context.supabase,actor.organizationId,agencyQuery);

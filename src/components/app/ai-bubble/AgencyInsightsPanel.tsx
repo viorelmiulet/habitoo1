@@ -9,7 +9,7 @@ import { useAiFeatures } from '@/hooks/use-ai-features';
 import { agencyInsightsStatus,getAgencyInsight } from '@/lib/ai/agents/manager/agency-insights.functions';
 import { agencyQueryFor,type AgencyQuery } from '@/lib/ai/agents/manager/agency-insights';
 export function AgencyInsightsPanel(){
-  const {isEnabled}=useAiFeatures();const enabled=isEnabled('ai_manager');const status=useServerFn(agencyInsightsStatus);const get=useServerFn(getAgencyInsight);
+  const {isEnabled}=useAiFeatures();const enabled=isEnabled('ai_assistant');const status=useServerFn(agencyInsightsStatus);const get=useServerFn(getAgencyInsight);
   const q=useQuery({queryKey:['agency-insights-status'],queryFn:()=>status(),enabled});
   const [open,setOpen]=useState(false);const [question,setQuestion]=useState('');const [notice,setNotice]=useState('');
   const m=useMutation({mutationFn:(query:AgencyQuery)=>get({data:{query}})});

@@ -40,7 +40,7 @@ async function resolveActor(userId: string): Promise<AiActor | null> {
 
 export type CrmAgentTurn = import("./runtime.server").CrmTurnResult;
 export type CrmAgentRun = import("./runtime.server").CrmRunView;
-const AI_FEATURE: AiFeatureKey = "ai_crm";
+const AI_FEATURE: AiFeatureKey = "ai_assistant";
 
 /** Mesajul de indisponibilitate când agenția nu are funcția activată. */
 async function aiFeatureBlocked(organizationId: string): Promise<string | null> {

@@ -51,10 +51,15 @@ export type MarketingDecisionResult = import("./runtime.server").MarketingDecisi
 export type MarketingDraft = import("./runtime.server").MarketingDraftView;
 const AI_FEATURE: AiFeatureKey = "ai_marketing";
 
-/** Mesajul de indisponibilitate când agenția nu are funcția activată. */
+/**
+ * Mesajul de indisponibilitate când agenția nu are funcția activată. Textele de
+ * marketing se cer din fila proprietății (`ai_marketing`) sau din asistentul din
+ * bulă (`ai_assistant`); oricare comutator activ este suficient.
+ */
 async function aiFeatureBlocked(organizationId: string): Promise<string | null> {
-  const { isAiFeatureEnabled } = await import("@/lib/ai/features/features.server");
-  return (await isAiFeatureEnabled(organizationId, AI_FEATURE))
+  const { loadAiFeatures } = await import("@/lib/ai/features/features.server");
+  const features = await loadAiFeatures(organizationId);
+  return features[AI_FEATURE] || features.ai_assistant
     ? null
     : aiFeatureDisabledMessage(AI_FEATURE);
 }

@@ -99,7 +99,7 @@ describe("etapa 3 — reguli de acces, pornire și siguranță", () => {
     }
   });
   it("etapa 4 înlocuiește intrările planificate fără duplicate", () => {
-    const required = ["acp-new", "acp-saved", "acp-detail", "habitoo-ai", "agent-chat", "topbar-tools"];
+    const required = ["acp-new", "acp-saved", "acp-detail", "agent-chat", "topbar-tools"];
     for (const id of required) {
       expect(plannedGuides.some(g=>g.id===id)).toBe(false);
       expect(implementedGuides.filter(g=>g.id===id)).toHaveLength(1);
@@ -108,9 +108,9 @@ describe("etapa 3 — reguli de acces, pornire și siguranță", () => {
 });
 
 describe('etapa 4 — siguranță și acces',()=>{
- const ids=['anunturi-particulari','anunturi-particulari-detail','anunturi-import','acp-new','acp-saved','acp-detail','ai-crm','ai-marketing','ai-media','ai-manager','habitoo-ai','agent-chat','topbar-tools'];
- it('înregistrează exact cele 13 ghiduri',()=>{for(const id of ids)expect(GUIDE_IDS).toContain(id);expect(implementedGuides.filter(g=>ids.includes(g.id))).toHaveLength(13);});
- it('toate cele cinci ghiduri AI cer funcția proprie',()=>{for(const id of ['ai-crm','ai-marketing','ai-media','ai-manager','habitoo-ai'])expect(accessibleGuides(implementedGuides,'agent',emptyAiFeatureMap()).some(g=>g.id===id)).toBe(false);});
+ const ids=['anunturi-particulari','anunturi-particulari-detail','anunturi-import','acp-new','acp-saved','acp-detail','ai-media','agent-chat','topbar-tools'];
+ it('înregistrează exact cele 9 ghiduri',()=>{for(const id of ids)expect(GUIDE_IDS).toContain(id);expect(implementedGuides.filter(g=>ids.includes(g.id))).toHaveLength(9);});
+ it('ghidul Studio AI cere funcția proprie',()=>{for(const id of ['ai-media'])expect(accessibleGuides(implementedGuides,'agent',emptyAiFeatureMap()).some(g=>g.id===id)).toBe(false);});
  it('explicația ACP AI dispare fără activare',()=>{const g=implementedGuides.find(g=>g.id==='acp-detail');if(!g)throw Error('missing');expect(stepsForUser(g,'agent',emptyAiFeatureMap()).some(s=>s.id==='ai')).toBe(false);expect(stepsForUser(g,'agent',{...emptyAiFeatureMap(),acp_ai:true}).some(s=>s.id==='ai')).toBe(true);});
  it('contextele ferestrelor funcționează pe orice pagină CRM',()=>{expect(guidesForContext('/app/anunturi-particulari/abc','listing:import').map(g=>g.id)).toEqual(['anunturi-import']);expect(guidesForContext('/app/properties','chat:directory').map(g=>g.id)).toEqual(['agent-chat']);expect(guidesForContext('/app/ai','topbar:tools').map(g=>g.id)).toEqual(['topbar-tools']);expect(guidesForContext('/superadmin','chat:directory')).toEqual([]);});
  it('niciun pas interactiv nu execută acțiuni finale sau AI',()=>{const forbidden=/generate|submit|create|rerun|approve|send|import-open|chat-contact|pdf|save/;for(const g of implementedGuides.filter(g=>ids.includes(g.id)))for(const s of g.steps){if(s.mode==='do')expect(s.selector).not.toMatch(forbidden);if(s.show){expect(SAFE_SHOW_SELECTORS[s.show as keyof typeof SAFE_SHOW_SELECTORS]).not.toMatch(forbidden);}}});
@@ -122,7 +122,7 @@ describe('etapa 5 — inventar final și progres per rol', () => {
   expect(plannedGuides).toEqual([]);
   expect(implementedGuides.filter(g => ids.includes(g.id))).toHaveLength(8);
   for(const id of ids) expect(GUIDE_IDS).toContain(id);
-  expect(new Set(implementedGuides.map(g=>g.id)).size).toBe(50);
+  expect(new Set(implementedGuides.map(g=>g.id)).size).toBe(46);
  });
  it('agentul vede doar Comisioane și Setări; adminul vede toate cele opt', () => {
   expect(accessibleGuides(implementedGuides,'agent',emptyAiFeatureMap()).filter(g=>ids.includes(g.id)).map(g=>g.id)).toEqual(['comisioane','settings']);
@@ -133,10 +133,10 @@ describe('etapa 5 — inventar final și progres per rol', () => {
   expect(guideProgressSummary(accessibleGuides(implementedGuides,'agent',emptyAiFeatureMap()),progress)).toEqual({completed:38,total:38});
   expect(guideProgressSummary(accessibleGuides(implementedGuides,'agency_admin',emptyAiFeatureMap()),progress)).toEqual({completed:44,total:44});
  });
- it('cu toate funcțiile AI agentul are 44 și adminul 50; văzut/sărit nu înseamnă finalizat', () => {
+ it('cu toate funcțiile AI agentul are 40 și adminul 46; văzut/sărit nu înseamnă finalizat', () => {
   const enabled=Object.fromEntries(Object.keys(emptyAiFeatureMap()).map(k=>[k,true])) as AiFeatureMap;
-  expect(guideProgressSummary(accessibleGuides(implementedGuides,'agent',enabled),[{guide_id:'settings',status:'seen'},{guide_id:'comisioane',status:'skipped'}])).toEqual({completed:0,total:44});
-  expect(accessibleGuides(implementedGuides,'agency_admin',enabled)).toHaveLength(50);
+  expect(guideProgressSummary(accessibleGuides(implementedGuides,'agent',enabled),[{guide_id:'settings',status:'seen'},{guide_id:'comisioane',status:'skipped'}])).toEqual({completed:0,total:40});
+  expect(accessibleGuides(implementedGuides,'agency_admin',enabled)).toHaveLength(46);
  });
  it('setările urmează fila deschisă din URL sau din meniu', () => {
   expect(guidesForContext('/app/settings','settings:profile').map(g=>g.id)).toEqual(['settings']);

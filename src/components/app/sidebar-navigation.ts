@@ -21,10 +21,6 @@ export function sidebarOpenStateKey(userId?: string) {
 
 /** Ruta fiecărei funcții AI activabile per agenție. */
 export const AI_NAV_FEATURE: Record<string, AiFeatureKey> = {
-  "/app/ai-manager": "ai_manager",
-  "/app/ai-crm": "ai_crm",
-  "/app/ai-marketing": "ai_marketing",
-  "/app/ai": "ai_assistant",
   "/app/ai-media": "ai_media",
 };
 

@@ -50,21 +50,6 @@ export const stage4Guides:GuideDefinition[]=[
   {id:'pdf',title:'Raportul PDF',text:'Aici pregătești raportul pentru client. Generarea și salvarea PDF-ului rămân la tine; ghidul doar arată zona.',selector:'[data-tour="acp-report"]'},
   {id:'ai',title:'Explicația AI',text:'AI explică rezultatul determinist, fără să schimbe cifrele. Generarea consumă resurse și pornește numai la cererea ta.',selector:'[data-tour="acp-ai"]',feature:'acp_ai'},
  ]},
- {id:'ai-crm',title:'AI CRM',group:'AI',path:'/app/ai-crm',roles,feature:'ai_crm',steps:[
-  {id:'questions',title:'Întrebări despre CRM',text:'Poți întreba despre clienți, lead-uri fără follow-up, cereri, potriviri și priorități. Exemplele trimit imediat o cerere AI; nu le apăsăm.',selector:'[data-tour="ai-crm-examples"]'},
-  {id:'input',title:'Pregătește o întrebare',text:'Scrie întrebarea fără a apăsa Enter sau Trimite. Textul rămâne doar în câmp.',selector:'[data-tour="ai-crm-input"]',mode:'do',event:'input',confirmation:'Întrebarea este pregătită, netrimisă.'},
-  {id:'approval',title:'Verifică propunerea',text:'Pentru o modificare vezi înregistrarea, valorile vechi/noi și responsabilul. Aprobă execută acțiunea; Respinge o oprește. Ghidul nu decide.',selector:'[data-tour="ai-crm-approval"]'},
-  {id:'history',title:'Istoricul cererilor',text:'Aici vezi cererile anterioare și propunerile care așteaptă. Citirea istoricului nu pornește o întrebare nouă.',selector:'[data-tour="ai-crm-history"]'},
-  {id:'stop',title:'Nicio cerere AI trimisă',text:'Trimiterea întrebării și aprobarea sunt acțiuni reale. Ghidul le lasă la tine.',selector:'[data-tour="ai-crm-submit"]'},
- ]},
- {id:'ai-marketing',title:'AI Marketing',group:'AI',path:'/app/ai-marketing',roles,feature:'ai_marketing',steps:[
-  {id:'property',title:'Proprietățile pentru text',text:'Alegi ofertele din portofoliu pentru care pregătești conținut. Alegerea nu generează text.',selector:'[data-tour="marketing-properties"]'},
-  {id:'options',title:'Canal, tip, ton și lungime',text:'Opțiunile adaptează textul pentru portal sau social. Faptele trebuie să existe în proprietate.',selector:'[data-tour="marketing-options"]'},
-  {id:'notes',title:'Instrucțiuni suplimentare',text:'Poți pregăti instrucțiuni în câmp, fără a porni generarea.',selector:'#marketing-notes',mode:'do',event:'input',confirmation:'Instrucțiunea este pregătită.'},
-  {id:'review',title:'Verifică rezultatul',text:'Verificarea factuală arată observații și date lipsă. Citește textul înainte să îl folosești.',selector:'[data-tour="marketing-result"]'},
-  {id:'approval',title:'Salvare și aplicare',text:'Salvează ciornă și Aplică pe proprietate pregătesc propuneri care cer aprobarea ta. Nimic nu se publică prin ghid.'},
-  {id:'stop',title:'Fără generare în ghid',text:'Generează conținut este o cerere AI reală. Nu o pornim și nu salvăm texte.',selector:'[data-tour="marketing-generate"]'},
- ]},
  {id:'ai-media',title:'Studio AI',group:'AI',path:'/app/ai-media',roles,feature:'ai_media',steps:[
   {id:'usage',title:'Consumul lunar',text:'Vezi consumul și limita agenției pentru fiecare tip. Limitele se reiau la începutul lunii; istoricul păstrează rezultatele.',selector:'[data-tour="studio-usage"]'},
   {id:'enhance',title:'Îmbunătățire poză',text:'Arată-mi acest tip. Alegi o fotografie și instrucțiunea; nu încărcăm și nu generăm nimic.',selector:'[data-tour="studio-photo_enhance"]',mode:'show',show:'studio-enhance'},
@@ -73,20 +58,6 @@ export const stage4Guides:GuideDefinition[]=[
   {id:'prompt',title:'Descrierea imaginii',text:'Scrie o descriere fără să apeși Generează. Textul singur nu consumă generări.',selector:'#ai-media-prompt',mode:'do',event:'input',confirmation:'Descriere pregătită, fără generare.'},
   {id:'history',title:'Istoricul și rezultatele',text:'Aici apar imaginile și clipurile existente, cu starea lor. Descărcarea sau ștergerea sunt decizii separate.',selector:'[data-tour="studio-history"]'},
   {id:'stop',title:'Generarea costă resurse',text:'Generează pornește o cerere și consumă limita la succes. Ghidul nu apasă butonul și nu încarcă fișiere.',selector:'[data-tour="studio-generate"]'},
- ]},
- {id:'ai-manager',title:'Habitoo Manager',group:'AI',path:'/app/ai-manager',roles,feature:'ai_manager',steps:[
-  {id:'request',title:'Spune ce ai nevoie',text:'Managerul combină CRM, ACP și marketing. Pregătește cererea fără să pornești planul.',selector:'#manager-request',mode:'do',event:'input',confirmation:'Cerere pregătită, fără rulare.'},
-  {id:'properties',title:'Ofertele implicate',text:'Poți selecta proprietăți și canalul pentru texte. Selecția doar pregătește cererea.',selector:'[data-tour="manager-properties"]'},
-  {id:'plan',title:'Planul și sursele',text:'După o rulare vezi pașii, agentul, stările și sursele. Valorile ACP provin din motorul determinist.',selector:'[data-tour="manager-plan"]'},
-  {id:'approval',title:'Aprobarea îți aparține',text:'Modificările sunt propuneri cu valori înainte și după. Ghidul nu aprobă, nu respinge și nu reia execuții.',selector:'[data-tour="manager-approval"]'},
-  {id:'stop',title:'Nu rulăm planul',text:'Rulează planul folosește AI și poate pregăti acțiuni. Ne oprim înainte de acest buton.',selector:'[data-tour="manager-run"]'},
- ]},
- {id:'habitoo-ai',title:'Habitoo AI — asistentul',group:'AI',path:'/app/ai',roles,feature:'ai_assistant',steps:[
-  {id:'conversations',title:'Conversațiile tale',text:'Reiei conversațiile existente sau începi una nouă. Conversație nouă golește ecranul, fără să trimită o întrebare.',selector:'[data-tour="assistant-conversations"]'},
-  {id:'question',title:'Întreabă despre agenție',text:'Pregătește o întrebare despre proprietăți, clienți, lead-uri sau analize. Nu apăsa Enter ori Trimite.',selector:'[data-tour="assistant-input"]',mode:'do',event:'input',confirmation:'Întrebare pregătită, netrimisă.'},
-  {id:'sources',title:'Datele folosite',text:'Răspunsul arată categoriile de date și sursele. Verifică detaliile; AI nu este sursa adevărului.',selector:'[data-tour="assistant-response"]'},
-  {id:'workflow',title:'Acțiuni propuse',text:'Fluxurile pot cere confirmarea ta înainte de modificări. Citește propunerea; ghidul nu execută acțiuni.',selector:'[data-tour="assistant-workflow"]'},
-  {id:'stop',title:'Fără întrebare trimisă',text:'Trimite este cererea AI reală. Ghidul nu o pornește și nu salvează conversații noi.',selector:'[data-tour="assistant-submit"]'},
  ]},
  {id:'agent-chat',title:'Mesaje între agenți',group:'Activitate',path:'/app/*',context:'chat:directory',roles,steps:[
   {id:'directory',title:'Agenți și agenții',text:'Lista este grupată pe agenții. Mesajele private sunt separate de colaborare și notificări.',selector:'[data-tour="chat-directory"]'},

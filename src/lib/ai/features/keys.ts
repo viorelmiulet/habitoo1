@@ -27,24 +27,22 @@ export type AiFeatureMap = Record<AiFeatureKey, boolean>;
 
 export const AI_FEATURES: { key: AiFeatureKey; label: string; description: string }[] = [
   {
-    key: "ai_manager",
-    label: "Habitoo Manager",
-    description: "Orchestrează agenții AI pentru cereri complexe.",
+    key: "ai_assistant",
+    label: "Asistent AI",
+    description:
+      "Asistentul din bula din colț: întrebări despre datele agenției, acțiuni cu aprobare și texte de marketing.",
   },
   {
     key: "ai_crm",
-    label: "AI CRM",
-    description: "Răspunde la întrebări despre clienți, cereri și lead-uri.",
+    label: "Instrumente AI pentru clienți",
+    description:
+      "Rezumatul clientului, dublurile posibile, verificarea contractelor și datele de prospectare.",
   },
   {
     key: "ai_marketing",
-    label: "AI Marketing",
-    description: "Generează titluri, descrieri și postări pentru proprietăți.",
-  },
-  {
-    key: "ai_assistant",
-    label: "Habitoo AI",
-    description: "Asistentul de chat cu datele agenției.",
+    label: "Texte AI de marketing",
+    description:
+      "„Corectează cu AI”, variantele de text, fila Marketing a proprietății și subtitrările video.",
   },
   {
     key: "ai_media",
@@ -93,9 +91,25 @@ export const AI_FEATURES: { key: AiFeatureKey; label: string; description: strin
   },
 ];
 
-export const AI_FEATURE_LABELS: Record<AiFeatureKey, string> = Object.fromEntries(
-  AI_FEATURES.map((feature) => [feature.key, feature.label]),
-) as Record<AiFeatureKey, string>;
+/** Comutatorul unic al asistentului din bulă. */
+export const ASSISTANT_FEATURE_KEY = "ai_assistant" satisfies AiFeatureKey;
+
+/**
+ * Cele patru comutatoare ale paginilor vechi (Habitoo Manager, AI CRM, AI
+ * Marketing, Habitoo AI). `ai_manager` nu mai are comutator propriu: tot ce
+ * făcea ține acum de asistent.
+ */
+export const LEGACY_ASSISTANT_FEATURE_KEYS = [
+  "ai_manager",
+  "ai_crm",
+  "ai_marketing",
+  "ai_assistant",
+] as const satisfies readonly AiFeatureKey[];
+
+export const AI_FEATURE_LABELS: Record<AiFeatureKey, string> = {
+  ai_manager: "Asistent AI",
+  ...Object.fromEntries(AI_FEATURES.map((feature) => [feature.key, feature.label])),
+} as Record<AiFeatureKey, string>;
 
 /** Harta implicită pentru o agenție activă: totul pornit. */
 export function defaultAiFeatureMap(): AiFeatureMap {

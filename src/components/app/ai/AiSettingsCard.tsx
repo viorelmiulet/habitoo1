@@ -8,7 +8,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Link } from "@tanstack/react-router";
+import { openAssistant } from "@/components/app/ai-bubble/assistant-store";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -145,8 +145,12 @@ export function AiSettingsCard() {
               </ul>
             </div>
 
-            <Button asChild variant="outline" disabled={!data.configured || !data.featureEnabled}>
-              <Link to="/app/ai">Deschide Habitoo AI</Link>
+            <Button
+              variant="outline"
+              disabled={!data.configured || !data.featureEnabled}
+              onClick={() => openAssistant()}
+            >
+              Deschide asistentul AI
             </Button>
           </>
         )}

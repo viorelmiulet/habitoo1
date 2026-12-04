@@ -118,7 +118,7 @@ describe("étape 3: chaque guide, agent/admin et desktop/téléphone", () => {
 });
 
 describe("etapa 4: motorul parcurge toate etapele fără acțiuni finale",()=>{
- const ids=['anunturi-particulari','anunturi-particulari-detail','anunturi-import','acp-new','acp-saved','acp-detail','ai-crm','ai-marketing','ai-media','ai-manager','habitoo-ai','agent-chat','topbar-tools'];
+ const ids=['anunturi-particulari','anunturi-particulari-detail','anunturi-import','acp-new','acp-saved','acp-detail','ai-media','agent-chat','topbar-tools'];
  it.each(ids)("%s desktop și telefon fără mutații",async(id)=>{
   const guide=implementedGuides.find(g=>g.id===id);if(!guide)throw Error('missing');
   for(const width of [1280,390]){
