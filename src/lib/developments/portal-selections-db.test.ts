@@ -66,6 +66,7 @@ beforeAll(async()=>{
  await db.query("insert into development_portal_jobs(id,organization_id,development_id,portal_key,enabled,requested_by,property_ids,total,status,processed,attempts,current_item,locked_until) values($1,$2,$3,'imove',true,$4,$5,2,'running',0,1,$6,now()+interval '2 minutes')",[id(90),id(1),id(30),id(10),[id(41),id(42)],JSON.stringify({index:0,propertyId:id(41),portals:['imove'],skip:false})]);
  migrationJobBefore=(await db.query('select to_jsonb(j) job from development_portal_jobs j where id=$1',[id(90)])).rows[0];
  await db.exec(readFileSync('drizzle/migrations/0346_development_portal_batch.sql','utf8'));
+ await db.exec(readFileSync('drizzle/migrations/0374_unit_portal_choice_independent.sql','utf8'));
  migrationJobAfter=(await db.query("select to_jsonb(j)-'changes'-'batch_transaction' job from development_portal_jobs j where id=$1",[id(90)])).rows[0];
  await db.query('delete from development_portal_jobs where id=$1',[id(90)]);
 });
@@ -118,12 +119,19 @@ it('agentul cu acces doar la unitate vede selecțiile, dar nu poate modifica por
  await expect(db.query("insert into development_portal_selections(development_id,portal_key,enabled) values($1,'cauta',true)",[id(30)])).rejects.toThrow();
  await as(null);await db.query('update properties set assigned_to=$1 where id=$2',[id(10),id(42)]);
 });
-it('copiile noi nu pot bifa un portal neales și clonarea păstrează originalul',async()=>{
+it('o copie din ansamblu poate bifa un portal nebifat la ansamblu, iar clonarea păstrează originalul',async()=>{
  await as(null);await db.query('insert into properties(id,organization_id,reference,assigned_to,status,publish_status) values($1,$2,$3,$4,$5,$6)',[id(43),id(1),'HB-100',''+id(10),'active','published']);
  await as(10);const r=await call<{copies:{copy_id:string}[]}>('clone_properties_to_development',[id(30),[id(43)]]);expect(r.copies).toHaveLength(1);
  const copy=r.copies[0];if(!copy)throw new Error('Missing copy');
  expect((await db.query('select * from portal_publications where property_id=$1',[copy.copy_id])).rows).toEqual([]);
- await as(null);await expect(db.query("insert into portal_publications values($1,'clickimob',true,'published')",[id(42)])).rejects.toThrow('Portalul nu este bifat');
+ await as(null);expect((await db.query("select 1 from development_portal_selections where development_id=$1 and portal_key='clickimob' and enabled",[id(30)])).rows).toEqual([]);
+ const jobsBefore=(await db.query('select count(*)::int n from development_portal_jobs')).rows[0];
+ await db.query("insert into portal_publications(property_id,portal_key,enabled,status) values($1,'clickimob',true,'pending')",[copy.copy_id]);
+ expect((await db.query("select enabled from portal_publications where property_id=$1 and portal_key='clickimob'",[copy.copy_id])).rows[0]).toEqual({enabled:true});
+ expect((await db.query('select development_id from properties where id=$1',[copy.copy_id])).rows[0]).toEqual({development_id:id(30)});
+ // Selecția ansamblului rămâne separată: nicio bifă nouă și nicio operație pornită.
+ expect((await db.query("select 1 from development_portal_selections where development_id=$1 and portal_key='clickimob' and enabled",[id(30)])).rows).toEqual([]);
+ expect((await db.query('select count(*)::int n from development_portal_jobs')).rows[0]).toEqual(jobsBefore);
  expect((await db.query('select development_id from properties where id=$1',[id(40)])).rows[0]).toEqual({development_id:null});
 });
 
