@@ -16900,6 +16900,7 @@ export type Database = {
       start_portal_publish_jobs: {
         Args: {
           _actor: string
+          _deselect_now?: boolean
           _jobs: Json
           _org: string
           _property: string

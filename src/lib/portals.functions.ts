@@ -1,4 +1,5 @@
 import { isOperationalAgency, orgStatusBadge } from "@/lib/superadmin-status";
+import { publicationSelected, selectionWasEnabled } from "@/lib/portals/selection-state";
 import { isPartnerApiSandboxAgency } from "@/lib/partner-api/sandbox-identity";
 import { subscriptionState } from "@/lib/subscription";
 import { currentPartnerKeyError } from "@/lib/portals/partner-key-status";
@@ -2528,12 +2529,12 @@ export async function computeOrgPortalStates(
           (pushSupported ? connectionReady : keyedPortals.has(portal.id) || connectionReady);
         return {
           portalId: portal.id,
-          selected: pub?.enabled === true,
+          selected: publicationSelected(pub),
           state: applyPortalFeedback(
             deriveState({
               availability: portal.status,
               configured,
-              selected: pub?.enabled === true,
+              selected: publicationSelected(pub),
               listingStatus: listing?.status ?? "not_published",
               publicationStatus: pub?.status ?? null,
               pushSupported,
@@ -2714,7 +2715,7 @@ export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
         const state = deriveState({
           availability: portal.status,
           configured,
-          selected: pub?.enabled === true,
+          selected: publicationSelected(pub),
           listingStatus,
           publicationStatus: pub?.status ?? null,
           pushSupported,
@@ -2737,7 +2738,7 @@ export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
           portalName: portalDisplayName(portal.id),
           logo: portal.logo,
           availability: portal.status,
-          selected: pub?.enabled === true,
+          selected: publicationSelected(pub),
           configured,
           listingStatus,
           state: applyPortalFeedback(state, feedback?.status),
@@ -3238,6 +3239,8 @@ export async function applyPortalSelectionForOrg(input: {
   withdrawReason?: string;
   /** Worker bulk: mică pauză între portaluri pentru a evita rafalele de cereri. */
   pauseBetweenPortalsMs?: number;
+  /** Publication worker: the deselection was already saved when the job was queued. */
+  deselectedAtEnqueue?: boolean;
 }): Promise<{ ok: boolean; results: PortalSelectionOutcome[] }> {
   {
     const { organizationId, superadmin, actorId, data } = input;
@@ -3361,8 +3364,11 @@ export async function applyPortalSelectionForOrg(input: {
           continue;
         }
         const name = definition.display_name;
-        const previous =
-          (publications ?? []).find((p) => p.portal_key === definition.id)?.enabled === true;
+        const previous = selectionWasEnabled({
+          savedEnabled: (publications ?? []).find((p) => p.portal_key === definition.id)?.enabled,
+          wantedEnabled: wanted.enabled,
+          ...(input.deselectedAtEnqueue ? { deselectedAtEnqueue: true } : {}),
+        });
         const savedPublication = (publications ?? []).find((p) => p.portal_key === definition.id);
         const savedListing = (listings ?? []).find((l) => l.portal === definition.id);
         const imobiliareMode: ImobiliarePublicationMode | undefined = definition.id === "imobiliare_ro"

@@ -78,6 +78,7 @@ export async function runPortalPublishRequest(): Promise<Response> {
             organizationId: job.organization_id,
             superadmin: job.superadmin,
             actorId: job.requested_by,
+            ...(job.enabled ? {} : { deselectedAtEnqueue: true }),
             data: {
               propertyId: job.property_id,
               selections: [

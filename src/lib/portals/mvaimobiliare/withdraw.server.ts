@@ -22,6 +22,10 @@ export async function runMvaWithdrawalJob(
   if (publication.data?.enabled && isPropertyFeedEligible(property.data) && !property.data.development_withdrawn_at) {
     return { portalId: 'mvaimobiliare', ok: true, action: 'skipped', message: 'Retragere anulată: oferta a fost selectată din nou.' };
   }
+  if (!connection.data?.portal_credentials_encrypted && !job.mva_withdraw_idstr) {
+    // Feed-only agency: nothing was sent through the API, the feed already omits the offer.
+    return { portalId: 'mvaimobiliare', ok: true, action: 'withdrawn', message: 'mvaimobiliare.ro: oferta nu mai apare în feed.' };
+  }
   if (!connection.data?.portal_credentials_encrypted) {
     return { portalId: 'mvaimobiliare', ok: false, code: 'CONFIG_ERROR', message: 'Cheia API mvaimobiliare.ro nu mai este salvată.' };
   }

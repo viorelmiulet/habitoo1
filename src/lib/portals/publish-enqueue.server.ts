@@ -131,6 +131,8 @@ export async function enqueuePublishJobsForOrg(input: EnqueueInput) {
       _superadmin: input.superadmin,
       _sync_existing: input.data.syncExisting,
       _jobs: pending.map((p) => p.row),
+      // Debifarea se salvează în aceeași tranzacție cu jobul de retragere.
+      _deselect_now: true,
     });
     if (error) {
       for (const p of pending) results.push({ portalId: p.portalId, portalName: p.name, queued: false, message: `${p.name}: nu a putut fi pus în coadă.` });
