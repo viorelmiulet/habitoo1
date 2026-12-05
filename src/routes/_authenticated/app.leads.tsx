@@ -25,7 +25,7 @@ import { DeleteLeadDialog, canDeleteLead } from "@/components/app/DeleteLeadDial
 import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
 import { PageHeader } from "@/components/app/PageHeader";
-import { InlineLoading } from "@/components/app/LoadingState";
+import { CardGridSkeleton } from "@/components/app/LoadingState";
 import { StatusBadge } from "@/components/app/StatusBadge";
 import { EmptyState } from "@/components/app/EmptyState";
 import { ActivityDialog } from "@/components/app/ActivityDialog";
@@ -547,7 +547,7 @@ function LeadsPage() {
         }}
         onClick={() => setDetailLead(l)}
         className={cn(
-          "cursor-pointer rounded-xl border border-border bg-card p-3.5 transition hover:border-primary/40",
+          "lift cursor-pointer rounded-xl border border-border bg-card p-3.5 hover:border-primary/40",
           dragId === l.id && "opacity-40",
         )}
       >
@@ -711,7 +711,7 @@ function LeadsPage() {
       </div>
 
       {isLoading ? (
-        <InlineLoading label="Se încarcă pipeline-ul…" className="panel" />
+        <CardGridSkeleton count={8} className="xl:grid-cols-4" />
       ) : visible.length === 0 ? (
         <div className="panel">
           <EmptyState

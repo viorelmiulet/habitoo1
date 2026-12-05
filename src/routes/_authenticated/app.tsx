@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { createFileRoute, Navigate, Outlet, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { clearAuthenticatedSession } from "@/lib/sign-out";
@@ -20,6 +20,7 @@ import { mustCompleteUserProfile } from "@/lib/user-profile";
 import { CompanyAnafSync } from "@/components/app/CompanyAnafSync";
 import { AiCreditsBanner } from "@/components/app/ai/AiCreditsBanner";
 import { usePresenceHeartbeat } from "@/hooks/use-presence-heartbeat";
+import { PageTransition } from "@/components/motion";
 import { AiAgentBubble } from "@/components/app/ai-bubble/AiAgentBubble";
 
 export const Route = createFileRoute("/_authenticated/app")({
@@ -33,6 +34,7 @@ function AppLayout() {
   const { features } = useAiFeatures();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const pathname = useLocation({ select: (location) => location.pathname });
 
   const onExpired = useCallback(() => {
     const redirect = `${window.location.pathname}${window.location.search}${window.location.hash}`;
@@ -89,7 +91,7 @@ function AppLayout() {
   return (
     <AppShell user={user} groups={groups} variant="agency">
       {user.role === "agency_admin" && !user.impersonation && user.organization?.ai_enabled ? <AiCreditsBanner /> : null}
-      <Outlet />
+      <PageTransition pageKey={pathname}><Outlet /></PageTransition>
       <PortalBulkWatcher />
       <AiAgentBubble />
       {user.role === "agency_admin" && !user.impersonation ? <CompanyAnafSync org={user.organization} /> : null}

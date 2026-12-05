@@ -64,3 +64,19 @@ export function leadSourceLabel(source: string | null | undefined): string {
   const s = (source ?? "").trim();
   return !s || s.toLowerCase() === "site" ? "Site" : s;
 }
+
+/** Zilele arătate de mini-graficele cardurilor de cifre. */
+export const SPARK_DAYS = 7;
+
+/**
+ * Traseul SVG al mini-graficului, în caseta 100×40. Fără nicio adăugare în perioadă
+ * nu există grafic (`null`): nu desenăm o linie plată care ar părea o măsurătoare.
+ */
+export function sparkPath(values: number[]): string | null {
+  if (values.length < 2 || values.every((v) => v === 0)) return null;
+  const max = Math.max(...values);
+  const step = 100 / (values.length - 1);
+  return values
+    .map((v, i) => `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)} ${(37 - (v / max) * 34).toFixed(1)}`)
+    .join(" ");
+}

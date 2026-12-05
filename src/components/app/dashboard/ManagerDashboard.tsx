@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Rocket } from "lucide-react";
 import { SectionCard } from "@/components/app/SectionCard";
-import { InlineLoading } from "@/components/app/LoadingState";
+import { ListSkeleton } from "@/components/app/LoadingState";
 import { QueryError } from "@/components/app/QueryError";
 import { useCurrentUser } from "@/hooks/use-session";
 import { getManagerDashboard } from "@/lib/dashboard.functions";
@@ -33,9 +33,7 @@ export function ManagerDashboard() {
   return (
     <>
       {dashboard.isLoading ? (
-        <div className="panel p-6">
-          <InlineLoading label="Se încarcă dashboardul…" />
-        </div>
+        <ListSkeleton rows={3} className="panel" />
       ) : dashboard.isError ? (
         <div className="panel p-6">
           <QueryError error={dashboard.error} onRetry={() => dashboard.refetch()} />

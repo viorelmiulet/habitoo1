@@ -12,7 +12,7 @@ import { CalendarClock, Check, Phone, Rocket } from "lucide-react";
 import { AgentGoalsCard } from "@/components/app/dashboard/AgentGoalsCard";
 import { SectionCard } from "@/components/app/SectionCard";
 import { StatusBadge } from "@/components/app/StatusBadge";
-import { InlineLoading } from "@/components/app/LoadingState";
+import { ListSkeleton } from "@/components/app/LoadingState";
 import { QueryError } from "@/components/app/QueryError";
 import { Button } from "@/components/ui/button";
 import { useCurrentUser } from "@/hooks/use-session";
@@ -69,9 +69,7 @@ export function AgentDashboard() {
   return (
     <>
       {dashboard.isLoading ? (
-        <div className="panel p-6">
-          <InlineLoading label="Se încarcă dashboardul…" />
-        </div>
+        <ListSkeleton rows={3} className="panel" />
       ) : dashboard.isError ? (
         <div className="panel p-6">
           <QueryError error={dashboard.error} onRetry={() => dashboard.refetch()} />
@@ -126,7 +124,7 @@ export function AgentDashboard() {
                   />
                 ))}
                 {coldLeads.map((lead) => (
-                  <li key={lead.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
+                  <li key={lead.id} className="row-hover flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
                     <StatusBadge tone="warning">
                       Necontactat · {relativeDays(lead.lastTouchAt ?? lead.createdAt)}
                     </StatusBadge>
@@ -171,7 +169,7 @@ function TaskRow({
   busy: boolean;
 }) {
   return (
-    <li className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
+    <li className="row-hover flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
       <StatusBadge tone={tone}>{detail}</StatusBadge>
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">

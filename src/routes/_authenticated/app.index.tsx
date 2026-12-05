@@ -13,6 +13,7 @@ import { HomeDashboard } from "@/components/app/dashboard/HomeDashboard";
 import { appHead } from "@/components/app/app-head";
 import { dashboardHomeFor } from "@/lib/superadmin-status";
 import { DailyBriefCard } from "@/components/app/dashboard/DailyBriefCard";
+import { LivePublishCard } from "@/components/app/dashboard/LivePublishCard";
 
 export const Route = createFileRoute("/_authenticated/app/")({
   head: () => {
@@ -36,6 +37,7 @@ function DashboardPage() {
 
   return (
     <div className="space-y-8">
+      <LivePublishCard userId={user.userId} />
       {user.organization?.id ? <DailyBriefCard userId={user.userId} organizationId={user.organization.id} /> : null}
       <HomeDashboard organizationId={user.organization?.id} firstName={firstName} />
       <div data-tour="dashboard-work" className="space-y-6">

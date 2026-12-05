@@ -91,7 +91,7 @@ export function PropertyCard({
   ].filter(Boolean) as { icon: typeof Ruler; text: string }[];
 
   return (
-    <article data-property-row className="group flex min-w-0 flex-col overflow-hidden rounded-[14px] bg-card ring-1 ring-border transition-shadow hover:shadow-soft">
+    <article data-property-row className="lift group flex min-w-0 flex-col overflow-hidden rounded-[14px] bg-card ring-1 ring-border hover:shadow-soft">
       <div data-property-photo className="relative">
         <PropertyThumb
           propertyId={property.id}

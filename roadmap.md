@@ -1,3 +1,7 @@
+## CRM animat (macheta B)
+- [x] Acasă (LIVE, cifre, mini-grafice, Publicare live, liste), tranziție între pagini, skeleton în liste, butoane de salvare; 15 teste noi, build OK, fără publicare.
+- [ ] Verificarea vizuală în CRM autentificat: solicitantul nu are cont asociat previzualizării; nu s-a creat utilizator de test.
+
 ## Bare de derulare ascunse pe taburi și chips
 - [x] Utility-ul `scrollbar-hidden` pe benzile indicate și pe celelalte taburi/chips orizontale; tabelele și kanbanul rămân neschimbate.
 - [x] Fade dreapta pe taburile proprietății doar când mai există conținut, actualizat la derulare și redimensionare.

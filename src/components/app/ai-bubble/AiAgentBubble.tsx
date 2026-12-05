@@ -33,9 +33,10 @@ export function AiAgentBubble() {
         title="Deschide Habi – asistentul AI"
         aria-expanded={open}
         onClick={() => setAssistantOpen(true)}
-        className="ai-agent-bubble fixed right-3 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-40 flex size-14 items-center justify-center gap-2 rounded-full border text-sm font-medium transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ai focus-visible:ring-offset-2 focus-visible:ring-offset-background md:right-4 md:bottom-20 md:size-auto md:h-11 md:px-4 lg:bottom-5"
+        className="ai-agent-bubble lift fixed right-3 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-40 flex size-14 items-center justify-center gap-2 rounded-full border text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ai focus-visible:ring-offset-2 focus-visible:ring-offset-background md:right-4 md:bottom-20 md:size-auto md:h-11 md:px-4 lg:bottom-5"
       >
-        <AiRobot className="h-9 w-auto md:h-7" />
+        {/* Salută o singură dată, la încărcare: animația CSS are un număr fix de repetări. */}
+        <AiRobot hand waving className="h-9 w-auto md:h-7" />
         <span className="hidden md:inline">Habi – asistentul AI</span>
         <span aria-hidden className="ai-agent-bubble-dot hidden size-2 rounded-full bg-ai md:inline-block" />
       </Button>

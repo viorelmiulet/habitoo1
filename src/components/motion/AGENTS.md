@@ -1,7 +1,7 @@
 # Motion (public site and CRM)
 
 - One easing curve, `--ease-out`, and three durations, `--dur-fast`, `--dur-base`, `--dur-slow`; entrance distance `--rise`. New animations use only these tokens (loops derive from them with `calc()`; only continuous drifts, the marquee and the hero grid, run linear). Why: one rhythm everywhere.
-- No animation libraries (framer-motion, GSAP, Lottie): only the CSS classes between the `motion:start`/`motion:end` markers (shared base) and the `motion-public:start`/`motion-public:end` markers (public site) in `src/styles.css`, and the components here. Why: no bundle weight on SSR pages.
+- No animation libraries (framer-motion, GSAP, Lottie): only the CSS classes between the `motion:start`/`motion:end` markers (shared base) the `motion-public:start`/`motion-public:end` markers (public site) and the `motion-crm:start`/`motion-crm:end` markers (CRM) in `src/styles.css`, and the components here. Why: no bundle weight on SSR pages.
 - Animate only `transform` and `opacity`, never `width`, `height`, `top` or other layout properties; shadows fade through a pseudo-element's opacity. Why: no layout work per frame.
 - Every new class is switched off inside the motion block's `prefers-reduced-motion: reduce` rule, and components skip their script when it matches; content shows complete at once. Why: the visitor's setting wins.
 - Content is in the server HTML and visible there: animation classes are added only after mount, `anim-wait` only by script, and elements already on screen at mount are never hidden. Why: no-JS visitors and search engines see everything.
@@ -9,3 +9,7 @@
 - `src/components/marketing/Reveal.tsx` is the older reveal used by existing pages; new work uses `motion/Reveal`.
 - `anim-in` starts at opacity .01, not 0, and above-the-fold content carries the class in the server HTML (`<DrawLine immediate>` likewise) instead of waiting for script. Why: the first paint counts for LCP and nothing flashes after hydration.
 - Never put `.lift`/`.btn-lift` on the element that carries `.anim-in`: the finished animation holds `transform` and cancels the hover lift; `<Reveal>` wraps the card. `<Stagger cycle>` restarts delays per grid row. Why: late rows must not wait seconds.
+- CRM page changes replay `.page-in` through `<PageTransition>` around the layout's `<Outlet />` only, by restarting the class instead of remounting. Why: layouts keep their state, and a transformed wrapper must never contain fixed elements (sidebar, assistant bubble, watchers).
+- CRM lists animate only their first rows (`rowIn`, `ANIMATED_ROWS`); row hover is `.row-hover` on an element that does not carry `.anim-in`. Why: large lists must not wait, and a finished entrance holds `transform`.
+- CRM loading states use the shared `Skeleton` (`.skeleton`), never a spinner for a list; save/publish buttons on the property page use `<StatusButton>`. Progress bars scale `.live-bar__fill` through `--progress`. Why: one loading and confirmation language, no layout animation.
+- CRM animations have no pause buttons; the `[data-app-shell]` reduced-motion rule in the CRM block is the safety net for older Tailwind animations. Why: the owner's choice, with the visitor's setting still winning.

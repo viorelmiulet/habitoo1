@@ -10,6 +10,7 @@ import { getDailyBrief,ignoreHomeActionGroup,setHomeActionPreference } from '@/l
 import { groupHomeActions,type ActionKind } from '@/lib/daily-brief/actions';
 import { briefDate } from '@/lib/daily-brief/brief';
 import { cn } from '@/lib/utils';
+import { Stagger,rowIn } from '@/components/motion';
 /** Câte acțiuni arată un grup deschis înainte de „Vezi toate”. */
 export const GROUP_PREVIEW=5;
 const ROW_BUTTON='h-7 gap-1 px-2 text-xs';
@@ -30,15 +31,15 @@ export function DailyBriefCard({userId,organizationId}:{userId:string;organizati
  <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-lg font-semibold"><CalendarCheck className="size-5 text-gold-dark"/>Top acțiuni</h2><div className="flex flex-wrap gap-2">
  {data?.isAdmin?<Select value={agent} onValueChange={setAgent}><SelectTrigger className="w-52" aria-label="Filtrează după agent"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Toată agenția</SelectItem>{data.agents.map(a=><SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select>:null}
  <Button variant="outline" size="sm" disabled={query.isPending||refresh.isPending} onClick={()=>refresh.mutate()}><RefreshCw className="size-4"/>Actualizează</Button></div></div>
- {query.isPending?<Skeleton className="mt-4 h-32"/>:null}
+ {query.isPending?<div className="mt-4 space-y-2" role="status" aria-busy="true" data-testid="home-actions-skeleton"><span className="sr-only">Se încarcă…</span>{[0,1,2,3].map(i=><Skeleton key={i} className="h-9"/>)}</div>:null}
  {query.isError||refresh.isError||preference.isError||ignoreAll.isError?<p role="alert" className="mt-3 text-sm text-destructive">Acțiunile nu au putut fi actualizate. Încearcă din nou.</p>:null}
  {query.data?.sentence?<p className="mt-3 flex items-start gap-2 text-sm"><Sparkles className="mt-0.5 size-4 shrink-0 text-gold-dark"/>{query.data.sentence}</p>:null}
  {data&&!actions.length?<p className="mt-4 text-sm text-muted-foreground">Nimic de rezolvat acum.</p>:null}
- <div className="mt-4 divide-y divide-border">{groups.map(group=>{
+ <Stagger className="mt-4 divide-y divide-border">{groups.map((group,index)=>{
   const isOpen=open.has(group.kind);const isFull=full.has(group.kind);const panel=`home-actions-${group.kind}`;
   const shown=isFull?group.actions:group.actions.slice(0,GROUP_PREVIEW);
-  return <div key={group.kind} data-action-group={group.kind}>
-   <div className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+  return <div key={group.kind} data-action-group={group.kind} className={rowIn(index)}>
+   <div className="row-hover grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md">
     <button type="button" aria-expanded={isOpen} aria-controls={panel} onClick={()=>setOpen(toggle(open,group.kind,!isOpen))} className="flex min-h-11 min-w-0 items-center gap-2 rounded-md text-left text-sm font-semibold outline-hidden focus-visible:ring-3 focus-visible:ring-ring">
      <ChevronRight aria-hidden className={cn('size-4 shrink-0 text-muted-foreground transition-transform',isOpen&&'rotate-90')}/><span className="truncate">{group.label} ({group.actions.length})</span>
     </button>
@@ -48,7 +49,7 @@ export function DailyBriefCard({userId,organizationId}:{userId:string;organizati
     </div>
    </div>
    {isOpen?<div id={panel} className="pb-2 pl-6">
-    <ol className="divide-y divide-border/60">{shown.map(a=><li key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-1">
+    <ol className="divide-y divide-border/60">{shown.map(a=><li key={a.id} className="row-hover grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md py-1">
      <p className="min-w-0 truncate text-sm" title={`${a.title} · ${a.reason}`}><span className="font-medium">{a.title}</span><span className="text-muted-foreground"> · {a.reason}</span></p>
      <div className="flex shrink-0 items-center gap-1">
       <Button asChild variant="outline" size="sm" className={ROW_BUTTON}><Link to={a.to} search={a.search as never}>{a.button}</Link></Button>
@@ -58,6 +59,6 @@ export function DailyBriefCard({userId,organizationId}:{userId:string;organizati
     </li>)}</ol>
     {group.actions.length>GROUP_PREVIEW&&isFull?<Button className={cn('mt-1',ROW_BUTTON)} variant="ghost" size="sm" onClick={()=>setFull(toggle(full,group.kind,false))}>Arată primele {GROUP_PREVIEW}</Button>:null}
    </div>:null}
-  </div>;})}</div>
+  </div>;})}</Stagger>
  </section>;
 }

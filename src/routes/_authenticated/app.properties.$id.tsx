@@ -82,6 +82,7 @@ import {
 } from "@/components/app/PropertyTransactionFields";
 import { DocumentsPanel } from "@/components/app/DocumentsPanel";
 import { Button } from "@/components/ui/button";
+import { StatusButton } from "@/components/motion";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PropertySheetHeader } from "@/components/app/property-sheet/PropertySheetHeader";
@@ -934,8 +935,8 @@ function PropertyDetailContent() {
           status={<><StatusBadge tone={propertyStatusTone[property.status]} dot>{propertyStatusLabels[property.status]}</StatusBadge>{property.development_id ? <DevelopmentBadge id={property.development_id} name={developmentList.find((d) => d.id === property.development_id)?.name} /> : null}<PropertyCloneMarks property={property as { id: string; cloned_from_property_id?: string | null }} names={developmentList} /></>}
           percent={completeness?.percent ?? 0}
           actions={<>
-            {editing ? <Button type="submit" form="property-details-form" variant="outline" disabled={save.isPending}>Salvează</Button> : null}
-            <Button className="bg-gold text-gold-foreground hover:bg-gold/90" disabled={publish.isPending || save.isPending} onClick={() => publish.mutate()}>Publică</Button>
+            {editing ? <StatusButton type="submit" form="property-details-form" variant="outline" pending={save.isPending} failed={save.isError}>Salvează</StatusButton> : null}
+            <StatusButton className="bg-gold text-gold-foreground hover:bg-gold/90" pending={publish.isPending} failed={publish.isError} pendingLabel="Se publică…" disabled={save.isPending} onClick={() => publish.mutate()}>Publică</StatusButton>
           </>}
         />
         <div className="flex shrink-0 gap-2">
@@ -1177,7 +1178,7 @@ function PropertyDetailContent() {
 
             <div className={FORM_ACTIONS_BAR}>
               <Button type="button" variant="ghost" className="w-full sm:w-auto" onClick={() => setEditing(false)}>Anulează</Button>
-              <Button type="submit" className="w-full sm:w-auto" disabled={save.isPending} data-tour="edit-save">Salvează</Button>
+              <StatusButton type="submit" className="w-full sm:w-auto" pending={save.isPending} failed={save.isError} data-tour="edit-save">Salvează</StatusButton>
             </div>
           </HintedForm> : <FormSection title="Localizare">
             <DevelopmentSelect orgId={property.organization_id} value={property.development_id} />
@@ -1226,7 +1227,7 @@ function PropertyDetailContent() {
 
             <div className={FORM_ACTIONS_BAR}>
               <Button type="button" variant="ghost" className="w-full sm:w-auto" onClick={() => setEditing(false)}>Anulează</Button>
-              <Button type="submit" className="w-full sm:w-auto" disabled={save.isPending} data-tour="edit-save">Salvează</Button>
+              <StatusButton type="submit" className="w-full sm:w-auto" pending={save.isPending} failed={save.isError} data-tour="edit-save">Salvează</StatusButton>
             </div>
           </HintedForm> : <FormSection title="Descriere și Titlu">
             <h2 className="font-sans text-lg font-bold">{property.title || "—"}</h2>
@@ -1254,7 +1255,7 @@ function PropertyDetailContent() {
 
             <div className={FORM_ACTIONS_BAR}>
               <Button type="button" variant="ghost" className="w-full sm:w-auto" onClick={() => setEditing(false)}>Anulează</Button>
-              <Button type="submit" className="w-full sm:w-auto" disabled={save.isPending} data-tour="edit-save">Salvează</Button>
+              <StatusButton type="submit" className="w-full sm:w-auto" pending={save.isPending} failed={save.isError} data-tour="edit-save">Salvează</StatusButton>
             </div>
           </HintedForm> : <FormSection title="Tranzacție și preț">
             <dl className="space-y-3 sm:space-y-1.5">
@@ -1366,9 +1367,9 @@ function PropertyDetailContent() {
                 <Button type="button" variant="ghost" className="w-full sm:w-auto" onClick={() => setEditing(false)}>
                   Anulează
                 </Button>
-                <Button type="submit" className="w-full sm:w-auto" disabled={save.isPending} data-tour="edit-save">
+                <StatusButton type="submit" className="w-full sm:w-auto" pending={save.isPending} failed={save.isError} data-tour="edit-save">
                   Salvează
-                </Button>
+                </StatusButton>
               </div>
             </HintedForm>
             </AiFieldMarksContext.Provider>

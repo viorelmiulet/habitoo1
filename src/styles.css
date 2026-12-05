@@ -1146,7 +1146,9 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
 .btn-lift:hover, .btn-lift:focus-visible { transform: translateY(-2px); }
 .lift:hover::after, .lift:focus-visible::after, .lift:has(:focus-visible)::after, .btn-lift:hover::after, .btn-lift:focus-visible::after { opacity: 1; }
 
-.skeleton { position: relative; overflow: hidden; border-radius: var(--radius); background-color: color-mix(in oklab, var(--foreground) 8%, transparent); }
+/* Forma și poziția stau în stratul components, ca rounded-* și absolute de pe element să câștige. */
+@layer components { .skeleton { position: relative; border-radius: var(--radius); } }
+.skeleton { overflow: hidden; background-color: color-mix(in oklab, var(--foreground) 8%, transparent); }
 .skeleton::after { content: ""; position: absolute; inset: 0; background-image: linear-gradient(90deg, transparent, color-mix(in oklab, var(--background) 70%, transparent), transparent); transform: translateX(-100%); animation: skeleton-shimmer calc(var(--dur-slow) * 2) var(--ease-out) infinite; }
 @keyframes skeleton-shimmer { to { transform: translateX(100%); } }
 
@@ -1179,6 +1181,29 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
   .marquee__track[aria-hidden="true"] { display: none; }
 }
 /* motion:end */
+
+/* motion-crm:start — animațiile CRM-ului (reguli: src/components/motion/AGENTS.md). */
+.page-in { animation: page-in var(--dur-fast) var(--ease-out) both; }
+@keyframes page-in { from { opacity: .01; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.row-hover { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+.row-hover:hover, .row-hover:focus-within { background-color: color-mix(in oklab, var(--foreground) 5%, transparent); transform: translateX(3px); }
+.check-pop { animation: check-pop var(--dur-base) var(--ease-out) both; }
+@keyframes check-pop { from { opacity: .01; transform: scale(.4); } to { opacity: 1; transform: none; } }
+.live-bar { overflow: hidden; }
+.live-bar__fill { display: block; width: 100%; height: 100%; transform-origin: left; transform: scaleX(var(--progress, 0)); transition: transform var(--dur-base) var(--ease-out); }
+.status-spin { animation: status-spin var(--dur-slow) linear infinite; }
+@keyframes status-spin { to { transform: rotate(360deg); } }
+.ai-agent-bubble .ai-robot-hand { transform-box: fill-box; transform-origin: 0% 100%; }
+.ai-agent-bubble .ai-robot[data-waving="true"] .ai-robot-hand { animation: ai-robot-wave calc(var(--dur-slow) * .75) var(--ease-out) var(--dur-base) 4; }
+@media (prefers-reduced-motion: reduce) {
+  .page-in, .check-pop, .status-spin { animation: none; }
+  .page-in, .check-pop { opacity: 1; transform: none; }
+  .row-hover, .live-bar__fill { transition: none; }
+  .row-hover:hover, .row-hover:focus-within { transform: none; }
+  /* Plasă de siguranță: nicio animație sau tranziție veche din CRM nu rulează la „mișcare redusă”. */
+  [data-app-shell] *, [data-app-shell] *::before, [data-app-shell] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+/* motion-crm:end */
 
 /* motion-public:start — animațiile site-ului public; folosesc doar tokenurile de mișcare. */
 .mk-root { --ds-pill-bg: rgba(14, 22, 40, 0.72); --ds-pill-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.6); --ds-navy-card: #13213F; --ds-navy-card-text: #C9D3EA; }

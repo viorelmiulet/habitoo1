@@ -1,4 +1,5 @@
-import { createFileRoute, Navigate, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Navigate, Outlet, useLocation } from "@tanstack/react-router";
+import { PageTransition } from "@/components/motion";
 import { AppShell } from "@/components/app/AppShell";
 import { usePresenceHeartbeat } from "@/hooks/use-presence-heartbeat";
 import { superadminNav } from "@/components/app/AppSidebar";
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/_authenticated/superadmin")({
 function SuperadminLayout() {
   const { data: user, isLoading } = useCurrentUser();
   usePresenceHeartbeat(Boolean(user) && !user?.impersonation);
+  const pathname = useLocation({ select: (location) => location.pathname });
 
   if (isLoading) return <ShellLoading label="Se încarcă panoul platformei…" />;
   if (!user) return <Navigate to="/login" />;
@@ -22,7 +24,7 @@ function SuperadminLayout() {
 
   return (
     <AppShell user={user} groups={superadminNav} variant="platform">
-      <Outlet />
+      <PageTransition pageKey={pathname}><Outlet /></PageTransition>
     </AppShell>
   );
 }

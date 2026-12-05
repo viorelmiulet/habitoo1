@@ -34,6 +34,7 @@ export function AiRobot({
   variant = "head",
   thinking = false,
   waving = false,
+  hand = false,
   className,
 }: {
   /** `head`: doar capul (butonul din colț); `full`: cap, corp și mâna care salută. */
@@ -42,6 +43,8 @@ export function AiRobot({
   thinking?: boolean;
   /** Mâna salută o dată, la apariție. */
   waving?: boolean;
+  /** Varianta `head` primește o mână mică, lângă ureche (bula din colț). */
+  hand?: boolean;
   className?: string;
 }) {
   const full = variant === "full";
@@ -79,7 +82,15 @@ export function AiRobot({
           />
         </>
       ) : (
-        <Head />
+        <>
+          <Head />
+          {hand ? (
+            <g className="ai-robot-hand" data-testid="ai-robot-hand">
+              <path d="M44.5 33 L50 25" stroke={GOLD} strokeWidth="3.4" strokeLinecap="round" />
+              <circle cx="50.8" cy="23.6" r="2.8" fill={GOLD} />
+            </g>
+          ) : null}
+        </>
       )}
     </svg>
   );
