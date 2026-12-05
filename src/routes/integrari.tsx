@@ -20,7 +20,7 @@ import { publicPortalLogoSrc } from "@/components/app/PortalLogo";
 export function PortalChip({ portalId, name, logoUrl }: { portalId: string; name: string; logoUrl?: string | null }) {
   const src = logoUrl || publicPortalLogoSrc(portalId);
   if (!src) return <span className="ds-card inline-block px-3 py-2 text-sm font-medium text-navy">{name}</span>;
-  return <span className="ds-card ds-feature-card flex w-36 flex-col items-center gap-2 p-2.5"><span className="ds-logo-plate w-full" data-logo-plate><img src={src} alt={`Logo ${name}`} width={120} height={36} loading="lazy" decoding="async" /></span><span className="w-full truncate text-center font-mono text-xs ds-text-2">{name}</span></span>;
+  return <span className="ds-card ds-feature-card lift flex w-36 flex-col items-center gap-2 p-2.5"><span className="ds-logo-plate w-full" data-logo-plate><img src={src} alt={`Logo ${name}`} width={120} height={36} loading="lazy" decoding="async" /></span><span className="w-full truncate text-center font-mono text-xs ds-text-2">{name}</span></span>;
 }
 
 export const PORTAL_COUNT = publicPortalCount([]);
@@ -94,7 +94,7 @@ function IntegrationsPage() {
           <SectionHeading as="h1" title={title} text={LEAD_TEXT} />
           <p className="mx-auto mt-3 max-w-2xl text-center text-base text-muted-foreground">{description}</p>
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button asChild size="lg"><CrmLink to="/register">Creează agenția <ArrowRight /></CrmLink></Button>
+            <Button asChild size="lg" className="btn-lift"><CrmLink to="/register">Creează agenția <ArrowRight /></CrmLink></Button>
             <Button asChild size="lg" variant="outline"><Link to="/contact" search={{ interes: "demo" }}>Solicită o demonstrație</Link></Button>
           </div>
           <IntegrationsIllustration />
@@ -155,7 +155,7 @@ function IntegrationsPage() {
           <h2 className="text-2xl font-semibold tracking-tight text-navy">De ce contează</h2>
           <div className="mt-6 grid gap-6 md:grid-cols-3">
             {WHY.map((w) => (
-              <div key={w.title} className="ds-card ds-feature-card h-full p-5"><h3 className="font-semibold text-navy">{w.title}</h3><p className="mt-2 text-sm text-muted-foreground">{w.text}</p></div>
+              <div key={w.title} className="ds-card ds-feature-card lift h-full p-5"><h3 className="font-semibold text-navy">{w.title}</h3><p className="mt-2 text-sm text-muted-foreground">{w.text}</p></div>
             ))}
           </div>
         </Container>

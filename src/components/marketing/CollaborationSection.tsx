@@ -43,7 +43,7 @@ export function CollaborationSection() {
           {steps.map((step, i) => (
             <li key={step.title} className="relative">
               <Reveal delay={i * 60} className="h-full">
-                <div className="panel flex h-full flex-col p-5">
+                <div className="panel lift flex h-full flex-col p-5">
                   <span className="flex size-10 items-center justify-center rounded-xl bg-gold/12 text-gold">
                     <step.icon className="size-5" />
                   </span>

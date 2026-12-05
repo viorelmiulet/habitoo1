@@ -3,6 +3,7 @@ import { ArrowRight, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PLAN_AGENT_LIMITS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, type PlanKey } from "@/lib/plans";
+import { Reveal, Stagger } from "@/components/motion";
 import { cn } from "@/lib/utils";
 import { CrmLink } from "./CrmLink";
 import { LaunchOfferBadge } from "./LaunchOfferBadge";
@@ -39,15 +40,15 @@ export function HomePricingSection() {
             ))}
           </div>
         </div>
-        <div className="mt-9 grid min-w-0 gap-5 md:grid-cols-3">
+        <Stagger className="mt-9 grid min-w-0 gap-5 md:grid-cols-3">
           {keys.map((key) => {
             const featured = key === "pro";
             const price = PLAN_PRICES[key];
             return (
+              <Reveal key={key} className="h-full min-w-0">
               <div
-                key={key}
                 className={cn(
-                  "relative flex min-w-0 flex-col rounded-[28px] border p-6 transition-transform duration-300 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+                  "lift relative flex h-full min-w-0 flex-col rounded-[28px] border p-6",
                   featured ? "ds-card border-[color:var(--ds-cyan)] shadow-[0_30px_90px_-40px_rgba(91,228,255,0.45)]" : "ds-card",
                 )}
               >
@@ -68,9 +69,10 @@ export function HomePricingSection() {
                   <Sparkles className="size-4 ds-ai" aria-hidden /> Habi – asistentul AI inclus
                 </p>
               </div>
+              </Reveal>
             );
           })}
-        </div>
+        </Stagger>
         <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
           <Button asChild variant="outline" className="ds-btn ds-btn-ghost w-full sm:w-auto">
             <Link to="/preturi">Vezi toate detaliile</Link>

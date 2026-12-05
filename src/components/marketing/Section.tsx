@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Reveal } from "@/components/motion";
 import { cn } from "@/lib/utils";
 import { PublicAnswer } from "./PublicAnswer";
 
@@ -106,7 +107,8 @@ export function Section({
         className,
       )}
     >
-      {children}
+      {/* Secțiunile de sub primul ecran apar la scroll; cele deja vizibile rămân neatinse. */}
+      <Reveal>{children}</Reveal>
     </section>
   );
 }

@@ -76,7 +76,7 @@ function PartnerCard({ partner }: { partner: PublicPartner }) {
         <Link
           to="/agentii/$slug"
           params={{ slug: partner.slug }}
-          className="flex min-w-0 flex-col items-center gap-3 rounded-[22px] border border-border bg-card p-4 text-center shadow-soft transition-shadow hover:shadow-md sm:p-5"
+          className="flex min-w-0 flex-col items-center gap-3 rounded-[22px] border border-border bg-card p-4 text-center shadow-soft sm:p-5 lift"
         >
           {body}
         </Link>
@@ -122,7 +122,7 @@ function PartnersPage() {
                 partenere lucrează în zona ta, sau creează contul agenției tale și intri în listă imediat.
               </p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-                <Button asChild className="h-11 px-6">
+                <Button asChild className="btn-lift h-11 px-6">
                   <Link to="/contact">Scrie-ne ce cauți</Link>
                 </Button>
                 <Button asChild variant="outline" className="h-11 px-6">

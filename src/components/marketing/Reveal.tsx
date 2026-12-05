@@ -1,10 +1,13 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { Reveal as MotionReveal } from "@/components/motion";
 import { cn } from "@/lib/utils";
 
+/** Longest wait after an item scrolls in, so late items of a long list do not lag behind. */
+const MAX_DELAY_MS = 280;
+
 /**
- * Discreet scroll-reveal. Content is never hidden (SSR / no-JS / full-page capture safe);
- * elements below the fold only get a short fade-up animation when they enter the viewport.
- * Respects prefers-reduced-motion.
+ * Scroll reveal for public pages: the shared motion `Reveal` (server HTML stays visible, content
+ * already on screen is never hidden, reduced motion shows everything at once).
  */
 export function Reveal({
   children,
@@ -15,40 +18,9 @@ export function Reveal({
   className?: string;
   delay?: number;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (typeof window === "undefined" || !("IntersectionObserver" in window)) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const rect = el.getBoundingClientRect();
-    // Already on screen: never hide content the visitor can see.
-    if (rect.top < window.innerHeight * 0.92) return;
-
-        const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            el.classList.add("reveal-in");
-            io.disconnect();
-          }
-        }
-      },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
   return (
-    <div
-      ref={ref}
-      className={cn("min-w-0", className)}
-      style={delay ? { transitionDelay: `${delay}ms` } : undefined}
-    >
+    <MotionReveal className={cn("min-w-0", className)} {...(delay ? { delay: Math.min(delay, MAX_DELAY_MS) } : {})}>
       {children}
-    </div>
+    </MotionReveal>
   );
 }

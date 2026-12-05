@@ -12,6 +12,7 @@ export function DrawLine({
   viewBox = "0 0 100 40",
   strokeWidth = 2,
   delay,
+  immediate = false,
   title,
   className,
   style,
@@ -22,6 +23,8 @@ export function DrawLine({
   strokeWidth?: number;
   /** Milliseconds before drawing starts. */
   delay?: number;
+  /** Draws from the server HTML, by CSS alone, instead of waiting to be seen (above-the-fold decoration). */
+  immediate?: boolean;
   /** Describes the chart to screen readers; without it the chart is decorative. */
   title?: string;
   className?: string;
@@ -33,8 +36,8 @@ export function DrawLine({
   return (
     <span
       ref={ref}
-      data-motion={phase}
-      className={cn("draw-line", phaseClass(phase, "draw-line--in"), className)}
+      data-motion={immediate ? "in" : phase}
+      className={cn("draw-line", immediate ? "draw-line--in" : phaseClass(phase, "draw-line--in"), className)}
       style={merged}
     >
       <span className="draw-line__mover">

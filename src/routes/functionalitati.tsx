@@ -309,7 +309,7 @@ function FeaturesPage() {
               <h2 className="text-2xl font-semibold tracking-tight text-navy"><span className="mr-2 font-mono text-base font-medium ds-ai">{String(ci + 1).padStart(2, "0")} /</span>{cat}</h2>
               <ul className="mt-5 grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {FEATURE_ENTRIES.filter((e) => e.category === cat).map((e) => (
-                  <li key={e.key} className="ds-card ds-feature-card flex h-full flex-col p-5" data-feature-card>
+                  <li key={e.key} className="ds-card ds-feature-card lift flex h-full flex-col p-5" data-feature-card>
                     <span className="ds-icon-tile" aria-hidden><Sparkles className="size-5" /></span>
                     <h3 className="mt-4 font-semibold text-navy">{e.name}</h3>
                     <p className="mt-2 flex-1 text-sm text-muted-foreground">{withPortalCount(e.summary, dynamic)}</p>

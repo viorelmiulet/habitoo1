@@ -122,7 +122,7 @@ function AboutPage() {
             {pillars.map((p, i) => (
               <li key={p.title}>
                 <Reveal delay={i * 70} className="h-full">
-                  <div className="panel h-full p-7">
+                  <div className="panel lift h-full p-7">
                     <span className="flex size-12 items-center justify-center rounded-2xl bg-navy text-navy-foreground">
                       <p.icon className="size-5" />
                     </span>

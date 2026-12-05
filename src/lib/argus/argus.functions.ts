@@ -5,7 +5,7 @@
  * Anunțurile Argus nu se salvează în baza de date — rezultatele se întorc
  * direct către apelant.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireActiveOrgAuth } from "@/lib/org-access";
 import type { Ctx } from "@/lib/meta/post.functions";
@@ -38,21 +38,24 @@ async function requireAdminOrg(ctx: Ctx): Promise<string> {
   return callerOrgId(ctx);
 }
 
-/** IP-ul utilizatorului — helper-ul server-only vine din http.server.ts. */
-async function argusClientIp(): Promise<string | null> {
+/**
+ * Helper-ele HTTP server-only vin din http.server.ts. `createServerOnlyFn` le scoate din
+ * pachetul de browser, altfel importul dinamic ajunge în graful clientului și îl blochează.
+ */
+const argusClientIp = createServerOnlyFn(async (): Promise<string | null> => {
   const { argusClientIp: ip } = await import("./http.server");
   return ip();
-}
+});
 
-async function argusNoStore(): Promise<void> {
-  const { argusNoStore } = await import("./http.server");
-  argusNoStore();
-}
+const argusNoStore = createServerOnlyFn(async (): Promise<void> => {
+  const { argusNoStore: noStore } = await import("./http.server");
+  noStore();
+});
 
-async function argusSetResponseStatus(status: number): Promise<void> {
+const argusSetResponseStatus = createServerOnlyFn(async (status: number): Promise<void> => {
   const { argusResponseStatus } = await import("./http.server");
   argusResponseStatus(status);
-}
+});
 
 export type ArgusConnectionStatus = {
   /** Tokenul de aplicație Habitoo există pe server. */

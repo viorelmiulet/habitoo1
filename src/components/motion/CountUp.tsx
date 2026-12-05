@@ -52,10 +52,8 @@ export function CountUp({
   const shown = progress === null ? value : value * easeOut(progress);
 
   return (
-    <span ref={ref} data-motion={phase} className={cn("tabular-nums", phase === "wait" && "anim-wait", className)}>
-      {prefix}
-      {format.format(shown)}
-      {suffix}
+    <span ref={ref} data-count-up data-motion={phase} className={cn("tabular-nums", phase === "wait" && "anim-wait", className)}>
+      {`${prefix}${format.format(shown)}${suffix}`}
     </span>
   );
 }

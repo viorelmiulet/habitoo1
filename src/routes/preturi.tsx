@@ -127,7 +127,7 @@ function PlanCard({ plan: p, cycle }: { plan: (typeof plans)[number]; cycle: Cyc
   return (
     <div
       className={cn(
-        "ds-card relative flex h-full flex-col p-7",
+        "ds-card lift relative flex h-full flex-col p-7",
         p.featured && "border-[color:var(--ds-cyan)] bg-[linear-gradient(180deg,rgba(91,228,255,0.07),var(--ds-wash-strong))] shadow-[0_30px_90px_-40px_rgba(91,228,255,0.45)]",
       )}
     >

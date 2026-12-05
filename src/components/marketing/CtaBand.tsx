@@ -38,7 +38,7 @@ export function CtaBand({
                 <Button
                   asChild
                   size="lg"
-                  className="h-12 bg-gold px-7 text-base text-gold-foreground hover:bg-gold/90"
+                  className="btn-lift h-12 bg-gold px-7 text-base text-gold-foreground hover:bg-gold/90"
                 >
                   <CrmLink to="/register">
                     {primaryLabel} <ArrowRight />

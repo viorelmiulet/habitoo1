@@ -1014,7 +1014,7 @@ h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
 .mk-root :where(.integration-node, .integration-map-listing) .text-success { color: #0F7A45; }
 .mk-root .ds-plate-initials { background: #E3E9F5; color: #1A2440; }
 /* Carduri de funcționalitate. */
-.mk-root .ds-feature-card { transition: border-color .2s; }
+:where(.mk-root) .ds-feature-card { transition: border-color .2s; }
 .mk-root .ds-feature-card:hover { border-color: rgba(148, 180, 255, 0.4); }
 .mk-root .ds-icon-tile { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; color: var(--ds-cyan); background: rgba(91, 228, 255, 0.08); border: 1px solid rgba(91, 228, 255, 0.2); }
 /* Tabele publice. */
@@ -1133,7 +1133,9 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
 .anim-in { animation: anim-in var(--dur-base) var(--ease-out) var(--delay, 0ms) both; }
 /* Pus doar de script, pe elemente aflate sub ecran; HTML-ul de pe server nu îl conține. */
 .anim-wait { opacity: 0; }
-@keyframes anim-in { from { opacity: 0; transform: translateY(var(--rise)); } to { opacity: 1; transform: none; } }
+@media print { .anim-wait { opacity: 1; } }
+/* Pornește de la .01, nu 0: textul contează ca afișat de la prima cadră (LCP). */
+@keyframes anim-in { from { opacity: .01; transform: translateY(var(--rise)); } to { opacity: 1; transform: none; } }
 
 .lift, .btn-lift { transition: transform var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
 @layer components { .lift, .btn-lift { position: relative; } }
@@ -1177,3 +1179,72 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
   .marquee__track[aria-hidden="true"] { display: none; }
 }
 /* motion:end */
+
+/* motion-public:start — animațiile site-ului public; folosesc doar tokenurile de mișcare. */
+.mk-root { --ds-pill-bg: rgba(14, 22, 40, 0.72); --ds-pill-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.6); --ds-navy-card: #13213F; --ds-navy-card-text: #C9D3EA; }
+html:not(.public-dark) .mk-root { --ds-pill-bg: rgba(255, 255, 255, 0.78); --ds-pill-shadow: 0 12px 32px -14px rgba(14, 30, 43, 0.28); --ds-navy-card: #0E1E2B; }
+
+/* Meniul public: bară la început, „pastilă” plutitoare după scroll (doar pe desktop). */
+.mk-header__bar, .mk-header__pill { position: absolute; pointer-events: none; transition: opacity var(--dur-fast) var(--ease-out); }
+.mk-header__bar { inset: 0; border-bottom: 1px solid var(--border); background-color: color-mix(in oklab, var(--background) 80%, transparent); backdrop-filter: blur(12px); }
+.mk-header__pill { display: none; top: 14px; bottom: 0; left: max(16px, calc(50% - 40rem + 8px)); right: max(16px, calc(50% - 40rem + 8px)); border: 1px solid var(--ds-line); border-radius: 999px; background-color: var(--ds-pill-bg); backdrop-filter: blur(16px); box-shadow: var(--ds-pill-shadow); opacity: 0; }
+.mk-header__content { position: relative; transition: transform var(--dur-fast) var(--ease-out); }
+@media (min-width: 1024px) {
+  .mk-header__pill { display: block; }
+  .mk-header--pill .mk-header__bar { opacity: 0; }
+  .mk-header--pill .mk-header__pill { opacity: 1; }
+  .mk-header--pill .mk-header__content { transform: translateY(7px); }
+}
+
+/* Hero: grilă fină care se deplasează lent; acoperă grila fixă a paginii și se stinge în jos. */
+.hero-grid { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background-color: var(--ds-bg); background-image: radial-gradient(60% 420px at 50% 0%, color-mix(in oklab, var(--ds-cyan) 7%, transparent), transparent 70%); mask-image: linear-gradient(to bottom, black 60%, transparent); }
+.hero-grid__lines { position: absolute; inset: -64px; opacity: .6; background-image: linear-gradient(var(--ds-line) 1px, transparent 1px), linear-gradient(90deg, var(--ds-line) 1px, transparent 1px); background-size: 64px 64px; will-change: transform; animation: hero-grid calc(var(--dur-slow) * 30) linear infinite; }
+@keyframes hero-grid { to { transform: translate3d(64px, 64px, 0); } }
+.hero-underline { position: absolute; left: 0; right: 0; bottom: -0.05em; height: 0.16em; color: var(--ds-gold); }
+
+/* Fluxul de activitate: o singură linie, derulată vertical. */
+.hero-ticker__window { height: 1.5rem; overflow: hidden; }
+.hero-ticker__list { animation: hero-ticker calc(var(--dur-base) * 25) var(--ease-out) infinite; }
+.hero-ticker__list li { height: 1.5rem; line-height: 1.5rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@keyframes hero-ticker { 0%, 16% { transform: translateY(0); } 20%, 36% { transform: translateY(calc(-100% / 6)); } 40%, 56% { transform: translateY(calc(-200% / 6)); } 60%, 76% { transform: translateY(calc(-300% / 6)); } 80%, 96% { transform: translateY(calc(-400% / 6)); } 100% { transform: translateY(calc(-500% / 6)); } }
+
+/* Demo-ul cu Habi: pașii sunt porniți din script; aici sunt doar tranzițiile. */
+.hero-demo__caret { position: relative; display: inline-block; width: 0; height: 1em; vertical-align: -2px; }
+.hero-demo__caret > .ds-cursor { position: absolute; left: 3px; top: 0; }
+.hero-demo__rest { opacity: 0; }
+.hero-demo__step { transition: opacity var(--dur-fast) var(--ease-out); }
+.hero-demo__step[data-done="false"] { opacity: .38; }
+.hero-demo__mark > * { transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
+.hero-demo__step[data-done="false"] .hero-demo__mark > * { opacity: 0; transform: scale(.4); }
+.hero-demo__bar { height: 4px; overflow: hidden; border-radius: 999px; background-color: color-mix(in oklab, var(--ds-cyan) 14%, transparent); }
+.hero-demo__bar-fill { display: block; height: 100%; border-radius: inherit; background-color: var(--ds-cyan); transform-origin: left center; transition: transform var(--dur-base) var(--ease-out); }
+.hero-demo__pulse { position: relative; animation: hero-demo-pulse var(--dur-base) var(--ease-out) 2; }
+.hero-demo__pulse::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 6px color-mix(in oklab, var(--ds-cyan) 35%, transparent); opacity: 0; animation: hero-demo-ring var(--dur-base) var(--ease-out) 2; }
+@keyframes hero-demo-pulse { 50% { transform: scale(1.05); } }
+@keyframes hero-demo-ring { 50% { opacity: 1; } }
+.hero-robot .ai-robot-arm { animation: hero-robot-wave calc(var(--dur-slow) * 5) var(--ease-out) infinite; }
+@keyframes hero-robot-wave { 0%, 40%, 100% { transform: rotate(0deg); } 10%, 30% { transform: rotate(24deg); } 20% { transform: rotate(6deg); } }
+[data-hero-paused="true"] :is(.hero-grid__lines, .hero-ticker__list, .ai-robot, .ai-robot *, .ds-cursor, .ds-live-dot), [data-hero-paused="true"] .pulse-dot::after { animation-play-state: paused; }
+
+/* Cifre: primul card bleumarin, cu cifra aurie. */
+.mk-root .ds-fact-navy { background: var(--ds-navy-card); border-color: transparent; }
+.mk-root .ds-fact-navy .ds-fact__value { color: var(--ds-gold); }
+.mk-root .ds-fact-navy .ds-fact__label { color: var(--ds-navy-card-text); }
+
+/* Benzile de portaluri: loc pentru ridicarea cardurilor, margini estompate, pauză din buton. */
+.portal-bands { --marquee-gap: .75rem; }
+.portal-bands .marquee { padding-block: 8px 22px; mask-image: linear-gradient(90deg, transparent, black 5%, black 95%, transparent); }
+.portal-bands .marquee + .marquee { margin-top: -10px; }
+.portal-bands .marquee__track { align-items: stretch; justify-content: flex-start; }
+[data-paused="true"] .marquee__track { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-header__bar, .mk-header__pill, .mk-header__content, .hero-demo__step, .hero-demo__mark > *, .hero-demo__bar-fill { transition: none; }
+  .hero-grid__lines, .hero-ticker__list, .hero-demo__pulse, .hero-demo__pulse::after, .hero-robot .ai-robot-arm { animation: none; }
+  .hero-ticker__window { height: auto; }
+  .hero-ticker__list li[aria-hidden="true"] { display: none; }
+  .motion-toggle { display: none; }
+  .portal-bands .marquee { overflow: visible; mask-image: none; }
+  .portal-bands .marquee__track { flex-wrap: wrap; flex-shrink: 1; min-width: 0; width: 100%; }
+}
+/* motion-public:end */

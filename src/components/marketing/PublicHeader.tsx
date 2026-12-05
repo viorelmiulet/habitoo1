@@ -14,15 +14,20 @@ import { publicNav } from "./public-nav";
 import { PublicLogo } from "./PublicLogo";
 import { PublicThemeSwitch } from "./PublicThemeSwitch";
 import { CrmLink } from "./CrmLink";
+import { cn } from "@/lib/utils";
+import { useHeaderPill } from "./use-header-pill";
 
-export const navyButton = "ds-btn ds-btn-primary";
+export const navyButton = "ds-btn ds-btn-primary btn-lift";
 
 export function PublicHeader() {
   const [open, setOpen] = useState(false);
+  const pill = useHeaderPill();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md">
-      <div className="mx-auto grid h-16 w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 sm:px-6 lg:h-[72px] lg:grid-cols-[1fr_auto_1fr] lg:px-8">
+    <header className={cn("mk-header sticky top-0 z-40", pill && "mk-header--pill")}>
+      <span aria-hidden className="mk-header__bar" />
+      <span aria-hidden className="mk-header__pill" />
+      <div className="mk-header__content mx-auto grid h-16 w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 sm:px-6 lg:h-[72px] lg:grid-cols-[1fr_auto_1fr] lg:px-8">
         <Link
           to="/"
           className="flex h-full w-fit items-center"
@@ -50,7 +55,7 @@ export function PublicHeader() {
           <Button asChild variant="ghost" className="h-10 rounded-full px-[18px] text-[15px] text-surface hover:bg-surface/10 hover:text-surface">
             <CrmLink to="/login">Autentificare</CrmLink>
           </Button>
-          <Button asChild className="ds-btn ds-btn-primary h-11 px-[18px]">
+          <Button asChild className="ds-btn ds-btn-primary btn-lift h-11 px-[18px]">
             <CrmLink to="/register">
               Creează agenția <ArrowRight />
             </CrmLink>
@@ -98,7 +103,7 @@ export function PublicHeader() {
                 <PublicThemeSwitch withLabel />
               </div>
               <div className="mt-8 grid gap-3">
-                <Button asChild className="ds-btn ds-btn-primary h-12">
+                <Button asChild className="ds-btn ds-btn-primary btn-lift h-12">
                   <CrmLink to="/register" onClick={() => setOpen(false)}>
                     Creează agenția <ArrowRight />
                   </CrmLink>

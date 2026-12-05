@@ -49,7 +49,7 @@ describe("pagina principală (SSR)", () => {
   });
 
   it("numărul de portaluri vine din sursa existentă", () => {
-    expect(html).toContain(`>${publicPortalCount([])}</p>`);
+    expect(html).toContain(`>${publicPortalCount([])}</span></p>`);
     expect(html).toContain(portalsLabel(publicPortalCount([])));
   });
 

@@ -88,7 +88,7 @@ function FeaturePageView() {
           <h2 className="text-2xl font-semibold tracking-tight text-navy">Ce câștigi</h2>
           <ul className="mt-6 grid auto-rows-fr gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {page.benefits.map((b) => (
-              <li key={b.title} className="ds-card ds-feature-card flex h-full flex-col p-5">
+              <li key={b.title} className="ds-card ds-feature-card lift flex h-full flex-col p-5">
                 <span className="ds-icon-tile" aria-hidden><Check className="size-5" /></span>
                 <h3 className="mt-4 font-semibold text-navy">{b.title}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">{t(b.text)}</p>
@@ -102,7 +102,7 @@ function FeaturePageView() {
           <h2 className="text-2xl font-semibold tracking-tight text-navy">Cum funcționează</h2>
           <ol className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {page.steps.map((s, i) => (
-              <li key={s.title} className="ds-card h-full p-5">
+              <li key={s.title} className="ds-card lift h-full p-5">
                 <span className="font-mono text-xs ds-ai">{String(i + 1).padStart(2, "0")} / Pasul {i + 1}</span>
                 <h3 className="mt-1 font-semibold text-navy">{s.title}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">{t(s.text)}</p>
@@ -118,7 +118,7 @@ function FeaturePageView() {
             <h2 className="text-2xl font-semibold tracking-tight text-navy">Vezi și</h2>
             <ul className="mt-4 flex flex-wrap gap-2">
               {links.map((l) => (
-                <li key={l.href}><a href={l.href} className="ds-card ds-feature-card inline-flex items-center gap-1 px-4 py-2.5 text-sm font-medium text-navy">{l.name} <span className="ds-ai" aria-hidden>→</span></a></li>
+                <li key={l.href}><a href={l.href} className="ds-card ds-feature-card lift inline-flex items-center gap-1 px-4 py-2.5 text-sm font-medium text-navy">{l.name} <span className="ds-ai" aria-hidden>→</span></a></li>
               ))}
             </ul>
           </Container>

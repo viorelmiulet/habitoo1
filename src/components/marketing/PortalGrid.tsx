@@ -16,7 +16,7 @@ export function PortalGrid({ linkToPages = false }: { linkToPages?: boolean } = 
       <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {displayedPortals.map((portal, i) => (
           <li key={portal.id}>
-            <Reveal delay={i * 50} className="h-full">
+            <Reveal delay={(i % 4) * 70} className="h-full">
               {(() => {
                 const inner = (
                   <>
@@ -28,11 +28,11 @@ export function PortalGrid({ linkToPages = false }: { linkToPages?: boolean } = 
                 );
                 const slug = linkToPages ? integrationSlugFor(portal.id) : null;
                 return slug ? (
-                  <Link to="/integrari/$slug" params={{ slug }} className="panel flex h-full items-center gap-3 p-4 transition-shadow hover:shadow-float">
+                  <Link to="/integrari/$slug" params={{ slug }} className="panel lift flex h-full items-center gap-3 p-4">
                     {inner}
                   </Link>
                 ) : (
-                  <div className="panel flex h-full items-center gap-3 p-4">{inner}</div>
+                  <div className="panel lift flex h-full items-center gap-3 p-4">{inner}</div>
                 );
               })()}
             </Reveal>

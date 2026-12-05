@@ -133,13 +133,13 @@ function IntegrationPage() {
           <ul className="flex flex-wrap gap-3">
             {page.related.slice(0, 3).map((r) => (
               <li key={r.slug}>
-                <Link to="/integrari/$slug" params={{ slug: r.slug }} className="ds-card ds-feature-card inline-block px-4 py-2.5 text-sm font-semibold text-navy">
+                <Link to="/integrari/$slug" params={{ slug: r.slug }} className="ds-card ds-feature-card lift inline-block px-4 py-2.5 text-sm font-semibold text-navy">
                   {r.name}
                 </Link>
               </li>
             ))}
-            {page.slug === "storia" && <li><Link to="/functionalitati/$slug" params={{ slug: "ansambluri-rezidentiale" }} className="ds-card ds-feature-card inline-block px-4 py-2.5 text-sm font-semibold text-navy">Ansambluri rezidențiale</Link></li>}
-            <li><Link to="/functionalitati/$slug" params={{ slug: "proprietati" }} className="ds-card ds-feature-card inline-block px-4 py-2.5 text-sm font-semibold text-navy">Gestiunea proprietăților</Link></li>
+            {page.slug === "storia" && <li><Link to="/functionalitati/$slug" params={{ slug: "ansambluri-rezidentiale" }} className="ds-card ds-feature-card lift inline-block px-4 py-2.5 text-sm font-semibold text-navy">Ansambluri rezidențiale</Link></li>}
+            <li><Link to="/functionalitati/$slug" params={{ slug: "proprietati" }} className="ds-card ds-feature-card lift inline-block px-4 py-2.5 text-sm font-semibold text-navy">Gestiunea proprietăților</Link></li>
           </ul>
           <p className="text-sm">
             <Link to="/integrari" className="text-primary underline">Toate integrările</Link>

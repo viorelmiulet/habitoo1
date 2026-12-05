@@ -28,7 +28,7 @@ export const Route = createFileRoute("/extensie-chrome")({
 function InstallButton() {
   const b = chromeInstallButton();
   if (b.disabled) return <Button size="lg" disabled aria-disabled="true">{b.label}</Button>;
-  return <Button size="lg" asChild><a href={b.href} target="_blank" rel="noopener noreferrer">{b.label}<ArrowRight /></a></Button>;
+  return <Button size="lg" asChild className="btn-lift"><a href={b.href} target="_blank" rel="noopener noreferrer">{b.label}<ArrowRight /></a></Button>;
 }
 
 function ChromeExtensionPage() {

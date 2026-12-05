@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Menu } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -15,26 +15,19 @@ import { CrmLink } from "./CrmLink";
 import { publicNav } from "./public-nav";
 import { PublicLogo } from "./PublicLogo";
 import { PublicThemeSwitch } from "./PublicThemeSwitch";
+import { useHeaderPill } from "./use-header-pill";
 
 export function HomeHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 24);
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
-  }, []);
+  const pill = useHeaderPill();
 
   return (
     <header
-      className={cn(
-        "fixed inset-x-0 top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md transition-all duration-300",
-        scrolled ? "h-16 shadow-soft" : "h-16 lg:h-[72px]",
-      )}
+      className={cn("mk-header fixed inset-x-0 top-0 z-40 h-16 lg:h-[72px]", pill && "mk-header--pill")}
     >
-      <div className="mx-auto grid h-full w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr] lg:px-8">
+      <span aria-hidden className="mk-header__bar" />
+      <span aria-hidden className="mk-header__pill" />
+      <div className="mk-header__content mx-auto grid h-full w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr] lg:px-8">
         <Link
           to="/"
           className="flex h-full w-fit items-center"
@@ -67,7 +60,7 @@ export function HomeHeader() {
           >
             <CrmLink to="/login">Autentificare</CrmLink>
           </Button>
-          <Button asChild className="ds-btn ds-btn-primary h-11 px-[18px]">
+          <Button asChild className="ds-btn ds-btn-primary btn-lift h-11 px-[18px]">
             <CrmLink to="/register">
               Creează agenția <ArrowRight />
             </CrmLink>
@@ -116,7 +109,7 @@ export function HomeHeader() {
               <PublicThemeSwitch withLabel />
             </div>
             <div className="mt-8 grid gap-3">
-              <Button asChild className="ds-btn ds-btn-primary h-12">
+              <Button asChild className="ds-btn ds-btn-primary btn-lift h-12">
                 <CrmLink to="/register" onClick={() => setMenuOpen(false)}>
                   Creează agenția <ArrowRight />
                 </CrmLink>
