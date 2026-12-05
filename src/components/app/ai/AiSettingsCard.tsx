@@ -30,7 +30,7 @@ export function AiSettingsCard() {
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <CardTitle>Habitoo AI</CardTitle>
+            <CardTitle>Habi – asistentul AI</CardTitle>
             <CardDescription>
               Asistentul intern al agenției. Citește doar date din agenția ta și nu execută acțiuni.
             </CardDescription>

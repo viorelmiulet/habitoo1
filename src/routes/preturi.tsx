@@ -152,7 +152,7 @@ function PlanCard({ plan: p, cycle }: { plan: (typeof plans)[number]; cycle: Cyc
         {p.key === "unlimited" ? "Agenți fără limită" : `Până la ${PLAN_AGENT_LIMITS[p.key]} agenți`}
       </p>
       <ul className="mt-5 space-y-2.5">
-        {[...p.highlights, "Habitoo AI inclus"].map((h) => (
+        {[...p.highlights, "Habi – asistentul AI inclus"].map((h) => (
           <li key={h} className="flex items-start gap-2.5 text-sm">
             <Check className="mt-0.5 size-4 shrink-0 ds-ai" aria-hidden />
             {h}

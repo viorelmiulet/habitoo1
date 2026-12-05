@@ -512,7 +512,7 @@ export async function executeAiTool(
   if (isForbiddenAiTool(name)) {
     return {
       ok: false,
-      error: "Această operațiune nu este disponibilă în Habitoo AI.",
+      error: "Această operațiune nu este disponibilă pentru Habi – asistentul AI.",
       code: "denied",
     };
   }

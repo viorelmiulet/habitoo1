@@ -36,7 +36,7 @@ function AiConsole() {
           Completează fișa din anunț și pregătește-l pentru Imobiliare.ro și Storia.<span className="ds-cursor ml-1" />
         </p>
         <div className="ds-card p-4">
-          <p className="font-mono text-[11px] tracking-[0.12em] ds-ai uppercase">✦ Habitoo AI · rulare</p>
+          <p className="font-mono text-[11px] tracking-[0.12em] ds-ai uppercase">✦ Habi – asistentul AI · rulare</p>
           <ul className="mt-3 space-y-2.5 text-sm">
             {steps.map(([label, meta]) => (
               <li key={label} className="flex items-center gap-3">
@@ -90,7 +90,7 @@ export function HomeContent({ dynamic }: { dynamic: PortalDefinition[] }) {
           <Container className="grid items-center gap-12 pb-20 pt-8 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pb-28 lg:pt-14">
             <div className="max-w-2xl">
               <span className="inline-flex items-center gap-2 rounded-full border border-[color:var(--ds-line-strong)] bg-[color:var(--ds-wash)] px-3.5 py-1.5 font-mono text-xs ds-text-2">
-                <span className="ds-live-dot" /> Habitoo AI · agentul tău lucrează acum
+                <span className="ds-live-dot" /> Habi – asistentul AI lucrează acum
               </span>
               <h1 className="mt-7 text-[40px] leading-[1.04] text-balance sm:text-[52px] xl:text-[68px]">
                 CRM-ul imobiliar <span className="ds-ai">full AI.</span> Tu decizi. AI-ul execută.
@@ -103,7 +103,7 @@ export function HomeContent({ dynamic }: { dynamic: PortalDefinition[] }) {
                 <a href="#habitoo-ai" className="ds-btn ds-btn-ghost h-12 px-6"><Play className="size-4" /> Vezi AI-ul în acțiune</a>
               </div>
               <p className="mt-6 font-mono text-xs leading-relaxed ds-text-3">
-                Fără card bancar · Habitoo AI inclus în toate planurile · Date izolate per agenție
+                Fără card bancar · Habi – asistentul AI inclus în toate planurile · Date izolate per agenție
               </p>
             </div>
             <AiConsole />
@@ -127,7 +127,7 @@ export function HomeContent({ dynamic }: { dynamic: PortalDefinition[] }) {
           <Container>
             <div className="grid gap-6 lg:grid-cols-2 lg:items-end">
               <div>
-                <Eyebrow>Habitoo AI</Eyebrow>
+                <Eyebrow>Habi – asistentul AI</Eyebrow>
                 <h2 className="mt-4 text-3xl text-balance sm:text-5xl">AI-ul lucrează pentru agent, agentul decide.</h2>
               </div>
               <p className="text-base leading-relaxed ds-text-2 sm:text-lg">Funcții AI incluse în Habitoo, gândite pentru munca de zi cu zi a agenției.</p>
@@ -234,7 +234,7 @@ export function HomeContent({ dynamic }: { dynamic: PortalDefinition[] }) {
               <div className="relative mx-auto max-w-3xl">
                 <img src={markDark.url} alt="" width={64} height={62} loading="lazy" className="mx-auto mb-8 h-16 w-auto" />
                 <h2 className="text-3xl text-balance sm:text-5xl">Gata să-ți organizezi agenția?</h2>
-                <p className="mx-auto mt-5 max-w-xl text-base ds-text-2 sm:text-lg">Începe cu echipa ta, cu Habitoo AI inclus, și păstrează fiecare oportunitate aproape.</p>
+                <p className="mx-auto mt-5 max-w-xl text-base ds-text-2 sm:text-lg">Începe cu echipa ta, cu Habi – asistentul AI inclus, și păstrează fiecare oportunitate aproape.</p>
                 <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
                   <CrmLink to="/register" className="ds-btn ds-btn-primary h-12 px-6">Începe gratuit <ArrowRight className="size-4" /></CrmLink>
                   <CrmLink to="/login" className="ds-btn ds-btn-ghost h-12 px-6">Autentificare</CrmLink>

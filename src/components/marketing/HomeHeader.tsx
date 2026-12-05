@@ -41,7 +41,7 @@ export function HomeHeader() {
           aria-label="Habitoo CRM — pagina principală"
         >
           <PublicLogo width={85} height={40} priority className="block h-9 w-auto max-w-none object-contain lg:h-10" />
-          <span className="ml-3 hidden rounded-md border border-[color:var(--ds-line-strong)] px-1.5 py-0.5 font-mono text-[10px] tracking-wider ds-ai sm:inline">AI CRM</span>
+          <span className="ml-3 hidden rounded-md border border-[color:var(--ds-line-strong)] px-1.5 py-0.5 font-mono text-[10px] tracking-wider ds-ai sm:inline">Habi – asistentul AI</span>
         </Link>
 
         <nav aria-label="Navigare principală" className="hidden items-center gap-1 lg:flex">

@@ -72,7 +72,7 @@ export function authorizeAiTool(
     return {
       allowed: false,
       reason: "missing_organization",
-      message: "Habitoo AI este disponibil doar utilizatorilor unei agenții.",
+      message: "Habi – asistentul AI este disponibil doar utilizatorilor unei agenții.",
     };
   }
   if (!capabilitiesForRole(actor.role ?? "agent").includes(capability)) {

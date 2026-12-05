@@ -67,7 +67,7 @@ export function AiWorkflowCard({ propertyId = null }: { propertyId?: string | nu
       <CardHeader>
         <CardTitle className="text-base">Flux cu aprobare</CardTitle>
         <CardDescription>
-          Habitoo AI propune ce date să citească, iar tu aprobi înainte de execuție. Fluxul se
+          Habi – asistentul AI propune ce date să citească, iar tu aprobi înainte de execuție. Fluxul se
           reia din același punct chiar dacă închizi pagina.
         </CardDescription>
       </CardHeader>

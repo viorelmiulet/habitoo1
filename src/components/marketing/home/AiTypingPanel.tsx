@@ -9,7 +9,7 @@ const DEMOS = [
     action: "Aprobă descrierea",
   },
   {
-    label: "AI CRM · follow-up propus",
+    label: "Habi – asistentul AI · follow-up propus",
     text: "Clientul a văzut 2 proprietăți săptămâna trecută. Propun un apel mâine la 10:00, cu încă o ofertă din aceeași zonă și același buget.",
     action: "Programează follow-up",
   },

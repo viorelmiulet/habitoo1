@@ -7,7 +7,7 @@ import type { FaqItem } from "@/components/marketing/FaqSection";
 /** Conținutul paginii principale (browser-safe), folosit de pagină și de head/JSON-LD. */
 export const HOME_TITLE = "Habitoo — CRM imobiliar cu AI pentru agențiile din România";
 export const HOME_DESCRIPTION =
-  "Habitoo este CRM imobiliar cu AI pentru agențiile din România: proprietăți, clienți, cereri și lead-uri, publicare pe portaluri, iar Habitoo AI te ajută cu textele, pozele și follow-up-urile.";
+  "Habitoo este CRM imobiliar cu AI pentru agențiile din România: proprietăți, clienți, cereri și lead-uri, publicare pe portaluri, iar Habi – asistentul AI te ajută cu textele, pozele și follow-up-urile.";
 
 export const HOME_FAQ: FaqItem[] = [
   {
@@ -51,8 +51,8 @@ export const HOME_FAQ: FaqItem[] = [
     a: "Aplicația mobilă Habitoo pentru iOS și Android va fi disponibilă în curând. Până atunci, Habitoo funcționează în browser pe telefon, tabletă și calculator, fără instalare.",
   },
   {
-    q: "Ce poate face Habitoo AI?",
-    a: "Habitoo AI te ajută în munca de zi cu zi: Habi – asistentul AI răspunde la întrebări despre clienți, cereri, lead-uri și priorități; AI Marketing scrie titluri, descrieri și postări pentru anunțuri; Studio AI îmbunătățește fotografiile, face video din poză și creează imagini de marketing; vocea AI în română narează videoclipurile proprietăților; analiza comparativă de preț (ACP) primește un comentariu AI; iar în contracte datele din actele de identitate se citesc automat. Principiul rămâne același: AI-ul propune, agentul aprobă. Nimic nu se trimite fără acordul tău.",
+    q: "Ce poate face Habi – asistentul AI?",
+    a: "Habi – asistentul AI te ajută în munca de zi cu zi: răspunde la întrebări despre clienți, cereri, lead-uri și priorități; AI Marketing scrie titluri, descrieri și postări pentru anunțuri; Studio AI îmbunătățește fotografiile, face video din poză și creează imagini de marketing; vocea AI în română narează videoclipurile proprietăților; analiza comparativă de preț (ACP) primește un comentariu AI; iar în contracte datele din actele de identitate se citesc automat. Principiul rămâne același: AI-ul propune, agentul aprobă. Nimic nu se trimite fără acordul tău.",
   },
 ];
 

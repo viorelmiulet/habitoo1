@@ -75,7 +75,7 @@ export function validateAiRequestSize(raw: unknown): AiRequestValidation {
   }
   const trimmed = raw.trim();
   if (trimmed === "") {
-    return { ok: false, message: "Scrie o întrebare pentru Habitoo AI." };
+    return { ok: false, message: "Scrie o întrebare pentru Habi – asistentul AI." };
   }
   if (trimmed.length > AI_MAX_MESSAGE_CHARS) {
     return {

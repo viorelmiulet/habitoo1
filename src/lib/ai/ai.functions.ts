@@ -120,7 +120,7 @@ export const getAiStatus = createServerFn({ method: "GET" })
       message: !featureEnabled
         ? aiFeatureDisabledMessage(AI_FEATURE)
         : status.configured
-          ? "Habitoo AI este configurat."
+          ? "Habi – asistentul AI este configurat."
           : AI_NOT_CONFIGURED_MESSAGE,
       tools: AI_TOOLS.map((tool) => ({ name: tool.name, description: tool.description })),
       limits: {
@@ -176,7 +176,7 @@ export const sendAiMessage = createServerFn({ method: "POST" })
     if (!actor) {
       return emptyAiResponse(
         "failed",
-        "Habitoo AI este disponibil doar utilizatorilor unei agenții.",
+        "Habi – asistentul AI este disponibil doar utilizatorilor unei agenții.",
       );
     }
 
@@ -320,7 +320,7 @@ export const startAiWorkflow = createServerFn({ method: "POST" })
     const { userId } = context as AuthContext;
     const actor = await resolveActor(userId);
     if (!actor) {
-      return { ok: false, message: "Habitoo AI este disponibil doar utilizatorilor unei agenții." };
+      return { ok: false, message: "Habi – asistentul AI este disponibil doar utilizatorilor unei agenții." };
     }
     const blocked = await aiFeatureBlocked(actor.organizationId);
     if (blocked) return { ok: false, message: blocked };
@@ -341,7 +341,7 @@ export const resumeAiWorkflow = createServerFn({ method: "POST" })
     const { userId } = context as AuthContext;
     const actor = await resolveActor(userId);
     if (!actor) {
-      return { ok: false, message: "Habitoo AI este disponibil doar utilizatorilor unei agenții." };
+      return { ok: false, message: "Habi – asistentul AI este disponibil doar utilizatorilor unei agenții." };
     }
     const blocked = await aiFeatureBlocked(actor.organizationId);
     if (blocked) return { ok: false, message: blocked };

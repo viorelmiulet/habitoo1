@@ -1,4 +1,4 @@
-Habitoo AI
+Habi – asistentul AI
 
 # CRM imobiliar cu AI pentru agențiile din România
 
@@ -16,7 +16,7 @@ AI-ul propune, tu aprobi Aprobă descrierea
 * 90 de zile gratuit, fără card
 * Date separate pe agenții
 
-Habitoo AI
+Habi – asistentul AI
 
 ## AI-ul lucrează pentru agent, agentul decide.
 
@@ -185,7 +185,7 @@ până la 3 agenți
 
 90 de zile gratuit, fără card bancar
 
-Habitoo AI inclus
+Habi – asistentul AI inclus
 
 Recomandat
 
@@ -199,7 +199,7 @@ până la 10 agenți
 
 90 de zile gratuit, fără card bancar
 
-Habitoo AI inclus
+Habi – asistentul AI inclus
 
 ### Unlimited
 
@@ -211,7 +211,7 @@ agenți fără limită
 
 90 de zile gratuit, fără card bancar
 
-Habitoo AI inclus
+Habi – asistentul AI inclus
 
 [Vezi toate detaliile](/preturi)[Începe acum](/register)
 
@@ -259,12 +259,12 @@ Da. Habitoo are un modul de colaborare de tip MLS: o agenție marchează proprie
 
 Aplicația mobilă Habitoo pentru iOS și Android va fi disponibilă în curând. Până atunci, Habitoo funcționează în browser pe telefon, tabletă și calculator, fără instalare.
 
-### Ce poate face Habitoo AI?
+### Ce poate face Habi – asistentul AI?
 
-Habitoo AI te ajută în munca de zi cu zi: Habi – asistentul AI răspunde la întrebări despre clienți, cereri, lead-uri și priorități; AI Marketing scrie titluri, descrieri și postări pentru anunțuri; Studio AI îmbunătățește fotografiile, face video din poză și creează imagini de marketing; vocea AI în română narează videoclipurile proprietăților; analiza comparativă de preț (ACP) primește un comentariu AI; iar în contracte datele din actele de identitate se citesc automat. Principiul rămâne același: AI-ul propune, agentul aprobă. Nimic nu se trimite fără acordul tău.
+Habi – asistentul AI te ajută în munca de zi cu zi: răspunde la întrebări despre clienți, cereri, lead-uri și priorități; AI Marketing scrie titluri, descrieri și postări pentru anunțuri; Studio AI îmbunătățește fotografiile, face video din poză și creează imagini de marketing; vocea AI în română narează videoclipurile proprietăților; analiza comparativă de preț (ACP) primește un comentariu AI; iar în contracte datele din actele de identitate se citesc automat. Principiul rămâne același: AI-ul propune, agentul aprobă. Nimic nu se trimite fără acordul tău.
 
 ## Gata să-ți organizezi agenția?
 
-Începe cu echipa ta, cu Habitoo AI inclus, și păstrează fiecare oportunitate aproape.
+Începe cu echipa ta, cu Habi – asistentul AI inclus, și păstrează fiecare oportunitate aproape.
 
 [Începe gratuit](/register) [Autentificare](/login)

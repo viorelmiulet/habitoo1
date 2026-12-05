@@ -35,8 +35,32 @@ describe("Habi – numele asistentului AI", () => {
     for (const text of home) expect(text).not.toMatch(OLD_NAME);
     expect(JSON.stringify(PUBLIC_FAQ_GROUPS)).not.toMatch(OLD_NAME);
     expect(AI_CARDS.map((card) => card.title)).toContain("Habi – asistentul AI");
-    expect(JSON.stringify(HOME_FAQ)).toContain("Habi – asistentul AI răspunde");
+    expect(JSON.stringify(HOME_FAQ)).toContain("Habi – asistentul AI te ajută în munca de zi cu zi: răspunde");
     expect(read("src/routes/preturi.tsx")).toContain("Studio AI și Habi – asistentul AI");
+  });
+
+  it("„Habitoo AI” și „AI CRM” nu mai apar ca nume pe pagina principală, în antete și în mesajele asistentului", () => {
+    const files = [
+      "src/components/marketing/home/HomeContent.tsx",
+      "src/components/marketing/home/home-content.ts",
+      "src/components/marketing/home/AiTypingPanel.tsx",
+      "src/components/marketing/HomeHeader.tsx",
+      "src/components/marketing/PublicHeader.tsx",
+      "src/components/marketing/HomePricingSection.tsx",
+      "src/lib/marketing/content/home.md",
+      "src/components/app/ai/AiSettingsCard.tsx",
+      "src/lib/ai/usage/limits.ts",
+      "src/lib/ai/security/permissions.ts",
+    ];
+    for (const path of files) {
+      const visible = read(path)
+        .split("\n")
+        .filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line))
+        .join("\n");
+      expect(visible, path).not.toMatch(/Habitoo AI|AI CRM/);
+    }
+    expect(read("src/components/marketing/HomePricingSection.tsx")).toContain("Habi – asistentul AI inclus");
+    expect(read("src/components/app/ai/AiSettingsCard.tsx")).toContain("<CardTitle>Habi – asistentul AI</CardTitle>");
   });
 
   it("llms.txt numește asistentul Habi", () => {

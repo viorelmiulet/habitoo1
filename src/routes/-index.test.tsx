@@ -41,7 +41,7 @@ describe("pagina principală (SSR)", () => {
     }
   });
 
-  it("are secțiunea Habitoo AI cu mesajul de încredere", () => {
+  it("are secțiunea Habi – asistentul AI cu mesajul de încredere", () => {
     expect(html).toContain('id="habitoo-ai"');
     expect(html).toContain("agentul decide.");
     expect(html).toContain("AI-ul propune, tu aprobi.");
@@ -53,18 +53,18 @@ describe("pagina principală (SSR)", () => {
     expect(html).toContain(portalsLabel(publicPortalCount([])));
   });
 
-  it("prețurile rămân neschimbate și fiecare plan are Habitoo AI inclus", () => {
+  it("prețurile rămân neschimbate și fiecare plan are Habi – asistentul AI inclus", () => {
     expect(PLAN_PRICES.basic.monthly).toBe(10);
     expect(PLAN_PRICES.pro.monthly).toBe(40);
     expect(PLAN_PRICES.unlimited.monthly).toBe(100);
     for (const p of [10, 40, 100]) expect(html).toContain(`${p}<!-- --> €`);
-    const pricing = html.slice(html.indexOf('id="preturi"'), html.indexOf("Ce poate face Habitoo AI?"));
-    expect(pricing.match(/Habitoo AI inclus/g)?.length).toBe(3);
+    const pricing = html.slice(html.indexOf('id="preturi"'), html.indexOf("Ce poate face Habi – asistentul AI?"));
+    expect(pricing.match(/Habi – asistentul AI inclus/g)?.length).toBe(3);
   });
 
   it("FAQ-ul și datele structurate includ întrebarea nouă", () => {
     expect(HOME_FAQ.length).toBe(11);
-    expect(html).toContain("Ce poate face Habitoo AI?");
-    expect(JSON.stringify(faqPageJsonLd(HOME_FAQ))).toContain("Ce poate face Habitoo AI?");
+    expect(html).toContain("Ce poate face Habi – asistentul AI?");
+    expect(JSON.stringify(faqPageJsonLd(HOME_FAQ))).toContain("Ce poate face Habi – asistentul AI?");
   });
 });

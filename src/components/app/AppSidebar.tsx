@@ -436,11 +436,11 @@ export function AppSidebar({
           <img src={collapsed ? sidebarMark.url : sidebarLogo.url} alt="Habitoo CRM"
             className={cn("object-contain dark:hidden", collapsed ? "size-10" : "h-auto w-40 max-w-full")}
             loading="eager" decoding="async" />
-          <span className={cn("hidden items-center gap-2 dark:flex", collapsed ? "" : "w-full")}>
+          <span className={cn("hidden items-center gap-2 dark:flex", collapsed ? "" : "w-full flex-wrap")}>
             <img src={sidebarMarkDark.url} alt={collapsed ? "Habitoo CRM" : ""} className="size-8 object-contain" loading="eager" decoding="async" />
             {collapsed ? null : <>
               <span className="font-display text-xl font-bold tracking-tight text-sidebar-accent-foreground">habitoo</span>
-              <span className="rounded border border-ai/40 px-1.5 py-0.5 font-mono text-[10px] tracking-wider text-ai">AI CRM</span>
+              <span className="rounded border border-ai/40 px-1.5 py-0.5 font-mono text-[10px] tracking-wider text-ai">Habi – asistentul AI</span>
             </>}
           </span>
         </Link>

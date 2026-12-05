@@ -74,7 +74,7 @@ export const askCrmAgent = createServerFn({ method: "POST" })
         contextUsed: [],
         intent: "search",
         run: null,
-        message: "Habitoo AI este disponibil doar utilizatorilor unei agenții.",
+        message: "Habi – asistentul AI este disponibil doar utilizatorilor unei agenții.",
       };
     }
     const blocked = await aiFeatureBlocked(actor.organizationId);
@@ -111,7 +111,7 @@ export const decideCrmAction = createServerFn({ method: "POST" })
     const { userId } = context as AuthContext;
     const actor = await resolveActor(userId);
     if (!actor) {
-      return { ok: false, message: "Habitoo AI este disponibil doar utilizatorilor unei agenții." };
+      return { ok: false, message: "Habi – asistentul AI este disponibil doar utilizatorilor unei agenții." };
     }
     const blocked = await aiFeatureBlocked(actor.organizationId);
     if (blocked) return { ok: false, message: blocked };

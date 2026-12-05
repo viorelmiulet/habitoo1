@@ -106,7 +106,7 @@ export function checkActionPolicy(
     return {
       allowed: false,
       category,
-      message: "Această operațiune nu este disponibilă în Habitoo AI.",
+      message: "Această operațiune nu este disponibilă pentru Habi – asistentul AI.",
     };
   }
   if (category === null) {

@@ -65,7 +65,7 @@ export function HomePricingSection() {
                 </p>
                 <p className={cn("mt-2 text-sm", "ds-ai")}>90 de zile gratuit, fără card bancar</p>
                 <p className={cn("mt-2 inline-flex items-center gap-1.5 text-sm font-semibold", featured ? "text-gold" : "text-gold-dark")}>
-                  <Sparkles className="size-4 ds-ai" aria-hidden /> Habitoo AI inclus
+                  <Sparkles className="size-4 ds-ai" aria-hidden /> Habi – asistentul AI inclus
                 </p>
               </div>
             );
