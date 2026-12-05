@@ -2,9 +2,9 @@
  * Compunerea watermark-ului, pur JavaScript (fără dependențe native): rulează
  * în runtime-ul Worker unde `sharp`/`canvas` nu sunt disponibile.
  *
- * Strategie: generare LENEȘĂ, la prima cerere a portalului pentru imaginea
- * respectivă, cu rezultatul salvat în storage sub `watermarked/<hash>/<cale>`.
- * Publicarea nu așteaptă niciodată procesarea imaginilor.
+ * O copie pe apel, salvată în storage sub `watermarked/<hash>/<cale>`: la cererea
+ * portalului pentru o poză (ruta media) sau în pașii mici ai cozii de pregătire
+ * (`watermark-prepare.server.ts`). Publicarea nu generează niciodată o galerie întreagă.
  */
 import jpeg from "jpeg-js";
 import { decode as decodePng } from "fast-png";
@@ -119,9 +119,66 @@ async function downloadBytes(admin: AdminClient, bucket: string, path: string) {
   return bytes.byteLength > MAX_SOURCE_BYTES ? null : bytes;
 }
 
+/** Logo-ul decodat o singură dată pe pas, nu la fiecare poză. */
+export type WatermarkLogoCache = { logo?: Promise<Raster | null> };
+
+async function loadLogo(admin: AdminClient, cfg: WatermarkConfig, cache?: WatermarkLogoCache) {
+  const load = async () => {
+    if (!cfg.logoPath) return null;
+    const bytes = await downloadBytes(admin, LOGO_BUCKET, cfg.logoPath);
+    return bytes ? decodeRaster(bytes, logoMimeFromPath(cfg.logoPath)) : null;
+  };
+  if (!cache) return load();
+  cache.logo ??= load();
+  return cache.logo;
+}
+
 /**
- * Întoarce calea variantei cu watermark, generând-o dacă lipsește.
- * `null` = servește originalul (watermark inactiv sau imposibil de generat).
+ * Generează și salvează o singură copie cu watermark.
+ * `unsupported` = sursa nu poate primi watermark (prea mare / format nedecodabil);
+ * `failed` = eșec temporar (storage), se poate relua.
+ */
+export async function generateWatermarkedCopy(
+  admin: AdminClient,
+  storagePath: string,
+  cfg: WatermarkConfig,
+  cache?: WatermarkLogoCache,
+): Promise<"ready" | "unsupported" | "failed"> {
+  if (!isWatermarkActive(cfg) || !cfg.logoPath) return "unsupported";
+  const target = watermarkedPath(storagePath, cfg);
+  let stage: "read" | "decode" = "read";
+  try {
+    const { data: blob } = await admin.storage.from(MEDIA_BUCKET).download(storagePath);
+    if (!blob) return "failed";
+    if (blob.size > MAX_SOURCE_BYTES) return "unsupported";
+    const photoBytes = new Uint8Array(await blob.arrayBuffer());
+    const logo = await loadLogo(admin, cfg, cache);
+    if (!logo) return "failed";
+
+    stage = "decode";
+    let photo: Raster | null = null;
+    for (const mime of ["image/jpeg", "image/png"]) {
+      try { photo = decodeRaster(photoBytes, mime); } catch { photo = null; }
+      if (photo) break;
+    }
+    if (!photo) return "unsupported";
+    if (photo.width * photo.height > MAX_PIXELS) return "unsupported";
+
+    const out = composeWatermark(photo, logo, cfg);
+    const { error } = await admin.storage
+      .from(MEDIA_BUCKET)
+      .upload(target, out, { upsert: true, contentType: "image/jpeg" });
+    return error ? "failed" : "ready";
+  } catch (error) {
+    console.error("[watermark] generare eșuată", error);
+    // Decodarea care aruncă = fișier pe care nu îl putem procesa, nu o pană temporară.
+    return stage === "decode" ? "unsupported" : "failed";
+  }
+}
+
+/**
+ * Întoarce calea variantei cu watermark, generând-o dacă lipsește (o singură
+ * poză pe apel: ruta media publică). `null` = nu există copie.
  */
 export async function ensureWatermarkedPath(
   admin: AdminClient,
@@ -135,26 +192,5 @@ export async function ensureWatermarkedPath(
   const cached = await admin.storage.from(MEDIA_BUCKET).createSignedUrl(target, 60);
   if (cached.data?.signedUrl) return target;
 
-  try {
-    const [photoBytes, logoBytes] = await Promise.all([
-      downloadBytes(admin, MEDIA_BUCKET, storagePath),
-      downloadBytes(admin, LOGO_BUCKET, cfg.logoPath),
-    ]);
-    if (!photoBytes || !logoBytes) return null;
-
-    const photo = decodeRaster(photoBytes, "image/jpeg") ?? decodeRaster(photoBytes, "image/png");
-    const logo = decodeRaster(logoBytes, logoMimeFromPath(cfg.logoPath));
-    if (!photo || !logo) return null;
-    if (photo.width * photo.height > MAX_PIXELS) return null;
-
-    const out = composeWatermark(photo, logo, cfg);
-    const { error } = await admin.storage
-      .from(MEDIA_BUCKET)
-      .upload(target, out, { upsert: true, contentType: "image/jpeg" });
-    if (error) return null;
-    return target;
-  } catch (error) {
-    console.error("[watermark] generare eșuată", error);
-    return null;
-  }
+  return (await generateWatermarkedCopy(admin, storagePath, cfg)) === "ready" ? target : null;
 }

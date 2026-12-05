@@ -1670,6 +1670,22 @@ export async function executeListingAction(input: {
       detail: portalError.detail,
     };
   }
+  // Copiile cu watermark nu sunt gata: nu e un refuz al portalului. Starea
+  // anunțului rămâne neschimbată, fără notificare; coada reia singură trimiterea.
+  if (!result.ok && action !== "withdraw") {
+    const pending = await import("@/lib/watermark-prepare");
+    if (pending.isWatermarkPending(result)) {
+      await logOperation({
+        organizationId, portal: definition.id, operation: input.operationLabel ?? action, success: false,
+        errorCode: pending.WATERMARK_PENDING_CODE, errorMessage: pending.WATERMARK_PENDING_MESSAGE,
+        propertyId, actorId, durationMs: Date.now() - portalStartedAt,
+      }).catch(() => undefined);
+      return {
+        ok: false as const, code: pending.WATERMARK_PENDING_CODE, message: pending.WATERMARK_PENDING_MESSAGE,
+        retryAfterMs: pending.WATERMARK_PENDING_RETRY_MS, httpStatus: null,
+      };
+    }
+  }
   if (definition.id === "mvaimobiliare" && !result.ok && result.code === "AUTH_ERROR") {
     const { markMvaAuthError } = await import("@/lib/portals/mvaimobiliare/sync.server");
     await markMvaAuthError(admin, organizationId, result);

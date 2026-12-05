@@ -13,7 +13,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { MEDIA_BUCKET } from "@/lib/storage";
-import { ensureWatermarkedPath } from "@/lib/watermark.server";
+import { prepareGalleryForSend } from "@/lib/watermark-prepare.server";
+import { watermarkOmittedWarning } from "@/lib/watermark-prepare";
 import { watermarkFromOrg } from "@/lib/watermark";
 import { isImageFeedEligible, type PropertyImageRow } from "@/lib/site-feed/mapper";
 import type { PrimulAnuntMediaFile } from "./types";
@@ -24,7 +25,7 @@ type Admin = SupabaseClient<Database>;
 export const PRIMULANUNT_MAX_IMAGES = 20;
 export const PRIMULANUNT_MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
-export type PrimulAnuntMediaSet = { files: PrimulAnuntMediaFile[]; warnings: string[] };
+export type PrimulAnuntMediaSet = { files: PrimulAnuntMediaFile[]; warnings: string[]; /** Copiile cu watermark nu sunt gata: anunțul se amână. */ watermarkPending?: true };
 
 function mimeFromPath(path: string): string {
   if (/\.png$/i.test(path)) return "image/png";
@@ -43,6 +44,8 @@ export async function loadPrimulAnuntMedia(input: {
   admin: Admin;
   organizationId: string;
   propertyId: string;
+  /** Doar pentru teste. */
+  prepareGallery?: typeof prepareGalleryForSend;
 }): Promise<PrimulAnuntMediaSet> {
   const warnings: string[] = [];
 
@@ -71,6 +74,14 @@ export async function loadPrimulAnuntMedia(input: {
   }
 
   const cfg = watermarkFromOrg(org ?? null);
+  // Copiile cu watermark vin gata făcute (pași mici, coadă durabilă); originalul nu se trimite niciodată în locul lor.
+  const gallery = await (input.prepareGallery ?? prepareGalleryForSend)(input.admin, {
+    organizationId: input.organizationId, propertyId: input.propertyId, cfg,
+    paths: eligible.flatMap((r) => (r.storage_path ? [r.storage_path] : [])),
+  });
+  if (gallery.status === "pending") return { files: [], warnings, watermarkPending: true };
+  const omitted = new Set(gallery.status === "ready" ? gallery.omitted : []);
+  if (omitted.size) warnings.push(watermarkOmittedWarning(omitted.size));
   const files: PrimulAnuntMediaFile[] = [];
 
   for (const [index, row] of eligible.entries()) {
@@ -79,7 +90,8 @@ export async function loadPrimulAnuntMedia(input: {
       warnings.push(`Poza ${position} nu are fișier în storage și a fost omisă.`);
       continue;
     }
-    const watermarked = await ensureWatermarkedPath(input.admin, row.storage_path, cfg);
+    if (omitted.has(row.storage_path)) continue;
+    const watermarked = gallery.status === "ready" ? (gallery.targets[row.storage_path] ?? null) : null;
     const path = watermarked ?? row.storage_path;
     const { data, error } = await input.admin.storage.from(MEDIA_BUCKET).download(path);
     if (error || !data) {

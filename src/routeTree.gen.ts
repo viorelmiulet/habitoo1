@@ -167,6 +167,7 @@ import { Route as ApiPublicCronVdiLeadsRouteImport } from './routes/api/public/c
 import { Route as ApiPublicCronVrexaMessagesRouteImport } from './routes/api/public/cron/vrexa-messages'
 import { Route as ApiPublicCronVrexaStatusRouteImport } from './routes/api/public/cron/vrexa-status'
 import { Route as ApiPublicCronVumsiStatusRouteImport } from './routes/api/public/cron/vumsi-status'
+import { Route as ApiPublicCronWatermarkPrepareRouteImport } from './routes/api/public/cron/watermark-prepare'
 import { Route as ApiPublicCronZonataStatusRouteImport } from './routes/api/public/cron/zonata-status'
 import { Route as ApiPublicJobsIndexnowOffersRouteImport } from './routes/api/public/jobs/indexnow-offers'
 import { Route as ApiPublicJobsPartnerApiSyncRouteImport } from './routes/api/public/jobs/partner-api-sync'
@@ -1151,6 +1152,12 @@ const ApiPublicCronVumsiStatusRoute =
     path: '/api/public/cron/vumsi-status',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicCronWatermarkPrepareRoute =
+  ApiPublicCronWatermarkPrepareRouteImport.update({
+    id: '/api/public/cron/watermark-prepare',
+    path: '/api/public/cron/watermark-prepare',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicCronZonataStatusRoute =
   ApiPublicCronZonataStatusRouteImport.update({
     id: '/api/public/cron/zonata-status',
@@ -1922,6 +1929,7 @@ export interface FileRoutesByFullPath {
   '/api/public/cron/vrexa-messages': typeof ApiPublicCronVrexaMessagesRoute
   '/api/public/cron/vrexa-status': typeof ApiPublicCronVrexaStatusRoute
   '/api/public/cron/vumsi-status': typeof ApiPublicCronVumsiStatusRoute
+  '/api/public/cron/watermark-prepare': typeof ApiPublicCronWatermarkPrepareRoute
   '/api/public/cron/zonata-status': typeof ApiPublicCronZonataStatusRoute
   '/api/public/jobs/indexnow-offers': typeof ApiPublicJobsIndexnowOffersRoute
   '/api/public/jobs/partner-api-sync': typeof ApiPublicJobsPartnerApiSyncRoute
@@ -2184,6 +2192,7 @@ export interface FileRoutesByTo {
   '/api/public/cron/vrexa-messages': typeof ApiPublicCronVrexaMessagesRoute
   '/api/public/cron/vrexa-status': typeof ApiPublicCronVrexaStatusRoute
   '/api/public/cron/vumsi-status': typeof ApiPublicCronVumsiStatusRoute
+  '/api/public/cron/watermark-prepare': typeof ApiPublicCronWatermarkPrepareRoute
   '/api/public/cron/zonata-status': typeof ApiPublicCronZonataStatusRoute
   '/api/public/jobs/indexnow-offers': typeof ApiPublicJobsIndexnowOffersRoute
   '/api/public/jobs/partner-api-sync': typeof ApiPublicJobsPartnerApiSyncRoute
@@ -2452,6 +2461,7 @@ export interface FileRoutesById {
   '/api/public/cron/vrexa-messages': typeof ApiPublicCronVrexaMessagesRoute
   '/api/public/cron/vrexa-status': typeof ApiPublicCronVrexaStatusRoute
   '/api/public/cron/vumsi-status': typeof ApiPublicCronVumsiStatusRoute
+  '/api/public/cron/watermark-prepare': typeof ApiPublicCronWatermarkPrepareRoute
   '/api/public/cron/zonata-status': typeof ApiPublicCronZonataStatusRoute
   '/api/public/jobs/indexnow-offers': typeof ApiPublicJobsIndexnowOffersRoute
   '/api/public/jobs/partner-api-sync': typeof ApiPublicJobsPartnerApiSyncRoute
@@ -2720,6 +2730,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/vrexa-messages'
     | '/api/public/cron/vrexa-status'
     | '/api/public/cron/vumsi-status'
+    | '/api/public/cron/watermark-prepare'
     | '/api/public/cron/zonata-status'
     | '/api/public/jobs/indexnow-offers'
     | '/api/public/jobs/partner-api-sync'
@@ -2982,6 +2993,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/vrexa-messages'
     | '/api/public/cron/vrexa-status'
     | '/api/public/cron/vumsi-status'
+    | '/api/public/cron/watermark-prepare'
     | '/api/public/cron/zonata-status'
     | '/api/public/jobs/indexnow-offers'
     | '/api/public/jobs/partner-api-sync'
@@ -3249,6 +3261,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/vrexa-messages'
     | '/api/public/cron/vrexa-status'
     | '/api/public/cron/vumsi-status'
+    | '/api/public/cron/watermark-prepare'
     | '/api/public/cron/zonata-status'
     | '/api/public/jobs/indexnow-offers'
     | '/api/public/jobs/partner-api-sync'
@@ -3452,6 +3465,7 @@ export interface RootRouteChildren {
   ApiPublicCronVrexaMessagesRoute: typeof ApiPublicCronVrexaMessagesRoute
   ApiPublicCronVrexaStatusRoute: typeof ApiPublicCronVrexaStatusRoute
   ApiPublicCronVumsiStatusRoute: typeof ApiPublicCronVumsiStatusRoute
+  ApiPublicCronWatermarkPrepareRoute: typeof ApiPublicCronWatermarkPrepareRoute
   ApiPublicCronZonataStatusRoute: typeof ApiPublicCronZonataStatusRoute
   ApiPublicJobsIndexnowOffersRoute: typeof ApiPublicJobsIndexnowOffersRoute
   ApiPublicJobsPartnerApiSyncRoute: typeof ApiPublicJobsPartnerApiSyncRoute
@@ -4648,6 +4662,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/cron/vumsi-status'
       fullPath: '/api/public/cron/vumsi-status'
       preLoaderRoute: typeof ApiPublicCronVumsiStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/cron/watermark-prepare': {
+      id: '/api/public/cron/watermark-prepare'
+      path: '/api/public/cron/watermark-prepare'
+      fullPath: '/api/public/cron/watermark-prepare'
+      preLoaderRoute: typeof ApiPublicCronWatermarkPrepareRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/cron/zonata-status': {
@@ -5925,6 +5946,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCronVrexaMessagesRoute: ApiPublicCronVrexaMessagesRoute,
   ApiPublicCronVrexaStatusRoute: ApiPublicCronVrexaStatusRoute,
   ApiPublicCronVumsiStatusRoute: ApiPublicCronVumsiStatusRoute,
+  ApiPublicCronWatermarkPrepareRoute: ApiPublicCronWatermarkPrepareRoute,
   ApiPublicCronZonataStatusRoute: ApiPublicCronZonataStatusRoute,
   ApiPublicJobsIndexnowOffersRoute: ApiPublicJobsIndexnowOffersRoute,
   ApiPublicJobsPartnerApiSyncRoute: ApiPublicJobsPartnerApiSyncRoute,

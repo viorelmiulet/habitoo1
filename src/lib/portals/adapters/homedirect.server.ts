@@ -3,6 +3,7 @@
  * un anunț per tranzacție, idempotent pe `externalIds.post`), status (PATCH) și ștergere (DELETE,
  * doar pentru proprietăți șterse). Cheia CRM e globală (HOMEDIRECT_CRM_API_KEY).
  */
+import { WATERMARK_PENDING_MESSAGE } from "@/lib/watermark-prepare";
 import type { ConnectionStatusOutcome, ListingOutcome, ListingRef, PortalAdapter, PortalContext, PortalFail, PortalResult } from "../adapter";
 import { notSupported } from "../adapter";
 import type { PortalErrorCode } from "../errors";
@@ -75,6 +76,9 @@ export function createHomedirectAdapter(deps: HomedirectAdapterDeps = {}): Porta
     if (kf) return kf;
     const input = { organizationId: ctx.organizationId, propertyId: ref.propertyId };
     const built = await d.build(input);
+    if (!built.ok && built.pending) {
+      return { ok: false, code: "PORTAL_ERROR", message: WATERMARK_PENDING_MESSAGE, detail: "watermark_pending", httpStatus: null };
+    }
     if (!built.ok) {
       return { ok: false, code: "VALIDATION_ERROR", message: `Anunțul nu poate fi trimis la HomeDirect: ${built.reasons.join(" ")}`, detail: "homedirect_not_eligible", httpStatus: null };
     }

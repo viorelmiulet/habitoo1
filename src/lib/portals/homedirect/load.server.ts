@@ -6,6 +6,7 @@ import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { CRM_URL } from "@/lib/host";
 import { agencyLogoFeedUrl, agentPhotoUrl, isPropertyFeedEligible, type PropertyRow } from "@/lib/site-feed/mapper";
 import { watermarkFingerprint, watermarkFromOrg } from "@/lib/watermark";
+import { WATERMARK_PENDING_MESSAGE, WatermarkPendingError } from "@/lib/watermark-prepare";
 import { imo24ImageUrls } from "@/lib/portals/imo24/publish";
 import { HOMEDIRECT_KEY_MISSING_MESSAGE, HOMEDIRECT_PORTAL_KEY, hasHomedirectKey } from "./config";
 import { homedirectLocationStore, resolveHomedirectLocation, type HomedirectLocation } from "./locations.server";
@@ -62,7 +63,9 @@ export async function prepareHomedirect(db: any, row: PropertyRow, directImages 
   const pics = imo24ImageUrls((images ?? []) as never, { baseUrl: CRM_URL, watermark: watermarkFromOrg(org as never).enabled, fingerprint: watermarkFingerprint(org as never) });
   if (directImages) {
     const { directHomedirectImages } = await import("./images.server");
-    pics.urls = await directHomedirectImages(db, pics.urls, images ?? [], row, org);
+    const direct = await directHomedirectImages(db, pics.urls, images ?? [], row, org, { organizationId: row.organization_id, propertyId: row.id });
+    pics.urls = direct.urls;
+    pics.warnings.push(...direct.warnings);
   }
   const mapped = mapPropertyToHomedirect(row, { location, images: pics.urls, eurRonRate: needsRate ? (rate ?? null) : undefined });
   const agency = org ? homedirectAgencyPayload(org, agencyLogoFeedUrl(org.id, !!(org.logo_path || org.logo_url), CRM_URL)) : null;
@@ -92,7 +95,7 @@ export type HomedirectBuild =
       agency: { payload: HomedirectAgency; fingerprint: string };
       agent: { userId: string; payload: HomedirectAgent; fingerprint: string };
     }
-  | { ok: false; reasons: string[] };
+  | { ok: false; reasons: string[]; /** Copiile cu watermark nu sunt gata: anunțul se amână. */ pending?: true };
 
 export async function buildHomedirectBodies(input: { organizationId: string; propertyId: string }): Promise<HomedirectBuild> {
   const db = await admin();
@@ -100,7 +103,13 @@ export async function buildHomedirectBodies(input: { organizationId: string; pro
     .eq("id", input.propertyId).eq("organization_id", input.organizationId).maybeSingle();
   if (!p) return { ok: false, reasons: ["Proprietatea nu a fost găsită."] };
   if (!isPropertyFeedEligible(p)) return { ok: false, reasons: ["Oferta nu este publicabilă: verifică statusul și publicarea pe site."] };
-  const prep = await prepareHomedirect(db, p as PropertyRow, true);
+  let prep: HomedirectPrepared;
+  try {
+    prep = await prepareHomedirect(db, p as PropertyRow, true);
+  } catch (error) {
+    if (error instanceof WatermarkPendingError) return { ok: false, reasons: [WATERMARK_PENDING_MESSAGE], pending: true };
+    throw error;
+  }
   if (prep.reasons.length || !prep.mapped.ok || !prep.agency || !prep.agent) return { ok: false, reasons: prep.reasons };
   const accounts = { agency: prep.agency, agent: prep.agent, organizationId: input.organizationId, userId: p.assigned_to as string };
   return {

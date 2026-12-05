@@ -17,6 +17,7 @@
  * Adaptorul NU construiește payload-ul anunțului și nu citește pozele din baza
  * de date: primește ambele de la sursele injectate la construire.
  */
+import { WATERMARK_PENDING_MESSAGE } from "@/lib/watermark-prepare";
 import type {
   ConnectionStatusOutcome,
   ListingOutcome,
@@ -54,7 +55,7 @@ export type PrimulAnuntListingBuilder = (
 export type PrimulAnuntMediaSource = (
   ctx: PortalContext,
   ref: ListingRef,
-) => Promise<{ files: PrimulAnuntMediaFile[]; warnings: string[] }>;
+) => Promise<{ files: PrimulAnuntMediaFile[]; warnings: string[]; watermarkPending?: true }>;
 
 
 const FAIL_CODE: Record<PrimulAnuntCallFail["kind"], PortalErrorCode> = {
@@ -129,13 +130,11 @@ export function createPrimulAnuntAdapter(
    */
   async function sendMedia(
     apiKey: string,
-    ctx: PortalContext,
-    ref: ListingRef,
     listingId: string,
     action: "publish" | "update",
+    media: Awaited<ReturnType<PrimulAnuntMediaSource>> | null,
   ): Promise<{ warnings: string[]; uploaded: number }> {
-    if (!loadMedia) return { warnings: [], uploaded: 0 };
-    const media = await loadMedia(ctx, ref);
+    if (!media) return { warnings: [], uploaded: 0 };
     const warnings = [...media.warnings];
     if (media.files.length === 0) return { warnings, uploaded: 0 };
 
@@ -180,11 +179,18 @@ export function createPrimulAnuntAdapter(
     const warnings = built.warnings ?? [];
     if (!ctx.allowLiveRequests) return dryRun(dto.external_id, action);
 
+    // Pozele se pregătesc înainte de trimiterea anunțului: cât timp copiile cu
+    // watermark nu sunt gata, anunțul se amână și nu ajunge la portal fără poze.
+    const loaded = loadMedia ? await loadMedia(ctx, ref) : null;
+    if (loaded?.watermarkPending) {
+      return { ok: false, code: "PORTAL_ERROR", message: WATERMARK_PENDING_MESSAGE, detail: "watermark_pending", httpStatus: null };
+    }
+
     const result = await createOrUpdateListing(apiKey, dto);
     if (!result.ok) return toPortalFail(result);
 
     const listingId = result.data.id ?? result.data.external_id ?? dto.external_id;
-    const media = await sendMedia(apiKey, ctx, ref, listingId, action);
+    const media = await sendMedia(apiKey, listingId, action, loaded);
     warnings.push(...media.warnings);
 
     const base =

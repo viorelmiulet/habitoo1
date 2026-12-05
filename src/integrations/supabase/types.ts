@@ -14434,6 +14434,49 @@ export type Database = {
         }
         Relationships: []
       }
+      watermark_prepare_jobs: {
+        Row: {
+          attempts: number
+          created_at: string
+          last_error: string | null
+          locked_until: string | null
+          organization_id: string
+          property_id: string
+          ready_count: number
+          status: string
+          total_count: number
+          unsupported_paths: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          last_error?: string | null
+          locked_until?: string | null
+          organization_id: string
+          property_id: string
+          ready_count?: number
+          status?: string
+          total_count?: number
+          unsupported_paths?: string[]
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          last_error?: string | null
+          locked_until?: string | null
+          organization_id?: string
+          property_id?: string
+          ready_count?: number
+          status?: string
+          total_count?: number
+          unsupported_paths?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       youtube_connections: {
         Row: {
           channel_id: string | null
@@ -15446,6 +15489,28 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "storia_development_jobs"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      claim_watermark_prepare_jobs: {
+        Args: { _lease_seconds: number; _limit: number }
+        Returns: {
+          attempts: number
+          created_at: string
+          last_error: string | null
+          locked_until: string | null
+          organization_id: string
+          property_id: string
+          ready_count: number
+          status: string
+          total_count: number
+          unsupported_paths: string[]
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "watermark_prepare_jobs"
           isOneToOne: false
           isSetofReturn: true
         }
@@ -17061,6 +17126,10 @@ export type Database = {
       team_remove_agent: { Args: { _user_id: string }; Returns: Json }
       vdi_leads_arm: { Args: Record<PropertyKey, never>; Returns: undefined }
       vdi_leads_tick: { Args: Record<PropertyKey, never>; Returns: undefined }
+      watermark_prepare_enqueue: {
+        Args: { _organization_id: string; _property_ids: string[] }
+        Returns: number
+      }
       zup_claim_status: {
         Args: { _organization: string; _property: string; _transaction: string }
         Returns: boolean

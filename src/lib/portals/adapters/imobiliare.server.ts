@@ -54,6 +54,7 @@ import {
 } from "../imobiliare/categories.server";
 import { imobiliareLocationStats } from "../imobiliare/locations.server";
 import { encodeImobiliareImages } from "../imobiliare/media.server";
+import { WATERMARK_PENDING_MESSAGE } from "@/lib/watermark-prepare";
 import { sendImobiliareGallery } from "../imobiliare/media-transfer.server";
 import { photoWarning, joinWarnings } from "../media-warning";
 import { buildImobiliarePayload, type ImobiliareListingPlan } from "../imobiliare/payload.server";
@@ -388,6 +389,9 @@ async function write(
       propertyId: ref.propertyId,
       onStep: (name, photo) => step(name, photo),
     });
+    if (media.watermarkPending) {
+      return { ok: false, code: "PORTAL_ERROR", message: WATERMARK_PENDING_MESSAGE, detail: "watermark_pending" };
+    }
     // Nicio poză pregătită: nu înlocuim galeria cu una goală (eroare, ca până acum).
     if (media.images.length === 0 && media.expected > 0) {
       if (media.transient) {

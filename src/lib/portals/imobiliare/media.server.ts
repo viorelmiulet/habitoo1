@@ -10,7 +10,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { MEDIA_BUCKET } from "@/lib/storage";
-import { ensureWatermarkedPath } from "@/lib/watermark.server";
+import { prepareGalleryForSend } from "@/lib/watermark-prepare.server";
+import { watermarkOmittedWarning } from "@/lib/watermark-prepare";
 import { watermarkFromOrg } from "@/lib/watermark";
 import { isImageFeedEligible, type PropertyImageRow } from "@/lib/site-feed/mapper";
 import { IMOBILIARE_MAX_IMAGES } from "./config";
@@ -62,7 +63,9 @@ export async function encodeImobiliareImages(input: {
   sleep?: (ms: number) => Promise<void>;
   /** Jurnal de pași (fără date personale): numărul pozei. */
   onStep?: (step: Extract<ImobiliareStep, "photo_resize" | "photo_compress">, photo: number) => Promise<void> | void;
-}): Promise<{ images: EncodedImage[]; warnings: string[]; expected: number; transient?: boolean }> {
+  /** Doar pentru teste. */
+  prepareGallery?: typeof prepareGalleryForSend;
+}): Promise<{ images: EncodedImage[]; warnings: string[]; expected: number; transient?: boolean; /** Copiile cu watermark nu sunt gata: nu se trimite nimic. */ watermarkPending?: true }> {
   const sleep = input.sleep ?? defaultSleep;
   let transient = false;
   let dataError = false;
@@ -90,6 +93,14 @@ export async function encodeImobiliareImages(input: {
     warnings.push(`Imobiliare.ro acceptă maximum ${IMOBILIARE_MAX_IMAGES} poze; se trimit primele ${IMOBILIARE_MAX_IMAGES}.`);
   }
   const cfg = watermarkFromOrg(org ?? null);
+  // Copiile cu watermark vin gata făcute (pași mici, coadă durabilă); originalul nu se trimite niciodată în locul lor.
+  const gallery = await (input.prepareGallery ?? prepareGalleryForSend)(input.admin, {
+    organizationId: input.organizationId, propertyId: input.propertyId, cfg,
+    paths: eligible.slice(0, IMOBILIARE_MAX_IMAGES).flatMap((r) => (r.storage_path ? [r.storage_path] : [])),
+  });
+  if (gallery.status === "pending") return { images: [], warnings, expected, watermarkPending: true };
+  const omitted = new Set(gallery.status === "ready" ? gallery.omitted : []);
+  if (omitted.size) warnings.push(watermarkOmittedWarning(omitted.size));
 
   const images: EncodedImage[] = [];
   const seenHashes = new Map<string, number>();
@@ -100,7 +111,8 @@ export async function encodeImobiliareImages(input: {
       dataError = true;
       continue;
     }
-    const watermarked = await withImobiliareTimeout(ensureWatermarkedPath(input.admin, row.storage_path, cfg), 30_000, `Pregătirea pozei ${eligible.indexOf(row) + 1} (filigran) nu s-a terminat în 30 de secunde.`);
+    if (omitted.has(row.storage_path)) { dataError = true; continue; }
+    const watermarked = gallery.status === "ready" ? (gallery.targets[row.storage_path] ?? null) : null;
     const path = watermarked ?? row.storage_path;
     const position0 = eligible.indexOf(row) + 1;
     await input.onStep?.("photo_resize", position0);

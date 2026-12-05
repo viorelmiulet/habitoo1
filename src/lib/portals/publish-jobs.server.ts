@@ -19,6 +19,7 @@ import {
   retryStatusLabel,
 } from "./transient-failure";
 import { notifyPortalFailure } from "./failure-notification.server";
+import { isWatermarkPending, WATERMARK_PENDING_FINAL_MESSAGE, WATERMARK_PENDING_MAX_ATTEMPTS, WATERMARK_PENDING_MESSAGE, WATERMARK_PENDING_RETRY_MS } from "@/lib/watermark-prepare";
 
 /**
  * Heartbeat: reîmprospătează `locked_at` doar pe rândul cu același `claim_token`
@@ -137,6 +138,12 @@ export function decideJobResult(
     message,
     portalId,
   };
+  // Poze în pregătire (copii cu watermark): amânare cu reluare automată, nu eșec al portalului.
+  if (isWatermarkPending(failure)) {
+    return job.attempts < WATERMARK_PENDING_MAX_ATTEMPTS
+      ? { status: "queued", retryInMs: WATERMARK_PENDING_RETRY_MS, message: WATERMARK_PENDING_MESSAGE }
+      : { status: "error", ok: false, message: WATERMARK_PENDING_FINAL_MESSAGE };
+  }
   // Imobiliare has one bounded call: a timeout is final for this job, not another inline/queue loop.
   if (isTimeoutLikeFailure(failure) && portalId === "imobiliare_ro" && failure.code === "TIMEOUT") {
     return { status: "error", ok: false, message: "Imobiliare.ro nu a răspuns în 15 secunde" };
@@ -303,7 +310,7 @@ export async function runPortalPublishWorker(
         });
         if (saveError) throw new Error("Rezultatul publicării nu a putut fi salvat.");
         if (!saved) continue;
-        if (decision.status === "queued") await markPublicationRetrying(admin, job, decision.retryInMs);
+        if (decision.status === "queued" && !isWatermarkPending(decision)) await markPublicationRetrying(admin, job, decision.retryInMs);
         if (decision.status === "queued") stats.retried += 1;
         else if (decision.status === "done") stats.done += 1;
         else stats.failed += 1;
@@ -322,7 +329,7 @@ export async function runPortalPublishWorker(
             result_message: decision.message.slice(0, 500),
           })
           .eq("id", job.id);
-        await markPublicationRetrying(admin, job, decision.retryInMs);
+        if (!isWatermarkPending(decision)) await markPublicationRetrying(admin, job, decision.retryInMs);
         continue;
       }
       if (decision.status === "done") stats.done += 1;
