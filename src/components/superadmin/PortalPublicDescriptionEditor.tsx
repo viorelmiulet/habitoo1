@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,6 +24,6 @@ export function PortalPublicDescriptionEditor({ slug }: { slug: string }) {
   return <div className="mt-3 space-y-2">
     <label className="text-sm font-medium" htmlFor={`desc-${slug}`}>Descriere pe pagina publică de integrare</label>
     <Textarea id={`desc-${slug}`} value={text} maxLength={3000} rows={3} onChange={(e) => setText(e.target.value)} placeholder="Gol: se folosește textul generat din datele portalului." />
-    <Button size="sm" variant="outline" disabled={save.isPending || text.trim() === current.trim()} onClick={() => save.mutate()}>Salvează descrierea</Button>
+    <StatusButton size="sm" variant="outline" disabled={save.isPending || text.trim() === current.trim()} onClick={() => save.mutate()} pending={save.isPending} failed={save.isError}>Salvează descrierea</StatusButton>
   </div>;
 }

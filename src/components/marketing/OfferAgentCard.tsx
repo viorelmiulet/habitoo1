@@ -9,7 +9,7 @@ export function OfferAgentCard({ agent, agencyName, agencyLogoUrl, agencyContact
     : <span className="font-semibold">{agencyName}</span>;
   const phone = agent.phone;
   return (
-    <section aria-labelledby="offer-agent" className="rounded-xl border border-border bg-card p-5" data-testid="offer-agent-card">
+    <section aria-labelledby="offer-agent" className="lift rounded-xl border border-border bg-card p-5" data-testid="offer-agent-card">
       <h2 id="offer-agent" className="mb-4 text-lg font-semibold">Agent</h2>
       <div className="flex items-center gap-4">
         {agent.fullName ? (

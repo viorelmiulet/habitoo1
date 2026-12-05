@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -121,9 +122,9 @@ export function DevelopmentPortalSelections({ id, editable, storiaConnected, mis
       {changes.length === 1 ? '1 modificare de aplicat' : `${changes.length} modificări de aplicat`}
     </p> : null}
     <div className="flex flex-wrap items-center gap-2">
-      <Button type="button" disabled={!editable || !changes.length || mutation.isPending || running} onClick={applyChanges}>
+      <StatusButton type="button" disabled={!editable || !changes.length || mutation.isPending || running} onClick={applyChanges} pending={mutation.isPending} failed={mutation.isError}>
         Salvează și publică
-      </Button>
+      </StatusButton>
       {changes.length ? <Button type="button" variant="link" disabled={mutation.isPending || running} onClick={() => setDraft({})}>
         Renunță la modificări
       </Button> : null}

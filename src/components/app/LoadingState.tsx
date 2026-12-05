@@ -111,7 +111,28 @@ export function DetailSkeleton({ className }: { className?: string }) {
   );
 }
 
-/** Text de încărcare mic, inline (pentru zone compacte). */
+/** Câteva linii de skeleton pentru zone compacte; eticheta rămâne pentru cititoarele de ecran. */
+export function LoadingLines({
+  label = "Se încarcă…",
+  lines = 3,
+  className,
+}: {
+  label?: string;
+  lines?: number;
+  className?: string;
+}) {
+  const widths = ["w-[min(70%,22rem)]", "w-[min(52%,16rem)]", "w-[min(36%,11rem)]"];
+  return (
+    <div className={cn("space-y-2.5", className)} role="status" aria-busy="true" data-loading-lines>
+      <span className="sr-only">{label}</span>
+      {Array.from({ length: lines }).map((_, i) => (
+        <Skeleton key={i} className={cn("h-3.5", widths[i % widths.length])} />
+      ))}
+    </div>
+  );
+}
+
+/** Încărcare pentru o zonă întreagă (listă, tabel, fișă): skeleton, nu spinner. */
 export function InlineLoading({
   label = "Se încarcă…",
   className,
@@ -119,18 +140,7 @@ export function InlineLoading({
   label?: string;
   className?: string;
 }) {
-  return (
-    <div
-      className={cn(
-        "flex items-center justify-center gap-2 px-4 py-10 text-sm text-muted-foreground",
-        className,
-      )}
-      role="status"
-    >
-      <span className="size-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary" />
-      {label}
-    </div>
-  );
+  return <LoadingLines label={label} lines={4} className={cn("px-4 py-8", className)} />;
 }
 
 /** Ecran de încărcare pentru shell-ul autentificat (înainte de a ști utilizatorul). */
@@ -145,6 +155,20 @@ export function ShellLoading({ label = "Se încarcă…" }: { label?: string }) 
         <span className="size-8 animate-spin rounded-full border-2 border-muted-foreground/25 border-t-primary" />
         <p className="text-sm text-muted-foreground">{label}</p>
       </div>
+    </div>
+  );
+}
+
+/** Pagina în așteptarea datelor (rute cu loader): skeleton neutru, fără spinner. */
+export function RoutePending() {
+  return (
+    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-10" role="status" aria-busy="true" data-route-pending>
+      <span className="sr-only">Se încarcă…</span>
+      <Skeleton className="h-8 w-[min(60%,24rem)]" />
+      <Skeleton className="h-4 w-[min(45%,18rem)]" />
+      <Skeleton className="h-48 w-full rounded-xl" />
+      <Skeleton className="h-4 w-[min(80%,34rem)]" />
+      <Skeleton className="h-4 w-[min(65%,28rem)]" />
     </div>
   );
 }

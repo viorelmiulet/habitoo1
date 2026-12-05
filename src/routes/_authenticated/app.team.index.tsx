@@ -1,3 +1,4 @@
+import { StatValue } from "@/components/motion";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -326,10 +327,10 @@ function TeamPage() {
 
 function Stat({ label, value, warn }: { label: string; value: number | null; warn?: boolean }) {
   return (
-    <div className="rounded-[14px] border border-border bg-card p-4 sm:p-5">
+    <div className="lift rounded-[14px] border border-border bg-card p-4 sm:p-5">
       <p className="text-[13px] text-muted-foreground">{label}</p>
       <p className={cn("mt-1 text-2xl font-bold tabular-nums", warn && value ? "text-warning-foreground" : "")}>
-        {value ?? "—"}
+        <StatValue value={value ?? "—"} />
       </p>
     </div>
   );

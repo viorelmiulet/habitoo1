@@ -9,6 +9,7 @@
  * Datele vin exclusiv prin server functions cu proiecție de coloane sigure:
  * nu se expun proprietarul, notele interne sau agentul agenției sursă.
  */
+import { LoadingLines } from "@/components/app/LoadingState";
 import { SearchPlacesPicker } from "@/components/app/SearchPlacesPicker";
 import { legacyPlaceChoices, parsePlaceChoices, serializePlaces } from "@/lib/search-places";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -802,7 +803,7 @@ function ThreadDialog({ id, onClose }: { id: string | null; onClose: () => void 
             </div>
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">Se încarcă…</p>
+          <LoadingLines />
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>

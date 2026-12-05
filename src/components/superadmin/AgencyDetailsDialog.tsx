@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -181,9 +182,9 @@ export function AgencyDetailsDialog({ org, onClose }: { org: Org; onClose: () =>
           <Button variant="outline" onClick={onClose}>
             Renunță
           </Button>
-          <Button disabled={mutation.isPending} onClick={() => mutation.mutate()}>
+          <StatusButton disabled={mutation.isPending} onClick={() => mutation.mutate()} pending={mutation.isPending} failed={mutation.isError}>
             Salvează
-          </Button>
+          </StatusButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

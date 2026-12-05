@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -114,14 +115,14 @@ export function AgencyCompanyDataFields({ org, canEdit }: { org: Org | null; can
           <p className="text-xs text-muted-foreground">
             După salvare, aceste date pot fi modificate doar de echipa Habitoo.
           </p>
-          <Button
+          <StatusButton
             type="button"
             size="sm"
             disabled={mutation.isPending || !Object.values(form).some((v) => v.trim())}
             onClick={() => mutation.mutate()}
-          >
+           pending={mutation.isPending} failed={mutation.isError}>
             Salvează datele firmei
-          </Button>
+          </StatusButton>
         </div>
       ) : null}
     </div>

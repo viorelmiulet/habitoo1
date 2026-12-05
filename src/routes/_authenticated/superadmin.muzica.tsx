@@ -1,4 +1,5 @@
 /** Superadmin → Muzică video: biblioteca de piese folosite în generatorul video. */
+import { StatusButton } from "@/components/motion";
 import { useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -219,7 +220,7 @@ function SuperadminMusicPage() {
         <DialogContent>
           <DialogHeader><DialogTitle>Editează piesa</DialogTitle></DialogHeader>
           <div className="grid gap-4"><TrackFields form={editForm} setForm={setEditForm} prefix="e" /></div>
-          <div className="flex justify-end"><Button onClick={saveEdit} disabled={update.isPending}>Salvează</Button></div>
+          <div className="flex justify-end"><StatusButton onClick={saveEdit} disabled={update.isPending} pending={update.isPending} failed={update.isError}>Salvează</StatusButton></div>
         </DialogContent>
       </Dialog>
 

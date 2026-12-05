@@ -1,3 +1,9 @@
+## Animații uniforme pe toate paginile
+- [x] Public: carduri cu ridicare și umbră (blog, ofertă, FAQ, tabel funcționalități, profil agenție), Reveal pe paginile fără secțiuni comune, intrare pe autentificare.
+- [x] CRM: skeleton peste tot, cifre care numără, „Se salvează…” + bifă pe 37 de butoane, dialoguri/meniuri unitare, hover pe rândurile de tabel.
+- [x] 45 de teste noi (rute publice, skeleton CRM), build OK, fără publicare.
+- [ ] Verificarea vizuală în CRM autentificat rămâne nefăcută: solicitantul nu are cont asociat previzualizării.
+
 ## CRM animat (macheta B)
 - [x] Acasă (LIVE, cifre, mini-grafice, Publicare live, liste), tranziție între pagini, skeleton în liste, butoane de salvare; 15 teste noi, build OK, fără publicare.
 - [ ] Verificarea vizuală în CRM autentificat: solicitantul nu are cont asociat previzualizării; nu s-a creat utilizator de test.

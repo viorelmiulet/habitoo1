@@ -1,3 +1,5 @@
+import { ListSkeleton } from "@/components/app/LoadingState";
+import { StatusButton } from "@/components/motion";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -284,7 +286,9 @@ function CommissionsPage() {
         <CommissionExportButton prepare={prepareExport} disabled={list.isFetching || !!list.error || !orgId} />
       </div>
       {list.error ? <p role="alert" className="rounded-[12px] border border-destructive/40 bg-danger-tint p-3 text-sm text-destructive">Nu am putut încărca comisioanele și cursurile BNR. <Button variant="outline" size="sm" onClick={() => void list.refetch()}>Reîncearcă</Button></p> : null}
-      {rows.length === 0 && !list.isLoading ? (
+      {list.isLoading ? (
+        <ListSkeleton rows={6} className="rounded-[14px] border border-border bg-card" />
+      ) : rows.length === 0 ? (
         <EmptyState title="Niciun comision" description="Adaugă primul comision pentru o tranzacție încheiată." />
       ) : (
         <div className="overflow-hidden rounded-[14px] border border-border bg-card">
@@ -400,7 +404,7 @@ function CommissionsPage() {
           </div>
           <DialogFooter>
             <Button data-tour="commission-cancel" variant="outline" onClick={() => setOpen(false)}>Renunță</Button>
-            <Button onClick={() => save.mutate(undefined)} disabled={save.isPending}>Salvează</Button>
+            <StatusButton onClick={() => save.mutate(undefined)} disabled={save.isPending} pending={save.isPending} failed={save.isError}>Salvează</StatusButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>

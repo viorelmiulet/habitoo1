@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -113,9 +114,9 @@ export function AiModelSettingsCard() {
                 </div>
               );
             })}
-            <Button disabled={mutation.isPending} onClick={() => mutation.mutate()}>
-              {mutation.isPending ? "Se salvează…" : "Salvează modelele"}
-            </Button>
+            <StatusButton disabled={mutation.isPending} onClick={() => mutation.mutate()} pending={mutation.isPending} failed={mutation.isError}>
+              Salvează modelele
+            </StatusButton>
           </>
         ) : null}
       </CardContent>

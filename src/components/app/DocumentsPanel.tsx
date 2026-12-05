@@ -1,3 +1,4 @@
+import { LoadingLines } from "@/components/app/LoadingState";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Download, FileText, Trash2, Upload } from "lucide-react";
@@ -145,7 +146,7 @@ export function DocumentsPanel({
       </div>
 
       {isLoading ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">Se încarcă…</p>
+        <LoadingLines className="py-6" />
       ) : docs.length === 0 ? (
         <EmptyState
           icon={FileText}

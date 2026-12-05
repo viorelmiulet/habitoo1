@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -131,9 +132,9 @@ export function ArgusConnectionCard() {
             onChange={(e) => setApiKey(e.target.value)}
             className="max-w-sm"
           />
-          <Button type="submit" disabled={!apiKey.trim() || saveMutation.isPending || !d.configured}>
+          <StatusButton type="submit" disabled={!apiKey.trim() || saveMutation.isPending || !d.configured} pending={saveMutation.isPending} failed={saveMutation.isError}>
             Salvează cheia
-          </Button>
+          </StatusButton>
         </form>
       )}
 

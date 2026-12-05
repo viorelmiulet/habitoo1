@@ -4,6 +4,7 @@
  * telefonul se cere doar la apăsarea „Arată telefon”; aceeași căutare
  * repetată în 5 minute se servește din cache (ARGUS_CACHE_MS).
  */
+import { LoadingLines } from "@/components/app/LoadingState";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -309,7 +310,7 @@ function AreasSelect({
         </div>
         <ScrollArea className="h-64">
           {loading ? (
-            <p className="px-2 py-4 text-sm text-muted-foreground">Se încarcă…</p>
+            <LoadingLines className="px-2 py-4" />
           ) : visible.length === 0 ? (
             <p className="px-2 py-4 text-sm text-muted-foreground">Nicio zonă nu corespunde.</p>
           ) : (

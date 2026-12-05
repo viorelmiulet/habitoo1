@@ -3,6 +3,7 @@
  * alocarea pe agent, pe tip, într-un singur tabel cu un singur „Salvează”.
  * Câmp gol = nelimitat. Mesajul portalului (ex. HomeZZ) rămâne lângă agent.
  */
+import { LoadingLines } from "@/components/app/LoadingState";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -93,7 +94,7 @@ export function PortalPromotionLimitsCard({ portalId, organizationId }: { portal
           Totalul agenției și numărul de promovări al fiecărui agent, pe tip. Câmp gol = nelimitat.
         </p>
       </div>
-      {view.isLoading ? <p className="text-sm text-muted-foreground">Se încarcă…</p> : null}
+      {view.isLoading ? <LoadingLines /> : null}
       {view.error ? <p role="alert" className="text-sm text-destructive">{view.error.message}</p> : null}
       {data ? (
         <>

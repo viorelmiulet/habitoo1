@@ -33,13 +33,15 @@ export function FaqSection({ items, title = "Ce ne întreabă de obicei agenții
         <SectionHeading eyebrow="Întrebări frecvente" title={title} />
         <div className="mt-10 space-y-3">
           {items.map((item) => (
-            <details key={item.q} className="ds-card group px-5 sm:px-6">
+            <div key={item.q} className="lift rounded-[20px]">
+            <details className="ds-card group px-5 sm:px-6">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-left [&::-webkit-details-marker]:hidden">
                 <h3 className="text-base font-semibold text-navy">{item.q}</h3>
                 <Plus aria-hidden className="size-4 shrink-0 ds-ai transition-transform group-open:rotate-45 motion-reduce:transition-none" />
               </summary>
               <p className="pb-5 text-[15px] leading-relaxed text-muted-foreground">{item.a}</p>
             </details>
+            </div>
           ))}
         </div>
       </Container>

@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -36,7 +37,7 @@ export function ActiveMatchThresholdCard() {
           <Label htmlFor="am-threshold">Scor minim (50–100)</Label>
           <Input id="am-threshold" type="number" min={50} max={100} className="w-28" value={value} onChange={(e) => setValue(e.target.value)} />
         </div>
-        <Button disabled={!valid || m.isPending} onClick={() => m.mutate()}>Salvează</Button>
+        <StatusButton disabled={!valid || m.isPending} onClick={() => m.mutate()} pending={m.isPending} failed={m.isError}>Salvează</StatusButton>
       </div>
     </div>
   );

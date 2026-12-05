@@ -28,7 +28,7 @@ export function AuthShell({
   return (
     <div className={"mk-root " + (width === "md" ? "flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10 sm:py-14" : "relative flex min-h-svh flex-col items-center justify-center overflow-x-hidden bg-navy px-4 py-10 text-navy-foreground sm:py-14")}>
       
-      <div className={width === "md" ? "w-full max-w-[640px]" : "relative w-full max-w-md"}>
+      <div className={width === "md" ? "anim-in w-full max-w-[640px]" : "anim-in relative w-full max-w-md"}>
         <div className="flex justify-center">
           <Link to="/" className="block w-fit" aria-label="Habitoo CRM — pagina principală">
             <PublicLogo width={102} height={48} priority className="block h-12 w-auto max-w-none object-contain" />

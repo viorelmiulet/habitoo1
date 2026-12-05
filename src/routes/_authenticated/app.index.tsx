@@ -5,7 +5,7 @@
  * Superadminul fără agenție intră direct în panoul platformei.
  */
 import { createFileRoute, Navigate } from "@tanstack/react-router";
-import { ShellLoading } from "@/components/app/LoadingState";
+import { DetailSkeleton } from "@/components/app/LoadingState";
 import { useCurrentUser } from "@/hooks/use-session";
 import { AgentDashboard } from "@/components/app/dashboard/AgentDashboard";
 import { ManagerDashboard } from "@/components/app/dashboard/ManagerDashboard";
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/app/")({
 function DashboardPage() {
   const { data: user, isLoading } = useCurrentUser();
 
-  if (isLoading || !user) return <ShellLoading label="Se încarcă dashboardul…" />;
+  if (isLoading || !user) return <DetailSkeleton />;
 
   // Superadminul care nu impersonează nicio agenție nu are ce căuta pe dashboardul
   // agenției: intră direct în panoul platformei, fără ecran intermediar.

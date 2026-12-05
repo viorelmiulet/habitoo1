@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "@/components/ui/sonner";
@@ -373,9 +374,9 @@ export function AgencyBrandingCard() {
 
       {canEdit ? (
         <div className="flex justify-end">
-          <Button type="button" disabled={save.isPending} onClick={() => save.mutate()}>
+          <StatusButton type="button" disabled={save.isPending} onClick={() => save.mutate()} pending={save.isPending} failed={save.isError}>
             Salvează materialele
-          </Button>
+          </StatusButton>
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">
@@ -499,13 +500,13 @@ export function AgencyBrandingCard() {
 
         {canEdit ? (
           <div className="flex justify-end">
-            <Button
+            <StatusButton
               type="button"
               disabled={saveWatermark.isPending}
               onClick={() => saveWatermark.mutate()}
-            >
+             pending={saveWatermark.isPending} failed={saveWatermark.isError}>
               Salvează watermark-ul
-            </Button>
+            </StatusButton>
           </div>
         ) : null}
       </div>

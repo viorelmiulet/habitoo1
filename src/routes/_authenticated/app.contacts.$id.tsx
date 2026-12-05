@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -438,9 +439,9 @@ function ContactDetailPage() {
             <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setEdit(null)}>
               Anulează
             </Button>
-            <Button type="submit" className="w-full sm:w-auto" disabled={save.isPending}>
+            <StatusButton type="submit" className="w-full sm:w-auto" disabled={save.isPending} pending={save.isPending} failed={save.isError}>
               Salvează
-            </Button>
+            </StatusButton>
           </div>
         </form>
       ) : null}
@@ -623,13 +624,13 @@ function ContactDetailPage() {
               placeholder="Ex: discuție telefonică, caută 3 camere în Cluj…"
             />
             <div className="flex justify-end">
-              <Button
+              <StatusButton
                 size="sm"
                 disabled={!note.trim() || addNote.isPending}
                 onClick={() => addNote.mutate()}
-              >
+               pending={addNote.isPending} failed={addNote.isError}>
                 Salvează nota
-              </Button>
+              </StatusButton>
             </div>
           </div>
           <div className="overflow-hidden rounded-[14px] border border-border bg-card">
@@ -746,9 +747,9 @@ function ContactDetailPage() {
               <Button type="button" variant="outline" onClick={() => setRequestDialogOpen(false)}>
                 Renunță
               </Button>
-              <Button type="submit" disabled={createRequest.isPending}>
+              <StatusButton type="submit" disabled={createRequest.isPending} pending={createRequest.isPending} failed={createRequest.isError}>
                 Salvează
-              </Button>
+              </StatusButton>
             </DialogFooter>
           </form>
         </DialogContent>

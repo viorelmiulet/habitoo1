@@ -1,3 +1,6 @@
+import { DetailSkeleton } from "@/components/app/LoadingState";
+import { StatValue } from "@/components/motion";
+import { LoadingLines } from "@/components/app/LoadingState";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -69,7 +72,7 @@ function AgentDetailPage() {
       </div>
     );
   }
-  if (team.isLoading) return <ShellLoading label="Se încarcă profilul…" />;
+  if (team.isLoading) return <DetailSkeleton />;
 
   const members = team.data?.members ?? [];
   const member = members.find((m) => m.id === id);
@@ -153,7 +156,7 @@ function AgentDetailPage() {
           <h2 className="text-base font-bold">Portofoliu</h2>
         </div>
         {props.isLoading ? (
-          <p className="p-5 text-sm text-muted-foreground">Se încarcă proprietățile…</p>
+          <LoadingLines label="Se încarcă proprietățile…" className="p-5" />
         ) : props.error ? (
           <p className="m-4 rounded-[12px] bg-danger-tint p-4 text-sm text-destructive">{(props.error as Error).message}</p>
         ) : list.length === 0 ? (
@@ -170,9 +173,9 @@ function AgentDetailPage() {
 
 function Stat({ label, value }: { label: string; value: number | null }) {
   return (
-    <div className="rounded-[14px] border border-border bg-card p-4 sm:p-5">
+    <div className="lift rounded-[14px] border border-border bg-card p-4 sm:p-5">
       <p className="text-[13px] text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-bold tabular-nums">{value ?? "—"}</p>
+      <p className="mt-1 text-2xl font-bold tabular-nums"><StatValue value={value ?? "—"} /></p>
     </div>
   );
 }

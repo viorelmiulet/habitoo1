@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -38,7 +39,7 @@ export function ListingContactCard() {
         <p className="text-xs font-medium text-muted-foreground">Semnătura din postările Facebook</p>
         <p className="mt-1 whitespace-pre-line text-sm">{sig.signature ?? "Adaugă un telefon ca extensia să poată posta anunțurile tale."}</p>
       </div>
-      <Button type="submit" disabled={m.isPending || q.isLoading}>Salvează</Button>
+      <StatusButton type="submit" disabled={m.isPending || q.isLoading} pending={m.isPending} failed={m.isError}>Salvează</StatusButton>
     </form>
   );
 }

@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/motion";
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import { PublicLayout } from "@/components/marketing/PublicLayout";
 import { Container, Section } from "@/components/marketing/Section";
@@ -152,7 +153,8 @@ function OfferPage() {
             </div>
           ) : null}
 
-          <dl className="grid gap-4 rounded-xl border border-border p-5 sm:grid-cols-3">
+          <Reveal>
+          <dl className="lift grid gap-4 rounded-xl border border-border p-5 sm:grid-cols-3">
             {specs.map(([label, value]) => (
               <div key={label}>
                 <dt className="text-sm text-muted-foreground">{label}</dt>
@@ -160,6 +162,7 @@ function OfferPage() {
               </div>
             ))}
           </dl>
+          </Reveal>
 
           {offer.description ? (
             <div className="space-y-2">
@@ -169,7 +172,7 @@ function OfferPage() {
           ) : null}
 
           {offer.features.length || offer.utilities.length ? (
-            <div className="grid gap-6 sm:grid-cols-2">
+            <Reveal className="grid gap-6 sm:grid-cols-2">
               {offer.features.length ? (
                 <div>
                   <h2 className="mb-2 text-lg font-semibold">Dotări</h2>
@@ -190,10 +193,10 @@ function OfferPage() {
                   </ul>
                 </div>
               ) : null}
-            </div>
+            </Reveal>
           ) : null}
 
-          <OfferAgentCard agent={offer.agent} agencyName={branding.agencyName} agencyLogoUrl={branding.logoUrl} agencyContacts={contacts} />
+          <Reveal><OfferAgentCard agent={offer.agent} agencyName={branding.agencyName} agencyLogoUrl={branding.logoUrl} agencyContacts={contacts} /></Reveal>
 
           <footer className="space-y-1 border-t border-border pt-4 text-sm text-muted-foreground">
             <p className="font-medium text-foreground">{branding.agencyName}</p>

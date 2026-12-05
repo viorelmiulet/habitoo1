@@ -1171,7 +1171,11 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
 @keyframes draw-line-mover { from { transform: translateX(-100%); } to { transform: none; } }
 @keyframes draw-line-inner { from { transform: translateX(100%); } to { transform: none; } }
 
+/* Dialoguri, meniuri, panouri laterale: aceeași durată și curbă peste animațiile de deschidere/închidere. */
+.overlay-motion { animation-duration: var(--dur-fast) !important; animation-timing-function: var(--ease-out) !important; }
+
 @media (prefers-reduced-motion: reduce) {
+  .overlay-motion { animation: none !important; }
   .anim-in, .skeleton::after, .pulse-dot::after, .marquee__track, .draw-line__mover, .draw-line__inner { animation: none !important; }
   .anim-in, .anim-wait { opacity: 1; transform: none; }
   .lift, .btn-lift, .lift::after, .btn-lift::after { transition: none; }
@@ -1191,6 +1195,11 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
 @keyframes check-pop { from { opacity: .01; transform: scale(.4); } to { opacity: 1; transform: none; } }
 .live-bar { overflow: hidden; }
 .live-bar__fill { display: block; width: 100%; height: 100%; transform-origin: left; transform: scaleX(var(--progress, 0)); transition: transform var(--dur-base) var(--ease-out); }
+/* Rândurile de tabel din CRM: fundal discret la hover; clasele de pe rând (selectat, eroare) câștigă. */
+@layer components {
+  [data-app-shell] tbody tr { transition: background-color var(--dur-fast) var(--ease-out); }
+  [data-app-shell] tbody tr:hover { background-color: var(--muted); }
+}
 .status-spin { animation: status-spin var(--dur-slow) linear infinite; }
 @keyframes status-spin { to { transform: rotate(360deg); } }
 .ai-agent-bubble .ai-robot-hand { transform-box: fill-box; transform-origin: 0% 100%; }

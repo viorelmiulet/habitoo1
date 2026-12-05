@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { currentPeriod, goalRealized } from "@/lib/goals-progress";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -412,9 +413,9 @@ function GoalsPage() {
               <Button data-tour="goal-cancel" type="button" variant="outline" onClick={() => setOpen(false)}>
                 Renunță
               </Button>
-              <Button type="submit" disabled={create.isPending}>
+              <StatusButton type="submit" disabled={create.isPending} pending={create.isPending} failed={create.isError}>
                 Salvează
-              </Button>
+              </StatusButton>
             </DialogFooter>
           </form>
         </DialogContent>

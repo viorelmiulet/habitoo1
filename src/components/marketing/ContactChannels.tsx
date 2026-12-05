@@ -10,7 +10,7 @@ import {
 /** Canalele de contact directe, randate în HTML-ul de pe server. */
 export function ContactChannels() {
   return (
-    <div className="mt-8 rounded-2xl border border-border bg-card p-5">
+    <div className="lift mt-8 rounded-2xl border border-border bg-card p-5">
       <h2 className="text-sm font-semibold text-navy">Contact direct</h2>
       <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
         <Phone className="size-4 shrink-0 text-navy" aria-hidden />

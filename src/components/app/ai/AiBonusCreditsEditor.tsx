@@ -1,4 +1,5 @@
 /** SuperAdmin → agenție: credite AI bonus adăugate lunar peste plan. */
+import { StatusButton } from "@/components/motion";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -32,7 +33,7 @@ export function AiBonusCreditsEditor({ organizationId }: { organizationId: strin
       {query.data ? <p className="text-xs text-muted-foreground">Luna aceasta: {query.data.used}/{query.data.limit} credite folosite.</p> : null}
       <div className="flex gap-2">
         <Input id={id} type="number" min={0} step={1} className="max-w-40" value={bonus} onChange={(e) => setBonus(e.target.valueAsNumber)} />
-        <Button variant="outline" disabled={mutation.isPending || !Number.isInteger(bonus) || bonus < 0} onClick={() => mutation.mutate()}>Salvează</Button>
+        <StatusButton variant="outline" disabled={mutation.isPending || !Number.isInteger(bonus) || bonus < 0} onClick={() => mutation.mutate()} pending={mutation.isPending} failed={mutation.isError}>Salvează</StatusButton>
       </div>
     </div>
   );

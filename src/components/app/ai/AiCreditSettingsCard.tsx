@@ -1,4 +1,5 @@
 /** SuperAdmin → Funcții AI → „Credite”: credite lunare pe plan, costuri pe acțiune și consumul pe agenție. */
+import { StatusButton } from "@/components/motion";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -67,7 +68,7 @@ export function AiCreditSettingsCard() {
               ))}
             </div>
             <p className="text-xs text-muted-foreground">Textul AI se taxează pe apel. Scanarea actelor de identitate din Contracte nu consumă credite.</p>
-            <Button disabled={!valid || mutation.isPending} onClick={() => draft && mutation.mutate(draft)}>Salvează creditele</Button>
+            <StatusButton disabled={!valid || mutation.isPending} onClick={() => draft && mutation.mutate(draft)} pending={mutation.isPending} failed={mutation.isError}>Salvează creditele</StatusButton>
           </>
         )}
         <AiCreditUsageTable />

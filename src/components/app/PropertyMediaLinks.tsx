@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -62,7 +63,7 @@ export function PropertyMediaLinks({ propertyId, userId }: { propertyId: string;
           {errors.tour ? <p className="text-xs text-destructive">{errors.tour}</p> : null}
         </div>
       </div>
-      <Button size="sm" onClick={() => save.mutate()} disabled={save.isPending}>Salvează linkurile</Button>
+      <StatusButton size="sm" onClick={() => save.mutate()} disabled={save.isPending} pending={save.isPending} failed={save.isError}>Salvează linkurile</StatusButton>
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { LoadingLines } from "@/components/app/LoadingState";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -171,7 +172,7 @@ export function ContactIdentitySection({ contactId, firstName, lastName }: { con
         </div>
       </div>
       {identity.isLoading ? (
-        <p className="mt-3 text-sm text-muted-foreground">Se încarcă…</p>
+        <LoadingLines className="mt-3" />
       ) : !row ? (
         <p className="mt-3 text-sm text-muted-foreground">Nu există încă date din actul de identitate.</p>
       ) : (

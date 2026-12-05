@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ActiveMatchAlertList } from "@/components/app/active-matching/ActiveMatchAlerts";
 
@@ -662,9 +663,9 @@ ${materialSignature(brandingFromOrg(user?.organization))}`;
                 <Button type="button" variant="outline" onClick={() => setEditing(false)}>
                   Anulează
                 </Button>
-                <Button type="submit" disabled={save.isPending}>
+                <StatusButton type="submit" disabled={save.isPending} pending={save.isPending} failed={save.isError}>
                   Salvează
-                </Button>
+                </StatusButton>
               </div>
             </form>
           ) : (

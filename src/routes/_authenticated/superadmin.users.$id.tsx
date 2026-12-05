@@ -1,3 +1,4 @@
+import { StatValue } from "@/components/motion";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -81,7 +82,7 @@ function UserDetail({ user, users, organizations }: { user: PlatformUser; users:
           </dl>
         </DetailCard>
         <DetailCard title="Proprietăți">
-          <p className="text-3xl font-semibold tabular-nums">{props.isLoading ? "—" : props.data}</p>
+          <p className="text-3xl font-semibold tabular-nums">{props.isLoading ? "—" : <StatValue value={props.data} />}</p>
           <p className="text-sm text-muted-foreground">proprietăți asignate</p>
         </DetailCard>
         <DetailCard title="Securitate">

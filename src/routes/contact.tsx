@@ -175,7 +175,7 @@ function ContactPage() {
               ) : null}
 
               {submitted ? (
-                <div className="rounded-2xl border border-border bg-muted/40 p-6" role="status">
+                <div className="lift rounded-2xl border border-border bg-muted/40 p-6" role="status">
                   <div className="flex items-start gap-3">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success/12 text-success">
                       <MessageSquare className="size-5" />
@@ -382,7 +382,7 @@ function ContactPage() {
               <a href={GOOGLE_PROFILE_URL} target="_blank" rel="noopener noreferrer" className="mt-4 inline-block text-sm text-muted-foreground underline transition-colors hover:text-foreground">
                 Lasă-ne o recenzie pe Google
               </a>
-              <div className="mt-6 rounded-2xl border border-border bg-card p-5">
+              <div className="lift mt-6 rounded-2xl border border-border bg-card p-5">
                 <p className="text-sm font-semibold text-navy">Preferi să începi singur?</p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Poți crea agenția chiar acum și poți explora toate modulele cu datele tale.

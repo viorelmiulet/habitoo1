@@ -44,12 +44,12 @@ function CostCalculatorPage() {
             <div className="space-y-2"><Label htmlFor="price">Preț pe agent pe lună (€)</Label><Input id="price" type="number" min={0} step="0.01" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} /></div>
           </div>
           <div className="mt-8 grid gap-4 sm:grid-cols-2" aria-live="polite">
-            <div className="rounded-[14px] border border-border p-5">
+            <div className="lift rounded-[14px] border border-border p-5">
               <h2 className="text-lg font-semibold text-navy">Acum, preț pe agent</h2>
               <p className="mt-3 text-base">Lunar: <strong>{formatEur(r.currentMonthly)}</strong></p>
               <p className="mt-1 text-base">Anual: <strong>{formatEur(r.currentAnnual)}</strong></p>
             </div>
-            <div className="rounded-[14px] border border-primary p-5">
+            <div className="lift rounded-[14px] border border-primary p-5">
               <h2 className="text-lg font-semibold text-navy">Habitoo {r.planLabel}, preț pe agenție</h2>
               <p className="mt-3 text-base">Plată lunară: <strong>{formatEur(r.habitooMonthly)} + TVA</strong> pe lună ({formatEur(r.habitooAnnualMonthlyBilling)} + TVA pe an)</p>
               <p className="mt-1 text-base">Plată anuală, −50%: <strong>{formatEur(r.habitooAnnual)} + TVA</strong> pe an</p>

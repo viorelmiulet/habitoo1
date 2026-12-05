@@ -1,3 +1,4 @@
+import { DetailSkeleton } from "@/components/app/LoadingState";
 import { Suspense } from "react";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -23,7 +24,7 @@ function SubscriptionPage() {
   if (isLoading) return <ShellLoading />;
   if (!user) return <Navigate to="/login" />;
   if (!canChooseSubscription(user)) return <Navigate to={user.isSuperadmin ? "/superadmin" : "/app"} />;
-  return <AppShell user={user} groups={user.orgBlocked ? [{ items: [{ label: "Alege abonamentul", to: "/abonament", icon: ArrowLeft }] }] : agencyNavFor(true)} variant="agency"><div className="mx-auto max-w-5xl">{!user.orgBlocked ? <Button asChild variant="ghost" className="mb-5"><Link to="/app"><ArrowLeft />Înapoi în aplicație</Link></Button> : null}<Suspense fallback={<ShellLoading label="Se încarcă abonamentele…" />}><SubscriptionContent /></Suspense></div></AppShell>;
+  return <AppShell user={user} groups={user.orgBlocked ? [{ items: [{ label: "Alege abonamentul", to: "/abonament", icon: ArrowLeft }] }] : agencyNavFor(true)} variant="agency"><div className="page-in mx-auto max-w-5xl">{!user.orgBlocked ? <Button asChild variant="ghost" className="mb-5"><Link to="/app"><ArrowLeft />Înapoi în aplicație</Link></Button> : null}<Suspense fallback={<DetailSkeleton />}><SubscriptionContent /></Suspense></div></AppShell>;
 }
 function SubscriptionContent() {
   const { data } = useSuspenseQuery(choicesOptions());

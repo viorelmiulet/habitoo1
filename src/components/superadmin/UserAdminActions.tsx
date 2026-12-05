@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -174,7 +175,7 @@ export function UserAdminActions({ user, users, organizations }: { user: Platfor
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditing(false)}>Renunță</Button>
-            <Button onClick={() => save.mutate()} disabled={save.isPending}>Salvează</Button>
+            <StatusButton onClick={() => save.mutate()} disabled={save.isPending} pending={save.isPending} failed={save.isError}>Salvează</StatusButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>

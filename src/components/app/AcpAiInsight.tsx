@@ -1,3 +1,4 @@
+import { LoadingLines } from "@/components/app/LoadingState";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -192,7 +193,7 @@ export function AcpAiInsight({
                 Interpretări anterioare
               </h4>
               {history.isPending ? (
-                <p className="mt-2 text-sm text-muted-foreground">Se încarcă istoricul…</p>
+                <LoadingLines label="Se încarcă istoricul…" className="mt-2" />
               ) : previous.length === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">
                   Nu există alte interpretări salvate pentru această analiză.

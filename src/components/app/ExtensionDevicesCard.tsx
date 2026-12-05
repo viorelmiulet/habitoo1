@@ -1,3 +1,4 @@
+import { LoadingLines } from "@/components/app/LoadingState";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ export function ExtensionDevicesCard() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["extension-tokens"], queryFn: () => list() });
   const m = useMutation({ mutationFn: (id: string) => revoke({ data: { id } }), onSuccess: () => qc.invalidateQueries({ queryKey: ["extension-tokens"] }) });
-  if (q.isLoading) return <p className="text-sm text-muted-foreground">Se încarcă…</p>;
+  if (q.isLoading) return <LoadingLines />;
   const rows = q.data ?? [];
   if (!rows.length) return <p className="text-sm text-muted-foreground">Niciun dispozitiv conectat. Instalează extensia Habitoo Catch și apasă „Conectează” în ea.</p>;
   return (

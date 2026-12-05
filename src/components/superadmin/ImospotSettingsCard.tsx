@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -56,9 +57,9 @@ export function ImospotSettingsCard({ portal = "imospot" }: { portal?: KeyReques
           </div>
         ))}
         <div className="md:col-span-3">
-          <Button type="submit" size="sm" disabled={mutation.isPending || settings.isLoading}>
+          <StatusButton type="submit" size="sm" disabled={mutation.isPending || settings.isLoading} pending={mutation.isPending} failed={mutation.isError}>
             Salvează
-          </Button>
+          </StatusButton>
         </div>
       </form>
     </section>

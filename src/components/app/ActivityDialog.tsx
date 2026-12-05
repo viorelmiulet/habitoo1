@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "@/components/ui/sonner";
@@ -233,9 +234,9 @@ export function ActivityDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Anulează
             </Button>
-            <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? "Se salvează…" : "Salvează activitatea"}
-            </Button>
+            <StatusButton type="submit" disabled={create.isPending} pending={create.isPending} failed={create.isError}>
+              Salvează activitatea
+            </StatusButton>
           </DialogFooter>
         </form>
       </DialogContent>

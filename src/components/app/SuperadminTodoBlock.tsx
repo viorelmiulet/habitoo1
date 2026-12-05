@@ -1,3 +1,4 @@
+import { StatValue } from "@/components/motion";
 import { Link } from "@tanstack/react-router";
 import { CalendarClock, CheckCircle2, CreditCard, Inbox, LifeBuoy, PlugZap, Unplug } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -86,10 +87,10 @@ function TodoContent({ todo }: { todo: SuperadminTodo }) {
 
 function CountCard({ icon: Icon, n, label, to }: { icon: LucideIcon; n: number; label: string; to: CountTo }) {
   return (
-    <Link to={to} className="flex items-center gap-3 rounded-[14px] border border-border bg-surface p-4 transition-colors hover:border-gold/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+    <Link to={to} className="lift flex items-center gap-3 rounded-[14px] border border-border bg-surface p-4 hover:border-gold/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground"><Icon className="size-5" /></span>
       <span className="min-w-0">
-        <span className="block text-2xl font-extrabold tabular-nums">{formatNumber(n)}</span>
+        <span className="block text-2xl font-extrabold tabular-nums"><StatValue value={n} /></span>
         <span className="block text-[13px] text-muted-foreground">{label}</span>
       </span>
     </Link>

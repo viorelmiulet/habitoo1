@@ -1,3 +1,4 @@
+import { StatValue } from "@/components/motion";
 import type { LucideIcon } from "lucide-react";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { Link, type LinkProps } from "@tanstack/react-router";
@@ -57,7 +58,7 @@ export function KpiCard({
           {loading ? (
             <Skeleton className="mt-2.5 h-7 w-20" />
           ) : (
-            <p className={cn("mt-2 tracking-tight tabular-nums", size === "stat" ? "text-[26px] leading-tight font-extrabold" : "text-2xl font-semibold")}>{value}</p>
+            <p className={cn("mt-2 tracking-tight tabular-nums", size === "stat" ? "text-[26px] leading-tight font-extrabold" : "text-2xl font-semibold")}><StatValue value={value} /></p>
           )}
           {loading ? (
             <Skeleton className="mt-2 h-3 w-24" />
@@ -91,7 +92,7 @@ export function KpiCard({
       <Link
         to={to}
         className={cn(
-          "panel group block p-5 transition-[box-shadow,transform] hover:-translate-y-px hover:shadow-raised focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          "panel lift group block p-5 hover:shadow-raised focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
           className,
         )}
       >
@@ -100,7 +101,7 @@ export function KpiCard({
     );
   }
 
-  return <div className={cn("panel p-5", className)}>{body}</div>;
+  return <div className={cn("panel lift p-5", className)}>{body}</div>;
 }
 
 function TrendPill({ value }: { value: number }) {

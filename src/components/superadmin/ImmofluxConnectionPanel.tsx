@@ -1,3 +1,4 @@
+import { LoadingLines } from "@/components/app/LoadingState";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -18,7 +19,7 @@ export function ImmofluxConnectionPanel({ organizationId }: { organizationId: st
   const config = useQuery({ queryKey: ["superadmin", "immoflux", organizationId], queryFn: () => load({ data: { organizationId } }), enabled: me?.isSuperadmin === true });
   if (!me?.isSuperadmin) return null;
   return <DetailCard title="Import IMMOFLUX">
-    {config.isPending ? <p className="text-sm text-muted-foreground">Se încarcă…</p> : config.isError ? <p role="alert" className="text-sm text-destructive">Configurarea nu poate fi citită.</p> : <ConnectionForm key={organizationId} config={config.data} />}
+    {config.isPending ? <LoadingLines /> : config.isError ? <p role="alert" className="text-sm text-destructive">Configurarea nu poate fi citită.</p> : <ConnectionForm key={organizationId} config={config.data} />}
   </DetailCard>;
 }
 

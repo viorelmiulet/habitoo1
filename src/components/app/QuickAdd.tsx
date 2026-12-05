@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { lazy, Suspense, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -130,12 +131,12 @@ function ContactSheet({
           </div>
         </div>
         <SheetFooter>
-          <Button
+          <StatusButton
             disabled={!form.first_name.trim() || create.isPending}
             onClick={() => create.mutate()}
-          >
-            {create.isPending ? "Se salvează…" : "Salvează contactul"}
-          </Button>
+           pending={create.isPending} failed={create.isError}>
+            Salvează contactul
+          </StatusButton>
         </SheetFooter>
       </SheetContent>
     </Sheet>
@@ -211,9 +212,9 @@ function LeadSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
           </div>
         </div>
         <SheetFooter>
-          <Button disabled={!form.name.trim() || create.isPending} onClick={() => create.mutate()}>
-            {create.isPending ? "Se salvează…" : "Salvează lead-ul"}
-          </Button>
+          <StatusButton disabled={!form.name.trim() || create.isPending} onClick={() => create.mutate()} pending={create.isPending} failed={create.isError}>
+            Salvează lead-ul
+          </StatusButton>
         </SheetFooter>
       </SheetContent>
     </Sheet>

@@ -5,7 +5,7 @@ import { BlogCover } from "./BlogCover";
 const roDate = (value: string | null) => value ? new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "long", year: "numeric" }).format(new Date(value)) : "În curând";
 
 export function BlogCard({ post }: { post: BlogPost }) {
-  return <article className="ds-card ds-feature-card lift group overflow-hidden">
+  return <div className="lift h-full rounded-[20px]"><article className="ds-card ds-feature-card group h-full overflow-hidden">
     <Link to="/blog/$slug" params={{ slug: post.slug }} aria-label={`Citește ${post.title}`} className="ds-cover-frame block"><BlogCover src={post.cover_image_url} alt={`Copertă pentru ${post.title}`} /></Link>
     <div className="p-5 sm:p-6">
       <span className="ds-eyebrow">{post.category}</span>
@@ -13,5 +13,5 @@ export function BlogCard({ post }: { post: BlogPost }) {
       <h2 className="mt-2 font-display text-xl font-semibold leading-tight text-navy"><Link to="/blog/$slug" params={{ slug: post.slug }} className="hover:text-[color:var(--ds-cyan)]">{post.title}</Link></h2>
       <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{post.excerpt}</p>
     </div>
-  </article>;
+  </article></div>;
 }

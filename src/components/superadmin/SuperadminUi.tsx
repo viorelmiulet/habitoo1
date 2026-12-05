@@ -1,3 +1,4 @@
+import { StatValue } from "@/components/motion";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
@@ -15,10 +16,12 @@ const toneBar: Record<StatusTone, string> = {
 
 export function SummaryCard({ label, value, tone = "neutral" }: { label: string; value: ReactNode; tone?: StatusTone }) {
   return (
-    <div className="relative overflow-hidden rounded-[14px] border border-border bg-card p-4">
-      <span className={cn("absolute inset-y-0 left-0 w-1", toneBar[tone])} aria-hidden />
-      <p className="text-2xl font-semibold tabular-nums text-foreground">{value}</p>
-      <p className="text-[13px] text-muted-foreground">{label}</p>
+    <div className="lift rounded-[14px]">
+      <div className="relative h-full overflow-hidden rounded-[14px] border border-border bg-card p-4">
+        <span className={cn("absolute inset-y-0 left-0 w-1", toneBar[tone])} aria-hidden />
+        <p className="text-2xl font-semibold tabular-nums text-foreground"><StatValue value={value} /></p>
+        <p className="text-[13px] text-muted-foreground">{label}</p>
+      </div>
     </div>
   );
 }

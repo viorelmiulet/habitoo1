@@ -1,0 +1,78 @@
+import { readdirSync, readFileSync, existsSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const read = (path: string) => readFileSync(path, "utf8");
+const ROUTES = "src/routes";
+
+/** Pagini publice fără meniul site-ului sau fără apariție la scroll, cu motivul fiecăreia. */
+const EXCEPTIONS: Record<string, string> = {
+  "login.tsx": "autentificare: fără meniul public; cardul intră cu .anim-in",
+  "register.tsx": "autentificare: AuthShell, cardul intră cu .anim-in",
+  "forgot-password.tsx": "autentificare: AuthShell",
+  "reset-password.tsx": "autentificare: AuthShell",
+  "auth.callback.tsx": "ecran tehnic de întoarcere din autentificare",
+  "semnare.tsx": "semnătura contractului rămâne fără animații de intrare",
+  "o.$code.tsx": "oferta neutră pentru colaborator nu poartă identitatea și meniul Habitoo",
+  "dezabonare.$token.tsx": "un singur card de confirmare, fără secțiuni sub primul ecran",
+};
+
+/** Sursa paginii împreună cu componentele de pagină pe care le importă (un nivel). */
+function pageSource(file: string): string {
+  const source = read(`${ROUTES}/${file}`);
+  const imports = [...source.matchAll(/from "@\/components\/(marketing|blog)\/([\w/-]+)"/g)]
+    .map((m) => `src/components/${m[1]}/${m[2]}.tsx`)
+    .filter((path) => existsSync(path));
+  return [source, ...imports.map(read)].join("\n");
+}
+
+const pages = readdirSync(ROUTES)
+  .filter((file) => file.endsWith(".tsx") && !file.startsWith("-") && !file.startsWith("__"))
+  .filter((file) => {
+    const source = read(`${ROUTES}/${file}`);
+    // Redirecționările și rutele-cadru nu afișează nimic propriu.
+    return !/throw redirect\(/.test(source.split("component")[0] ?? "") || /component:/.test(source);
+  })
+  .filter((file) => !/component: \(\) => <Outlet \/>/.test(read(`${ROUTES}/${file}`)))
+  .filter((file) => /component:/.test(read(`${ROUTES}/${file}`)));
+
+describe("rutele publice folosesc formatul comun de animații", () => {
+  it("inventarul acoperă toate paginile publice, iar excepțiile există și au un motiv", () => {
+    expect(pages.length).toBeGreaterThanOrEqual(30);
+    for (const [file, reason] of Object.entries(EXCEPTIONS)) {
+      expect(pages, file).toContain(file);
+      expect(reason.length).toBeGreaterThan(10);
+    }
+  });
+
+  it("meniul public devine pastilă la scroll și vine din PublicLayout", () => {
+    const layout = read("src/components/marketing/PublicLayout.tsx");
+    expect(layout).toMatch(/homeHeader \? <HomeHeader \/> : <PublicHeader \/>/);
+    for (const header of ["PublicHeader", "HomeHeader"]) {
+      const source = read(`src/components/marketing/${header}.tsx`);
+      expect(source, header).toContain("useHeaderPill");
+      expect(source, header).toContain("mk-header--pill");
+    }
+    expect(read("src/components/marketing/Section.tsx")).toMatch(/<Reveal>\{children\}<\/Reveal>/);
+  });
+
+  it.each(pages.filter((file) => !(file in EXCEPTIONS)))("%s are meniul-pastilă și Reveal sub primul ecran", (file) => {
+    const source = pageSource(file);
+    expect(source, "meniul public").toMatch(/<PublicLayout[\s>]|<HomeHeader \/>/);
+    expect(source, "apariție la scroll").toMatch(/<Section[\s>]|<Reveal[\s>]/);
+  });
+
+  it("paginile de autentificare au intrarea cardului în HTML-ul de pe server și buton primar cu ridicare", () => {
+    expect(read("src/components/auth/AuthShell.tsx").match(/"anim-in /g)).toHaveLength(2);
+    expect(read(`${ROUTES}/login.tsx`)).toContain("login-card anim-in");
+    expect(read("src/components/ui/button.tsx").match(/"btn-lift border border-primary/g)).toHaveLength(2);
+  });
+
+  it("cardurile publice numite în cerere se ridică la hover, cu umbra neascunsă", () => {
+    expect(read("src/components/blog/BlogCard.tsx")).toContain('<div className="lift h-full rounded-[20px]"><article');
+    expect(read("src/components/marketing/ProfileOfferList.tsx")).toMatch(/className="lift rounded-\[22px\] border/);
+    expect(read("src/components/marketing/FaqSection.tsx")).toContain('className="lift rounded-[20px]"');
+    expect(read("src/components/marketing/OfferAgentCard.tsx")).toContain('className="lift rounded-xl');
+    expect(read(`${ROUTES}/oferta.$id.tsx`)).toContain('<dl className="lift grid');
+    expect(read("src/components/marketing/home/HomeContent.tsx")).toContain('className="lift border-b border-border p-6');
+  });
+});

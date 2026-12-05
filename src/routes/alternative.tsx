@@ -31,7 +31,7 @@ function AlternativePage() {
           <SectionHeading align="left" title="Pașii mutării" />
           <div className="mt-8 space-y-6">
             {P.steps.map((s) => (
-              <section key={s.title} className="rounded-[14px] border border-border p-5">
+              <section key={s.title} className="lift rounded-[14px] border border-border p-5">
                 <h2 className="text-lg font-semibold text-navy">{s.title}</h2>
                 <p className="mt-2 text-base leading-relaxed text-muted-foreground">{s.text}</p>
                 <ComparisonLink to={s.to} className="mt-3 inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline">{s.linkLabel}<ArrowRight className="size-4" /></ComparisonLink>

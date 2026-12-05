@@ -1,3 +1,4 @@
+import { LoadingLines } from "@/components/app/LoadingState";
 import { withDeadlockRetry } from "@/lib/db-deadlock";
 import { PropertyCaptureSource } from "@/components/app/PropertyCaptureSource";
 import { usePreventFileNavigation } from "@/hooks/use-external-file-drop";
@@ -1635,7 +1636,7 @@ function PropertyDetailContent() {
             <DialogTitle>Fișă de proprietate</DialogTitle>
             <DialogDescription>Alege cui îi este destinată fișa.</DialogDescription>
           </DialogHeader>
-          {sheetPhotosLoading ? <p className="text-sm text-muted-foreground">Se încarcă fotografiile…</p> : null}
+          {sheetPhotosLoading ? <LoadingLines label="Se încarcă fotografiile…" /> : null}
           <PropertySheetTemplatePicker branding={brandingFromOrg(user?.organization, agencyLogoUrl)}
             data={{ title: property.title, location: [property.address, property.district, property.city].filter(Boolean).join(", "),
               price: property.for_sale && property.for_rent ? `Vânzare: ${formatMoney(salePrice, property.currency)} · Închiriere: ${formatMoney(rentPrice, property.currency)}` : formatMoney(property.price, property.currency),
@@ -1728,9 +1729,9 @@ function PropertyDetailContent() {
             <Button variant="outline" onClick={() => setAddClientOpen(false)}>
               Anulează
             </Button>
-            <Button onClick={() => addLead.mutate()} disabled={addLead.isPending}>
+            <StatusButton onClick={() => addLead.mutate()} disabled={addLead.isPending} pending={addLead.isPending} failed={addLead.isError}>
               Salvează
-            </Button>
+            </StatusButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>

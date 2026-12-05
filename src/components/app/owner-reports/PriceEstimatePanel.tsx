@@ -1,3 +1,4 @@
+import { LoadingLines } from "@/components/app/LoadingState";
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useAiFeatures } from '@/hooks/use-ai-features';
@@ -12,7 +13,7 @@ export function PriceEstimatePanel({propertyId}:{propertyId:string}){
   const d=q.data;
   return <section className="border-b border-border py-5">
     <h2 className="text-base font-semibold">Estimare din oferte comparabile</h2>
-    {q.isPending?<p className="mt-2 text-sm text-muted-foreground">Se încarcă…</p>:q.isError?<p className="mt-2 text-sm text-destructive">Comparabilele nu au putut fi încărcate.</p>:d?.status==='ready'?<>
+    {q.isPending?<LoadingLines className="mt-2" />:q.isError?<p className="mt-2 text-sm text-destructive">Comparabilele nu au putut fi încărcate.</p>:d?.status==='ready'?<>
       <p className="mt-2 text-xl font-semibold">{formatMoney(d.min,d.currency)} – {formatMoney(d.max,d.currency)}</p>
       <p className="text-sm text-muted-foreground">Mediana prețurilor cerute: {formatMoney(d.median,d.currency)}</p>
       <ul className="mt-3 divide-y divide-border">{d.comparables.map(c=><li key={c.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm"><span>{c.url?<a className="underline" href={c.url} target="_blank" rel="noreferrer">{c.title}</a>:c.title}<span className="block text-xs text-muted-foreground">{c.source} · {c.city}</span></span><span>{formatMoney(c.price,c.currency)}</span></li>)}</ul>

@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/motion";
 import type { ReactNode } from "react";
 import { PublicLayout } from "./PublicLayout";
 import { Container, Eyebrow } from "./Section";
@@ -55,12 +56,14 @@ export function LegalPage({
           <div className="space-y-12">
             {sections.map((s, i) => (
               <section key={s.title} id={s.id ?? `sectiune-${i + 1}`} className="scroll-mt-28">
+                <Reveal>
                 <h2 className="border-b border-border pb-2 text-xl font-semibold text-navy sm:text-2xl">
                   {i + 1}. {s.title}
                 </h2>
                 <div className="mt-4 space-y-4 text-[0.975rem] leading-7 text-muted-foreground [&_h3]:mt-6 [&_h3]:font-sans [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-foreground [&_strong]:font-semibold [&_strong]:text-foreground [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-border [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_th]:border [&_th]:border-border [&_th]:bg-card [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-semibold [&_th]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5">
                   {s.body}
                 </div>
+                </Reveal>
               </section>
             ))}
           </div>

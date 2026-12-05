@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -100,7 +101,7 @@ export function AgencySitePortalCard() {
             <Switch id="agency-site-active" checked={active} onCheckedChange={setActive} />
             {active ? "Activ" : "Inactiv"}
           </label>
-          <Button type="button" onClick={submit} disabled={mutation.isPending}>Salvează</Button>
+          <StatusButton type="button" onClick={submit} disabled={mutation.isPending} pending={mutation.isPending} failed={mutation.isError}>Salvează</StatusButton>
         </div>
         {!active && data.configured && data.active ? (
           <p className="text-xs text-muted-foreground">Dacă dezactivezi site-ul, feedul lui nu mai răspunde până la reactivare.</p>

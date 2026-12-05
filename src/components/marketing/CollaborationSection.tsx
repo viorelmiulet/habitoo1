@@ -58,7 +58,7 @@ export function CollaborationSection() {
           ))}
         </ol>
 
-        <div className="mt-10 rounded-2xl border border-border bg-card p-5 text-center sm:p-6">
+        <div className="lift mt-10 rounded-2xl border border-border bg-card p-5 text-center sm:p-6">
           <p className="text-sm text-muted-foreground">
             Colaborarea Habitoo este disponibilă exclusiv între agențiile înscrise pe platformă.
             Fiecare agenție decide dacă participă și ce proprietăți marchează pentru colaborare.

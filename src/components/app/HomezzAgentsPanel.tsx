@@ -1,3 +1,4 @@
+import { LoadingLines } from "@/components/app/LoadingState";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -38,7 +39,7 @@ export function HomezzAgentsPanel({ organizationId }: { organizationId?: string 
   return (
     <section className="space-y-2" data-homezz-agents>
       <h3 className="text-sm font-semibold">Agenți HomeZZ</h3>
-      {roster.isLoading ? <p className="text-sm text-muted-foreground">Se încarcă…</p> : null}
+      {roster.isLoading ? <LoadingLines /> : null}
       {roster.error ? <p role="alert" className="text-sm text-destructive">{roster.error.message}</p> : null}
       {roster.data?.error ? <p role="alert" className="text-sm text-destructive">{roster.data.error}</p> : null}
       {dynamic && roster.data ? (

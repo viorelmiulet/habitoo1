@@ -1,3 +1,5 @@
+import { StatusButton } from "@/components/motion";
+import { LoadingLines } from "@/components/app/LoadingState";
 import { useEffect, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -45,7 +47,7 @@ export function AgentDevelopmentPermissions({ userId }: { userId: string }) {
 
   return <section className="space-y-4 rounded-[14px] border border-border bg-card p-4 sm:p-5">
     <h2 className="text-base font-bold">Ansambluri</h2>
-    {q.isLoading ? <p className="text-sm text-muted-foreground">Se încarcă…</p> : q.isError ? <p role="alert" className="text-sm text-destructive">Drepturile nu au putut fi citite.</p> : <>
+    {q.isLoading ? <LoadingLines /> : q.isError ? <p role="alert" className="text-sm text-destructive">Drepturile nu au putut fi citite.</p> : <>
       <label className="flex min-h-11 items-center gap-3">
         <Switch aria-label="Poate crea ansambluri" checked={canCreate} onCheckedChange={setCanCreate} />
         <span className="text-sm">Poate crea ansambluri</span>
@@ -58,7 +60,7 @@ export function AgentDevelopmentPermissions({ userId }: { userId: string }) {
             <span>{portal.name}</span>
           </label>)}</div> : <p className="text-sm text-muted-foreground">Agenția nu are portaluri eligibile pentru ansambluri.</p>}
       </div>
-      <Button type="button" disabled={!dirty || mutation.isPending} onClick={() => mutation.mutate()}>Salvează drepturile</Button>
+      <StatusButton type="button" disabled={!dirty || mutation.isPending} onClick={() => mutation.mutate()} pending={mutation.isPending} failed={mutation.isError}>Salvează drepturile</StatusButton>
     </>}
   </section>;
 }

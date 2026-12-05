@@ -3,6 +3,7 @@ export { CountUp } from "./CountUp";
 export { Stagger } from "./Stagger";
 export { DrawLine } from "./DrawLine";
 export { PageTransition } from "./PageTransition";
+export { StatValue } from "./StatValue";
 export { StatusButton, STATUS_CONFIRM_MS } from "./StatusButton";
 
 /** Lists animate only their first rows; the rest appear at once (large lists must not wait). */

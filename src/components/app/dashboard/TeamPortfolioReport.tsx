@@ -3,6 +3,7 @@
  * de pe Acasă — pipeline pe agenți, portofolii, sănătatea portofoliului,
  * portaluri, conversie și echipă. Aceleași date ca înainte (getManagerDashboard).
  */
+import { StatValue } from "@/components/motion";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -215,7 +216,7 @@ export function TeamPortfolioReport() {
           <div className="rounded-xl border border-border p-4">
             <p className="text-xs text-muted-foreground uppercase">Anunțuri incomplete</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums">
-              {data?.portfolio.incompleteCount ?? 0}
+              <StatValue value={data?.portfolio.incompleteCount ?? 0} />
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               din {data?.portfolio.totalLive ?? 0} anunțuri active
@@ -224,7 +225,7 @@ export function TeamPortfolioReport() {
           <div className="rounded-xl border border-border p-4">
             <p className="text-xs text-muted-foreground uppercase">Fără activitate 30+ zile</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums">
-              {data?.portfolio.staleCount ?? 0}
+              <StatValue value={data?.portfolio.staleCount ?? 0} />
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               necesită re-contactarea proprietarului
@@ -233,7 +234,7 @@ export function TeamPortfolioReport() {
           <div className="rounded-xl border border-border p-4">
             <p className="text-xs text-muted-foreground uppercase">Neasignate</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums">
-              {data?.portfolio.unassigned ?? 0}
+              <StatValue value={data?.portfolio.unassigned ?? 0} />
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               anunțuri fără agent responsabil

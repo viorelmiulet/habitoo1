@@ -31,7 +31,7 @@ function ComparisonHub() {
           <SectionHeading align="left" title="Lista de verificare" />
           <ol className="mt-8 space-y-6">
             {P.checklist.map((c, i) => (
-              <li key={c.title} className="rounded-[14px] border border-border p-5">
+              <li key={c.title} className="lift rounded-[14px] border border-border p-5">
                 <h2 className="text-lg font-semibold text-navy">{i + 1}. {c.title}</h2>
                 <p className="mt-2 text-base leading-relaxed text-muted-foreground">{c.text}</p>
                 <p className="mt-3 flex items-start gap-2 text-base">

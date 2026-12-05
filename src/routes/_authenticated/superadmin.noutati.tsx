@@ -1,4 +1,5 @@
 /** Superadmin → Noutăți: noutăți Habitoo afișate pe Acasă la toate agențiile. */
+import { StatusButton } from "@/components/motion";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -121,7 +122,7 @@ function SuperadminNewsPage() {
                 <Input id="n-date" type="date" value={draft.published_at} onChange={(e) => setDraft({ ...draft, published_at: e.target.value })} /></div>
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => setDraft(null)}>Renunță</Button>
-                <Button type="submit" disabled={save.isPending}>Salvează</Button>
+                <StatusButton type="submit" disabled={save.isPending} pending={save.isPending} failed={save.isError}>Salvează</StatusButton>
               </div>
             </form>
           ) : null}

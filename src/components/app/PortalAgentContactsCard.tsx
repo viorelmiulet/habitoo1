@@ -3,6 +3,8 @@
  * agent pe acest portal. Câmp gol = valoarea din contul agentului (afișată ca
  * placeholder). Un singur „Salvează” pentru toate rândurile.
  */
+import { StatusButton } from "@/components/motion";
+import { LoadingLines } from "@/components/app/LoadingState";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -76,7 +78,7 @@ export function PortalAgentContactsCard({ portalId, organizationId }: { portalId
           Email și telefon de contact diferite pentru acest portal. Câmp gol = se trimit cele din contul agentului. Se aplică la următoarea publicare sau actualizare.
         </p>
       </div>
-      {view.isLoading ? <p className="text-sm text-muted-foreground">Se încarcă…</p> : null}
+      {view.isLoading ? <LoadingLines /> : null}
       {view.error ? <p role="alert" className="text-sm text-destructive">{view.error.message}</p> : null}
       {data ? (
         <>
@@ -112,9 +114,9 @@ export function PortalAgentContactsCard({ portalId, organizationId }: { portalId
               </tbody>
             </table>
           </div>
-          <Button type="button" size="sm" disabled={!changed || invalid || mutation.isPending} onClick={() => mutation.mutate(undefined)}>
-            {mutation.isPending ? "Se salvează…" : "Salvează"}
-          </Button>
+          <StatusButton type="button" size="sm" disabled={!changed || invalid || mutation.isPending} onClick={() => mutation.mutate(undefined)} pending={mutation.isPending} failed={mutation.isError}>
+            Salvează
+          </StatusButton>
         </>
       ) : null}
     </section>

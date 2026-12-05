@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -214,9 +215,9 @@ function ContractDetailPage() {
           icon={FileSignature}
           action={
             editing ? (
-              <Button size="sm" onClick={() => save.mutate()} disabled={save.isPending}>
+              <StatusButton size="sm" onClick={() => save.mutate()} disabled={save.isPending} pending={save.isPending} failed={save.isError}>
                 Salvează
-              </Button>
+              </StatusButton>
             ) : null
           }
         >

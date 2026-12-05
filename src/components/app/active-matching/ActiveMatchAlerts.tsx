@@ -1,3 +1,4 @@
+import { LoadingLines } from "@/components/app/LoadingState";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -85,7 +86,7 @@ export function ActiveMatchAlertList({ status, requestId }: { status: AlertStatu
   const setStatus = useServerFn(setMatchAlertStatus);
   const refresh = () => qc.invalidateQueries({ queryKey: ["active-match-alerts"] });
   const ignore = useMutation({ mutationFn: (id: string) => setStatus({ data: { alertId: id, status: "ignored" } }), onSuccess: refresh });
-  if (isLoading) return <p className="text-sm text-muted-foreground">Se încarcă…</p>;
+  if (isLoading) return <LoadingLines />;
   if (!data?.length) return <p className="text-sm text-muted-foreground">Nicio potrivire nouă.</p>;
   return (
     <ul className="space-y-3">

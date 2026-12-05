@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { MetaConnectionCard } from "@/components/app/MetaConnectionCard";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -639,13 +640,13 @@ function SettingsPage() {
                       >
                         Renunță
                       </Button>
-                      <Button
+                      <StatusButton
                         type="submit"
                         className="h-11 w-full bg-gold text-gold-foreground hover:bg-gold/90 sm:h-10 sm:w-auto"
                         disabled={!orgDirty || saveOrg.isPending}
-                      >
+                       pending={saveOrg.isPending} failed={saveOrg.isError}>
                         Salvează modificările
-                      </Button>
+                      </StatusButton>
                     </div>
                   </div>
                 ) : (

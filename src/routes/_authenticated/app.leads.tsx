@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { getPortalDefinition } from "@/lib/portals/registry";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -1017,9 +1018,9 @@ function LeadsPage() {
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Renunță
               </Button>
-              <Button type="submit" disabled={save.isPending}>
+              <StatusButton type="submit" disabled={save.isPending} pending={save.isPending} failed={save.isError}>
                 Salvează lead-ul
-              </Button>
+              </StatusButton>
             </DialogFooter>
           </form>
         </DialogContent>

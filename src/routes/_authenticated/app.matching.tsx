@@ -1,3 +1,4 @@
+import { ListSkeleton } from "@/components/app/LoadingState";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -572,9 +573,7 @@ ${materialSignature(brandingFromOrg(me?.organization))}`;
         </TabsContent>
         <TabsContent value="matches" className="mt-3">
       {isLoading ? (
-        <div className="panel p-6">
-          <p className="text-sm text-muted-foreground">Se calculează potrivirile…</p>
-        </div>
+        <ListSkeleton rows={6} className="panel" />
       ) : items.length === 0 ? (
         <div className="panel">
           <EmptyState

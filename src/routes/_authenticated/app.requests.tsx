@@ -1,3 +1,4 @@
+import { StatusButton } from "@/components/motion";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -901,9 +902,9 @@ function RequestsPage() {
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Renunță
               </Button>
-              <Button type="submit" disabled={create.isPending}>
+              <StatusButton type="submit" disabled={create.isPending} pending={create.isPending} failed={create.isError}>
                 Salvează cererea
-              </Button>
+              </StatusButton>
             </DialogFooter>
           </form>
         </DialogContent>

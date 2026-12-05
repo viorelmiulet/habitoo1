@@ -4,6 +4,7 @@
  * Interfața nu atinge providerul: încărcarea fotografiei merge în stocarea
  * agenției, iar generarea și copierea rezultatului se fac prin server functions.
  */
+import { LoadingLines } from "@/components/app/LoadingState";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, ImagePlus, Loader2, Sparkles, Trash2, Upload, Video, Wand2 } from "lucide-react";
@@ -251,7 +252,7 @@ export function AiMediaPanel() {
         </CardHeader>
         <CardContent>
           {history.isLoading ? (
-            <p className="text-sm text-muted-foreground">Se încarcă…</p>
+            <LoadingLines />
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center gap-3 py-12 text-center">
               <Sparkles className="size-8 text-muted-foreground" />

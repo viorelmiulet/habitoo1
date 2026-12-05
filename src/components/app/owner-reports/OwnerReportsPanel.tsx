@@ -1,3 +1,4 @@
+import { LoadingLines } from "@/components/app/LoadingState";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -104,7 +105,7 @@ export function OwnerReportsHistory({ propertyId }: { propertyId: string }) {
   const generation=useMutation({mutationFn:()=>generate({data:{propertyId}}),onSuccess:r=>{if(r.ok)toast.success(r.message);else toast.error(r.message);void qc.invalidateQueries({queryKey:['owner-report-panel',propertyId]});},onError:()=>toast.error('Raportul nu a putut fi generat.')});
   const { data, isLoading } = usePanel(propertyId);
   if(!isEnabled('ai_owner_report'))return null;
-  if (isLoading) return <p className="text-sm text-muted-foreground">Se încarcă…</p>;
+  if (isLoading) return <LoadingLines />;
   if (!data?.allowed) return <p className="text-sm text-muted-foreground">Rapoartele sunt vizibile agentului proprietății și administratorului agenției.</p>;
   return (
     <div className="space-y-4">

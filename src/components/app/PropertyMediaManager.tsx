@@ -1,3 +1,4 @@
+import { LoadingLines } from "@/components/app/LoadingState";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { canMarkFloorPlan, floorPlanChanges } from "@/lib/property-images/floor-plan";
@@ -385,7 +386,7 @@ export function PropertyMediaManager({
       </AlertDialog>
 
       {isLoading ? (
-        <p className="text-center text-sm text-muted-foreground">Se încarcă imaginile…</p>
+        <LoadingLines label="Se încarcă imaginile…" />
       ) : images.length === 0 ? (
         <EmptyState
           icon={ImageOff}
