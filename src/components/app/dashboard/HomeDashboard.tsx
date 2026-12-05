@@ -182,7 +182,7 @@ export function HomeDashboard({ organizationId, firstName }: { organizationId?: 
         <p className="mt-1 text-muted-foreground">
           {data
             ? recs.length
-              ? <>Agentul AI a pregătit <strong className="text-ai">{recs.length} {recs.length === 1 ? "recomandare" : "recomandări"}</strong> pentru tine.</>
+              ? <>Habi – asistentul AI a pregătit <strong className="text-ai">{recs.length} {recs.length === 1 ? "recomandare" : "recomandări"}</strong> pentru tine.</>
               : "Totul e la zi."
             : "Se pregătesc recomandările…"}
         </p>
@@ -226,7 +226,7 @@ export function HomeDashboard({ organizationId, firstName }: { organizationId?: 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <section className={cn(CARD, "min-w-0 border-ai/30")} data-testid="home-recommendations">
               <div className="mb-4 flex min-w-0 items-center justify-between gap-3">
-                <h2 className="flex items-center gap-2 text-base font-semibold"><Sparkles className="size-4 text-ai" aria-hidden />Agentul AI recomandă</h2>
+                <h2 className="flex items-center gap-2 text-base font-semibold"><Sparkles className="size-4 text-ai" aria-hidden />Habi – asistentul AI recomandă</h2>
                 <span className={MONO}>reguli din datele tale</span>
               </div>
               {recs.length === 0 ? (

@@ -150,7 +150,7 @@ export function AiSettingsCard() {
               disabled={!data.configured || !data.featureEnabled}
               onClick={() => openAssistant()}
             >
-              Deschide asistentul AI
+              Deschide Habi – asistentul AI
             </Button>
           </>
         )}

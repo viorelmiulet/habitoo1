@@ -92,11 +92,11 @@ const UNAVAILABLE: { words: string[]; reason: string }[] = [
   {
     words: ["sterge propriet", "sterge lead", "sterge client", "schimba pretul", "modifica pretul"],
     reason:
-      "Ștergerile și modificarea prețului nu pot fi făcute de agentul AI; le faci manual în CRM.",
+      "Ștergerile și modificarea prețului nu pot fi făcute de Habi – asistentul AI; le faci manual în CRM.",
   },
   {
     words: ["semneaz", "contract semnat automat"],
-    reason: "Semnarea contractelor nu este disponibilă pentru agentul AI.",
+    reason: "Semnarea contractelor nu este disponibilă pentru Habi – asistentul AI.",
   },
 ];
 

@@ -52,7 +52,7 @@ export const HOME_FAQ: FaqItem[] = [
   },
   {
     q: "Ce poate face Habitoo AI?",
-    a: "Habitoo AI te ajută în munca de zi cu zi: agentul AI CRM răspunde la întrebări despre clienți, cereri, lead-uri și priorități; AI Marketing scrie titluri, descrieri și postări pentru anunțuri; Studio AI îmbunătățește fotografiile, face video din poză și creează imagini de marketing; vocea AI în română narează videoclipurile proprietăților; analiza comparativă de preț (ACP) primește un comentariu AI; iar în contracte datele din actele de identitate se citesc automat. Principiul rămâne același: AI-ul propune, agentul aprobă. Nimic nu se trimite fără acordul tău.",
+    a: "Habitoo AI te ajută în munca de zi cu zi: Habi – asistentul AI răspunde la întrebări despre clienți, cereri, lead-uri și priorități; AI Marketing scrie titluri, descrieri și postări pentru anunțuri; Studio AI îmbunătățește fotografiile, face video din poză și creează imagini de marketing; vocea AI în română narează videoclipurile proprietăților; analiza comparativă de preț (ACP) primește un comentariu AI; iar în contracte datele din actele de identitate se citesc automat. Principiul rămâne același: AI-ul propune, agentul aprobă. Nimic nu se trimite fără acordul tău.",
   },
 ];
 
@@ -65,7 +65,7 @@ export const AI_CARDS: HomeCard[] = [
   { icon: ImageIcon, title: "Cea mai bună copertă", text: "Pozele sunt reordonate, iar prima imagine este cea care vinde. Coperta aleasă de tine rămâne neatinsă." },
   { icon: Megaphone, title: "AI Marketing", text: "Titluri, descrieri și postări pentru anunțuri, pe tonul ales de tine." },
   { icon: Wand2, title: "Studio AI", text: "Îmbunătățirea pozelor, video din poză și imagini de marketing." },
-  { icon: Bot, title: "Agentul AI CRM", text: "Răspunde la întrebări despre clienți, cereri, lead-uri și priorități, din datele agenției tale." },
+  { icon: Bot, title: "Habi – asistentul AI", text: "Răspunde la întrebări despre clienți, cereri, lead-uri și priorități, din datele agenției tale." },
   { icon: Mic, title: "Voce AI în română", text: "Narațiune pentru videoclipurile proprietăților." },
   { icon: LineChart, title: "Comentariu AI în ACP", text: "Explicații AI pe analiza comparativă de preț, peste calculul ofertelor reale." },
   { icon: IdCard, title: "Acte de identitate în contracte", text: "Datele din actul de identitate se citesc automat și le verifici înainte de salvare." },

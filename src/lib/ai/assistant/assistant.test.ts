@@ -87,11 +87,11 @@ describe("linkurile vechi", () => {
 });
 
 describe("un singur comutator pentru asistent", () => {
-  it("SuperAdmin vede un comutator „Asistent AI”, fără Habitoo Manager", () => {
+  it("SuperAdmin vede un comutator „Habi – asistentul AI”, fără Habitoo Manager", () => {
     const keys = AI_FEATURES.map((feature) => feature.key);
     expect(keys.filter((key) => key === "ai_assistant")).toHaveLength(1);
     expect(keys).not.toContain("ai_manager");
-    expect(AI_FEATURE_LABELS.ai_assistant).toBe("Asistent AI");
+    expect(AI_FEATURE_LABELS.ai_assistant).toBe("Habi – asistentul AI");
     for (const key of ["ai_media", "ai_description", "ai_marketing"] as const) expect(keys).toContain(key);
     for (const key of AI_FEATURE_KEYS) expect(AI_FEATURE_LABELS[key]).toBeTruthy();
   });

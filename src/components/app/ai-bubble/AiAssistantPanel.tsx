@@ -69,7 +69,7 @@ type Outcome = {
   error?: string;
 };
 
-const CHAT_ERROR = "Asistentul nu a putut răspunde. Încearcă din nou.";
+const CHAT_ERROR = "Habi nu a putut răspunde. Încearcă din nou.";
 const NOT_SAVED = "Propunere. Nu a fost salvată pe proprietate.";
 
 const STEP_LABELS: Record<string, string> = {
@@ -336,7 +336,7 @@ export function AiAssistantPanel({
         <SheetHeader className="space-y-2 border-b border-border px-4 py-3 pr-14 text-left">
           <SheetTitle className="flex items-center gap-3 text-base">
             <AiRobot variant="full" waving thinking={busy} className="h-14 w-auto" />
-            Asistent AI
+            Habi – asistentul AI
           </SheetTitle>
           <SheetDescription className="sr-only">
             Întrebări despre datele agenției, acțiuni cu aprobare și texte de marketing.
@@ -423,6 +423,7 @@ export function AiAssistantPanel({
               {entries.length === 0 && !approval ? (
                 <div data-testid="assistant-empty" className="flex flex-col items-center gap-4 py-6 text-center">
                   <AiRobot variant="full" waving className="h-32 w-auto" />
+                  <p className="text-base font-semibold">Salut, sunt Habi. Cu ce te ajut?</p>
                   <p className="text-sm text-muted-foreground">
                     Întreabă despre proprietăți, clienți, lead-uri, cereri, ACP și activități sau
                     cere o acțiune. Orice modificare se face doar după aprobarea ta.
@@ -478,7 +479,7 @@ export function AiAssistantPanel({
                 />
               ) : null}
               {busy ? (
-                <p className="text-sm text-muted-foreground">Asistentul analizează datele…</p>
+                <p className="text-sm text-muted-foreground">Habi se gândește…</p>
               ) : null}
               {error ? (
                 <p role="alert" className="rounded-[12px] bg-danger-tint p-3 text-sm text-destructive">
@@ -493,7 +494,7 @@ export function AiAssistantPanel({
         <div className="space-y-2 border-t border-border bg-card px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           {page.propertyId ? (
             <p className="text-xs text-muted-foreground">
-              Asistentul lucrează cu proprietatea deschisă.
+              Habi lucrează cu proprietatea deschisă.
             </p>
           ) : null}
           <div data-testid="assistant-suggestions" className="flex flex-wrap gap-2">
@@ -510,7 +511,7 @@ export function AiAssistantPanel({
             ))}
           </div>
           <Textarea
-            aria-label="Mesaj pentru asistent"
+            aria-label="Mesaj pentru Habi – asistentul AI"
             value={input}
             onChange={(event) => setInput(event.target.value)}
             placeholder="Scrie întrebarea sau cererea ta…"

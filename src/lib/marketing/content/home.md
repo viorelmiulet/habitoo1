@@ -22,7 +22,7 @@ Habitoo AI
 
 Funcții AI incluse în Habitoo, gândite pentru munca de zi cu zi a agenției.
 
-### Agentul AI CRM
+### Habi – asistentul AI
 
 Răspunde la întrebări despre clienți, cereri, lead-uri și priorități, din datele agenției tale.
 
@@ -261,7 +261,7 @@ Aplicația mobilă Habitoo pentru iOS și Android va fi disponibilă în curând
 
 ### Ce poate face Habitoo AI?
 
-Habitoo AI te ajută în munca de zi cu zi: agentul AI CRM răspunde la întrebări despre clienți, cereri, lead-uri și priorități; AI Marketing scrie titluri, descrieri și postări pentru anunțuri; Studio AI îmbunătățește fotografiile, face video din poză și creează imagini de marketing; vocea AI în română narează videoclipurile proprietăților; analiza comparativă de preț (ACP) primește un comentariu AI; iar în contracte datele din actele de identitate se citesc automat. Principiul rămâne același: AI-ul propune, agentul aprobă. Nimic nu se trimite fără acordul tău.
+Habitoo AI te ajută în munca de zi cu zi: Habi – asistentul AI răspunde la întrebări despre clienți, cereri, lead-uri și priorități; AI Marketing scrie titluri, descrieri și postări pentru anunțuri; Studio AI îmbunătățește fotografiile, face video din poză și creează imagini de marketing; vocea AI în română narează videoclipurile proprietăților; analiza comparativă de preț (ACP) primește un comentariu AI; iar în contracte datele din actele de identitate se citesc automat. Principiul rămâne același: AI-ul propune, agentul aprobă. Nimic nu se trimite fără acordul tău.
 
 ## Gata să-ți organizezi agenția?
 

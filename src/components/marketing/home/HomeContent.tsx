@@ -29,7 +29,7 @@ function AiConsole() {
       <div className="flex items-center gap-3 border-b border-border px-5 py-3.5">
         <span className="flex gap-1.5"><i className="size-2.5 rounded-full bg-[color:var(--ds-line-strong)]" /><i className="size-2.5 rounded-full bg-[color:var(--ds-line-strong)]" /><i className="size-2.5 rounded-full bg-[color:var(--ds-line-strong)]" /></span>
         <span className="truncate font-mono text-xs ds-text-3">crm.habitoo.ro / proprietăți / nouă</span>
-        <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs ds-ai"><span className="ds-live-dot" /> Agent AI</span>
+        <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs ds-ai"><span className="ds-live-dot" /> Habi – asistentul AI</span>
       </div>
       <div className="space-y-4 p-4 sm:p-5">
         <p className="ml-auto max-w-[92%] rounded-2xl border border-border bg-[color:var(--ds-bubble)] px-4 py-3 text-[15px] leading-relaxed">

@@ -28,9 +28,9 @@ export type AiFeatureMap = Record<AiFeatureKey, boolean>;
 export const AI_FEATURES: { key: AiFeatureKey; label: string; description: string }[] = [
   {
     key: "ai_assistant",
-    label: "Asistent AI",
+    label: "Habi – asistentul AI",
     description:
-      "Asistentul din bula din colț: întrebări despre datele agenției, acțiuni cu aprobare și texte de marketing.",
+      "Habi, asistentul din bula din colț: întrebări despre datele agenției, acțiuni cu aprobare și texte de marketing.",
   },
   {
     key: "ai_crm",
@@ -107,7 +107,7 @@ export const LEGACY_ASSISTANT_FEATURE_KEYS = [
 ] as const satisfies readonly AiFeatureKey[];
 
 export const AI_FEATURE_LABELS: Record<AiFeatureKey, string> = {
-  ai_manager: "Asistent AI",
+  ai_manager: "Habi – asistentul AI",
   ...Object.fromEntries(AI_FEATURES.map((feature) => [feature.key, feature.label])),
 } as Record<AiFeatureKey, string>;
 

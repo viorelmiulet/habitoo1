@@ -67,8 +67,8 @@ describe("robotelul asistentului", () => {
   it("butonul din colț randează capul robotelului și își păstrează eticheta", async () => {
     await mount(<AiAgentBubble />);
     const button = bubble();
-    expect(button?.getAttribute("aria-label")).toBe("Deschide Agentul AI");
-    expect(button?.textContent).toContain("Agentul AI");
+    expect(button?.getAttribute("aria-label")).toBe("Deschide Habi – asistentul AI");
+    expect(button?.textContent).toContain("Habi – asistentul AI");
     const robot = button?.querySelector('[data-testid="ai-robot"]');
     expect(robot?.getAttribute("data-variant")).toBe("head");
     expect(robot?.getAttribute("aria-hidden")).toBe("true");

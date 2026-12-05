@@ -118,10 +118,10 @@ describe("meniul lateral randat", () => {
   it('nu randează cardul „Agentul AI" din meniu, nici extins nici restrâns', () => {
     renderSidebar(agencyNavFor(true), false);
     expect(document.querySelector('[data-testid="sidebar-ai-agent"]')).toBeNull();
-    expect(document.body.textContent).not.toContain("Deschide Agentul AI");
+    expect(document.body.textContent).not.toContain("Deschide Habi");
     renderSidebar(agencyNavFor(true), true);
     expect(document.querySelector('[data-testid="sidebar-ai-agent"]')).toBeNull();
-    expect(document.body.textContent).not.toContain("Deschide Agentul AI");
+    expect(document.body.textContent).not.toContain("Deschide Habi");
   });
   it("restrâns folosește iconița deschisă, iar meniul extins logo-ul lat", () => {
     renderSidebar(agencyNavFor(true), true);

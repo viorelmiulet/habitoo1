@@ -108,7 +108,7 @@ describe("bula asistentului AI", () => {
       expect(panel()).not.toBeNull();
       expect(document.body.textContent).toContain("Conversație nouă");
       expect(document.body.textContent).toContain("Istoric");
-      expect(document.querySelector('textarea[aria-label="Mesaj pentru asistent"]')).not.toBeNull();
+      expect(document.querySelector('textarea[aria-label="Mesaj pentru Habi – asistentul AI"]')).not.toBeNull();
       expect(m.replace).not.toHaveBeenCalled();
     },
   );
@@ -124,6 +124,27 @@ describe("bula asistentului AI", () => {
     resetAssistantStore();
     await openOn("/app/leads", { lead: LEAD });
     expect(suggestions()).toEqual(["Propune răspuns", "Ce proprietăți i se potrivesc?"]);
+  });
+
+  it("bula și panoul afișează „Habi – asistentul AI” și mesajul de întâmpinare", async () => {
+    await mount(<AiAgentBubble />);
+    expect(bubble()?.getAttribute("aria-label")).toBe("Deschide Habi – asistentul AI");
+    expect(bubble()?.getAttribute("title")).toBe("Deschide Habi – asistentul AI");
+    expect(bubble()?.textContent).toContain("Habi – asistentul AI");
+    await act(async () => {
+      bubble()?.click();
+    });
+    expect(panel()?.querySelector("h2")?.textContent).toContain("Habi – asistentul AI");
+    expect(panel()?.textContent).toContain("Salut, sunt Habi. Cu ce te ajut?");
+    expect(document.body.textContent).not.toMatch(/Agentul AI|Asistent AI/);
+  });
+
+  it("starea de gândire este „Habi se gândește…”", async () => {
+    m.send.mockReturnValue(new Promise(() => {}));
+    m.ask.mockReturnValue(new Promise(() => {}));
+    await openOn("/app");
+    await click("Ce am de făcut azi?");
+    expect(panel()?.textContent).toContain("Habi se gândește…");
   });
 
   it("agenție fără asistent → fără bulă", async () => {

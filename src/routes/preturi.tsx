@@ -114,7 +114,7 @@ const includedAi = [
   "Completare automată a fișei din text, poze și istoric",
   "Corectarea titlului și a descrierii",
   "Reordonarea pozelor și alegerea copertei",
-  "AI Marketing, Studio AI și Agentul AI CRM",
+  "AI Marketing, Studio AI și Habi – asistentul AI",
 ];
 
 type Cycle = "monthly" | "annual";

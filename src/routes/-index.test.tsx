@@ -45,7 +45,7 @@ describe("pagina principală (SSR)", () => {
     expect(html).toContain('id="habitoo-ai"');
     expect(html).toContain("agentul decide.");
     expect(html).toContain("AI-ul propune, tu aprobi.");
-    for (const title of ["Agentul AI CRM", "AI Marketing", "Studio AI", "Voce AI în română", "Comentariu AI în ACP"]) expect(html).toContain(title);
+    for (const title of ["Habi – asistentul AI", "AI Marketing", "Studio AI", "Voce AI în română", "Comentariu AI în ACP"]) expect(html).toContain(title);
   });
 
   it("numărul de portaluri vine din sursa existentă", () => {
