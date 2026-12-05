@@ -6,6 +6,7 @@
 import { mediaLinkError, normalizeMediaLink, type MediaLinkKind } from "@/lib/property-media/links";
 import type { Tables } from "@/integrations/supabase/types";
 import { publicLocation } from "@/lib/geo";
+import { watermarkUrlSuffix } from "@/lib/watermark";
 import { landTypeOptions } from "@/lib/property-taxonomy";
 
 export type PropertyRow = Tables<"properties">;
@@ -160,8 +161,8 @@ function numericId(reference: string | null): number | null {
 }
 
 /** URL public stabil pentru o imagine din feed (proxy semnat server-side). */
-export function feedImageUrl(baseUrl: string, imageId: string): string {
-  return `${baseUrl.replace(/\/$/, "")}/api/public/sites/v1/media/${imageId}`;
+export function feedImageUrl(baseUrl: string, imageId: string, watermark?: string | null): string {
+  return `${baseUrl.replace(/\/$/, "")}/api/public/sites/v1/media/${imageId}${watermarkUrlSuffix(watermark)}`;
 }
 
 /** URL public stabil al ofertei pe site: /oferta/{propertyId}. */
@@ -169,9 +170,9 @@ export function offerUrl(publicSiteUrl: string, propertyId: string, slug?: strin
   return `${publicSiteUrl.replace(/\/$/, "")}/oferta/${slug || propertyId}`;
 }
 
-export function mapImage(image: PropertyImageRow, baseUrl: string): FeedImage {
+export function mapImage(image: PropertyImageRow, baseUrl: string, watermark?: string | null): FeedImage {
   return {
-    src: feedImageUrl(baseUrl, image.id),
+    src: feedImageUrl(baseUrl, image.id, watermark),
     tip: image.is_primary ? "principala" : "galerie",
     pozitie: image.position ?? 0,
     modificata: image.updated_at ?? null,
@@ -239,6 +240,8 @@ export type MapPropertyOptions = {
    * `portal_publications`. Se combină cu tagurile legacy `portal:<nume>`.
    */
   portalKeys?: string[];
+  /** Amprenta watermark-ului agenției (`watermarkFingerprint`); lipsă = adresă fără amprentă. */
+  watermark?: string | null;
 };
 
 /** Finisajele publicabile, adunate din grupurile de checkbox ale formularului. */
@@ -300,7 +303,7 @@ export function mapPropertyToFeed(p: PropertyRow, options: MapPropertyOptions): 
     .sort((a, b) =>
       a.is_primary === b.is_primary ? (a.position ?? 0) - (b.position ?? 0) : a.is_primary ? -1 : 1,
     )
-    .map((img) => mapImage(img, options.baseUrl));
+    .map((img) => mapImage(img, options.baseUrl, options.watermark));
 
   const floorPlan = (options.images ?? []).find((img) => img.is_floor_plan === true && isImageFeedEligible(img));
   // Coordonatele publicate respectă setarea de precizie a locației.
@@ -403,7 +406,7 @@ export function mapPropertyToFeed(p: PropertyRow, options: MapPropertyOptions): 
     mobilat_value: p.furnishing ?? null,
     video_url: validMediaLink(p.video_url, "video"),
     tur_virtual_url: validMediaLink(p.virtual_tour_url, "virtual_tour"),
-    releveu: floorPlan ? feedImageUrl(options.baseUrl, floorPlan.id) : null,
+    releveu: floorPlan ? feedImageUrl(options.baseUrl, floorPlan.id, options.watermark) : null,
     pret_la_cerere: false,
     parcare_value: p.parking ?? null,
     balcon_value: typeof p.balcony === "boolean" ? p.balcony : null,

@@ -214,7 +214,8 @@ export type HomePitchMapOptions = {
   /** Origin absolut HTTPS pentru URL-urile de imagine. */
   baseUrl: string;
   images?: PropertyImageRow[];
-  agent?: Pick<ProfileRow, "full_name" | "email" | "phone"> | null;
+  agent?: Pick<ProfileRow, "full_name" | "email" | "phone"> | null;  /** Amprenta watermark-ului agenției; lipsă = adresă fără amprentă. */
+  watermark?: string | null;
 };
 
 export function mapPropertyToHomePitch(
@@ -326,7 +327,7 @@ export function mapPropertyToHomePitch(
       year_built: numberOrNull(p.build_year),
       images: eligibleImages
         .slice(0, HOMEPITCH_MAX_IMAGES)
-        .map((img) => feedImageUrl(options.baseUrl, img.id)),
+        .map((img) => feedImageUrl(options.baseUrl, img.id, options.watermark)),
       // Habitoo nu are câmpuri pentru video / tur virtual: rămân null, nu inventăm.
       video_link: null,
       virtual_tour_link: null,

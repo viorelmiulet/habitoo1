@@ -530,14 +530,16 @@ async function sha256Hex(text: string): Promise<string> {
 
 realDeps.loadMedia = async (ctx, ref) => {
   const db = await admin();
-  const [{ data: images }, { data: org }, { CRM_URL }, { watermarkFromOrg }] = await Promise.all([
+  const [{ data: images }, { data: org }, { CRM_URL }, { watermarkFromOrg, watermarkFingerprint, watermarkUrlSuffix }] = await Promise.all([
     db.from("property_images").select("id, url, storage_path, width, height, updated_at, is_primary, position, include_in_publish, is_confidential")
       .eq("organization_id", ctx.organizationId).eq("property_id", ref.propertyId),
-    db.from("organizations").select("watermark_enabled").eq("id", ctx.organizationId).maybeSingle(),
+    db.from("organizations").select("logo_path, watermark_enabled, watermark_position, watermark_scale_percent, watermark_opacity_percent, watermark_margin_percent").eq("id", ctx.organizationId).maybeSingle(),
     import("@/lib/host"),
     import("@/lib/watermark"),
   ]);
   const watermark = watermarkFromOrg(org as never).enabled;
+  // Amprenta completă: orice schimbare de setări sau logo retrimite pozele; fără watermark, hash-ul rămâne cel vechi.
+  const fingerprint = watermarkFingerprint(org as never);
   const base = CRM_URL.replace(/\/+$/, "");
   const eligible = ((images ?? []) as any[])
     .filter((i) => i.include_in_publish === true && i.is_confidential !== true)
@@ -545,8 +547,8 @@ realDeps.loadMedia = async (ctx, ref) => {
   const out: ImopediaImage[] = [];
   for (const i of eligible) {
     // Identitatea fișierului servit: alt fișier stocat sau alt watermark → alt hash.
-    const contentHash = await sha256Hex(JSON.stringify([i.storage_path ?? i.url, i.width, i.height, watermark]));
-    out.push({ photoId: String(i.id), contentHash, url: `${base}/api/public/sites/v1/media/${i.id}` });
+    const contentHash = await sha256Hex(JSON.stringify([i.storage_path ?? i.url, i.width, i.height, watermark, ...(fingerprint ? [fingerprint] : [])]));
+    out.push({ photoId: String(i.id), contentHash, url: `${base}/api/public/sites/v1/media/${i.id}${watermarkUrlSuffix(fingerprint)}` });
   }
   // Habitoo nu are încă un câmp de video YouTube pe proprietate.
   return { images: out, videoUrl: null };

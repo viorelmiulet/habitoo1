@@ -1,4 +1,5 @@
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
+import { loadWatermarkFingerprint } from "@/lib/watermark-fingerprint.server";
 /**
  * Citirea datelor reale pentru mapper-ul Romimo (server-only).
  *
@@ -16,7 +17,7 @@ export type RomimoMapperInput =
       property: RomimoMapperProperty;
       context: Pick<
         RomimoMapperContext,
-        "agent" | "organization" | "generateReference" | "publicBaseUrl"
+        "agent" | "organization" | "generateReference" | "publicBaseUrl" | "watermark"
       >;
     }
   | { ok: false; reasons: string[] };
@@ -124,6 +125,7 @@ export async function loadRomimoMapperInput(
     images: imageRows,
   };
 
+  const watermark = await loadWatermarkFingerprint(supabaseAdmin, input.organizationId);
   return {
     ok: true,
     property: mapped,
@@ -149,6 +151,7 @@ export async function loadRomimoMapperInput(
         return data;
       },
       publicBaseUrl: CRM_URL,
+      watermark,
     },
   };
 }

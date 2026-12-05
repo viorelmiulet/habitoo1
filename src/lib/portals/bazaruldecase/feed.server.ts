@@ -1,4 +1,5 @@
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
+import { loadWatermarkFingerprint } from "@/lib/watermark-fingerprint.server";
 /**
  * Construcția feedului XML Kyero pentru BazarulDeCase.ro (server-only).
  * Aceleași oferte ca feedul JSON al portalului: agenția din token, oferte publicate,
@@ -59,12 +60,13 @@ export async function buildBazarulKyeroFeed(input: { organizationId: string; req
   const imagesBy = new Map<string, PropertyImageRow[]>();
   for (const img of images.filter(isImageFeedEligible)) imagesBy.set(img.property_id, [...(imagesBy.get(img.property_id) ?? []), img]);
 
+  const watermark = await loadWatermarkFingerprint(supabaseAdmin, input.organizationId);
   const xml: string[] = [];
   const warnings: string[] = [];
   for (const p of rows) {
     const imgs = (imagesBy.get(p.id) ?? [])
       .sort((a, b) => (a.is_primary === b.is_primary ? (a.position ?? 0) - (b.position ?? 0) : a.is_primary ? -1 : 1))
-      .map((img) => feedImageUrl(baseUrl, img.id));
+      .map((img) => feedImageUrl(baseUrl, img.id, watermark));
     const c = publicLocation(p).coords;
     const r = kyeroProperties({
       property: { ...p, features: amenities(p) },

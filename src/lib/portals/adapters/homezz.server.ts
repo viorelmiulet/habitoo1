@@ -36,7 +36,7 @@ export type HomezzListingData = {
   /** `portal_agent_links.external_key` al agentului responsabil (email HomeZZ). */
   agentEmail: string | null;
   stored: HomezzOffer[];
-  images: { ids: string[]; urls: string[]; warnings: string[] };
+  images: { ids: string[]; urls: string[]; warnings: string[]; watermark?: string | null };
 };
 export type HomezzAdapterDeps = {
   load?: (organizationId: string, propertyId: string, opts: { withdraw: boolean }) => Promise<HomezzListingData>;

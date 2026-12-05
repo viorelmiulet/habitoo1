@@ -48,7 +48,7 @@ export function developmentFeedPrices(d: DevelopmentRow, units: PropertyRow[]) {
   };
 }
 
-export function mapDevelopmentToFeed(d: DevelopmentRow, units: PropertyRow[], images: DevelopmentImageRow[], baseUrl: string, contactAgentId: string | null = d.assigned_to ?? null): FeedDevelopment {
+export function mapDevelopmentToFeed(d: DevelopmentRow, units: PropertyRow[], images: DevelopmentImageRow[], baseUrl: string, contactAgentId: string | null = d.assigned_to ?? null, watermark: string | null = null): FeedDevelopment {
   const location = publicLocation(d);
   const prices = developmentFeedPrices(d, units);
   return {
@@ -61,7 +61,7 @@ export function mapDevelopmentToFeed(d: DevelopmentRow, units: PropertyRow[], im
     nr_cladiri: d.buildings_count, nr_etaje: d.floors_count, nr_unitati: d.total_units,
     facilitati: d.amenities ?? [], pret_de_la: prices.from, pret_pana_la: prices.to, moneda: prices.currency,
     images: [...images].sort((a,b) => a.is_primary === b.is_primary ? a.position-b.position : a.is_primary ? -1 : 1).map(i => ({
-      src: feedImageUrl(baseUrl,i.id), tip: i.is_primary ? 'principala' : 'galerie', pozitie: i.position,
+      src: feedImageUrl(baseUrl,i.id,watermark), tip: i.is_primary ? 'principala' : 'galerie', pozitie: i.position,
       modificata: i.updated_at, alt: null, width: i.width, height: i.height,
     })),
     unitati: units.map(p => p.reference ?? p.id),

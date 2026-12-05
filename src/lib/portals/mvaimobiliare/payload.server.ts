@@ -1,4 +1,5 @@
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
+import { loadWatermarkFingerprint } from "@/lib/watermark-fingerprint.server";
 import { mapAgent, mapPropertyToFeed, type ProfileRow, type PropertyRow, type PropertyImageRow } from '@/lib/site-feed/mapper';
 import { readFeedImages } from '@/lib/site-feed/complete-read.server';
 import { portalKeysFor } from '@/lib/site-feed/handlers.server';
@@ -30,8 +31,9 @@ export async function buildMvaPayload(organizationId: string, propertyId: string
   if (agent.error) throw new Error('Datele anunțului nu pot fi citite complet.');
   const profile = agent.data as unknown as ProfileRow | null;
   const urls = feedUrlsForRequest(CRM_URL);
+  const watermark = await loadWatermarkFingerprint(db, organizationId);
   return {
-    property: mapPropertyToFeed(row, { ...urls, images: images.data, agent: profile, portalKeys: portals.get(propertyId) ?? [] }),
+    property: mapPropertyToFeed(row, { ...urls, images: images.data, agent: profile, portalKeys: portals.get(propertyId) ?? [], watermark }),
     agent: profile?.is_active === true ? mapAgent(profile, urls.baseUrl) : null,
   };
 }

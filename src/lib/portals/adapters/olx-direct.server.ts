@@ -460,6 +460,8 @@ export async function loadOlxProperty(ctx: PortalContext, ref: ListingRef): Prom
     typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null;
   const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
   const { CRM_URL } = await import("@/lib/host");
+  const [{ feedImageUrl }, { loadWatermarkFingerprint }] = await Promise.all([import("@/lib/site-feed/mapper"), import("@/lib/watermark-fingerprint.server")]);
+  const watermark = await loadWatermarkFingerprint(db, ctx.organizationId);
   const { data: images } = await db
     .from("property_images")
     .select("id, include_in_publish, is_confidential, position, created_at")
@@ -469,7 +471,7 @@ export async function loadOlxProperty(ctx: PortalContext, ref: ListingRef): Prom
     .order("created_at", { ascending: true });
   const photoUrls = ((images ?? []) as Record<string, unknown>[])
     .filter((i) => i["include_in_publish"] !== false && i["is_confidential"] !== true)
-    .map((i) => `${CRM_URL.replace(/\/+$/, "")}/api/public/sites/v1/media/${String(i["id"])}`);
+    .map((i) => feedImageUrl(CRM_URL, String(i["id"]), watermark));
   let agentName: string | null = null;
   let agentPhone: string | null = null;
   const assignedTo = str(r["assigned_to"]);

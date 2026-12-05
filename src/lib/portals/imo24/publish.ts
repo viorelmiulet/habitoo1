@@ -4,6 +4,7 @@
  * Endpointurile `/credite` și promovarea nu sunt folosite.
  */
 import { imo24Request, type Imo24CallFail, type Imo24Deps } from "./client";
+import { watermarkUrlSuffix } from "@/lib/watermark";
 import type { Imo24Anunt } from "./mapper";
 
 export const IMO24_MAX_IMAGES = 30;
@@ -47,7 +48,7 @@ function extensionOf(img: Imo24ImageInput): string {
  */
 export function imo24ImageUrls(
   images: Imo24ImageInput[],
-  opts: { baseUrl: string; watermark: boolean },
+  opts: { baseUrl: string; watermark: boolean; fingerprint?: string | null },
 ): { urls: string[]; warnings: string[] } {
   const warnings: string[] = [];
   const eligible = images
@@ -68,7 +69,7 @@ export function imo24ImageUrls(
     } else if (ext === "jpg" || ext === "jpeg") suffix = ".jpg";
     else if (ext === "webp") suffix = ".webp";
     else if (["gif", "heic", "heif", "avif", "bmp", "tif", "tiff", "svg"].includes(ext)) { skippedOther += 1; continue; }
-    urls.push(`${base}/api/public/sites/v1/media/${img.id}${suffix}`);
+    urls.push(`${base}/api/public/sites/v1/media/${img.id}${watermarkUrlSuffix(opts.fingerprint)}${suffix}`);
   }
   if (skippedPng > 0) warnings.push(`${skippedPng} poze PNG nu au fost trimise (imo24.ro acceptă doar JPEG sau WebP).`);
   if (skippedOther > 0) warnings.push(`${skippedOther} poze într-un format neacceptat de imo24.ro nu au fost trimise.`);

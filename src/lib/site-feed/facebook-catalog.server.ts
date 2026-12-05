@@ -1,4 +1,5 @@
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
+import { loadWatermarkFingerprint } from "@/lib/watermark-fingerprint.server";
 import { readFeedImages } from "@/lib/site-feed/complete-read.server";
 import { errorResponse, type FeedAuthOk } from "@/lib/site-feed/auth.server";
 import { feedUrlsForRequest } from "@/lib/site-feed/config";
@@ -20,7 +21,7 @@ export async function handleFacebookCatalog(
   }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-  const { properties, imagesByProperty } = await loadFacebookCatalogInput(
+  const { properties, imagesByProperty, watermark } = await loadFacebookCatalogInput(
     supabaseAdmin,
     auth.organizationId,
     auth.indexStatus !== "grace",
@@ -35,8 +36,8 @@ export async function handleFacebookCatalog(
       .maybeSingle();
   const brand = org?.name ?? "";
   const result = products
-    ? buildFacebookProductsCsv({ properties, imagesByProperty, baseUrl, publicSiteUrl, brand })
-    : buildFacebookCombinedCsv({ properties, imagesByProperty, baseUrl, publicSiteUrl, brand });
+    ? buildFacebookProductsCsv({ properties, imagesByProperty, baseUrl, publicSiteUrl, brand, watermark })
+    : buildFacebookCombinedCsv({ properties, imagesByProperty, baseUrl, publicSiteUrl, brand, watermark });
 
   return {
     response: new Response(result.csv, {
@@ -63,7 +64,7 @@ export async function loadFacebookCatalogInput(
   onlyPropertyIds?: string[],
   /** true (implicit) = doar anunțurile cu opt-in în Catalogul Facebook. */
   requireOptIn = true,
-): Promise<{ properties: PropertyRow[]; imagesByProperty: Map<string, PropertyImageRow[]> }> {
+): Promise<{ properties: PropertyRow[]; imagesByProperty: Map<string, PropertyImageRow[]>; watermark: string | null }> {
   let properties: PropertyRow[] = [];
   if (includeProperties) {
     for (let from = 0; ; from += PAGE) {
@@ -105,5 +106,5 @@ export async function loadFacebookCatalogInput(
     }
   }
 
-  return { properties, imagesByProperty };
+  return { properties, imagesByProperty, watermark: await loadWatermarkFingerprint(supabaseAdmin, organizationId) };
 }

@@ -1,4 +1,5 @@
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
+import { loadWatermarkFingerprint } from "@/lib/watermark-fingerprint.server";
 import { readFeedImages } from "@/lib/site-feed/complete-read.server";
 /**
  * Logica feedului de proprietăți, într-un singur loc.
@@ -168,6 +169,7 @@ export async function handlePropertiesList(
   const agentById = new Map((agents.data ?? []).map((a) => [a.id, a]));
 
   const { baseUrl, publicSiteUrl } = feedUrlsForRequest(url);
+  const watermark = await loadWatermarkFingerprint(supabaseAdmin, auth.organizationId);
   const feed = buildPaginatedFeed({
     data: rows.map((row) =>
       mapPropertyToFeed(row, {
@@ -176,6 +178,7 @@ export async function handlePropertiesList(
         images: imagesByProperty.get(row.id) ?? [],
         agent: row.assigned_to ? (agentById.get(row.assigned_to) ?? null) : null,
         portalKeys: portalsByProperty.get(row.id) ?? [],
+        watermark,
       }),
     ),
     total: count ?? 0,
@@ -256,6 +259,7 @@ export async function handlePropertyDetail(
     images: (images.data ?? []) as PropertyImageRow[],
     agent: agent.data ?? null,
     portalKeys: portalsByProperty.get(row.id) ?? [],
+    watermark: await loadWatermarkFingerprint(supabaseAdmin, auth.organizationId),
   });
 
   return {

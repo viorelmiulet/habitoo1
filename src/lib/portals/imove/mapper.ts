@@ -120,7 +120,8 @@ export type ImoveMapOptions = {
   /** Origin al site-ului public pentru linkul ofertei. */
   publicSiteUrl?: string;
   images?: PropertyImageRow[];
-  agent?: Pick<ProfileRow, "full_name" | "email" | "phone"> | null;
+  agent?: Pick<ProfileRow, "full_name" | "email" | "phone"> | null;  /** Amprenta watermark-ului agenției; lipsă = adresă fără amprentă. */
+  watermark?: string | null;
 };
 
 /**
@@ -173,7 +174,7 @@ export function mapPropertyToImove(p: PropertyRow, options: ImoveMapOptions): Im
   // formatul imaginii din URL (iMove ignoră silențios URL-uri fără extensie).
   const imageUrls = eligibleImages
     .slice(0, IMOVE_MAX_IMAGES)
-    .map((img) => `${feedImageUrl(options.baseUrl, img.id)}.jpg`);
+    .map((img) => `${feedImageUrl(options.baseUrl, img.id, options.watermark)}.jpg`);
 
   if (imageUrls.length === 0) warnings.push("Oferta nu are nicio imagine publicabilă.");
 

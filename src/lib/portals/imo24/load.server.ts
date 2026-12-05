@@ -5,7 +5,7 @@ import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
  */
 import { CRM_URL } from "@/lib/host";
 import { isPropertyFeedEligible, type PropertyRow } from "@/lib/site-feed/mapper";
-import { watermarkFromOrg } from "@/lib/watermark";
+import { watermarkFingerprint, watermarkFromOrg } from "@/lib/watermark";
 import type { Imo24Deps } from "./client";
 import { getImo24Enumerations, getImo24Features } from "./dictionaries";
 import { imo24Category, imo24ExternalId, mapPropertyToImo24, type Imo24Anunt } from "./mapper";
@@ -35,7 +35,7 @@ export async function buildImo24Bodies(
   const [{ data: images }, { data: org }, agent, rate, enums, features] = await Promise.all([
     supabaseAdmin.from("property_images").select("*")
       .eq("organization_id", input.organizationId).eq("property_id", input.propertyId),
-    supabaseAdmin.from("organizations").select("watermark_enabled").eq("id", input.organizationId).maybeSingle(),
+    supabaseAdmin.from("organizations").select("id,logo_path,watermark_enabled,watermark_position,watermark_scale_percent,watermark_opacity_percent,watermark_margin_percent").eq("id", input.organizationId).maybeSingle(),
     row.assigned_to
       ? supabaseAdmin.from("profiles").select("email").eq("id", row.assigned_to).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -61,6 +61,7 @@ export async function buildImo24Bodies(
   const pics = imo24ImageUrls((images ?? []) as never, {
     baseUrl: CRM_URL,
     watermark: watermarkFromOrg(org as never).enabled,
+    fingerprint: watermarkFingerprint(org as never),
   });
   return {
     ok: true,

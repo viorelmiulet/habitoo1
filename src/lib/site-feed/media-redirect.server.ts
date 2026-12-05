@@ -6,7 +6,9 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const SIGNED_URL_TTL = 60 * 60 * 24;
 
 export function parseMediaId(raw: unknown): string | null {
-  const id = String(raw ?? "").replace(/\.(jpe?g|png|webp)$/i, "");
+  // `{id}_{amprentă}`: amprenta watermark-ului doar versionează adresa; orice
+  // valoare (veche sau nouă) servește varianta curentă a agenției.
+  const id = String(raw ?? "").replace(/\.(jpe?g|png|webp)$/i, "").replace(/_[0-9a-f]{6,32}$/i, "");
   return UUID_RE.test(id) ? id : null;
 }
 

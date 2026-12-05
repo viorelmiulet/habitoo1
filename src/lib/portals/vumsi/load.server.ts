@@ -1,10 +1,10 @@
 /** Vumsi (server-only): datele pentru publicare, starea `vumsi_listings` și conturile găsite. */
 import { CRM_URL } from "@/lib/host";
-import { watermarkFromOrg } from "@/lib/watermark";
+import { watermarkFingerprint, watermarkFromOrg } from "@/lib/watermark";
 import { imo24ImageUrls } from "@/lib/portals/imo24/publish";
 import type { PropertyRow } from "@/lib/site-feed/mapper";
 import { VUMSI_SETUP_MESSAGE, mapPropertyToVumsi } from "./mapper";
-import type { VumsiDesiredImage, VumsiStored } from "./publish";
+import { vumsiImageSource, type VumsiDesiredImage, type VumsiStored } from "./publish";
 import { loadVumsiSetup } from "./preview.server";
 
 async function admin() {
@@ -17,11 +17,11 @@ export async function loadVumsiImages(organizationId: string, propertyId: string
   const d = db ?? (await admin());
   const [{ data: images }, { data: org }] = await Promise.all([
     d.from("property_images").select("*").eq("organization_id", organizationId).eq("property_id", propertyId),
-    d.from("organizations").select("id,watermark_enabled").eq("id", organizationId).maybeSingle(),
+    d.from("organizations").select("id,logo_path,watermark_enabled,watermark_position,watermark_scale_percent,watermark_opacity_percent,watermark_margin_percent").eq("id", organizationId).maybeSingle(),
   ]);
-  const pics = imo24ImageUrls((images ?? []) as never, { baseUrl: CRM_URL, watermark: watermarkFromOrg(org as never).enabled });
+  const pics = imo24ImageUrls((images ?? []) as never, { baseUrl: CRM_URL, watermark: watermarkFromOrg(org as never).enabled, fingerprint: watermarkFingerprint(org as never) });
   return {
-    images: pics.urls.map((url) => ({ url, source: url.match(/\/media\/([^/.?]+)/)?.[1] ?? url })),
+    images: pics.urls.map((url) => ({ url, source: vumsiImageSource(url) })),
     warnings: pics.warnings.map((w) => w.replace(/imo24\.ro/g, "Vumsi")),
   };
 }

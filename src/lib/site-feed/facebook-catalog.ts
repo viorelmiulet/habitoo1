@@ -150,6 +150,8 @@ export function buildFacebookCatalogCsv(input: {
   imagesByProperty: Map<string, PropertyImageRow[]>;
   baseUrl: string;
   publicSiteUrl: string;
+  /** Amprenta watermark-ului agenției; lipsă = adresă fără amprentă. */
+  watermark?: string | null;
 }): FacebookCatalogResult {
   const excluded: Record<ExclusionReason, number> = {
     no_price: 0,
@@ -195,7 +197,7 @@ export function buildFacebookCatalogCsv(input: {
     }
 
     const imageCols = Array.from({ length: FACEBOOK_MAX_IMAGES }, (_, i) =>
-      images[i] ? feedImageUrl(input.baseUrl, images[i]!.id) : "",
+      images[i] ? feedImageUrl(input.baseUrl, images[i]!.id, input.watermark) : "",
     );
     const addr1 = p.location_precise
       ? [p.street, p.street_number].filter((v) => v && String(v).trim()).join(" ") ||
@@ -293,6 +295,8 @@ export function buildFacebookProductsCsv(input: {
   imagesByProperty: Map<string, PropertyImageRow[]>;
   baseUrl: string;
   publicSiteUrl: string;
+  /** Amprenta watermark-ului agenției; lipsă = adresă fără amprentă. */
+  watermark?: string | null;
   brand: string;
 }): FacebookCatalogResult {
   // Aceleași reguli de excludere ca formatul implicit.
@@ -313,7 +317,7 @@ export function buildFacebookProductsCsv(input: {
             : 1,
       )
       .slice(0, 1 + FACEBOOK_PRODUCTS_MAX_ADDITIONAL_IMAGES)
-      .map((img) => feedImageUrl(input.baseUrl, img.id));
+      .map((img) => feedImageUrl(input.baseUrl, img.id, input.watermark));
     const stage = (p as { construction_stage?: string | null }).construction_stage ?? null;
     const rooms = (p as { rooms?: number | null }).rooms ?? null;
     const row: (string | number | null)[] = [
@@ -369,6 +373,8 @@ export function buildFacebookCombinedCsv(input: {
   imagesByProperty: Map<string, PropertyImageRow[]>;
   baseUrl: string;
   publicSiteUrl: string;
+  /** Amprenta watermark-ului agenției; lipsă = adresă fără amprentă. */
+  watermark?: string | null;
   brand: string;
 }): FacebookCatalogResult {
   // Aceleași reguli de excludere ca formatul Home Listings.
@@ -384,7 +390,7 @@ export function buildFacebookCombinedCsv(input: {
       .filter(isImageFeedEligible)
       .sort((a, b) => a.is_primary === b.is_primary ? (a.position ?? 0) - (b.position ?? 0) : a.is_primary ? -1 : 1)
       .slice(0, FACEBOOK_MAX_IMAGES)
-      .map((img) => feedImageUrl(input.baseUrl, img.id));
+      .map((img) => feedImageUrl(input.baseUrl, img.id, input.watermark));
     const { city, sector } = metaCity(p.city);
     const area = p.usable_surface ?? p.surface ?? null;
     const url = offerUrl(input.publicSiteUrl, p.id, (p as { public_slug?: string | null }).public_slug);

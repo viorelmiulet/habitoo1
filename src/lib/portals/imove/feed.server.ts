@@ -1,4 +1,5 @@
 import { readPortalRows } from "../paginated-read.server";
+import { loadWatermarkFingerprint } from "@/lib/watermark-fingerprint.server";
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { readFeedImages } from "@/lib/site-feed/complete-read.server";
 /**
@@ -129,10 +130,12 @@ export async function buildImoveFeed(input: {
   const warnings: { externalId: string; messages: string[] }[] = [];
   const seen = new Set<string>();
 
+  const watermark = await loadWatermarkFingerprint(supabaseAdmin, input.organizationId);
   for (const row of rows) {
     const result = mapPropertyToImove(row, {
       baseUrl,
       publicSiteUrl,
+      watermark,
       images: imagesByProperty.get(row.id) ?? [],
       agent: row.assigned_to ? (agentById.get(row.assigned_to) ?? null) : null,
     });
@@ -241,6 +244,7 @@ export async function imoveFeedContains(input: {
   const result = mapPropertyToImove(row, {
     baseUrl,
     publicSiteUrl,
+    watermark: await loadWatermarkFingerprint(supabaseAdmin, input.organizationId),
     images: (images ?? []) as PropertyImageRow[],
     agent: agent ?? null,
   });

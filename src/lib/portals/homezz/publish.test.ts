@@ -311,3 +311,23 @@ describe("HomeZZ adapter", () => {
     expect(r.ok && r.data.offers?.[0]?.reference).toBe("13761");
   });
 });
+
+describe("WM2 — amprenta watermark-ului în hash-ul galeriei HomeZZ", () => {
+  it("fără watermark hash-ul rămâne cel de azi", () => {
+    expect(homezzPhotosHash(images(3).ids, null)).toBe(homezzPhotosHash(images(3).ids));
+    expect(homezzPhotosHash(images(3).ids, "abc123abc123")).not.toBe(homezzPhotosHash(images(3).ids, "def456def456"));
+  });
+
+  it("aceleași poze, doar amprenta schimbată → galeria se retrimite o dată", async () => {
+    const stored = [offer("sale")];
+    const first = fake();
+    const result = await publishHomezz({ ads: ads("sale"), stored, reference: "HB-1376", agentEmail: "a@x.ro", images: { ...images(3), watermark: "abc123abc123" }, client: first.client });
+    expect(first.calls[0]?.params["images"]).toEqual(images(3).urls);
+    const next = fake();
+    await publishHomezz({ ads: ads("sale"), stored: result.offers, reference: "HB-1376", agentEmail: "a@x.ro", images: { ...images(3), watermark: "abc123abc123" }, client: next.client });
+    expect(next.calls[0]?.params).not.toHaveProperty("images");
+    const changed = fake();
+    await publishHomezz({ ads: ads("sale"), stored: result.offers, reference: "HB-1376", agentEmail: "a@x.ro", images: { ...images(3), watermark: "def456def456" }, client: changed.client });
+    expect(changed.calls[0]?.params["images"]).toEqual(images(3).urls);
+  });
+});

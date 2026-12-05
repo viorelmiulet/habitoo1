@@ -270,6 +270,8 @@ export type ProperstarMapOptions = {
   /** Origin absolut al site-ului public, pentru OriginalUrl. */
   publicSiteUrl: string;
   images?: PropertyImageRow[];
+  /** Amprenta watermark-ului agenției; lipsă = adresă fără amprentă. */
+  watermark?: string | null;
   office: ProperstarOffice;
   agent: ProperstarAgent | null;
   status: ProperstarStatus;
@@ -415,7 +417,7 @@ export function mapPropertyToProperstar(
     );
   const photos = images.map(
     (img) =>
-      `${feedImageUrl(options.baseUrl, img.id)}.jpg${properstarPhotoDateSuffix(img.updated_at)}`,
+      `${feedImageUrl(options.baseUrl, img.id, options.watermark)}.jpg${properstarPhotoDateSuffix(img.updated_at)}`,
   );
 
   const location = publicLocation(p);

@@ -1,6 +1,6 @@
 /** Datele unui anunț HomeZZ (server-only): maparea, agentul legat, pozele publice și ofertele salvate. */
 import { CRM_URL } from "@/lib/host";
-import { watermarkFromOrg } from "@/lib/watermark";
+import { watermarkFingerprint, watermarkFromOrg } from "@/lib/watermark";
 import { imo24ImageUrls } from "@/lib/portals/imo24/publish";
 import { HOMEZZ_MAX_IMAGES, parseHomezzOffers } from "./publish";
 import { prepareHomezzImages } from "./images.server";
@@ -31,11 +31,11 @@ export async function loadHomezzListing(organizationId: string, propertyId: stri
     db.from("property_images").select("*").eq("organization_id", organizationId).eq("property_id", propertyId),
     db.from("organizations").select("id,logo_path,watermark_enabled,watermark_position,watermark_scale_percent,watermark_opacity_percent,watermark_margin_percent").eq("id", organizationId).maybeSingle(),
   ]);
-  const pics = imo24ImageUrls((images ?? []) as never, { baseUrl: CRM_URL, watermark: watermarkFromOrg(org as never).enabled });
+  const pics = imo24ImageUrls((images ?? []) as never, { baseUrl: CRM_URL, watermark: watermarkFromOrg(org as never).enabled, fingerprint: watermarkFingerprint(org as never) });
   const picked = await prepareHomezzImages(db, pics.urls.filter((u) => u.startsWith("https://")), images ?? [], p, org);
   const warnings = [...pics.warnings.map((w) => w.replace(/imo24\.ro/g, "HomeZZ")), ...picked.warnings];
   if (pics.urls.length > HOMEZZ_MAX_IMAGES) warnings.push(`HomeZZ primește primele ${HOMEZZ_MAX_IMAGES} poze.`);
-  return { mapping: { ok: mapping.ok, ...(mapping.ok ? { ads: mapping.ads } : { reasons: mapping.reasons }), warnings: mapping.warnings } as never, reference: row.reference, assignedTo: row.assigned_to, agentEmail, stored, images: { ...picked, warnings } };
+  return { mapping: { ok: mapping.ok, ...(mapping.ok ? { ads: mapping.ads } : { reasons: mapping.reasons }), warnings: mapping.warnings } as never, reference: row.reference, assignedTo: row.assigned_to, agentEmail, stored, images: { ...picked, warnings, watermark: watermarkFingerprint(org as never) } };
 }
 
 /** Lajumate: citește `ad-info` pentru ofertele scadente și salvează `ljm_url`. Erorile nu blochează cardul. */

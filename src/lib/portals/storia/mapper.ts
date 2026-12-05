@@ -133,6 +133,8 @@ export type StoriaMapOptions = {
   /** Origin pentru URL-urile publice de imagine (HTTPS în producție). */
   baseUrl: string;
   images?: PropertyImageRow[];
+  /** Amprenta watermark-ului agenției; lipsă = adresă fără amprentă. */
+  watermark?: string | null;
   /** URL public al pozei agentului (contact.photo); lipsește când nu are poză. */
   agentPhotoUrl?: string | null;
   agent?: Pick<ProfileRow, "full_name" | "email" | "phone"> | null;
@@ -280,7 +282,7 @@ export function mapPropertyToStoria(p: PropertyRow, options: StoriaMapOptions): 
   const images = [
     ...eligibleImages.slice(0, floorPlanImage ? STORIA_MAX_IMAGES - 1 : STORIA_MAX_IMAGES),
     ...(floorPlanImage ? [floorPlanImage] : []),
-  ].map((img) => ({ url: feedImageUrl(options.baseUrl, img.id) }));
+  ].map((img) => ({ url: feedImageUrl(options.baseUrl, img.id, options.watermark) }));
 
   if (transactions.length === 2) {
     warnings.push(
@@ -316,7 +318,7 @@ export function mapPropertyToStoria(p: PropertyRow, options: StoriaMapOptions): 
       location: { lat: coords!.lat, lon: coords!.lng, exact: p.location_precise === true },
       images,
       ...mediaLinks,
-      ...(floorPlanImage ? { floor_plan: feedImageUrl(options.baseUrl, floorPlanImage.id) } : {}),
+      ...(floorPlanImage ? { floor_plan: feedImageUrl(options.baseUrl, floorPlanImage.id, options.watermark) } : {}),
       attributes,
       site_urn: STORIA_SITE_URN,
       custom_fields: {

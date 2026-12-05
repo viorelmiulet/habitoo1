@@ -205,7 +205,8 @@ export type ImospotMapOptions = {
   /** Origin pentru URL-urile publice de imagine (HTTPS în producție). */
   baseUrl: string;
   images?: PropertyImageRow[];
-  agent?: Pick<ProfileRow, "full_name" | "email" | "phone"> | null;
+  agent?: Pick<ProfileRow, "full_name" | "email" | "phone"> | null;  /** Amprenta watermark-ului agenției; lipsă = adresă fără amprentă. */
+  watermark?: string | null;
 };
 
 /**
@@ -287,7 +288,7 @@ export function mapPropertyToImospot(p: PropertyRow, options: ImospotMapOptions)
 
   const images = eligibleImages
     .slice(0, IMOSPOT_MAX_IMAGES)
-    .map((img) => feedImageUrl(options.baseUrl, img.id));
+    .map((img) => feedImageUrl(options.baseUrl, img.id, options.watermark));
   const features = collectFeatures(p);
   const attributes = attributesOf(p);
   const agentName = (options.agent?.full_name ?? "").trim();

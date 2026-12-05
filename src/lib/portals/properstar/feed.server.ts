@@ -1,4 +1,5 @@
 import { readPortalRows } from "../paginated-read.server";
+import { loadWatermarkFingerprint } from "@/lib/watermark-fingerprint.server";
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { readFeedImages } from "@/lib/site-feed/complete-read.server";
 /**
@@ -184,6 +185,7 @@ export async function buildProperstarFeed(input: {
       .maybeSingle(),
   ]);
 
+  const watermark = await loadWatermarkFingerprint(supabaseAdmin, input.organizationId);
   const allRows = (propertyRows ?? []) as PropertyRow[];
   const capped = allRows.length > PROPERSTAR_MAX_ADVERTS;
   const rows = await hydratePropertyPortalTexts(supabaseAdmin, input.organizationId, PROPERSTAR_PORTAL_ID, allRows.slice(0, PROPERSTAR_MAX_ADVERTS));
@@ -274,6 +276,7 @@ export async function buildProperstarFeed(input: {
     const result = mapPropertyToProperstar(row, {
       baseUrl,
       publicSiteUrl,
+      watermark,
       images: imagesByProperty.get(row.id) ?? [],
       office,
       agent,

@@ -1,4 +1,5 @@
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
+import { loadWatermarkFingerprint } from "@/lib/watermark-fingerprint.server";
 /**
  * Construcția payload-urilor La Cheie pentru o ofertă (server-only).
  *
@@ -128,9 +129,10 @@ export async function buildLaCheiePayload(input: {
     return { ok: false, reasons: ["Oferta nu are tranzacție activă (vânzare sau închiriere)."] };
   }
 
+  const watermark = await loadWatermarkFingerprint(supabaseAdmin, input.organizationId);
   const imageUrls = orderLaCheieImages(((images ?? []) as PropertyImageRow[])
     .filter(isImageFeedEligible))
-    .map((image) => feedImageUrl(CRM_URL, image.id));
+    .map((image) => feedImageUrl(CRM_URL, image.id, watermark));
 
   const coords = publicCoords(row);
   const agent = agentResult.data as {

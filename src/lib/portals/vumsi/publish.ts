@@ -119,6 +119,15 @@ export async function upsertVumsiListing(call: VumsiCall, body: VumsiListingBody
 }
 
 export type VumsiDesiredImage = { source: string; url: string };
+
+/**
+ * Cheia de reutilizare a unei poze deja încărcate: segmentul din adresa publică,
+ * adică ID-ul pozei plus amprenta watermark-ului când e activ (`{id}_{amprentă}`).
+ * Amprentă schimbată → cheie nouă → poza se reîncarcă o dată.
+ */
+export function vumsiImageSource(url: string): string {
+  return url.match(/\/media\/([^/.?]+)/)?.[1] ?? url;
+}
 export type ImageFetcher = (url: string) => Promise<Blob | null>;
 
 /** Șterge doar pozele scoase și încarcă doar cele noi (câte una, câmpul `image`). */

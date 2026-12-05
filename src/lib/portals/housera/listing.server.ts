@@ -1,7 +1,7 @@
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 /** Datele unui anunț Housera (server-only): maparea H3, pozele publice și starea salvată. */
 import { CRM_URL } from "@/lib/host";
-import { watermarkFromOrg } from "@/lib/watermark";
+import { watermarkFingerprint, watermarkFromOrg } from "@/lib/watermark";
 import { imo24ImageUrls } from "@/lib/portals/imo24/publish";
 import { parsePortalOffers, type PortalOffer } from "../imobiliare/offer-links";
 import type { HouseraMapResult } from "./mapper";
@@ -33,9 +33,9 @@ export async function loadHouseraPhotoUrls(organizationId: string, propertyId: s
   const db = await admin();
   const [{ data: images }, { data: org }] = await Promise.all([
     db.from("property_images").select("*").eq("organization_id", organizationId).eq("property_id", propertyId),
-    db.from("organizations").select("id,watermark_enabled").eq("id", organizationId).maybeSingle(),
+    db.from("organizations").select("id,logo_path,watermark_enabled,watermark_position,watermark_scale_percent,watermark_opacity_percent,watermark_margin_percent").eq("id", organizationId).maybeSingle(),
   ]);
-  const pics = imo24ImageUrls((images ?? []) as never, { baseUrl: CRM_URL, watermark: watermarkFromOrg(org as never).enabled });
+  const pics = imo24ImageUrls((images ?? []) as never, { baseUrl: CRM_URL, watermark: watermarkFromOrg(org as never).enabled, fingerprint: watermarkFingerprint(org as never) });
   return { urls: pics.urls.filter((u) => u.startsWith("https://")), warnings: pics.warnings.map((w) => w.replace(/imo24\.ro/g, "Housera")) };
 }
 

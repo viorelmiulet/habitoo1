@@ -1,4 +1,5 @@
 import { readPortalRows } from "../paginated-read.server";
+import { loadWatermarkFingerprint } from "@/lib/watermark-fingerprint.server";
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
 import { readFeedImages } from "@/lib/site-feed/complete-read.server";
 /**
@@ -110,9 +111,11 @@ export async function buildHomePitchFeed(query: HomePitchFeedQuery): Promise<Hom
   const excluded: HomePitchExclusion[] = [];
   const warnings: string[] = [];
 
+  const watermark = await loadWatermarkFingerprint(db, query.organizationId);
   for (const row of rows) {
     const result = mapPropertyToHomePitch(row, {
       baseUrl: query.baseUrl,
+      watermark,
       images: imagesByProperty.get(row.id) ?? [],
       agent: row.assigned_to
         ? ((agentById.get(row.assigned_to) ?? null) as Pick<

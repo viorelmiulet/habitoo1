@@ -13,10 +13,11 @@ export const Route = createFileRoute("/api/public/sites/v1/media/$id")({
         const resize = parseImageParams(new URL(request.url).searchParams);
         // Acceptăm și forma `{id}.jpg`: unele portaluri (iMove) validează
         // extensia imaginii din URL înainte de a o descărca.
-        const id = String(params.id ?? "").replace(/\.(jpe?g|png|webp)$/i, "");
-        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
-          return new Response("Not found", { status: 404 });
-        }
+        // Și forma `{id}_{amprentă}`: amprenta watermark-ului schimbă doar adresa
+        // (portalurile re-descarcă poza); se servește mereu varianta curentă.
+        const { parseMediaId } = await import("@/lib/site-feed/media-redirect.server");
+        const id = parseMediaId(params.id);
+        if (!id) return new Response("Not found", { status: 404 });
 
         try {
           const { propertyMediaTarget } = await import("@/lib/site-feed/property-media.server");

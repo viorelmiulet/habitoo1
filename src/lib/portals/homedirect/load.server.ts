@@ -5,7 +5,7 @@ import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
  */
 import { CRM_URL } from "@/lib/host";
 import { agencyLogoFeedUrl, agentPhotoUrl, isPropertyFeedEligible, type PropertyRow } from "@/lib/site-feed/mapper";
-import { watermarkFromOrg } from "@/lib/watermark";
+import { watermarkFingerprint, watermarkFromOrg } from "@/lib/watermark";
 import { imo24ImageUrls } from "@/lib/portals/imo24/publish";
 import { HOMEDIRECT_KEY_MISSING_MESSAGE, HOMEDIRECT_PORTAL_KEY, hasHomedirectKey } from "./config";
 import { homedirectLocationStore, resolveHomedirectLocation, type HomedirectLocation } from "./locations.server";
@@ -59,7 +59,7 @@ export async function prepareHomedirect(db: any, row: PropertyRow, directImages 
       resolveHomedirectLocation({ county: row.county ?? null, city: row.city ?? null, district: row.district ?? null, address: row.address ?? null }, store),
     ),
   ]);
-  const pics = imo24ImageUrls((images ?? []) as never, { baseUrl: CRM_URL, watermark: watermarkFromOrg(org as never).enabled });
+  const pics = imo24ImageUrls((images ?? []) as never, { baseUrl: CRM_URL, watermark: watermarkFromOrg(org as never).enabled, fingerprint: watermarkFingerprint(org as never) });
   if (directImages) {
     const { directHomedirectImages } = await import("./images.server");
     pics.urls = await directHomedirectImages(db, pics.urls, images ?? [], row, org);

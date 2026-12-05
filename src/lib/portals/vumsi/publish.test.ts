@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createVumsiAdapter } from "../adapters/vumsi.server";
 import { resetVumsiClientState } from "./client.server";
-import { syncVumsiImages, vumsiStatusDue, vumsiStatusInfo, type VumsiCall, type VumsiStored } from "./publish";
+import { imo24ImageUrls } from "../imo24/publish";
+import { syncVumsiImages, vumsiImageSource, vumsiStatusDue, vumsiStatusInfo, type VumsiCall, type VumsiStored } from "./publish";
 import type { VumsiPreview } from "./preview.server";
 import jpegJs from "jpeg-js";
 import { encode as encodePng } from "fast-png";
@@ -338,5 +339,27 @@ describe("eroare doar la poze", () => {
       expect(r.data.message).not.toContain("nicio poză nu a ajuns");
     }
     expect(calls.some((c) => c.includes("/unpublish/") || c.startsWith("DELETE"))).toBe(false);
+  });
+});
+
+describe("WM2 — amprenta watermark-ului în cheia pozelor Vumsi", () => {
+  const ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const want = (fp: string | null) => imo24ImageUrls([{ id: ID, include_in_publish: true, is_confidential: false, storage_path: "o/a.jpg" }] as never, { baseUrl: "https://crm.habitoo.ro", watermark: fp !== null, fingerprint: fp })
+    .urls.map((url) => ({ url, source: vumsiImageSource(url) }));
+
+  it("fără watermark cheia rămâne ID-ul pozei; aceeași amprentă nu reîncarcă", async () => {
+    expect(want(null)[0]!.source).toBe(ID);
+    const calls: string[] = [];
+    const call: VumsiCall = async (method, path) => { calls.push(`${method} ${path}`); return { ok: true, status: 200, data: { id: 9 } as never }; };
+    await syncVumsiImages(call, "L", want("abc123abc123"), [{ source: `${ID}_abc123abc123`, id: 1 }], async () => realJpeg());
+    expect(calls).toEqual([]);
+  });
+
+  it("doar amprenta schimbată → poza veche se șterge și se reîncarcă o dată", async () => {
+    const calls: string[] = [];
+    const call: VumsiCall = async (method, path) => { calls.push(`${method} ${path}`); return { ok: true, status: 200, data: (method === "POST" ? { id: 7 } : null) as never }; };
+    const r = await syncVumsiImages(call, "L", want("abc123abc123"), [{ source: ID, id: 1 }], async () => realJpeg());
+    expect(calls).toEqual(["DELETE /listings/L/images/1/", "POST /listings/L/images/"]);
+    expect(r.ok && r.images).toEqual([{ source: `${ID}_abc123abc123`, id: 7 }]);
   });
 });

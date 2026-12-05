@@ -161,3 +161,18 @@ describe("programarea Vrexa", () => {
     expect(parseVrexaOffers(null)).toEqual([]);
   });
 });
+
+describe("WM2 — amprenta watermark-ului în photos_hash Vrexa", () => {
+  it("aceleași poze, doar amprenta din adresă schimbată → images se retrimit", async () => {
+    const first = transport(ok);
+    const created = await adapter(first.t, data()).publishListing(ctx(), ref);
+    const stored = offersOf(created);
+    const same = transport(ok);
+    await adapter(same.t, data({ stored })).updateListing(ctx(), ref);
+    expect(same.calls).toHaveLength(0);
+    const withWm = vrexaImages(["https://crm.habitoo.ro/api/public/sites/v1/media/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa_abc123abc123.jpg"]);
+    const changed = transport(ok);
+    await adapter(changed.t, data({ stored, images: withWm })).updateListing(ctx(), ref);
+    expect(changed.calls[0]!.body.images).toEqual(withWm);
+  });
+});

@@ -44,8 +44,9 @@ export function homezzInternalId(reference: string | null | undefined, transacti
   return digits ? `${digits}${transaction === "sale" ? "1" : "2"}` : null;
 }
 
-export function homezzPhotosHash(imageIds: string[]): string {
-  return `jpeg-1024x768-contain-v2:${imageIds.slice(0, HOMEZZ_MAX_IMAGES).join(",")}`;
+export function homezzPhotosHash(imageIds: string[], watermark?: string | null): string {
+  // Amprenta watermark-ului intră în hash doar când e activ: galeria se retrimite la orice schimbare a lui.
+  return `jpeg-1024x768-contain-v2:${imageIds.slice(0, HOMEZZ_MAX_IMAGES).join(",")}${watermark ? `|wm:${watermark}` : ""}`;
 }
 
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : typeof v === "number" ? String(v) : null);
@@ -107,7 +108,7 @@ export type HomezzPublishInput = {
   stored: HomezzOffer[];
   reference: string | null;
   agentEmail: string;
-  images: { ids: string[]; urls: string[] };
+  images: { ids: string[]; urls: string[]; watermark?: string | null };
   client: HomezzPublishClient;
   now?: Date;
 };
@@ -157,7 +158,7 @@ async function moveIfNeeded(client: HomezzPublishClient, offer: HomezzOffer, age
 export async function publishHomezz(input: HomezzPublishInput): Promise<HomezzPublishOutput> {
   const { client, agentEmail } = input;
   const nowIso = (input.now ?? new Date()).toISOString();
-  const hash = homezzPhotosHash(input.images.ids);
+  const hash = homezzPhotosHash(input.images.ids, input.images.watermark);
   const actions: string[] = [];
   const offers: HomezzOffer[] = [];
   const wanted = new Set(input.ads.map((a) => a.transaction));

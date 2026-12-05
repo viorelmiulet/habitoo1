@@ -6,6 +6,7 @@
  * este injectat prin context, ca mapperul să rămână testabil.
  */
 import { publicCoords } from "@/lib/geo";
+import { watermarkUrlSuffix } from "@/lib/watermark";
 import { resolveListingContact } from "@/lib/portals/listing-contact";
 import type { RomimoPicture, RomimoProperty, SaveArticleDto } from "./types";
 
@@ -103,6 +104,8 @@ export type RomimoMapperContext = {
   generateReference?: () => Promise<string>;
   /** Domeniul public al platformei, fără slash final (ex. `https://crm.habitoo.ro`). */
   publicBaseUrl: string;
+  /** Amprenta watermark-ului agenției; lipsă = adresă fără amprentă. */
+  watermark?: string | null;
   /** Injectabil în teste; implicit `new Date()`. */
   now?: Date;
   /** Promovarea salvată în Habitoo pentru acest anunț (`ad.promoted`). Implicit NU. */
@@ -401,7 +404,7 @@ export async function mapPropertyToRomimo(
   const pictures: RomimoPicture[] = eligible
     .slice(0, ROMIMO_MAX_PICTURES)
     .map((image, index) => ({
-      url: `${base}/api/public/sites/v1/media/${image.id}`,
+      url: `${base}/api/public/sites/v1/media/${image.id}${watermarkUrlSuffix(context.watermark)}`,
       rank: index + 1,
     }));
   if (pictures.length === 0) {

@@ -1,4 +1,5 @@
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
+import { loadWatermarkFingerprint } from "@/lib/watermark-fingerprint.server";
 /**
  * Construcția payload-urilor Storia pentru o ofertă (server-only).
  * Aceleași reguli de eligibilitate ca feedul public: o ofertă nepublicată sau
@@ -75,6 +76,7 @@ export async function buildStoriaPayload(input: {
 
   const result = mapPropertyToStoria(row, {
     baseUrl: CRM_URL,
+    watermark: await loadWatermarkFingerprint(supabaseAdmin, input.organizationId),
     images: (images ?? []) as PropertyImageRow[],
     agent: (agentResult.data ?? null) as Pick<ProfileRow, "full_name" | "email" | "phone"> | null,
     autoExtend: org?.storia_auto_republish === true,

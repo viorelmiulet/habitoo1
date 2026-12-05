@@ -1,4 +1,5 @@
 import { hydratePropertyPortalTexts } from "@/lib/property-portal-texts.server";
+import { loadWatermarkFingerprint } from "@/lib/watermark-fingerprint.server";
 /**
  * Construcția payload-urilor Imospot pentru o ofertă (server-only).
  * Reutilizează exact aceleași reguli de eligibilitate ca feedul public:
@@ -66,6 +67,7 @@ export async function buildImospotPayload(input: {
 
   const result = mapPropertyToImospot(row, {
     baseUrl: CRM_URL,
+    watermark: await loadWatermarkFingerprint(supabaseAdmin, input.organizationId),
     images: (images ?? []) as PropertyImageRow[],
     agent: (agentResult.data ?? null) as Pick<ProfileRow, "full_name" | "email" | "phone"> | null,
   });

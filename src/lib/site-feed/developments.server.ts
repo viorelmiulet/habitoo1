@@ -1,4 +1,5 @@
 import { readDevelopmentContacts, resolveDevelopmentContact } from "@/lib/developments/contact.server";
+import { loadWatermarkFingerprint } from "@/lib/watermark-fingerprint.server";
 import { feedSelectionPortal } from './agency-site';
 import { selectedPropertyIdsForPortal } from './selection.server';
 import { readCompleteRows } from './complete-read.server';
@@ -59,9 +60,9 @@ export async function handleDevelopmentsList(request: Request, auth: FeedAuthOk)
     .in('id',ids.slice(i,i+300)).order('id').range(from,to)));
   parents.sort((a,b) => b.updated_at.localeCompare(a.updated_at) || a.id.localeCompare(b.id));
   const rows = parents.slice((page-1)*perPage,page*perPage);
-  const [images, contacts] = await Promise.all([imagesFor(db,auth.organizationId,rows.map(d=>d.id)), readDevelopmentContacts(db, rows)]);
+  const [images, contacts, watermark] = await Promise.all([imagesFor(db,auth.organizationId,rows.map(d=>d.id)), readDevelopmentContacts(db, rows), loadWatermarkFingerprint(db, auth.organizationId)]);
   const baseUrl = feedUrlsForRequest(url).baseUrl;
-  const feed = buildPaginatedFeed({data:rows.map(d=>mapDevelopmentToFeed(d,unitMap.get(d.id) ?? [],images.filter(i=>i.development_id===d.id),baseUrl,contacts.get(d.id)?.id ?? null)),total:parents.length,page,perPage,requestUrl:url});
+  const feed = buildPaginatedFeed({data:rows.map(d=>mapDevelopmentToFeed(d,unitMap.get(d.id) ?? [],images.filter(i=>i.development_id===d.id),baseUrl,contacts.get(d.id)?.id ?? null,watermark)),total:parents.length,page,perPage,requestUrl:url});
   return {response:jsonResponse({...feed,api_version:FEED_API_VERSION},200,60),items:rows.length};
 }
 
@@ -77,7 +78,7 @@ export async function handleDevelopmentDetail(request: Request, auth: FeedAuthOk
   if (!d) return missing();
   const units = await readDevelopmentFeedUnits(auth,id);
   if (!units.length) return missing();
-  const [images, contact] = await Promise.all([imagesFor(db,auth.organizationId,[id]), resolveDevelopmentContact(db,d)]);
-  const mapped = mapDevelopmentToFeed(d,units,images,feedUrlsForRequest(new URL(request.url)).baseUrl,contact?.id ?? null);
+  const [images, contact, watermark] = await Promise.all([imagesFor(db,auth.organizationId,[id]), resolveDevelopmentContact(db,d), loadWatermarkFingerprint(db, auth.organizationId)]);
+  const mapped = mapDevelopmentToFeed(d,units,images,feedUrlsForRequest(new URL(request.url)).baseUrl,contact?.id ?? null,watermark);
   return {response:jsonResponse({data:mapped,api_version:FEED_API_VERSION},200,60),items:1};
 }

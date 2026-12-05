@@ -110,6 +110,25 @@ export function watermarkConfigHash(cfg: WatermarkConfig): string {
   return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
 }
 
+/** Coloanele agenției din care se calculează watermark-ul și amprenta lui. */
+export const WATERMARK_ORG_COLUMNS =
+  "logo_path, watermark_enabled, watermark_position, watermark_scale_percent, watermark_opacity_percent, watermark_margin_percent";
+
+/**
+ * Amprenta watermark-ului unei agenții, pentru adresa publică a pozei și pentru
+ * amprentele de galerie ale adaptoarelor. `null` când watermark-ul nu se aplică
+ * (oprit sau logo nerasterizabil): adresa pozei rămâne cea fără amprentă.
+ */
+export function watermarkFingerprint(org?: OrgWatermarkFields | null): string | null {
+  const cfg = watermarkFromOrg(org);
+  return isWatermarkActive(cfg) ? watermarkConfigHash(cfg).slice(0, 12) : null;
+}
+
+/** Sufixul amprentei în segmentul de cale al pozei: `{id}_{amprentă}`. */
+export function watermarkUrlSuffix(fingerprint?: string | null): string {
+  return fingerprint && /^[0-9a-f]{6,32}$/.test(fingerprint) ? `_${fingerprint}` : "";
+}
+
 /** Calea variantei cu watermark; originalul nu este niciodată suprascris. */
 export function watermarkedPath(storagePath: string, cfg: WatermarkConfig): string {
   return `watermarked/${watermarkConfigHash(cfg)}/${storagePath}`;
