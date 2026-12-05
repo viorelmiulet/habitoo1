@@ -1,3 +1,4 @@
+import { withDeadlockRetry } from "@/lib/db-deadlock";
 import { PropertyCaptureSource } from "@/components/app/PropertyCaptureSource";
 import { usePreventFileNavigation } from "@/hooks/use-external-file-drop";
 import { PropertyFacebookPosts } from "@/components/app/PropertyFacebookPosts";
@@ -663,8 +664,8 @@ function PropertyDetailContent() {
         const warnings = await savePropertyEdits({
           saveDetails: async () => {
             assertFormBelongsToProperty(formPropertyIdRef.current, id, property?.id);
-            const { error: saveError } = await supabase.from("properties")
-              .update({ ...buildEditPatch(), updated_by: user?.userId ?? null } as never).eq("id", id);
+            const { error: saveError } = await withDeadlockRetry(() => supabase.from("properties")
+              .update({ ...buildEditPatch(), updated_by: user?.userId ?? null } as never).eq("id", id));
             if (saveError) throw saveError;
           },
           assignmentChanged: canReassign && Boolean(draftAgent) && draftAgent !== property?.assigned_to,

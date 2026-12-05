@@ -16,11 +16,12 @@ export const publishPropertyChecked = createServerFn({ method: "POST" })
     const { loadPropertyCompleteness } = await import("@/lib/property-completeness.server");
     const { property, message } = await loadPropertyCompleteness(ctx.supabase, data.propertyId);
     if (message) throw new Error(message);
-    const { error } = await ctx.supabase.from("properties").update({
+    const { withDeadlockRetry } = await import("@/lib/db-deadlock");
+    const { error } = await withDeadlockRetry(() => ctx.supabase.from("properties").update({
       publish_status: "published",
       published_at: new Date().toISOString(),
       ...(property.status === "draft" ? { status: "active" } : {}),
-    } as never).eq("id", data.propertyId);
+    } as never).eq("id", data.propertyId));
     if (error) throw new Error(error.message);
     return { ok: true as const };
   });

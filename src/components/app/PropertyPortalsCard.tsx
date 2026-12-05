@@ -612,13 +612,14 @@ export const PropertyPortalsCard = forwardRef<
 
   /**
    * Înscrie câte un job pe server pentru fiecare portal și revine imediat.
-   * Portalurile cu job activ sunt sărite (fără dublă trimitere).
+   * Portalurile cu job activ nu primesc dublură: serverul retrimite anunțul după jobul curent.
    */
   const enqueuePortals = useCallback(
     async (targets: PropertyPortalCell[]): Promise<number> => {
       const selections = targets
         // Portalurile programate nu se publică acum (doar prin „Publică acum”).
-        .filter((c) => c.availability === "available" && !activePortals.has(c.portalId) && !scheduleByPortal.has(c.portalId))
+        // Portalurile cu job activ pleacă și ele: serverul nu creează dubluri, ci retrimite după jobul curent.
+        .filter((c) => c.availability === "available" && !scheduleByPortal.has(c.portalId))
         .map((c) => ({
           portalId: c.portalId,
           enabled: checked[c.portalId] ?? c.selected,
@@ -636,12 +637,12 @@ export const PropertyPortalsCard = forwardRef<
       });
       enqueueFailures.current = out.results.filter((r) => !r.queued).map((r) => ({ portalId: r.portalId, portalName: r.portalName, ok: false, message: r.message }));
       // Formularul de proprietate nouă afișează singur portalurile refuzate.
-      if (!draft) for (const r of out.results) if (!r.queued && r.message) toast.error(r.message);
+      if (!draft) for (const message of new Set(out.results.filter((r) => !r.queued && r.message).map((r) => r.message as string))) toast.error(message);
       void queryClient.invalidateQueries({ queryKey: jobsKey });
       return out.results.filter((r) => r.queued).length;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [checked, promotedChecked, imobiliareChanges, imobiliareMode, propertyId, organizationId, enqueueFn, queryClient, activePortals, scheduleByPortal, draft],
+    [checked, promotedChecked, imobiliareChanges, imobiliareMode, propertyId, organizationId, enqueueFn, queryClient, scheduleByPortal, draft],
   );
 
   /** „Promovat” pe un anunț deja publicat: se aplică sau se retrage imediat, cu o singură cerere și fără confirmare. */

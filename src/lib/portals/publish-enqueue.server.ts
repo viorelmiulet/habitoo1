@@ -5,6 +5,7 @@
  */
 import { getPortalDefinition, portalCanPublish, publishUnavailableMessage, portalDisplayName, type PortalId } from "./registry";
 import { imobiliarePortalDecidesSlots, type ImobiliarePublicationMode } from "./imobiliare/card-promotions";
+import { DEADLOCK_BUSY_MESSAGE, withDeadlockRetry, type DeadlockRetryOptions } from "@/lib/db-deadlock";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Admin = any;
@@ -24,6 +25,8 @@ export type EnqueueInput = {
   fromSchedule?: boolean;
   /** Limita de promovări pentru bifa „Promovat”; mesajul blochează cererea. Implicit: limitele reale. */
   checkPromotedLimit?: (input: { organizationId: string; propertyId: string; portalKey: string; portalName: string }) => Promise<string | null>;
+  /** Pauza și hazardul reîncercării la blocaj reciproc (pentru teste). */
+  deadlockRetry?: DeadlockRetryOptions;
 };
 
 async function defaultPromotedLimit(input: { organizationId: string; propertyId: string; portalKey: string; portalName: string }): Promise<string | null> {
@@ -124,16 +127,28 @@ export async function enqueuePublishJobsForOrg(input: EnqueueInput) {
 
   // O singură tranzacție: toate joburile portalurilor și armarea workerului.
   if (pending.length > 0) {
-    const { data: keys, error } = await admin.rpc("start_portal_publish_jobs", {
-      _org: input.organizationId,
-      _property: input.data.propertyId,
-      _actor: input.actorId,
-      _superadmin: input.superadmin,
-      _sync_existing: input.data.syncExisting,
-      _jobs: pending.map((p) => p.row),
-      // Debifarea se salvează în aceeași tranzacție cu jobul de retragere.
-      _deselect_now: true,
-    });
+    // Blocajul reciproc (40P01) se reîncearcă; utilizatorul vede un singur mesaj doar la epuizare.
+    let keys: string[] | null = null;
+    let error: unknown = null;
+    try {
+      const out = await withDeadlockRetry<{ data: string[] | null; error: unknown }>(() => admin.rpc("start_portal_publish_jobs", {
+        _org: input.organizationId,
+        _property: input.data.propertyId,
+        _actor: input.actorId,
+        _superadmin: input.superadmin,
+        _sync_existing: input.data.syncExisting,
+        // Aceeași ordine la fiecare apel: portalurile sortate după cheie.
+        _jobs: pending.map((p) => p.row).sort((a, b) => String(a["portal_key"]).localeCompare(String(b["portal_key"]))),
+        // Debifarea se salvează în aceeași tranzacție cu jobul de retragere.
+        _deselect_now: true,
+      }), input.deadlockRetry);
+      keys = out.data;
+      error = out.error;
+    } catch (e) {
+      if (!(e instanceof Error) || e.message !== DEADLOCK_BUSY_MESSAGE) throw e;
+      for (const p of pending) results.push({ portalId: p.portalId, portalName: p.name, queued: false, message: DEADLOCK_BUSY_MESSAGE });
+      return { results };
+    }
     if (error) {
       for (const p of pending) results.push({ portalId: p.portalId, portalName: p.name, queued: false, message: `${p.name}: nu a putut fi pus în coadă.` });
       return { results };
