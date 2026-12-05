@@ -45,6 +45,8 @@ import {
 } from "../storia/adverts.server";
 
 import type { StoriaTransaction } from "../storia/taxonomy";
+import type { StoriaAdvert } from "../storia/mapper";
+import { storiaFailureJournal, storiaJournal, storiaSendEntry, type StoriaSendAction, type StoriaSendEntry, type StoriaSendTrace } from "../storia/journal";
 import { storiaAdvertContentUpdateEligible } from "../storia/auto-renew";
 
 /** Endpoint documentat de OLX, folosit doar ca să confirmăm că tokenul este acceptat. */
@@ -96,6 +98,11 @@ function fail(error: unknown) {
     code: portalError.code,
     message: portalError.message,
     detail: portalError.detail,
+    // Doar pentru jurnal: `httpStatus` ar schimba regulile de reîncercare.
+    ...(portalError.httpStatus === null ? {} : { journalHttpStatus: portalError.httpStatus }),
+    ...(portalError.httpStatus === null && !portalError.portalMessage
+      ? {}
+      : { portalResponse: { error: { http_status: portalError.httpStatus, message: portalError.portalMessage } } }),
   };
 }
 
@@ -206,6 +213,16 @@ async function pushListing(
 
   const notes: string[] = [...build.warnings];
   const statuses: string[] = [];
+  // Jurnal: statusul fiecărei trimiteri și rezumatul galeriei, fără payload.
+  const sends: StoriaSendEntry[] = [];
+  const traced = (transaction: StoriaTransaction, action: StoriaSendAction, advert: StoriaAdvert) => {
+    const entry = storiaSendEntry(transaction, action, advert);
+    sends.push(entry);
+    return (response: StoriaSendTrace) => {
+      entry.http_status = response.status;
+      entry.transaction_id = response.transactionId;
+    };
+  };
   // Linkul public al anunțului + slug-ul canonic (`ADSLUG:<id>`). Aceeași
   // valoare este trimisă de Storia în `data.ad_id` la mesajele cumpărătorilor.
   const publicUrls: Partial<Record<StoriaTransaction, string>> = {};
@@ -236,7 +253,7 @@ async function pushListing(
           notes.push(`Anunțul de ${label} nu este activ sau în procesare; nu a fost reactivat. Opțiunea se aplică la următoarea publicare.`);
           continue;
         }
-        const outcome = await updateAdvert(ctx.organizationId, uuid, listing.advert);
+        const outcome = await updateAdvert(ctx.organizationId, uuid, listing.advert, traced(listing.transaction, "update", listing.advert));
         if (outcome === "missing") {
           statuses.push("withdrawn");
           notes.push(`Anunțul de ${label} nu mai există; nu a fost recreat.`);
@@ -270,19 +287,19 @@ async function pushListing(
         }
 
         if (recreated) {
-          uuid = await createAdvert(ctx.organizationId, listing.advert);
+          uuid = await createAdvert(ctx.organizationId, listing.advert, traced(listing.transaction, "create", listing.advert));
         } else {
           // Activarea este asincronă: trimitem datele abia după ce portalul a
           // terminat operațiunea, altfel răspunde 409 „Illegal status change”.
           if (reactivated) await waitForAdvertSettled(ctx.organizationId, uuid);
-          const outcome = await updateAdvert(ctx.organizationId, uuid, listing.advert);
+          const outcome = await updateAdvert(ctx.organizationId, uuid, listing.advert, traced(listing.transaction, "update", listing.advert));
           if (outcome === "missing") {
-            uuid = await createAdvert(ctx.organizationId, listing.advert);
+            uuid = await createAdvert(ctx.organizationId, listing.advert, traced(listing.transaction, "create", listing.advert));
             created = true;
           }
         }
       } else {
-        uuid = await createAdvert(ctx.organizationId, listing.advert);
+        uuid = await createAdvert(ctx.organizationId, listing.advert, traced(listing.transaction, "create", listing.advert));
         created = true;
       }
       refs[listing.transaction] = uuid;
@@ -319,7 +336,11 @@ async function pushListing(
       );
     }
   } catch (error) {
-    const failed = fail(error);
+    const portalError = error instanceof PortalError ? error : toPortalError(error);
+    const failed = {
+      ...fail(error),
+      ...storiaFailureJournal(sends, { httpStatus: portalError.httpStatus, message: portalError.portalMessage ?? portalError.detail }),
+    };
     const partial = finalExternalId();
     return partial ? { ...failed, detail: `${failed.detail ?? ""} refs_saved`.trim() } : failed;
   }
@@ -348,6 +369,7 @@ async function pushListing(
       processed: build.listings.length,
       portalStatus,
       message: notes.join(" "),
+      ...storiaJournal(sends),
     },
   };
 }

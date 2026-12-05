@@ -16,6 +16,7 @@ import { olxAuthorizedRequest } from "./oauth.server";
 import type { StoriaTransaction } from "./taxonomy";
 import type { StoriaAdvert } from "./mapper";
 import { storiaValidTo } from "./expiry";
+import { storiaTransactionId, type StoriaSendTrace } from "./journal";
 
 /** Statusurile documentate în „advert status codes”. */
 export const STORIA_STATUS_MESSAGE: Record<string, string> = {
@@ -185,7 +186,10 @@ function failure(status: number, body: Record<string, unknown> | null): PortalEr
           : code === "NOT_FOUND"
             ? "Storia nu mai găsește anunțul."
             : "Storia nu a răspuns corect. Reîncearcă în câteva minute.";
-  return new PortalError(code, `http_${status}${detail ? ` ${detail}` : ""}`, message);
+  return new PortalError(code, `http_${status}${detail ? ` ${detail}` : ""}`, message, {
+    httpStatus: status,
+    portalMessage: detail,
+  });
 }
 
 // ---------------------------------------------------------------- operațiuni
@@ -199,13 +203,19 @@ function advertUuid(body: Record<string, unknown> | null): string | null {
   return null;
 }
 
-export async function createAdvert(organizationId: string, advert: StoriaAdvert): Promise<string> {
+/** `trace` primește statusul HTTP și `transaction_id`, pentru jurnal; nu schimbă cererea. */
+export async function createAdvert(
+  organizationId: string,
+  advert: StoriaAdvert,
+  trace?: (response: StoriaSendTrace) => void,
+): Promise<string> {
   const res = await olxAuthorizedRequest(organizationId, "POST", "/advert/v1", advert);
+  trace?.({ status: res.status, transactionId: storiaTransactionId(res.body) });
   if (res.status !== 200 && res.status !== 201 && res.status !== 202) {
     throw failure(res.status, res.body);
   }
   const uuid = advertUuid(res.body);
-  if (!uuid) throw new PortalError("PORTAL_ERROR", "create_without_uuid");
+  if (!uuid) throw new PortalError("PORTAL_ERROR", "create_without_uuid", undefined, { httpStatus: res.status });
   return uuid;
 }
 
@@ -218,8 +228,10 @@ export async function updateAdvert(
   organizationId: string,
   uuid: string,
   advert: StoriaAdvert,
+  trace?: (response: StoriaSendTrace) => void,
 ): Promise<"updated" | "missing" | "busy"> {
   const res = await olxAuthorizedRequest(organizationId, "PUT", `/advert/v1/${uuid}`, advert);
+  trace?.({ status: res.status, transactionId: storiaTransactionId(res.body) });
   if (res.status === 404) return "missing";
   if (res.status === 409 && /illegal status change/i.test(res.raw)) return "busy";
   if (res.status < 200 || res.status >= 300) throw failure(res.status, res.body);

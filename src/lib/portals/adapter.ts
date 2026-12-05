@@ -17,6 +17,11 @@ export type PortalFail = {
   httpStatus?: number | null;
   /** Corpul BRUT al răspunsului portalului, pentru jurnalizare completă. */
   portalResponse?: unknown;
+  /**
+   * Status HTTP doar pentru jurnal, la portalurile care nu expuneau `httpStatus`:
+   * nu intră în deciziile de reîncercare (`httpStatus` intră).
+   */
+  journalHttpStatus?: number | null;
   /** Cât cere portalul să așteptăm (Retry-After la 429), în milisecunde. */
   retryAfterMs?: number | null;
 };

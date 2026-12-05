@@ -1854,7 +1854,7 @@ export async function executeListingAction(input: {
     errorMessage: result.ok ? (definition.id === "imo24" || definition.id === "zonata" ? (result.data.message ?? null) : null) : result.message,
     // Și la succes: statusul HTTP și corpul răspunsului (sanitizate), ca
     // jurnalul să dovedească ce a confirmat portalul, nu doar ce a refuzat.
-    httpStatus: result.ok ? (result.data.httpStatus ?? null) : (result.httpStatus ?? null),
+    httpStatus: result.ok ? (result.data.httpStatus ?? null) : (result.httpStatus ?? result.journalHttpStatus ?? null),
     portalResponse: result.ok
       ? (result.data.portalResponse ?? null)
       : (result.portalResponse ?? null),

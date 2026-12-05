@@ -35,12 +35,23 @@ export class PortalError extends Error {
   readonly code: PortalErrorCode;
   /** Detaliu sanitizat, sigur pentru logare (fără secrete). */
   readonly detail: string | null;
+  /** Statusul HTTP real al portalului, când eroarea vine dintr-un răspuns. */
+  readonly httpStatus: number | null;
+  /** Textul erorii primit de la portal, fără secrete, pentru jurnal. */
+  readonly portalMessage: string | null;
 
-  constructor(code: PortalErrorCode, detail?: string | null, message?: string) {
+  constructor(
+    code: PortalErrorCode,
+    detail?: string | null,
+    message?: string,
+    response?: { httpStatus?: number | null; portalMessage?: string | null },
+  ) {
     super(message ?? PORTAL_ERROR_MESSAGE[code]);
     this.name = "PortalError";
     this.code = code;
     this.detail = detail ?? null;
+    this.httpStatus = response?.httpStatus ?? null;
+    this.portalMessage = response?.portalMessage ?? null;
   }
 }
 

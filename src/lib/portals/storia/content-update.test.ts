@@ -26,7 +26,7 @@ describe("Storia content-only PUT", () => {
   it.each(["active", "new", "blocked", "unpaid"])("sends the full explicit payload for %s without activating or creating", async code => {
     mocks.read.mockResolvedValue({ code, url: null });
     expect((await storiaAdapter.updateListing(ctx, ref)).ok).toBe(true);
-    expect(mocks.update.mock.calls).toEqual([["org", "sale-id", advert], ["org", "rent-id", advert]]);
+    expect(mocks.update.mock.calls).toEqual([["org", "sale-id", advert, expect.any(Function)], ["org", "rent-id", advert, expect.any(Function)]]);
     expect(mocks.activate).not.toHaveBeenCalled(); expect(mocks.create).not.toHaveBeenCalled();
   });
   it.each(["outdated", "removed_by_user", "removed_by_parent_ad", "moderated", "removed_by_moderator", null])("never PUTs, activates or recreates a remote %s advert", async code => {
@@ -37,7 +37,7 @@ describe("Storia content-only PUT", () => {
   it("only updates the active transaction when the other expired", async () => {
     mocks.read.mockImplementation(async (_org, uuid) => ({ code: uuid === "sale-id" ? "active" : "outdated", url: null }));
     await storiaAdapter.updateListing(ctx, ref);
-    expect(mocks.update).toHaveBeenCalledExactlyOnceWith("org", "sale-id", advert);
+    expect(mocks.update).toHaveBeenCalledExactlyOnceWith("org", "sale-id", advert, expect.any(Function));
     expect(mocks.activate).not.toHaveBeenCalled(); expect(mocks.create).not.toHaveBeenCalled();
   });
   it("does not create absent adverts or recreate a PUT 404", async () => {
