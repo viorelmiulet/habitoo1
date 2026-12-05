@@ -3,6 +3,7 @@
  * Pur: primește datele deja citite și întoarce nota + sugestiile. Nu scrie nimic.
  */
 import { remainingLaCheiePublicationError, laCheieImageWarning } from "@/lib/portals/lacheie/images";
+import { storiaImageWarning } from "@/lib/portals/storia/images";
 export type CheckSeverity = "required" | "recommended" | "optional";
 export type CheckIssue = {
   code: string;
@@ -104,6 +105,10 @@ export function checkListing(input: ListingCheckInput): ListingCheckResult {
   if (checkedPortals.some((pub) => pub.portal === "lacheie")) {
     const warning = laCheieImageWarning(input.images.filter((i) => !i.isConfidential && i.includeInPublish).length);
     if (warning) add("optional", "lacheie_images_limit", warning, "Fotografii – La Cheie", "media", null);
+  }
+  if (checkedPortals.some((pub) => pub.portal === "storia")) {
+    const warning = storiaImageWarning(input.images.filter((i) => !i.isConfidential && i.includeInPublish).length);
+    if (warning) add("optional", "storia_images_limit", warning, "Fotografii – Storia", "media", null);
   }
   for (const report of input.portalReports) {
     for (const m of report.missing) {

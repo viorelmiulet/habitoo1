@@ -31,13 +31,14 @@ import {
   type StoriaTransaction,
 } from "./taxonomy";
 import { STORIA_SITE_URN } from "./config";
+import { selectStoriaImages, storiaImageWarning } from "./images";
 import { effectiveStoriaAutoRenew } from "./auto-renew";
 
 export const STORIA_MIN_TITLE = 5;
 export const STORIA_MAX_TITLE = 70;
 export const STORIA_MIN_DESCRIPTION = 50;
 export const STORIA_MAX_DESCRIPTION = 65535;
-export const STORIA_MAX_IMAGES = 40;
+export { STORIA_MAX_IMAGES } from "./images";
 export const STORIA_CURRENCIES = ["EUR", "RON"] as const;
 
 export type StoriaAttribute = { urn: string; value: string };
@@ -229,11 +230,8 @@ export function mapPropertyToStoria(p: PropertyRow, options: StoriaMapOptions): 
   if (eligibleImages.length === 0) {
     reasons.push("Oferta nu are nicio imagine publicabilă (Storia cere minimum una).");
   }
-  if (eligibleImages.length > STORIA_MAX_IMAGES) {
-    warnings.push(
-      `Oferta are ${eligibleImages.length} imagini publicabile; se trimit primele ${STORIA_MAX_IMAGES}.`,
-    );
-  }
+  const imageWarning = storiaImageWarning(eligibleImages.length + (floorPlanImage ? 1 : 0));
+  if (imageWarning) warnings.push(imageWarning);
 
   const priced = transactions.map((t) => ({ transaction: t, ...priceFor(p, t) }));
   for (const entry of priced) {
@@ -279,10 +277,7 @@ export function mapPropertyToStoria(p: PropertyRow, options: StoriaMapOptions): 
 
   if (reasons.length) return { ok: false, reasons: [...new Set(reasons)] };
 
-  const images = [
-    ...eligibleImages.slice(0, floorPlanImage ? STORIA_MAX_IMAGES - 1 : STORIA_MAX_IMAGES),
-    ...(floorPlanImage ? [floorPlanImage] : []),
-  ].map((img) => ({ url: feedImageUrl(options.baseUrl, img.id, options.watermark) }));
+  const images = selectStoriaImages(eligibleImages, floorPlanImage).map((img) => ({ url: feedImageUrl(options.baseUrl, img.id, options.watermark) }));
 
   if (transactions.length === 2) {
     warnings.push(

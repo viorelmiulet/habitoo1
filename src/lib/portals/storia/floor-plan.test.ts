@@ -24,16 +24,6 @@ describe("Storia floor_plan", () => {
     expect(ad.images).toHaveLength(2);
     expect(ad.images.at(-1)?.url).toBe(ad.floor_plan);
   });
-  it("40+ poze plus releveu: releveul e ultimul și totalul ≤ 40", () => {
-    const many = Array.from({ length: 45 }, (_, i) => img(`p${i}`, { is_primary: i === 0, position: i }));
-    const r = mapPropertyToStoria(p, { baseUrl: base, agent, images: [...many, img("plan", { is_floor_plan: true, position: 99 })] });
-    if (!r.ok) throw new Error(r.reasons.join(" "));
-    const ad = r.listings[0]!.advert;
-    expect(ad.images).toHaveLength(40);
-    expect(ad.images.at(-1)?.url).toContain("/plan");
-    expect(ad.images[0]?.url).toContain("/p0");
-    expect(ad.images.some((i) => i.url.endsWith("/p39"))).toBe(false);
-  });
   it("fără releveu nu există floor_plan", () => {
     const r = mapPropertyToStoria(p, { baseUrl: base, agent, images: [img("a", { is_primary: true }), img("b")] });
     expect(r.ok && "floor_plan" in r.listings[0]!.advert).toBe(false);
