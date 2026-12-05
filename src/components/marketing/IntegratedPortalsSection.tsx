@@ -1,6 +1,4 @@
-import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Pause, Play } from "lucide-react";
 import { hasPortalLogo, portalLogoSrc } from "@/components/app/PortalLogo";
 import { Container, Eyebrow, Section } from "@/components/marketing/Section";
 import { homepagePortals, integrationSlugFor, portalsLabel, publicPortalCount } from "@/lib/portals/integration-pages";
@@ -30,7 +28,6 @@ function PortalPlate({ portal, label, decorative = false }: { portal: PortalDefi
 }
 
 export function IntegratedPortalsSection({ dynamic = [] }: { dynamic?: PortalDefinition[] }) {
-  const [paused, setPaused] = useState(false);
   const portals = [...integratedPortals, ...dynamic.map((portal) => ({ portal, label: portal.display_name }))];
   const half = Math.ceil(portals.length / 2);
   const bands = [portals.slice(0, half), portals.slice(half)];
@@ -52,13 +49,7 @@ export function IntegratedPortalsSection({ dynamic = [] }: { dynamic?: PortalDef
               Introduci proprietatea o dată și ajunge pe toate portalurile alese, cu actualizare și retragere automată. Cererile clienților de pe portalurile care le trimit intră direct în CRM.
             </p>
           </div>
-          <div className="mt-8 flex justify-end">
-            <button type="button" onClick={() => setPaused((value) => !value)} className="motion-toggle ds-btn ds-btn-ghost text-sm">
-              {paused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
-              {paused ? "Pornește" : "Pauză"}
-            </button>
-          </div>
-          <div className="portal-bands mt-3" data-paused={paused}>
+          <div className="portal-bands mt-8">
             {bands.map((band, index) => (
               <div key={index} className={cn("marquee", index === 1 && "marquee--reverse")}>
                 <ul className="marquee__track">

@@ -1236,7 +1236,6 @@ html:not(.public-dark) .mk-root { --ds-pill-bg: rgba(255, 255, 255, 0.78); --ds-
 .portal-bands .marquee { padding-block: 8px 22px; mask-image: linear-gradient(90deg, transparent, black 5%, black 95%, transparent); }
 .portal-bands .marquee + .marquee { margin-top: -10px; }
 .portal-bands .marquee__track { align-items: stretch; justify-content: flex-start; }
-[data-paused="true"] .marquee__track { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
   .mk-header__bar, .mk-header__pill, .mk-header__content, .hero-demo__step, .hero-demo__mark > *, .hero-demo__bar-fill { transition: none; }

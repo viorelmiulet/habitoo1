@@ -96,7 +96,8 @@ describe("pagina principală la SSR", () => {
       expect(section, portal.id).toContain(`>${label}</span>`);
     }
     expect(section.match(/class="marquee(?: marquee--reverse)?"/g)).toEqual(['class="marquee"', 'class="marquee marquee--reverse"']);
-    expect(section).toMatch(/<button[^>]*class="motion-toggle[^"]*"[^>]*>[\s\S]*?Pauză<\/button>/);
+    expect(section).not.toMatch(/<button/);
+    expect(section).not.toMatch(/Pauză|Pornește|data-paused/);
   });
 });
 
@@ -154,15 +155,12 @@ describe("demo-ul și benzile sub mișcare redusă", () => {
     expect(demoFrame(7500)).toEqual(DEMO_FINAL);
   });
 
-  it("pauza oprește benzile, iar butonul își schimbă eticheta", () => {
+  it("benzile nu au buton de pauză și se opresc la hover și la focus de tastatură", () => {
     act(() => root!.render(<IntegratedPortalsSection />));
-    const button = host.querySelector("button.motion-toggle") as HTMLButtonElement;
-    const bands = host.querySelector(".portal-bands")!;
-    expect(bands.getAttribute("data-paused")).toBe("false");
-    act(() => button.click());
-    expect(bands.getAttribute("data-paused")).toBe("true");
-    expect(button.textContent).toBe("Pornește");
-    expect(publicCss).toContain('[data-paused="true"] .marquee__track { animation-play-state: paused; }');
+    expect(host.querySelector("button")).toBeNull();
+    expect(host.querySelector(".portal-bands")!.hasAttribute("data-paused")).toBe(false);
+    expect(css).toContain(".marquee:hover .marquee__track, .marquee:focus-within .marquee__track { animation-play-state: paused; }");
+    expect(publicCss).not.toContain("data-paused");
   });
 
   it("regulile CSS opresc animațiile demo-ului, ale hero-ului și ale benzilor", () => {
