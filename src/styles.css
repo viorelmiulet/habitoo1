@@ -162,6 +162,12 @@
 .guide-highlight { box-shadow: var(--shadow-guide-highlight); }
 
 :root {
+  /* Mișcare: o singură curbă, durate fixe (src/components/motion/AGENTS.md). */
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+  --dur-fast: .2s;
+  --dur-base: .5s;
+  --dur-slow: .8s;
+  --rise: 14px;
   --radius: 10px;
   --control-radius: 10px;
   --card-radius: 14px;
@@ -1122,3 +1128,52 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
 @media (prefers-reduced-motion: reduce) {
   .ai-robot, .ai-robot * { animation: none !important; }
 }
+
+/* motion:start — baza comună de animații (reguli: src/components/motion/AGENTS.md). */
+.anim-in { animation: anim-in var(--dur-base) var(--ease-out) var(--delay, 0ms) both; }
+/* Pus doar de script, pe elemente aflate sub ecran; HTML-ul de pe server nu îl conține. */
+.anim-wait { opacity: 0; }
+@keyframes anim-in { from { opacity: 0; transform: translateY(var(--rise)); } to { opacity: 1; transform: none; } }
+
+.lift, .btn-lift { transition: transform var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
+@layer components { .lift, .btn-lift { position: relative; } }
+.lift::after, .btn-lift::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+.lift::after { box-shadow: 0 18px 36px -18px color-mix(in oklab, var(--gold-dark) 50%, transparent), 0 6px 14px -8px color-mix(in oklab, var(--gold) 35%, transparent); }
+.btn-lift::after { box-shadow: 0 8px 18px -8px color-mix(in oklab, var(--gold) 75%, transparent); }
+.lift:hover, .lift:focus-visible, .lift:has(:focus-visible) { transform: translateY(-5px); }
+.btn-lift:hover, .btn-lift:focus-visible { transform: translateY(-2px); }
+.lift:hover::after, .lift:focus-visible::after, .lift:has(:focus-visible)::after, .btn-lift:hover::after, .btn-lift:focus-visible::after { opacity: 1; }
+
+.skeleton { position: relative; overflow: hidden; border-radius: var(--radius); background-color: color-mix(in oklab, var(--foreground) 8%, transparent); }
+.skeleton::after { content: ""; position: absolute; inset: 0; background-image: linear-gradient(90deg, transparent, color-mix(in oklab, var(--background) 70%, transparent), transparent); transform: translateX(-100%); animation: skeleton-shimmer calc(var(--dur-slow) * 2) var(--ease-out) infinite; }
+@keyframes skeleton-shimmer { to { transform: translateX(100%); } }
+
+.pulse-dot { position: relative; display: inline-block; width: 8px; height: 8px; flex-shrink: 0; border-radius: 999px; background-color: currentColor; }
+.pulse-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background-color: currentColor; animation: pulse-dot calc(var(--dur-slow) * 2) var(--ease-out) infinite; }
+@keyframes pulse-dot { from { opacity: .6; transform: scale(1); } to { opacity: 0; transform: scale(2.8); } }
+
+/* .marquee > două .marquee__track identice (al doilea cu aria-hidden="true"). */
+.marquee { display: flex; overflow: hidden; gap: var(--marquee-gap, 2rem); }
+.marquee__track { display: flex; flex-shrink: 0; min-width: 100%; align-items: center; justify-content: space-around; gap: var(--marquee-gap, 2rem); animation: marquee var(--marquee-duration, calc(var(--dur-slow) * 50)) linear infinite; }
+.marquee--reverse .marquee__track { animation-direction: reverse; }
+.marquee:hover .marquee__track, .marquee:focus-within .marquee__track { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(calc(-100% - var(--marquee-gap, 2rem))); } }
+
+.draw-line, .draw-line__mover, .draw-line__inner { display: block; width: 100%; }
+.draw-line, .draw-line__mover { overflow: hidden; }
+.draw-line__inner { height: 100%; }
+.draw-line--in .draw-line__mover { animation: draw-line-mover var(--dur-slow) var(--ease-out) var(--delay, 0ms) both; }
+.draw-line--in .draw-line__inner { animation: draw-line-inner var(--dur-slow) var(--ease-out) var(--delay, 0ms) both; }
+@keyframes draw-line-mover { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes draw-line-inner { from { transform: translateX(100%); } to { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-in, .skeleton::after, .pulse-dot::after, .marquee__track, .draw-line__mover, .draw-line__inner { animation: none !important; }
+  .anim-in, .anim-wait { opacity: 1; transform: none; }
+  .lift, .btn-lift, .lift::after, .btn-lift::after { transition: none; }
+  .lift:hover, .lift:focus-visible, .lift:has(:focus-visible), .btn-lift:hover, .btn-lift:focus-visible { transform: none; }
+  .skeleton::after, .pulse-dot::after { opacity: 0; }
+  .marquee { overflow-x: auto; }
+  .marquee__track[aria-hidden="true"] { display: none; }
+}
+/* motion:end */
