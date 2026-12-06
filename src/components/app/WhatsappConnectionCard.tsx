@@ -19,7 +19,7 @@ import {
   getWhatsappOverview,
   logWhatsappSignupSession,
 } from "@/lib/whatsapp/whatsapp.functions";
-import { WHATSAPP_ERROR_MESSAGES, WHATSAPP_NOT_CONFIGURED_MESSAGE } from "@/lib/whatsapp/messages";
+import { WHATSAPP_ERROR_MESSAGES, WHATSAPP_NOT_CONFIGURED_MESSAGE, WHATSAPP_OFFICIAL_ENABLED } from "@/lib/whatsapp/messages";
 import { loadWhatsappSdk, loginWhatsapp, type FbSdk } from "@/lib/whatsapp/signup";
 
 const KEY = ["whatsapp-overview"] as const;
@@ -79,7 +79,7 @@ export function WhatsappConnectionCard() {
 
   // SDK-ul se încarcă dinainte: fereastra Facebook trebuie deschisă direct din click.
   useEffect(() => {
-    if (!d?.configured || !d.appId || connected) return;
+    if (!WHATSAPP_OFFICIAL_ENABLED || !d?.configured || !d.appId || connected) return;
     let alive = true;
     loadWhatsappSdk(d.graphVersion)
       .then((fb) => {
@@ -93,7 +93,7 @@ export function WhatsappConnectionCard() {
 
   // Jurnalul sesiunii Embedded Signup: WABA și numărul la final, pasul la renunțare, codul la eroare.
   useEffect(() => {
-    if (!d?.configured) return;
+    if (!WHATSAPP_OFFICIAL_ENABLED || !d?.configured) return;
     const onMessage = (e: MessageEvent) => {
       if (!isFacebookOrigin(e.origin) || typeof e.data !== "string") return;
       let msg: { type?: string; event?: string; data?: Record<string, unknown> };
@@ -127,7 +127,7 @@ export function WhatsappConnectionCard() {
   }, [d?.configured, logSession]);
 
   function start() {
-    if (!d?.configured || !d.configId) return;
+    if (!WHATSAPP_OFFICIAL_ENABLED || !d?.configured || !d.configId) return;
     const fb = sdk.current;
     if (!fb) {
       toast.error(WHATSAPP_ERROR_MESSAGES.sdk);
@@ -214,6 +214,15 @@ export function WhatsappConnectionCard() {
           {viaGateway ? null : (
             <WhatsappGatewayConnect configured={d.gatewayConfigured} officialConnected onChanged={refresh} />
           )}
+        </>
+      ) : !WHATSAPP_OFFICIAL_ENABLED ? (
+        <>
+          <p className="text-sm text-muted-foreground">
+            Conectează numărul tău de WhatsApp ca mesajele clienților să ajungă în Habitoo. Aplicația de pe telefon și
+            conversațiile din ea rămân neschimbate.
+          </p>
+          {warning}
+          <WhatsappGatewayConnect configured={d.gatewayConfigured} officialConnected={false} alwaysOpen onChanged={refresh} />
         </>
       ) : (
         <>

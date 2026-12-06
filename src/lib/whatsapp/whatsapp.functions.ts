@@ -8,6 +8,7 @@ import { META_GRAPH_VERSION } from "@/lib/meta/constants";
 import {
   WHATSAPP_ERROR_MESSAGES,
   WHATSAPP_GATEWAY_ERRORS,
+  WHATSAPP_OFFICIAL_ENABLED,
   WHATSAPP_PROMPT_ACTION_KEY,
   shouldShowWhatsappPrompt,
   whatsappPromptSnoozeUntil,
@@ -59,6 +60,7 @@ export const completeWhatsappSignup = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const ctx = context as unknown as Ctx;
     const m = await import("./whatsapp.server");
+    if (!WHATSAPP_OFFICIAL_ENABLED) throw new Error(WHATSAPP_ERROR_MESSAGES.official_disabled);
     const cfg = m.whatsappConfig();
     if (!cfg) throw new Error(WHATSAPP_ERROR_MESSAGES.config);
     const { data: profile } = await ctx.supabase.from("profiles").select("organization_id").eq("id", ctx.userId).maybeSingle();
@@ -66,7 +68,7 @@ export const completeWhatsappSignup = createServerFn({ method: "POST" })
     if (!organizationId) throw new Error(WHATSAPP_ERROR_MESSAGES.no_org);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     try {
-      const out = await m.connectWhatsapp(supabaseAdmin, { userId: ctx.userId, organizationId, ...data }, cfg);
+      const out = await m.startOfficialConnection(supabaseAdmin, { userId: ctx.userId, organizationId, ...data }, cfg);
       await m.whatsappAudit(supabaseAdmin, organizationId, ctx.userId, "whatsapp.connected", {});
       return { ok: true as const, ...out };
     } catch (e) {
@@ -177,7 +179,8 @@ export const getWhatsappPrompt = createServerFn({ method: "GET" })
     const ctx = context as unknown as Ctx;
     const { whatsappConfig } = await import("./whatsapp.server");
     const { gatewayConfig } = await import("./gateway.server");
-    if (!whatsappConfig() && !gatewayConfig()) return { show: false };
+    // Cât conectarea oficială e ascunsă, sugestia are sens doar dacă merge conectarea rapidă.
+    if (!gatewayConfig() && !(WHATSAPP_OFFICIAL_ENABLED && whatsappConfig())) return { show: false };
     const [conn, pref] = await Promise.all([
       ctx.supabase.from("whatsapp_connections").select("status").eq("user_id", ctx.userId).maybeSingle(),
       ctx.supabase

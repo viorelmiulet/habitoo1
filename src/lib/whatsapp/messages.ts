@@ -1,7 +1,15 @@
 // Texte pentru conectarea WhatsApp Business (sigure pentru browser).
 export const WHATSAPP_NOT_CONFIGURED_MESSAGE = "Integrarea WhatsApp nu este încă configurată";
 
+/**
+ * Conectarea oficială (Meta) e ascunsă până la finalizarea integrării. Cât e `false`: cardul arată doar
+ * conectarea rapidă cu cod QR și serverul refuză pornirea unei conexiuni Meta noi. Conexiunile oficiale
+ * deja active rămân vizibile și funcționale (mesaje, șabloane, deconectare).
+ */
+export const WHATSAPP_OFFICIAL_ENABLED: boolean = false;
+
 export const WHATSAPP_ERROR_MESSAGES = {
+  official_disabled: "Conectarea oficială (Meta) nu este disponibilă momentan. Folosește conectarea rapidă cu cod QR.",
   config: WHATSAPP_NOT_CONFIGURED_MESSAGE,
   no_org: "Contul tău nu aparține unei agenții.",
   exchange_failed: "Conectarea la WhatsApp a eșuat. Încearcă din nou.",
@@ -63,8 +71,6 @@ export function whatsappPromptSnoozeUntil(now: Date): string {
 }
 
 // ── Conectarea rapidă cu cod QR (gateway propriu, WhatsApp Web) ──
-export const WHATSAPP_GATEWAY_CONSENT_TEXT =
-  "Înțeleg că această conectare folosește WhatsApp Web, nu API-ul oficial Meta. Numărul meu poate fi restricționat de WhatsApp dacă trimit mesaje nesolicitate sau în masă. Habitoo limitează automat ritmul mesajelor.";
 export const WHATSAPP_GATEWAY_QR_STEPS = "Deschide WhatsApp pe telefon → Dispozitive asociate → Asociază un dispozitiv → scanează codul";
 export const WHATSAPP_GATEWAY_CODE_STEPS = "Dispozitive asociate → Asociază un dispozitiv → Asociază cu numărul de telefon";
 export const WHATSAPP_GATEWAY_REPLACE_TEXT = "Conexiunea oficială va fi înlocuită";

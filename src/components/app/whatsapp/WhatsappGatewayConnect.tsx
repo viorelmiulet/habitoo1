@@ -4,7 +4,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { QrCode, RefreshCw } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
@@ -13,7 +12,6 @@ import { toastError } from "@/lib/errors";
 import { connectWhatsappGateway, getWhatsappGatewayStatus } from "@/lib/whatsapp/whatsapp.functions";
 import {
   WHATSAPP_GATEWAY_CODE_STEPS,
-  WHATSAPP_GATEWAY_CONSENT_TEXT,
   WHATSAPP_GATEWAY_POLL_MS,
   WHATSAPP_GATEWAY_QR_STEPS,
   WHATSAPP_GATEWAY_REPLACE_TEXT,
@@ -28,19 +26,19 @@ type Props = {
   configured: boolean;
   /** Agentul are acum o conexiune oficială activă, care ar fi înlocuită. */
   officialConnected: boolean;
+  /** E singura metodă din card: formularul e deschis direct, fără pasul de alegere. */
+  alwaysOpen?: boolean;
   /** Conexiunea s-a schimbat: cardul își recitește starea. */
   onChanged: () => void;
 };
 
 /** „Conectare rapidă cu cod QR”: acordul, codul QR sau codul de asociere și starea citită de la gateway. */
-export function WhatsappGatewayConnect({ configured, officialConnected, onChanged }: Props) {
+export function WhatsappGatewayConnect({ configured, officialConnected, alwaysOpen = false, onChanged }: Props) {
   const qc = useQueryClient();
   const connect = useServerFn(connectWhatsappGateway);
   const readStatus = useServerFn(getWhatsappGatewayStatus);
-  const consentId = useId();
   const phoneId = useId();
-  const [open, setOpen] = useState(false);
-  const [accepted, setAccepted] = useState(false);
+  const [open, setOpen] = useState(alwaysOpen);
   const [byCode, setByCode] = useState(false);
   const [phone, setPhone] = useState("");
   const [active, setActive] = useState(false);
@@ -77,13 +75,13 @@ export function WhatsappGatewayConnect({ configured, officialConnected, onChange
     if (!isConnected) return;
     toast.success("WhatsApp a fost conectat.");
     setActive(false);
-    setOpen(false);
+    setOpen(alwaysOpen);
     onChanged();
-  }, [isConnected, onChanged]);
+  }, [isConnected, alwaysOpen, onChanged]);
 
   function close() {
     setActive(false);
-    setOpen(false);
+    setOpen(alwaysOpen);
     qc.removeQueries({ queryKey: STATUS_KEY });
   }
   function generate() {
@@ -91,7 +89,7 @@ export function WhatsappGatewayConnect({ configured, officialConnected, onChange
     else start.mutate();
   }
 
-  const canGenerate = accepted && !start.isPending && (!byCode || phone.trim().length > 0);
+  const canGenerate = configured && !start.isPending && (!byCode || phone.trim().length > 0);
 
   return (
     <div className="min-w-0 space-y-3 rounded-lg border p-4" data-whatsapp-gateway>
@@ -99,7 +97,7 @@ export function WhatsappGatewayConnect({ configured, officialConnected, onChange
         <QrCode className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
         <div className="min-w-0">
           <p className="font-medium">Conectare rapidă cu cod QR</p>
-          <p className="text-sm text-muted-foreground">Asociezi Habitoo ca dispozitiv în WhatsApp de pe telefon, fără cont Meta.</p>
+          <p className="text-sm text-muted-foreground">Asociezi Habitoo ca dispozitiv în WhatsApp de pe telefon.</p>
         </div>
       </div>
 
@@ -112,12 +110,6 @@ export function WhatsappGatewayConnect({ configured, officialConnected, onChange
         </>
       ) : !active ? (
         <div className="space-y-3">
-          <div className="flex items-start gap-3">
-            <Checkbox id={consentId} className="mt-0.5" checked={accepted} onCheckedChange={(v) => setAccepted(v === true)} />
-            <Label htmlFor={consentId} className="text-sm font-normal leading-snug">
-              {WHATSAPP_GATEWAY_CONSENT_TEXT}
-            </Label>
-          </div>
           {byCode ? (
             <div className="max-w-xs space-y-1.5">
               <Label htmlFor={phoneId}>Numărul tău de WhatsApp</Label>
@@ -136,10 +128,13 @@ export function WhatsappGatewayConnect({ configured, officialConnected, onChange
             <Button className="btn-lift" onClick={generate} disabled={!canGenerate}>
               {start.isPending ? "Se generează…" : byCode ? "Generează codul" : "Generează codul QR"}
             </Button>
-            <Button variant="ghost" onClick={close} disabled={start.isPending}>
-              Închide
-            </Button>
+            {alwaysOpen ? null : (
+              <Button variant="ghost" onClick={close} disabled={start.isPending}>
+                Închide
+              </Button>
+            )}
           </div>
+          {!configured ? <p className="text-sm text-muted-foreground">{WHATSAPP_NOT_CONFIGURED_MESSAGE}</p> : null}
           <Button variant="link" className="h-auto p-0" onClick={() => setByCode((v) => !v)} disabled={start.isPending}>
             {byCode ? "Conectează cu codul QR" : "Conectează cu un cod în loc de QR"}
           </Button>

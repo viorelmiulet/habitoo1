@@ -7,7 +7,7 @@ import { encryptPortalCredential, decryptPortalCredential } from "@/lib/portals/
 import { WHATSAPP_APP_ID } from "./signup";
 import { META_GRAPH_BASE } from "@/lib/meta/constants";
 import { bodySha256, parseWhatsappWebhook, verifyHubSignature } from "./core";
-import type { WhatsappErrorCode } from "./messages";
+import { WHATSAPP_OFFICIAL_ENABLED, type WhatsappErrorCode } from "./messages";
 
 type Fetch = typeof fetch;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -113,6 +113,20 @@ export async function connectWhatsapp(
     throw new WhatsappError("subscribe_failed");
   }
   return { displayPhoneNumber: phone.display_phone_number ?? null, displayName: phone.verified_name ?? null };
+}
+
+/**
+ * Pornirea unei conexiuni oficiale noi din Embedded Signup. Refuzată înainte de orice apel sau scriere
+ * cât conectarea oficială e ascunsă; conexiunile existente nu trec pe aici.
+ */
+export async function startOfficialConnection(
+  db: Db,
+  input: ConnectInput,
+  cfg: WhatsappConfig,
+  opts: { enabled?: boolean; fetch?: Fetch; encrypt?: (s: string) => string } = {},
+) {
+  if (!(opts.enabled ?? WHATSAPP_OFFICIAL_ENABLED)) throw new WhatsappError("official_disabled");
+  return connectWhatsapp(db, input, cfg, opts.fetch, opts.encrypt);
 }
 
 /** Șterge tokenul și oprește notificările pentru WABA, dacă nu-l mai folosește alt agent. */
