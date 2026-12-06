@@ -14485,11 +14485,13 @@ export type Database = {
           disconnected_at: string | null
           display_name: string | null
           display_phone_number: string | null
+          gateway_session_id: string | null
           id: string
           last_error: string | null
           last_error_at: string | null
           organization_id: string
           phone_number_id: string | null
+          provider: string
           status: string
           updated_at: string
           user_id: string
@@ -14503,11 +14505,13 @@ export type Database = {
           disconnected_at?: string | null
           display_name?: string | null
           display_phone_number?: string | null
+          gateway_session_id?: string | null
           id?: string
           last_error?: string | null
           last_error_at?: string | null
           organization_id: string
           phone_number_id?: string | null
+          provider?: string
           status?: string
           updated_at?: string
           user_id: string
@@ -14520,11 +14524,13 @@ export type Database = {
           disconnected_at?: string | null
           display_name?: string | null
           display_phone_number?: string | null
+          gateway_session_id?: string | null
           id?: string
           last_error?: string | null
           last_error_at?: string | null
           organization_id?: string
           phone_number_id?: string | null
+          provider?: string
           status?: string
           updated_at?: string
           user_id?: string
@@ -14550,6 +14556,7 @@ export type Database = {
       whatsapp_messages: {
         Row: {
           body: string | null
+          client_message_id: string | null
           connection_id: string
           contact_id: string | null
           created_at: string
@@ -14576,6 +14583,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           body?: string | null
+          client_message_id?: string | null
           connection_id: string
           contact_id?: string | null
           created_at?: string
@@ -14601,6 +14609,7 @@ export type Database = {
         }
         Update: {
           body?: string | null
+          client_message_id?: string | null
           connection_id?: string
           contact_id?: string | null
           created_at?: string
@@ -17418,6 +17427,47 @@ export type Database = {
           _waba_id: string
         }
         Returns: number
+      }
+      whatsapp_gateway_apply_status: {
+        Args: {
+          _at: string
+          _session_id: string
+          _status: string
+          _wa_message_id: string
+        }
+        Returns: string
+      }
+      whatsapp_gateway_mark_failed: {
+        Args: {
+          _at: string
+          _client_message_id: string
+          _errors: Json
+          _session_id: string
+        }
+        Returns: string
+      }
+      whatsapp_gateway_mark_sent: {
+        Args: {
+          _at: string
+          _client_message_id: string
+          _session_id: string
+          _wa_message_id: string
+        }
+        Returns: string
+      }
+      whatsapp_gateway_store_message: {
+        Args: {
+          _body: string
+          _customer_name: string
+          _customer_phone: string
+          _from_me: boolean
+          _message_type: string
+          _payload: Json
+          _session_id: string
+          _wa_message_id: string
+          _wa_timestamp: string
+        }
+        Returns: string
       }
       whatsapp_match_contact: {
         Args: { _org: string; _phone: string; _user: string }
