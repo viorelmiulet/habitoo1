@@ -9,6 +9,7 @@ vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: unknown }) => children }));
 vi.mock("@/lib/whatsapp/whatsapp.functions", () => ({ getWhatsappContactState: m.state }));
 vi.mock("@/lib/whatsapp/messaging.functions", () => ({ getWhatsappConversation: m.load, sendWhatsappTextMessage: m.send }));
+vi.mock("@/lib/whatsapp/inbox.functions", () => ({ markWhatsappConversationRead: vi.fn(async () => ({ ok: true })) }));
 vi.mock("@/hooks/use-whatsapp-doorbell", () => ({ useWhatsappDoorbell: () => undefined, WHATSAPP_QUERY_ROOT: "whatsapp" }));
 vi.mock("./WhatsappTemplatePicker", () => ({ WhatsappTemplatePicker: () => null }));
 

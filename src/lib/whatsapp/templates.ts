@@ -179,6 +179,8 @@ export type WhatsappConversationView = {
   connected: boolean;
   phone: string | null;
   lastInboundAt: string | null;
+  /** Mesaje primite pe care agentul nu le-a deschis încă. */
+  unread?: number;
   messages: WhatsappChatMessage[];
 };
 

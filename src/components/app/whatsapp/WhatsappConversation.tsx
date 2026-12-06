@@ -14,6 +14,7 @@ import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useWhatsappDoorbell, WHATSAPP_QUERY_ROOT } from "@/hooks/use-whatsapp-doorbell";
 import { getWhatsappConversation, sendWhatsappTextMessage } from "@/lib/whatsapp/messaging.functions";
+import { markWhatsappConversationRead } from "@/lib/whatsapp/inbox.functions";
 import {
   isWithinWhatsappWindow,
   WHATSAPP_MAX_TEXT,
@@ -47,6 +48,23 @@ export function WhatsappConversation({ target, initialText }: { target: Whatsapp
   const key = [WHATSAPP_QUERY_ROOT, "conversation", target] as const;
   const q = useQuery({ queryKey: key, queryFn: () => load({ data: { target } }) });
   useWhatsappDoorbell(q.data?.userId);
+
+  // Deschiderea conversației marchează citite mesajele primite; insigna din meniu se actualizează.
+  const markRead = useServerFn(markWhatsappConversationRead);
+  const unread = q.data?.unread ?? 0;
+  const targetKey = JSON.stringify(target);
+  useEffect(() => {
+    if (unread <= 0) return;
+    let cancelled = false;
+    void Promise.resolve(markRead({ data: { target: JSON.parse(targetKey) as WhatsappTarget } }))
+      .then((r) => {
+        if (!cancelled && r?.ok) void queryClient.invalidateQueries({ queryKey: [WHATSAPP_QUERY_ROOT] });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [unread, targetKey, markRead, queryClient]);
 
   // Textul pregătit doar umple câmpul; se trimite numai la apăsarea agentului.
   const [text, setText] = useState(() => (initialText ?? "").slice(0, WHATSAPP_MAX_TEXT));

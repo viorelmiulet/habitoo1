@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WhatsappConversation } from "./WhatsappConversation";
 import { getWhatsappConversation, sendWhatsappTextMessage } from "@/lib/whatsapp/messaging.functions";
+import { markWhatsappConversationRead } from "@/lib/whatsapp/inbox.functions";
 
 vi.mock("@tanstack/react-start", async (original) => ({
   ...await original<typeof import("@tanstack/react-start")>(),
@@ -19,6 +20,7 @@ vi.mock("@/lib/whatsapp/messaging.functions", () => ({
   sendWhatsappTemplateMessage: vi.fn(),
   listWhatsappTemplates: vi.fn(),
 }));
+vi.mock("@/lib/whatsapp/inbox.functions", () => ({ markWhatsappConversationRead: vi.fn(async () => ({ ok: true })) }));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let root: Root | null = null;
@@ -95,5 +97,16 @@ describe("WhatsappConversation", () => {
     expect(button(c, "Alege șablon")).toBeUndefined();
     expect(c.querySelector('[data-whatsapp-status="pending"]')?.textContent).toContain("Se trimite…");
     expect(c.querySelector('[data-whatsapp-status="failed"]')?.textContent).toContain("Eșuat");
+  });
+
+  it("deschiderea conversației marchează citite mesajele primite necitite, o singură dată; fără necitite nu scrie nimic", async () => {
+    await render({ userId: "u1", connected: true, phone: "+40722111222", lastInboundAt: hoursAgo(1), unread: 2, messages: [msg({}), msg({})] });
+    expect(markWhatsappConversationRead).toHaveBeenCalledTimes(1);
+    expect(markWhatsappConversationRead).toHaveBeenCalledWith({ data: { target: { contactId: "c1" } } });
+    act(() => root!.unmount());
+    root = null;
+    vi.mocked(markWhatsappConversationRead).mockClear();
+    await render({ userId: "u1", connected: true, phone: "+40722111222", lastInboundAt: hoursAgo(1), unread: 0, messages: [msg({})] });
+    expect(markWhatsappConversationRead).not.toHaveBeenCalled();
   });
 });

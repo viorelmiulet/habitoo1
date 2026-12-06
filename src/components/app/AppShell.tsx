@@ -8,6 +8,7 @@ import { Topbar } from "@/components/app/Topbar";
 import { MobileNav } from "@/components/app/MobileNav";
 import { useUnreadNotificationsCount } from "@/components/app/NotificationsMenu";
 import { useQuery } from "@tanstack/react-query";
+import { useWhatsappUnread } from "@/hooks/use-whatsapp-unread";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { countUnresolvedSupportTickets } from "@/lib/support.functions";
@@ -64,7 +65,9 @@ export function AppShell({
     queryFn: () => countTickets({}),
     refetchInterval: 60_000,
   });
+  const whatsappUnread = useWhatsappUnread(user.userId, !isPlatform);
   const badges: Partial<Record<string, number>> = {};
+  if (whatsappUnread) badges["/app/whatsapp"] = whatsappUnread;
   if (unread.data) badges["/app/notifications"] = unread.data;
   if (supportOpen.data) badges["/superadmin/support"] = supportOpen.data;
 

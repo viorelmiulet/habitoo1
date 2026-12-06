@@ -74,15 +74,16 @@ import { useFilterList } from "@/hooks/use-list-state";
 import { validateListSearch } from "@/lib/list-state";
 import { appHead } from "@/components/app/app-head";
 import { leadFormForProperty, leadMatchesPropertyFilter } from "@/lib/lead-property-filter";
+import { readCreatePrefill, type WhatsappCreatePrefill } from "@/lib/whatsapp/inbox";
 
 export const Route = createFileRoute("/_authenticated/app/leads")({
   head: () => { const title = "Habitoo CRM — lead-uri"; const description = "Pipeline de lead-uri al agenției, cu filtre pe agent, sursă, campanie și etapă."; const head = appHead(title); return { ...head, meta: [...head.meta, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }; },
-  validateSearch: (search: Record<string, unknown>): ReturnType<typeof validateListSearch<typeof leadListDefaults>> & { proprietate?: string; lead?: string; deschise?: boolean } => {
+  validateSearch: (search: Record<string, unknown>): ReturnType<typeof validateListSearch<typeof leadListDefaults>> & { proprietate?: string; lead?: string; deschise?: boolean } & WhatsappCreatePrefill => {
     const result: ReturnType<typeof validateListSearch<typeof leadListDefaults>> & { proprietate?: string; lead?: string; deschise?: boolean } = validateListSearch(leadListDefaults, search);
     if (typeof search.lead === "string" && search.lead) result.lead = search.lead;
     if (typeof search.proprietate === "string" && search.proprietate) result.proprietate = search.proprietate;
     if (search.deschise === true || search.deschise === "1" || search.deschise === 1) result.deschise = true;
-    return result;
+    return { ...result, ...readCreatePrefill(search) };
   },
   component: LeadsPage,
 });
@@ -336,7 +337,8 @@ function LeadsPage() {
     return items.sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime());
   }, [detailData]);
 
-  const [form, setForm] = useState(emptyForm());
+  // Precompletare din pagina WhatsApp („Creează lead”): doar la deschiderea formularului nou.
+  const [form, setForm] = useState(() => (openNew ? { ...emptyForm(), name: urlSearch.nume ?? "", phone: urlSearch.telefon ?? "" } : emptyForm()));
 
   const openCreate = () => {
     setEditing(null);

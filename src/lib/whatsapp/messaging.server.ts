@@ -341,7 +341,7 @@ export async function resolveTargetPhones(userDb: Db, target: WhatsappTarget): P
   return { contactId, phones };
 }
 
-const MESSAGE_COLS = "id, direction, origin, body, message_type, template_name, status, status_errors, wa_timestamp, sent_at, created_at, customer_phone";
+const MESSAGE_COLS = "id, direction, origin, body, message_type, template_name, status, status_errors, wa_timestamp, sent_at, created_at, customer_phone, read_by_agent_at";
 
 /** Conversația agentului cu clientul din fișă. Citită cu drepturile agentului: vede doar mesajele lui. */
 export async function loadWhatsappConversation(userDb: Db, userId: string, target: WhatsappTarget): Promise<WhatsappConversationView> {
@@ -386,5 +386,6 @@ export async function loadWhatsappConversation(userDb: Db, userId: string, targe
   const lastAny = rows.find((r) => r["customer_phone"]);
   const phone = (lastInbound?.["customer_phone"] as string | undefined) ?? resolved.phones[0] ?? (lastAny?.["customer_phone"] as string | undefined) ?? null;
   const inboundOnPhone = rows.filter((r) => r["direction"] === "inbound" && r["customer_phone"] === phone).map(at).sort().pop() ?? null;
-  return { ...empty, phone, lastInboundAt: inboundOnPhone, messages };
+  const unread = rows.filter((r) => r["direction"] === "inbound" && !r["read_by_agent_at"]).length;
+  return { ...empty, phone, lastInboundAt: inboundOnPhone, unread, messages };
 }

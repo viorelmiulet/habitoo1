@@ -11,7 +11,7 @@ describe("meniul lateral compact", () => {
       "Colaborare", "Anunțuri particulari", "ACP", "Studio AI", "Comisioane", "Rapoarte", "Setări",
     ]);
     expect(agencyNav.filter(g => g.section).map(g => g.section)).toEqual(["Principal", "Organizare", "Piață și marketing", "Cont"]);
-    expect(agencyNav.find(g => g.title === "Clienți")?.items.map(i => i.to)).toEqual(["/app/contacts", "/app/requests"]);
+    expect(agencyNav.find(g => g.title === "Clienți")?.items.map(i => i.to)).toEqual(["/app/contacts", "/app/requests", "/app/potriviri-noi"]);
     expect(agencyNav.find(g => !g.title && g.items.some(i => i.to === "/app/contracts"))?.items.map(i => i.to)).toEqual(["/app/contracts"]);
     expect(agencyNav.find(g => g.title === "Calendar")?.items.map(i => i.to)).toEqual(["/app/calendar", "/app/activities"]);
     expect(agencyNav.find(g => g.title === "Rapoarte")?.items.map(i => i.to)).toEqual(["/app/reports", "/app/goals"]);
@@ -54,5 +54,11 @@ describe("meniul lateral compact", () => {
     expect(activeNavigationPath("/app/acp", agencyNav)).toBe("/app/acp");
     expect(sidebarOpenStateKey("user-a")).toBe("habitoo.sidebar.groups.user-a");
     expect(sidebarOpenStateKey("user-a")).not.toBe(sidebarOpenStateKey("user-b"));
+  });
+  it("„WhatsApp” apare sub „Acasă” pentru orice rol", () => {
+    for (const admin of [true, false]) {
+      const first = agencyNavFor(admin)[0];
+      expect(first?.items.map(i => [i.label, i.to])).toEqual([["Acasă", "/app"], ["WhatsApp", "/app/whatsapp"]]);
+    }
   });
 });

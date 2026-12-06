@@ -69,12 +69,13 @@ import { useFilterList } from "@/hooks/use-list-state";
 import { validateListSearch } from "@/lib/list-state";
 import { appHead } from "@/components/app/app-head";
 import { announceGuideContext } from "@/lib/onboarding-tour";
+import { readCreatePrefill, splitContactName } from "@/lib/whatsapp/inbox";
 import { ContactConsentFields } from "@/components/app/ContactConsentFields";
 import { CONTACT_SOURCES, EMPTY_CONTACT_CONSENT, contactConsentPatch } from "@/lib/contact-consent";
 
 export const Route = createFileRoute("/_authenticated/app/contacts/")({
   head: () => { const title = "Habitoo CRM — contacte"; const description = "Clienții, proprietarii și partenerii agenției, cu filtre și detalii de contact."; const head = appHead(title); return { ...head, meta: [...head.meta, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }; },
-  validateSearch: (search: Record<string, unknown>) => validateListSearch(listDefaults, search),
+  validateSearch: (search: Record<string, unknown>) => ({ ...validateListSearch(listDefaults, search), ...readCreatePrefill(search) }),
   component: ContactsPage,
 });
 
@@ -251,17 +252,18 @@ function ContactsPage() {
   const total = data?.count ?? 0;
   const agentName = (id: string | null) => agents.find((a) => a.id === id)?.full_name ?? "—";
 
-  const [form, setForm] = useState({
+  // Precompletare din pagina WhatsApp („Creează contact”): doar la deschiderea formularului nou.
+  const [form, setForm] = useState(() => ({
     ...EMPTY_CONTACT_CONSENT,
-    first_name: "",
-    last_name: "",
+    first_name: openNew ? splitContactName(urlSearch.nume).first : "",
+    last_name: openNew ? splitContactName(urlSearch.nume).last : "",
     type: "buyer",
-    phone: "",
+    phone: openNew ? (urlSearch.telefon ?? "") : "",
     email: "",
     company: "",
     source: "",
     notes: "",
-  });
+  }));
 
   const create = useMutation({
     mutationFn: async () => {

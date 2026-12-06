@@ -40,6 +40,7 @@ import {
   Music2,
   Coins,
   Film,
+  MessageCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
@@ -71,7 +72,10 @@ export type NavGroup = { title?: string; section?: string; collapsible?: boolean
 export type ShellVariant = "agency" | "platform";
 
 export const agencyNav: NavGroup[] = [
-  { section: "Principal", items: [{ label: "Acasă", to: "/app", icon: Gauge, exact: true }] },
+  { section: "Principal", items: [
+    { label: "Acasă", to: "/app", icon: Gauge, exact: true },
+    { label: "WhatsApp", to: "/app/whatsapp", icon: MessageCircle },
+  ] },
   { title: "Proprietăți", collapsible: true, items: [
     { label: "Toate proprietățile", to: "/app/properties", icon: Building2 },
     { label: "Ansambluri", to: "/app/developments", icon: Layers },

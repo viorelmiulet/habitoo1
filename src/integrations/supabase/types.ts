@@ -14571,6 +14571,7 @@ export type Database = {
           origin: string
           payload: Json | null
           read_at: string | null
+          read_by_agent_at: string | null
           sent_at: string | null
           status: string
           status_errors: Json | null
@@ -14598,6 +14599,7 @@ export type Database = {
           origin: string
           payload?: Json | null
           read_at?: string | null
+          read_by_agent_at?: string | null
           sent_at?: string | null
           status?: string
           status_errors?: Json | null
@@ -14624,6 +14626,7 @@ export type Database = {
           origin?: string
           payload?: Json | null
           read_at?: string | null
+          read_by_agent_at?: string | null
           sent_at?: string | null
           status?: string
           status_errors?: Json | null
@@ -17481,10 +17484,33 @@ export type Database = {
         }
         Returns: string
       }
+      whatsapp_inbox: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          contact_id: string
+          contact_name: string
+          last_at: string
+          last_body: string
+          last_direction: string
+          last_status: string
+          last_template: string
+          last_type: string
+          lead_id: string
+          lead_name: string
+          phone: string
+          unread: number
+          wa_name: string
+        }[]
+      }
+      whatsapp_mark_read: {
+        Args: { _contact?: string; _phones: string[] }
+        Returns: number
+      }
       whatsapp_match_contact: {
         Args: { _org: string; _phone: string; _user: string }
         Returns: string
       }
+      whatsapp_phone_key: { Args: { _raw: string }; Returns: string }
       whatsapp_record_outbound: {
         Args: {
           _body: string
@@ -17510,6 +17536,10 @@ export type Database = {
           _wa_timestamp: string
         }
         Returns: string
+      }
+      whatsapp_unread_conversations: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       zup_claim_status: {
         Args: { _organization: string; _property: string; _transaction: string }
