@@ -64,7 +64,18 @@ export type WhatsappStatusItem = {
   errors: unknown[] | null;
 };
 
-export type WhatsappItem = WhatsappMessageItem | WhatsappStatusItem;
+/** Meta a aprobat, respins sau schimbat starea unui șablon (`message_template_status_update`). */
+export type WhatsappTemplateStatusItem = {
+  kind: "template_status";
+  wabaId: string;
+  templateId: string | null;
+  name: string | null;
+  language: string | null;
+  event: string;
+  reason: string | null;
+};
+
+export type WhatsappItem = WhatsappMessageItem | WhatsappStatusItem | WhatsappTemplateStatusItem;
 
 type Rec = Record<string, unknown>;
 const rec = (v: unknown): Rec | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Rec) : null);
@@ -106,6 +117,23 @@ export function parseWhatsappWebhook(payload: unknown): WhatsappItem[] {
     for (const c of arr(rec(e)?.["changes"])) {
       const change = rec(c);
       const value = rec(change?.["value"]);
+      if (change && value && change["field"] === "message_template_status_update") {
+        const wabaId = str(rec(e)?.["id"]);
+        const event = str(value["event"]);
+        const tid = value["message_template_id"];
+        if (wabaId && event) {
+          out.push({
+            kind: "template_status",
+            wabaId,
+            templateId: typeof tid === "number" || typeof tid === "string" ? String(tid) : null,
+            name: str(value["message_template_name"]),
+            language: str(value["message_template_language"]),
+            event,
+            reason: str(value["reason"]),
+          });
+        }
+        continue;
+      }
       const phoneNumberId = str(rec(value?.["metadata"])?.["phone_number_id"]);
       if (!change || !value || !phoneNumberId) continue;
       const field = change["field"];

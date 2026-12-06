@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { WhatsappConversation } from "@/components/app/whatsapp/WhatsappConversation";
 import {
   Select,
   SelectContent,
@@ -1249,10 +1250,15 @@ function LeadsPage() {
                       </span>
                     ) : null}
                   </TabsTrigger>
+                  <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
                   <TabsTrigger value="matches">
                     Potriviri ({leadMatches.data?.matches.length ?? 0})
                   </TabsTrigger>
                 </TabsList>
+
+                <TabsContent value="whatsapp" className="mt-3">
+                  {detailTab === "whatsapp" ? <WhatsappConversation target={{ leadId: detailLead.id }} /> : null}
+                </TabsContent>
 
                 <TabsContent value="matches" className="mt-3">
                   <LeadMatchesPanel

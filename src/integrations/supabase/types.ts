@@ -14567,6 +14567,7 @@ export type Database = {
           sent_at: string | null
           status: string
           status_errors: Json | null
+          template_name: string | null
           updated_at: string
           user_id: string
           wa_message_id: string
@@ -14592,6 +14593,7 @@ export type Database = {
           sent_at?: string | null
           status?: string
           status_errors?: Json | null
+          template_name?: string | null
           updated_at?: string
           user_id: string
           wa_message_id: string
@@ -14616,6 +14618,7 @@ export type Database = {
           sent_at?: string | null
           status?: string
           status_errors?: Json | null
+          template_name?: string | null
           updated_at?: string
           user_id?: string
           wa_message_id?: string
@@ -14634,6 +14637,75 @@ export type Database = {
             columns: ["contact_id"]
             isOneToOne: false
             referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_templates: {
+        Row: {
+          body_text: string | null
+          category: string
+          components: Json | null
+          connection_id: string
+          created_at: string
+          footer_text: string | null
+          id: string
+          language: string
+          meta_template_id: string | null
+          name: string
+          organization_id: string
+          rejected_reason: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          variable_count: number
+          waba_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body_text?: string | null
+          category: string
+          components?: Json | null
+          connection_id: string
+          created_at?: string
+          footer_text?: string | null
+          id?: string
+          language?: string
+          meta_template_id?: string | null
+          name: string
+          organization_id: string
+          rejected_reason?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          variable_count?: number
+          waba_id: string
+        }
+        Update: {
+          body_text?: string | null
+          category?: string
+          components?: Json | null
+          connection_id?: string
+          created_at?: string
+          footer_text?: string | null
+          id?: string
+          language?: string
+          meta_template_id?: string | null
+          name?: string
+          organization_id?: string
+          rejected_reason?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          variable_count?: number
+          waba_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_templates_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_connections"
             referencedColumns: ["id"]
           },
         ]
@@ -17336,8 +17408,31 @@ export type Database = {
         }
         Returns: string
       }
+      whatsapp_apply_template_status: {
+        Args: {
+          _event: string
+          _language: string
+          _name: string
+          _reason: string
+          _template_id: string
+          _waba_id: string
+        }
+        Returns: number
+      }
       whatsapp_match_contact: {
         Args: { _org: string; _phone: string; _user: string }
+        Returns: string
+      }
+      whatsapp_record_outbound: {
+        Args: {
+          _body: string
+          _customer_phone: string
+          _message_type: string
+          _payload: Json
+          _template_name: string
+          _user: string
+          _wa_message_id: string
+        }
         Returns: string
       }
       whatsapp_store_message: {

@@ -176,7 +176,16 @@ export async function processWhatsappEvent(db: Db, event: InboxEvent): Promise<b
   try {
     for (const item of parseWhatsappWebhook(event.payload)) {
       const { error } =
-        item.kind === "message"
+        item.kind === "template_status"
+          ? await db.rpc("whatsapp_apply_template_status", {
+              _waba_id: item.wabaId,
+              _template_id: item.templateId,
+              _name: item.name,
+              _language: item.language,
+              _event: item.event,
+              _reason: item.reason,
+            })
+          : item.kind === "message"
           ? await db.rpc("whatsapp_store_message", {
               _phone_number_id: item.phoneNumberId,
               _wa_message_id: item.waMessageId,

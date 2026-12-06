@@ -42,6 +42,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { WhatsappConversation } from "@/components/app/whatsapp/WhatsappConversation";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-session";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
@@ -462,6 +463,7 @@ function ContactDetailPage() {
           <TabsTrigger data-tour="contact-tab-properties" value="properties">Proprietăți ({data?.properties.length ?? 0})</TabsTrigger>
           <TabsTrigger data-tour="contact-tab-requests" value="requests">Cereri ({data?.requests.length ?? 0})</TabsTrigger>
           <TabsTrigger data-tour="contact-tab-leads" value="leads">Lead-uri ({data?.leads.length ?? 0})</TabsTrigger>
+          <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
           <TabsTrigger data-tour="contact-tab-activities" value="activities">Activități</TabsTrigger>
           <TabsTrigger data-tour="contact-tab-viewings" value="viewings">Vizionări</TabsTrigger>
           <TabsTrigger data-tour="contact-tab-documents" value="documents">Documente</TabsTrigger>
@@ -649,6 +651,10 @@ function ContactDetailPage() {
               </ul>
             )}
           </div>
+        </TabsContent>
+
+        <TabsContent value="whatsapp">
+          <WhatsappConversation target={{ contactId: id }} />
         </TabsContent>
 
         <TabsContent value="timeline">

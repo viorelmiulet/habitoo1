@@ -10,6 +10,7 @@ vi.mock("@tanstack/react-start", async (original) => ({
   ...await original<typeof import("@tanstack/react-start")>(),
   useServerFn: (fn: unknown) => fn,
 }));
+vi.mock("@tanstack/react-router", () => ({ Link: ({ children, to }: { children: unknown; to: string }) => <a href={to}>{children as never}</a> }));
 vi.mock("@/components/ui/sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), message: vi.fn() } }));
 vi.mock("@/lib/whatsapp/whatsapp.functions", () => ({
   getWhatsappOverview: vi.fn(),

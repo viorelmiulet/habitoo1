@@ -121,6 +121,7 @@ import { Route as AuthenticatedAppPropertiesIndexRouteImport } from './routes/_a
 import { Route as AuthenticatedAppPropertiesIdRouteImport } from './routes/_authenticated/app.properties.$id'
 import { Route as AuthenticatedAppPropertiesNewRouteImport } from './routes/_authenticated/app.properties.new'
 import { Route as AuthenticatedAppRequestsIdRouteImport } from './routes/_authenticated/app.requests.$id'
+import { Route as AuthenticatedAppSettingsWhatsappTemplatesRouteImport } from './routes/_authenticated/app.settings_.whatsapp-templates'
 import { Route as AuthenticatedAppTeamIndexRouteImport } from './routes/_authenticated/app.team.index'
 import { Route as AuthenticatedAppTeamIdRouteImport } from './routes/_authenticated/app.team.$id'
 import { Route as AuthenticatedSuperadminAgenciesIndexRouteImport } from './routes/_authenticated/superadmin.agencies.index'
@@ -887,6 +888,12 @@ const AuthenticatedAppRequestsIdRoute =
     id: '/$id',
     path: '/$id',
     getParentRoute: () => AuthenticatedAppRequestsRoute,
+  } as any)
+const AuthenticatedAppSettingsWhatsappTemplatesRoute =
+  AuthenticatedAppSettingsWhatsappTemplatesRouteImport.update({
+    id: '/settings_/whatsapp-templates',
+    path: '/settings/whatsapp-templates',
+    getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppTeamIndexRoute =
   AuthenticatedAppTeamIndexRouteImport.update({
@@ -1895,6 +1902,7 @@ export interface FileRoutesByFullPath {
   '/app/properties/$id': typeof AuthenticatedAppPropertiesIdRoute
   '/app/properties/new': typeof AuthenticatedAppPropertiesNewRoute
   '/app/requests/$id': typeof AuthenticatedAppRequestsIdRoute
+  '/app/settings/whatsapp-templates': typeof AuthenticatedAppSettingsWhatsappTemplatesRoute
   '/app/team/$id': typeof AuthenticatedAppTeamIdRoute
   '/superadmin/agencies/$id': typeof AuthenticatedSuperadminAgenciesIdRoute
   '/superadmin/campanii-email/$id': typeof AuthenticatedSuperadminCampaniiEmailIdRoute
@@ -2159,6 +2167,7 @@ export interface FileRoutesByTo {
   '/app/properties/$id': typeof AuthenticatedAppPropertiesIdRoute
   '/app/properties/new': typeof AuthenticatedAppPropertiesNewRoute
   '/app/requests/$id': typeof AuthenticatedAppRequestsIdRoute
+  '/app/settings/whatsapp-templates': typeof AuthenticatedAppSettingsWhatsappTemplatesRoute
   '/app/team/$id': typeof AuthenticatedAppTeamIdRoute
   '/superadmin/agencies/$id': typeof AuthenticatedSuperadminAgenciesIdRoute
   '/superadmin/campanii-email/$id': typeof AuthenticatedSuperadminCampaniiEmailIdRoute
@@ -2429,6 +2438,7 @@ export interface FileRoutesById {
   '/_authenticated/app/properties/$id': typeof AuthenticatedAppPropertiesIdRoute
   '/_authenticated/app/properties/new': typeof AuthenticatedAppPropertiesNewRoute
   '/_authenticated/app/requests/$id': typeof AuthenticatedAppRequestsIdRoute
+  '/_authenticated/app/settings_/whatsapp-templates': typeof AuthenticatedAppSettingsWhatsappTemplatesRoute
   '/_authenticated/app/team/$id': typeof AuthenticatedAppTeamIdRoute
   '/_authenticated/superadmin/agencies/$id': typeof AuthenticatedSuperadminAgenciesIdRoute
   '/_authenticated/superadmin/campanii-email/$id': typeof AuthenticatedSuperadminCampaniiEmailIdRoute
@@ -2699,6 +2709,7 @@ export interface FileRouteTypes {
     | '/app/properties/$id'
     | '/app/properties/new'
     | '/app/requests/$id'
+    | '/app/settings/whatsapp-templates'
     | '/app/team/$id'
     | '/superadmin/agencies/$id'
     | '/superadmin/campanii-email/$id'
@@ -2963,6 +2974,7 @@ export interface FileRouteTypes {
     | '/app/properties/$id'
     | '/app/properties/new'
     | '/app/requests/$id'
+    | '/app/settings/whatsapp-templates'
     | '/app/team/$id'
     | '/superadmin/agencies/$id'
     | '/superadmin/campanii-email/$id'
@@ -3232,6 +3244,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/properties/$id'
     | '/_authenticated/app/properties/new'
     | '/_authenticated/app/requests/$id'
+    | '/_authenticated/app/settings_/whatsapp-templates'
     | '/_authenticated/app/team/$id'
     | '/_authenticated/superadmin/agencies/$id'
     | '/_authenticated/superadmin/campanii-email/$id'
@@ -4355,6 +4368,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/requests/$id'
       preLoaderRoute: typeof AuthenticatedAppRequestsIdRouteImport
       parentRoute: typeof AuthenticatedAppRequestsRoute
+    }
+    '/_authenticated/app/settings_/whatsapp-templates': {
+      id: '/_authenticated/app/settings_/whatsapp-templates'
+      path: '/settings/whatsapp-templates'
+      fullPath: '/app/settings/whatsapp-templates'
+      preLoaderRoute: typeof AuthenticatedAppSettingsWhatsappTemplatesRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/team/': {
       id: '/_authenticated/app/team/'
@@ -5505,6 +5525,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppPortaluriPortalIdRoute: typeof AuthenticatedAppPortaluriPortalIdRoute
   AuthenticatedAppPropertiesIdRoute: typeof AuthenticatedAppPropertiesIdRoute
   AuthenticatedAppPropertiesNewRoute: typeof AuthenticatedAppPropertiesNewRoute
+  AuthenticatedAppSettingsWhatsappTemplatesRoute: typeof AuthenticatedAppSettingsWhatsappTemplatesRoute
   AuthenticatedAppAcpIndexRoute: typeof AuthenticatedAppAcpIndexRoute
   AuthenticatedAppContactsIndexRoute: typeof AuthenticatedAppContactsIndexRoute
   AuthenticatedAppContractsIndexRoute: typeof AuthenticatedAppContractsIndexRoute
@@ -5552,6 +5573,8 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
     AuthenticatedAppPortaluriPortalIdRoute,
   AuthenticatedAppPropertiesIdRoute: AuthenticatedAppPropertiesIdRoute,
   AuthenticatedAppPropertiesNewRoute: AuthenticatedAppPropertiesNewRoute,
+  AuthenticatedAppSettingsWhatsappTemplatesRoute:
+    AuthenticatedAppSettingsWhatsappTemplatesRoute,
   AuthenticatedAppAcpIndexRoute: AuthenticatedAppAcpIndexRoute,
   AuthenticatedAppContactsIndexRoute: AuthenticatedAppContactsIndexRoute,
   AuthenticatedAppContractsIndexRoute: AuthenticatedAppContractsIndexRoute,

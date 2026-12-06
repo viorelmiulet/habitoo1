@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Link2Off, MessageCircle } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { FileText, Link2Off, MessageCircle } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
@@ -210,9 +211,16 @@ export function WhatsappConnectionCard() {
               </p>
             </div>
           </div>
-          <Button variant="outline" onClick={() => setConfirm(true)} disabled={drop.isPending}>
-            <Link2Off className="size-4" /> Deconectează
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" asChild>
+              <Link to="/app/settings/whatsapp-templates">
+                <FileText className="size-4" /> Șabloane WhatsApp
+              </Link>
+            </Button>
+            <Button variant="outline" onClick={() => setConfirm(true)} disabled={drop.isPending}>
+              <Link2Off className="size-4" /> Deconectează
+            </Button>
+          </div>
         </div>
       ) : (
         <>
