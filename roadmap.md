@@ -1,3 +1,8 @@
+## WhatsApp — Invalid App ID
+- [x] META_APP_ID absent; ID WhatsApp fix pe client/server, SDK unic și init înainte de login; 18 teste exclusiv noi/modificate trec, fără publicare.
+- [x] Verificare separată pe domeniul CRM cu SDK Meta real: autentificarea se deschide cu ID-urile cerute, fără Invalid App ID.
+- [ ] Cauza exactă în sesiunea de producție și configurația returnată acolo: contul solicitantului nu este disponibil pentru inspecție autentificată; nu s-a conectat niciun număr.
+
 ## Animații uniforme pe toate paginile
 - [x] Public: carduri cu ridicare și umbră (blog, ofertă, FAQ, tabel funcționalități, profil agenție), Reveal pe paginile fără secțiuni comune, intrare pe autentificare.
 - [x] CRM: skeleton peste tot, cifre care numără, „Se salvează…” + bifă pe 37 de butoane, dialoguri/meniuri unitare, hover pe rândurile de tabel.

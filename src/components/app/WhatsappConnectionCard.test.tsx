@@ -22,8 +22,10 @@ vi.mock("@/lib/whatsapp/whatsapp.functions", () => ({
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let root: Root | null = null;
 afterEach(() => {
-  if (root) act(() => root!.unmount());
+  const mounted = root;
+  if (mounted) act(() => mounted.unmount());
   root = null;
+  Reflect.deleteProperty(window, "FB");
   document.body.innerHTML = "";
   document.head.querySelectorAll("script").forEach((s) => s.remove());
   vi.clearAllMocks();
@@ -34,8 +36,9 @@ async function render(data: unknown) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const container = document.createElement("div");
   document.body.append(container);
-  root = createRoot(container);
-  await act(async () => { root!.render(<QueryClientProvider client={client}><WhatsappConnectionCard /></QueryClientProvider>); });
+  const mounted = createRoot(container);
+  root = mounted;
+  await act(async () => { mounted.render(<QueryClientProvider client={client}><WhatsappConnectionCard /></QueryClientProvider>); });
   for (let i = 0; i < 20 && !container.querySelector("[data-whatsapp-card]"); i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
   return container;
 }
@@ -45,7 +48,8 @@ describe("WhatsappConnectionCard", () => {
   it("fără secrete arată mesajul de neconfigurat, fără eroare și fără să încarce Facebook", async () => {
     const c = await render({ configured: false, appId: null, configId: null, graphVersion: "v26.0", connection: null });
     expect(c.querySelector("[data-whatsapp-unconfigured]")?.textContent).toBe("Integrarea WhatsApp nu este încă configurată");
-    const b = button(c, "Conectează WhatsApp")!;
+    const b = button(c, "Conectează WhatsApp");
+    if (!b) throw new Error("Missing connect button");
     expect(b.disabled).toBe(true);
     act(() => b.click());
     expect(document.head.querySelector('script[src*="connect.facebook.net"]')).toBeNull();
@@ -56,7 +60,7 @@ describe("WhatsappConnectionCard", () => {
   it("configurat și neconectat: buton activ, fără mesajul de neconfigurat", async () => {
     const c = await render({ configured: true, appId: "1", configId: "2", graphVersion: "v26.0", connection: null });
     expect(c.querySelector("[data-whatsapp-unconfigured]")).toBeNull();
-    expect(button(c, "Conectează WhatsApp")!.disabled).toBe(false);
+    expect(button(c, "Conectează WhatsApp")?.disabled).toBe(false);
   });
 
   it("conectat: arată numărul, numele și „Deconectează”", async () => {
@@ -66,5 +70,22 @@ describe("WhatsappConnectionCard", () => {
     expect(c.textContent).toContain("Agenția Test");
     expect(button(c, "Deconectează")).toBeTruthy();
     expect(button(c, "Conectează WhatsApp")).toBeUndefined();
+  });
+
+  it("click uses the Habitoo app, initializes once before login and passes the signup configuration", async () => {
+    const order: string[] = [];
+    const fb = { init: vi.fn(() => order.push("init")), login: vi.fn(() => order.push("login")) };
+    Object.assign(window, { FB: fb });
+    const c = await render({ configured: true, appId: "obsolete-id", configId: "1630245145029589", graphVersion: "v26.0", connection: null });
+    const b = button(c, "Conectează WhatsApp");
+    if (!b) throw new Error("Missing connect button");
+    act(() => b.click());
+    expect(order).toEqual(["init", "login"]);
+    expect(fb.init).toHaveBeenCalledTimes(1);
+    expect(fb.init).toHaveBeenCalledWith({ appId: "1074962072209272", autoLogAppEvents: true, xfbml: false, version: "v26.0" });
+    expect(fb.login).toHaveBeenCalledWith(expect.any(Function), {
+      config_id: "1630245145029589", response_type: "code", override_default_response_type: true,
+      extras: { setup: {}, featureType: "whatsapp_business_app_onboarding", sessionInfoVersion: "3" },
+    });
   });
 });

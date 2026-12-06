@@ -4,7 +4,7 @@
  * procesarea notificărilor. Tokenurile nu părăsesc serverul și nu se loghează.
  */
 import { encryptPortalCredential, decryptPortalCredential } from "@/lib/portals/crypto.server";
-import { META_APP_ID } from "@/lib/meta/core";
+import { WHATSAPP_APP_ID } from "./signup";
 import { META_GRAPH_BASE } from "@/lib/meta/constants";
 import { bodySha256, parseWhatsappWebhook, verifyHubSignature } from "./core";
 import type { WhatsappErrorCode } from "./messages";
@@ -23,7 +23,8 @@ export type WhatsappConfig = { appId: string; appSecret: string; configId: strin
 
 /** `null` când lipsește oricare secret: integrarea se arată „neconfigurată”, fără eroare. */
 export function whatsappConfig(env: Record<string, string | undefined> = process.env): WhatsappConfig | null {
-  const appId = env["META_APP_ID"]?.trim() || META_APP_ID;
+  // WhatsApp's signup configuration belongs to this app, not a shared Meta override.
+  const appId = WHATSAPP_APP_ID;
   const appSecret = env["META_APP_SECRET"]?.trim();
   const configId = env["WHATSAPP_ES_CONFIG_ID"]?.trim();
   const verifyToken = env["WHATSAPP_WEBHOOK_VERIFY_TOKEN"]?.trim();

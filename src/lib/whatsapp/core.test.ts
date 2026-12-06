@@ -103,7 +103,9 @@ describe("configurarea", () => {
   it("lipsa oricărui secret înseamnă „neconfigurat”", () => {
     const full = { META_APP_SECRET: "s", WHATSAPP_ES_CONFIG_ID: "c", WHATSAPP_WEBHOOK_VERIFY_TOKEN: "t" };
     expect(whatsappConfig(full)).toMatchObject({ appId: "1074962072209272", configId: "c" });
-    expect(whatsappConfig({ ...full, META_APP_ID: "999" })?.appId).toBe("999");
+    for (const value of ["999", "", " 1074962072209272 ", "1074962072209272"]) {
+      expect(whatsappConfig({ ...full, META_APP_ID: value })?.appId).toBe("1074962072209272");
+    }
     for (const k of Object.keys(full)) expect(whatsappConfig({ ...full, [k]: undefined })).toBeNull();
   });
 });

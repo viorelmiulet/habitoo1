@@ -17,43 +17,11 @@ import {
   logWhatsappSignupSession,
 } from "@/lib/whatsapp/whatsapp.functions";
 import { WHATSAPP_ERROR_MESSAGES, WHATSAPP_NOT_CONFIGURED_MESSAGE } from "@/lib/whatsapp/messages";
+import { loadWhatsappSdk, loginWhatsapp, type FbSdk } from "@/lib/whatsapp/signup";
 
 const KEY = ["whatsapp-overview"] as const;
-const SDK_URL = "https://connect.facebook.net/en_US/sdk.js";
 /** Cât așteptăm datele sesiunii (WABA și număr) după ce Facebook a întors codul. */
 const SESSION_WAIT_MS = 8000;
-
-type FbLoginResponse = { authResponse?: { code?: string } | null };
-type FbSdk = {
-  init: (o: Record<string, unknown>) => void;
-  login: (cb: (r: FbLoginResponse) => void, o: Record<string, unknown>) => void;
-};
-type FbWindow = Window & { FB?: FbSdk; fbAsyncInit?: () => void };
-
-let sdkPromise: Promise<FbSdk> | null = null;
-
-function loadFacebookSdk(appId: string, version: string): Promise<FbSdk> {
-  const w = window as FbWindow;
-  const init = (fb: FbSdk) => {
-    fb.init({ appId, autoLogAppEvents: true, xfbml: false, version });
-    return fb;
-  };
-  if (w.FB) return Promise.resolve(init(w.FB));
-  sdkPromise ??= new Promise<FbSdk>((resolve, reject) => {
-    w.fbAsyncInit = () => (w.FB ? resolve(w.FB) : reject(new Error("sdk")));
-    const s = document.createElement("script");
-    s.src = SDK_URL;
-    s.async = true;
-    s.defer = true;
-    s.crossOrigin = "anonymous";
-    s.onerror = () => {
-      sdkPromise = null;
-      reject(new Error("sdk"));
-    };
-    document.head.append(s);
-  });
-  return sdkPromise.then(init);
-}
 
 function isFacebookOrigin(origin: string): boolean {
   try {
@@ -106,7 +74,7 @@ export function WhatsappConnectionCard() {
   useEffect(() => {
     if (!d?.configured || !d.appId || connected) return;
     let alive = true;
-    loadFacebookSdk(d.appId, d.graphVersion)
+    loadWhatsappSdk(d.graphVersion)
       .then((fb) => {
         if (alive) sdk.current = fb;
       })
@@ -161,7 +129,7 @@ export function WhatsappConnectionCard() {
     session.current = null;
     failed.current = false;
     setBusy(true);
-    fb.login(
+    loginWhatsapp(fb, d.graphVersion, d.configId,
       (res) => {
         const code = res.authResponse?.code;
         if (!code) {
@@ -181,12 +149,6 @@ export function WhatsappConnectionCard() {
           } else window.setTimeout(tick, 250);
         };
         tick();
-      },
-      {
-        config_id: d.configId,
-        response_type: "code",
-        override_default_response_type: true,
-        extras: { setup: {}, featureType: "whatsapp_business_app_onboarding", sessionInfoVersion: "3" },
       },
     );
   }
