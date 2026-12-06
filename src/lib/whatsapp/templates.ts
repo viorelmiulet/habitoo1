@@ -182,7 +182,8 @@ export type WhatsappConversationView = {
   messages: WhatsappChatMessage[];
 };
 
-export type WhatsappTarget = { contactId: string } | { leadId: string };
+/** `phone`: client fără fișă identificabilă; conversația se deschide după număr. */
+export type WhatsappTarget = { contactId: string } | { leadId: string } | { phone: string };
 
 export const WHATSAPP_SENT_STATUS_LABELS: Record<string, string> = {
   pending: "Se trimite…",

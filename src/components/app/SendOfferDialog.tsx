@@ -1,3 +1,4 @@
+import { useWhatsappContact } from '@/hooks/use-whatsapp-contact';
 import { LoadingLines } from "@/components/app/LoadingState";
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -16,6 +17,7 @@ import { geographyKey } from '@/lib/private-listing-geography';
 export function SendOfferDialog({propertyId,open,onOpenChange,initialPhone=''}:{propertyId:string;open:boolean;onOpenChange:(open:boolean)=>void;initialPhone?:string}){
  const load=useServerFn(getOfferClientDraft),preview=useServerFn(previewOfferClientSend),send=useServerFn(sendOfferClient);
  const qc=useQueryClient();
+ const whatsapp=useWhatsappContact();
  const draft=useQuery({queryKey:['offer-client-draft',propertyId],queryFn:()=>load({data:{propertyId}}),enabled:open,staleTime:0});
  const [channel,setChannel]=useState<OfferChannel>('whatsapp'),[selected,setSelected]=useState(''),[query,setQuery]=useState(''),[phone,setPhone]=useState(''),[email,setEmail]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[handoff,setHandoff]=useState(false),[error,setError]=useState(''),[done,setDone]=useState(false);
  const key=useRef(''),lock=useRef(false),opened=useRef(false),initialized=useRef(false);
@@ -29,10 +31,13 @@ export function SendOfferDialog({propertyId,open,onOpenChange,initialPhone=''}:{
   try{
    if(confirm||channel==='email'){await finish();return;}
    // Open the window synchronously to avoid popup blocking during validation.
-   const popup=channel==='whatsapp'?window.open('about:blank','_blank'):null;
+   // Conectat în Habitoo: mesajul se pune în conversație (nu se trimite); altfel se deschide WhatsApp.
+   const inApp=channel==='whatsapp'&&whatsapp.connected;
+   const popup=channel==='whatsapp'&&!inApp?window.open('about:blank','_blank'):null;
    try{const plan=await preview({data:payload()});
     if(channel==='copy'){await navigator.clipboard.writeText(plan.link);await finish();}
-    else if(plan.url){if(channel==='whatsapp'){if(!popup)throw new Error('Permite deschiderea WhatsApp în browser.');popup.opener=null;popup.location.href=plan.url;}else window.location.href=plan.url.replace('?body=',/iPhone|iPad/.test(navigator.userAgent)?'&body=':'?body=');setHandoff(true);}
+    else if(inApp&&whatsapp.open({phone:plan.recipient,text:plan.message,title:client?.name??null}))setHandoff(true);
+    else if(plan.url){if(channel==='whatsapp'){if(inApp){window.open(plan.url,'_blank','noreferrer');setHandoff(true);return;}if(!popup)throw new Error('Permite deschiderea WhatsApp în browser.');popup.opener=null;popup.location.href=plan.url;}else window.location.href=plan.url.replace('?body=',/iPhone|iPad/.test(navigator.userAgent)?'&body=':'?body=');setHandoff(true);}
    }catch(e){popup?.close();throw e;}
   }catch(e){setError(e instanceof Error?e.message:'Oferta nu a putut fi trimisă.');}finally{lock.current=false;setBusy(false);}
  };

@@ -1,3 +1,4 @@
+import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { ListSkeleton } from "@/components/app/LoadingState";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -689,13 +690,15 @@ ${materialSignature(brandingFromOrg(me?.organization))}`;
                   </Button>
                   {contact?.phone ? (
                     <Button size="sm" variant="outline" title="Trimite pe WhatsApp" asChild>
-                      <a
+                      <WhatsappLink
                         href={`https://wa.me/${contact.phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(text)}`}
-                        target="_blank"
-                        rel="noreferrer"
+                        contactId={contact.id}
+                        phone={contact.phone}
+                        text={text}
+                        aria-label="Trimite pe WhatsApp"
                       >
                         <MessageCircle className="size-3.5" />
-                      </a>
+                      </WhatsappLink>
                     </Button>
                   ) : null}
                   {contact?.email ? (
@@ -837,9 +840,9 @@ function LeadMatchCard({
         </Button>
         {phone ? (
           <Button size="sm" variant="outline" title="Trimite pe WhatsApp" aria-label="Trimite pe WhatsApp" asChild>
-            <a href={`https://wa.me/${phone}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
+            <WhatsappLink href={`https://wa.me/${phone}?text=${encodeURIComponent(text)}`} leadId={row.lead.id} phone={row.lead.phone} text={text}>
               <MessageCircle className="size-3.5" />
-            </a>
+            </WhatsappLink>
           </Button>
         ) : null}
         {row.lead.email ? (

@@ -1,3 +1,4 @@
+import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { StatusButton } from "@/components/motion";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -76,6 +77,7 @@ function ContactDetailPage() {
   const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
   const [note, setNote] = useState("");
+  const [ficheTab, setFicheTab] = useState("overview");
   const [activityDialog, setActivityDialog] = useState<ActivityDefaults | null>(null);
   const [requestDialogOpen, setRequestDialogOpen] = useState(false);
 
@@ -344,14 +346,18 @@ function ContactDetailPage() {
                 >
                   <Phone className="size-4" aria-hidden /> Sună
                 </a>
-                <a
+                <WhatsappLink
                   href={`https://wa.me/${contact.phone.replace(/[^\d]/g, "")}`}
-                  target="_blank"
-                  rel="noreferrer"
+                  contactId={id}
+                  phone={contact.phone}
+                  onOpenInPlace={() => {
+                    setFicheTab("whatsapp");
+                    document.querySelector('[data-tour="contact-tabs"]')?.scrollIntoView({ block: "nearest" });
+                  }}
                   className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-[10px] border border-border px-1 text-xs font-medium text-foreground transition-colors hover:bg-muted sm:h-10 sm:min-h-0 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm [&_svg]:size-[18px] sm:[&_svg]:size-4"
                 >
                   <MessageCircle className="size-4" aria-hidden /> WhatsApp
-                </a>
+                </WhatsappLink>
               </>
             ) : null}
             {contact.email ? (
@@ -456,7 +462,7 @@ function ContactDetailPage() {
       </section>
       <ContactIdentitySection contactId={contact.id} firstName={contact.first_name ?? ""} lastName={contact.last_name ?? ""} />
       <ClientAiPanel key={id} entity={{ kind: "contact", id }} />
-      <Tabs defaultValue="overview">
+      <Tabs value={ficheTab} onValueChange={setFicheTab}>
         <div className="sticky top-14 z-20 -mx-1 bg-background px-1 sm:top-16">
         <TabsList data-tour="contact-tabs" className="w-full">
           <TabsTrigger value="overview">Rezumat</TabsTrigger>

@@ -1,3 +1,4 @@
+import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -161,7 +162,7 @@ export function LeadAiAssist({ leadId, phone, email, hasNote, messages = [], por
             {!portalReply && email ? <Button size="sm" variant="outline" asChild><a href={`mailto:${encodeURIComponent(email)}?body=${encodeURIComponent(body)}`}>Email</a></Button> : null}
             {!portalReply && wa ? (
               <Button size="sm" variant="outline" asChild>
-                <a href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle className="size-3.5" aria-hidden /> WhatsApp</a>
+                <WhatsappLink href={wa} leadId={leadId} phone={phone} text={body}><MessageCircle className="size-3.5" aria-hidden /> WhatsApp</WhatsappLink>
               </Button>
             ) : null}
           </div>

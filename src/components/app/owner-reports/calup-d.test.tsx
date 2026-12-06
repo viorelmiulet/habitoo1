@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient,QueryClientProvider } from '@tanstack/react-query';
 import { afterEach,describe,expect,it,vi } from 'vitest';
 const m=vi.hoisted(()=>({enabled:true,get:vi.fn(),panel:vi.fn(),generate:vi.fn(),send:vi.fn(),links:vi.fn(),skip:vi.fn(),save:vi.fn(),wa:vi.fn()}));
+vi.mock('@/hooks/use-whatsapp-contact',()=>({useWhatsappContact:()=>({connected:false,open:()=>false})}));
 vi.mock('@/hooks/use-ai-features',()=>({useAiFeatures:()=>({isEnabled:()=>m.enabled})}));
 vi.mock('@tanstack/react-start',()=>({useServerFn:(fn:unknown)=>fn}));
 vi.mock('@/lib/owner-reports/price.functions',()=>({getListingPriceEstimate:m.get}));

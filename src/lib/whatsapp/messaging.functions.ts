@@ -13,7 +13,9 @@ import {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Ctx = { supabase: any; userId: string };
 
-const target = z.union([z.object({ contactId: z.string().uuid() }).strict(), z.object({ leadId: z.string().uuid() }).strict()]);
+const target = z.union([z.object({ contactId: z.string().uuid() }).strict(), z.object({ leadId: z.string().uuid() }).strict(),
+  z.object({ phone: z.string().trim().min(6).max(32) }).strict(),
+]);
 
 /** Erorile cunoscute ajung la agent cu mesajul lor în română; restul rămân generice. */
 async function guarded<T>(run: (m: typeof import("./messaging.server")) => Promise<T>): Promise<T> {

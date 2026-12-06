@@ -171,6 +171,16 @@ export const logWhatsappSignupSession = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+/** Butoanele „WhatsApp” din CRM: doar dacă agentul curent are WhatsApp conectat în Habitoo. */
+export const getWhatsappContactState = createServerFn({ method: "GET" })
+  .middleware([requireActiveOrgAuth])
+  .handler(async ({ context }): Promise<{ connected: boolean }> => {
+    setResponseHeader("Cache-Control", "no-store");
+    const ctx = context as unknown as Ctx;
+    const { data, error } = await ctx.supabase.from("whatsapp_connections").select("status").eq("user_id", ctx.userId).maybeSingle();
+    return { connected: !error && data?.status === "connected" };
+  });
+
 /** Acasă: sugestia de conectare. Întoarce doar dacă se arată, citind cu drepturile agentului. */
 export const getWhatsappPrompt = createServerFn({ method: "GET" })
   .middleware([requireActiveOrgAuth])

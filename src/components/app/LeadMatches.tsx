@@ -1,3 +1,4 @@
+import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ExternalLink, Mail, MessageCircle, X } from "lucide-react";
@@ -98,9 +99,9 @@ ${signature}`;
               </Button>
               {phone ? (
                 <Button size="sm" variant="outline" asChild>
-                  <a href={`https://wa.me/${phone}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
+                  <WhatsappLink href={`https://wa.me/${phone}?text=${encodeURIComponent(text)}`} leadId={lead.id} phone={lead.phone} text={text}>
                     <MessageCircle className="mr-1 size-3.5" /> WhatsApp
-                  </a>
+                  </WhatsappLink>
                 </Button>
               ) : null}
               {lead.email ? (

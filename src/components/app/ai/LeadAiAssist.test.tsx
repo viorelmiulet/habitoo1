@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ enabled: true, insight: null as Record<string, unknown> | null, analyze: vi.fn(), apply: vi.fn(), select: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@/hooks/use-whatsapp-contact", () => ({ useWhatsappContact: () => ({ connected: false, open: () => false }) }));
 vi.mock("@/hooks/use-ai-features", () => ({ useAiFeatures: () => ({ isLoading: false, isEnabled: () => mocks.enabled }) }));
 vi.mock("@/lib/ai/lead-assist/lead-assist.functions", () => ({ analyzeLeadConversation: mocks.analyze, applyLeadRequestChanges: mocks.apply }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => {

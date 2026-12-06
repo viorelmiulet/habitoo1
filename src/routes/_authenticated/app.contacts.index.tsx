@@ -1,3 +1,4 @@
+import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { StatusButton } from "@/components/motion";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -627,15 +628,16 @@ function ContactsPage() {
                         >
                           <Phone className="size-4" aria-hidden />
                         </a>
-                        <a
+                        <WhatsappLink
                           href={`https://wa.me/${c.phone.replace(/[^\d]/g, "")}`}
-                          target="_blank"
-                          rel="noreferrer"
+                          contactId={c.id}
+                          phone={c.phone}
+                          clientName={fullName}
                           aria-label={`WhatsApp ${fullName}`}
                           className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:size-10"
                         >
                           <MessageCircle className="size-4" aria-hidden />
-                        </a>
+                        </WhatsappLink>
                       </>
                     ) : null}
                     {c.email ? (

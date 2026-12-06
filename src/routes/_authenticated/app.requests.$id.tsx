@@ -1,3 +1,4 @@
+import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { StatusButton } from "@/components/motion";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ActiveMatchAlertList } from "@/components/app/active-matching/ActiveMatchAlerts";
@@ -470,13 +471,9 @@ ${materialSignature(brandingFromOrg(user?.organization))}`;
             ) : null}
             {(contact.whatsapp ?? contact.phone) ? (
               <Button size="sm" variant="outline" asChild>
-                <a
-                  href={whatsappHref(contact.whatsapp ?? contact.phone ?? "")}
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                <WhatsappLink href={whatsappHref(contact.whatsapp ?? contact.phone ?? "")} contactId={contact.id} phone={contact.whatsapp ?? contact.phone}>
                   <MessageCircle className="size-4" /> WhatsApp
-                </a>
+                </WhatsappLink>
               </Button>
             ) : null}
             {contact.email ? (
@@ -839,14 +836,14 @@ ${materialSignature(brandingFromOrg(user?.organization))}`;
                         </Button>
                         {contact?.phone ? (
                           <Button variant="outline" size="icon" asChild title="Trimite pe WhatsApp">
-                            <a
+                            <WhatsappLink
                               href={whatsappHref(contact.whatsapp ?? contact.phone ?? "")}
-                              target="_blank"
-                              rel="noreferrer"
+                              contactId={contact.id}
+                              phone={contact.whatsapp ?? contact.phone}
                               aria-label="Trimite pe WhatsApp"
                             >
                               <MessageCircle className="size-4" />
-                            </a>
+                            </WhatsappLink>
                           </Button>
                         ) : null}
                         {contact?.email ? (

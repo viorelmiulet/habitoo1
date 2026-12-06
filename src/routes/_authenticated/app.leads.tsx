@@ -1,3 +1,4 @@
+import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { StatusButton } from "@/components/motion";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { getPortalDefinition } from "@/lib/portals/registry";
@@ -1135,14 +1136,15 @@ function LeadsPage() {
                       >
                         <Phone className="size-4" aria-hidden /> Sună
                       </a>
-                      <a
+                      <WhatsappLink
                         href={`https://wa.me/${detailLead.phone.replace(/[^0-9]/g, "")}`}
-                        target="_blank"
-                        rel="noreferrer"
+                        leadId={detailLead.id}
+                        phone={detailLead.phone}
+                        onOpenInPlace={() => setDetailTab("whatsapp")}
                         className="flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       >
                         <MessageCircle className="size-4" aria-hidden /> WhatsApp
-                      </a>
+                      </WhatsappLink>
                     </>
                   ) : null}
                   {detailLead.email ? (

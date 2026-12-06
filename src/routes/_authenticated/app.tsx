@@ -1,3 +1,4 @@
+import { WhatsappPanelHost } from "@/components/app/whatsapp/WhatsappPanelHost";
 import { useCallback } from "react";
 import { createFileRoute, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -94,6 +95,7 @@ function AppLayout() {
       <PageTransition pageKey={pathname}><Outlet /></PageTransition>
       <PortalBulkWatcher />
       <AiAgentBubble />
+      <WhatsappPanelHost />
       {user.role === "agency_admin" && !user.impersonation ? <CompanyAnafSync org={user.organization} /> : null}
     </AppShell>
   );

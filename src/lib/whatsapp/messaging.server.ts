@@ -315,6 +315,10 @@ export async function deleteWhatsappTemplate(db: Db, userId: string, templateId:
 
 /** Numerele clientului din fișă, citite cu drepturile agentului (RLS). `null` = fișa nu e accesibilă. */
 export async function resolveTargetPhones(userDb: Db, target: WhatsappTarget): Promise<{ contactId: string | null; phones: string[] } | null> {
+  if ("phone" in target) {
+    const p = normalizeWhatsappPhone(target.phone);
+    return { contactId: null, phones: p ? [p] : [] };
+  }
   let contactId: string | null = "contactId" in target ? target.contactId : null;
   const raw: (string | null)[] = [];
   if ("leadId" in target) {

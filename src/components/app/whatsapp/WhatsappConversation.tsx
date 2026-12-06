@@ -40,7 +40,7 @@ function StatusMark({ m, viaGateway }: { m: WhatsappChatMessage; viaGateway: boo
 }
 
 /** Conversația WhatsApp a agentului cu clientul din fișă (contact sau lead). */
-export function WhatsappConversation({ target }: { target: WhatsappTarget }) {
+export function WhatsappConversation({ target, initialText }: { target: WhatsappTarget; initialText?: string }) {
   const queryClient = useQueryClient();
   const load = useServerFn(getWhatsappConversation);
   const sendText = useServerFn(sendWhatsappTextMessage);
@@ -48,7 +48,8 @@ export function WhatsappConversation({ target }: { target: WhatsappTarget }) {
   const q = useQuery({ queryKey: key, queryFn: () => load({ data: { target } }) });
   useWhatsappDoorbell(q.data?.userId);
 
-  const [text, setText] = useState("");
+  // Textul pregătit doar umple câmpul; se trimite numai la apăsarea agentului.
+  const [text, setText] = useState(() => (initialText ?? "").slice(0, WHATSAPP_MAX_TEXT));
   const [picker, setPicker] = useState(false);
   const [, tick] = useState(0);
   useEffect(() => {

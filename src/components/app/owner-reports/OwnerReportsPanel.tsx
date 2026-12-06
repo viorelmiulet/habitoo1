@@ -1,3 +1,4 @@
+import { useWhatsappContact } from "@/hooks/use-whatsapp-contact";
 import { LoadingLines } from "@/components/app/LoadingState";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -59,16 +60,20 @@ function ReportItem({ r, propertyId }: { r: OwnerReportRow; propertyId: string }
   const links = useServerFn(getOwnerReportLinks);
   const waDone = useServerFn(markOwnerReportSentWhatsapp);
   const [waPending, setWaPending] = useState(false);
+  const whatsapp = useWhatsappContact();
   const act = useMutation({
     mutationFn: async (kind: "email" | "skip" | "wa-done") => kind === "email" ? send({ data: { reportId: r.id } }) : kind === "skip" ? skip({ data: { reportId: r.id } }) : waDone({ data: { reportId: r.id } }),
     onSuccess: (res, kind) => { if (res.ok) { toast.success(kind === "skip" ? "Raportul nu se trimite." : "Trimiterea a fost înregistrată în istoricul proprietarului."); setWaPending(false); } else toast.error(res.message ?? "Eroare"); refresh(); },
   });
   const open = async (kind: "pdf" | "wa") => {
-    const win = window.open("", "_blank");
+    // Conectat în Habitoo: textul raportului se pune în conversație, fără fereastră nouă.
+    const inApp = kind === "wa" && whatsapp.connected;
+    const win = inApp ? null : window.open("", "_blank");
     const res = await links({ data: { reportId: r.id } });
     if (!res.ok || !res.pdfUrl) { win?.close(); toast.error(res.message ?? "Eroare"); return; }
+    if (inApp && whatsapp.open({ phone: res.phone, text: res.text ?? "" })) { setWaPending(true); return; }
     const url = kind === "pdf" ? res.pdfUrl : whatsappUrl(res.phone, res.text ?? "") ?? `https://wa.me/?text=${encodeURIComponent(res.text ?? "")}`;
-    if (win) win.location.href = url; else window.location.href = url;
+    if (win) win.location.href = url; else if (inApp) window.open(url, "_blank", "noreferrer"); else window.location.href = url;
     if (kind === "wa") setWaPending(true);
   };
   const st = STATUS[r.status];
