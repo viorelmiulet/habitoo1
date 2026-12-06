@@ -49,7 +49,7 @@ export const WHATSAPP_SETTINGS_TAB = "integrations";
 export const WHATSAPP_CARD_ANCHOR = "whatsapp-business";
 
 /** Sugestia de pe Acasă. */
-export const WHATSAPP_PROMPT_TEXT = "Conectează WhatsApp Business și primește mesajele clienților direct în Habitoo";
+export const WHATSAPP_PROMPT_TEXT = "Conectează WhatsApp și primește mesajele clienților direct în Habitoo";
 export const WHATSAPP_PROMPT_ACTION_KEY = "whatsapp:connect";
 export const WHATSAPP_PROMPT_SNOOZE_DAYS = 30;
 

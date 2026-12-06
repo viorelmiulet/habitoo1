@@ -59,7 +59,7 @@ export function WhatsappConnectionCard() {
   const finish = useMutation({
     mutationFn: (input: { code: string } & Session) => complete({ data: input }),
     onSuccess: () => {
-      toast.success("WhatsApp Business a fost conectat.");
+      toast.success("WhatsApp a fost conectat.");
       void qc.invalidateQueries({ queryKey: KEY });
     },
     onError: (e: unknown) => {
@@ -71,7 +71,7 @@ export function WhatsappConnectionCard() {
   const drop = useMutation({
     mutationFn: (_: void) => (viaGateway ? disconnectGateway() : disconnect()),
     onSuccess: () => {
-      toast.success(viaGateway ? "WhatsApp a fost deconectat." : "WhatsApp Business a fost deconectat.");
+      toast.success("WhatsApp a fost deconectat.");
       void qc.invalidateQueries({ queryKey: KEY });
     },
     onError: (e: unknown) => toastError(e),
@@ -183,7 +183,7 @@ export function WhatsappConnectionCard() {
               <div className="min-w-0">
                 <p className="truncate font-medium" data-whatsapp-number>{c.displayPhoneNumber ?? "Număr conectat"}</p>
                 <p className="truncate text-sm text-muted-foreground">
-                  {c.displayName ?? (viaGateway ? "WhatsApp" : "WhatsApp Business")}
+                  {c.displayName ?? "WhatsApp"}
                   {c.connectedAt ? ` · conectat pe ${formatDateTime(c.connectedAt)}` : ""}
                 </p>
                 {viaGateway ? (

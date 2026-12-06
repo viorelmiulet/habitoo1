@@ -17,7 +17,7 @@ function tabContent(value: string): string {
   return settings.slice(start, next === -1 ? undefined : next);
 }
 
-describe("locul cardului WhatsApp Business", () => {
+describe("locul cardului WhatsApp", () => {
   it("cardul apare în Integrări și nu mai apare în Profil", () => {
     expect(tabContent("integrations")).toContain("<WhatsappConnectionCard />");
     expect(tabContent("profile")).not.toContain("<WhatsappConnectionCard");
@@ -25,7 +25,7 @@ describe("locul cardului WhatsApp Business", () => {
   });
 
   it("în Profil rămâne linkul scurt către Integrări", () => {
-    expect(tabContent("profile")).toContain("WhatsApp Business → Integrări");
+    expect(tabContent("profile")).toContain("WhatsApp → Integrări");
     expect(tabContent("profile")).toContain("selectTab(WHATSAPP_SETTINGS_TAB)");
     expect(WHATSAPP_SETTINGS_TAB).toBe("integrations");
   });
@@ -74,6 +74,6 @@ describe("sugestia de conectare de pe Acasă", () => {
   });
 
   it("are textul cerut", () => {
-    expect(WHATSAPP_PROMPT_TEXT).toBe("Conectează WhatsApp Business și primește mesajele clienților direct în Habitoo");
+    expect(WHATSAPP_PROMPT_TEXT).toBe("Conectează WhatsApp și primește mesajele clienților direct în Habitoo");
   });
 });

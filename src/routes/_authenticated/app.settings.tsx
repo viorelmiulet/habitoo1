@@ -434,7 +434,7 @@ function SettingsPage() {
                   className="font-medium text-primary underline-offset-4 hover:underline"
                   onClick={() => selectTab(WHATSAPP_SETTINGS_TAB)}
                 >
-                  WhatsApp Business → Integrări
+                  WhatsApp → Integrări
                 </button>
               </p>
             ) : null}
@@ -735,7 +735,7 @@ function SettingsPage() {
               {/* Per agent: fiecare își vede și își conectează doar numărul lui. */}
               {user?.profile?.organization_id ? (
                 <div id={WHATSAPP_CARD_ANCHOR} className="scroll-mt-24">
-                  <SettingsCard title="WhatsApp Business" description="Numărul tău de WhatsApp Business, conectat la Habitoo pentru a primi mesajele clienților în CRM.">
+                  <SettingsCard title="WhatsApp" description="Numărul tău de WhatsApp, conectat la Habitoo pentru a primi și trimite mesaje clienților.">
                     <WhatsappConnectionCard />
                   </SettingsCard>
                 </div>

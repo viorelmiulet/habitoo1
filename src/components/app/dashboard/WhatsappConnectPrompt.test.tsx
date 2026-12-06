@@ -73,7 +73,7 @@ afterEach(() => {
 describe("sugestia WhatsApp de pe Acasă", () => {
   it("agentul neconectat vede textul și butonul „Conectează” spre cardul din Integrări", async () => {
     const c = await render();
-    expect(prompt(c)?.textContent).toContain("Conectează WhatsApp Business și primește mesajele clienților direct în Habitoo");
+    expect(prompt(c)?.textContent).toContain("Conectează WhatsApp și primește mesajele clienților direct în Habitoo");
     const link = [...c.querySelectorAll("a")].find((a) => a.textContent === "Conectează");
     expect(link?.getAttribute("href")).toBe("/app/settings?tab=integrations#whatsapp-business");
   });

@@ -47,7 +47,7 @@ async function render(connection: unknown) {
 }
 const button = (c: HTMLElement, text: string) => Array.from(c.querySelectorAll("button")).find((b) => b.textContent?.includes(text));
 
-describe("cardul WhatsApp Business cu conectarea oficială ascunsă", () => {
+describe("cardul WhatsApp cu conectarea oficială ascunsă", () => {
   it("comutatorul e oprit", () => {
     expect(WHATSAPP_OFFICIAL_ENABLED).toBe(false);
   });
