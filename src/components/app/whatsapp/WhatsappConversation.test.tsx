@@ -79,9 +79,9 @@ describe("WhatsappConversation", () => {
     expect(button(c, "Alege șablon")!.disabled).toBe(false);
   });
 
-  it("fără WhatsApp conectat: trimite agentul în Setări → Profil", async () => {
+  it("fără WhatsApp conectat: trimite agentul în Setări → Integrări", async () => {
     const c = await render({ userId: "u1", connected: false, phone: "+40722111222", lastInboundAt: null, messages: [] });
-    expect(c.querySelector("[data-whatsapp-not-connected]")?.textContent).toBe("Conectează WhatsApp în Setări → Profil");
+    expect(c.querySelector("[data-whatsapp-not-connected]")?.textContent).toBe("Conectează WhatsApp în Setări → Integrări");
     expect(c.querySelector("textarea")).toBeNull();
   });
 });

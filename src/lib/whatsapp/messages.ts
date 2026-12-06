@@ -30,3 +30,29 @@ export type WhatsappOverview = {
   graphVersion: string;
   connection: WhatsappConnectionView | null;
 };
+
+/** Locul cardului „WhatsApp Business”: Setări → Integrări. Toate linkurile spre card pornesc de aici. */
+export const WHATSAPP_SETTINGS_TAB = "integrations";
+export const WHATSAPP_CARD_ANCHOR = "whatsapp-business";
+
+/** Sugestia de pe Acasă. */
+export const WHATSAPP_PROMPT_TEXT = "Conectează WhatsApp Business și primește mesajele clienților direct în Habitoo";
+export const WHATSAPP_PROMPT_ACTION_KEY = "whatsapp:connect";
+export const WHATSAPP_PROMPT_SNOOZE_DAYS = 30;
+
+/** Sugestia apare doar când integrarea e configurată, agentul nu e conectat și nu a ales „Nu acum” în ultimele 30 de zile. */
+export function shouldShowWhatsappPrompt(input: {
+  configured: boolean;
+  connected: boolean;
+  snoozedUntil: string | null;
+  now: Date;
+}): boolean {
+  if (!input.configured || input.connected) return false;
+  if (!input.snoozedUntil) return true;
+  const until = Date.parse(input.snoozedUntil);
+  return !Number.isFinite(until) || until <= input.now.getTime();
+}
+
+export function whatsappPromptSnoozeUntil(now: Date): string {
+  return new Date(now.getTime() + WHATSAPP_PROMPT_SNOOZE_DAYS * 86_400_000).toISOString();
+}

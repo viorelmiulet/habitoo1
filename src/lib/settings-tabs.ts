@@ -35,7 +35,7 @@ export const SETTINGS_TAB_LABELS: Record<SettingsTab, string> = {
 
 export type SettingsTabGroup = { title: string; tabs: SettingsTab[] };
 
-/** Agentul vede doar „Contul meu"; managerul vede și grupa „Agenția". */
+/** Agentul vede doar „Contul meu", cu Integrările lui (WhatsApp Business); managerul vede și grupa „Agenția". */
 export function settingsTabGroups(
   user:
     | { role?: string | null; isAdmin?: boolean; isSuperadmin?: boolean; organization?: { ai_enabled?: boolean | null } | null }
@@ -45,6 +45,8 @@ export function settingsTabGroups(
   const groups: SettingsTabGroup[] = [{ title: "Contul meu", tabs: ["profile", "access"] }];
   if (!user?.isAdmin) {
     // Agenții văd fila AI doar pentru creditele AI ale agenției.
+    // Integrările personale (WhatsApp Business) sunt per agent.
+    groups[0].tabs.push("integrations");
     if (user?.organization?.ai_enabled === true) groups[0].tabs.push("ai");
     return groups;
   }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { WHATSAPP_CARD_ANCHOR, WHATSAPP_SETTINGS_TAB } from "@/lib/whatsapp/messages";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
@@ -118,7 +119,7 @@ export function WhatsappConversation({ target }: { target: WhatsappTarget }) {
       <div className="space-y-2 border-t border-border p-3">
         {!d.connected ? (
           <p className="text-sm text-muted-foreground" data-whatsapp-not-connected>
-            <Link to="/app/settings" search={{ tab: "profile" } as never} className="font-medium text-primary underline">
+            <Link to="/app/settings" search={{ tab: WHATSAPP_SETTINGS_TAB } as never} hash={WHATSAPP_CARD_ANCHOR} className="font-medium text-primary underline">
               {WHATSAPP_NOT_CONNECTED_MESSAGE}
             </Link>
           </p>

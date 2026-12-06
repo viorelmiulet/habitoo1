@@ -4,15 +4,15 @@ export type MetaErrorInfo = { code: number | null; subcode: number | null };
 
 const BY_CODE: Record<number, string> = {
   100: "WhatsApp a respins cererea: un câmp este invalid.",
-  190: "Conexiunea WhatsApp a expirat. Reconectează WhatsApp în Setări → Profil.",
-  200: "Contul conectat nu are permisiunea necesară. Reconectează WhatsApp în Setări → Profil.",
+  190: "Conexiunea WhatsApp a expirat. Reconectează WhatsApp în Setări → Integrări.",
+  200: "Contul conectat nu are permisiunea necesară. Reconectează WhatsApp în Setări → Integrări.",
   368: "Contul WhatsApp Business este restricționat temporar pentru încălcarea regulilor Meta.",
   4: "Prea multe cereri către WhatsApp. Încearcă din nou peste câteva minute.",
   80007: "Prea multe cereri către WhatsApp. Încearcă din nou peste câteva minute.",
   130429: "Prea multe mesaje trimise într-un timp scurt. Încearcă din nou peste câteva minute.",
   130472: "Mesajul nu a fost livrat: numărul face parte dintr-un experiment Meta.",
   131000: "WhatsApp nu a putut trimite mesajul. Încearcă din nou.",
-  131005: "Contul conectat nu are permisiunea necesară. Reconectează WhatsApp în Setări → Profil.",
+  131005: "Contul conectat nu are permisiunea necesară. Reconectează WhatsApp în Setări → Integrări.",
   131008: "WhatsApp a respins cererea: lipsește un câmp obligatoriu.",
   131009: "WhatsApp a respins cererea: un câmp este invalid.",
   131016: "Serviciul WhatsApp este indisponibil momentan. Încearcă din nou.",
@@ -21,7 +21,7 @@ const BY_CODE: Record<number, string> = {
   131030: "Număr invalid: destinatarul nu este în lista numerelor de test permise.",
   131031: "Contul WhatsApp Business este blocat.",
   131042: "Lipsă metodă de plată: adaugă o metodă de plată în contul WhatsApp Business (Meta Business Suite).",
-  131045: "Numărul de telefon nu este înregistrat corect la WhatsApp. Reconectează WhatsApp în Setări → Profil.",
+  131045: "Numărul de telefon nu este înregistrat corect la WhatsApp. Reconectează WhatsApp în Setări → Integrări.",
   131047: "Fereastra de 24 de ore a expirat. Trimite un șablon aprobat.",
   131048: "Limită de trimitere atinsă din cauza semnalărilor de spam.",
   131049: "Meta nu a livrat mesajul pentru a proteja clientul de prea multe mesaje de marketing.",
@@ -37,7 +37,7 @@ const BY_CODE: Record<number, string> = {
   132012: "Formatul variabilelor nu corespunde șablonului.",
   132015: "Șablonul este pus pe pauză de Meta din cauza calității scăzute.",
   132016: "Șablonul a fost dezactivat de Meta din cauza calității scăzute.",
-  133010: "Numărul de telefon nu este înregistrat la WhatsApp Cloud API. Reconectează WhatsApp în Setări → Profil.",
+  133010: "Numărul de telefon nu este înregistrat la WhatsApp Cloud API. Reconectează WhatsApp în Setări → Integrări.",
   135000: "WhatsApp nu a putut trimite mesajul. Încearcă din nou.",
 };
 

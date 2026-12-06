@@ -38,6 +38,7 @@ import { ProperstarFeedCard } from "@/components/app/ProperstarFeedCard";
 
 import { AccountAccessCard } from "@/components/app/AccountAccessCard";
 import { supabase } from "@/integrations/supabase/client";
+import { WHATSAPP_CARD_ANCHOR, WHATSAPP_SETTINGS_TAB } from "@/lib/whatsapp/messages";
 import { AGENCY_FIELD_LABELS, validateRequiredAgencyField } from "@/lib/agency-public-data";
 import {
   AVATAR_BUCKET,
@@ -427,11 +428,15 @@ function SettingsPage() {
               ) : null}
             </SettingsCard>
             {user?.profile?.organization_id ? (
-              <div className="mt-6">
-                <SettingsCard title="WhatsApp Business" description="Numărul tău de WhatsApp Business, conectat la Habitoo pentru a primi mesajele clienților în CRM.">
-                  <WhatsappConnectionCard />
-                </SettingsCard>
-              </div>
+              <p className="mt-4 text-sm text-muted-foreground" data-whatsapp-moved>
+                <button
+                  type="button"
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                  onClick={() => selectTab(WHATSAPP_SETTINGS_TAB)}
+                >
+                  WhatsApp Business → Integrări
+                </button>
+              </p>
             ) : null}
             {user?.profile?.organization_id ? (
               <div className="mt-6">
@@ -725,19 +730,27 @@ function SettingsPage() {
             </TabsContent>
           ) : null}
 
-          {user?.isAdmin ? (
-            <TabsContent data-tour="settings-integrations" value="integrations" className="mt-0">
-              <div className="space-y-6">
+          <TabsContent data-tour="settings-integrations" value="integrations" className="mt-0">
+            <div className="space-y-6">
+              {/* Per agent: fiecare își vede și își conectează doar numărul lui. */}
+              {user?.profile?.organization_id ? (
+                <div id={WHATSAPP_CARD_ANCHOR} className="scroll-mt-24">
+                  <SettingsCard title="WhatsApp Business" description="Numărul tău de WhatsApp Business, conectat la Habitoo pentru a primi mesajele clienților în CRM.">
+                    <WhatsappConnectionCard />
+                  </SettingsCard>
+                </div>
+              ) : null}
+              {user?.isAdmin ? (
                 <SiteFeedMovedCard
                   onOpen={() => {
                     selectTab("portals");
                     window.setTimeout(() => document.getElementById("site-agentie")?.scrollIntoView({ block: "start" }), 300);
                   }}
                 />
-                <ArgusConnectionCard />
-              </div>
-            </TabsContent>
-          ) : null}
+              ) : null}
+              {user?.isAdmin ? <ArgusConnectionCard /> : null}
+            </div>
+          </TabsContent>
 
           <TabsContent value="ai" className="mt-0 space-y-4">
             <AiCreditsUsageCard />

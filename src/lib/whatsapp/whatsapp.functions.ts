@@ -1,11 +1,17 @@
-// Setări → Profil: conexiunea WhatsApp Business a utilizatorului curent.
+// Setări → Integrări: conexiunea WhatsApp Business a utilizatorului curent.
 // Nu întoarce niciodată tokenuri.
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireActiveOrgAuth } from "@/lib/org-access";
 import { META_GRAPH_VERSION } from "@/lib/meta/constants";
-import { WHATSAPP_ERROR_MESSAGES, type WhatsappOverview } from "./messages";
+import {
+  WHATSAPP_ERROR_MESSAGES,
+  WHATSAPP_PROMPT_ACTION_KEY,
+  shouldShowWhatsappPrompt,
+  whatsappPromptSnoozeUntil,
+  type WhatsappOverview,
+} from "./messages";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Ctx = { supabase: any; userId: string };
@@ -98,5 +104,55 @@ export const logWhatsappSignupSession = createServerFn({ method: "POST" })
       ...(data.step ? { step: data.step } : {}),
       ...(data.errorCode ? { error_code: data.errorCode } : {}),
     });
+    return { ok: true as const };
+  });
+
+/** Acasă: sugestia de conectare. Întoarce doar dacă se arată, citind cu drepturile agentului. */
+export const getWhatsappPrompt = createServerFn({ method: "GET" })
+  .middleware([requireActiveOrgAuth])
+  .handler(async ({ context }): Promise<{ show: boolean }> => {
+    setResponseHeader("Cache-Control", "no-store");
+    const ctx = context as unknown as Ctx;
+    const { whatsappConfig } = await import("./whatsapp.server");
+    if (!whatsappConfig()) return { show: false };
+    const [conn, pref] = await Promise.all([
+      ctx.supabase.from("whatsapp_connections").select("status").eq("user_id", ctx.userId).maybeSingle(),
+      ctx.supabase
+        .from("home_action_preferences")
+        .select("snoozed_until")
+        .eq("user_id", ctx.userId)
+        .eq("action_key", WHATSAPP_PROMPT_ACTION_KEY)
+        .maybeSingle(),
+    ]);
+    // Dacă starea nu poate fi citită, nu insistăm cu sugestia.
+    if (conn.error || pref.error) return { show: false };
+    return {
+      show: shouldShowWhatsappPrompt({
+        configured: true,
+        connected: conn.data?.status === "connected",
+        snoozedUntil: (pref.data?.snoozed_until as string | null | undefined) ?? null,
+        now: new Date(),
+      }),
+    };
+  });
+
+/** „Nu acum”: sugestia nu mai apare 30 de zile pentru agentul curent. */
+export const dismissWhatsappPrompt = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .handler(async ({ context }) => {
+    const ctx = context as unknown as Ctx;
+    const { data: org, error } = await ctx.supabase.rpc("current_org");
+    if (error || !org) throw new Error(WHATSAPP_ERROR_MESSAGES.no_org);
+    const { error: saveError } = await ctx.supabase.from("home_action_preferences").upsert(
+      {
+        user_id: ctx.userId,
+        organization_id: org,
+        action_key: WHATSAPP_PROMPT_ACTION_KEY,
+        ignored: false,
+        snoozed_until: whatsappPromptSnoozeUntil(new Date()),
+      },
+      { onConflict: "user_id,action_key" },
+    );
+    if (saveError) throw new Error("Alegerea nu a putut fi salvată.");
     return { ok: true as const };
   });
