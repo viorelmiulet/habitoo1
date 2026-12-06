@@ -15,8 +15,11 @@ export const WHATSAPP_ERROR_MESSAGES = {
 
 export type WhatsappErrorCode = keyof typeof WHATSAPP_ERROR_MESSAGES;
 
+export type WhatsappProvider = "cloud_api" | "web_gateway";
+
 export type WhatsappConnectionView = {
-  status: "connected" | "disconnected" | "error";
+  provider: WhatsappProvider;
+  status: "connected" | "disconnected" | "error" | "pending_qr" | "reconnecting" | "logged_out";
   displayPhoneNumber: string | null;
   displayName: string | null;
   connectedAt: string | null;
@@ -25,6 +28,8 @@ export type WhatsappConnectionView = {
 
 export type WhatsappOverview = {
   configured: boolean;
+  /** Conectarea rapidă (gateway propriu, cod QR) are secretele puse. */
+  gatewayConfigured: boolean;
   appId: string | null;
   configId: string | null;
   graphVersion: string;
@@ -55,4 +60,37 @@ export function shouldShowWhatsappPrompt(input: {
 
 export function whatsappPromptSnoozeUntil(now: Date): string {
   return new Date(now.getTime() + WHATSAPP_PROMPT_SNOOZE_DAYS * 86_400_000).toISOString();
+}
+
+// ── Conectarea rapidă cu cod QR (gateway propriu, WhatsApp Web) ──
+export const WHATSAPP_GATEWAY_CONSENT_TEXT =
+  "Înțeleg că această conectare folosește WhatsApp Web, nu API-ul oficial Meta. Numărul meu poate fi restricționat de WhatsApp dacă trimit mesaje nesolicitate sau în masă. Habitoo limitează automat ritmul mesajelor.";
+export const WHATSAPP_GATEWAY_QR_STEPS = "Deschide WhatsApp pe telefon → Dispozitive asociate → Asociază un dispozitiv → scanează codul";
+export const WHATSAPP_GATEWAY_CODE_STEPS = "Dispozitive asociate → Asociază un dispozitiv → Asociază cu numărul de telefon";
+export const WHATSAPP_GATEWAY_REPLACE_TEXT = "Conexiunea oficială va fi înlocuită";
+
+export const WHATSAPP_GATEWAY_ERRORS = {
+  config: WHATSAPP_NOT_CONFIGURED_MESSAGE,
+  no_org: WHATSAPP_ERROR_MESSAGES.no_org,
+  phone: "Numărul de telefon nu este valid.",
+  start: "Codul nu a putut fi generat. Încearcă din nou.",
+  save: "Conexiunea nu a putut fi salvată. Încearcă din nou.",
+  disconnect: "Deconectarea nu a reușit. Încearcă din nou.",
+} as const;
+export type WhatsappGatewayErrorCode = keyof typeof WHATSAPP_GATEWAY_ERRORS;
+
+/** Starea citită direct de la gateway. Codul QR vine doar de aici și nu se salvează nicăieri. */
+export type WhatsappGatewayStatus = {
+  /** Starea gateway-ului (`connecting`, `qr`, `connected`, `qr_expired`…), `none` fără conexiune, `unavailable` dacă nu răspunde. */
+  status: string;
+  qr: string | null;
+  pairingCode: string | null;
+  phone: string | null;
+  risk: string | null;
+};
+
+/** Cât timp starea e una dintre acestea, cardul întreabă gateway-ul la 3 secunde. */
+export const WHATSAPP_GATEWAY_POLL_MS = 3000;
+export function shouldPollWhatsappGateway(status: string | null | undefined): boolean {
+  return status === "connecting" || status === "qr";
 }

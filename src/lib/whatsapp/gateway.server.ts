@@ -66,7 +66,9 @@ async function call(method: "GET" | "POST" | "DELETE", path: string, body: unkno
 
 const session = (id: string) => `/sessions/${encodeURIComponent(id)}`;
 
-export const startSession = (id: string, deps: GatewayDeps = {}) => call("POST", `${session(id)}/start`, undefined, deps);
+/** `pairingPhone` (doar cifre) cere un cod de asociere în locul codului QR. */
+export const startSession = (id: string, deps: GatewayDeps = {}, pairingPhone?: string) =>
+  call("POST", `${session(id)}/start`, pairingPhone ? { pairingPhone } : undefined, deps);
 export const getSession = (id: string, deps: GatewayDeps = {}) => call("GET", session(id), undefined, deps);
 export const deleteSession = (id: string, deps: GatewayDeps = {}) => call("DELETE", session(id), undefined, deps);
 /** Gateway-ul răspunde 202; confirmarea vine prin evenimentul `message.sent` sau `message.failed`. */

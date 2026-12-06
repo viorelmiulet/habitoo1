@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { FileText, Link2Off, MessageCircle } from "lucide-react";
+import { AlertTriangle, FileText, Link2Off, MessageCircle } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { WhatsappGatewayConnect } from "@/components/app/whatsapp/WhatsappGatewayConnect";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { InlineLoading } from "@/components/app/LoadingState";
 import { QueryError } from "@/components/app/QueryError";
@@ -13,6 +15,7 @@ import { formatDateTime } from "@/lib/format";
 import {
   completeWhatsappSignup,
   disconnectWhatsappConnection,
+  disconnectWhatsappGateway,
   getWhatsappOverview,
   logWhatsappSignupSession,
 } from "@/lib/whatsapp/whatsapp.functions";
@@ -39,6 +42,7 @@ export function WhatsappConnectionCard() {
   const load = useServerFn(getWhatsappOverview);
   const complete = useServerFn(completeWhatsappSignup);
   const disconnect = useServerFn(disconnectWhatsappConnection);
+  const disconnectGateway = useServerFn(disconnectWhatsappGateway);
   const logSession = useServerFn(logWhatsappSignupSession);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -47,7 +51,10 @@ export function WhatsappConnectionCard() {
   const failed = useRef(false);
   const q = useQuery({ queryKey: KEY, queryFn: () => load() });
   const d = q.data;
+  const viaGateway = d?.connection?.provider === "web_gateway";
   const connected = d?.connection?.status === "connected";
+  const reconnecting = viaGateway && d?.connection?.status === "reconnecting";
+  const refresh = useCallback(() => void qc.invalidateQueries({ queryKey: KEY }), [qc]);
 
   const finish = useMutation({
     mutationFn: (input: { code: string } & Session) => complete({ data: input }),
@@ -62,9 +69,9 @@ export function WhatsappConnectionCard() {
     onSettled: () => setBusy(false),
   });
   const drop = useMutation({
-    mutationFn: (_: void) => disconnect(),
+    mutationFn: (_: void) => (viaGateway ? disconnectGateway() : disconnect()),
     onSuccess: () => {
-      toast.success("WhatsApp Business a fost deconectat.");
+      toast.success(viaGateway ? "WhatsApp a fost deconectat." : "WhatsApp Business a fost deconectat.");
       void qc.invalidateQueries({ queryKey: KEY });
     },
     onError: (e: unknown) => toastError(e),
@@ -157,50 +164,87 @@ export function WhatsappConnectionCard() {
   if (q.isError || !d) return <QueryError error={q.error} onRetry={() => q.refetch()} />;
   const c = d.connection;
 
+  // Avertismentele gateway-ului (risc ridicat, telefon deconectat) sunt deja texte pentru agent.
+  const warning = viaGateway && c?.lastError ? (
+    <p className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" role="alert" data-whatsapp-warning>
+      <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> <span className="min-w-0">{c.lastError}</span>
+    </p>
+  ) : null;
+
   return (
     <div className="min-w-0 space-y-4" data-whatsapp-card>
-      {connected && c ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <MessageCircle className="size-5" aria-hidden />
+      {(connected || reconnecting) && c ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <MessageCircle className="size-5" aria-hidden />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate font-medium" data-whatsapp-number>{c.displayPhoneNumber ?? "Număr conectat"}</p>
+                <p className="truncate text-sm text-muted-foreground">
+                  {c.displayName ?? (viaGateway ? "WhatsApp" : "WhatsApp Business")}
+                  {c.connectedAt ? ` · conectat pe ${formatDateTime(c.connectedAt)}` : ""}
+                </p>
+                {viaGateway ? (
+                  <Badge variant="secondary" className="mt-1.5" data-whatsapp-gateway-badge>
+                    Conectat prin cod QR
+                  </Badge>
+                ) : null}
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="truncate font-medium" data-whatsapp-number>{c.displayPhoneNumber ?? "Număr conectat"}</p>
-              <p className="truncate text-sm text-muted-foreground">
-                {c.displayName ?? "WhatsApp Business"}
-                {c.connectedAt ? ` · conectat pe ${formatDateTime(c.connectedAt)}` : ""}
-              </p>
-            </div>
+            {reconnecting ? (
+              <p className="text-sm text-muted-foreground" role="status" data-whatsapp-reconnecting>Se reconectează…</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {viaGateway ? null : (
+                  <Button variant="outline" asChild>
+                    <Link to="/app/settings/whatsapp-templates">
+                      <FileText className="size-4" /> Șabloane WhatsApp
+                    </Link>
+                  </Button>
+                )}
+                <Button variant="outline" onClick={() => setConfirm(true)} disabled={drop.isPending}>
+                  <Link2Off className="size-4" /> Deconectează
+                </Button>
+              </div>
+            )}
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" asChild>
-              <Link to="/app/settings/whatsapp-templates">
-                <FileText className="size-4" /> Șabloane WhatsApp
-              </Link>
-            </Button>
-            <Button variant="outline" onClick={() => setConfirm(true)} disabled={drop.isPending}>
-              <Link2Off className="size-4" /> Deconectează
-            </Button>
-          </div>
-        </div>
+          {warning}
+          {viaGateway ? null : (
+            <WhatsappGatewayConnect configured={d.gatewayConfigured} officialConnected onChanged={refresh} />
+          )}
+        </>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Conectează numărul tău de WhatsApp Business ca mesajele clienților să ajungă în Habitoo. Aplicația de pe telefon și
+            Conectează numărul tău de WhatsApp ca mesajele clienților să ajungă în Habitoo. Aplicația de pe telefon și
             conversațiile din ea rămân neschimbate.
           </p>
-          <Button className="btn-lift" onClick={start} disabled={!d.configured || busy || finish.isPending}>
-            <MessageCircle className="size-4" /> {busy || finish.isPending ? "Se conectează…" : "Conectează WhatsApp"}
-          </Button>
-          {!d.configured ? (
-            <p className="text-sm text-muted-foreground" data-whatsapp-unconfigured>{WHATSAPP_NOT_CONFIGURED_MESSAGE}</p>
-          ) : null}
-          {d.configured && c?.status === "error" ? (
-            <p className="text-sm text-destructive">
-              {WHATSAPP_ERROR_MESSAGES[(c.lastError ?? "") as keyof typeof WHATSAPP_ERROR_MESSAGES] ?? WHATSAPP_ERROR_MESSAGES.exchange_failed}
-            </p>
-          ) : null}
+          {warning}
+          <div className="grid gap-3 lg:grid-cols-2">
+            <div className="min-w-0 space-y-3 rounded-lg border p-4" data-whatsapp-official>
+              <div className="flex items-start gap-3">
+                <MessageCircle className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+                <div className="min-w-0">
+                  <p className="font-medium">Conectare oficială (Meta)</p>
+                  <p className="text-sm text-muted-foreground">Prin WhatsApp Business și contul tău Meta, cu șabloane de mesaje.</p>
+                </div>
+              </div>
+              <Button className="btn-lift" onClick={start} disabled={!d.configured || busy || finish.isPending}>
+                <MessageCircle className="size-4" /> {busy || finish.isPending ? "Se conectează…" : "Conectează WhatsApp"}
+              </Button>
+              {!d.configured ? (
+                <p className="text-sm text-muted-foreground" data-whatsapp-unconfigured>{WHATSAPP_NOT_CONFIGURED_MESSAGE}</p>
+              ) : null}
+              {d.configured && c?.status === "error" ? (
+                <p className="text-sm text-destructive">
+                  {WHATSAPP_ERROR_MESSAGES[(c.lastError ?? "") as keyof typeof WHATSAPP_ERROR_MESSAGES] ?? WHATSAPP_ERROR_MESSAGES.exchange_failed}
+                </p>
+              ) : null}
+            </div>
+            <WhatsappGatewayConnect configured={d.gatewayConfigured} officialConnected={false} onChanged={refresh} />
+          </div>
         </>
       )}
       <ConfirmDialog
