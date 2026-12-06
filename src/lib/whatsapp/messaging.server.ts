@@ -5,6 +5,8 @@
  */
 import { decryptPortalCredential } from "@/lib/portals/crypto.server";
 import { META_GRAPH_BASE } from "@/lib/meta/constants";
+import { sendGatewayText, type GatewaySendDeps } from "./gateway-send.server";
+import { WHATSAPP_GATEWAY_TEMPLATES_MESSAGE, whatsappGatewayFailureMessage } from "./gateway-limits";
 import { parseMetaError, whatsappMetaErrorMessage, whatsappStatusErrorMessage, type MetaErrorInfo } from "./meta-errors";
 import {
   WHATSAPP_NOT_CONNECTED_MESSAGE,
@@ -30,7 +32,7 @@ type Fetch = typeof fetch;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
 
-export type WhatsappSendErrorKind = "not_connected" | "no_phone" | "window_expired" | "template_not_approved" | "variables" | "meta" | "network" | "save";
+export type WhatsappSendErrorKind = "not_connected" | "no_phone" | "window_expired" | "template_not_approved" | "variables" | "meta" | "network" | "save" | "rate_limited" | "gateway" | "templates_unavailable";
 
 /** Eroare cu mesaj în română, sigur de arătat agentului. */
 export class WhatsappSendError extends Error {
@@ -39,7 +41,16 @@ export class WhatsappSendError extends Error {
   }
 }
 
-export type MessagingDeps = { fetch?: Fetch; decrypt?: (enc: string) => string | null; now?: () => number };
+export type MessagingDeps = { fetch?: Fetch; decrypt?: (enc: string) => string | null; now?: () => number } & GatewaySendDeps;
+
+type OwnRoute = { provider: "cloud_api" | "web_gateway"; status: string | null; sessionId: string | null };
+
+/** Metoda de conectare a agentului: decide pe ce rută pleacă mesajul. Fără rând = ruta oficială, care raportează „neconectat”. */
+async function ownRoute(db: Db, userId: string): Promise<OwnRoute> {
+  const { data: row } = await db.from("whatsapp_connections").select("provider, status, gateway_session_id").eq("user_id", userId).maybeSingle();
+  if (row?.provider !== "web_gateway") return { provider: "cloud_api", status: row?.status ?? null, sessionId: null };
+  return { provider: "web_gateway", status: row.status ?? null, sessionId: row.gateway_session_id ?? null };
+}
 
 type Connection = { id: string; organization_id: string; waba_id: string; phone_number_id: string; token: string };
 
@@ -133,8 +144,23 @@ async function recordOutbound(
   return { id: (data as string | null) ?? null, waMessageId };
 }
 
-/** Mesaj text liber: doar în fereastra de 24 de ore de la ultimul mesaj al clientului. */
-export async function sendWhatsappText(db: Db, input: { userId: string; phone: string | null; text: string }, deps: MessagingDeps = {}) {
+/**
+ * Mesaj text liber. Conexiune oficială: doar în fereastra de 24 de ore de la ultimul mesaj al clientului.
+ * Conexiune prin cod QR: fără fereastră, cu limitarea ritmului; mesajul rămâne „pending” până la confirmare.
+ */
+export async function sendWhatsappText(
+  db: Db,
+  input: { userId: string; phone: string | null; text: string },
+  deps: MessagingDeps = {},
+): Promise<{ id: string | null; waMessageId: string }> {
+  const route = await ownRoute(db, input.userId);
+  if (route.provider === "web_gateway") {
+    const to = normalizeWhatsappPhone(input.phone);
+    if (!to) throw new WhatsappSendError("no_phone", WHATSAPP_NO_PHONE_MESSAGE);
+    const out = await sendGatewayText(db, { userId: input.userId, status: route.status, sessionId: route.sessionId, phone: to, text: input.text }, deps);
+    if (!out.ok) throw new WhatsappSendError(out.kind, out.message);
+    return { id: out.id, waMessageId: out.clientMessageId };
+  }
   const conn = await loadOwnConnection(db, input.userId, deps);
   const phone = normalizeWhatsappPhone(input.phone);
   if (!phone) throw new WhatsappSendError("no_phone", WHATSAPP_NO_PHONE_MESSAGE);
@@ -151,6 +177,9 @@ export async function sendWhatsappTemplate(
   input: { userId: string; phone: string | null; templateId: string; variables: string[] },
   deps: MessagingDeps = {},
 ) {
+  if ((await ownRoute(db, input.userId)).provider === "web_gateway") {
+    throw new WhatsappSendError("templates_unavailable", WHATSAPP_GATEWAY_TEMPLATES_MESSAGE);
+  }
   const conn = await loadOwnConnection(db, input.userId, deps);
   const phone = normalizeWhatsappPhone(input.phone);
   if (!phone) throw new WhatsappSendError("no_phone", WHATSAPP_NO_PHONE_MESSAGE);
@@ -312,9 +341,10 @@ const MESSAGE_COLS = "id, direction, origin, body, message_type, template_name, 
 
 /** Conversația agentului cu clientul din fișă. Citită cu drepturile agentului: vede doar mesajele lui. */
 export async function loadWhatsappConversation(userDb: Db, userId: string, target: WhatsappTarget): Promise<WhatsappConversationView> {
-  const { data: conn } = await userDb.from("whatsapp_connections").select("status").eq("user_id", userId).maybeSingle();
+  const { data: conn } = await userDb.from("whatsapp_connections").select("provider, status").eq("user_id", userId).maybeSingle();
+  const provider = conn ? (conn.provider === "web_gateway" ? ("web_gateway" as const) : ("cloud_api" as const)) : null;
   const resolved = await resolveTargetPhones(userDb, target);
-  const empty: WhatsappConversationView = { userId, connected: conn?.status === "connected", phone: null, lastInboundAt: null, messages: [] };
+  const empty: WhatsappConversationView = { userId, provider, connected: conn?.status === "connected", phone: null, lastInboundAt: null, messages: [] };
   if (!resolved) return empty;
   const filters = [
     ...(resolved.contactId ? [`contact_id.eq.${resolved.contactId}`] : []),
@@ -325,6 +355,8 @@ export async function loadWhatsappConversation(userDb: Db, userId: string, targe
     .from("whatsapp_messages")
     .select(MESSAGE_COLS)
     .eq("user_id", userId)
+    // „pending” ca origine = doar starea a sosit, fără conținut. Mesajele scrise în Habitoo și încă
+    // neconfirmate au originea „app” și starea „pending”, deci rămân în conversație.
     .neq("origin", "pending")
     .or(filters.join(","))
     .order("created_at", { ascending: false })
@@ -342,7 +374,7 @@ export async function loadWhatsappConversation(userDb: Db, userId: string, targe
       templateName: (r["template_name"] as string | null) ?? null,
       status: String(r["status"]),
       at: at(r),
-      error: r["status"] === "failed" ? whatsappStatusErrorMessage(r["status_errors"]) : null,
+      error: r["status"] === "failed" ? (whatsappStatusErrorMessage(r["status_errors"]) ?? whatsappGatewayFailureMessage(r["status_errors"])) : null,
     }))
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   // Se răspunde pe numărul de pe care a scris ultima dată clientul; altfel pe numărul din fișă.

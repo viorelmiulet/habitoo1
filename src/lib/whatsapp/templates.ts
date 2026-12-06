@@ -174,6 +174,8 @@ export type WhatsappChatMessage = {
 
 export type WhatsappConversationView = {
   userId: string;
+  /** Metoda de conectare a agentului; `null` fără conexiune. Prin cod QR nu există fereastra de 24 de ore și nici șabloane. */
+  provider?: "cloud_api" | "web_gateway" | null;
   connected: boolean;
   phone: string | null;
   lastInboundAt: string | null;
@@ -183,6 +185,7 @@ export type WhatsappConversationView = {
 export type WhatsappTarget = { contactId: string } | { leadId: string };
 
 export const WHATSAPP_SENT_STATUS_LABELS: Record<string, string> = {
+  pending: "Se trimite…",
   accepted: "Trimis",
   unknown: "Trimis",
   sent: "Trimis",

@@ -17455,6 +17455,18 @@ export type Database = {
         }
         Returns: string
       }
+      whatsapp_gateway_queue_text: {
+        Args: {
+          _body: string
+          _client_message_id: string
+          _customer_phone: string
+          _max_new_per_day: number
+          _max_per_hour: number
+          _min_interval_seconds: number
+          _user: string
+        }
+        Returns: Json
+      }
       whatsapp_gateway_store_message: {
         Args: {
           _body: string

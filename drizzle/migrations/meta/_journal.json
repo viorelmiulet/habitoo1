@@ -2703,6 +2703,13 @@
       "when": 1796588261216,
       "tag": "0385_whatsapp_web_gateway",
       "breakpoints": true
+    },
+    {
+      "idx": 386,
+      "version": "7",
+      "when": 1796589897014,
+      "tag": "0386_whatsapp_gateway_send",
+      "breakpoints": true
     }
   ]
 }

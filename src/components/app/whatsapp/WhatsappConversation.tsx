@@ -3,7 +3,7 @@ import { WHATSAPP_CARD_ANCHOR, WHATSAPP_SETTINGS_TAB } from "@/lib/whatsapp/mess
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { AlertCircle, Check, CheckCheck, FileText, MessageCircle, Send, Smartphone } from "lucide-react";
+import { AlertCircle, Check, CheckCheck, Clock, FileText, MessageCircle, Send, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/app/EmptyState";
@@ -26,9 +26,9 @@ import {
 } from "@/lib/whatsapp/templates";
 import { WhatsappTemplatePicker } from "./WhatsappTemplatePicker";
 
-function StatusMark({ m }: { m: WhatsappChatMessage }) {
-  const label = WHATSAPP_SENT_STATUS_LABELS[m.status] ?? "Trimis";
-  const Icon = m.status === "failed" ? AlertCircle : m.status === "delivered" || m.status === "read" ? CheckCheck : Check;
+function StatusMark({ m, viaGateway }: { m: WhatsappChatMessage; viaGateway: boolean }) {
+  const label = viaGateway && m.status === "failed" ? "Eșuat" : (WHATSAPP_SENT_STATUS_LABELS[m.status] ?? "Trimis");
+  const Icon = m.status === "failed" ? AlertCircle : m.status === "pending" ? Clock : m.status === "delivered" || m.status === "read" ? CheckCheck : Check;
   return (
     <span
       data-whatsapp-status={m.status}
@@ -75,7 +75,9 @@ export function WhatsappConversation({ target }: { target: WhatsappTarget }) {
   if (q.isLoading) return <InlineLoading />;
   if (q.isError || !q.data) return <QueryError error={q.error} onRetry={() => q.refetch()} compact />;
   const d = q.data;
-  const windowOpen = isWithinWhatsappWindow(d.lastInboundAt);
+  // Prin cod QR (WhatsApp Web) nu există fereastra de 24 de ore și nici șabloane.
+  const viaGateway = d.provider === "web_gateway";
+  const windowOpen = viaGateway || isWithinWhatsappWindow(d.lastInboundAt);
   const canType = d.connected && !!d.phone && windowOpen;
   const submit = () => {
     const body = text.trim();
@@ -106,7 +108,7 @@ export function WhatsappConversation({ target }: { target: WhatsappTarget }) {
                       </span>
                     ) : null}
                     <span>{formatDateTime(m.at)}</span>
-                    {mine ? <StatusMark m={m} /> : null}
+                    {mine ? <StatusMark m={m} viaGateway={viaGateway} /> : null}
                   </p>
                   {m.error ? <p className="mt-1 text-[11px] text-destructive">{m.error}</p> : null}
                 </div>
@@ -152,16 +154,18 @@ export function WhatsappConversation({ target }: { target: WhatsappTarget }) {
                 <Button className="btn-lift" disabled={!canType || !text.trim() || send.isPending} onClick={submit}>
                   <Send className="size-4" /> {send.isPending ? "Se trimite…" : "Trimite"}
                 </Button>
-                <Button variant="outline" onClick={() => setPicker(true)}>
-                  <FileText className="size-4" /> Alege șablon
-                </Button>
+                {viaGateway ? null : (
+                  <Button variant="outline" onClick={() => setPicker(true)}>
+                    <FileText className="size-4" /> Alege șablon
+                  </Button>
+                )}
               </div>
             </div>
             <p className="text-[11px] text-muted-foreground">Către {d.phone}</p>
           </>
         )}
       </div>
-      <WhatsappTemplatePicker open={picker} onOpenChange={setPicker} target={target} />
+      {viaGateway ? null : <WhatsappTemplatePicker open={picker} onOpenChange={setPicker} target={target} />}
     </div>
   );
 }

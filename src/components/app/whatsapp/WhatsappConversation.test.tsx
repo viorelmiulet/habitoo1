@@ -84,4 +84,16 @@ describe("WhatsappConversation", () => {
     expect(c.querySelector("[data-whatsapp-not-connected]")?.textContent).toBe("Conectează WhatsApp în Setări → Integrări");
     expect(c.querySelector("textarea")).toBeNull();
   });
+
+  it("conexiune prin cod QR: câmpul e mereu activ, fără blocarea de 24 de ore și fără șabloane, iar mesajele în curs arată „Se trimite…”", async () => {
+    const c = await render({ userId: "u1", provider: "web_gateway", connected: true, phone: "+40722111222", lastInboundAt: null, messages: [
+      msg({ direction: "outbound", origin: "app", status: "pending", body: "Revin imediat" }),
+      msg({ direction: "outbound", origin: "app", status: "failed", body: "Altul" }),
+    ] });
+    expect(c.querySelector("[data-whatsapp-window-expired]")).toBeNull();
+    expect((c.querySelector("textarea") as HTMLTextAreaElement).disabled).toBe(false);
+    expect(button(c, "Alege șablon")).toBeUndefined();
+    expect(c.querySelector('[data-whatsapp-status="pending"]')?.textContent).toContain("Se trimite…");
+    expect(c.querySelector('[data-whatsapp-status="failed"]')?.textContent).toContain("Eșuat");
+  });
 });
