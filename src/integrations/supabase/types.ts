@@ -14477,6 +14477,201 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_connections: {
+        Row: {
+          business_token_enc: string | null
+          connected_at: string | null
+          created_at: string
+          disconnected_at: string | null
+          display_name: string | null
+          display_phone_number: string | null
+          id: string
+          last_error: string | null
+          last_error_at: string | null
+          organization_id: string
+          phone_number_id: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          waba_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          business_token_enc?: string | null
+          connected_at?: string | null
+          created_at?: string
+          disconnected_at?: string | null
+          display_name?: string | null
+          display_phone_number?: string | null
+          id?: string
+          last_error?: string | null
+          last_error_at?: string | null
+          organization_id: string
+          phone_number_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          waba_id?: string | null
+        }
+        Update: {
+          business_token_enc?: string | null
+          connected_at?: string | null
+          created_at?: string
+          disconnected_at?: string | null
+          display_name?: string | null
+          display_phone_number?: string | null
+          id?: string
+          last_error?: string | null
+          last_error_at?: string | null
+          organization_id?: string
+          phone_number_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          waba_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_connections_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_connections_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_messages: {
+        Row: {
+          body: string | null
+          connection_id: string
+          contact_id: string | null
+          created_at: string
+          customer_name: string | null
+          customer_phone: string | null
+          delivered_at: string | null
+          direction: string
+          failed_at: string | null
+          id: string
+          message_type: string | null
+          organization_id: string
+          origin: string
+          payload: Json | null
+          read_at: string | null
+          sent_at: string | null
+          status: string
+          status_errors: Json | null
+          updated_at: string
+          user_id: string
+          wa_message_id: string
+          wa_timestamp: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          connection_id: string
+          contact_id?: string | null
+          created_at?: string
+          customer_name?: string | null
+          customer_phone?: string | null
+          delivered_at?: string | null
+          direction: string
+          failed_at?: string | null
+          id?: string
+          message_type?: string | null
+          organization_id: string
+          origin: string
+          payload?: Json | null
+          read_at?: string | null
+          sent_at?: string | null
+          status?: string
+          status_errors?: Json | null
+          updated_at?: string
+          user_id: string
+          wa_message_id: string
+          wa_timestamp?: string | null
+        }
+        Update: {
+          body?: string | null
+          connection_id?: string
+          contact_id?: string | null
+          created_at?: string
+          customer_name?: string | null
+          customer_phone?: string | null
+          delivered_at?: string | null
+          direction?: string
+          failed_at?: string | null
+          id?: string
+          message_type?: string | null
+          organization_id?: string
+          origin?: string
+          payload?: Json | null
+          read_at?: string | null
+          sent_at?: string | null
+          status?: string
+          status_errors?: Json | null
+          updated_at?: string
+          user_id?: string
+          wa_message_id?: string
+          wa_timestamp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_messages_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_messages_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_webhook_events: {
+        Row: {
+          attempts: number
+          body_sha256: string
+          id: string
+          last_attempt_at: string | null
+          payload: NonNullable<Json>
+          processed_at: string | null
+          processing_error: string | null
+          received_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          body_sha256: string
+          id?: string
+          last_attempt_at?: string | null
+          payload: NonNullable<Json>
+          processed_at?: string | null
+          processing_error?: string | null
+          received_at?: string
+        }
+        Update: {
+          attempts?: number
+          body_sha256?: string
+          id?: string
+          last_attempt_at?: string | null
+          payload?: NonNullable<Json>
+          processed_at?: string | null
+          processing_error?: string | null
+          received_at?: string
+        }
+        Relationships: []
+      }
       youtube_connections: {
         Row: {
           channel_id: string | null
@@ -17129,6 +17324,35 @@ export type Database = {
       watermark_prepare_enqueue: {
         Args: { _organization_id: string; _property_ids: string[] }
         Returns: number
+      }
+      whatsapp_apply_status: {
+        Args: {
+          _at: string
+          _errors: Json
+          _phone_number_id: string
+          _recipient_phone: string
+          _status: string
+          _wa_message_id: string
+        }
+        Returns: string
+      }
+      whatsapp_match_contact: {
+        Args: { _org: string; _phone: string; _user: string }
+        Returns: string
+      }
+      whatsapp_store_message: {
+        Args: {
+          _body: string
+          _customer_name: string
+          _customer_phone: string
+          _direction: string
+          _message_type: string
+          _payload: Json
+          _phone_number_id: string
+          _wa_message_id: string
+          _wa_timestamp: string
+        }
+        Returns: string
       }
       zup_claim_status: {
         Args: { _organization: string; _property: string; _transaction: string }

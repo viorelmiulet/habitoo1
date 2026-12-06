@@ -183,6 +183,7 @@ import { Route as ApiPublicPartnerLogoIdRouteImport } from './routes/api/public/
 import { Route as ApiPublicPortalLogoSlugRouteImport } from './routes/api/public/portal-logo/$slug'
 import { Route as ApiPublicRequestsUpsertRouteImport } from './routes/api/public/requests/upsert'
 import { Route as ApiPublicSandboxPhotoKindRouteImport } from './routes/api/public/sandbox-photo.$kind'
+import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp/webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
@@ -1242,6 +1243,12 @@ const ApiPublicSandboxPhotoKindRoute =
     path: '/api/public/sandbox-photo/$kind',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicWhatsappWebhookRoute =
+  ApiPublicWhatsappWebhookRouteImport.update({
+    id: '/api/public/whatsapp/webhook',
+    path: '/api/public/whatsapp/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
   id: '/lovable/email/auth/preview',
   path: '/lovable/email/auth/preview',
@@ -1945,6 +1952,7 @@ export interface FileRoutesByFullPath {
   '/api/public/portal-logo/$slug': typeof ApiPublicPortalLogoSlugRoute
   '/api/public/requests/upsert': typeof ApiPublicRequestsUpsertRoute
   '/api/public/sandbox-photo/$kind': typeof ApiPublicSandboxPhotoKindRoute
+  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -2208,6 +2216,7 @@ export interface FileRoutesByTo {
   '/api/public/portal-logo/$slug': typeof ApiPublicPortalLogoSlugRoute
   '/api/public/requests/upsert': typeof ApiPublicRequestsUpsertRoute
   '/api/public/sandbox-photo/$kind': typeof ApiPublicSandboxPhotoKindRoute
+  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -2477,6 +2486,7 @@ export interface FileRoutesById {
   '/api/public/portal-logo/$slug': typeof ApiPublicPortalLogoSlugRoute
   '/api/public/requests/upsert': typeof ApiPublicRequestsUpsertRoute
   '/api/public/sandbox-photo/$kind': typeof ApiPublicSandboxPhotoKindRoute
+  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -2746,6 +2756,7 @@ export interface FileRouteTypes {
     | '/api/public/portal-logo/$slug'
     | '/api/public/requests/upsert'
     | '/api/public/sandbox-photo/$kind'
+    | '/api/public/whatsapp/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -3009,6 +3020,7 @@ export interface FileRouteTypes {
     | '/api/public/portal-logo/$slug'
     | '/api/public/requests/upsert'
     | '/api/public/sandbox-photo/$kind'
+    | '/api/public/whatsapp/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -3277,6 +3289,7 @@ export interface FileRouteTypes {
     | '/api/public/portal-logo/$slug'
     | '/api/public/requests/upsert'
     | '/api/public/sandbox-photo/$kind'
+    | '/api/public/whatsapp/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -3481,6 +3494,7 @@ export interface RootRouteChildren {
   ApiPublicPortalLogoSlugRoute: typeof ApiPublicPortalLogoSlugRoute
   ApiPublicRequestsUpsertRoute: typeof ApiPublicRequestsUpsertRoute
   ApiPublicSandboxPhotoKindRoute: typeof ApiPublicSandboxPhotoKindRoute
+  ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -4776,6 +4790,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSandboxPhotoKindRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/whatsapp/webhook': {
+      id: '/api/public/whatsapp/webhook'
+      path: '/api/public/whatsapp/webhook'
+      fullPath: '/api/public/whatsapp/webhook'
+      preLoaderRoute: typeof ApiPublicWhatsappWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/auth/preview': {
       id: '/lovable/email/auth/preview'
       path: '/lovable/email/auth/preview'
@@ -5962,6 +5983,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicPortalLogoSlugRoute: ApiPublicPortalLogoSlugRoute,
   ApiPublicRequestsUpsertRoute: ApiPublicRequestsUpsertRoute,
   ApiPublicSandboxPhotoKindRoute: ApiPublicSandboxPhotoKindRoute,
+  ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,

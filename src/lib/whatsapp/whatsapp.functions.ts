@@ -1,0 +1,102 @@
+// Setări → Profil: conexiunea WhatsApp Business a utilizatorului curent.
+// Nu întoarce niciodată tokenuri.
+import { createServerFn } from "@tanstack/react-start";
+import { setResponseHeader } from "@tanstack/react-start/server";
+import { z } from "zod";
+import { requireActiveOrgAuth } from "@/lib/org-access";
+import { META_GRAPH_VERSION } from "@/lib/meta/constants";
+import { WHATSAPP_ERROR_MESSAGES, type WhatsappOverview } from "./messages";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Ctx = { supabase: any; userId: string };
+
+export const getWhatsappOverview = createServerFn({ method: "GET" })
+  .middleware([requireActiveOrgAuth])
+  .handler(async ({ context }): Promise<WhatsappOverview> => {
+    setResponseHeader("Cache-Control", "no-store");
+    const ctx = context as unknown as Ctx;
+    const { whatsappConfig } = await import("./whatsapp.server");
+    const cfg = whatsappConfig();
+    // Citire cu drepturile utilizatorului: RLS întoarce doar conexiunea lui, fără coloana tokenului.
+    const { data: row } = await ctx.supabase
+      .from("whatsapp_connections")
+      .select("status, display_phone_number, display_name, connected_at, last_error")
+      .eq("user_id", ctx.userId)
+      .maybeSingle();
+    return {
+      configured: !!cfg,
+      appId: cfg?.appId ?? null,
+      configId: cfg?.configId ?? null,
+      graphVersion: META_GRAPH_VERSION,
+      connection: row
+        ? {
+            status: row.status,
+            displayPhoneNumber: row.display_phone_number,
+            displayName: row.display_name,
+            connectedAt: row.connected_at,
+            lastError: row.last_error,
+          }
+        : null,
+    };
+  });
+
+const graphId = z.string().regex(/^\d{5,30}$/);
+
+export const completeWhatsappSignup = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((d) => z.object({ code: z.string().min(1).max(4000), wabaId: graphId, phoneNumberId: graphId }).parse(d))
+  .handler(async ({ data, context }) => {
+    const ctx = context as unknown as Ctx;
+    const m = await import("./whatsapp.server");
+    const cfg = m.whatsappConfig();
+    if (!cfg) throw new Error(WHATSAPP_ERROR_MESSAGES.config);
+    const { data: profile } = await ctx.supabase.from("profiles").select("organization_id").eq("id", ctx.userId).maybeSingle();
+    const organizationId = profile?.organization_id as string | undefined;
+    if (!organizationId) throw new Error(WHATSAPP_ERROR_MESSAGES.no_org);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    try {
+      const out = await m.connectWhatsapp(supabaseAdmin, { userId: ctx.userId, organizationId, ...data }, cfg);
+      await m.whatsappAudit(supabaseAdmin, organizationId, ctx.userId, "whatsapp.connected", {});
+      return { ok: true as const, ...out };
+    } catch (e) {
+      const code = e instanceof m.WhatsappError ? e.code : "exchange_failed";
+      await m.whatsappAudit(supabaseAdmin, organizationId, ctx.userId, "whatsapp.connect_failed", { reason: code });
+      throw new Error(WHATSAPP_ERROR_MESSAGES[code]);
+    }
+  });
+
+export const disconnectWhatsappConnection = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .handler(async ({ context }) => {
+    const ctx = context as unknown as Ctx;
+    const m = await import("./whatsapp.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: profile } = await ctx.supabase.from("profiles").select("organization_id").eq("id", ctx.userId).maybeSingle();
+    const done = await m.disconnectWhatsapp(supabaseAdmin, ctx.userId);
+    if (done) await m.whatsappAudit(supabaseAdmin, profile?.organization_id ?? null, ctx.userId, "whatsapp.disconnected", {});
+    return { ok: true as const };
+  });
+
+/** Jurnalul sesiunii Embedded Signup: unde a renunțat utilizatorul sau ce eroare a raportat Meta. */
+export const logWhatsappSignupSession = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((d) =>
+    z
+      .object({
+        event: z.enum(["cancel", "error", "finish"]),
+        step: z.string().max(80).optional(),
+        errorCode: z.string().max(80).optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const ctx = context as unknown as Ctx;
+    const m = await import("./whatsapp.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: profile } = await ctx.supabase.from("profiles").select("organization_id").eq("id", ctx.userId).maybeSingle();
+    await m.whatsappAudit(supabaseAdmin, profile?.organization_id ?? null, ctx.userId, `whatsapp.signup_${data.event}`, {
+      ...(data.step ? { step: data.step } : {}),
+      ...(data.errorCode ? { error_code: data.errorCode } : {}),
+    });
+    return { ok: true as const };
+  });

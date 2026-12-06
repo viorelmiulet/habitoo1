@@ -19,6 +19,7 @@ import { AgencySitePortalCard, SiteFeedMovedCard } from "@/components/app/Agency
 import { ExtensionDevicesCard } from "@/components/app/ExtensionDevicesCard";
 import { ExtensionInstallLink } from "@/components/app/ExtensionInstallLink";
 import { ListingContactCard } from "@/components/app/ListingContactCard";
+import { WhatsappConnectionCard } from "@/components/app/WhatsappConnectionCard";
 import { ArgusConnectionCard } from "@/components/app/ArgusConnectionCard";
 import { CollaborationAutoSwitch } from "@/components/app/CollaborationAutoSwitch";
 import { AgencyCompanyDataFields } from "@/components/app/AgencyCompanyDataFields";
@@ -425,6 +426,13 @@ function SettingsPage() {
                 />
               ) : null}
             </SettingsCard>
+            {user?.profile?.organization_id ? (
+              <div className="mt-6">
+                <SettingsCard title="WhatsApp Business" description="Numărul tău de WhatsApp Business, conectat la Habitoo pentru a primi mesajele clienților în CRM.">
+                  <WhatsappConnectionCard />
+                </SettingsCard>
+              </div>
+            ) : null}
             {user?.profile?.organization_id ? (
               <div className="mt-6">
                 <SettingsCard title="Extensia Chrome" description="Dispozitivele pe care extensia Habitoo Catch este conectată la contul tău.">
