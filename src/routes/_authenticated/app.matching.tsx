@@ -38,6 +38,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-session";
 import { brandingFromOrg, materialSignature } from "@/lib/materials";
+import { clientOfferLink, matchMessage } from "@/lib/client-messages";
 import { formatMoney } from "@/lib/format";
 import {
   propertyStatusLabels,
@@ -354,13 +355,14 @@ function MatchingPage() {
       .slice(0, 200);
   }, [allRows, minScore, ignored, agentFilter, cityFilter, typeFilter, onlyMine, userId, search]);
 
-  function shareText(_request: RequestRow | null, property: PropertyRow) {
-    return `Bună! Am o proprietate care s-ar putea potrivi: ${property.title}, preț ${formatMoney(
-      property.price,
-      property.currency,
-    )}, în ${property.city ?? "—"}, ${property.rooms ?? "—"} camere, ${property.surface ?? "—"} mp.
-
-${materialSignature(brandingFromOrg(me?.organization))}`;
+  function shareText(request: RequestRow | null, property: PropertyRow) {
+    const contact = request?.contact_id ? contactById.get(request.contact_id) : null;
+    return matchMessage({
+      firstName: contact?.first_name?.trim() || null,
+      property,
+      link: clientOfferLink(property, me?.organization?.public_hidden_by_admin),
+      signature: materialSignature(brandingFromOrg(me?.organization)),
+    });
   }
 
   function handleExport() {

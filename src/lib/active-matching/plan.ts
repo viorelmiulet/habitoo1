@@ -4,6 +4,7 @@
  * Folosește matcherul existent `scoreMatch`; nu apelează AI.
  */
 import { scoreMatch, type MatchScore } from "@/lib/matching";
+import { matchMessage, type MessageProperty } from "@/lib/client-messages";
 
 export const ACTIVE_MATCH_DEFAULT_THRESHOLD = 75;
 export const ACTIVE_MATCH_DAILY_LIMIT = 20;
@@ -129,17 +130,9 @@ export function notificationBody(reasons: string[], misses: string[], priceDrop:
   return parts.join(" ");
 }
 
-/** Mesaj simplu, fără AI, doar din faptele proprietății. */
-export function templateMatchMessage(input: { clientFirstName: string | null; property: { title: string; city: string | null; rooms: number | null; price: number | null; currency: string | null }; link: string | null }) {
-  const p = input.property;
-  const facts = [p.rooms ? `${p.rooms} ${p.rooms === 1 ? "cameră" : "camere"}` : null, p.city, p.price ? `${new Intl.NumberFormat("ro-RO").format(p.price)} ${p.currency ?? "EUR"}` : null].filter(Boolean).join(", ");
-  const hello = input.clientFirstName ? `Bună ziua, ${input.clientFirstName}!` : "Bună ziua!";
-  return [
-    hello,
-    `Am o proprietate care se potrivește cu ce căutați: ${p.title}${facts ? ` (${facts})` : ""}.`,
-    input.link ? `Detalii: ${input.link}` : null,
-    "Vă interesează o vizionare?",
-  ].filter(Boolean).join("\n");
+/** Mesaj simplu, fără AI: scurt, cu linkul public când există. */
+export function templateMatchMessage(input: { clientFirstName: string | null; property: MessageProperty; link: string | null }) {
+  return matchMessage({ firstName: input.clientFirstName, property: input.property, link: input.link });
 }
 
 export function whatsappUrl(phone: string | null | undefined, text: string) {

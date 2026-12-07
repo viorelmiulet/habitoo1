@@ -4,6 +4,7 @@
  * verificarea ciornei (fără cifre inventate). Nu scrie nimic în baza de date.
  */
 import { z } from "zod";
+import { formatClientPrice, formatClientSurface, isStudioLike, propertyName } from "@/lib/property-naming";
 
 export const LEAD_INTENTS = ["viewing", "question", "negotiation", "other"] as const;
 export type LeadIntent = (typeof LEAD_INTENTS)[number];
@@ -216,27 +217,13 @@ export function sanitizeDraft(draft: string | null | undefined, property: DraftP
   return text.slice(0, 1500);
 }
 
-const LEAD_NOUNS: Record<string, string> = {
-  studio: "garsoniera", apartment: "apartamentul", house: "casa", villa: "vila", land: "terenul",
-  commercial: "spațiul comercial", office: "biroul", industrial: "spațiul industrial", penthouse: "penthouse-ul", duplex: "duplexul",
-};
-const isStudio = (p: DraftProperty) => p.property_type === "studio" || (p.property_type === "apartment" && p.rooms === 1);
-export const formatLeadPrice = (price: number, currency: string | null) => `${price.toLocaleString("ro-RO")} ${!currency || currency === "EUR" ? "€" : currency}`;
-export const formatLeadSurface = (surface: number) => `${surface.toLocaleString("ro-RO")} mp`;
+const isStudio = isStudioLike;
+export const formatLeadPrice = formatClientPrice;
+export const formatLeadSurface = formatClientSurface;
 
-/**
- * Cum numește un agent proprietatea, cu articol hotărât: „garsoniera din Militari”,
- * „apartamentul cu 2 camere”, „terenul de 500 mp din Chiajna”. Niciodată „1 cameră”.
- */
+/** „garsoniera din Militari”, „apartamentul cu 2 camere”, „terenul de 500 mp din Chiajna”. Niciodată „1 cameră”. */
 export function leadPropertyPhrase(property: DraftProperty): string {
-  let noun = isStudio(property) ? LEAD_NOUNS.studio! : LEAD_NOUNS[property.property_type] ?? "proprietatea";
-  if (property.property_type === "apartment" && (property.rooms ?? 0) >= 2) noun += ` cu ${property.rooms} camere`;
-  if (property.property_type === "land") {
-    const area = property.land_surface ?? property.surface;
-    if (typeof area === "number" && area > 0) noun += ` de ${formatLeadSurface(area)}`;
-  }
-  const place = property.district?.trim() || property.city?.trim();
-  return place ? `${noun} din ${place}` : noun;
+  return propertyName(property, "definite");
 }
 
 const INACTIVE = ["sold", "rented", "archived"];
@@ -270,7 +257,11 @@ export function validatedLeadDraft(raw: string | null | undefined, property: Dra
   if (isLeadOfferInactive(property)) return null;
   let text = raw?.trim();
   if (!text) return null;
-  text = text.replace(/(?:https?:\/\/|www\.)[^\s<>"')]+/gi, " ").replace(/\b[a-z0-9-]+\.(?:ro|com|net|org|eu|app)\b(?:\/\S*)?/gi, " ");
+  // Orice adresă scrisă de model dispare împreună cu fraza care o conține.
+  const URL_TOKEN = "\u0000";
+  text = text.replace(/(?:https?:\/\/|www\.)[^\s<>"')]*[^\s<>"').,;!?]/gi, URL_TOKEN)
+    .replace(/\b[a-z0-9-]+\.(?:ro|com|net|org|eu|app)\b(?:\/[^\s]*[^\s.,;!?])?/gi, URL_TOKEN);
+  text = text.split(/(?<=[.!?])\s+/).filter((sentence) => !sentence.includes(URL_TOKEN)).join(" ");
   const link = leadLink(property);
   const marks = text.split(LEAD_LINK_MARK).length - 1;
   if (link ? marks < 1 : marks > 0) return null;
@@ -288,7 +279,8 @@ export function validatedLeadDraft(raw: string | null | undefined, property: Dra
   if (roomsIn(prose).some((n) => !knownRooms.includes(n))) return null;
   const folded = fold(prose);
   const known = fold(data);
-  if (ROBOTIC.test(folded) || AVAILABILITY.test(folded)) return null;
+  // Clientul nu știe ce este Habitoo: numele apare doar în adresa linkului.
+  if (ROBOTIC.test(folded) || AVAILABILITY.test(folded) || /habitoo/.test(folded)) return null;
   for (const re of [DATE_WORDS, ADDRESS_WORDS]) {
     for (const m of folded.matchAll(re)) if (!new RegExp(`(?:^|[^a-z0-9])${m[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:[^a-z0-9]|$)`).test(known)) return null;
   }

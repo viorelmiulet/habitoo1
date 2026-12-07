@@ -165,13 +165,22 @@ export function validateNarrative(n: OwnerReportNarrative, d: OwnerReportData, f
 }
 
 /** Versiunea scurtă pentru WhatsApp/email. */
-export function shortReportText(d: OwnerReportData, pdfUrl: string | null): string {
+/**
+ * Textul scurt pentru proprietar (WhatsApp): ton natural, vocea agenției.
+ * `subject` este denumirea proprietății („apartamentul dumneavoastră cu 2 camere din Militari”),
+ * iar `link` adresa publică a anunțului, doar când anunțul este public.
+ */
+export function shortReportText(d: OwnerReportData, pdfUrl: string | null, extra: { subject?: string | null; link?: string | null; firstName?: string | null } = {}): string {
   const t = templateNarrative(d);
+  const hello = extra.firstName?.trim() ? `Bună ziua, ${extra.firstName.trim()},` : "Bună ziua,";
+  const subject = extra.subject?.trim() || "proprietatea dumneavoastră";
   return [
-    `Raport ${formatDateRo(d.week.start)} – ${formatDateRo(d.week.end)}: ${d.property.title}`,
+    `${hello} vă trimitem o scurtă actualizare despre ${subject}, pentru perioada ${formatDateRo(d.week.start)} – ${formatDateRo(d.week.end)}:`,
     ...reportLines(d).map((l) => `• ${l.label}: ${l.value}`),
     t.recommendation,
+    extra.link ? `Anunțul poate fi văzut aici: ${extra.link}` : null,
     pdfUrl ? `Raportul complet (PDF): ${pdfUrl}` : null,
+    "Vă stăm la dispoziție pentru orice întrebare.",
     d.agent.name,
   ].filter(Boolean).join("\n");
 }

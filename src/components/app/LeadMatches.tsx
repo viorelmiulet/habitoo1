@@ -12,6 +12,7 @@ import { matchLabel, matchTone } from "@/lib/matching";
 import { toast } from "@/components/ui/sonner";
 import { computeLeadMatches, countLeadMatchesForProperty, LEAD_MATCH_STATUSES, type LeadMatch } from "@/lib/lead-matching";
 import { brandingFromOrg, materialSignature } from "@/lib/materials";
+import { clientOfferLink, matchMessage } from "@/lib/client-messages";
 
 type Lead = Tables<"leads">;
 
@@ -47,7 +48,7 @@ export function LeadMatchesPanel({
   lead: Lead;
   data: { source: Tables<"properties"> | null; matches: LeadMatch[] } | undefined;
   isLoading: boolean;
-  organization: Parameters<typeof brandingFromOrg>[0];
+  organization: (NonNullable<Parameters<typeof brandingFromOrg>[0]> & { public_hidden_by_admin?: boolean | null }) | null | undefined;
 }) {
   if (isLoading) return <InlineLoading />;
   if (!data?.source) return <p className="text-xs text-muted-foreground">Lead-ul nu are o proprietate asociată.</p>;
@@ -57,12 +58,11 @@ export function LeadMatchesPanel({
   return (
     <ul className="space-y-2">
       {data.matches.map(({ property: p, match }) => {
-        const text = `Bună! Am o proprietate care s-ar putea potrivi: ${p.title}, preț ${formatMoney(
-          p.price,
-          p.currency,
-        )}, în ${p.city ?? "—"}, ${p.rooms ?? "—"} camere, ${p.surface ?? "—"} mp.
-
-${signature}`;
+        const text = matchMessage({
+          property: p,
+          link: clientOfferLink(p, organization?.public_hidden_by_admin),
+          signature,
+        });
         const phone = (lead.phone ?? "").replace(/[^0-9]/g, "");
         return (
           <li key={p.id} className="rounded-md border border-border p-3 text-sm">

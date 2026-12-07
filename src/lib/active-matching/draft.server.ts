@@ -1,6 +1,7 @@
 /** Ciorna mesajului către client: AI (model rapid, 1 credit) sau șablon simplu ne-AI. */
 import type { AIProvider } from "@/lib/ai/providers/types";
-import { sanitizeDraft, type DraftProperty } from "@/lib/ai/lead-assist/schema";
+import { validatedLeadDraft, type DraftProperty } from "@/lib/ai/lead-assist/schema";
+import { formatClientPrice, formatClientSurface, propertyName } from "@/lib/property-naming";
 import { templateMatchMessage } from "./plan";
 
 export type DraftDeps = {
@@ -12,12 +13,27 @@ export type DraftDeps = {
 export type DraftContext = { organizationId: string; userId: string; clientFirstName: string | null; property: DraftProperty; link: string | null };
 export type DraftResult = { text: string; isAi: boolean; notice: string | null };
 
-export const MATCH_DRAFT_SYSTEM = `Ești asistentul Habitoo pentru agenți imobiliari din România. Scrii un mesaj scurt (2–4 fraze), prietenos, în română, de la agent către client, despre o proprietate care se potrivește cu cererea lui.
-Reguli: folosește DOAR faptele primite. Nu inventa prețuri, suprafețe, adrese, disponibilitate sau alte detalii. Dacă primești un link, include-l exact. Propune o vizionare, fără o oră anume. Fără semnătură și fără nume de agent. Răspunde doar cu textul mesajului.`;
+export const MATCH_DRAFT_SYSTEM = `Scrii, în română, mesajul unei agenții imobiliare către un client pentru care a apărut o ofertă potrivită cu ce caută. Răspunde doar cu textul mesajului.
+Reguli:
+- Foarte scurt: 1–3 fraze legate între ele, ca scrise de un om, fără enumerări de câmpuri și fără emoji. Vorbește agenția, la plural („avem”, „vă putem ajuta”, „vă stăm la dispoziție”). Fără semnătură, fără nume de agent și fără numele vreunei platforme.
+- Începe cu „Bună ziua,” urmat de prenumele din "client", dacă există.
+- Dacă "link_public" este true, scrie marcajul {LINK} exact o dată, imediat după ce menționezi oferta. Nu scrie niciun URL; linkul real este pus de cod. Dacă este false, nu folosi marcajul, numește oferta ca în "denumire" și nu promite poze sau detalii online.
+- Numește proprietatea ca în "denumire". Nu scrie niciodată „o cameră”, „1 cameră” sau „1 camere”. Prețul și suprafața se scriu exact ca în date.
+- Folosește doar faptele primite. Nu inventa cifre, adrese, străzi, date, ore sau disponibilitate.
+- Încheie cu o întrebare.
+Exemple de ton (orientative): „Bună ziua, Ana, avem o ofertă care se potrivește cu ce căutați: {LINK}. Vă interesează să o vedeți?”; „Bună ziua, a apărut o ofertă care credem că vi se potrivește: {LINK}. Doriți mai multe detalii sau să stabilim o vizionare?”`;
 
 export function buildMatchDraftRequest(ctx: DraftContext) {
   const p = ctx.property;
-  const facts = { client: ctx.clientFirstName, titlu: p.title, tranzactie: p.transaction_kind === "rent" ? "închiriere" : "vânzare", tip: p.property_type, pret: p.price, moneda: p.currency, camere: p.rooms, suprafata_utila: p.usable_surface ?? p.surface, etaj: p.floor, oras: p.city, balcon: p.balcony, descriere: p.description?.slice(0, 800) ?? null, link: ctx.link };
+  const surface = p.usable_surface ?? p.surface;
+  const facts = {
+    client: ctx.clientFirstName, denumire: propertyName(p, "definite"), link_public: Boolean(ctx.link), titlu: p.title,
+    tranzactie: p.transaction_kind === "rent" ? "închiriere" : "vânzare",
+    pret: p.price !== null ? formatClientPrice(p.price, p.currency) : null,
+    camere: p.rooms !== null && p.rooms >= 2 && p.property_type !== "land" ? p.rooms : null,
+    suprafata: typeof surface === "number" ? formatClientSurface(surface) : null,
+    etaj: p.floor, zona: p.district ?? null, oras: p.city, balcon: p.balcony, descriere: p.description?.slice(0, 800) ?? null,
+  };
   return { system: MATCH_DRAFT_SYSTEM, messages: [{ role: "user" as const, content: JSON.stringify(facts) }], tools: [], maxOutputTokens: 600 };
 }
 
@@ -32,8 +48,8 @@ export async function buildAlertDraft(deps: DraftDeps, ctx: DraftContext): Promi
       { organizationId: ctx.organizationId, userId: ctx.userId },
       async () => {
         const r = await deps.provider!.generate(buildMatchDraftRequest(ctx));
-        const clean = sanitizeDraft(r.text, ctx.property, ctx.link ?? "");
-        return clean && ctx.link && !clean.includes(ctx.link) ? `${clean}\n${ctx.link}` : clean;
+        // Aceleași verificări ca la răspunsul pentru lead-uri: linkul vine din cod, restul din fapte.
+        return validatedLeadDraft(r.text, { ...ctx.property, public_link: ctx.link }, ctx.clientFirstName ?? "");
       },
       (t) => !!t,
     );

@@ -73,11 +73,11 @@ describe("potriviri active", () => {
 
 describe("ciorna mesajului", () => {
   const ctx = {
-    organizationId: ORG, userId: "u1", clientFirstName: "Ana", link: "https://www.habitoo.ro/oferta/p1",
+    organizationId: ORG, userId: "u1", clientFirstName: "Ana", link: "https://www.habitoo.ro/oferta/apartament-2-camere-militari-bucuresti-hb-1" as string | null,
     property: { title: "Apartament 2 camere Militari", transaction_kind: "sale", property_type: "apartment", price: 78000, currency: "EUR", rooms: 2, surface: 55, usable_surface: 52, floor: 3, city: "București", balcony: true, parking: null, description: null },
   };
   const deps = (o: Partial<DraftDeps> = {}): DraftDeps => ({
-    provider: { generate: vi.fn(async () => ({ text: "Bună, Ana! Am un apartament de 2 camere în Militari la 78000 EUR: https://www.habitoo.ro/oferta/p1", toolCalls: [], inputTokens: 1, outputTokens: 1 })) },
+    provider: { generate: vi.fn(async () => ({ text: "Bună ziua, Ana, avem o ofertă care se potrivește cu ce căutați: {LINK}. Mai multe pe https://exemplu.ro/oferta/3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b. Vă interesează să o vedeți?", toolCalls: [], inputTokens: 1, outputTokens: 1 })) },
     isFeatureEnabled: async () => true, creditsBlocked: async () => null,
     withCredits: async (_a, run, ok) => { const r = await run(); ok(r); return r; }, ...o,
   });
@@ -86,8 +86,7 @@ describe("ciorna mesajului", () => {
     const d = deps({ creditsBlocked: async () => "Ai folosit creditele AI incluse luna aceasta (300/300)." });
     const r = await buildAlertDraft(d, ctx);
     expect(r.isAi).toBe(false);
-    expect(r.text).toContain("Apartament 2 camere Militari");
-    expect(r.text).toContain(ctx.link);
+    expect(r.text).toBe(`Bună ziua, Ana, avem o ofertă care se potrivește cu ce căutați: ${ctx.link}. Vă interesează să o vedeți?`);
     expect(d.provider!.generate).not.toHaveBeenCalled();
   });
 
@@ -110,6 +109,19 @@ describe("ciorna mesajului", () => {
   it("ciorna AI din fapte reale → acceptată", async () => {
     const r = await buildAlertDraft(deps(), ctx);
     expect(r.isAi).toBe(true);
-    expect(r.text).toContain(ctx.link);
+    expect(r.text).toBe(`Bună ziua, Ana, avem o ofertă care se potrivește cu ce căutați: ${ctx.link}. Vă interesează să o vedeți?`);
+    expect(r.text).not.toMatch(/exemplu|3f2b8c1e/);
+  });
+
+  it("ofertă nepublică → fără link, cu denumirea corectă; marcajul modelului nu trece", async () => {
+    const r = await buildAlertDraft(deps(), { ...ctx, link: null, property: { ...ctx.property, district: "Militari" } });
+    expect(r.isAi).toBe(false);
+    expect(r.text).toBe("Bună ziua, Ana, avem o ofertă care se potrivește cu ce căutați: un apartament cu 2 camere în Militari, la 78.000 €. Vă interesează să aflați mai multe?");
+    expect(r.text).not.toMatch(/http|LINK/);
+  });
+
+  it("modelul care pomenește platforma este respins", async () => {
+    const d = deps({ provider: { generate: async () => ({ text: "Bună ziua, Ana, avem în Habitoo o ofertă potrivită: {LINK}. Vă interesează?", toolCalls: [], inputTokens: 1, outputTokens: 1 }) } });
+    expect((await buildAlertDraft(d, ctx)).isAi).toBe(false);
   });
 });

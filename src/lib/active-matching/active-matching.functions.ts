@@ -19,12 +19,12 @@ export const getMatchAlertDraft = createServerFn({ method: "POST" })
     const { data: alert } = await sb.from("active_match_alerts").select("id,organization_id,property_id,contact_id,draft,draft_is_ai").eq("id", data.alertId).maybeSingle();
     if (!alert) return { ok: false, message: "Alerta nu este disponibilă." };
     const [{ data: p }, { data: c }] = await Promise.all([
-      sb.from("properties").select("id,title,transaction_kind,property_type,price,currency,rooms,surface,usable_surface,floor,city,balcony,parking,description,publish_status,public_slug").eq("id", alert.property_id).maybeSingle(),
+      sb.from("properties").select("id,title,transaction_kind,property_type,price,currency,rooms,surface,usable_surface,floor,city,balcony,parking,description,status,district,land_surface,publish_status,public_slug,deleted_at,archived_at,organizations(public_hidden_by_admin)").eq("id", alert.property_id).maybeSingle(),
       alert.contact_id ? sb.from("contacts").select("first_name,phone,email").eq("id", alert.contact_id).maybeSingle() : Promise.resolve({ data: null }),
     ]);
     if (!p) return { ok: false, message: "Proprietatea nu mai este disponibilă." };
-    const { offerShareUrl } = await import("@/lib/share");
-    const link = p.publish_status === "published" ? offerShareUrl(p.id, p.public_slug) : null;
+    const { publicOfferLink } = await import("@/lib/marketing/offer-link");
+    const link = publicOfferLink({ ...p, agencyHidden: Boolean((p.organizations as { public_hidden_by_admin?: boolean } | null)?.public_hidden_by_admin) });
     const contact = c as { first_name?: string | null; phone?: string | null; email?: string | null } | null;
     const base = { phone: contact?.phone ?? null, email: contact?.email ?? null, subject: `Proprietate potrivită: ${p.title}`, link };
     if (alert.draft && !data.regenerate) return { ok: true, text: alert.draft, isAi: alert.draft_is_ai, notice: null, ...base };
@@ -34,7 +34,7 @@ export const getMatchAlertDraft = createServerFn({ method: "POST" })
     const num = (v: unknown) => (v == null ? null : Number(v));
     const result = await buildAlertDraft(await createDraftDeps(), {
       organizationId: alert.organization_id, userId: context.userId, clientFirstName: contact?.first_name?.trim() || null, link,
-      property: { title: p.title, transaction_kind: p.transaction_kind, property_type: p.property_type, price: num(p.price), currency: p.currency, rooms: p.rooms, surface: num(p.surface), usable_surface: num(p.usable_surface), floor: num(p.floor), city: p.city, balcony: !!p.balcony, parking: (p.parking as string | null) ?? null, description: p.description },
+      property: { title: p.title, transaction_kind: p.transaction_kind, property_type: p.property_type, price: num(p.price), currency: p.currency, rooms: p.rooms, surface: num(p.surface), usable_surface: num(p.usable_surface), floor: num(p.floor), city: p.city, balcony: !!p.balcony, parking: (p.parking as string | null) ?? null, description: p.description, status: p.status, district: p.district, land_surface: num(p.land_surface) },
     });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("active_match_alerts").update({ draft: result.text, draft_is_ai: result.isAi, updated_at: new Date().toISOString() }).eq("id", alert.id);

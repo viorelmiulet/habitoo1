@@ -96,8 +96,19 @@ export const getOwnerReportLinks = createServerFn({ method: "POST" })
     const { shortReportText } = await import("./report");
     const pdfUrl = await signedPdfUrl(r.pdf_path);
     if (!pdfUrl) return { ok: false, message: "Linkul PDF nu a putut fi creat." };
-    const { data: c } = r.owner_contact_id ? await context.supabase.from("contacts").select("phone").eq("id", r.owner_contact_id).maybeSingle() : { data: null };
-    return { ok: true, pdfUrl, text: shortReportText(r.data as never, pdfUrl), phone: (c as { phone?: string | null } | null)?.phone ?? null };
+    const [{ data: c }, { data: p }] = await Promise.all([
+      r.owner_contact_id ? context.supabase.from("contacts").select("phone,first_name").eq("id", r.owner_contact_id).maybeSingle() : Promise.resolve({ data: null }),
+      context.supabase.from("properties").select("property_type,rooms,surface,land_surface,city,district,status,publish_status,public_slug,deleted_at,archived_at,organizations(public_hidden_by_admin)").eq("id", r.property_id).maybeSingle(),
+    ]);
+    const owner = c as { phone?: string | null; first_name?: string | null } | null;
+    // Denumirea și linkul public vin din starea curentă a anunțului, nu din raportul înghețat.
+    const { propertyName } = await import("@/lib/property-naming");
+    const { publicOfferLink } = await import("@/lib/marketing/offer-link");
+    const extra = p ? {
+      subject: propertyName({ ...p, surface: p.surface == null ? null : Number(p.surface), land_surface: p.land_surface == null ? null : Number(p.land_surface) }, "definite", "din", true),
+      link: publicOfferLink({ ...p, agencyHidden: Boolean((p.organizations as { public_hidden_by_admin?: boolean } | null)?.public_hidden_by_admin) }),
+    } : {};
+    return { ok: true, pdfUrl, text: shortReportText(r.data as never, pdfUrl, { ...extra, firstName: owner?.first_name ?? null }), phone: owner?.phone ?? null };
   });
 
 /** Agentul confirmă că a trimis pe WhatsApp: status trimis + activitate la proprietar. */
