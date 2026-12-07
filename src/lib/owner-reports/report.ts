@@ -97,6 +97,15 @@ export const formatNumberRo = (n: number) => new Intl.NumberFormat("ro-RO").form
 export const formatDateRo = (iso: string) => { const [y, m, d] = iso.split("-"); return `${d}.${m}.${y}`; };
 const plural = (n: number, one: string, many: string) => `${formatNumberRo(n)} ${n === 1 ? one : many}`;
 
+/** Eticheta pentru proprietar, comună emailului, PDF-ului și WhatsApp; URL-urile rămân intacte. */
+export const ownerReportText = (text: string) =>
+  text.replace(/Habitoo\s*·\s*ofertele accesibile ale agenției/g, "ofertele agenției").replace(/(?<![./\w])Habitoo(?!\.ro)\b/g, "ofertele agenției");
+
+/** Prezentarea pentru proprietar nu modifică datele sau rândurile interne ale raportului. */
+export function ownerReportLines(d: OwnerReportData): { label: string; value: string }[] {
+  return reportLines(d).map((line) => ({ label: ownerReportText(line.label), value: ownerReportText(line.value) }));
+}
+
 /** Rândurile cu cifre ale raportului (folosite în PDF, text și validare). */
 export function reportLines(d: OwnerReportData): { label: string; value: string }[] {
   const lines: { label: string; value: string }[] = [];
@@ -176,7 +185,7 @@ export function shortReportText(d: OwnerReportData, pdfUrl: string | null, extra
   const subject = extra.subject?.trim() || "proprietatea dumneavoastră";
   return [
     `${hello} vă trimitem o scurtă actualizare despre ${subject}, pentru perioada ${formatDateRo(d.week.start)} – ${formatDateRo(d.week.end)}:`,
-    ...reportLines(d).map((l) => `• ${l.label}: ${l.value}`),
+    ...ownerReportLines(d).map((l) => `• ${l.label}: ${l.value}`),
     t.recommendation,
     extra.link ? `Anunțul poate fi văzut aici: ${extra.link}` : null,
     pdfUrl ? `Raportul complet (PDF): ${pdfUrl}` : null,

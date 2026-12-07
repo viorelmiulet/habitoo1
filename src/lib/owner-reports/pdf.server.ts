@@ -2,7 +2,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { CONTRACT_FONT_BOLD_B64, CONTRACT_FONT_REGULAR_B64 } from "@/lib/contracts/fonts";
-import { formatDateRo, reportLines, type OwnerReportData, type OwnerReportNarrative } from "./report";
+import { formatDateRo, ownerReportLines, type OwnerReportData, type OwnerReportNarrative } from "./report";
 
 const A4: [number, number] = [595.28, 841.89];
 const M = 56;
@@ -70,7 +70,7 @@ export async function buildOwnerReportPdf(d: OwnerReportData, n: OwnerReportNarr
   text(n.intro, 11, regular, INK, 12);
 
   // Cifre
-  for (const l of reportLines(d)) {
+  for (const l of ownerReportLines(d)) {
     ensure(40);
     page.drawRectangle({ x: M, y: y - 2, width: 3, height: -14, color: accent });
     text(l.label, 10, bold, NAVY, 2);

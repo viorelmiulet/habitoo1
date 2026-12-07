@@ -6,7 +6,7 @@
 import { z } from "zod";
 import type { AIProvider } from "@/lib/ai/providers/types";
 import {
-  buildReportData, formatDateRo, reportLines, shortReportText, templateNarrative, validateNarrative,
+  buildReportData, formatDateRo, ownerReportText, reportLines, shortReportText, templateNarrative, validateNarrative,
   type OwnerReportData, type OwnerReportNarrative, type RawReportInput,
 } from "./report";
 
@@ -116,10 +116,6 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 export type OwnerEmailExtra = { subject?: string | null; link?: string | null };
 const ownerSubject = (extra: OwnerEmailExtra) => extra.subject?.trim() || "proprietatea dumneavoastră";
 
-/** Proprietarul nu știe ce e Habitoo: proveniența comparabilelor se numește după agenție. Adresele rămân neatinse. */
-const withoutBrand = (text: string) =>
-  text.replace(/Habitoo\s*·\s*ofertele accesibile ale agenției/g, "ofertele agenției").replace(/(?<![./\w])Habitoo(?!\.ro)\b/g, "ofertele agenției");
-
 /** „Actualizare despre apartamentul dumneavoastră cu 2 camere din Militari” */
 export function ownerEmailSubject(extra: OwnerEmailExtra = {}): string {
   return `Actualizare despre ${ownerSubject(extra)}`;
@@ -138,7 +134,7 @@ export function ownerEmailBody(d: OwnerReportData, n: OwnerReportNarrative, firs
     reportLines(d).map((l) => `• ${l.label}: ${l.value}`).join("\n"),
     n.conclusion,
     n.recommendation,
-  ].filter((p): p is string => Boolean(p)).map(withoutBrand);
+  ].filter((p): p is string => Boolean(p)).map(ownerReportText);
   const paras = [
     firstName?.trim() ? `Bună ziua, ${firstName.trim()},` : "Bună ziua,",
     ...body,
