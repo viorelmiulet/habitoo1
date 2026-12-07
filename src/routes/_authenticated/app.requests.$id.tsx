@@ -1,3 +1,4 @@
+import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { StatusButton } from "@/components/motion";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -23,7 +24,6 @@ import {
   Check,
   Mail,
   MapPin,
-  MessageCircle,
   Phone,
   Ruler,
   Sparkles,
@@ -472,7 +472,7 @@ ${materialSignature(brandingFromOrg(user?.organization))}`;
             {(contact.whatsapp ?? contact.phone) ? (
               <Button size="sm" variant="outline" asChild>
                 <WhatsappLink href={whatsappHref(contact.whatsapp ?? contact.phone ?? "")} contactId={contact.id} phone={contact.whatsapp ?? contact.phone}>
-                  <MessageCircle className="size-4" /> WhatsApp
+                  <WhatsappIcon className="size-4" /> WhatsApp
                 </WhatsappLink>
               </Button>
             ) : null}
@@ -842,7 +842,7 @@ ${materialSignature(brandingFromOrg(user?.organization))}`;
                               phone={contact.whatsapp ?? contact.phone}
                               aria-label="Trimite pe WhatsApp"
                             >
-                              <MessageCircle className="size-4" />
+                              <WhatsappIcon className="size-4" />
                             </WhatsappLink>
                           </Button>
                         ) : null}

@@ -1,3 +1,4 @@
+import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { StatusButton } from "@/components/motion";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -8,7 +9,6 @@ import {
   Eye,
   FileText,
   Mail,
-  MessageCircle,
   Phone,
   Plus,
   StickyNote,
@@ -356,7 +356,7 @@ function ContactDetailPage() {
                   }}
                   className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-[10px] border border-border px-1 text-xs font-medium text-foreground transition-colors hover:bg-muted sm:h-10 sm:min-h-0 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm [&_svg]:size-[18px] sm:[&_svg]:size-4"
                 >
-                  <MessageCircle className="size-4" aria-hidden /> WhatsApp
+                  <WhatsappIcon className="size-4" aria-hidden /> WhatsApp
                 </WhatsappLink>
               </>
             ) : null}

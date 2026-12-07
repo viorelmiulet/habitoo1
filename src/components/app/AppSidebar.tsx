@@ -1,3 +1,4 @@
+import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { Link, useRouterState, type LinkProps } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -40,8 +41,7 @@ import {
   Music2,
   Coins,
   Film,
-  MessageCircle,
-} from "lucide-react";
+  } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
 import { UserAvatar } from "@/components/app/UserAvatar";
@@ -74,7 +74,7 @@ export type ShellVariant = "agency" | "platform";
 export const agencyNav: NavGroup[] = [
   { section: "Principal", items: [
     { label: "Acasă", to: "/app", icon: Gauge, exact: true },
-    { label: "WhatsApp", to: "/app/whatsapp", icon: MessageCircle },
+    { label: "WhatsApp", to: "/app/whatsapp", icon: WhatsappIcon },
   ] },
   { title: "Proprietăți", collapsible: true, items: [
     { label: "Toate proprietățile", to: "/app/properties", icon: Building2 },

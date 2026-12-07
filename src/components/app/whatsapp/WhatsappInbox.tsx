@@ -1,8 +1,9 @@
+import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ExternalLink, MessageCircle, Search, UserPlus } from "lucide-react";
+import { ArrowLeft, ExternalLink, Search, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/app/EmptyState";
@@ -14,28 +15,16 @@ import { getWhatsappInbox } from "@/lib/whatsapp/inbox.functions";
 import {
   filterWhatsappInbox,
   formatInboxTime,
-  WHATSAPP_INBOX_NOT_CONNECTED_TEXT,
   WHATSAPP_INBOX_NOT_CONNECTED_TITLE,
   whatsappCreatePrefill,
   whatsappInboxStatusLabel,
   type WhatsappInboxConversation,
 } from "@/lib/whatsapp/inbox";
-import { WHATSAPP_CARD_ANCHOR, WHATSAPP_SETTINGS_TAB } from "@/lib/whatsapp/messages";
 import { WhatsappConversation } from "./WhatsappConversation";
 
 export const WHATSAPP_INBOX_KEY = [WHATSAPP_QUERY_ROOT, "inbox"] as const;
 /** Reîmprospătare periodică, pe lângă semnalul live. */
 export const WHATSAPP_INBOX_REFRESH_MS = 10_000;
-
-function ConnectButton() {
-  return (
-    <Button asChild>
-      <Link to="/app/settings" search={{ tab: WHATSAPP_SETTINGS_TAB } as never} hash={WHATSAPP_CARD_ANCHOR}>
-        Conectează WhatsApp în Setări → Integrări
-      </Link>
-    </Button>
-  );
-}
 
 function ConversationHeader({ phone, conv, onBack }: { phone: string; conv: WhatsappInboxConversation | undefined; onBack: () => void }) {
   const prefill = whatsappCreatePrefill({ phone, waName: conv?.waName ?? null });
@@ -106,13 +95,8 @@ export function WhatsappInbox({ selected, onSelect }: { selected: string | null;
   const d = q.data;
   const viaGateway = d.provider === "web_gateway";
 
-  if (!d.connected && d.conversations.length === 0) {
-    return (
-      <div data-whatsapp-inbox-not-connected>
-        <EmptyState icon={MessageCircle} title={WHATSAPP_INBOX_NOT_CONNECTED_TITLE} description={WHATSAPP_INBOX_NOT_CONNECTED_TEXT} action={<ConnectButton />} />
-      </div>
-    );
-  }
+  // Fără conexiune și fără istoric: pagina arată doar conectarea cu cod QR, de deasupra.
+  if (!d.connected && d.conversations.length === 0) return null;
 
   const current = selected ? d.conversations.find((c) => c.phone === selected) : undefined;
 
@@ -120,8 +104,7 @@ export function WhatsappInbox({ selected, onSelect }: { selected: string | null;
     <div className="space-y-3">
       {!d.connected ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-border bg-card p-3 text-sm" data-whatsapp-inbox-not-connected>
-          <span>{WHATSAPP_INBOX_NOT_CONNECTED_TITLE}. Poți citi conversațiile vechi, dar nu poți trimite mesaje.</span>
-          <ConnectButton />
+          <span>{WHATSAPP_INBOX_NOT_CONNECTED_TITLE}. Poți citi conversațiile vechi, dar nu poți trimite mesaje până reconectezi.</span>
         </div>
       ) : null}
       <div className="grid gap-4 md:grid-cols-[minmax(260px,340px)_minmax(0,1fr)]" data-whatsapp-inbox>
@@ -132,7 +115,7 @@ export function WhatsappInbox({ selected, onSelect }: { selected: string | null;
           </div>
           {list.length === 0 ? (
             <EmptyState
-              icon={MessageCircle}
+              icon={WhatsappIcon}
               title={d.conversations.length ? "Nicio conversație găsită" : "Nicio conversație WhatsApp"}
               description={d.conversations.length ? "Încearcă alt nume sau alt număr." : "Mesajele primite pe numărul tău apar aici."}
               compact
@@ -178,7 +161,7 @@ export function WhatsappInbox({ selected, onSelect }: { selected: string | null;
               <WhatsappConversation key={selected} target={{ phone: selected }} />
             </>
           ) : (
-            <EmptyState icon={MessageCircle} title="Alege o conversație" description="Selectează un client din listă ca să vezi mesajele și să răspunzi." />
+            <EmptyState icon={WhatsappIcon} title="Alege o conversație" description="Selectează un client din listă ca să vezi mesajele și să răspunzi." />
           )}
         </section>
       </div>

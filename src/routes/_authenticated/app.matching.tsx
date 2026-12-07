@@ -1,3 +1,4 @@
+import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { ListSkeleton } from "@/components/app/LoadingState";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -11,7 +12,6 @@ import {
   Bookmark,
   Check,
   Mail,
-  MessageCircle,
   CalendarPlus,
   ExternalLink,
 } from "lucide-react";
@@ -779,7 +779,7 @@ function MatchingPage() {
                         text={text}
                         aria-label="Trimite pe WhatsApp"
                       >
-                        <MessageCircle className="size-3.5" />
+                        <WhatsappIcon className="size-3.5" />
                       </WhatsappLink>
                     </Button>
                   ) : null}
@@ -927,7 +927,7 @@ function LeadMatchCard({
         {phone ? (
           <Button size="sm" variant="outline" title="Trimite pe WhatsApp" aria-label="Trimite pe WhatsApp" asChild>
             <WhatsappLink href={`https://wa.me/${phone}?text=${encodeURIComponent(text)}`} leadId={row.lead.id} phone={row.lead.phone} text={text}>
-              <MessageCircle className="size-3.5" />
+              <WhatsappIcon className="size-3.5" />
             </WhatsappLink>
           </Button>
         ) : null}

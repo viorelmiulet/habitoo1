@@ -44,9 +44,13 @@ export type WhatsappOverview = {
   connection: WhatsappConnectionView | null;
 };
 
-/** Locul cardului „WhatsApp Business”: Setări → Integrări. Toate linkurile spre card pornesc de aici. */
-export const WHATSAPP_SETTINGS_TAB = "integrations";
+/** Locul conectării: pagina „WhatsApp”. Toate linkurile spre conectare pornesc de aici. */
+export const WHATSAPP_CONNECT_PATH = "/app/whatsapp" as const;
+/** Ancora vechiului card din Setări → Integrări; linkurile vechi cu ea ajung în pagina WhatsApp. */
 export const WHATSAPP_CARD_ANCHOR = "whatsapp-business";
+export function isLegacyWhatsappSettingsLink(hash: string | null | undefined): boolean {
+  return (hash ?? "").replace(/^#/, "") === WHATSAPP_CARD_ANCHOR;
+}
 
 /** Sugestia de pe Acasă. */
 export const WHATSAPP_PROMPT_TEXT = "Conectează WhatsApp și primește mesajele clienților direct în Habitoo";

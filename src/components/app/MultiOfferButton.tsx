@@ -1,4 +1,4 @@
-import { MessageCircle } from "lucide-react";
+import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { Button } from "@/components/ui/button";
 import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { planMultiOffer, type OfferChoice } from "@/lib/client-messages";
@@ -43,12 +43,12 @@ export function MultiOfferButton({
             text={plan.text}
             clientName={clientName ?? null}
           >
-            <MessageCircle className="mr-1 size-3.5" aria-hidden /> {label}
+            <WhatsappIcon className="mr-1 size-3.5" aria-hidden /> {label}
           </WhatsappLink>
         </Button>
       ) : (
         <Button size="sm" disabled>
-          <MessageCircle className="mr-1 size-3.5" aria-hidden /> {label}
+          <WhatsappIcon className="mr-1 size-3.5" aria-hidden /> {label}
         </Button>
       )}
       {plan.note ? <p className="min-w-0 text-xs text-muted-foreground">{plan.note}</p> : null}

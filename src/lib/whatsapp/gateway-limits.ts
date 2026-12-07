@@ -11,7 +11,7 @@ export const WHATSAPP_GATEWAY_LIMITS = {
 
 export type WhatsappGatewayRateRule = "interval" | "hour" | "new_conversations";
 
-export const WHATSAPP_GATEWAY_NOT_CONNECTED_MESSAGE = "WhatsApp nu este conectat. Reconectează din Setări → Integrări.";
+export const WHATSAPP_GATEWAY_NOT_CONNECTED_MESSAGE = "WhatsApp nu este conectat. Reconectează din pagina WhatsApp.";
 export const WHATSAPP_GATEWAY_TEMPLATES_MESSAGE = "Șabloanele sunt disponibile doar pentru conectarea oficială (Meta).";
 export const WHATSAPP_GATEWAY_TIMEOUT_MESSAGE = "Nu știm sigur dacă mesajul a plecat. Verifică pe telefon înainte de a retrimite.";
 export const WHATSAPP_GATEWAY_SEND_FAILED_MESSAGE = "Mesajul nu a putut fi trimis. Încearcă din nou.";

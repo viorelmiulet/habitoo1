@@ -19,7 +19,6 @@ import { AgencySitePortalCard, SiteFeedMovedCard } from "@/components/app/Agency
 import { ExtensionDevicesCard } from "@/components/app/ExtensionDevicesCard";
 import { ExtensionInstallLink } from "@/components/app/ExtensionInstallLink";
 import { ListingContactCard } from "@/components/app/ListingContactCard";
-import { WhatsappConnectionCard } from "@/components/app/WhatsappConnectionCard";
 import { ArgusConnectionCard } from "@/components/app/ArgusConnectionCard";
 import { CollaborationAutoSwitch } from "@/components/app/CollaborationAutoSwitch";
 import { AgencyCompanyDataFields } from "@/components/app/AgencyCompanyDataFields";
@@ -38,7 +37,7 @@ import { ProperstarFeedCard } from "@/components/app/ProperstarFeedCard";
 
 import { AccountAccessCard } from "@/components/app/AccountAccessCard";
 import { supabase } from "@/integrations/supabase/client";
-import { WHATSAPP_CARD_ANCHOR, WHATSAPP_SETTINGS_TAB } from "@/lib/whatsapp/messages";
+import { WHATSAPP_CONNECT_PATH, isLegacyWhatsappSettingsLink } from "@/lib/whatsapp/messages";
 import { AGENCY_FIELD_LABELS, validateRequiredAgencyField } from "@/lib/agency-public-data";
 import {
   AVATAR_BUCKET,
@@ -206,6 +205,10 @@ function SettingsPage() {
   const visibleTabs = groups.flatMap((g) => g.tabs);
   const activeTab: SettingsTab = visibleTabs.includes(tab) ? tab : "profile";
   useEffect(() => { announceGuideContext(`settings:${activeTab}`); }, [activeTab]);
+  // Conectarea WhatsApp s-a mutat în pagina „WhatsApp”: linkurile vechi spre cardul din Integrări ajung acolo.
+  useEffect(() => {
+    if (isLegacyWhatsappSettingsLink(window.location.hash)) void navigate({ to: WHATSAPP_CONNECT_PATH, search: {} as never, replace: true });
+  }, [navigate]);
   const selectTab = (value: SettingsTab) => {
     void navigate({
       search: (previous) => ({
@@ -427,17 +430,6 @@ function SettingsPage() {
                 />
               ) : null}
             </SettingsCard>
-            {user?.profile?.organization_id ? (
-              <p className="mt-4 text-sm text-muted-foreground" data-whatsapp-moved>
-                <button
-                  type="button"
-                  className="font-medium text-primary underline-offset-4 hover:underline"
-                  onClick={() => selectTab(WHATSAPP_SETTINGS_TAB)}
-                >
-                  WhatsApp → Integrări
-                </button>
-              </p>
-            ) : null}
             {user?.profile?.organization_id ? (
               <div className="mt-6">
                 <SettingsCard title="Extensia Chrome" description="Dispozitivele pe care extensia Habitoo Catch este conectată la contul tău.">
@@ -732,14 +724,6 @@ function SettingsPage() {
 
           <TabsContent data-tour="settings-integrations" value="integrations" className="mt-0">
             <div className="space-y-6">
-              {/* Per agent: fiecare își vede și își conectează doar numărul lui. */}
-              {user?.profile?.organization_id ? (
-                <div id={WHATSAPP_CARD_ANCHOR} className="scroll-mt-24">
-                  <SettingsCard title="WhatsApp" description="Numărul tău de WhatsApp, conectat la Habitoo pentru a primi și trimite mesaje clienților.">
-                    <WhatsappConnectionCard />
-                  </SettingsCard>
-                </div>
-              ) : null}
               {user?.isAdmin ? (
                 <SiteFeedMovedCard
                   onOpen={() => {

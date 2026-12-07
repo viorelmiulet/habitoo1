@@ -1,3 +1,4 @@
+import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { StatusButton } from "@/components/motion";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -9,7 +10,6 @@ import {
   LayoutGrid,
   List,
   Mail,
-  MessageCircle,
   Phone,
   Search,
   SlidersHorizontal,
@@ -638,7 +638,7 @@ function ContactsPage() {
                           aria-label={`WhatsApp ${fullName}`}
                           className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:size-10"
                         >
-                          <MessageCircle className="size-4" aria-hidden />
+                          <WhatsappIcon className="size-4" aria-hidden />
                         </WhatsappLink>
                       </>
                     ) : null}

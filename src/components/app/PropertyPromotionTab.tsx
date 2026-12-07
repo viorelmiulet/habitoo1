@@ -1,7 +1,8 @@
+import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Copy, Download, Facebook, Film, Image as ImageIcon, Instagram, MessageCircle, Music2, Share2, Sparkles } from "lucide-react";
+import { Copy, Download, Facebook, Film, Image as ImageIcon, Instagram, Music2, Share2, Sparkles } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { VIDEO_UPLOAD_URL, videoUploadCopy, videoUploadStep, type VideoUploadNetwork } from "@/lib/share";
@@ -258,7 +259,7 @@ export function PropertyPromotionTab({
           {metaQ.data && !metaQ.data.instagram.length ? <p className="text-xs text-muted-foreground">{IG_NO_ACCOUNT_MESSAGE}</p> : null}
         </div>
       ) },
-    { key: "whatsapp", icon: MessageCircle, tone: "bg-[#25D366] text-white", title: "WhatsApp",
+    { key: "whatsapp", icon: WhatsappIcon, tone: "bg-[#25D366] text-white", title: "WhatsApp",
       text: "Trimite oferta clienților sau în grupuri.", action: "Trimite",
       disabled: !offerLink, disabledHint: offerLink ? undefined : SHARE_NOT_PUBLIC,
       onClick: () => { if (!offerLink) return; window.open(shareLinks(offerLink, text).whatsapp, "_blank", "noopener,noreferrer"); logShare("Distribuit pe WhatsApp"); } },

@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { appHead } from "@/components/app/app-head";
 import { PageHeader } from "@/components/app/PageHeader";
 import { WhatsappInbox } from "@/components/app/whatsapp/WhatsappInbox";
+import { WhatsappConnectionCard } from "@/components/app/WhatsappConnectionCard";
+import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { normalizeWhatsappPhone } from "@/lib/whatsapp/templates";
 
 export const Route = createFileRoute("/_authenticated/app/whatsapp")({
@@ -24,7 +26,12 @@ function WhatsappPage() {
   const navigate = Route.useNavigate();
   return (
     <div className="space-y-4">
-      <PageHeader title="WhatsApp" description="Conversațiile tale cu clienții, inclusiv numerele care nu sunt încă în CRM." />
+      <PageHeader
+        title={<span className="inline-flex items-center gap-2"><WhatsappIcon className="size-6 shrink-0 text-primary" aria-hidden /> WhatsApp</span>}
+        description="Conversațiile tale cu clienții, inclusiv numerele care nu sunt încă în CRM."
+      />
+      {/* Conectarea stă aici: fluxul cu cod QR fără conexiune, rândul cu numărul și meniul când există una. */}
+      <WhatsappConnectionCard />
       <WhatsappInbox selected={numar ?? null} onSelect={(phone) => void navigate({ to: ".", search: phone ? { numar: phone } : {}, resetScroll: false })} />
     </div>
   );

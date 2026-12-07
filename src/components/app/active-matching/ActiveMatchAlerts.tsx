@@ -1,10 +1,11 @@
+import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { LoadingLines } from "@/components/app/LoadingState";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Copy, EyeOff, Mail, MessageCircle, RefreshCw, Sparkles } from "lucide-react";
+import { Check, Copy, EyeOff, Mail, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -70,7 +71,7 @@ function DraftPanel({ alertId, onDone }: { alertId: string; onDone: () => void }
       </div>
       <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} aria-label="Mesaj către client" />
       <div className="flex flex-wrap gap-2">
-        {wa ? <Button asChild size="sm" variant="outline"><WhatsappLink href={wa} phone={meta.phone} text={text}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</WhatsappLink></Button> : null}
+        {wa ? <Button asChild size="sm" variant="outline"><WhatsappLink href={wa} phone={meta.phone} text={text}><WhatsappIcon className="mr-1 h-4 w-4" />WhatsApp</WhatsappLink></Button> : null}
         {mail ? <Button asChild size="sm" variant="outline"><a href={mail}><Mail className="mr-1 h-4 w-4" />Email</a></Button> : null}
         <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(text).then(() => toast.success("Copiat."))}><Copy className="mr-1 h-4 w-4" />Copiază</Button>
         <Button size="sm" variant="outline" disabled={load.isPending} onClick={() => load.mutate(true)}><RefreshCw className="mr-1 h-4 w-4" />Regenerează</Button>

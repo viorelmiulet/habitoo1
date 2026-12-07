@@ -1,9 +1,10 @@
+import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { useEffect, useRef, useState } from "react";
-import { WHATSAPP_CARD_ANCHOR, WHATSAPP_SETTINGS_TAB } from "@/lib/whatsapp/messages";
+import { WHATSAPP_CONNECT_PATH } from "@/lib/whatsapp/messages";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { AlertCircle, Check, CheckCheck, Clock, FileText, MessageCircle, Send, Smartphone } from "lucide-react";
+import { AlertCircle, Check, CheckCheck, Clock, FileText, Send, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/app/EmptyState";
@@ -107,7 +108,7 @@ export function WhatsappConversation({ target, initialText }: { target: Whatsapp
     <div className="overflow-hidden rounded-[14px] border border-border bg-card" data-whatsapp-conversation>
       <div ref={listRef} className="max-h-[440px] min-h-[160px] space-y-2 overflow-y-auto p-4" aria-live="polite">
         {d.messages.length === 0 ? (
-          <EmptyState icon={MessageCircle} title="Niciun mesaj WhatsApp" description="Mesajele cu acest client apar aici." compact />
+          <EmptyState icon={WhatsappIcon} title="Niciun mesaj WhatsApp" description="Mesajele cu acest client apar aici." compact />
         ) : (
           d.messages.map((m) => {
             const mine = m.direction === "outbound";
@@ -140,7 +141,7 @@ export function WhatsappConversation({ target, initialText }: { target: Whatsapp
       <div className="space-y-2 border-t border-border p-3">
         {!d.connected ? (
           <p className="text-sm text-muted-foreground" data-whatsapp-not-connected>
-            <Link to="/app/settings" search={{ tab: WHATSAPP_SETTINGS_TAB } as never} hash={WHATSAPP_CARD_ANCHOR} className="font-medium text-primary underline">
+            <Link to={WHATSAPP_CONNECT_PATH} className="font-medium text-primary underline">
               {WHATSAPP_NOT_CONNECTED_MESSAGE}
             </Link>
           </p>

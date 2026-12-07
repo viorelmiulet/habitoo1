@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { visibleSettingsTabs } from "./settings-tabs";
 
 describe("filele din Setări", () => {
-  it("agentul vede Profil, Acces și Integrările lui (WhatsApp)", () => {
-    expect(visibleSettingsTabs({ role: "agent", isAdmin: false })).toEqual(["profile", "access", "integrations"]);
+  it("agentul vede Profil și Acces (WhatsApp se conectează din pagina WhatsApp)", () => {
+    expect(visibleSettingsTabs({ role: "agent", isAdmin: false })).toEqual(["profile", "access"]);
   });
   it("agentul nu vede fila AI", () => {
     expect(

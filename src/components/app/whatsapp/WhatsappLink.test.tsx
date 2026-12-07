@@ -88,7 +88,7 @@ describe("butonul WhatsApp către client", () => {
     expect(a?.getAttribute("href")).toBe(HREF);
     expect(a?.getAttribute("target")).toBe("_blank");
     expect(a?.getAttribute("title")).toBe(WHATSAPP_CONNECT_HINT);
-    expect(WHATSAPP_CONNECT_HINT).toBe("Conectează WhatsApp în Setări → Integrări ca să scrii direct din Habitoo");
+    expect(WHATSAPP_CONNECT_HINT).toBe("Conectează WhatsApp din pagina WhatsApp ca să scrii direct din Habitoo");
     expect(host.querySelector("button[data-whatsapp-in-app]")).toBeNull();
     await act(async () => { a?.addEventListener("click", (e) => e.preventDefault()); a?.click(); });
     expect(m.load).not.toHaveBeenCalled();

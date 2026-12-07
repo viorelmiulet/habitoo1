@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { normalizeWhatsappPhone, type WhatsappTarget } from "./templates";
 
-export const WHATSAPP_CONNECT_HINT = "Conectează WhatsApp în Setări → Integrări ca să scrii direct din Habitoo";
+export const WHATSAPP_CONNECT_HINT = "Conectează WhatsApp din pagina WhatsApp ca să scrii direct din Habitoo";
 
 export type WhatsappContactInput = {
   contactId?: string | null;

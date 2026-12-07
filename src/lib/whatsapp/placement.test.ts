@@ -1,12 +1,15 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  WHATSAPP_CONNECT_PATH,
   WHATSAPP_PROMPT_TEXT,
-  WHATSAPP_SETTINGS_TAB,
+  isLegacyWhatsappSettingsLink,
   shouldShowWhatsappPrompt,
   whatsappPromptSnoozeUntil,
 } from "./messages";
 import { WHATSAPP_NOT_CONNECTED_MESSAGE } from "./templates";
+import { WHATSAPP_CONNECT_HINT } from "./contact";
+import { WHATSAPP_GATEWAY_NOT_CONNECTED_MESSAGE } from "./gateway-limits";
 import { visibleSettingsTabs } from "@/lib/settings-tabs";
 
 const settings = readFileSync("src/routes/_authenticated/app.settings.tsx", "utf8");
@@ -17,36 +20,61 @@ function tabContent(value: string): string {
   return settings.slice(start, next === -1 ? undefined : next);
 }
 
-describe("locul cardului WhatsApp", () => {
-  it("cardul apare în Integrări și nu mai apare în Profil", () => {
-    expect(tabContent("integrations")).toContain("<WhatsappConnectionCard />");
-    expect(tabContent("profile")).not.toContain("<WhatsappConnectionCard");
-    expect(settings.match(/<WhatsappConnectionCard/g)).toHaveLength(1);
+describe("locul conectării WhatsApp", () => {
+  const page = readFileSync("src/routes/_authenticated/app.whatsapp.tsx", "utf8");
+
+  it("conectarea stă în pagina WhatsApp, nu în Setări", () => {
+    expect(page).toContain("<WhatsappConnectionCard />");
+    expect(settings).not.toContain("WhatsappConnectionCard");
+    expect(tabContent("integrations")).not.toMatch(/whatsapp/i);
+    expect(tabContent("profile")).not.toContain("WhatsApp → Integrări");
+    expect(WHATSAPP_CONNECT_PATH).toBe("/app/whatsapp");
   });
 
-  it("în Profil rămâne linkul scurt către Integrări", () => {
-    expect(tabContent("profile")).toContain("WhatsApp → Integrări");
-    expect(tabContent("profile")).toContain("selectTab(WHATSAPP_SETTINGS_TAB)");
-    expect(WHATSAPP_SETTINGS_TAB).toBe("integrations");
+  it("fila Integrări rămâne doar pentru administratori (nu mai are nimic pentru agent)", () => {
+    expect(visibleSettingsTabs({ role: "agent", isAdmin: false })).not.toContain("integrations");
+    expect(visibleSettingsTabs({ role: "agency_admin", isAdmin: true })).toContain("integrations");
   });
 
-  it("fila Integrări e vizibilă și agentului, iar cardul nu depinde de rolul de administrator", () => {
-    expect(visibleSettingsTabs({ role: "agent", isAdmin: false })).toContain("integrations");
-    const content = tabContent("integrations");
-    const card = content.indexOf("<WhatsappConnectionCard />");
-    expect(content.slice(0, card)).not.toContain("isAdmin");
+  it("ancora veche #whatsapp-business redirecționează la /app/whatsapp", () => {
+    expect(isLegacyWhatsappSettingsLink("#whatsapp-business")).toBe(true);
+    expect(isLegacyWhatsappSettingsLink("whatsapp-business")).toBe(true);
+    for (const other of ["", null, undefined, "#site-agentie", "#whatsapp"]) expect(isLegacyWhatsappSettingsLink(other)).toBe(false);
+    expect(settings).toContain("if (isLegacyWhatsappSettingsLink(window.location.hash)) void navigate({ to: WHATSAPP_CONNECT_PATH");
   });
 
-  it("linkurile vechi spre Profil duc în Integrări", () => {
-    expect(WHATSAPP_NOT_CONNECTED_MESSAGE).toBe("Conectează WhatsApp în Setări → Integrări");
+  it("toate trimiterile spre conectare duc la pagina WhatsApp, cu textul nou", () => {
+    expect(WHATSAPP_NOT_CONNECTED_MESSAGE).toBe("Conectează WhatsApp din pagina WhatsApp");
+    expect(WHATSAPP_CONNECT_HINT).toBe("Conectează WhatsApp din pagina WhatsApp ca să scrii direct din Habitoo");
+    expect(WHATSAPP_GATEWAY_NOT_CONNECTED_MESSAGE).toBe("WhatsApp nu este conectat. Reconectează din pagina WhatsApp.");
     for (const file of [
       "src/components/app/whatsapp/WhatsappConversation.tsx",
       "src/routes/_authenticated/app.settings_.whatsapp-templates.tsx",
       "src/components/app/dashboard/WhatsappConnectPrompt.tsx",
     ]) {
       const source = readFileSync(file, "utf8");
-      expect(source).toContain("tab: WHATSAPP_SETTINGS_TAB");
-      expect(source).not.toContain('tab: "profile"');
+      expect(source).toContain("to={WHATSAPP_CONNECT_PATH}");
+      expect(source).not.toContain('to="/app/settings"');
+    }
+    for (const file of ["src/lib/whatsapp/meta-errors.ts", "src/lib/whatsapp/templates.ts", "src/lib/whatsapp/contact.ts", "src/lib/whatsapp/gateway-limits.ts", "src/components/app/whatsapp/WhatsappInbox.tsx"]) {
+      expect(readFileSync(file, "utf8"), file).not.toContain("Setări → Integrări");
+    }
+  });
+
+  it("pictograma WhatsApp e glifa proprie, în culoarea temei, nu bula generică", () => {
+    const icon = readFileSync("src/components/icons/WhatsappIcon.tsx", "utf8");
+    expect(icon).toContain('fill: "currentColor"');
+    expect(icon).not.toMatch(/#25D366|#128C7E|#075E54/i);
+    const sidebar = readFileSync("src/components/app/AppSidebar.tsx", "utf8");
+    expect(sidebar).toContain('{ label: "WhatsApp", to: "/app/whatsapp", icon: WhatsappIcon }');
+    for (const file of [
+      "src/components/app/AppSidebar.tsx", "src/components/app/dashboard/WhatsappConnectPrompt.tsx", "src/components/app/whatsapp/WhatsappInbox.tsx",
+      "src/components/app/WhatsappConnectionCard.tsx", "src/components/app/MultiOfferButton.tsx", "src/components/app/LeadMatches.tsx",
+      "src/routes/_authenticated/app.contacts.$id.tsx", "src/routes/_authenticated/app.contacts.index.tsx", "src/routes/_authenticated/app.whatsapp.tsx",
+    ]) {
+      const source = readFileSync(file, "utf8");
+      expect(source, file).toContain("WhatsappIcon");
+      expect(source, file).not.toContain("MessageCircle");
     }
   });
 });

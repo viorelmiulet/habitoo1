@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { WHATSAPP_CARD_ANCHOR, WHATSAPP_SETTINGS_TAB } from "@/lib/whatsapp/messages";
+import { WHATSAPP_CONNECT_PATH } from "@/lib/whatsapp/messages";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -94,7 +94,7 @@ function WhatsappTemplatesPage() {
         <QueryError error={q.error} onRetry={() => q.refetch()} />
       ) : !d.connected ? (
         <div className="rounded-[14px] border border-border bg-card p-5 text-sm">
-          <Link to="/app/settings" search={{ tab: WHATSAPP_SETTINGS_TAB } as never} hash={WHATSAPP_CARD_ANCHOR} className="font-medium text-primary underline">
+          <Link to={WHATSAPP_CONNECT_PATH} className="font-medium text-primary underline">
             {WHATSAPP_NOT_CONNECTED_MESSAGE}
           </Link>
         </div>

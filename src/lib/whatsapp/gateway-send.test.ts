@@ -135,7 +135,7 @@ describe("trimiterea prin gateway", () => {
       expect(db.rpc).not.toHaveBeenCalled();
       expect(d.fetchMock).not.toHaveBeenCalled();
     }
-    expect(WHATSAPP_GATEWAY_NOT_CONNECTED_MESSAGE).toBe("WhatsApp nu este conectat. Reconectează din Setări → Integrări.");
+    expect(WHATSAPP_GATEWAY_NOT_CONNECTED_MESSAGE).toBe("WhatsApp nu este conectat. Reconectează din pagina WhatsApp.");
   });
 
   it("limită depășită: nu trimite și spune cât mai e de așteptat", async () => {

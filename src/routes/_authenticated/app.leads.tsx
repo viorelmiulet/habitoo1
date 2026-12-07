@@ -1,3 +1,4 @@
+import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { StatusButton } from "@/components/motion";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -1145,7 +1146,7 @@ function LeadsPage() {
                         onOpenInPlace={() => setDetailTab("whatsapp")}
                         className="flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       >
-                        <MessageCircle className="size-4" aria-hidden /> WhatsApp
+                        <WhatsappIcon className="size-4" aria-hidden /> WhatsApp
                       </WhatsappLink>
                     </>
                   ) : null}

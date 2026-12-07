@@ -1,8 +1,9 @@
+import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Copy, MessageCircle, Sparkles } from "lucide-react";
+import { Copy, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -162,7 +163,7 @@ export function LeadAiAssist({ leadId, phone, email, hasNote, messages = [], por
             {!portalReply && email ? <Button size="sm" variant="outline" asChild><a href={`mailto:${encodeURIComponent(email)}?body=${encodeURIComponent(body)}`}>Email</a></Button> : null}
             {!portalReply && wa ? (
               <Button size="sm" variant="outline" asChild>
-                <WhatsappLink href={wa} leadId={leadId} phone={phone} text={body}><MessageCircle className="size-3.5" aria-hidden /> WhatsApp</WhatsappLink>
+                <WhatsappLink href={wa} leadId={leadId} phone={phone} text={body}><WhatsappIcon className="size-3.5" aria-hidden /> WhatsApp</WhatsappLink>
               </Button>
             ) : null}
           </div>

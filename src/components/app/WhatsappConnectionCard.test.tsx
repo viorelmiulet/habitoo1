@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WhatsappConnectionCard } from "./WhatsappConnectionCard";
-import { connectWhatsappGateway, getWhatsappOverview } from "@/lib/whatsapp/whatsapp.functions";
+import { connectWhatsappGateway, disconnectWhatsappGateway, getWhatsappOverview } from "@/lib/whatsapp/whatsapp.functions";
 import { WHATSAPP_ERROR_MESSAGES, WHATSAPP_OFFICIAL_ENABLED } from "@/lib/whatsapp/messages";
 import { WhatsappError, startOfficialConnection } from "@/lib/whatsapp/whatsapp.server";
 
@@ -45,6 +45,14 @@ async function render(connection: unknown) {
   for (let i = 0; i < 20 && !container.querySelector("[data-whatsapp-card]"); i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
   return container;
 }
+const menuItem = (text: string) => Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]')).find((b) => b.textContent?.includes(text));
+async function openMenu(c: HTMLElement) {
+  const trigger = c.querySelector<HTMLButtonElement>("[data-whatsapp-menu]")!;
+  await act(async () => {
+    trigger.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true, button: 0 }));
+    await new Promise((r) => setTimeout(r, 20));
+  });
+}
 const button = (c: HTMLElement, text: string) => Array.from(c.querySelectorAll("button")).find((b) => b.textContent?.includes(text));
 
 describe("cardul WhatsApp cu conectarea oficială ascunsă", () => {
@@ -78,8 +86,38 @@ describe("cardul WhatsApp cu conectarea oficială ascunsă", () => {
   it("agentul cu o conexiune oficială activă o vede în continuare, cu deconectarea", async () => {
     const c = await render({ provider: "cloud_api", status: "connected", displayPhoneNumber: "+40 311 000 000", displayName: "Agenția Test", connectedAt: null, lastError: null });
     expect(c.querySelector("[data-whatsapp-number]")?.textContent).toBe("+40 311 000 000");
-    expect(button(c, "Deconectează")).toBeDefined();
+    expect(c.querySelector("[data-whatsapp-state]")?.textContent).toBe("Conectat");
     expect(c.querySelector("[data-whatsapp-gateway-badge]")).toBeNull();
+    await openMenu(c);
+    expect(menuItem("Deconectează")).toBeDefined();
+    expect(menuItem("Reconectează cu cod QR nou")).toBeDefined();
+    expect(document.querySelector('a[href="/app/settings/whatsapp-templates"]')?.textContent).toContain("Șabloane WhatsApp");
+  });
+
+  it("conexiune prin cod QR: numărul, starea și meniul cu „Deconectează” (cu confirmare) și „Reconectează cu cod QR nou”", async () => {
+    const c = await render({ provider: "web_gateway", status: "connected", displayPhoneNumber: "+40722111222", displayName: "Agent", connectedAt: null, lastError: null });
+    expect(c.querySelector("[data-whatsapp-connection-row]")?.textContent).toContain("+40722111222");
+    expect(c.querySelector("[data-whatsapp-state]")?.textContent).toBe("Conectat");
+    // Fluxul QR nu mai e afișat cât există conexiunea.
+    expect(c.querySelector("[data-whatsapp-gateway]")).toBeNull();
+    await openMenu(c);
+    expect(document.querySelector('a[href="/app/settings/whatsapp-templates"]')).toBeNull();
+    await act(async () => { menuItem("Deconectează")!.click(); });
+    expect(document.body.textContent).toContain("Deconectezi WhatsApp?");
+    expect(disconnectWhatsappGateway).not.toHaveBeenCalled();
+    await act(async () => { Array.from(document.querySelectorAll("button")).filter((b) => b.textContent?.trim() === "Deconectează").at(-1)!.click(); });
+    expect(disconnectWhatsappGateway).toHaveBeenCalledTimes(1);
+  });
+
+  it("„Reconectează cu cod QR nou” cere confirmare, apoi închide conexiunea veche", async () => {
+    const c = await render({ provider: "web_gateway", status: "reconnecting", displayPhoneNumber: "+40722111222", displayName: "Agent", connectedAt: null, lastError: null });
+    expect(c.querySelector("[data-whatsapp-reconnecting]")?.textContent).toBe("Se reconectează…");
+    await openMenu(c);
+    await act(async () => { menuItem("Reconectează cu cod QR nou")!.click(); });
+    expect(document.body.textContent).toContain("Reconectezi cu un cod QR nou?");
+    expect(disconnectWhatsappGateway).not.toHaveBeenCalled();
+    await act(async () => { Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Reconectează")!.click(); });
+    expect(disconnectWhatsappGateway).toHaveBeenCalledTimes(1);
   });
 
   it("conexiunea prin cod QR păstrează insigna și avertismentul", async () => {

@@ -1,9 +1,10 @@
+import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { useWhatsappContact } from "@/hooks/use-whatsapp-contact";
 import { LoadingLines } from "@/components/app/LoadingState";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Download, FileText, Mail, MessageCircle, SkipForward } from "lucide-react";
+import { Check, Download, FileText, Mail, SkipForward } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -93,7 +94,7 @@ function ReportItem({ r, propertyId }: { r: OwnerReportRow; propertyId: string }
         {r.status === "draft" && r.has_pdf ? (
           <>
             <Button size="sm" disabled={act.isPending} onClick={() => act.mutate("email")}><Mail className="mr-1 h-4 w-4" />Trimite pe email</Button>
-            <Button size="sm" variant="outline" onClick={() => open("wa")}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>
+            <Button size="sm" variant="outline" onClick={() => open("wa")}><WhatsappIcon className="mr-1 h-4 w-4" />WhatsApp</Button>
             {waPending ? <Button size="sm" variant="outline" disabled={act.isPending} onClick={() => act.mutate("wa-done")}><Check className="mr-1 h-4 w-4" />Am trimis pe WhatsApp</Button> : null}
             <Button size="sm" variant="ghost" disabled={act.isPending} onClick={() => act.mutate("skip")}><SkipForward className="mr-1 h-4 w-4" />Nu trimite raportul</Button>
           </>

@@ -1,8 +1,11 @@
+import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, FileText, Link2Off, MessageCircle } from "lucide-react";
+import { AlertTriangle, FileText, Link2Off, MoreHorizontal, QrCode } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { WHATSAPP_QUERY_ROOT } from "@/hooks/use-whatsapp-doorbell";
 import { toast } from "@/components/ui/sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,7 +14,6 @@ import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { InlineLoading } from "@/components/app/LoadingState";
 import { QueryError } from "@/components/app/QueryError";
 import { toastError } from "@/lib/errors";
-import { formatDateTime } from "@/lib/format";
 import {
   completeWhatsappSignup,
   disconnectWhatsappConnection,
@@ -45,6 +47,8 @@ export function WhatsappConnectionCard() {
   const disconnectGateway = useServerFn(disconnectWhatsappGateway);
   const logSession = useServerFn(logWhatsappSignupSession);
   const [confirm, setConfirm] = useState(false);
+  const [confirmReconnect, setConfirmReconnect] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const [busy, setBusy] = useState(false);
   const sdk = useRef<FbSdk | null>(null);
   const session = useRef<Session | null>(null);
@@ -54,7 +58,11 @@ export function WhatsappConnectionCard() {
   const viaGateway = d?.connection?.provider === "web_gateway";
   const connected = d?.connection?.status === "connected";
   const reconnecting = viaGateway && d?.connection?.status === "reconnecting";
-  const refresh = useCallback(() => void qc.invalidateQueries({ queryKey: KEY }), [qc]);
+  // Conectarea schimbă și căsuța de mesaje și butoanele WhatsApp din CRM.
+  const refresh = useCallback(() => {
+    void qc.invalidateQueries({ queryKey: KEY });
+    void qc.invalidateQueries({ queryKey: [WHATSAPP_QUERY_ROOT] });
+  }, [qc]);
 
   const finish = useMutation({
     mutationFn: (input: { code: string } & Session) => complete({ data: input }),
@@ -72,7 +80,8 @@ export function WhatsappConnectionCard() {
     mutationFn: (_: void) => (viaGateway ? disconnectGateway() : disconnect()),
     onSuccess: () => {
       toast.success("WhatsApp a fost deconectat.");
-      void qc.invalidateQueries({ queryKey: KEY });
+      setShowQr(false);
+      refresh();
     },
     onError: (e: unknown) => toastError(e),
   });
@@ -175,45 +184,47 @@ export function WhatsappConnectionCard() {
     <div className="min-w-0 space-y-4" data-whatsapp-card>
       {(connected || reconnecting) && c ? (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <MessageCircle className="size-5" aria-hidden />
-              </div>
-              <div className="min-w-0">
-                <p className="truncate font-medium" data-whatsapp-number>{c.displayPhoneNumber ?? "Număr conectat"}</p>
-                <p className="truncate text-sm text-muted-foreground">
-                  {c.displayName ?? "WhatsApp"}
-                  {c.connectedAt ? ` · conectat pe ${formatDateTime(c.connectedAt)}` : ""}
-                </p>
-                {viaGateway ? (
-                  <Badge variant="secondary" className="mt-1.5" data-whatsapp-gateway-badge>
-                    Conectat prin cod QR
-                  </Badge>
-                ) : null}
-              </div>
-            </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] border border-border bg-card px-3 py-2 text-sm" data-whatsapp-connection-row>
+            <WhatsappIcon className="size-4 shrink-0 text-primary" aria-hidden />
+            <span className="min-w-0 truncate font-medium" data-whatsapp-number>{c.displayPhoneNumber ?? "Număr conectat"}</span>
             {reconnecting ? (
-              <p className="text-sm text-muted-foreground" role="status" data-whatsapp-reconnecting>Se reconectează…</p>
+              <span className="text-muted-foreground" role="status" data-whatsapp-reconnecting>Se reconectează…</span>
             ) : (
-              <div className="flex flex-wrap gap-2">
+              <span className="text-muted-foreground" data-whatsapp-state>Conectat</span>
+            )}
+            {viaGateway ? (
+              <Badge variant="secondary" data-whatsapp-gateway-badge>
+                Conectat prin cod QR
+              </Badge>
+            ) : null}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="ml-auto size-9 shrink-0" aria-label="Opțiuni conexiune WhatsApp" data-whatsapp-menu>
+                  <MoreHorizontal className="size-4" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
                 {viaGateway ? null : (
-                  <Button variant="outline" asChild>
+                  <DropdownMenuItem asChild>
                     <Link to="/app/settings/whatsapp-templates">
                       <FileText className="size-4" /> Șabloane WhatsApp
                     </Link>
-                  </Button>
+                  </DropdownMenuItem>
                 )}
-                <Button variant="outline" onClick={() => setConfirm(true)} disabled={drop.isPending}>
+                <DropdownMenuItem data-whatsapp-reconnect onSelect={() => (viaGateway ? setConfirmReconnect(true) : setShowQr(true))}>
+                  <QrCode className="size-4" /> Reconectează cu cod QR nou
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem data-whatsapp-disconnect disabled={drop.isPending} onSelect={() => setConfirm(true)}>
                   <Link2Off className="size-4" /> Deconectează
-                </Button>
-              </div>
-            )}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
           {warning}
-          {viaGateway ? null : (
-            <WhatsappGatewayConnect configured={d.gatewayConfigured} officialConnected onChanged={refresh} />
-          )}
+          {!viaGateway && showQr ? (
+            <WhatsappGatewayConnect configured={d.gatewayConfigured} officialConnected alwaysOpen onChanged={refresh} />
+          ) : null}
         </>
       ) : !WHATSAPP_OFFICIAL_ENABLED ? (
         <>
@@ -234,14 +245,14 @@ export function WhatsappConnectionCard() {
           <div className="grid gap-3 lg:grid-cols-2">
             <div className="min-w-0 space-y-3 rounded-lg border p-4" data-whatsapp-official>
               <div className="flex items-start gap-3">
-                <MessageCircle className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+                <WhatsappIcon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
                 <div className="min-w-0">
                   <p className="font-medium">Conectare oficială (Meta)</p>
                   <p className="text-sm text-muted-foreground">Prin WhatsApp Business și contul tău Meta, cu șabloane de mesaje.</p>
                 </div>
               </div>
               <Button className="btn-lift" onClick={start} disabled={!d.configured || busy || finish.isPending}>
-                <MessageCircle className="size-4" /> {busy || finish.isPending ? "Se conectează…" : "Conectează WhatsApp"}
+                <WhatsappIcon className="size-4" /> {busy || finish.isPending ? "Se conectează…" : "Conectează WhatsApp"}
               </Button>
               {!d.configured ? (
                 <p className="text-sm text-muted-foreground" data-whatsapp-unconfigured>{WHATSAPP_NOT_CONFIGURED_MESSAGE}</p>
@@ -256,6 +267,14 @@ export function WhatsappConnectionCard() {
           </div>
         </>
       )}
+      <ConfirmDialog
+        open={confirmReconnect}
+        onOpenChange={setConfirmReconnect}
+        title="Reconectezi cu un cod QR nou?"
+        description="Conexiunea actuală se închide, apoi scanezi un cod nou de pe telefon. Conversațiile rămân în Habitoo."
+        confirmLabel="Reconectează"
+        onConfirm={() => drop.mutate(undefined)}
+      />
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}

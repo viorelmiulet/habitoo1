@@ -1,14 +1,14 @@
 // Acasă: sugestia de conectare WhatsApp Business. Apare doar pentru agentul neconectat,
 // când integrarea e configurată; „Nu acum” o ascunde 30 de zile, iar conectarea o face să dispară.
+import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toastError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { dismissWhatsappPrompt, getWhatsappPrompt } from "@/lib/whatsapp/whatsapp.functions";
-import { WHATSAPP_CARD_ANCHOR, WHATSAPP_PROMPT_TEXT, WHATSAPP_SETTINGS_TAB } from "@/lib/whatsapp/messages";
+import { WHATSAPP_CONNECT_PATH, WHATSAPP_PROMPT_TEXT } from "@/lib/whatsapp/messages";
 
 /** Sub cheia cardului de conectare: conectarea sau deconectarea reîmprospătează și sugestia. */
 export const WHATSAPP_PROMPT_QUERY_KEY = ["whatsapp-overview", "prompt"] as const;
@@ -33,13 +33,13 @@ export function WhatsappConnectPrompt({ className }: { className?: string }) {
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-            <MessageCircle className="size-5" aria-hidden />
+            <WhatsappIcon className="size-5" aria-hidden />
           </span>
           <p className="min-w-0 text-sm font-medium sm:text-base">{WHATSAPP_PROMPT_TEXT}</p>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
           <Button asChild size="sm" className="btn-lift min-h-11 sm:min-h-9">
-            <Link to="/app/settings" search={{ tab: WHATSAPP_SETTINGS_TAB } as never} hash={WHATSAPP_CARD_ANCHOR}>
+            <Link to={WHATSAPP_CONNECT_PATH}>
               Conectează
             </Link>
           </Button>

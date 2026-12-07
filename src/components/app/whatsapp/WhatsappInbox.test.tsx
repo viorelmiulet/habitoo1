@@ -84,13 +84,17 @@ describe("WhatsappInbox", () => {
     expect(c.querySelector("[data-whatsapp-inbox-create]")).toBeNull();
   });
 
-  it("fără conexiune WhatsApp: mesaj și buton către Setări → Integrări", async () => {
+  it("fără conexiune și fără istoric: căsuța nu arată nimic, conectarea e deasupra, în pagină", async () => {
     const { c } = await render(view({ connected: false, provider: null, conversations: [] }));
-    const box = c.querySelector("[data-whatsapp-inbox-not-connected]")!;
-    expect(box.textContent).toContain("WhatsApp nu este conectat");
-    const link = box.querySelector("a")!;
-    expect(link.getAttribute("href")).toBe("/app/settings");
-    expect(JSON.parse(link.getAttribute("data-search")!)).toEqual({ tab: "integrations" });
     expect(c.querySelector("[data-whatsapp-inbox]")).toBeNull();
+    expect(c.querySelector('a[href="/app/settings"]')).toBeNull();
+    expect(c.textContent).not.toContain("Setări → Integrări");
+  });
+
+  it("fără conexiune, cu istoric: conversațiile vechi rămân vizibile, fără trimitere în Setări", async () => {
+    const { c } = await render(view({ connected: false, provider: null }));
+    expect(c.querySelector("[data-whatsapp-inbox-not-connected]")?.textContent).toContain("WhatsApp nu este conectat");
+    expect(c.querySelector("[data-whatsapp-inbox]")).not.toBeNull();
+    expect(c.querySelector('a[href="/app/settings"]')).toBeNull();
   });
 });

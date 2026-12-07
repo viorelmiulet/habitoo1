@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export const WHATSAPP_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const WHATSAPP_WINDOW_EXPIRED_MESSAGE = "Fereastra de 24 de ore a expirat. Trimite un șablon aprobat.";
-export const WHATSAPP_NOT_CONNECTED_MESSAGE = "Conectează WhatsApp în Setări → Integrări";
+export const WHATSAPP_NOT_CONNECTED_MESSAGE = "Conectează WhatsApp din pagina WhatsApp";
 export const WHATSAPP_NO_PHONE_MESSAGE = "Adaugă un număr de telefon valid pentru a trimite mesaje WhatsApp.";
 export const WHATSAPP_TEMPLATE_NOT_APPROVED_MESSAGE = "Șablonul nu este aprobat încă. Pot fi trimise doar șabloanele aprobate.";
 export const WHATSAPP_MAX_TEXT = 4096;
