@@ -4,13 +4,20 @@
  */
 import { formatMoney } from "@/lib/format";
 import { OG_IMAGE_URL, SITE_URL } from "@/components/marketing/public-head";
+import { publicOfferLink, type OfferLinkProperty } from "@/lib/marketing/offer-link";
 
 export const OFFER_SITE_URL = SITE_URL;
 export const SHARE_MAX_PHOTOS = 10;
 
-/** Prefer the stable SEO slug; UUID links still redirect permanently to it. */
-export function offerShareUrl(propertyId: string, slug?: string | null) {
-  return `${OFFER_SITE_URL}/oferta/${slug || propertyId}`;
+/** Explicația de lângă butoanele de distribuire când oferta nu are pagină publică. */
+export const SHARE_NOT_PUBLIC = "Oferta nu este publică";
+
+/**
+ * Linkul de distribuire: `https://www.habitoo.ro/oferta/{public_slug}`, doar pentru o ofertă
+ * publică; altfel null. Niciodată cu UUID.
+ */
+export function offerShareUrl(property: OfferLinkProperty | null | undefined): string | null {
+  return publicOfferLink(property);
 }
 
 export type ShareNetwork = "facebook" | "whatsapp" | "linkedin";
@@ -68,7 +75,7 @@ export function videoUploadStep(network: VideoUploadNetwork, video: { format: st
 }
 
 /** Titlul (titlu anunț + preț) și descrierea (text postare + link ofertă) copiate pentru încărcare. */
-export function videoUploadCopy(title: string, price: string | null, postText: string, link: string) {
+export function videoUploadCopy(title: string, price: string | null, postText: string, link: string | null) {
   const t = [title.trim(), price?.trim()].filter(Boolean).join(" – ");
   return { title: t, description: [postText.trim(), link].filter(Boolean).join("\n\n"), clipboard: `${t}\n\n${[postText.trim(), link].filter(Boolean).join("\n\n")}` };
 }

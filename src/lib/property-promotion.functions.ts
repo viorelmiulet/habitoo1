@@ -12,6 +12,8 @@ export type PropertyPromotion = {
   post: SocialPostData;
   photos: PromotionPhoto[];
   catalog: { enabled: boolean; included: boolean; reason: CatalogRowReason | null };
+  /** Linkul public cu slug al ofertei; null când oferta nu este publică. */
+  offerLink: string | null;
 };
 
 type Db = {
@@ -40,7 +42,7 @@ export const getPropertyPromotion = createServerFn({ method: "GET" })
         .eq("is_confidential", false)
         .order("is_primary", { ascending: false })
         .order("position", { ascending: true }),
-      db.from("organizations").select("name").eq("id", p.organization_id).maybeSingle(),
+      db.from("organizations").select("name, public_hidden_by_admin").eq("id", p.organization_id).maybeSingle(),
       p.assigned_to
         ? db.from("profiles").select("full_name, phone").eq("id", p.assigned_to).maybeSingle()
         : Promise.resolve({ data: null }),
@@ -100,5 +102,6 @@ export const getPropertyPromotion = createServerFn({ method: "GET" })
         alt: string | null;
       }[]).map((i) => ({ id: i.id, storagePath: i.storage_path, url: i.url, alt: i.alt })),
       catalog,
+      offerLink: (await import("@/lib/share")).offerShareUrl({ ...p, agencyHidden: org?.public_hidden_by_admin === true }),
     };
   });

@@ -23,10 +23,12 @@ describe("postare Facebook", () => {
     });
   });
 
-  it("textul conține linkul /oferta/<id>", () => {
-    const t = withOfferLink("Apartament", "abc");
-    expect(t).toBe("Apartament\n\nhttps://www.habitoo.ro/oferta/abc");
-    expect(withOfferLink(t, "abc")).toBe(t);
+  it("textul conține linkul public cu slug, o singură dată; fără link rămâne textul", () => {
+    const link = "https://www.habitoo.ro/oferta/apartament-2-camere-militari-bucuresti-hb-1528";
+    const t = withOfferLink("Apartament", link);
+    expect(t).toBe(`Apartament\n\n${link}`);
+    expect(withOfferLink(t, link)).toBe(t);
+    expect(withOfferLink(" Apartament ", null)).toBe("Apartament");
   });
 
   it("mai multe poze: încărcare nepublicată, apoi feed cu attached_media", async () => {

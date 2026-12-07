@@ -2,7 +2,6 @@
  * Postare pe pagina de Facebook — părți pure, testabile (fără rețea, fără DB).
  */
 import { META_GRAPH_VERSION } from "./constants";
-import { offerShareUrl } from "@/lib/share";
 
 export type MetaPostKind = "photos" | "poster" | "video" | "reel" | "link";
 export const META_POST_MAX_PHOTOS = 10;
@@ -49,10 +48,9 @@ export function buildAttachedMedia(ids: string[]): Record<string, string> {
 }
 
 /** Textul postării cu linkul ofertei adăugat la final (o singură dată). */
-export function withOfferLink(text: string, propertyId: string): string {
-  const link = offerShareUrl(propertyId);
+export function withOfferLink(text: string, link: string | null): string {
   const t = text.trim();
-  if (t.endsWith(link)) return t;
+  if (!link || t.endsWith(link)) return t;
   return [t, link].filter(Boolean).join("\n\n");
 }
 

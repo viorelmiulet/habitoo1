@@ -6,7 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { VIDEO_UPLOAD_URL, videoUploadCopy, videoUploadStep, type VideoUploadNetwork } from "@/lib/share";
 import type { VideoFormat } from "@/lib/property-video";
-import { SHARE_MAX_PHOTOS, SHARE_NETWORK_LABEL, canShareFiles, offerShareUrl, shareLinks, type ShareNetwork } from "@/lib/share";
+import { SHARE_MAX_PHOTOS, SHARE_NETWORK_LABEL, SHARE_NOT_PUBLIC, canShareFiles, shareLinks, type ShareNetwork } from "@/lib/share";
 import { shareFilesFromPhone, useShareLogger } from "@/lib/share-client";
 import { toast } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
@@ -146,7 +146,9 @@ export function PropertyPromotionTab({
   if (q.isError || !d) return <QueryError error={q.error} onRetry={() => q.refetch()} />;
 
   const limit = SOCIAL_CHAR_LIMITS[network];
-  const offerLink = offerShareUrl(propertyId);
+  // Linkul public cu slug; null = oferta nu este publică, deci distribuirea prin link e oprită.
+  const offerLink = d.offerLink;
+  const withLink = (t: string) => [t, offerLink].filter(Boolean).join("\n\n");
   const firstPhoto = selected[0] ? urls[selected[0]] : undefined;
 
   const copyText = async () => {
@@ -206,7 +208,7 @@ export function PropertyPromotionTab({
     toast.success(`Titlul și descrierea sunt copiate, lipește-le pe TikTok`);
     logShare(`Distribuit pe TikTok`);
   };
-  const sharePhone = () => void shareFilesFromPhone(photoFiles, `${text}\n\n${offerLink}`, () => logShare("Distribuit din telefon"));
+  const sharePhone = () => void shareFilesFromPhone(photoFiles, withLink(text), () => logShare("Distribuit din telefon"));
   const fbState = facebookListingState(d.catalog.enabled, d.catalog.reason).label;
 
   const cards: PromoCard[] = [
@@ -218,7 +220,9 @@ export function PropertyPromotionTab({
       onClick: () => { setPendingUpload(null); setVideoOpen(true); }, disabled: !video },
     { key: "facebook", icon: Facebook, tone: "bg-[#1877F2] text-white", title: "Facebook",
       text: "Publică proprietatea pe pagina ta de Facebook.", action: "Postează",
+      disabled: !offerLink, disabledHint: offerLink ? undefined : SHARE_NOT_PUBLIC,
       onClick: () => {
+        if (!offerLink) return;
         if (metaQ.data?.pages.length) return setMetaOpen(true);
         if (phoneShare && photoFiles.length) return sharePhone();
         window.open(shareLinks(offerLink, text).facebook, "_blank", "noopener,noreferrer");
@@ -256,7 +260,8 @@ export function PropertyPromotionTab({
       ) },
     { key: "whatsapp", icon: MessageCircle, tone: "bg-[#25D366] text-white", title: "WhatsApp",
       text: "Trimite oferta clienților sau în grupuri.", action: "Trimite",
-      onClick: () => { window.open(shareLinks(offerLink, text).whatsapp, "_blank", "noopener,noreferrer"); logShare("Distribuit pe WhatsApp"); } },
+      disabled: !offerLink, disabledHint: offerLink ? undefined : SHARE_NOT_PUBLIC,
+      onClick: () => { if (!offerLink) return; window.open(shareLinks(offerLink, text).whatsapp, "_blank", "noopener,noreferrer"); logShare("Distribuit pe WhatsApp"); } },
     { key: "tiktok", icon: Music2, tone: "bg-[#010101] text-white", title: "TikTok",
       text: "Publică video-ul vertical pe contul tău de TikTok.", action: "Publică pe TikTok",
       onClick: () => uploadVideo("tiktok"), disabled: !video },
@@ -279,7 +284,8 @@ export function PropertyPromotionTab({
                 <h3 className="text-base font-bold">{c.title}</h3>
                 <p className="mt-1 text-[13px] text-muted-foreground">{c.text}</p>
               </div>
-              <Button variant={c.key === "poster" ? "default" : "outline"} className="h-10 w-full rounded-[10px]" onClick={c.onClick} disabled={c.disabled}>{c.action}</Button>
+              <Button variant={c.key === "poster" ? "default" : "outline"} className="h-10 w-full rounded-[10px]" onClick={c.onClick} disabled={c.disabled} title={c.disabledHint}>{c.action}</Button>
+              {c.disabledHint ? <p className="text-xs text-muted-foreground" data-share-not-public>{c.disabledHint}</p> : null}
               {c.footer}
             </div>
           ))}
@@ -455,7 +461,7 @@ export function PropertyPromotionTab({
                 <Download className="size-4" /> Descarcă fotografiile (ZIP)
               </Button>
               {phoneShare ? (
-                <Button onClick={() => void shareFilesFromPhone(photoFiles, `${text}\n\n${offerLink}`, () => logShare("Distribuit din telefon"))} disabled={photoFiles.length === 0}>
+                <Button onClick={() => void shareFilesFromPhone(photoFiles, withLink(text), () => logShare("Distribuit din telefon"))} disabled={photoFiles.length === 0}>
                   <Share2 className="size-4" /> Distribuie pozele
                 </Button>
               ) : null}
@@ -464,7 +470,8 @@ export function PropertyPromotionTab({
               <div className="space-y-2" data-testid="desktop-share">
                 <div className="flex flex-wrap gap-2">
                   {(["facebook", "whatsapp", "linkedin"] as ShareNetwork[]).map((n) => (
-                    <Button key={n} variant="outline" size="sm" onClick={() => {
+                    <Button key={n} variant="outline" size="sm" disabled={!offerLink} title={offerLink ? undefined : SHARE_NOT_PUBLIC} onClick={() => {
+                      if (!offerLink) return;
                       window.open(shareLinks(offerLink, text)[n], "_blank", "noopener,noreferrer");
                       logShare(`Distribuit pe ${SHARE_NETWORK_LABEL[n]}`);
                     }}>
@@ -472,6 +479,7 @@ export function PropertyPromotionTab({
                     </Button>
                   ))}
                 </div>
+                {offerLink ? null : <p className="text-xs text-muted-foreground" data-share-not-public>{SHARE_NOT_PUBLIC}</p>}
                 <p className="text-xs text-muted-foreground">Instagram și TikTok: descarcă posterul sau video-ul și postează-l din telefon.</p>
               </div>
             ) : null}
@@ -499,5 +507,7 @@ type PromoCard = {
   action: string;
   onClick: () => void;
   disabled?: boolean;
+  /** De ce e inactiv butonul (ex. „Oferta nu este publică”). */
+  disabledHint?: string | undefined;
   footer?: ReactNode;
 };

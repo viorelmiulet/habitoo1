@@ -100,7 +100,7 @@ export function MetaPostDialog(props: {
 
   const missing =
     kind === "photos" ? photos.length === 0 : kind === "poster" ? !poster : kind === "video" ? !props.video : kind === "reel" ? Boolean(reelError) : false;
-  const finalText = withOfferLink(text, props.propertyId);
+  const finalText = withOfferLink(text, props.ctx.offerLink);
 
   return (
     <Dialog open={props.open} onOpenChange={(v) => !m.isPending && props.onOpenChange(v)}>

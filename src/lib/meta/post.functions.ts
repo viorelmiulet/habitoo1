@@ -17,6 +17,8 @@ export type MetaPostingContext = {
   instagram: { igUserId: string; username: string | null; pictureUrl: string | null }[];
   lastInstagramPost: { username: string | null; permalink: string | null; publishedAt: string | null } | null;
   agentPhone: string | null;
+  /** Linkul public cu slug al ofertei; null când oferta nu este publică. */
+  offerLink: string | null;
 };
 
 export async function roleOf(ctx: Ctx): Promise<"superadmin" | "agency_admin" | "agent" | null> {
@@ -30,12 +32,19 @@ export async function roleOf(ctx: Ctx): Promise<"superadmin" | "agency_admin" | 
 export async function loadProperty(ctx: Ctx, propertyId: string) {
   const { data: p } = await ctx.supabase
     .from("properties")
-    .select("id, organization_id, assigned_to")
+    .select("id, organization_id, assigned_to, public_slug, publish_status, status, deleted_at, archived_at")
     .eq("id", propertyId)
     .is("deleted_at", null)
     .maybeSingle();
   if (!p) throw new Error("Anunțul nu există sau nu ai acces la el.");
-  return p as { id: string; organization_id: string; assigned_to: string | null };
+  return p as { id: string; organization_id: string; assigned_to: string | null; public_slug: string | null; publish_status: string | null; status: string | null; deleted_at: string | null; archived_at: string | null };
+}
+
+/** Linkul public cu slug al ofertei (aceeași regulă ca pagina ofertei) sau null. */
+export async function offerLinkFor(ctx: Ctx, p: Awaited<ReturnType<typeof loadProperty>>): Promise<string | null> {
+  const { data: org } = await ctx.supabase.from("organizations").select("public_hidden_by_admin").eq("id", p.organization_id).maybeSingle();
+  const { offerShareUrl } = await import("@/lib/share");
+  return offerShareUrl({ ...p, agencyHidden: org?.public_hidden_by_admin === true });
 }
 
 export const getMetaPostingContext = createServerFn({ method: "GET" })
@@ -44,6 +53,7 @@ export const getMetaPostingContext = createServerFn({ method: "GET" })
   .handler(async ({ data, context }): Promise<MetaPostingContext> => {
     setResponseHeader("Cache-Control", "no-store");
     const p = await loadProperty(context as unknown as Ctx, data.propertyId);
+    const offerLink = await offerLinkFor(context as unknown as Ctx, p);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const db = supabaseAdmin as any;
@@ -83,6 +93,7 @@ export const getMetaPostingContext = createServerFn({ method: "GET" })
         : [],
       lastInstagramPost: lastIg ? { username: lastIg.page_name, permalink: lastIg.permalink_url, publishedAt: lastIg.published_at } : null,
       agentPhone: (agent as { phone: string | null } | null)?.phone ?? null,
+      offerLink,
     };
   });
 
@@ -115,6 +126,8 @@ export const publishMetaPost = createServerFn({ method: "POST" })
     if (!core.canPostForProperty({ role: await roleOf(ctx), userId: ctx.userId, assignedTo: p.assigned_to })) {
       throw new Error("Poți posta doar pentru proprietățile tale.");
     }
+    const offerLink = await offerLinkFor(ctx, p);
+    if (!offerLink) throw new Error("Oferta nu este publică.");
     const kind = data.kind as MetaPostKind;
     if ((kind === "poster" || kind === "video" || kind === "reel") && !data.file) throw new Error(kind === "poster" ? "Creează întâi posterul." : "Creează întâi video-ul.");
     if ((kind === "video" || kind === "reel") && data.file && data.file.size > core.META_VIDEO_MAX_BYTES) throw new Error("Video-ul depășește 100 MB. Generează un video mai scurt.");
@@ -165,7 +178,7 @@ export const publishMetaPost = createServerFn({ method: "POST" })
     try {
       if (kind === "reel" && data.file) {
         const { publishFacebookReel } = await import("./reel.server");
-        const res = await publishFacebookReel({ pageId: page.page_id, pageToken: token, message: core.withOfferLink(data.message, p.id), file: data.file,
+        const res = await publishFacebookReel({ pageId: page.page_id, pageToken: token, message: core.withOfferLink(data.message, offerLink), file: data.file,
           onSubmitted: async (videoId) => {
             const { error } = await db.from("meta_posts").update({ container_id: videoId, post_id: videoId, processing_until: new Date(Date.now() + 24 * 3600000).toISOString() }).eq("id", row.id);
             if (error) throw new Error("Reel-ul nu a putut fi înregistrat.");
@@ -183,8 +196,8 @@ export const publishMetaPost = createServerFn({ method: "POST" })
         pageId: page.page_id,
         pageToken: token,
         kind,
-        message: core.withOfferLink(data.message, p.id),
-        link: (await import("@/lib/share")).offerShareUrl(p.id),
+        message: core.withOfferLink(data.message, offerLink),
+        link: offerLink,
         photoUrls,
         file: data.file,
         fileName: kind === "video" ? "video.mp4" : "poster.png",
