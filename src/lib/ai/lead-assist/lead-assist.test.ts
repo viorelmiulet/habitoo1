@@ -101,7 +101,8 @@ describe("Asistent lead-uri", () => {
     expect(proposals).toContainEqual(expect.objectContaining({ field: "budget_max", value: 80000, evidence: MSG }));
     expect(proposals.map(p => p.field)).not.toContain("surface_min");
     expect(proposals.map(p => p.field)).not.toContain("wants_parking");
-    expect(ins.draft).toContain("vizionare");
+    // Ciorna modelului confirma disponibilitatea și o oră → răspunsul determinist, natural.
+    expect(ins.draft).toBe("Bună ziua, ne-ați contactat pentru apartamentul cu 2 camere din București. Cu ce informații vă putem ajuta?");
     expect(settle).toHaveBeenCalledWith(true);
   });
 

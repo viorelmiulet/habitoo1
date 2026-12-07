@@ -191,6 +191,9 @@ export type DraftProperty = {
   rooms: number | null; surface: number | null; usable_surface: number | null; floor: number | null;
   city: string | null; balcony: boolean; parking: string | null; description: string | null;
   status?: string | null;
+  district?: string | null; land_surface?: number | null;
+  /** Linkul public al ofertei (publicOfferLink) sau null când oferta nu e publică. */
+  public_link?: string | null;
 };
 
 /**
@@ -213,36 +216,84 @@ export function sanitizeDraft(draft: string | null | undefined, property: DraftP
   return text.slice(0, 1500);
 }
 
-/** Final reply facts are rendered from allowlisted fields, never from model prose or client budget. */
-export function groundedLeadDraft(property: DraftProperty | null): string {
-  if (!property) return "Bună ziua! Vă mulțumesc pentru mesaj. Voi verifica informațiile despre proprietatea care vă interesează. Doriți să stabilim o vizionare după confirmarea disponibilității?";
-  const facts = [property.price !== null ? `Prețul afișat este ${property.price.toLocaleString("ro-RO")} ${property.currency}.` : null,
-    property.rooms !== null ? `Proprietatea are ${property.rooms} camere.` : null,
-    property.usable_surface !== null ? `Suprafața utilă este ${property.usable_surface} m².` : property.surface !== null ? `Suprafața înregistrată este ${property.surface} m².` : null,
-    property.balcony === true ? "Are balcon." : null];
-  const availability = property.status === "active" ? "Anunțul este activ în Habitoo; confirm disponibilitatea înaintea vizionării."
-    : ["sold", "rented", "archived"].includes(property.status ?? "") ? "Anunțul nu mai este activ; pot verifica alte oferte potrivite."
-    : "Voi confirma disponibilitatea înaintea vizionării.";
-  return `Bună ziua! Vă mulțumesc pentru interes. ${facts.filter(Boolean).join(" ")} ${availability} Ce zi ar fi potrivită pentru o vizionare?`.replace(/\s+/g, " ").trim();
+const LEAD_NOUNS: Record<string, string> = {
+  studio: "garsoniera", apartment: "apartamentul", house: "casa", villa: "vila", land: "terenul",
+  commercial: "spațiul comercial", office: "biroul", industrial: "spațiul industrial", penthouse: "penthouse-ul", duplex: "duplexul",
+};
+const isStudio = (p: DraftProperty) => p.property_type === "studio" || (p.property_type === "apartment" && p.rooms === 1);
+export const formatLeadPrice = (price: number, currency: string | null) => `${price.toLocaleString("ro-RO")} ${!currency || currency === "EUR" ? "€" : currency}`;
+export const formatLeadSurface = (surface: number) => `${surface.toLocaleString("ro-RO")} mp`;
+
+/**
+ * Cum numește un agent proprietatea, cu articol hotărât: „garsoniera din Militari”,
+ * „apartamentul cu 2 camere”, „terenul de 500 mp din Chiajna”. Niciodată „1 cameră”.
+ */
+export function leadPropertyPhrase(property: DraftProperty): string {
+  let noun = isStudio(property) ? LEAD_NOUNS.studio! : LEAD_NOUNS[property.property_type] ?? "proprietatea";
+  if (property.property_type === "apartment" && (property.rooms ?? 0) >= 2) noun += ` cu ${property.rooms} camere`;
+  if (property.property_type === "land") {
+    const area = property.land_surface ?? property.surface;
+    if (typeof area === "number" && area > 0) noun += ` de ${formatLeadSurface(area)}`;
+  }
+  const place = property.district?.trim() || property.city?.trim();
+  return place ? `${noun} din ${place}` : noun;
 }
 
-/** The model selects/reorders verified factual sentences; unknown assertions are never accepted. */
-export function leadReplySentences(property: DraftProperty | null): string[] {
-  return [...groundedLeadDraft(property).split(/(?<=[.!?])\s+/),
-    "Vă mulțumesc pentru mesaj.", "Doriți să stabilim o vizionare?", "Voi reveni cu detalii despre informațiile care lipsesc."];
-}
-export function validatedLeadDraft(raw: string | null | undefined, property: DraftProperty | null): string | null {
-  const text = raw?.trim().replace(/\s+/g, " ");
-  if (!text || text.length > 1500 || !/vizionare/i.test(text)) return null;
-  const allowed = leadReplySentences(property).sort((a, b) => b.length - a.length);
-  let remaining = text;
-  let sentences = 0;
-  while (remaining && sentences < 12) {
-    const phrase = allowed.find(s => remaining === s || remaining.startsWith(`${s} `));
-    if (!phrase) return null;
-    remaining = remaining.slice(phrase.length).trim(); sentences++;
+const INACTIVE = ["sold", "rented", "archived"];
+export const isLeadOfferInactive = (property: DraftProperty | null) => INACTIVE.includes(property?.status ?? "");
+const leadLink = (property: DraftProperty | null) => (property && !isLeadOfferInactive(property) ? property.public_link?.trim() || null : null);
+
+/** Răspunsul fără AI sau când ciorna modelului e respinsă: scurt, vocea agenției, fără detalii nesolicitate. */
+export function groundedLeadDraft(property: DraftProperty | null): string {
+  if (!property) return "Bună ziua, vă mulțumim pentru mesaj. Cu ce informații vă putem ajuta?";
+  if (isLeadOfferInactive(property)) {
+    return `Bună ziua, ne-ați contactat pentru ${leadPropertyPhrase(property)}. Între timp, oferta nu mai este disponibilă, dar vă putem trimite oferte asemănătoare. Ce căutați exact?`;
   }
-  return remaining ? null : text;
+  const link = leadLink(property);
+  return link
+    ? `Bună ziua, ne-ați contactat pentru această ofertă ${link}. Cu ce informații vă putem ajuta?`
+    : `Bună ziua, ne-ați contactat pentru ${leadPropertyPhrase(property)}. Cu ce informații vă putem ajuta?`;
+}
+
+export const LEAD_LINK_MARK = "{LINK}";
+const ROBOTIC = /anuntul este activ|pretul afisat|inregistrat|proprietatea are|\b(?:1|o|una)\s+camer/;
+const AVAILABILITY = /\bdisponibil[ae]?\b|\bliber[ae]?\b|\bse poate muta\b/;
+const DATE_WORDS = /\b(?:azi|astazi|maine|poimaine|luni|marti|miercuri|joi|vineri|sambata|duminica|ianuarie|februarie|martie|aprilie|mai\s+\d|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie)\b|\b\d{1,2}[:.]\d{2}\b|\bora\s+\d/g;
+const ADDRESS_WORDS = /\b(?:strada|str|bulevardul|bulevard|bd|bdul|b-dul|aleea|calea|soseaua|sos|nr|numarul|blocul|bloc|bl|scara|sc|ap)\b/g;
+
+/**
+ * Ciorna modelului: text liber, dar verificat. Linkul real înlocuiește marcajul
+ * {LINK} o singură dată, orice alt URL e eliminat; cifre, adrese, date sau
+ * disponibilitate care nu apar în date ori în conversație duc la respingere.
+ */
+export function validatedLeadDraft(raw: string | null | undefined, property: DraftProperty | null, conversation = ""): string | null {
+  if (isLeadOfferInactive(property)) return null;
+  let text = raw?.trim();
+  if (!text) return null;
+  text = text.replace(/(?:https?:\/\/|www\.)[^\s<>"')]+/gi, " ").replace(/\b[a-z0-9-]+\.(?:ro|com|net|org|eu|app)\b(?:\/\S*)?/gi, " ");
+  const link = leadLink(property);
+  const marks = text.split(LEAD_LINK_MARK).length - 1;
+  if (link ? marks < 1 : marks > 0) return null;
+  let seen = false;
+  text = text.replace(/\{LINK\}/g, () => (seen ? " " : ((seen = true), LEAD_LINK_MARK)));
+  text = text.replace(/\s+/g, " ").replace(/\s+([.,;!?])/g, "$1").trim();
+  const prose = text.replace(LEAD_LINK_MARK, " ");
+  if (text.length > 600 || !text.endsWith("?") || (prose.match(/[.!?]+(?:\s|$)/g)?.length ?? 0) > 4) return null;
+
+  const data = [conversation, property?.title, property?.description, property?.city, property?.district].filter(Boolean).join(" ");
+  if (!sanitizeDraft(prose, property, conversation)) return null;
+  const allowed = [...numbersIn(data), ...[property?.price, property?.rooms, property?.surface, property?.usable_surface, property?.land_surface, property?.floor].filter((n): n is number => typeof n === "number")];
+  if (numbersIn(prose).some((n) => !allowed.some((a) => Math.abs(a - n) < 0.5))) return null;
+  const knownRooms = [...roomsIn(data), ...(property ? [isStudio(property) ? 1 : property.rooms] : [])];
+  if (roomsIn(prose).some((n) => !knownRooms.includes(n))) return null;
+  const folded = fold(prose);
+  const known = fold(data);
+  if (ROBOTIC.test(folded) || AVAILABILITY.test(folded)) return null;
+  for (const re of [DATE_WORDS, ADDRESS_WORDS]) {
+    for (const m of folded.matchAll(re)) if (!new RegExp(`(?:^|[^a-z0-9])${m[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:[^a-z0-9]|$)`).test(known)) return null;
+  }
+  if (property && isStudio(property) && /\bapartament/.test(folded)) return null;
+  return link ? text.replace(LEAD_LINK_MARK, link) : text;
 }
 
 export const LEAD_AI_SYSTEM = `Ești asistentul Habitoo pentru agenți imobiliari din România. Primești un mesaj de la un client venit de pe un portal, eventual proprietatea din anunț și ultimele mesaje din conversație.
@@ -251,19 +302,40 @@ Răspunde DOAR cu un obiect JSON, fără alt text:
 Reguli:
 - În "request" pune doar ce a spus clientul explicit în mesaj. Orice altceva rămâne null sau listă goală. Nu deduce din proprietate.
 - "intent": viewing = vrea să vadă proprietatea; question = întreabă ceva; negotiation = discută prețul; other = altceva.
-- "draft": răspuns scurt și politicos (2–4 fraze), în limba clientului (implicit română), semnat neutru, fără nume. Răspunde la întrebare doar din datele proprietății primite. Nu inventa prețuri, suprafețe, adrese, disponibilitate sau alte detalii; dacă informația lipsește, spune că revii cu detalii. Propune pasul următor (de exemplu o vizionare), fără să confirmi o oră anume.`;
+- "draft": primul răspuns al agenției către client, scris ca de un om, în limba clientului (implicit română). Reguli pentru draft:
+  - Foarte scurt: 1–3 fraze legate între ele, fără enumerări de câmpuri. Începe cu „Bună ziua,”. Vorbește agenția, la plural: „ne-ați contactat”, „vă putem ajuta”, „vă stăm la dispoziție”. Fără nume și fără semnătură.
+  - Dacă primești "link_public": true, scrie marcajul {LINK} exact o dată, imediat după ce menționezi oferta (de exemplu „pentru această ofertă {LINK}”). Nu scrie niciun URL sau adresă de site; codul pune linkul real în locul marcajului. Dacă "link_public" este false, nu folosi marcajul și numește oferta cu textul din "denumire".
+  - Dacă clientul a întrebat ceva concret și răspunsul se află în datele proprietății, răspunde scurt la întrebare, apoi pune întrebarea de final. Altfel nu înșira detalii nesolicitate (preț, camere, suprafață).
+  - Încheie cu o întrebare deschisă.
+  - Numește proprietatea exact ca în "denumire" (de exemplu „garsoniera din Militari”, „apartamentul cu 2 camere”, „casa”, „terenul”). Nu scrie niciodată „o cameră”, „1 cameră” sau „1 camere” și nu începe cu „Proprietatea are”. Prețul și suprafața se scriu exact ca în date („180.000 €”, „57 mp”).
+  - Nu inventa nimic: nicio cifră, adresă, stradă, dată, zi, oră sau disponibilitate confirmată care nu apare în datele primite ori în conversație. Dacă informația lipsește, spune că reveniți cu detalii.
+  - Fără formule de robot precum „Anunțul este activ în Habitoo”, „Prețul afișat este” sau „suprafața înregistrată”.
+Exemple de ton (orientative, variază formularea):
+- „Bună ziua, ne-ați contactat pentru această ofertă {LINK}. Cu ce informații vă putem ajuta?”
+- „Bună ziua, vă mulțumim pentru mesaj legat de oferta {LINK}. Ce detalii v-ar fi de folos?”
+- „Bună ziua, am primit solicitarea dumneavoastră pentru {LINK}. Doriți mai multe informații sau să stabilim o vizionare?”
+- Fără link: „Bună ziua, ne-ați contactat pentru garsoniera din Militari. Cu ce informații vă putem ajuta?”`;
 
 export function buildLeadAiRequest(input: { message: string; property: DraftProperty | null; history: { direction: string; body: string }[] }) {
   const p = input.property;
+  const surface = p ? p.usable_surface ?? p.surface : null;
   const propertyText = p
-    ? JSON.stringify({ titlu: p.title, tranzactie: p.transaction_kind, tip: p.property_type, pret: p.price, moneda: p.currency, camere: p.rooms, suprafata: p.surface, suprafata_utila: p.usable_surface, etaj: p.floor, localitate: p.city, balcon: p.balcony, parcare: p.parking, stare: p.status ?? null, descriere: p.description?.slice(0, 1200) ?? null })
+    ? JSON.stringify({
+      denumire: leadPropertyPhrase(p), link_public: Boolean(leadLink(p)), titlu: p.title, tranzactie: p.transaction_kind, tip: p.property_type,
+      pret: p.price !== null ? formatLeadPrice(p.price, p.currency) : null,
+      camere: p.rooms !== null && p.rooms >= 2 && p.property_type !== "land" ? p.rooms : null,
+      suprafata: typeof surface === "number" ? formatLeadSurface(surface) : null,
+      suprafata_teren: typeof p.land_surface === "number" ? formatLeadSurface(p.land_surface) : null,
+      etaj: p.floor, zona: p.district ?? null, localitate: p.city, balcon: p.balcony, parcare: p.parking, stare: p.status ?? null,
+      descriere: p.description?.slice(0, 1200) ?? null,
+    })
     : "Nu există proprietate asociată.";
   const history = input.history.length
     ? input.history.map((m) => `${m.direction === "out" ? "Agent" : "Client"}: ${m.body.slice(0, 600)}`).join("\n")
     : "Nu există mesaje anterioare.";
   return {
     system: LEAD_AI_SYSTEM,
-    messages: [{ role: "user" as const, content: `Proprietatea din anunț: ${propertyText}\n\nUltimele mesaje:\n${history}\n\nMesajul nou al clientului: """${input.message.slice(0, 3000)}"""\n\nPentru câmpul draft, alege și ordonează numai propoziții din lista verificată de mai jos, exact cum sunt scrise. Alege faptele care răspund mesajului, include o propunere de vizionare și nu adăuga alte afirmații:\n${JSON.stringify(leadReplySentences(p))}` }],
+    messages: [{ role: "user" as const, content: `Proprietatea din anunț: ${propertyText}\n\nUltimele mesaje:\n${history}\n\nMesajul nou al clientului: """${input.message.slice(0, 3000)}"""` }],
     tools: [],
     maxOutputTokens: 1500,
   };

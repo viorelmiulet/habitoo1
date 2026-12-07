@@ -11,6 +11,7 @@ import {
 } from "./schema";
 import { evidencedChanges } from "./evidence";
 import { qualifyLead } from "./qualification";
+import { publicOfferLink } from "@/lib/marketing/offer-link";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Db = any;
@@ -28,7 +29,7 @@ export type LeadAiDeps = {
 export type InsightRow = { id: string; organization_id: string; lead_id: string; message_id: string | null; source_kind?: string; source_text?: string | null };
 export type ProcessOutcome = "done" | "skipped" | "failed";
 
-const PROPERTY_COLUMNS = "title,transaction_kind,property_type,price,currency,rooms,surface,usable_surface,floor,city,balcony,parking,description,status";
+const PROPERTY_COLUMNS = "title,transaction_kind,property_type,price,currency,rooms,surface,usable_surface,floor,city,balcony,parking,description,status,district,land_surface,public_slug,publish_status,deleted_at,archived_at,organizations(public_hidden_by_admin)";
 
 async function finish(db: Db, id: string, patch: Record<string, unknown>) {
   await db.from("lead_ai_insights").update({ ...patch, locked_until: null, updated_at: new Date().toISOString() }).eq("id", id);
@@ -46,7 +47,7 @@ async function analyze(provider: AIProvider, message: string, property: DraftPro
     extracted: sanitizeExtraction(parsed.data.request, message),
     intent: parsed.data.intent,
     language: parsed.data.language ?? null,
-    draft: validatedLeadDraft(parsed.data.draft, property) ?? groundedLeadDraft(property),
+    draft: validatedLeadDraft(parsed.data.draft, property, [message, ...history.map(m => m.body)].join("\n")) ?? groundedLeadDraft(property),
   };
 }
 
@@ -80,8 +81,12 @@ export async function processLeadInsight(deps: LeadAiDeps, row: InsightRow, opti
   }
   const source = String(message?.body ?? "");
   const propertyId = message?.property_id ?? lead.property_id;
-  const property: DraftProperty | null = propertyId
+  const propertyRow = propertyId
     ? ((await db.from("properties").select(PROPERTY_COLUMNS).eq("id", propertyId).eq("organization_id", row.organization_id).maybeSingle()).data ?? null)
+    : null;
+  // Linkul public apare în ciornă doar pentru oferte publice; fără el se folosește o descriere scurtă.
+  const property: DraftProperty | null = propertyRow
+    ? { ...propertyRow, public_link: publicOfferLink({ ...propertyRow, agencyHidden: Boolean(propertyRow.organizations?.public_hidden_by_admin) }) }
     : null;
   const prior: { direction: string; body: string | null; sent_at: string | null }[] = [];
   for (let offset = 0; ; offset += 500) {

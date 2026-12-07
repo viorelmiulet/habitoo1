@@ -39,21 +39,20 @@ describe("calificare explicabilă și fapte cu dovadă", () => {
     const result = sanitizeExtraction({ property_type: "house", wants_balcony: true, furnished: true, currency: "RON", budget_max: 80000, term: "imediat" }, source);
     expect(result.property_type).toBeNull(); expect(result.wants_balcony).toBeNull(); expect(result.furnished).toBeNull(); expect(result.currency).toBeNull(); expect(result.term).toBeNull();
   });
-  it("răspunsul ciornă folosește numai faptele proprietății, nu bugetul sau propunerile AI", () => {
+  it("răspunsul ciornă nu preia bugetul clientului și nu înșiră detalii nesolicitate", () => {
     const draft = groundedLeadDraft(property);
-    expect(draft).toContain("79.000 EUR"); expect(draft).toContain("50 m²"); expect(draft).toContain("2 camere");
-    expect(draft).not.toContain("80.000"); expect(draft).not.toContain("11:00");
-    expect(draft).toContain("confirm disponibilitatea"); expect(draft).toContain("vizionare");
-    expect(groundedLeadDraft({ ...property, status: "sold" })).toContain("nu mai este activ");
+    expect(draft).toBe("Bună ziua, ne-ați contactat pentru apartamentul cu 2 camere din Brașov. Cu ce informații vă putem ajuta?");
+    expect(draft).not.toContain("80.000"); expect(draft).not.toContain("79.000"); expect(draft).not.toContain("11:00");
+    expect(groundedLeadDraft({ ...property, status: "sold" })).toContain("nu mai este disponibilă");
   });
   it("răspunsul fără proprietate nu inventează preț/disponibilitate; format invalid respins", () => {
     expect(groundedLeadDraft(null)).not.toMatch(/\d/);
     expect(leadAiResponseSchema.safeParse({ request: { rooms_min: "2" }, intent: "viewing" }).success).toBe(false);
     expect(leadAiResponseSchema.safeParse({ request: null, draft: "text", intent: "other" }).success).toBe(false);
   });
-  it("AI poate alege faptele relevante, dar nicio afirmație în afara propozițiilor verificate", () => {
-    const valid = "Bună ziua! Prețul afișat este 79.000 EUR. Doriți să stabilim o vizionare?";
-    expect(validatedLeadDraft(valid, property)).toBe(valid);
+  it("AI scrie liber, dar nicio afirmație în afara datelor proprietății", () => {
+    const valid = "Bună ziua, ne-ați contactat pentru apartamentul cu 2 camere din Brașov. Prețul este 79.000 €. Doriți să stabilim o vizionare?";
+    expect(validatedLeadDraft(valid, property, "Cât costă?")).toBe(valid);
     expect(validatedLeadDraft("Bună ziua! Are piscină și 3 camere. Doriți să stabilim o vizionare?", property)).toBeNull();
     expect(validatedLeadDraft("Este disponibil imediat. Doriți să stabilim o vizionare?", property)).toBeNull();
   });
