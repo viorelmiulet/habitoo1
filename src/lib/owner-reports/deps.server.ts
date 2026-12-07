@@ -135,6 +135,15 @@ export async function createSendDeps(): Promise<SendDeps> {
       ]);
       return { ownerEmail: c?.email?.trim() || null, ownerFirstName: c?.first_name?.trim() || null, agentEmail: a?.email ?? null };
     },
+    loadOffer: async (propertyId) => {
+      const { data: p } = await db.from("properties").select("property_type,rooms,surface,land_surface,city,district,status,publish_status,public_slug,deleted_at,archived_at,organizations(public_hidden_by_admin)").eq("id", propertyId).maybeSingle();
+      if (!p) return { subject: null, link: null };
+      const [{ propertyName }, { publicOfferLink }] = await Promise.all([import("@/lib/property-naming"), import("@/lib/marketing/offer-link")]);
+      return {
+        subject: propertyName({ ...p, surface: p.surface == null ? null : Number(p.surface), land_surface: p.land_surface == null ? null : Number(p.land_surface) }, "definite", "din", true),
+        link: publicOfferLink({ ...p, agencyHidden: Boolean((p.organizations as { public_hidden_by_admin?: boolean } | null)?.public_hidden_by_admin) }),
+      };
+    },
     loadPdf: async (path) => {
       const { data } = await db.storage.from(BUCKET).download(path);
       return data ? new Uint8Array(await data.arrayBuffer()) : null;

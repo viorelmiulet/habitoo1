@@ -6,7 +6,7 @@
 import { z } from "zod";
 import type { AIProvider } from "@/lib/ai/providers/types";
 import {
-  buildReportData, reportLines, shortReportText, templateNarrative, validateNarrative,
+  buildReportData, formatDateRo, reportLines, shortReportText, templateNarrative, validateNarrative,
   type OwnerReportData, type OwnerReportNarrative, type RawReportInput,
 } from "./report";
 
@@ -103,6 +103,8 @@ export type SendDeps = {
   lockDraft: (reportId: string) => Promise<{ id: string; organization_id: string; property_id: string; owner_contact_id: string | null; agent_id: string | null; pdf_path: string | null; data: OwnerReportData; narrative: OwnerReportNarrative } | null>;
   unlock: (reportId: string, error: string) => Promise<void>;
   loadRecipients: (ownerId: string, agentId: string | null) => Promise<{ ownerEmail: string | null; ownerFirstName: string | null; agentEmail: string | null }>;
+  /** Denumirea proprietății și linkul public al anunțului, din starea lui curentă. */
+  loadOffer: (propertyId: string) => Promise<{ subject: string | null; link: string | null }>;
   loadPdf: (path: string) => Promise<Uint8Array | null>;
   sendEmail: (m: { to: string; replyTo: string | null; subject: string; text: string; html: string; attachment: { filename: string; data: Uint8Array }; sendKey: string }) => Promise<{ ok: boolean; error?: string }>;
   markSent: (reportId: string, by: string | null, via: string) => Promise<void>;
@@ -111,8 +113,39 @@ export type SendDeps = {
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-export function ownerEmailBody(d: OwnerReportData, n: OwnerReportNarrative, firstName: string | null) {
-  const paras = [firstName ? `Bună ziua, ${firstName},` : "Bună ziua,", n.intro, ...reportLines(d).map((l) => `• ${l.label}: ${l.value}`), n.conclusion, n.recommendation, "Raportul complet este atașat în format PDF.", `${d.agent.name}${d.agent.phone ? ` · ${d.agent.phone}` : ""}\n${d.agency.name}`];
+export type OwnerEmailExtra = { subject?: string | null; link?: string | null };
+const ownerSubject = (extra: OwnerEmailExtra) => extra.subject?.trim() || "proprietatea dumneavoastră";
+
+/** Proprietarul nu știe ce e Habitoo: proveniența comparabilelor se numește după agenție. Adresele rămân neatinse. */
+const withoutBrand = (text: string) =>
+  text.replace(/Habitoo\s*·\s*ofertele accesibile ale agenției/g, "ofertele agenției").replace(/(?<![./\w])Habitoo(?!\.ro)\b/g, "ofertele agenției");
+
+/** „Actualizare despre apartamentul dumneavoastră cu 2 camere din Militari” */
+export function ownerEmailSubject(extra: OwnerEmailExtra = {}): string {
+  return `Actualizare despre ${ownerSubject(extra)}`;
+}
+
+/**
+ * Emailul pentru proprietar: același ton ca textul de WhatsApp, vocea agenției la plural.
+ * Cifrele sunt rândurile raportului, neschimbate; linkul apare doar când anunțul este public.
+ */
+export function ownerEmailBody(d: OwnerReportData, n: OwnerReportNarrative, firstName: string | null, extra: OwnerEmailExtra = {}) {
+  // Introducerea-șablon („Raport pentru <titlu>…”) e înlocuită de fraza de deschidere; una scrisă de AI se păstrează.
+  const intro = n.intro.trim() && n.intro.trim() !== templateNarrative(d).intro ? n.intro.trim() : null;
+  const body = [
+    `Vă trimitem o scurtă actualizare despre ${ownerSubject(extra)}, pentru perioada ${formatDateRo(d.week.start)} – ${formatDateRo(d.week.end)}:`,
+    intro,
+    reportLines(d).map((l) => `• ${l.label}: ${l.value}`).join("\n"),
+    n.conclusion,
+    n.recommendation,
+  ].filter((p): p is string => Boolean(p)).map(withoutBrand);
+  const paras = [
+    firstName?.trim() ? `Bună ziua, ${firstName.trim()},` : "Bună ziua,",
+    ...body,
+    ...(extra.link ? [`Anunțul poate fi văzut aici: ${extra.link}`] : []),
+    "Raportul complet este atașat în format PDF. Vă stăm la dispoziție pentru orice întrebare.",
+    `${d.agent.name}${d.agent.phone ? ` · ${d.agent.phone}` : ""}\n${d.agency.name}`,
+  ];
   return { text: paras.join("\n\n"), html: paras.map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("") };
 }
 
@@ -127,8 +160,9 @@ export async function sendOwnerReport(deps: SendDeps, reportId: string, by: { us
     if (!rec.ownerEmail) throw new Error("Proprietarul nu are email.");
     const pdf = r.pdf_path ? await deps.loadPdf(r.pdf_path) : null;
     if (!pdf) throw new Error("PDF-ul raportului lipsește.");
-    const body = ownerEmailBody(r.data, r.narrative, rec.ownerFirstName);
-    const res = await deps.sendEmail({ to: rec.ownerEmail, replyTo: rec.agentEmail, subject: `Raport pentru proprietar: ${r.data.property.title}`, ...body, attachment: { filename: `raport-${r.data.week.start}.pdf`, data: pdf }, sendKey: `owner-report-${r.id}` });
+    const offer = await deps.loadOffer(r.property_id);
+    const body = ownerEmailBody(r.data, r.narrative, rec.ownerFirstName, offer);
+    const res = await deps.sendEmail({ to: rec.ownerEmail, replyTo: rec.agentEmail, subject: ownerEmailSubject(offer), ...body, attachment: { filename: `raport-${r.data.week.start}.pdf`, data: pdf }, sendKey: `owner-report-${r.id}` });
     if (!res.ok) throw new Error(res.error ?? "Emailul nu a putut fi trimis.");
     await deps.markSent(r.id, by.userId, by.via);
     await deps.logActivity({ organizationId: r.organization_id, propertyId: r.property_id, contactId: r.owner_contact_id, agentId: r.agent_id, title: "Raport trimis proprietarului", description: `Perioada ${r.data.week.start} – ${r.data.week.end}, trimis pe email.` });
