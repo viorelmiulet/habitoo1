@@ -53,3 +53,26 @@ export function multiMatchMessage(input: { firstName?: string | null; offers: { 
 export function sendOfferMessage(input: { firstName?: string | null; property: MessageProperty; link: string; signature?: string | null }): string {
   return signed(`${hello(input.firstName)} vă trimitem oferta pentru ${propertyName(input.property, "definite")}: ${input.link}. Vă interesează să o vedeți?`, input.signature);
 }
+
+export type OfferChoice = { key: string; property: MessageProperty; link: string | null };
+export type MultiOfferPlan = { offers: OfferChoice[]; text: string | null; note: string | null };
+
+/**
+ * „Trimite toate” / „Trimite selectate”: în mesaj intră doar ofertele cu link public, în ordinea
+ * primită, cel mult cinci. Ofertele nepublice sunt lăsate deoparte, nu descrise fără link.
+ */
+export function planMultiOffer(input: { firstName?: string | null; choices: OfferChoice[]; signature?: string | null }): MultiOfferPlan {
+  const seen = new Set<string>();
+  const unique = input.choices.filter((c) => (seen.has(c.key) ? false : (seen.add(c.key), true)));
+  const publicOnes = unique.filter((c) => Boolean(c.link));
+  const offers = publicOnes.slice(0, CLIENT_OFFERS_MAX);
+  const notes: string[] = [];
+  if (publicOnes.length > CLIENT_OFFERS_MAX) notes.push(`Mesajul include primele ${CLIENT_OFFERS_MAX} oferte din cele ${publicOnes.length}.`);
+  const hidden = unique.length - publicOnes.length;
+  if (hidden > 0) notes.push(offers.length === 0 ? "Nicio ofertă nu este publică, deci nu există link de trimis." : `Ofertele nepublice (${hidden}) nu sunt incluse.`);
+  return {
+    offers,
+    text: offers.length === 0 ? null : multiMatchMessage({ firstName: input.firstName, offers, signature: input.signature }),
+    note: notes.length ? notes.join(" ") : null,
+  };
+}

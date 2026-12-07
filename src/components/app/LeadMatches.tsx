@@ -1,10 +1,13 @@
 import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ExternalLink, Mail, MessageCircle, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { MultiOfferButton } from "@/components/app/MultiOfferButton";
 import { StatusBadge } from "@/components/app/StatusBadge";
 import { InlineLoading } from "@/components/app/LoadingState";
 import { formatMoney } from "@/lib/format";
@@ -50,24 +53,56 @@ export function LeadMatchesPanel({
   isLoading: boolean;
   organization: (NonNullable<Parameters<typeof brandingFromOrg>[0]> & { public_hidden_by_admin?: boolean | null }) | null | undefined;
 }) {
+  const [picked, setPicked] = useState<string[]>([]);
   if (isLoading) return <InlineLoading />;
   if (!data?.source) return <p className="text-xs text-muted-foreground">Lead-ul nu are o proprietate asociată.</p>;
   if (data.matches.length === 0)
     return <p className="text-xs text-muted-foreground">Nicio proprietate cu potrivire de cel puțin 60%.</p>;
   const signature = materialSignature(brandingFromOrg(organization));
+  const choices = data.matches.map(({ property: p }) => ({ key: p.id, property: p, link: clientOfferLink(p, organization?.public_hidden_by_admin) }));
+  const linkById = new Map(choices.map((c) => [c.key, c.link]));
+  // Ordinea bifării decide ce intră în mesaj când sunt mai mult de cinci.
+  const pickedChoices = picked.flatMap((id) => choices.filter((c) => c.key === id));
+  const canMulti = data.matches.length >= 2 && Boolean((lead.phone ?? "").replace(/[^0-9]/g, ""));
   return (
     <ul className="space-y-2">
+      {canMulti ? (
+        <li className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/40 p-2">
+          <MultiOfferButton
+            choices={pickedChoices.length ? pickedChoices : choices}
+            selected={pickedChoices.length > 0}
+            signature={signature}
+            phone={lead.phone}
+            leadId={lead.id}
+            clientName={lead.name}
+          />
+          {pickedChoices.length ? (
+            <Button size="sm" variant="ghost" onClick={() => setPicked([])}>Renunță la selecție</Button>
+          ) : null}
+        </li>
+      ) : null}
       {data.matches.map(({ property: p, match }) => {
+        const link = linkById.get(p.id) ?? null;
         const text = matchMessage({
           property: p,
-          link: clientOfferLink(p, organization?.public_hidden_by_admin),
+          link,
           signature,
         });
         const phone = (lead.phone ?? "").replace(/[^0-9]/g, "");
         return (
           <li key={p.id} className="rounded-md border border-border p-3 text-sm">
             <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
+              {canMulti ? (
+                <Checkbox
+                  className="mt-0.5 shrink-0"
+                  checked={picked.includes(p.id)}
+                  disabled={!link}
+                  title={link ? "Include în mesajul cu mai multe oferte" : "Oferta nu este publică, deci nu are link de trimis"}
+                  aria-label={`Include în mesaj: ${p.title}`}
+                  onCheckedChange={(v) => setPicked((prev) => (v === true ? [...prev.filter((id) => id !== p.id), p.id] : prev.filter((id) => id !== p.id)))}
+                />
+              ) : null}
+              <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-semibold text-muted-foreground">{p.reference}</p>
                 <p className="truncate font-medium">{p.title}</p>
                 <p className="text-xs text-muted-foreground">

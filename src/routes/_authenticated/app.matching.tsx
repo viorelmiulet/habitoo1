@@ -2,7 +2,7 @@ import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { ListSkeleton } from "@/components/app/LoadingState";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Sparkles,
   ArrowRight,
@@ -38,7 +38,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-session";
 import { brandingFromOrg, materialSignature } from "@/lib/materials";
-import { clientOfferLink, matchMessage } from "@/lib/client-messages";
+import { clientOfferLink, matchMessage, type OfferChoice } from "@/lib/client-messages";
+import { MultiOfferButton } from "@/components/app/MultiOfferButton";
 import { formatMoney } from "@/lib/format";
 import {
   propertyStatusLabels,
@@ -52,7 +53,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { appHead } from "@/components/app/app-head";
 import { LeadMatchesPanel, useActiveLeadSources } from "@/components/app/LeadMatches";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { buildLeadMatchRows, computeLeadMatches, filterLeadRows, type LeadMatchRow } from "@/lib/lead-matching";
+import { buildLeadMatchRows, computeLeadMatches, filterLeadRows, leadPersonKey, type LeadMatchRow } from "@/lib/lead-matching";
 
 export const Route = createFileRoute("/_authenticated/app/matching")({
   head: () => { const title = "Habitoo CRM — potriviri"; const description = "Potrivirile dintre cererile clienților și proprietățile agenției."; const head = appHead(title); return { ...head, meta: [...head.meta, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }; },
@@ -106,6 +107,8 @@ function MatchingPage() {
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
   const [ignored, setIgnored] = useState<Set<string>>(() => new Set());
+  // Ofertele bifate pentru un singur client, în ordinea bifării.
+  const [multi, setMulti] = useState<{ client: string; keys: string[] } | null>(null);
   const [activityFor, setActivityFor] = useState<{
     propertyId?: string;
     requestId?: string;
@@ -390,6 +393,55 @@ function MatchingPage() {
     .sort((a, b) => b.row.match.score - a.row.match.score)
     .slice(0, 200);
 
+  // Mai multe oferte pentru același client într-un singur mesaj: grupare pe client cu telefon.
+  type ClientTarget = { name: string; firstName: string | null; phone: string; contactId: string | null; leadId: string | null };
+  const hiddenAgency = me?.organization?.public_hidden_by_admin;
+  const clientOf = (item: Item): { key: string; target: ClientTarget } | null => {
+    if (item.t === "lead") {
+      const lead = item.row.lead;
+      return lead.phone ? { key: `l:${leadPersonKey(lead)}`, target: { name: lead.name, firstName: null, phone: lead.phone, contactId: null, leadId: lead.id } } : null;
+    }
+    const contact = item.row.request.contact_id ? contactById.get(item.row.request.contact_id) : null;
+    if (!contact?.phone) return null;
+    const name = [contact.first_name, contact.last_name].filter(Boolean).join(" ").trim() || item.row.request.title;
+    return { key: `c:${contact.id}`, target: { name, firstName: contact.first_name?.trim() || null, phone: contact.phone, contactId: contact.id, leadId: null } };
+  };
+  const choiceOf = (item: Item): OfferChoice => ({ key: item.row.property.id, property: item.row.property, link: clientOfferLink(item.row.property, hiddenAgency) });
+  const clientGroups = new Map<string, { target: ClientTarget; items: Item[] }>();
+  for (const item of items) {
+    const c = clientOf(item);
+    if (!c) continue;
+    const g = clientGroups.get(c.key);
+    if (g) g.items.push(item);
+    else clientGroups.set(c.key, { target: c.target, items: [item] });
+  }
+  const multiGroup = multi ? clientGroups.get(multi.client) : undefined;
+  const multiPicked = multi && multiGroup ? multi.keys.flatMap((k) => multiGroup.items.filter((i) => i.row.key === k)) : [];
+  function toggleMulti(client: string, rowKey: string, on: boolean) {
+    setMulti((prev) => {
+      const same = prev?.client === client ? prev.keys.filter((k) => k !== rowKey) : [];
+      if (prev && prev.client !== client && prev.keys.length > 0 && on) toast("Selecția anterioară era pentru alt client și a fost înlocuită.");
+      const keys = on ? [...same, rowKey] : same;
+      return keys.length ? { client, keys } : null;
+    });
+  }
+  const multiSelect = (item: Item) => {
+    const c = clientOf(item);
+    const group = c ? clientGroups.get(c.key) : undefined;
+    if (!c || !group || group.items.length < 2) return null;
+    const hasLink = Boolean(choiceOf(item).link);
+    return (
+      <Checkbox
+        className="mt-0.5 shrink-0"
+        checked={multi?.client === c.key && multi.keys.includes(item.row.key)}
+        disabled={!hasLink}
+        title={hasLink ? "Include în mesajul cu mai multe oferte" : "Oferta nu este publică, deci nu are link de trimis"}
+        aria-label={`Include în mesaj: ${item.row.property.title}`}
+        onCheckedChange={(v) => toggleMulti(c.key, item.row.key, v === true)}
+      />
+    );
+  };
+
   return (
     <>
       <PageHeader
@@ -586,6 +638,32 @@ function MatchingPage() {
           />
         </div>
       ) : (
+        <>
+        {multi && multiGroup && multiPicked.length > 0 ? (
+          <div className="panel sticky top-2 z-10 mb-3 flex min-w-0 flex-wrap items-center gap-2 p-3">
+            <p className="min-w-0 truncate text-sm font-medium">{multiGroup.target.name}</p>
+            <MultiOfferButton
+              choices={multiPicked.map(choiceOf)}
+              selected={multiPicked.length < multiGroup.items.length}
+              firstName={multiGroup.target.firstName}
+              signature={materialSignature(brandingFromOrg(me?.organization))}
+              phone={multiGroup.target.phone}
+              contactId={multiGroup.target.contactId}
+              leadId={multiGroup.target.leadId}
+              clientName={multiGroup.target.name}
+            />
+            {multiPicked.length < multiGroup.items.length ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setMulti({ client: multi.client, keys: [...multi.keys, ...multiGroup.items.map((i) => i.row.key).filter((k) => !multi.keys.includes(k))] })}
+              >
+                Selectează toate ({multiGroup.items.length})
+              </Button>
+            ) : null}
+            <Button size="sm" variant="ghost" onClick={() => setMulti(null)}>Renunță</Button>
+          </div>
+        ) : null}
         <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
           {items.map((item) => {
             if (item.t === "lead") {
@@ -594,6 +672,7 @@ function MatchingPage() {
                 <LeadMatchCard
                   key={lr.key}
                   row={lr}
+                  select={multiSelect(item)}
                   text={shareText(null, lr.property)}
                   onActivity={() =>
                     setActivityFor({ propertyId: lr.property.id, leadId: lr.lead.id, title: `Vizionare: ${lr.property.title}` })
@@ -609,6 +688,7 @@ function MatchingPage() {
             return (
               <article data-tour="matching-result" key={row.key} className="flex min-w-0 flex-col gap-4 overflow-hidden rounded-[14px] border border-border bg-card p-4 sm:p-5">
                 <div className="flex min-w-0 items-start justify-between gap-3">
+                  {multiSelect(item)}
                   <div className="min-w-0 flex-1 space-y-1">
                     <Link
                       to="/app/requests/$id"
@@ -743,6 +823,7 @@ function MatchingPage() {
             );
           })}
         </div>
+        </>
       )}
 
         </TabsContent>
@@ -772,11 +853,13 @@ function MatchingPage() {
 
 function LeadMatchCard({
   row,
+  select,
   text,
   onActivity,
   onIgnore,
 }: {
   row: LeadMatchRow;
+  select?: ReactNode;
   text: string;
   onActivity: () => void;
   onIgnore: () => void;
@@ -786,6 +869,7 @@ function LeadMatchCard({
   return (
     <article data-tour="matching-result" className="flex min-w-0 flex-col gap-4 overflow-hidden rounded-[14px] border border-border bg-card p-4 sm:p-5">
       <div className="flex min-w-0 items-start justify-between gap-3">
+        {select}
         <div className="min-w-0 flex-1 space-y-1">
           <Link
             to="/app/leads"

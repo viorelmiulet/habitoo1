@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientFirstName, clientOfferLink, matchMessage, multiMatchMessage, offerLine, sendOfferMessage, CLIENT_OFFERS_MAX } from "./client-messages";
+import { clientFirstName, clientOfferLink, matchMessage, multiMatchMessage, offerLine, planMultiOffer, sendOfferMessage, CLIENT_OFFERS_MAX } from "./client-messages";
 import { propertyName } from "./property-naming";
 import { templateMatchMessage } from "./active-matching/plan";
 import { shortReportText, type OwnerReportData } from "./owner-reports/report";
@@ -64,6 +64,35 @@ describe("potriviri", () => {
     expect(text).not.toMatch(ONE_ROOM);
     expect(offerLine({ ...row, transaction_kind: "rent", price: 450 }, null)).toBe("• Apartament cu 2 camere în Militari – 450 €/lună");
     noBrand(text);
+  });
+  it("Trimite toate: un singur mesaj cu N rânduri, cel mult 5, în ordinea selecției", () => {
+    const pick = (i: number) => ({ key: `p${i}`, property: i === 2 ? studio : row, link: `${LINK}-${i}` });
+    const three = planMultiOffer({ choices: [pick(3), pick(2), pick(1), pick(2)] });
+    expect(three.offers.map((o) => o.key)).toEqual(["p3", "p2", "p1"]);
+    expect(three.text!.split("\n").filter((l) => l.startsWith("• "))).toEqual([
+      `• Apartament cu 2 camere în Militari – 180.000 € – ${LINK}-3`,
+      `• Garsonieră în Chiajna – ${LINK}-2`,
+      `• Apartament cu 2 camere în Militari – 180.000 € – ${LINK}-1`,
+    ]);
+    expect(three.note).toBeNull();
+    expect(three.text).not.toMatch(ONE_ROOM);
+    noBrand(three.text!);
+    const seven = planMultiOffer({ choices: Array.from({ length: 7 }, (_, i) => pick(i)) });
+    expect(seven.offers.map((o) => o.key)).toEqual(["p0", "p1", "p2", "p3", "p4"]);
+    expect(seven.text!.split("\n").filter((l) => l.startsWith("• "))).toHaveLength(5);
+    expect(seven.note).toBe("Mesajul include primele 5 oferte din cele 7.");
+  });
+  it("Trimite toate: ofertele nepublice sunt lăsate deoparte, fără UUID în mesaj", () => {
+    const draft = { key: "d", property: { ...row, publish_status: "draft" }, link: clientOfferLink({ ...row, publish_status: "draft" }) };
+    const mixed = planMultiOffer({ choices: [draft, { key: "a", property: row, link: clientOfferLink(row) }, { key: "b", property: studio, link: `${LINK}-g` }] });
+    expect(mixed.offers.map((o) => o.key)).toEqual(["a", "b"]);
+    expect(mixed.text).toContain(LINK);
+    expect(mixed.text).not.toContain(UUID);
+    expect(mixed.note).toBe("Ofertele nepublice (1) nu sunt incluse.");
+    const none = planMultiOffer({ choices: [draft] });
+    expect(none.text).toBeNull();
+    expect(none.offers).toEqual([]);
+    expect(none.note).toBe("Nicio ofertă nu este publică, deci nu există link de trimis.");
   });
   it("prenumele se folosește doar când arată a nume", () => {
     expect(clientFirstName("Maria Popescu")).toBe("Maria");
