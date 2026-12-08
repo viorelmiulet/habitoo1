@@ -86,7 +86,7 @@ const included = [
 const faq: FaqItem[] = [
   {
     q: "Cum funcționează perioada gratuită?",
-    a: "Orice agenție nouă primește 90 de zile de acces gratuit, fără card bancar, indiferent de planul ales. La final, plătești planul dorit pentru a continua.",
+    a: "După aprobarea cererii de înscriere, orice agenție nouă primește 90 de zile de acces gratuit, fără card bancar, indiferent de planul ales. La final, plătești planul dorit pentru a continua.",
   },
   {
     q: "Cum funcționează reducerea la plata anuală?",
@@ -99,11 +99,11 @@ const faq: FaqItem[] = [
   },
   {
     q: "Pot plăti online din aplicație?",
-    a: "Nu încă. Planul se activează de echipa Habitoo după ce trimiți cererea de cont, iar plata se face prin factură.",
+    a: "Nu încă. Plata se face prin factură. După perioada gratuită, trimiți cererea de abonament, iar echipa Habitoo activează manual planul ales.",
   },
   {
     q: "Pot crea agenția și testa aplicația acum?",
-    a: "Da. Trimiți cererea de înscriere a agenției, iar după validare îți poți invita colegii și poți adăuga proprietăți, contacte, cereri și lead-uri.",
+    a: "Poți crea contul acum. Confirmi emailul dacă ți se solicită, completezi datele firmei, alegi planul și trimiți cererea de înscriere. Echipa Habitoo verifică datele și îți activează accesul după aprobare; atunci încep cele 90 de zile gratuite, fără card bancar. După aprobare îți poți invita colegii și poți adăuga proprietăți, contacte, cereri și lead-uri.",
   },
   {
     q: "Datele agenției mele sunt separate de ale altor agenții?",

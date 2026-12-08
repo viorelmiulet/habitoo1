@@ -99,7 +99,7 @@ const nextSteps = [
   {
     icon: Sparkles,
     title: "Îți configurăm agenția",
-    text: "Te ajutăm să pornești cu echipa, proprietățile și cererile tale.",
+    text: "După aprobarea cererii de înscriere, te ajutăm să pornești cu echipa, proprietățile și cererile tale.",
   },
 ];
 
@@ -224,7 +224,7 @@ function ContactPage() {
                         </Button>
                         <Button asChild className={navyButton}>
                           <CrmLink to="/register">
-                            Creează agenția acum <ArrowRight />
+                            Înscrie agenția <ArrowRight />
                           </CrmLink>
                         </Button>
                       </div>
@@ -387,11 +387,11 @@ function ContactPage() {
               <div className="lift mt-6 rounded-2xl border border-border bg-card p-5">
                 <p className="text-sm font-semibold text-navy">Preferi să începi singur?</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Poți crea agenția chiar acum și poți explora toate modulele cu datele tale.
+                  Poți crea contul acum. Confirmi emailul dacă ți se solicită, completezi datele firmei și trimiți cererea de înscriere. Echipa Habitoo verifică datele și îți activează accesul după aprobare; atunci încep cele 90 de zile gratuite, fără card bancar.
                 </p>
                 <Button asChild variant="link" className="mt-2 h-auto px-0">
                   <CrmLink to="/register">
-                    Creează agenția <ArrowRight />
+                    Înscrie agenția <ArrowRight />
                   </CrmLink>
                 </Button>
               </div>
