@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
+import { execSync } from "node:child_process";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { STATUS_CONFIRM_MS, StatusButton, SuccessCheck, useSuccessMarks } from "@/components/motion";
@@ -54,18 +55,47 @@ describe("<SuccessCheck>", () => {
     expect(html).toContain('d="M5 12.5l4.5 4.5L19 7.5"');
     expect(html).toContain("success-check__ring");
     // Nimic nu ascunde bifa în afara animației: oprită, rămâne bifa întreagă, iar cercul e invizibil.
-    expect(reducedCss).toContain(".success-check__mover, .success-check__inner, .success-check__ring { animation: none; }");
+    expect(reducedCss).toContain(".success-check__path, .success-check__ring { animation: none; }");
+    expect(reducedCss).toContain(".success-check__path { stroke-dashoffset: 0; }");
     expect(crm).toMatch(/\.success-check__ring \{[^}]*opacity: 0;[^}]*animation: success-ring var\(--dur-slow\) var\(--ease-out\) 1; \}/);
-    expect(crm).not.toMatch(/\.success-check__(mover|inner) \{[^}]*opacity/);
+    expect(crm).not.toMatch(/\.success-check__(svg|path) \{[^}]*opacity/);
   });
 
-  it("durează sub o secundă, o singură dată, doar cu transform și opacity, fără confetti", () => {
-    expect(crm).toMatch(/\.success-check__mover \{[^}]*animation: success-draw-mover var\(--dur-base\) var\(--ease-out\) both; \}/);
+  it("bifa se desenează pe contur: stroke-dasharray = lungimea traseului, stroke-dashoffset de la lungime la 0", () => {
+    const html = renderToStaticMarkup(<SuccessCheck />);
+    // Lungimea traseului e declarată 1 pe <path>, deci 1 în CSS înseamnă tot traseul.
+    expect(html).toMatch(/<path class="success-check__path" pathLength="1"/);
+    expect(html).not.toContain("success-check__mover");
+    expect(crm).toContain(".success-check__path { stroke-dasharray: 1; animation: success-draw var(--dur-base) var(--ease-out) both; }");
+    expect(crm).toContain("@keyframes success-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }");
+    expect(css).toMatch(/--dur-base:\s*(\.5s|0\.5s|500ms)/);
+    expect(crm).not.toMatch(/success-draw-(mover|inner)/);
+  });
+
+  it("nicio altă animație din proiect nu folosește alte proprietăți decât transform și opacity", () => {
+    // Animații dinaintea bazei comune (cursorul din hero, două puncte care pulsează); lista nu se lungește.
+    const older = ["ai-bubble-pulse", "ds-pulse", "hp-blink"];
+    const frames = [...css.replace(/\/\*[^]*?\*\//g, "").matchAll(/@keyframes ([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})+)\s*\}/g)];
+    expect(frames).toHaveLength(css.match(/@keyframes /g)!.length);
+    const others = frames
+      .filter(([, , body]) => [...body!.matchAll(/([\w-]+)\s*:/g)].some((m) => m[1] !== "transform" && m[1] !== "opacity"))
+      .map(([, name]) => name!)
+      .sort();
+    expect(others).toEqual([...older, "success-draw"].sort());
+    const afterBase = css.slice(css.indexOf("/* motion:start"));
+    for (const name of older) expect(afterBase).not.toContain(`@keyframes ${name} `);
+    // Nici în afara foii de stil: niciun fișier de cod nu definește animații proprii și nimic nu face tranziție pe contur.
+    const scan = (pattern: string) => execSync(`rg -l '${pattern}' src -g '*.ts' -g '*.tsx' -g '*.css' -g '!*.test.*' || true`, { encoding: "utf8" }).trim();
+    expect(scan("@keyframes")).toBe("src/styles.css");
+    expect(scan("transition[^;]*stroke-dash")).toBe("");
+  });
+
+  it("durează sub o secundă, o singură dată, fără confetti", () => {
+    expect(crm).toMatch(/\.success-check__path \{[^}]*animation: success-draw var\(--dur-base\) var\(--ease-out\) both; \}/);
     expect(css).toMatch(/--dur-slow:\s*(\.8s|0\.8s|800ms)/);
-    for (const name of ["success-draw-mover", "success-draw-inner", "success-ring"]) {
-      const body = new RegExp(`@keyframes ${name} \\{(.*)\\}`).exec(crm)![1]!;
-      expect(body.replace(/(from|to|\d+%)\s*\{|\}/g, "").replace(/(transform|opacity):[^;]+;/g, "").trim()).toBe("");
-    }
+    // Cercul rămâne pe transform și opacity; doar bifa are excepția aprobată.
+    const ring = /@keyframes success-ring \{(.*)\}/.exec(crm)![1]!;
+    expect(ring.replace(/(from|to|\d+%)\s*\{|\}/g, "").replace(/(transform|opacity):[^;]+;/g, "").trim()).toBe("");
     expect(crm).not.toMatch(/confetti/i);
   });
 

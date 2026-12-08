@@ -119,7 +119,8 @@ describe("/contact — formularul", () => {
     await fillAndSubmit();
     await vi.waitFor(() => expect(host.querySelector("[role=status] [data-success-check] svg path")).not.toBeNull());
     const crmReduced = crmCss.slice(crmCss.indexOf("@media (prefers-reduced-motion: reduce)"));
-    expect(crmReduced).toContain(".success-check__mover, .success-check__inner, .success-check__ring { animation: none; }");
+    expect(crmReduced).toContain(".success-check__path, .success-check__ring { animation: none; }");
+    expect(crmReduced).toContain(".success-check__path { stroke-dashoffset: 0; }");
     expect(css).toMatch(/\.success-check__ring \{[^}]*opacity: 0;/);
   });
 });

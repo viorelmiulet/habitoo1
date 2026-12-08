@@ -3,8 +3,9 @@ import { cn } from "@/lib/utils";
 import { STATUS_CONFIRM_MS } from "./StatusButton";
 
 /**
- * The one success confirmation: a tick that draws itself left to right (a pair of opposite transforms,
- * no stroke animation) and a ring that expands once, all under a second. It is decorative — the toast
+ * The one success confirmation: a tick drawn along its outline like a pen stroke (`stroke-dashoffset`
+ * from the path length to 0 — the owner-approved exception to "transform and opacity only", see
+ * AGENTS.md) and a ring that expands once, all under a second. It is decorative — the toast
  * or status text next to it carries the message — and takes the current text colour and font size
  * (or a `size-*` class). Under reduced motion the finished tick shows at once.
  */
@@ -12,11 +13,10 @@ export function SuccessCheck({ className }: { className?: string }) {
   return (
     <span aria-hidden data-success-check className={cn("success-check", className)}>
       <span className="success-check__ring" />
-      <span className="success-check__mover">
-        <svg className="success-check__inner" viewBox="0 0 24 24" fill="none">
-          <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </span>
+      <svg className="success-check__svg" viewBox="0 0 24 24" fill="none">
+        {/* pathLength={1}: the dash array and offset in the stylesheet are the whole path, whatever its real length. */}
+        <path className="success-check__path" pathLength={1} d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </span>
   );
 }

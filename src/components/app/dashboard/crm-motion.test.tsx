@@ -247,9 +247,11 @@ describe("mișcare redusă și durate", () => {
   it("animă doar transform și opacity, iar tranziția între pagini folosește durata scurtă", () => {
     const frames = [...crmCss.matchAll(/@keyframes [\w-]+ \{((?:[^{}]*\{[^{}]*\})+)\s*\}/g)];
     expect(frames.length).toBeGreaterThanOrEqual(3);
-    for (const [, body] of frames) {
+    for (const [frame, body] of frames) {
       const props = [...body!.matchAll(/([\w-]+):/g)].map((m) => m[1]);
-      expect(props.every((prop) => prop === "transform" || prop === "opacity"), body).toBe(true);
+      // Singura excepție aprobată: bifa din <SuccessCheck> se desenează pe contur.
+      if (frame.startsWith("@keyframes success-draw ")) expect(props).toEqual(["stroke-dashoffset", "stroke-dashoffset"]);
+      else expect(props.every((prop) => prop === "transform" || prop === "opacity"), body).toBe(true);
     }
     expect(crmCss).toContain(".page-in { animation: page-in var(--dur-fast) var(--ease-out) both; }");
     expect(crmCss).toContain("translateY(8px)");

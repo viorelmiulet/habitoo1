@@ -1199,12 +1199,11 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
 }
 .status-spin { animation: status-spin var(--dur-slow) linear infinite; }
 @keyframes status-spin { to { transform: rotate(360deg); } }
-/* Confirmarea de succes unică (<SuccessCheck>): bifa se desenează prin două transformări opuse, cercul se extinde o dată. */
+/* Confirmarea de succes unică (<SuccessCheck>): bifa se desenează pe contur (stroke-dashoffset, singura excepție aprobată de la „doar transform și opacity”), cercul se extinde o dată. */
 .success-check { position: relative; display: inline-flex; flex: none; width: 1em; height: 1em; vertical-align: -.125em; }
-.success-check__mover { display: block; width: 100%; height: 100%; overflow: hidden; animation: success-draw-mover var(--dur-base) var(--ease-out) both; }
-.success-check__inner { display: block; width: 100%; height: 100%; animation: success-draw-inner var(--dur-base) var(--ease-out) both; }
-@keyframes success-draw-mover { from { transform: translateX(-100%); } to { transform: none; } }
-@keyframes success-draw-inner { from { transform: translateX(100%); } to { transform: none; } }
+.success-check__svg { display: block; width: 100%; height: 100%; }
+.success-check__path { stroke-dasharray: 1; animation: success-draw var(--dur-base) var(--ease-out) both; }
+@keyframes success-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .success-check__ring { position: absolute; inset: 0; border-radius: 9999px; border: 2px solid currentColor; pointer-events: none; opacity: 0; animation: success-ring var(--dur-slow) var(--ease-out) 1; }
 @keyframes success-ring { from { opacity: .6; transform: scale(.6); } to { opacity: 0; transform: scale(1.8); } }
 /* Pipeline și notificări: coloana țintă se luminează scurt, clopoțelul se clatină o dată. */
@@ -1247,7 +1246,8 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
   .voice-wave__bar { transform: scaleY(.5); transition: none; }
   [data-flip-key].flip-from, [data-flip-key].flip-play { transform: none; transition: none; }
   .col-flash::after, .bell-ring { animation: none; }
-  .success-check__mover, .success-check__inner, .success-check__ring { animation: none; }
+  .success-check__path, .success-check__ring { animation: none; }
+  .success-check__path { stroke-dashoffset: 0; }
   .row-hover:hover, .row-hover:focus-within { transform: none; }
   /* Plasă de siguranță: nicio animație sau tranziție veche din CRM nu rulează la „mișcare redusă”. */
   [data-app-shell] *, [data-app-shell] *::before, [data-app-shell] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
