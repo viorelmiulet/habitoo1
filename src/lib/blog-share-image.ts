@@ -2,6 +2,8 @@
 // articolului, titlul și logo-ul Habitoo, desenate în browser pe canvas.
 // Sursele sunt same-origin (/assets, /api/public/blog-media), deci canvasul nu e „tainted”.
 
+import { blogCoverUrl } from "@/lib/blog";
+
 export const SHARE_W = 1200;
 export const SHARE_H = 630;
 export const BLOG_SHARE_LOGO = "/assets/habitoo-logo.png";
@@ -10,6 +12,16 @@ export const BLOG_SHARE_LOGO = "/assets/habitoo-logo.png";
 export function blogShareImageUrl(siteUrl: string, postId: string, updatedAt: string) {
   const v = new Date(updatedAt).getTime() || 0;
   return `${siteUrl}/api/public/blog-og/${postId}.png?v=${v}`;
+}
+
+/**
+ * Unde trimite ruta de distribuire când imaginea salvată lipsește: coperta
+ * articolului (rasterizată), altfel imaginea generală a site-ului.
+ */
+export function blogShareFallbackUrl(siteUrl: string, cover: string | null) {
+  const url = blogCoverUrl(cover);
+  if (!url || /\.svg(\?|$)/i.test(url)) return `${siteUrl}/assets/og-cover.jpg`;
+  return /^https?:\/\//.test(url) ? url : `${siteUrl}${url}`;
 }
 
 /** Calea din bucketul `blog-media` unde se salvează imaginea. */
