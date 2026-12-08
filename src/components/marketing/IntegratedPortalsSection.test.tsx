@@ -17,7 +17,7 @@ import { IntegratedPortalsSection } from "./IntegratedPortalsSection";
 describe("homepage integration navigation", () => {
   it("places Integrări immediately after Funcționalități without changing the other destinations", () => {
     expect(publicNav.map(({ to }) => to)).toEqual([
-      "/functionalitati", "/integrari", "/analiza-comparativa-de-piata", "/preturi", "/despre", "/blog", "/contact",
+      "/functionalitati", "/integrari", "/analiza-comparativa-de-piata", "/preturi", "/despre", "/blog", "/agentii", "/contact",
     ]);
     expect(publicNav[1]).toEqual({ to: "/integrari", label: "Integrări" });
   });

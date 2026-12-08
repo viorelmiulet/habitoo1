@@ -27,7 +27,7 @@ export function HomeHeader() {
     >
       <span aria-hidden className="mk-header__bar" />
       <span aria-hidden className="mk-header__pill" />
-      <div className="mk-header__content mx-auto grid h-full w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr] lg:px-8">
+      <div className="mk-header__content mx-auto grid h-full w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 sm:px-6 lg:grid-cols-[auto_1fr_auto] lg:gap-2 lg:px-6">
         <Link
           to="/"
           className="flex h-full w-fit items-center"
@@ -37,30 +37,31 @@ export function HomeHeader() {
           <span className="ml-3 hidden rounded-md border border-[color:var(--ds-line-strong)] px-1.5 py-0.5 font-mono text-[10px] tracking-wider ds-ai sm:inline">Habi – asistentul AI</span>
         </Link>
 
-        <nav aria-label="Navigare principală" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label="Navigare principală" className="hidden items-center justify-center lg:flex">
           {publicNav.map((item) => (
             <Link
               key={item.to}
               to={item.to}
               className={cn(
-                "rounded-lg px-3 py-2 text-[15px] font-medium text-navy-foreground transition-colors hover:bg-surface/10 hover:text-surface",
+                "whitespace-nowrap rounded-lg px-1.5 py-2 text-[15px] font-medium text-navy-foreground transition-colors hover:bg-surface/10 hover:text-surface",
               )}
+              activeProps={{ className: "bg-surface/10 text-surface" }}
             >
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden items-center justify-end gap-2 lg:flex">
+        <div className="hidden items-center justify-end gap-1 lg:flex">
           <PublicThemeSwitch />
           <Button
             asChild
             variant="ghost"
-            className="h-10 rounded-full px-[18px] text-[15px] text-surface hover:bg-surface/10 hover:text-surface"
+            className="h-10 rounded-full px-3 text-[15px] text-surface hover:bg-surface/10 hover:text-surface"
           >
             <CrmLink to="/login">Autentificare</CrmLink>
           </Button>
-          <Button asChild className="ds-btn ds-btn-primary btn-lift h-11 px-[18px]">
+          <Button asChild className="ds-btn ds-btn-primary btn-lift h-11 px-3">
             <CrmLink to="/register">
               Creează agenția <ArrowRight />
             </CrmLink>
@@ -100,6 +101,7 @@ export function HomeHeader() {
                   to={item.to}
                   onClick={() => setMenuOpen(false)}
                   className="flex min-h-12 items-center rounded-2xl px-4 text-base font-semibold text-foreground hover:bg-muted"
+                  activeProps={{ className: "bg-muted" }}
                 >
                   {item.label}
                 </Link>
