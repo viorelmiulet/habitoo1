@@ -97,7 +97,7 @@ export function Seq({
   i: number;
   className?: string;
   children?: ReactNode;
-  kind?: "demo-seq" | "demo-on" | "demo-dim" | "demo-pop" | "demo-move";
+  kind?: "demo-seq" | "demo-on" | "demo-dim" | "demo-pop" | "demo-move" | "demo-blip" | "demo-press";
   style?: CSSProperties;
 }) {
   return (

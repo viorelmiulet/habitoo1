@@ -115,7 +115,7 @@ describe("Toată agenția, pe un singur ecran — ciclul", () => {
     await act(async () => seen!([{ isIntersecting: false }]));
     expect(tour().getAttribute("data-hold")).toBe("true");
 
-    expect(publicCss).toContain('.demo-tour[data-hold="true"] :is(.demo-seq, .demo-on, .demo-dim, .demo-move, .demo-pop, .phone-scan, .phone-wave__bar, .demo-tour__fill) { animation-play-state: paused; }');
+    expect(publicCss).toContain('.demo-tour[data-hold="true"] :is(.demo-seq, .demo-on, .demo-dim, .demo-move, .demo-pop, .demo-blip, .demo-press, .phone-scan, .phone-wave__bar, .demo-tour__fill) { animation-play-state: paused; }');
   });
 
   it("apăsarea unei file oprește schimbarea, iar „Rulează din nou” o repornește de la Acasă", async () => {
@@ -144,6 +144,6 @@ describe("Toată agenția, pe un singur ecran — mișcare redusă", () => {
   });
 
   it("regulile CSS opresc mutarea cardului și bifele", () => {
-    expect(reducedCss).toContain(".demo-tour .demo-screen :is(.demo-seq, .demo-on, .demo-dim, .demo-move, .demo-pop, .phone-scan, .phone-wave__bar), .demo-tour__fill { animation: none !important; }");
+    expect(reducedCss).toContain(".demo-tour .demo-screen :is(.demo-seq, .demo-on, .demo-dim, .demo-move, .demo-pop, .demo-blip, .demo-press, .phone-scan, .phone-wave__bar), .demo-tour__fill { animation: none !important; }");
   });
 });

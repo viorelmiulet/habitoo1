@@ -13,6 +13,7 @@ import { CountUp, Reveal, Stagger } from "@/components/motion";
 import { cn } from "@/lib/utils";
 import { HomeHero } from "./HomeHero";
 import { PhoneTour } from "./PhoneTour";
+import { HabiChat } from "./HabiChat";
 import { DesktopTour } from "./DesktopTour";
 import { Container, Eyebrow, Section } from "@/components/marketing/Section";
 import { AI_CARDS, HOME_EXTENSION, HOME_FAQ, HOME_FEATURES, HOME_STEPS } from "./home-content";
@@ -84,6 +85,7 @@ export function HomeContent({ dynamic }: { dynamic: PortalDefinition[] }) {
                 </Reveal>
               ))}
             </Stagger>
+            <HabiChat />
             <p className="mt-6 flex items-start gap-3 rounded-[20px] border border-[color:rgba(91,228,255,0.25)] bg-[color:rgba(91,228,255,0.04)] px-5 py-4 text-[15px]">
               <ShieldCheck className="mt-0.5 size-5 shrink-0 ds-ai" aria-hidden />
               <span><strong>AI-ul propune, tu aprobi.</strong> Nimic nu se trimite fără acordul tău.</span>

@@ -136,7 +136,7 @@ describe("Habitoo pe telefon — ciclul", () => {
     await act(async () => { (host.querySelector("ol button") as HTMLElement).blur(); });
     expect(tour().hasAttribute("data-hold")).toBe(false);
 
-    expect(publicCss).toContain('.demo-tour[data-hold="true"] :is(.demo-seq, .demo-on, .demo-dim, .demo-move, .demo-pop, .phone-scan, .phone-wave__bar, .demo-tour__fill) { animation-play-state: paused; }');
+    expect(publicCss).toContain('.demo-tour[data-hold="true"] :is(.demo-seq, .demo-on, .demo-dim, .demo-move, .demo-pop, .demo-blip, .demo-press, .phone-scan, .phone-wave__bar, .demo-tour__fill) { animation-play-state: paused; }');
   });
 });
 
@@ -160,7 +160,7 @@ describe("Habitoo pe telefon — mișcare redusă", () => {
   });
 
   it("regulile CSS opresc animațiile ecranelor și ascund butonul de repornire", () => {
-    expect(reducedCss).toContain(".demo-tour .demo-screen :is(.demo-seq, .demo-on, .demo-dim, .demo-move, .demo-pop, .phone-scan, .phone-wave__bar), .demo-tour__fill { animation: none !important; }");
+    expect(reducedCss).toContain(".demo-tour .demo-screen :is(.demo-seq, .demo-on, .demo-dim, .demo-move, .demo-pop, .demo-blip, .demo-press, .phone-scan, .phone-wave__bar), .demo-tour__fill { animation: none !important; }");
     expect(reducedCss).toContain(".demo-screen { transition: none; }");
     expect(reducedCss).toContain(".motion-toggle { display: none; }");
   });
