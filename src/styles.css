@@ -836,7 +836,7 @@ h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
 }
 
 @keyframes hp-blink {
-  to { visibility: hidden; }
+  to { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -985,18 +985,19 @@ h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
 @utility ds-text-3 { color: var(--ds-text-3); }
 @utility ds-ai { color: var(--ds-cyan); }
 @utility ds-live-dot {
-  display: inline-block; width: 7px; height: 7px; border-radius: 999px; background: var(--ds-cyan);
-  box-shadow: 0 0 0 0 rgba(91, 228, 255, 0.6); animation: ds-pulse 2s infinite;
+  position: relative; display: inline-block; width: 7px; height: 7px; border-radius: 999px; background: var(--ds-cyan);
+  &::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; pointer-events: none; animation: ds-pulse calc(var(--dur-base) * 4) var(--ease-out) infinite; }
 }
 @utility ds-scanline {
   position: relative; height: 2px; overflow: hidden; border-radius: 2px; background: rgba(148, 180, 255, 0.08);
   &::after { content: ""; position: absolute; inset: 0; width: 35%; background: linear-gradient(90deg, transparent, var(--ds-cyan), transparent); animation: ds-scan 2.6s ease-in-out infinite; }
 }
 @utility ds-cursor { display: inline-block; width: 8px; height: 1em; vertical-align: -2px; background: var(--ds-cyan); animation: ds-blink 1.1s steps(1) infinite; }
-@keyframes ds-pulse { 0% { box-shadow: 0 0 0 0 rgba(91, 228, 255, .55); } 70% { box-shadow: 0 0 0 8px rgba(91, 228, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(91, 228, 255, 0); } }
+@keyframes ds-pulse { 0% { opacity: .55; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(3.3); } }
 @keyframes ds-scan { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
 @keyframes ds-blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
+  .mk-root .ds-live-dot::after { animation: none; opacity: 0; }
   .mk-root .ds-live-dot, .mk-root .ds-scanline::after, .mk-root .ds-cursor { animation: none; }
 }
 
@@ -1104,9 +1105,10 @@ html:not(.public-dark) .mk-logo-dark, html.public-dark .mk-logo-light { display:
 
 /* CR7: bula Agentului AI. */
 .ai-agent-bubble { background-color: #0B1220; border-color: rgba(91, 228, 255, 0.45); color: #EAF0FF; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 24px rgba(91, 228, 255, 0.22); }
-.ai-agent-bubble-dot { animation: ai-bubble-pulse 1.8s ease-in-out infinite; }
-@keyframes ai-bubble-pulse { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(91, 228, 255, 0.6); } 50% { opacity: 0.6; box-shadow: 0 0 0 5px rgba(91, 228, 255, 0); } }
-@media (prefers-reduced-motion: reduce) { .ai-agent-bubble-dot { animation: none; } }
+.ai-agent-bubble-dot { position: relative; animation: ai-bubble-pulse calc(var(--dur-base) * 3 + var(--dur-fast)) var(--ease-out) infinite; }
+.ai-agent-bubble-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; pointer-events: none; animation: ds-pulse calc(var(--dur-base) * 3 + var(--dur-fast)) var(--ease-out) infinite; }
+@keyframes ai-bubble-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .ai-agent-bubble-dot, .ai-agent-bubble-dot::after { animation: none; } .ai-agent-bubble-dot::after { opacity: 0; } }
 /* Când o bară de salvare fixă e vizibilă jos, bula urcă deasupra ei. */
 body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-inset-bottom) + 9rem); }
 

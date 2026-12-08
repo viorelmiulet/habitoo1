@@ -73,17 +73,13 @@ describe("<SuccessCheck>", () => {
   });
 
   it("nicio altă animație din proiect nu folosește alte proprietăți decât transform și opacity", () => {
-    // Animații dinaintea bazei comune (cursorul din hero, două puncte care pulsează); lista nu se lungește.
-    const older = ["ai-bubble-pulse", "ds-pulse", "hp-blink"];
     const frames = [...css.replace(/\/\*[^]*?\*\//g, "").matchAll(/@keyframes ([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})+)\s*\}/g)];
-    expect(frames).toHaveLength(css.match(/@keyframes /g)!.length);
+    expect(frames).toHaveLength(css.match(/@keyframes /g)?.length ?? 0);
     const others = frames
-      .filter(([, , body]) => [...body!.matchAll(/([\w-]+)\s*:/g)].some((m) => m[1] !== "transform" && m[1] !== "opacity"))
-      .map(([, name]) => name!)
+      .filter(([, , body]) => [...(body ?? "").matchAll(/([\w-]+)\s*:/g)].some((m) => m[1] !== "transform" && m[1] !== "opacity"))
+      .map(([, name]) => name)
       .sort();
-    expect(others).toEqual([...older, "success-draw"].sort());
-    const afterBase = css.slice(css.indexOf("/* motion:start"));
-    for (const name of older) expect(afterBase).not.toContain(`@keyframes ${name} `);
+    expect(others).toEqual(["success-draw"]);
     // Nici în afara foii de stil: niciun fișier de cod nu definește animații proprii și nimic nu face tranziție pe contur.
     const scan = (pattern: string) => execSync(`rg -l '${pattern}' src -g '*.ts' -g '*.tsx' -g '*.css' -g '!*.test.*' || true`, { encoding: "utf8" }).trim();
     expect(scan("@keyframes")).toBe("src/styles.css");
