@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { renderToString } from "react-dom/server";
 import type { ReactNode } from "react";
+import lightLogo from "@/assets/habitoo-logo.webp.asset.json";
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, params }: { children: ReactNode; params: { slug: string } }) => <a href={`/agentii/${params.slug}`}>{children}</a>,
@@ -32,6 +33,12 @@ describe("cardul Agent pe ofertă", () => {
     expect(h).toContain("EXPERT REAL ESTATE");
     expect(h).toContain("logo.png");
     expect(h).toContain("021 111 111");
+  });
+  it("arată sigla generică pentru agenția fără logo, fără a expune agentul ascuns", () => {
+    const h = renderToString(<OfferAgentCard agent={hidden} agencyName="EXPERT REAL ESTATE" agencyLogoUrl={null} agencyContacts={[]} />);
+    expect(h).toContain(`src="${lightLogo.url}"`);
+    expect(h).toContain('alt="EXPERT REAL ESTATE"');
+    expect(h).not.toContain("agent-avatar");
   });
   it("este randat pe server în pagina ofertei", () => {
     const page = readFileSync("src/routes/oferta.$id.tsx", "utf8");

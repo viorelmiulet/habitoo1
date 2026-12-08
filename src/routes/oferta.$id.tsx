@@ -15,6 +15,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PhotoViewer } from "@/components/app/PhotoViewer";
 import { OfferAgentCard } from "@/components/marketing/OfferAgentCard";
+import { PublicAgencyLogo } from "@/components/marketing/PublicAgencyLogo";
 
 export const Route = createFileRoute("/oferta/$id")({
   loader: async ({ params }) => {
@@ -107,15 +108,7 @@ function OfferPage() {
             className="flex flex-wrap items-center justify-between gap-4 border-b-[3px] pb-4"
             style={{ borderBottomColor: accent }}
           >
-            {branding.logoUrl ? (
-              <img
-                src={branding.logoUrl}
-                alt={branding.agencyName}
-                className="max-h-14 w-auto max-w-52 object-contain"
-              />
-            ) : (
-              <span className="text-xl font-semibold tracking-tight">{branding.agencyName}</span>
-            )}
+            <PublicAgencyLogo name={branding.agencyName} logoUrl={branding.logoUrl} className="max-h-14 w-auto max-w-52 object-contain" />
             <span className="text-sm text-muted-foreground">{branding.agencyName}</span>
           </div>
 

@@ -8,7 +8,8 @@ import { FaqSection } from "@/components/marketing/FaqSection";
 import { Container, Section, SectionHeading } from "@/components/marketing/Section";
 import { CtaBand } from "@/components/marketing/CtaBand";
 import { listPublicPartners } from "@/lib/public-partners.functions";
-import { partnerInitials, type PublicPartner } from "@/lib/public-partners";
+import { type PublicPartner } from "@/lib/public-partners";
+import { PublicAgencyLogo } from "@/components/marketing/PublicAgencyLogo";
 import {
   PUBLIC_PARTNER_AGENCIES_DESCRIPTION,
   PUBLIC_PARTNER_AGENCIES_PATH,
@@ -58,13 +59,7 @@ function PartnerCard({ partner }: { partner: PublicPartner }) {
   const body = (
     <>
       <div className="flex aspect-square w-full max-w-36 items-center justify-center overflow-hidden ds-plate border p-3">
-        {partner.logoUrl ? (
-          <img src={partner.logoUrl} alt={`Logo ${partner.name}`} loading="lazy" className="size-full object-contain" />
-        ) : (
-          <span className="flex size-full items-center justify-center rounded-xl ds-plate-initials font-display text-3xl font-semibold" aria-hidden>
-            {partnerInitials(partner.name)}
-          </span>
-        )}
+        <PublicAgencyLogo name={partner.name} logoUrl={partner.logoUrl} className="size-full object-contain" />
       </div>
       <p className="w-full break-words text-sm font-semibold text-navy sm:text-base">{partner.name}</p>
     </>

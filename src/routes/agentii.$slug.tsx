@@ -4,7 +4,7 @@ import { PublicLayout } from "@/components/marketing/PublicLayout";
 import { publicHead } from "@/components/marketing/public-head";
 import { ProfileOfferList } from "@/components/marketing/ProfileOfferList";
 import { fetchAgencyPage } from "@/lib/public-profiles.functions";
-import { partnerInitials } from "@/lib/public-partners";
+import { PublicAgencyLogo } from "@/components/marketing/PublicAgencyLogo";
 import { agencyIndexable, agencyJsonLd, agencyPath, PROFILE_OFFERS_PAGE_SIZE } from "@/lib/marketing/agency-seo";
 
 const FOOTER = "Agenții imobiliare care lucrează cu Habitoo CRM.";
@@ -57,9 +57,7 @@ function AgencyProfilePage() {
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
           <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
             <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden ds-plate border p-2 sm:size-24">
-              {agency.logoUrl ? <img src={agency.logoUrl} alt={`Logo ${agency.name}`} className="size-full object-contain" /> : (
-                <span className="flex size-full items-center justify-center rounded-xl ds-plate-initials font-display text-3xl font-semibold" aria-hidden>{partnerInitials(agency.name)}</span>
-              )}
+              <PublicAgencyLogo name={agency.name} logoUrl={agency.logoUrl} className="size-full object-contain" />
             </div>
             <div className="min-w-0">
               <h1 className="break-words font-display text-4xl font-semibold text-navy sm:text-5xl">{agency.name}</h1>

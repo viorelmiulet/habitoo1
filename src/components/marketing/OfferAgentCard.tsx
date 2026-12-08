@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { PublicOfferAgent } from "@/lib/public-offer.functions";
 import { partnerInitials } from "@/lib/public-partners";
+import { PublicAgencyLogo } from "./PublicAgencyLogo";
 
 /** „Agent” card on the public offer page; server-rendered. Hidden/inactive/unassigned agents show only the agency. Never shows an email. */
 export function OfferAgentCard({ agent, agencyName, agencyLogoUrl, agencyContacts }: { agent: PublicOfferAgent; agencyName: string; agencyLogoUrl: string | null; agencyContacts: string[] }) {
@@ -16,9 +17,9 @@ export function OfferAgentCard({ agent, agencyName, agencyLogoUrl, agencyContact
           agent.avatarUrl
             ? <img src={agent.avatarUrl} alt={agent.fullName} className="size-16 shrink-0 rounded-full object-cover" loading="lazy" />
             : <span className="flex size-16 shrink-0 items-center justify-center rounded-full ds-plate-initials text-lg font-semibold" aria-hidden>{partnerInitials(agent.fullName)}</span>
-        ) : agencyLogoUrl ? (
-          <img src={agencyLogoUrl} alt={agencyName} className="max-h-14 w-auto max-w-40 shrink-0 object-contain" loading="lazy" />
-        ) : null}
+        ) : (
+          <PublicAgencyLogo name={agencyName} logoUrl={agencyLogoUrl} className="max-h-14 w-auto max-w-40 shrink-0 object-contain" />
+        )}
         <div className="min-w-0 space-y-1 text-sm">
           {agent.fullName ? <p className="text-base font-semibold text-foreground">{agent.fullName}</p> : null}
           <p className="text-muted-foreground">{agencyLabel}</p>
