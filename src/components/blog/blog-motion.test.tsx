@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Suspense, act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -102,6 +103,42 @@ describe("articol — HTML de server", () => {
 
   it("bara de citire e decorativă și pornește goală", async () => {
     expect(await render()).toContain('<article><span aria-hidden="true" class="read-bar"><span class="read-bar__fill"></span></span><header');
+  });
+
+  it.each([1280, 1279, 390])("cuprinsul este lateral sticky doar de la 1280px (%ipx)", async (width) => {
+    const html = await render();
+    const result = execFileSync("python3", ["-c", `
+import asyncio, json, sys
+from playwright.async_api import async_playwright
+data = json.load(sys.stdin)
+async def check():
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True)
+        page = await browser.new_page(viewport={"width": data["width"], "height": 900})
+        await page.set_content('<style>' + data["css"] + '</style>' + data["html"], wait_until="domcontentloaded")
+        print(json.dumps(await page.locator('nav[aria-label="Cuprins"]').evaluate('''nav => {
+            const main = document.querySelector('.blog-reading-main');
+            const intro = document.querySelector('.blog-reading-intro');
+            const prose = document.querySelector('.blog-prose');
+            return {position: getComputedStyle(nav).position, count: document.querySelectorAll('nav[aria-label="Cuprins"]').length,
+                navLeft: nav.getBoundingClientRect().left, mainRight: main.getBoundingClientRect().right,
+                mainWidth: main.getBoundingClientRect().width, proseLimit: getComputedStyle(prose).maxWidth,
+                inFlow: intro.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING && nav.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING};
+        }''')))
+        await browser.close()
+asyncio.run(check())
+`], { input: JSON.stringify({ width, html, css: publicCss }), encoding: "utf8", timeout: 12000 });
+    const layout = JSON.parse(result) as { position: string; count: number; navLeft: number; mainRight: number; mainWidth: number; proseLimit: string; inFlow: number };
+    expect(layout.count).toBe(1);
+    if (width >= 1280) {
+      expect(layout.position).toBe("sticky");
+      expect(layout.navLeft).toBeGreaterThan(layout.mainRight);
+      expect(layout.mainWidth).toBeGreaterThanOrEqual(680);
+      expect(layout.proseLimit).not.toBe("none");
+    } else {
+      expect(layout.position).toBe("static");
+      expect(layout.inFlow).toBeTruthy();
+    }
   });
 });
 

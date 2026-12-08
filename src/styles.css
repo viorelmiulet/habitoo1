@@ -1377,6 +1377,15 @@ details[open] > .faq-answer { animation: anim-in var(--dur-base) var(--ease-out)
 .read-bar { position: fixed; inset: 0 0 auto 0; z-index: 50; height: 3px; pointer-events: none; overflow: hidden; }
 .read-bar__fill { display: block; width: 100%; height: 100%; background: var(--color-gold); transform-origin: left; transform: scaleX(var(--progress, 0)); }
 /* Cuprins: secțiunea curentă primește un marcaj care apare prin opacity/transform. */
+.article-toc { position: static; }
+.blog-reading-intro, .blog-reading-main { min-width: 0; }
+@media (min-width: 1280px) {
+  .blog-reading-layout { display: grid; max-width: 70rem; grid-template-columns: minmax(0, 1fr) 17.5rem; column-gap: 4rem; align-items: start; }
+  .blog-reading-layout .blog-reading-intro { grid-column: 1; grid-row: 1; }
+  .blog-reading-layout .blog-reading-main { grid-column: 1; grid-row: 2; }
+  .blog-reading-layout .blog-prose { max-width: 70ch; }
+  .blog-reading-layout > .article-toc { position: sticky; top: 120px; grid-column: 2; grid-row: 1 / span 2; margin-top: 0; max-height: calc(100dvh - 144px); overflow-y: auto; }
+}
 .toc-link { position: relative; }
 .toc-link::before { content: ""; position: absolute; left: -2.1rem; top: .2em; bottom: .2em; width: 3px; border-radius: 3px; background: var(--color-gold); opacity: 0; transform: scaleY(.4); transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
 .toc-link[aria-current] { color: var(--color-navy); }

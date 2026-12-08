@@ -70,7 +70,7 @@ export function ArticleToc({ toc }: { toc: readonly { id: string; text: string }
   }, [toc]);
   if (!toc.length) return null;
   return (
-    <nav aria-label="Cuprins" className="mt-8 rounded-2xl border border-border p-6">
+    <nav aria-label="Cuprins" className="article-toc mt-8 rounded-2xl border border-border p-6">
       <p className="font-semibold text-navy">Cuprins</p>
       <ol className="mt-3 list-decimal space-y-2 pl-5">
         {toc.map((item) => (
