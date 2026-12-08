@@ -12,6 +12,7 @@ import { PublicFooter } from "@/components/marketing/PublicFooter";
 import { CountUp, Reveal, Stagger } from "@/components/motion";
 import { cn } from "@/lib/utils";
 import { HomeHero } from "./HomeHero";
+import { PhoneTour } from "./PhoneTour";
 import { Container, Eyebrow, Section } from "@/components/marketing/Section";
 import { AI_CARDS, HOME_EXTENSION, HOME_FAQ, HOME_FEATURES, HOME_STEPS } from "./home-content";
 import { CHROME_EXTENSION_PATH, CHROME_EXTENSION_URL } from "@/components/marketing/chrome-extension-content";
@@ -52,6 +53,8 @@ export function HomeContent({ dynamic }: { dynamic: PortalDefinition[] }) {
             </Stagger>
           </Container>
         </section>
+
+        <PhoneTour />
 
         <Section id="habitoo-ai">
           <Container>
