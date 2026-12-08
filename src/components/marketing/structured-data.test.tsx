@@ -12,6 +12,11 @@ import { Route as Integration } from "@/routes/integrari_.$slug";
 import { Route as Article } from "@/routes/blog.$slug";
 import { publicGraphJsonLd, SERVICE_ID } from "./structured-data";
 
+const SAME_AS = [
+  "https://www.facebook.com/profile.php?id=61594347749722",
+  "https://share.google/iZtYGwvM9YTQjM0VT",
+  "https://chromewebstore.google.com/detail/habitoo-catch/halmjojklfjnnmjojpeboeaopkabmlee",
+];
 type Node = Record<string, unknown>;
 function requiredNode(nodes: Node[], type: string): Node {
   const node = nodes.find(item => item["@type"] === type);
@@ -58,11 +63,16 @@ describe("JSON-LD public", () => {
       expect(JSON.parse(head.scripts[0].children)["@context"]).toBe("https://schema.org");
       const nodes = ld(route, context);
       for (const id of [ORG_ID, WEBSITE_ID, SOFTWARE_ID, SERVICE_ID]) expect(nodes.filter(n => n["@id"] === id)).toHaveLength(1);
-      expect(requiredNode(nodes, "Organization").sameAs).toEqual(["https://www.facebook.com/profile.php?id=61594347749722", "https://share.google/iZtYGwvM9YTQjM0VT"]);
+      expect(requiredNode(nodes, "Organization").sameAs).toEqual(SAME_AS);
       expect((requiredNode(nodes, "SoftwareApplication").offers as Node[]).map(o => o.price)).toEqual([10, 40, 100]);
       expect(JSON.stringify(nodes)).not.toMatch(/Autor privat|"Person"|aggregateRating|"review"/);
     }
-    expect(requiredNode(ld(Article, contexts[3][1]), "BlogPosting").author).toEqual({ "@id": ORG_ID });
+    expect(requiredNode(ld(Article, contexts[3][1]), "BlogPosting").author).toEqual({
+      "@type": "Organization",
+      name: "Echipa Habitoo",
+      url: "https://www.habitoo.ro/despre",
+      parentOrganization: { "@id": ORG_ID },
+    });
   });
 
   it("Service păstrează audiența și cele șase teme cerute", () => {
@@ -79,8 +89,8 @@ describe("JSON-LD public", () => {
     );
     const org = requiredNode(n, "Organization");
     expect(org["@id"]).toBe(ORG_ID);
-    expect(String(org.logo)).toMatch(/^https:\/\/www\.habitoo\.ro\//);
-    expect(org.sameAs).toEqual(["https://www.facebook.com/profile.php?id=61594347749722", "https://share.google/iZtYGwvM9YTQjM0VT"]);
+    expect(org.logo).toEqual({ "@type": "ImageObject", url: "https://www.habitoo.ro/assets/habitoo-logo.png" });
+    expect(org.sameAs).toEqual(SAME_AS);
     const contactPoint = org.contactPoint as Node;
     expect(contactPoint.email).toBe("contact@habitoo.ro");
     expect(contactPoint.telephone).toBe("+40767941512");
