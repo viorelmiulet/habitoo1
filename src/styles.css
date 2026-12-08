@@ -1271,26 +1271,30 @@ html:not(.public-dark) .mk-root { --ds-pill-bg: rgba(255, 255, 255, 0.78); --ds-
 .portal-bands .marquee + .marquee { margin-top: -10px; }
 .portal-bands .marquee__track { align-items: stretch; justify-content: flex-start; }
 
-/* „Habitoo pe telefon”: ecranele stau suprapuse; fără `data-play` fiecare e în starea finală. */
-.phone-screen { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease-out); }
-.phone-screen[data-active="true"] { opacity: 1; }
-.phone-dim { opacity: .28; }
+/* Demonstrațiile cu pași (telefonul și ecranul de desktop): ecranele stau suprapuse; fără `data-play` fiecare e în starea finală. */
+.demo-screen { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease-out); }
+.demo-screen[data-active="true"] { opacity: 1; }
+.demo-dim { opacity: .28; }
 .phone-scan { opacity: 0; }
 .phone-wave__bar { transform: scaleY(var(--h, .5)); }
-.phone-tour[data-play="true"] .phone-screen[data-active="true"] .phone-seq { animation: phone-rise var(--dur-base) var(--ease-out) calc(var(--i, 0) * var(--dur-fast)) both; }
-.phone-tour[data-play="true"] .phone-screen[data-active="true"] .phone-on { animation: phone-on var(--dur-base) var(--ease-out) calc(var(--i, 0) * var(--dur-fast)) both; }
-.phone-tour[data-play="true"] .phone-screen[data-active="true"] .phone-dim { animation: phone-dim var(--dur-base) var(--ease-out) calc(var(--i, 0) * var(--dur-fast)) both; }
-.phone-tour[data-play="true"] .phone-screen[data-active="true"] .phone-scan { animation: phone-scan var(--dur-slow) var(--ease-out) var(--dur-fast) 2 both; }
-.phone-tour[data-play="true"] .phone-screen[data-active="true"] .phone-wave__bar { animation: phone-wave var(--dur-base) var(--ease-out) calc(var(--i, 0) * var(--dur-fast) / 4) 8; }
-.phone-tour__track { height: 2px; overflow: hidden; border-radius: 999px; background-color: var(--ds-line); }
-.phone-tour__fill { display: block; height: 100%; background-color: var(--ds-gold); transform-origin: left center; animation: phone-progress calc(var(--dur-base) * 10) linear both; }
-.phone-tour[data-hold="true"] :is(.phone-seq, .phone-on, .phone-dim, .phone-scan, .phone-wave__bar, .phone-tour__fill) { animation-play-state: paused; }
-@keyframes phone-rise { from { opacity: 0; transform: translateY(var(--rise)); } }
-@keyframes phone-on { from { opacity: 0; } }
-@keyframes phone-dim { from { opacity: 1; } }
+.demo-tour[data-play="true"] .demo-screen[data-active="true"] .demo-seq { animation: demo-rise var(--dur-base) var(--ease-out) calc(var(--i, 0) * var(--dur-fast)) both; }
+.demo-tour[data-play="true"] .demo-screen[data-active="true"] .demo-on { animation: demo-on var(--dur-base) var(--ease-out) calc(var(--i, 0) * var(--dur-fast)) both; }
+.demo-tour[data-play="true"] .demo-screen[data-active="true"] .demo-dim { animation: demo-dim var(--dur-base) var(--ease-out) calc(var(--i, 0) * var(--dur-fast)) both; }
+.demo-tour[data-play="true"] .demo-screen[data-active="true"] .phone-scan { animation: phone-scan var(--dur-slow) var(--ease-out) var(--dur-fast) 2 both; }
+.demo-tour[data-play="true"] .demo-screen[data-active="true"] .phone-wave__bar { animation: phone-wave var(--dur-base) var(--ease-out) calc(var(--i, 0) * var(--dur-fast) / 4) 8; }
+.demo-tour[data-play="true"] .demo-screen[data-active="true"] .demo-move { animation: demo-move var(--dur-slow) var(--ease-out) calc(var(--i, 0) * var(--dur-fast)) both; }
+.demo-tour[data-play="true"] .demo-screen[data-active="true"] .demo-pop { animation: demo-pop var(--dur-base) var(--ease-out) calc(var(--i, 0) * var(--dur-fast)) both; }
+.demo-tour__track { height: 2px; overflow: hidden; border-radius: 999px; background-color: var(--ds-line); }
+.demo-tour__fill { display: block; height: 100%; background-color: var(--ds-gold); transform-origin: left center; animation: demo-progress calc(var(--dur-base) * 10) linear both; }
+.demo-tour[data-hold="true"] :is(.demo-seq, .demo-on, .demo-dim, .demo-move, .demo-pop, .phone-scan, .phone-wave__bar, .demo-tour__fill) { animation-play-state: paused; }
+@keyframes demo-rise { from { opacity: 0; transform: translateY(var(--rise)); } }
+@keyframes demo-on { from { opacity: 0; } }
+@keyframes demo-dim { from { opacity: 1; } }
 @keyframes phone-scan { 0% { opacity: 1; transform: translateY(0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(3.5rem); } }
 @keyframes phone-wave { 50% { transform: scaleY(.2); } }
-@keyframes phone-progress { from { transform: scaleX(0); } }
+@keyframes demo-move { from { transform: translate(var(--from-x, 0), var(--from-y, 0)); } }
+@keyframes demo-pop { from { opacity: 0; transform: scale(.4); } }
+@keyframes demo-progress { from { transform: scaleX(0); } }
 
 @media (prefers-reduced-motion: reduce) {
   .mk-header__bar, .mk-header__pill, .mk-header__content, .hero-demo__step, .hero-demo__mark > *, .hero-demo__bar-fill { transition: none; }
@@ -1298,8 +1302,8 @@ html:not(.public-dark) .mk-root { --ds-pill-bg: rgba(255, 255, 255, 0.78); --ds-
   .hero-ticker__window { height: auto; }
   .hero-ticker__list li[aria-hidden="true"] { display: none; }
   .motion-toggle { display: none; }
-  .phone-screen { transition: none; }
-  .phone-tour .phone-screen :is(.phone-seq, .phone-on, .phone-dim, .phone-scan, .phone-wave__bar), .phone-tour__fill { animation: none !important; }
+  .demo-screen { transition: none; }
+  .demo-tour .demo-screen :is(.demo-seq, .demo-on, .demo-dim, .demo-move, .demo-pop, .phone-scan, .phone-wave__bar), .demo-tour__fill { animation: none !important; }
   .portal-bands .marquee { overflow: visible; mask-image: none; }
   .portal-bands .marquee__track { flex-wrap: wrap; flex-shrink: 1; min-width: 0; width: 100%; }
 }

@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent, type ReactNode } from "react";
-import { Check, FileText, Mic, RotateCcw, Search } from "lucide-react";
-import { prefersReducedMotion } from "@/components/motion/use-in-view-once";
+import type { CSSProperties } from "react";
+import { Check, FileText, Mic, Search } from "lucide-react";
 import { Container, Eyebrow, Section } from "@/components/marketing/Section";
 import { cn } from "@/lib/utils";
+import { ReplayButton, Seq, TourProgress, useDemoTour } from "./demo-tour";
 
 /** Pașii secțiunii „Habitoo pe telefon”. Textele sunt mereu în pagină; ecranele sunt decor, cu date fictive. */
 export const PHONE_STEPS = [
@@ -14,17 +14,6 @@ export const PHONE_STEPS = [
 ] as const;
 
 export const DICTATED_TEXT = "Apartament cu două camere, etajul trei, renovat recent, aproape de metrou.";
-
-type SeqProps = { i: number; className?: string; children?: ReactNode; kind?: "phone-seq" | "phone-on" | "phone-dim" };
-
-/** Un element care apare în ordinea `i` cât ecranul lui e activ; fără animație rămâne în starea finală. */
-function Seq({ i, className, children, kind = "phone-seq" }: SeqProps) {
-  return (
-    <div className={cn(kind, className)} style={{ "--i": i } as CSSProperties}>
-      {children}
-    </div>
-  );
-}
 
 const line = "border-[color:var(--ds-line)]";
 const title = "font-display text-[15px] font-semibold";
@@ -75,15 +64,15 @@ function FilterScreen() {
       <div className="mt-2 flex flex-wrap gap-1">
         {chips.map((chip, i) => (
           <span key={chip} className={cn("relative rounded-full border px-2 py-0.5 text-[10px]", line)}>
-            <Seq i={i * 3 + 1} kind="phone-on" className="absolute -inset-px rounded-full border border-[color:var(--ds-gold)] bg-[color:color-mix(in_oklab,var(--ds-gold)_22%,transparent)]" />
+            <Seq i={i * 3 + 1} kind="demo-on" className="absolute -inset-px rounded-full border border-[color:var(--ds-gold)] bg-[color:color-mix(in_oklab,var(--ds-gold)_22%,transparent)]" />
             <span className="relative">{chip}</span>
           </span>
         ))}
       </div>
-      <Seq i={10} kind="phone-on" className={cn(small, "mt-3")}>2 din 4 anunțuri se potrivesc</Seq>
+      <Seq i={10} kind="demo-on" className={cn(small, "mt-3")}>2 din 4 anunțuri se potrivesc</Seq>
       <div className="mt-2 space-y-1.5">
         {rows.map(([name, area, match], i) => (
-          <div key={`${name}-${i}`} className={cn("flex items-center gap-2 rounded-xl border p-1.5", line, !match && "phone-dim")} style={{ "--i": 10 } as CSSProperties}>
+          <div key={`${name}-${i}`} className={cn("flex items-center gap-2 rounded-xl border p-1.5", line, !match && "demo-dim")} style={{ "--i": 10 } as CSSProperties}>
             <span className="size-9 shrink-0 rounded-lg bg-[color:color-mix(in_oklab,var(--ds-cyan)_18%,transparent)]" />
             <span className="min-w-0">
               <span className="block truncate text-[11px] font-medium">{name}</span>
@@ -171,7 +160,7 @@ function DictateScreen() {
       <p className={small}>Dictare</p>
       <div className={cn("mt-2 min-h-24 rounded-xl border p-2.5 text-[11px] leading-relaxed", line)}>
         {words.map((word, i) => (
-          <span key={`${word}-${i}`} className="phone-on" style={{ "--i": i * 1.5 + 2 } as CSSProperties}>{word} </span>
+          <span key={`${word}-${i}`} className="demo-on" style={{ "--i": i * 1.5 + 2 } as CSSProperties}>{word} </span>
         ))}
       </div>
       <div className="mt-5 flex h-10 items-center justify-center gap-[3px]">
@@ -190,69 +179,12 @@ function DictateScreen() {
 const SCREENS = [HomeScreen, FilterScreen, PropertyScreen, ContractScreen, DictateScreen];
 
 /**
- * „Habitoo pe telefon”: un telefon desenat, cu cinci ecrane, și pașii lor. Serverul trimite toți
- * pașii și ecranele în starea finală. După încărcare, pașii avansează singuri: durata e bara de
- * progres din CSS, iar sfârșitul ei trece la pasul următor, așa că pauza din CSS oprește și ciclul.
- * Apăsarea unui pas oprește avansarea; „Rulează din nou” o repornește de la primul pas.
+ * „Habitoo pe telefon”: un telefon desenat, cu cinci ecrane, și pașii lor. Ciclul, pauza și
+ * repornirea vin din `useDemoTour`.
  */
 export function PhoneTour() {
-  const [index, setIndex] = useState(0);
-  const [run, setRun] = useState(0);
-  const [motion, setMotion] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const [onScreen, setOnScreen] = useState(true);
-  const [hover, setHover] = useState(false);
-  const [focus, setFocus] = useState(false);
-  const [zone, setZone] = useState<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (prefersReducedMotion()) return;
-    setMotion(true);
-    setPlaying(true);
-  }, []);
-
-  useEffect(() => {
-    if (!motion || !zone || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver((entries) => setOnScreen(entries.at(-1)?.isIntersecting ?? true), { threshold: 0.2 });
-    io.observe(zone);
-    return () => io.disconnect();
-  }, [motion, zone]);
-
-  const paused = motion && (hover || focus || !onScreen);
-  const pause = {
-    onPointerEnter: (event: PointerEvent) => {
-      if (event.pointerType !== "touch") setHover(true);
-    },
-    onPointerLeave: () => setHover(false),
-    onFocus: () => setFocus(true),
-    onBlur: (event: FocusEvent<HTMLElement>) => {
-      if (!event.currentTarget.contains(event.relatedTarget)) setFocus(false);
-    },
-  };
-
-  // Sfârșitul barei de progres trece la pasul următor (ascultat direct pe element, nu prin timer).
-  const fill = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const el = fill.current;
-    if (!el) return;
-    const next = (event: Event) => {
-      if (event.target === el) setIndex((i) => (i + 1) % PHONE_STEPS.length);
-    };
-    el.addEventListener("animationend", next);
-    return () => el.removeEventListener("animationend", next);
-  }, [index, run, playing]);
-
-  const select = (i: number) => {
-    setIndex(i);
-    setPlaying(false);
-  };
-  const replay = () => {
-    if (prefersReducedMotion()) return;
-    setIndex(0);
-    setRun((r) => r + 1);
-    setMotion(true);
-    setPlaying(true);
-  };
+  const tour = useDemoTour(PHONE_STEPS.length);
+  const { index, run, pause } = tour;
 
   return (
     <Section id="pe-telefon" className="pb-0 sm:pb-0 lg:pb-0">
@@ -261,18 +193,12 @@ export function PhoneTour() {
         <h2 className="mt-4 max-w-3xl text-3xl text-balance sm:text-5xl">Habitoo pe telefon</h2>
         <p className="mt-4 max-w-2xl text-base leading-relaxed ds-text-2 sm:text-lg">Aceleași unelte și când ești pe teren, între două vizionări.</p>
 
-        <div
-          ref={setZone}
-          className="phone-tour mt-12 grid items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16"
-          data-play={motion ? "true" : undefined}
-          data-hold={paused ? "true" : undefined}
-          data-playing={playing ? "true" : "false"}
-        >
+        <div {...tour.root} className="demo-tour mt-12 grid items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
           <div aria-hidden {...pause} className="relative mx-auto h-[540px] w-[270px] shrink-0 rounded-[42px] border border-[color:var(--ds-line-strong)] bg-[color:var(--ds-navy-card)] p-2.5 shadow-[0_40px_90px_-50px_rgba(14,30,43,0.6)]">
             <span className="absolute top-4 left-1/2 z-10 h-4 w-16 -translate-x-1/2 rounded-full bg-[color:var(--ds-navy-card)]" />
             <div className="relative h-full overflow-hidden rounded-[32px] bg-background">
               {SCREENS.map((Screen, i) => (
-                <div key={`${PHONE_STEPS[i]?.id}-${run}`} className="phone-screen px-3.5 pt-10 pb-4" data-screen={PHONE_STEPS[i]?.id} data-active={i === index ? "true" : "false"}>
+                <div key={`${PHONE_STEPS[i]?.id}-${run}`} className="demo-screen px-3.5 pt-10 pb-4" data-screen={PHONE_STEPS[i]?.id} data-active={i === index ? "true" : "false"}>
                   <Screen />
                 </div>
               ))}
@@ -287,7 +213,7 @@ export function PhoneTour() {
                   <li key={step.id}>
                     <button
                       type="button"
-                      onClick={() => select(i)}
+                      onClick={() => tour.select(i)}
                       aria-current={active ? "step" : undefined}
                       className={cn(
                         "grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-4 rounded-2xl border px-4 py-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
@@ -298,9 +224,7 @@ export function PhoneTour() {
                       <span className="min-w-0">
                         <span className="block text-lg font-semibold">{step.title}</span>
                         <span className="mt-1 block text-sm leading-relaxed ds-text-2">{step.text}</span>
-                        <span aria-hidden className="phone-tour__track mt-3 block">
-                          {active && playing ? <span key={`${i}-${run}`} ref={fill} className="phone-tour__fill" /> : null}
-                        </span>
+                        <TourProgress tour={tour} i={i} className="mt-3" />
                       </span>
                     </button>
                   </li>
@@ -308,13 +232,7 @@ export function PhoneTour() {
               })}
             </ol>
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 px-4">
-              <button
-                type="button"
-                onClick={replay}
-                className="motion-toggle inline-flex min-h-11 items-center gap-2 rounded-full border border-[color:var(--ds-line-strong)] px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                <RotateCcw className="size-4" aria-hidden /> Rulează din nou
-              </button>
+              <ReplayButton tour={tour} />
               <p className="text-xs ds-text-3">Ecrane demonstrative, cu date fictive.</p>
             </div>
           </div>

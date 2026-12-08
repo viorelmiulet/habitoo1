@@ -82,7 +82,7 @@ describe("pagina principală la SSR", () => {
   });
 
   it("cifrele finale sunt în HTML, primul card este cel bleumarin", () => {
-    const facts = html.slice(html.indexOf('aria-label="Pe scurt"'), html.indexOf('id="habitoo-ai"'));
+    const facts = html.slice(html.indexOf('aria-label="Pe scurt"'), html.indexOf('id="pe-telefon"'));
     const values = [...facts.matchAll(/<span data-count-up[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
     expect(values).toEqual([String(publicPortalCount([])), "90 zile", "1 click", "100%"]);
     expect(facts.match(/ds-fact-navy/g)).toHaveLength(1);
@@ -178,7 +178,7 @@ describe("demo-ul și benzile sub mișcare redusă", () => {
 
   it("animațiile publice folosesc doar tokenurile și doar transform/opacity", () => {
     const frames = [...publicCss.matchAll(/@keyframes [\w-]+ \{((?:[^{}]*\{[^{}]*\})+)\s*\}/g)];
-    expect(frames.length).toBe(11);
+    expect(frames.length).toBe(13);
     for (const frame of frames) {
       const props = [...frame[1]!.matchAll(/([\w-]+)\s*:/g)].map((m) => m[1]);
       expect(props.filter((p) => p !== "transform" && p !== "opacity")).toEqual([]);

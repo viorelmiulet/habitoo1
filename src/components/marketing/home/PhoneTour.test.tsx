@@ -41,9 +41,9 @@ afterEach(() => {
 
 const mount = () => act(() => root!.render(<PhoneTour />));
 const activeStep = () => [...host.querySelectorAll("ol button")].findIndex((b) => b.getAttribute("aria-current") === "step");
-const activeScreen = () => host.querySelector('.phone-screen[data-active="true"]')?.getAttribute("data-screen");
-const fill = () => host.querySelector(".phone-tour__fill");
-const tour = () => host.querySelector(".phone-tour")!;
+const activeScreen = () => host.querySelector('.demo-screen[data-active="true"]')?.getAttribute("data-screen");
+const fill = () => host.querySelector(".demo-tour__fill");
+const tour = () => host.querySelector(".demo-tour")!;
 const endStep = () => act(() => { fill()!.dispatchEvent(new Event("animationend", { bubbles: true })); });
 const replayButton = () => [...host.querySelectorAll("button")].find((b) => b.textContent?.includes("Rulează din nou"))!;
 const click = (el: Element) => act(() => { el.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
@@ -63,12 +63,12 @@ describe("Habitoo pe telefon — HTML de server", () => {
   });
 
   it("trimite toate ecranele în starea finală, fără animații pornite și fără nimic ascuns de script", () => {
-    expect(html.match(/class="phone-screen/g)).toHaveLength(5);
+    expect(html.match(/class="demo-screen/g)).toHaveLength(5);
     for (const part of ["De făcut azi", "2 din 4 anunțuri se potrivesc", "Publicat pe", "Contract completat, de verificat", DICTATED_TEXT.split(" ").at(-1)!]) {
       expect(plain).toContain(part);
     }
     expect(html).not.toContain("data-play=");
-    expect(html).not.toContain("phone-tour__fill");
+    expect(html).not.toContain("demo-tour__fill");
     expect(html).not.toContain("anim-wait");
   });
 
@@ -111,9 +111,9 @@ describe("Habitoo pe telefon — ciclul", () => {
 
   it("„Rulează din nou” repornește și animațiile primului ecran când el era deja afișat", async () => {
     await mount();
-    const before = host.querySelector('.phone-screen[data-screen="acasa"]');
+    const before = host.querySelector('.demo-screen[data-screen="acasa"]');
     await click(replayButton());
-    expect(host.querySelector('.phone-screen[data-screen="acasa"]')).not.toBe(before);
+    expect(host.querySelector('.demo-screen[data-screen="acasa"]')).not.toBe(before);
     expect(activeStep()).toBe(0);
   });
 
@@ -136,7 +136,7 @@ describe("Habitoo pe telefon — ciclul", () => {
     await act(async () => { (host.querySelector("ol button") as HTMLElement).blur(); });
     expect(tour().hasAttribute("data-hold")).toBe(false);
 
-    expect(publicCss).toContain('.phone-tour[data-hold="true"] :is(.phone-seq, .phone-on, .phone-dim, .phone-scan, .phone-wave__bar, .phone-tour__fill) { animation-play-state: paused; }');
+    expect(publicCss).toContain('.demo-tour[data-hold="true"] :is(.demo-seq, .demo-on, .demo-dim, .demo-move, .demo-pop, .phone-scan, .phone-wave__bar, .demo-tour__fill) { animation-play-state: paused; }');
   });
 });
 
@@ -160,8 +160,8 @@ describe("Habitoo pe telefon — mișcare redusă", () => {
   });
 
   it("regulile CSS opresc animațiile ecranelor și ascund butonul de repornire", () => {
-    expect(reducedCss).toContain(".phone-tour .phone-screen :is(.phone-seq, .phone-on, .phone-dim, .phone-scan, .phone-wave__bar), .phone-tour__fill { animation: none !important; }");
-    expect(reducedCss).toContain(".phone-screen { transition: none; }");
+    expect(reducedCss).toContain(".demo-tour .demo-screen :is(.demo-seq, .demo-on, .demo-dim, .demo-move, .demo-pop, .phone-scan, .phone-wave__bar), .demo-tour__fill { animation: none !important; }");
+    expect(reducedCss).toContain(".demo-screen { transition: none; }");
     expect(reducedCss).toContain(".motion-toggle { display: none; }");
   });
 });
