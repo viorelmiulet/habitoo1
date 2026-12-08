@@ -17,6 +17,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toastError } from "@/lib/errors";
 import { safeInternalPath } from "@/lib/host";
 import { cn } from "@/lib/utils";
+import { PulseBadge, useFreshKeys, useIncreaseTick } from "@/components/motion";
+import { STAGGER_STEP_MS } from "@/components/motion/tokens";
+import type { CSSProperties } from "react";
 
 const typeIcon: Record<string, LucideIcon> = {
   lead: UserPlus,
@@ -102,9 +105,21 @@ export function NotificationsMenu({ userId, triggerClassName }: { userId: string
   });
 
   const count = unread.data ?? 0;
+  // Doar prezentare: clopoțelul se clatină o dată la o notificare nouă, niciodată la prima încărcare.
+  const loaded = unread.data !== undefined;
+  const ring = useIncreaseTick(count, loaded);
+  // Notificările apărute după prima deschidere intră pe rând; la închidere devin „văzute”.
+  const isFresh = useFreshKeys(recent.data?.map((n) => n.id));
+  let freshIndex = 0;
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) isFresh.settle();
+        setOpen(next);
+      }}
+    >
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
@@ -112,12 +127,14 @@ export function NotificationsMenu({ userId, triggerClassName }: { userId: string
           className={cn("relative", triggerClassName)}
           aria-label={count > 0 ? `Notificări, ${count} necitite` : "Notificări"}
         >
-          <Bell className="size-[18px]" />
-          {count > 0 ? (
-            <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] leading-none font-semibold text-gold-foreground ring-2 ring-surface">
-              {count > 9 ? "9+" : count}
-            </span>
-          ) : null}
+          <Bell key={ring} data-bell className={cn("size-[18px]", ring > 0 && "bell-ring")} />
+          <PulseBadge
+            count={count}
+            live={loaded}
+            className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] leading-none font-semibold text-gold-foreground ring-2 ring-surface"
+          >
+            {count > 9 ? "9+" : count}
+          </PulseBadge>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" sideOffset={8} className="w-[min(92vw,380px)] p-0">
@@ -168,7 +185,12 @@ export function NotificationsMenu({ userId, triggerClassName }: { userId: string
                 const href = safeInternalPath(n.link);
                 const isUnread = !n.read_at;
                 return (
-                  <li key={n.id}>
+                  <li
+                    key={n.id}
+                    data-notification={n.id}
+                    className={isFresh(n.id) ? "msg-in" : undefined}
+                    style={isFresh(n.id) ? ({ "--delay": `${freshIndex++ * STAGGER_STEP_MS}ms` } as CSSProperties) : undefined}
+                  >
                     <button
                       type="button"
                       className={cn(

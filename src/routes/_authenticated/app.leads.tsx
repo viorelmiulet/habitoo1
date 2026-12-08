@@ -1,10 +1,10 @@
 import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
-import { StatusButton } from "@/components/motion";
+import { StatusButton, useFlipBoard, useMovedInto } from "@/components/motion";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { getPortalDefinition } from "@/lib/portals/registry";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Flame,
   Phone,
@@ -536,6 +536,12 @@ function LeadsPage() {
     lead.next_followup_at ? new Date(lead.next_followup_at).getTime() < Date.now() : false;
   const activeMobileStage = resolveMobileStage(mobileStage, columns, visible);
 
+  // Doar prezentare: cardul mutat alunecă la noul loc, iar coloana care îl primește se luminează scurt.
+  const boardRef = useRef<HTMLDivElement>(null);
+  const stageByLead = Object.fromEntries(visible.map((l) => [l.id, l.stage]));
+  useFlipBoard(boardRef, visible.map((l) => `${l.id}:${l.stage}`).join("|"));
+  const movedInto = useMovedInto(stageByLead);
+
   const iconBtn = "inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted sm:size-8";
   const renderLeadCard = (l: Lead) => {
     const portalKey = portalKeyOf(l.source);
@@ -545,6 +551,7 @@ function LeadsPage() {
       <div
         data-tour="lead-open"
         key={l.id}
+        data-flip-key={l.id}
         draggable={!isPhone}
         onDragStart={() => setDragId(l.id)}
         onDragEnd={() => {
@@ -786,7 +793,7 @@ function LeadsPage() {
               ) : null}
             </div>
           ) : (
-        <div className="flex gap-4 overflow-x-auto pb-4">
+        <div ref={boardRef} className="flex gap-4 overflow-x-auto pb-4">
           {columns.map((stage) => {
             const items = visible.filter((l) => l.stage === stage);
             const total = items.reduce((sum, l) => sum + (l.value ?? 0), 0);
@@ -797,6 +804,7 @@ function LeadsPage() {
                 data-stage={stage}
                 className={cn(
                   "flex w-[300px] shrink-0 flex-col rounded-[14px] border border-border bg-muted transition",
+                  movedInto.target === stage && "col-flash",
                   isDropTarget && "border-2 border-gold bg-gold-tint",
                 )}
                 onDragOver={(e) => {

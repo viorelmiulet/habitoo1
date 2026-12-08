@@ -4,6 +4,9 @@ import { Bell, CalendarClock, CheckCheck, Flame, Sparkles } from "lucide-react";
 import { toastError } from "@/lib/errors";
 import { PageHeader } from "@/components/app/PageHeader";
 import { ListSkeleton } from "@/components/app/LoadingState";
+import { useFreshKeys } from "@/components/motion";
+import { STAGGER_STEP_MS } from "@/components/motion/tokens";
+import type { CSSProperties } from "react";
 import { StatusBadge } from "@/components/app/StatusBadge";
 import { EmptyState } from "@/components/app/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -52,6 +55,9 @@ function NotificationsPage() {
     onError: (e: Error) => toastError(e),
   });
 
+  // Doar prezentare: notificările sosite după încărcarea paginii intră pe rând.
+  const isFresh = useFreshKeys(isLoading ? undefined : notifications.map((n) => n.id));
+  const freshIds = notifications.filter((n) => isFresh(n.id)).map((n) => n.id);
   const unread = notifications.filter((n) => !n.read_at);
   const read = notifications.filter((n) => n.read_at);
 
@@ -69,9 +75,10 @@ function NotificationsPage() {
       <li
         data-tour="notification-item"
         key={n.id}
+        style={isFresh(n.id) ? ({ "--delay": `${freshIds.indexOf(n.id) * STAGGER_STEP_MS}ms` } as CSSProperties) : undefined}
         className={`relative flex min-h-[52px] flex-wrap items-start gap-3 px-4 py-3 text-sm transition-colors sm:flex-nowrap sm:px-5 ${
           isUnread ? "bg-gold-tint/50" : "hover:bg-muted"
-        }`}
+        }${isFresh(n.id) ? " msg-in" : ""}`}
       >
         {isUnread ? <span aria-hidden className="absolute left-1.5 top-1/2 size-2 -translate-y-1/2 rounded-full bg-gold sm:left-2" /> : null}
         <span

@@ -115,10 +115,10 @@ describe("mesaje WhatsApp animate", () => {
     expect(li("c").dataset["flipUp"]).toBe("");
     expect(li("a").style.getPropertyValue("--flip-y")).toBe("-56px");
     expect(li("c").style.transform).toBe("");
-    act(() => { li("c").dispatchEvent(new Event("transitionend")); });
+    act(() => { li("c").dispatchEvent(Object.assign(new Event("transitionend"), { propertyName: "transform" })); });
     expect(li("c").classList.contains("flip-play")).toBe(false);
 
-    act(() => { for (const k of ["a", "b"]) li(k).dispatchEvent(new Event("transitionend")); });
+    act(() => { for (const k of ["a", "b"]) li(k).dispatchEvent(Object.assign(new Event("transitionend"), { propertyName: "transform" })); });
     act(() => root!.render(<Rows order={["b"]} search="b" />));
     expect(c.querySelector(".flip-play, .flip-from")).toBeNull();
 
@@ -132,11 +132,11 @@ describe("mesaje WhatsApp animate", () => {
   it("clasele noi folosesc tokenii comuni și sunt oprite la mișcare redusă", () => {
     const css = readFileSync("src/styles.css", "utf8");
     const crm = css.slice(css.indexOf("/* motion-crm:start"), css.indexOf("/* motion-crm:end */"));
-    expect(crm).toContain(".msg-in { animation: page-in var(--dur-fast) var(--ease-out) both; }");
+    expect(crm).toContain(".msg-in { animation: page-in var(--dur-fast) var(--ease-out) var(--delay, 0ms) both; }");
     expect(crm).toContain(".badge-pulse { animation: badge-pulse var(--dur-base) var(--ease-out) 1; }");
-    expect(crm).toContain(".flip-play { transform: none; transition: transform var(--dur-base) var(--ease-out); }");
+    expect(crm).toContain("[data-flip-key].flip-play { transform: none; transition: transform var(--dur-base) var(--ease-out); }");
     const reducedCss = crm.slice(crm.indexOf("@media (prefers-reduced-motion: reduce)"));
     expect(reducedCss).toContain(".msg-in, .badge-pulse { animation: none; opacity: 1; transform: none; }");
-    expect(reducedCss).toContain(".flip-from, .flip-play { transform: none; transition: none; }");
+    expect(reducedCss).toContain("[data-flip-key].flip-from, [data-flip-key].flip-play { transform: none; transition: none; }");
   });
 });

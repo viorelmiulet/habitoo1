@@ -1201,6 +1201,12 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
 }
 .status-spin { animation: status-spin var(--dur-slow) linear infinite; }
 @keyframes status-spin { to { transform: rotate(360deg); } }
+/* Pipeline și notificări: coloana țintă se luminează scurt, clopoțelul se clatină o dată. */
+.col-flash { position: relative; }
+.col-flash::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; background-color: color-mix(in oklab, var(--gold) 18%, transparent); box-shadow: 0 0 0 2px var(--gold); animation: col-flash var(--dur-slow) var(--ease-out) 1; }
+@keyframes col-flash { from { opacity: 1; } to { opacity: 0; } }
+.bell-ring { transform-origin: 50% 10%; animation: bell-ring var(--dur-slow) var(--ease-out) 1; }
+@keyframes bell-ring { from { transform: none; } 20% { transform: rotate(16deg); } 40% { transform: rotate(-13deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-4deg); } to { transform: none; } }
 /* Habi mai viu: bula respiră, inel și puncte cât lucrează, unde la dictare, clipit rar pornit din script. */
 .habi-breath { position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--color-ai); pointer-events: none; opacity: .15; animation: habi-breath calc(var(--dur-slow) * 4) var(--ease-out) infinite alternate; }
 @keyframes habi-breath { from { opacity: .15; transform: none; } to { opacity: .7; transform: scale(1.07); } }
@@ -1216,11 +1222,11 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
 .ai-robot[data-blink="true"]:not([data-thinking="true"]) .ai-robot-eyes { animation: ai-robot-wink var(--dur-fast) var(--ease-out) 1; }
 @keyframes ai-robot-wink { from { transform: scaleY(1); } 50% { transform: scaleY(.1); } to { transform: scaleY(1); } }
 /* Mesaje live (WhatsApp): mesaj nou de jos, contor care pulsează o dată, rând care urcă în listă (FLIP). */
-.msg-in { animation: page-in var(--dur-fast) var(--ease-out) both; }
+.msg-in { animation: page-in var(--dur-fast) var(--ease-out) var(--delay, 0ms) both; }
 .badge-pulse { animation: badge-pulse var(--dur-base) var(--ease-out) 1; }
 @keyframes badge-pulse { from { transform: none; } 40% { transform: scale(1.35); } to { transform: none; } }
-.flip-from { transform: translateY(var(--flip-y, 0)); transition: none; }
-.flip-play { transform: none; transition: transform var(--dur-base) var(--ease-out); }
+[data-flip-key].flip-from { transform: translate(var(--flip-x, 0), var(--flip-y, 0)); transition: none; }
+[data-flip-key].flip-play { transform: none; transition: transform var(--dur-base) var(--ease-out); }
 .flip-from, .flip-play { position: relative; }
 .flip-from[data-flip-up], .flip-play[data-flip-up] { z-index: 1; background-color: var(--card); }
 .ai-agent-bubble .ai-robot-hand { transform-box: fill-box; transform-origin: 0% 100%; }
@@ -1233,7 +1239,8 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
   .habi-breath, .habi-dots > span { animation: none; }
   .habi-dots > span { opacity: 1; }
   .voice-wave__bar { transform: scaleY(.5); transition: none; }
-  .flip-from, .flip-play { transform: none; transition: none; }
+  [data-flip-key].flip-from, [data-flip-key].flip-play { transform: none; transition: none; }
+  .col-flash::after, .bell-ring { animation: none; }
   .row-hover:hover, .row-hover:focus-within { transform: none; }
   /* Plasă de siguranță: nicio animație sau tranziție veche din CRM nu rulează la „mișcare redusă”. */
   [data-app-shell] *, [data-app-shell] *::before, [data-app-shell] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
