@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CtaBand } from "@/components/marketing/CtaBand";
 import { IntegrationsOverview } from "@/components/marketing/IntegrationsOverview";
-import { IntegrationsIllustration } from "@/components/marketing/IntegrationsIllustration";
+import { CountedTitle, IntegrationsIllustration } from "@/components/marketing/IntegrationsIllustration";
 import { CrmLink } from "@/components/marketing/CrmLink";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
@@ -91,7 +91,7 @@ function IntegrationsPage() {
     <PublicLayout footerDescription="CRM imobiliar pentru agențiile din România, într-o singură platformă.">
       <section className="mk-page-hero overflow-hidden border-b">
         <Container className="pt-12 pb-8 sm:pt-16 sm:pb-12">
-          <SectionHeading as="h1" title={title} text={LEAD_TEXT} />
+          <SectionHeading as="h1" title={<CountedTitle title={title} count={count} />} text={LEAD_TEXT} />
           <p className="mx-auto mt-3 max-w-2xl text-center text-base text-muted-foreground">{description}</p>
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button asChild size="lg" className="btn-lift"><CrmLink to="/register">Creează agenția <ArrowRight /></CrmLink></Button>

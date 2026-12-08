@@ -8,6 +8,7 @@ import { buildDynamicIntegrationPage, integrationPageAliasTarget, integrationPag
 import { integrationJsonLd } from "@/lib/portals/integration-jsonld";
 import { getPublicDynamicFeedPortals } from "@/lib/dynamic-feed-portals.functions";
 import { PublicAnswer } from "@/components/marketing/PublicAnswer";
+import { PortalActivationDemo } from "@/components/marketing/PortalActivationDemo";
 
 
 export const Route = createFileRoute("/integrari_/$slug")({
@@ -104,9 +105,17 @@ function IntegrationPage() {
             <H2>Cum lucrezi în fiecare zi</H2>
             {page.dailyWork.map((t) => <p key={t} className="text-foreground">{t}</p>)}
           </div>
-          <div className="space-y-4">
+          <div className="min-w-0 space-y-4">
             <H2>Cum activezi</H2>
-            <p className="text-foreground">{page.activationText}</p>
+            <PortalActivationDemo
+              name={page.name}
+              text={page.activationText}
+              logo={logoUrl ? (
+                <span className="ds-plate inline-flex size-10 items-center justify-center p-1"><img src={logoUrl} alt="" width={40} height={40} loading="lazy" className="size-full object-contain" /></span>
+              ) : (
+                <PortalLogoStack portalId={page.portalId} name={page.name} size={40} />
+              )}
+            />
           </div>
           <div className="space-y-4">
             <H2>Bine de știut</H2>
