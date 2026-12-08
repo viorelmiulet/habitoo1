@@ -1363,6 +1363,18 @@ html:not(.public-dark) .mk-root { --ds-pill-bg: rgba(255, 255, 255, 0.78); --ds-
 .ticks-in .tick { animation: check-pop var(--dur-base) var(--ease-out) var(--delay) both; }
 /* Întrebările frecvente: răspunsul intră lin la deschidere. */
 details[open] > .faq-answer { animation: anim-in var(--dur-base) var(--ease-out) both; }
+/* Blog: coperta se mărește ușor în interiorul ramei când cardul (.lift) e sub cursor sau are focus. */
+.cover-zoom { display: block; overflow: hidden; }
+.cover-zoom > * { transition: transform var(--dur-slow) var(--ease-out); }
+.lift:hover .cover-zoom > *, .lift:has(:focus-visible) .cover-zoom > * { transform: scale(1.04); }
+/* Articol: bara de citire e fixă sus, iar umplerea urmărește derularea doar prin scaleX (fără tranziție, fără layout). */
+.read-bar { position: fixed; inset: 0 0 auto 0; z-index: 50; height: 3px; pointer-events: none; overflow: hidden; }
+.read-bar__fill { display: block; width: 100%; height: 100%; background: var(--color-gold); transform-origin: left; transform: scaleX(var(--progress, 0)); }
+/* Cuprins: secțiunea curentă primește un marcaj care apare prin opacity/transform. */
+.toc-link { position: relative; }
+.toc-link::before { content: ""; position: absolute; left: -2.1rem; top: .2em; bottom: .2em; width: 3px; border-radius: 3px; background: var(--color-gold); opacity: 0; transform: scaleY(.4); transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.toc-link[aria-current] { color: var(--color-navy); }
+.toc-link[aria-current]::before { opacity: 1; transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .mk-header__bar, .mk-header__pill, .mk-header__content, .hero-demo__step, .hero-demo__mark > *, .hero-demo__bar-fill { transition: none; }
@@ -1376,6 +1388,9 @@ details[open] > .faq-answer { animation: anim-in var(--dur-base) var(--ease-out)
   .plan-glow::before, .swap-text__in, .ticks-in .tick, details[open] > .faq-answer { animation: none; }
   .swap-text[data-prev]::after { content: none; }
   .cycle-toggle__thumb { transition: none; }
+  .cover-zoom > *, .toc-link::before { transition: none; }
+  .lift:hover .cover-zoom > *, .lift:has(:focus-visible) .cover-zoom > * { transform: none; }
+  .read-bar { display: none; }
   .portal-bands .marquee { overflow: visible; mask-image: none; }
   .portal-bands .marquee__track { flex-wrap: wrap; flex-shrink: 1; min-width: 0; width: 100%; }
 }

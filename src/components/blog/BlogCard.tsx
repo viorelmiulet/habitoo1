@@ -6,7 +6,7 @@ const roDate = (value: string | null) => value ? new Intl.DateTimeFormat("ro-RO"
 
 export function BlogCard({ post }: { post: BlogPost }) {
   return <div className="lift h-full rounded-[20px]"><article className="ds-card ds-feature-card group h-full overflow-hidden">
-    <Link to="/blog/$slug" params={{ slug: post.slug }} aria-label={`Citește ${post.title}`} className="ds-cover-frame block"><BlogCover src={post.cover_image_url} alt={`Copertă pentru ${post.title}`} /></Link>
+    <Link to="/blog/$slug" params={{ slug: post.slug }} aria-label={`Citește ${post.title}`} className="ds-cover-frame block"><span className="cover-zoom"><BlogCover src={post.cover_image_url} alt={`Copertă pentru ${post.title}`} /></span></Link>
     <div className="p-5 sm:p-6">
       <span className="ds-eyebrow">{post.category}</span>
       <p className="mt-4 text-xs text-muted-foreground">{roDate(post.published_at)} · {post.reading_minutes} min de citit</p>
