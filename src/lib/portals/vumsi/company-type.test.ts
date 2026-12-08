@@ -34,6 +34,7 @@ function setup(pv: () => VumsiPreview, patchStatus = 200) {
     if (init.method === "PATCH" && p.startsWith("/companies/")) return json(patchStatus, patchStatus < 400 ? { uuid: "cccc" } : { errors: "x" });
     if (p.startsWith("/listings/by-external-id/")) return json(200, { uuid: LU, status: 2 });
     if (init.method === "PATCH") return json(200, { uuid: LU, status: 2 });
+    if (init.method === "POST" && p === "/listings/") return json(201, { uuid: LU, status: 2 });
     if (p.endsWith("/images/")) return json(201, { id: 1 });
     return json(500, {});
   });

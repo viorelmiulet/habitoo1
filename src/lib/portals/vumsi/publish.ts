@@ -1,8 +1,8 @@
 /**
  * Vumsi: pașii de publicare cu un apel injectat (testabil fără rețea).
  *  - agent (`/users/`) și agenție (`/companies/`): GET după ID-ul nostru, POST doar dacă lipsesc;
- *  - anunț: GET `/listings/by-external-id/{ext}/` → PATCH (fără status) sau POST (fără dubluri);
- *  - poze: multipart câte una (`image`), la actualizare se șterg doar cele scoase, toate, în ordine (`order`), formatul original;
+ *  - anunț: PATCH direct pe uuid-ul salvat, POST direct la anunț nou; GET `/listings/by-external-id/{ext}/` doar la PATCH 404, POST conflict sau stare salvată incompletă (fără dubluri);
+ *  - poze: multipart câte una (`image`), la actualizare se șterg doar cele scoase care încă există la Vumsi (o citire a galeriei), toate, în ordine (`order`), formatul original;
  *  - publish / unpublish; DELETE doar la ștergerea definitivă.
  */
 import type { VumsiCallFail, VumsiMethod } from "./client.server";
@@ -97,25 +97,59 @@ export async function ensureVumsiAccount(
   return { ok: true, uuid, created: true };
 }
 
-/** Anunțul după `external_id`: PATCH dacă există, altfel POST. */
+/** POST respins pentru că anunțul există deja la Vumsi sub același `external_id`. */
+export function isVumsiConflict(f: VumsiCallFail): boolean {
+  if (f.status === 409) return true;
+  if (f.kind !== "validation" && f.kind !== "client_error") return false;
+  const t = `${f.message} ${typeof f.body === "string" ? f.body : JSON.stringify(f.body ?? "")}`;
+  return /already exists?|exist[aă] deja|duplicate|must be unique|not unique/i.test(t);
+}
+
+/**
+ * Anunțul după `external_id`, fără GET-uri care întorc 404 previzibil:
+ *  - uuid salvat și neșters → PATCH direct; doar la 404 se caută după `external_id` (PATCH pe cel găsit, altfel POST);
+ *  - nicio publicare anterioară → POST direct; la conflict / „există deja” → GET după `external_id` + PATCH;
+ *  - rând salvat fără uuid sau marcat șters → GET după `external_id`, apoi PATCH sau POST.
+ */
 export async function upsertVumsiListing(call: VumsiCall, body: VumsiListingBody, stored: VumsiStored | null) {
-  let uuid: string | null = null;
-  const found = await call<unknown>("GET", `/listings/by-external-id/${encodeURIComponent(body.external_id)}/`);
-  if (found.ok) uuid = uuidOf(found.data);
-  else if (found.kind !== "not_found") return { ok: false as const, fail: found };
-  if (uuid) {
+  type Fail = { ok: false; fail: VumsiCallFail };
+  const failed = (fail: VumsiCallFail): Fail => ({ ok: false, fail });
+  const lookup = async (): Promise<{ ok: true; uuid: string | null } | Fail> => {
+    const found = await call<unknown>("GET", `/listings/by-external-id/${encodeURIComponent(body.external_id)}/`);
+    if (found.ok) return { ok: true, uuid: uuidOf(found.data) };
+    return found.kind === "not_found" ? { ok: true, uuid: null } : failed(found);
+  };
+  const patch = async (uuid: string) => {
     const r = await call<unknown>("PATCH", `/listings/${uuid}/`, { json: body });
-    if (!r.ok) return { ok: false as const, fail: r };
+    if (!r.ok) return failed(r);
     const l = readListing(r.data);
     // Galeria salvată e valabilă doar pentru același anunț.
     const images = stored?.vumsi_uuid === uuid ? stored.images : [];
     return { ok: true as const, action: "updated" as const, uuid, listing: { ...l, uuid }, images, httpStatus: r.status };
+  };
+  const create = async () => {
+    const r = await call<unknown>("POST", "/listings/", { json: body });
+    if (!r.ok) return failed(r);
+    const l = readListing(r.data);
+    if (!l.uuid) return failed({ ok: false, kind: "server_error", status: r.status, message: "Vumsi nu a întors identificatorul anunțului creat.", transient: true, retryAfterMs: null, body: r.data });
+    return { ok: true as const, action: "created" as const, uuid: l.uuid, listing: l, images: [] as VumsiImageRef[], httpStatus: r.status };
+  };
+  const findThenWrite = async () => {
+    const f = await lookup();
+    if (!f.ok) return f;
+    return f.uuid ? patch(f.uuid) : create();
+  };
+
+  if (stored?.vumsi_uuid && !stored.deleted_at) {
+    const r = await patch(stored.vumsi_uuid);
+    return !r.ok && r.fail.kind === "not_found" ? findThenWrite() : r;
   }
-  const r = await call<unknown>("POST", "/listings/", { json: body });
-  if (!r.ok) return { ok: false as const, fail: r };
-  const l = readListing(r.data);
-  if (!l.uuid) return { ok: false as const, fail: { ok: false, kind: "server_error", status: r.status, message: "Vumsi nu a întors identificatorul anunțului creat.", transient: true, retryAfterMs: null, body: r.data } as VumsiCallFail };
-  return { ok: true as const, action: "created" as const, uuid: l.uuid, listing: l, images: [] as VumsiImageRef[], httpStatus: r.status };
+  if (stored) return findThenWrite();
+  const r = await create();
+  if (r.ok || !isVumsiConflict(r.fail)) return r;
+  const f = await lookup();
+  if (!f.ok) return f;
+  return f.uuid ? patch(f.uuid) : r;
 }
 
 export type VumsiDesiredImage = { source: string; url: string };
@@ -130,6 +164,21 @@ export function vumsiImageSource(url: string): string {
 }
 export type ImageFetcher = (url: string) => Promise<Blob | null>;
 
+/**
+ * ID-urile pozelor aflate acum la Vumsi (`GET /listings/{uuid}/images/`, o pagină).
+ * `null` când citirea eșuează, forma e necunoscută sau lista are și alte pagini:
+ * atunci ștergerile rămân ca înainte (DELETE, cu 404 tratat ca șters).
+ */
+export async function readVumsiImageIds(call: VumsiCall, uuid: string): Promise<Set<number> | null> {
+  const r = await call<unknown>("GET", `/listings/${uuid}/images/`);
+  if (!r.ok) return null;
+  const page = rec(r.data);
+  const rows = Array.isArray(r.data) ? r.data : page["results"];
+  if (!Array.isArray(rows) || page["next"]) return null;
+  const ids = rows.map((x) => rec(x)["id"]);
+  return ids.every((id): id is number => typeof id === "number" && Number.isInteger(id)) ? new Set(ids) : null;
+}
+
 /** Șterge doar pozele scoase și încarcă doar cele noi (câte una, câmpul `image`). */
 export async function syncVumsiImages(call: VumsiCall, uuid: string, desired: VumsiDesiredImage[], current: VumsiImageRef[], fetchImage: ImageFetcher) {
   const want = desired;
@@ -138,8 +187,11 @@ export async function syncVumsiImages(call: VumsiCall, uuid: string, desired: Vu
   const warnings: string[] = [];
   let deleted = 0;
   let uploaded = 0;
-  for (const c of current) {
-    if (wanted.has(c.source)) continue;
+  const removed = current.filter((c) => !wanted.has(c.source));
+  // O singură citire a galeriei de la Vumsi: pozele scoase care lipsesc deja nu mai primesc DELETE.
+  const remote = removed.length ? await readVumsiImageIds(call, uuid) : null;
+  for (const c of removed) {
+    if (remote && !remote.has(c.id)) continue;
     const r = await call<unknown>("DELETE", `/listings/${uuid}/images/${c.id}/`);
     if (!r.ok && r.kind !== "not_found") return { ok: false as const, fail: r, images: [...kept.values()] };
     deleted += 1;

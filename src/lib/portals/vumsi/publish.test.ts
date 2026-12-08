@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createVumsiAdapter } from "../adapters/vumsi.server";
 import { resetVumsiClientState } from "./client.server";
 import { imo24ImageUrls } from "../imo24/publish";
-import { syncVumsiImages, vumsiImageSource, vumsiStatusDue, vumsiStatusInfo, type VumsiCall, type VumsiStored } from "./publish";
+import { syncVumsiImages, upsertVumsiListing, vumsiImageSource, vumsiStatusDue, vumsiStatusInfo, type VumsiCall, type VumsiStored } from "./publish";
 import type { VumsiPreview } from "./preview.server";
 import jpegJs from "jpeg-js";
 import { encode as encodePng } from "fast-png";
@@ -51,7 +51,7 @@ function setup(route: Route, stored: VumsiStored[] = [], extra: Record<string, u
 beforeEach(() => resetVumsiClientState());
 
 describe("publicare Vumsi", () => {
-  it("creare: anunțul nu există după external_id → POST, poze, publish", async () => {
+  it("creare: anunț nou, fără uuid salvat → direct POST (fără GET), poze, publish", async () => {
     let img = 0;
     const { adapter, calls, saved } = setup((m, p) => {
       if (p.startsWith("/listings/by-external-id/")) return json(404, { errors: "nu" });
@@ -62,11 +62,11 @@ describe("publicare Vumsi", () => {
     });
     const r = await adapter.publishListing(ctx, { propertyId: "p1", externalId: null });
     expect(r.ok && r.data.portalStatus).toBe("pending");
-    expect(calls).toEqual(["GET /listings/by-external-id/HBT-p1-V/", "POST /listings/", `POST /listings/${LU}/images/`, `POST /listings/${LU}/images/`, `POST /listings/${LU}/publish/`]);
+    expect(calls).toEqual(["POST /listings/", `POST /listings/${LU}/images/`, `POST /listings/${LU}/images/`, `POST /listings/${LU}/publish/`]);
     expect(saved.at(-1)).toMatchObject({ vumsi_uuid: LU, status: 1, images: [{ source: "img1", id: 1 }, { source: "img2", id: 2 }] });
   });
 
-  it("actualizare: anunțul există → PATCH (fără status), fără POST nou, fără publish dacă e deja publicat", async () => {
+  it("actualizare: uuid salvat → direct PATCH, fără GET (fără status), fără POST nou, fără publish dacă e deja publicat", async () => {
     const stored: VumsiStored[] = [{ external_id: "HBT-p1-V", transaction: "sale", vumsi_uuid: LU, status: 2, public_url: null, expires_at: null, images: [{ source: "img1", id: 1 }, { source: "img2", id: 2 }], status_checked_at: null, deleted_at: null }];
     let patchBody: any = null;
     const { adapter, calls } = setup((m, p) => {
@@ -78,7 +78,7 @@ describe("publicare Vumsi", () => {
     const r = await adapter.updateListing(ctx, { propertyId: "p1", externalId: "HBT-p1-V" });
     globalThis.fetch = orig;
     expect(r.ok && r.data.portalStatus).toBe("published");
-    expect(calls).toEqual(["GET /listings/by-external-id/HBT-p1-V/", `PATCH /listings/${LU}/`]);
+    expect(calls).toEqual([`PATCH /listings/${LU}/`]);
     void patchBody;
   });
 
@@ -112,7 +112,7 @@ describe("publicare Vumsi", () => {
     const { adapter, calls } = setup(() => { n += 1; return json(429, { errors: "slow" }); });
     const r = await adapter.publishListing(ctx, { propertyId: "p1", externalId: null });
     expect(r.ok).toBe(false);
-    expect(calls).toEqual(["GET /listings/by-external-id/HBT-p1-V/", "GET /listings/by-external-id/HBT-p1-V/"]);
+    expect(calls).toEqual(["POST /listings/", "POST /listings/"]);
     expect(n).toBe(2);
   });
 });
@@ -123,7 +123,7 @@ describe("poze Vumsi", () => {
     let id = 100;
     const call: VumsiCall = async (method, path) => { calls.push(`${method} ${path}`); return { ok: true, status: 200, data: (method === "POST" ? { id: ++id } : null) as never }; };
     const r = await syncVumsiImages(call, "L", [{ source: "b", url: "u" }, { source: "c", url: "u" }], [{ source: "a", id: 1 }, { source: "b", id: 2 }], async () => realJpeg());
-    expect(calls).toEqual(["DELETE /listings/L/images/1/", "POST /listings/L/images/"]);
+    expect(calls).toEqual(["GET /listings/L/images/", "DELETE /listings/L/images/1/", "POST /listings/L/images/"]);
     expect(r.ok && r.images).toEqual([{ source: "b", id: 2 }, { source: "c", id: 101 }]);
   });
 
@@ -359,7 +359,105 @@ describe("WM2 — amprenta watermark-ului în cheia pozelor Vumsi", () => {
     const calls: string[] = [];
     const call: VumsiCall = async (method, path) => { calls.push(`${method} ${path}`); return { ok: true, status: 200, data: (method === "POST" ? { id: 7 } : null) as never }; };
     const r = await syncVumsiImages(call, "L", want("abc123abc123"), [{ source: ID, id: 1 }], async () => realJpeg());
-    expect(calls).toEqual(["DELETE /listings/L/images/1/", "POST /listings/L/images/"]);
+    expect(calls).toEqual(["GET /listings/L/images/", "DELETE /listings/L/images/1/", "POST /listings/L/images/"]);
     expect(r.ok && r.images).toEqual([{ source: `${ID}_abc123abc123`, id: 7 }]);
+  });
+});
+
+
+describe("VU1 — fără cereri Vumsi care întorc 404 previzibil", () => {
+  const B = body("V") as never;
+  const EXT = "GET /listings/by-external-id/HBT-p1-V/";
+  const saved = (over: Partial<VumsiStored> = {}): VumsiStored => ({ external_id: "HBT-p1-V", transaction: "sale", vumsi_uuid: LU, status: 2, public_url: null, expires_at: null, images: [{ source: "a", id: 1 }], status_checked_at: null, deleted_at: null, ...over });
+  const fail = (kind: string, status: number, message = "x", b: unknown = null) => ({ ok: false, kind, status, message, transient: false, retryAfterMs: null, body: b }) as never;
+  const okData = (status: number, data: unknown) => ({ ok: true, status, data }) as never;
+  function recorder(route: (c: string) => unknown) {
+    const calls: string[] = [];
+    const call: VumsiCall = async (m, p) => { const c = `${m} ${p}`; calls.push(c); return route(c) as never; };
+    return { calls, call };
+  }
+
+  it("anunț nou, fără uuid salvat → direct POST, fără GET", async () => {
+    const { calls, call } = recorder(() => okData(201, { uuid: LU, status: 3 }));
+    const r = await upsertVumsiListing(call, B, null);
+    expect(calls).toEqual(["POST /listings/"]);
+    expect(r).toMatchObject({ ok: true, action: "created", uuid: LU, images: [] });
+  });
+
+  it("uuid salvat → direct PATCH, galeria salvată păstrată", async () => {
+    const { calls, call } = recorder(() => okData(200, { uuid: LU, status: 2 }));
+    const r = await upsertVumsiListing(call, B, saved());
+    expect(calls).toEqual([`PATCH /listings/${LU}/`]);
+    expect(r).toMatchObject({ ok: true, action: "updated", uuid: LU, images: [{ source: "a", id: 1 }] });
+  });
+
+  it("PATCH 404 → GET după external_id, apoi POST; galeria veche nu se refolosește", async () => {
+    const N = "bbbbbbbb-0000-0000-0000-000000000002";
+    const { calls, call } = recorder((c) => (c.startsWith("PATCH") || c.startsWith("GET") ? fail("not_found", 404) : okData(201, { uuid: N, status: 3 })));
+    const r = await upsertVumsiListing(call, B, saved());
+    expect(calls).toEqual([`PATCH /listings/${LU}/`, EXT, "POST /listings/"]);
+    expect(r).toMatchObject({ ok: true, action: "created", uuid: N, images: [] });
+  });
+
+  it("PATCH 404, dar anunțul există sub alt uuid → GET + PATCH pe cel găsit, fără POST", async () => {
+    const N = "bbbbbbbb-0000-0000-0000-000000000002";
+    const { calls, call } = recorder((c) => (c === `PATCH /listings/${LU}/` ? fail("not_found", 404) : okData(200, { uuid: N, status: 2 })));
+    const r = await upsertVumsiListing(call, B, saved());
+    expect(calls).toEqual([`PATCH /listings/${LU}/`, EXT, `PATCH /listings/${N}/`]);
+    expect(r).toMatchObject({ ok: true, action: "updated", uuid: N, images: [] });
+  });
+
+  it.each([
+    ["409", fail("client_error", 409)],
+    ["„există deja”", fail("validation", 400, "Vumsi a respins datele trimise. external_id: Listing with this external_id already exists.")],
+  ])("POST conflict (%s) → GET + PATCH, fără dubluri", async (_n, conflict) => {
+    const { calls, call } = recorder((c) => (c === "POST /listings/" ? conflict : okData(200, { uuid: LU, status: 2 })));
+    const r = await upsertVumsiListing(call, B, null);
+    expect(calls).toEqual(["POST /listings/", EXT, `PATCH /listings/${LU}/`]);
+    expect(r).toMatchObject({ ok: true, action: "updated", uuid: LU });
+  });
+
+  it("POST respins din alt motiv → eroarea rămâne, fără GET", async () => {
+    const { calls, call } = recorder(() => fail("validation", 400, "Vumsi a respins datele trimise. title: Câmp obligatoriu."));
+    const r = await upsertVumsiListing(call, B, null);
+    expect(calls).toEqual(["POST /listings/"]);
+    expect(r.ok).toBe(false);
+  });
+
+  it("rând salvat fără uuid sau marcat șters → rămâne GET, apoi PATCH sau POST", async () => {
+    const a = recorder((c) => (c.startsWith("GET") ? fail("not_found", 404) : okData(201, { uuid: LU, status: 3 })));
+    await upsertVumsiListing(a.call, B, saved({ deleted_at: "2026-12-01T00:00:00Z" }));
+    expect(a.calls).toEqual([EXT, "POST /listings/"]);
+    const b = recorder(() => okData(200, { uuid: LU, status: 2 }));
+    await upsertVumsiListing(b.call, B, saved({ vumsi_uuid: null }));
+    expect(b.calls).toEqual([EXT, `PATCH /listings/${LU}/`]);
+  });
+
+  const want = [{ source: "b", url: "u" }];
+  const have = [{ source: "a", id: 1 }, { source: "b", id: 2 }, { source: "c", id: 3 }];
+
+  it("pozele deja lipsă la Vumsi nu primesc DELETE; galeria se citește o singură dată", async () => {
+    const { calls, call } = recorder((c) => (c.startsWith("GET") ? okData(200, { next: null, previous: null, results: [{ id: 2 }, { id: 3 }] }) : okData(204, null)));
+    const r = await syncVumsiImages(call, "L", want, have, async () => realJpeg());
+    expect(calls).toEqual(["GET /listings/L/images/", "DELETE /listings/L/images/3/"]);
+    expect(r.ok && r.images).toEqual([{ source: "b", id: 2 }]);
+    expect(r.ok && r.deleted).toBe(1);
+  });
+
+  it("nicio poză scoasă → galeria nu se citește", async () => {
+    const { calls, call } = recorder(() => okData(200, null));
+    await syncVumsiImages(call, "L", want, [{ source: "b", id: 2 }], async () => realJpeg());
+    expect(calls).toEqual([]);
+  });
+
+  it.each([
+    ["citirea eșuează", fail("server_error", 500)],
+    ["lista are și alte pagini", okData(200, { next: "https://vumsi.com/api/orion/listings/L/images/?cursor=x", results: [{ id: 2 }] })],
+    ["formă necunoscută", okData(200, { items: [] })],
+  ])("%s → comportamentul vechi: DELETE pentru toate, 404 tratat ca șters", async (_n, read) => {
+    const { calls, call } = recorder((c) => (c.startsWith("GET") ? read : c.endsWith("/1/") ? fail("not_found", 404) : okData(204, null)));
+    const r = await syncVumsiImages(call, "L", want, have, async () => realJpeg());
+    expect(calls).toEqual(["GET /listings/L/images/", "DELETE /listings/L/images/1/", "DELETE /listings/L/images/3/"]);
+    expect(r.ok && r.images).toEqual([{ source: "b", id: 2 }]);
   });
 });
