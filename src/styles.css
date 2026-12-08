@@ -1324,11 +1324,15 @@ html:not(.public-dark) .mk-root { --ds-pill-bg: rgba(255, 255, 255, 0.78); --ds-
 .demo-tour[data-play="true"] .demo-screen[data-active="true"] .demo-blip { animation: demo-blip calc(var(--dur-slow) * 1.5) var(--ease-out) calc(var(--i, 0) * var(--dur-fast)) both; }
 .demo-tour[data-play="true"] .demo-screen[data-active="true"] .demo-press { animation: demo-press var(--dur-base) var(--ease-out) calc(var(--i, 0) * var(--dur-fast)) both; }
 .demo-tour[data-play="true"] .demo-screen[data-active="true"] .demo-lit { animation: demo-lit var(--dur-base) var(--ease-out) calc(var(--i, 0) * var(--dur-fast)) both; }
+.demo-tour[data-play="true"] .demo-screen[data-active="true"] .demo-fill { animation: demo-progress var(--dur-slow) var(--ease-out) calc(var(--i, 0) * var(--dur-fast)) both; }
+/* Harta stilizată din demonstrația ACP: caroiaj fix și un halou în jurul fiecărui comparabil. */
+.acp-demo-map { background-image: linear-gradient(var(--ds-line) 1px, transparent 1px), linear-gradient(90deg, var(--ds-line) 1px, transparent 1px); background-size: 28px 28px; }
+.acp-demo-dot { margin: -6px 0 0 -6px; box-shadow: 0 0 0 5px color-mix(in oklab, var(--ds-cyan) 22%, transparent); }
 .demo-tour__track { height: 2px; overflow: hidden; border-radius: 999px; background-color: var(--ds-line); }
 .demo-tour__fill { display: block; height: 100%; background-color: var(--ds-gold); transform-origin: left center; animation: demo-progress calc(var(--dur-base) * 10) linear both; }
 .demo-tour[data-hold="true"] :is(.demo-seq, .demo-on, .demo-dim, .demo-move, .demo-pop, .demo-blip, .demo-press, .phone-scan, .phone-wave__bar, .demo-tour__fill) { animation-play-state: paused; }
 /* Regulile de rulare de mai sus sunt mai specifice, așa că pauza se impune aici pentru toate piesele. */
-.demo-tour[data-hold="true"] :is(.demo-seq, .demo-on, .demo-dim, .demo-move, .demo-pop, .demo-blip, .demo-press, .demo-lit, .phone-scan, .phone-wave__bar, .draw-line__mover, .draw-line__inner) { animation-play-state: paused !important; }
+.demo-tour[data-hold="true"] :is(.demo-seq, .demo-on, .demo-dim, .demo-move, .demo-pop, .demo-blip, .demo-press, .demo-lit, .demo-fill, .phone-scan, .phone-wave__bar, .draw-line__mover, .draw-line__inner) { animation-play-state: paused !important; }
 @keyframes demo-rise { from { opacity: 0; transform: translateY(var(--rise)); } }
 @keyframes demo-on { from { opacity: 0; } }
 @keyframes demo-dim { from { opacity: 1; } }
@@ -1349,7 +1353,7 @@ html:not(.public-dark) .mk-root { --ds-pill-bg: rgba(255, 255, 255, 0.78); --ds-
   .motion-toggle { display: none; }
   .demo-screen { transition: none; }
   .demo-tour .demo-screen :is(.demo-seq, .demo-on, .demo-dim, .demo-move, .demo-pop, .demo-blip, .demo-press, .phone-scan, .phone-wave__bar), .demo-tour__fill { animation: none !important; }
-  .demo-tour .demo-screen .demo-lit { animation: none !important; }
+  .demo-tour .demo-screen :is(.demo-lit, .demo-fill) { animation: none !important; }
   .portal-bands .marquee { overflow: visible; mask-image: none; }
   .portal-bands .marquee__track { flex-wrap: wrap; flex-shrink: 1; min-width: 0; width: 100%; }
 }

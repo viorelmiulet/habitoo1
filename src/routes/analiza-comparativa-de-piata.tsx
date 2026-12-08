@@ -10,6 +10,8 @@ import { pageJsonLd } from "@/components/marketing/structured-data";
 import { FaqSection, faqPageJsonLd } from "@/components/marketing/FaqSection";
 import { Container, Section, SectionHeading } from "@/components/marketing/Section";
 import { CtaBand } from "@/components/marketing/CtaBand";
+import { AcpDemo } from "@/components/marketing/AcpDemo";
+import { Reveal } from "@/components/motion";
 import { PUBLIC_ACP_PATH, PUBLIC_ACP_TITLE, PUBLIC_ACP_DESCRIPTION, publicAcpScoring, publicMarketText, publicAcpFaq } from "@/components/marketing/acp-content";
 import { getPublicOwnerStatistics } from "@/lib/public-owner-listings.functions";
 
@@ -62,18 +64,21 @@ function PublicAcpPage() {
           <PublicPhotoHeading photo={publicPagePhotos.acp}><SectionHeading align="left" as="h1" eyebrow="Analiză comparativă de piață" title="Analiza comparativă de piață, din oferte reale, cu fiecare ajustare explicată" text="ACP-ul din Habitoo estimează prețul unei proprietăți din portofoliu comparând-o cu oferte similare: proprietățile agenției, ofertele partenerilor din colaborare și ofertele de piață adunate de pe portaluri. Calculul nu folosește AI: ponderi fixe, ajustări explicate și statistică robustă, deci aceeași analiză dă același rezultat de fiecare dată." /></PublicPhotoHeading>
         </Container>
       </section>
+      <Section className="border-b border-border py-12 sm:py-16 lg:py-16">
+        <Container className="max-w-5xl"><AcpDemo /></Container>
+      </Section>
       <Section className="py-12 sm:py-16 lg:py-16">
         <Container className="max-w-3xl">
           <SectionHeading align="left" title="Din ce oferte se face analiza" text="Trei surse, bifate implicit: proprietățile agenției, ofertele deschise colaborării de agențiile partenere și ofertele de piață (de la particulari și agenții) din Storia, OLX, Romimo, Imoradar24 și Anuntul.ro. Se caută doar oferte cu același tip de proprietate și de tranzacție, în același oraș; sectorul contează când are destule oferte, altfel se caută în tot orașul. O proprietate apărută pe mai multe portaluri se numără o singură dată." />
           <p className="mt-6 border-l-2 border-primary pl-5 text-base leading-relaxed text-foreground">{statisticsText}</p>
-          <section className="mt-12 border-t border-border pt-10">
+          <Reveal><section className="mt-12 border-t border-border pt-10">
             <SectionHeading align="left" title="Cum se alege un comparabil: scor din 100" text={`Fiecare ofertă primește un scor de similaritate, cu ponderi fixe: ${weightsText}. De la ${scoring.direct} de puncte, comparabil direct; de la ${scoring.secondary} până sub ${scoring.direct}, secundar; sub ${scoring.secondary}, exclus din analiza principală. Când o informație lipsește, criteriul primește un scor neutru, nu o penalizare.`} />
-          </section>
-          {sections.map((section) => <section key={section.title} className="mt-12 border-t border-border pt-10"><SectionHeading align="left" title={section.title} text={section.text} /></section>)}
-          <section className="mt-12 border-t border-border pt-10">
+          </section></Reveal>
+          {sections.map((section) => <Reveal key={section.title}><section className="mt-12 border-t border-border pt-10"><SectionHeading align="left" title={section.title} text={section.text} /></section></Reveal>)}
+          <Reveal><section className="mt-12 border-t border-border pt-10">
             <SectionHeading align="left" title="Ce nu face ACP" />
             <ul className="mt-6 list-disc space-y-3 pl-5 text-base leading-relaxed text-muted-foreground">{limitations.map((item) => <li key={item}>{item}</li>)}</ul>
-          </section>
+          </section></Reveal>
         </Container>
       </Section>
       <FaqSection title="Întrebări frecvente" items={publicAcpFaq(statisticsText)} />

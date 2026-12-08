@@ -150,7 +150,7 @@ describe("/integrari — mișcare redusă", () => {
   });
 
   it("CSS-ul oprește aprinderea, ridicarea și butonul de reluare", () => {
-    expect(reducedCss).toContain(".demo-tour .demo-screen .demo-lit { animation: none !important; }");
+    expect(reducedCss).toContain(".demo-tour .demo-screen :is(.demo-lit, .demo-fill) { animation: none !important; }");
     expect(reducedCss).toContain(".motion-toggle { display: none; }");
     expect(css).not.toContain("integration-connect");
     expect(publicCss).toContain("@keyframes demo-lit { from { opacity: .3; } }");
