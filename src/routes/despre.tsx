@@ -1,6 +1,6 @@
 import { PublicPhotoHeading } from "@/components/marketing/PublicPhotoHeading";
 import { publicPagePhotos, publicPhotoHead } from "@/components/marketing/public-page-photos";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Building2,
   Compass,
@@ -19,14 +19,17 @@ import { Container, Section, SectionHeading } from "@/components/marketing/Secti
 import { pageJsonLd } from "@/components/marketing/structured-data";
 import { publicHead } from "@/components/marketing/public-head";
 import { PipelineMock } from "@/components/marketing/mockups/PipelineMock";
-import { DrawLine, Stagger } from "@/components/motion";
+import { CountUp, DrawLine, Stagger } from "@/components/motion";
 import { STAGGER_STEP_MS } from "@/components/motion/tokens";
+import { publicPortalCount, portalsLabel } from "@/lib/portals/integration-pages";
+import { getPublicDynamicFeedPortals } from "@/lib/dynamic-feed-portals.functions";
 
 const TITLE = "Despre Habitoo CRM — platformă pentru agenții imobiliare";
 const DESCRIPTION =
   "Habitoo CRM este o platformă construită pentru agențiile imobiliare din România: organizare, automatizare și control asupra portofoliului, clienților și lead-urilor.";
 
 export const Route = createFileRoute("/despre")({
+  loader: () => getPublicDynamicFeedPortals(),
   head: () =>
     publicHead({
       ...publicPhotoHead(publicPagePhotos.about),
@@ -93,6 +96,9 @@ const trust = [
 ];
 
 function AboutPage() {
+  const dynamic = Route.useLoaderData();
+  const portalCount = publicPortalCount([]) + dynamic.length;
+  const portalSuffix = portalsLabel(portalCount).replace(String(portalCount), "");
   return (
     <PublicLayout>
       <section className="mk-page-hero relative overflow-hidden border-b">
@@ -171,6 +177,35 @@ function AboutPage() {
           <Reveal className="lg:col-span-7">
             <PipelineMock />
           </Reveal>
+        </Container>
+      </Section>
+
+      <Section>
+        <Container className="max-w-3xl">
+          <SectionHeading align="left" title="Cronologie" />
+          <Stagger as="ol" step={STAGGER_STEP_MS * 3} className="mt-8 space-y-6">
+            <li className="relative">
+              <span aria-hidden className="about-line">
+                <DrawLine path="M0 1 H100" viewBox="0 0 100 2" className="text-gold/50" />
+              </span>
+              <Reveal className="flex gap-4">
+                <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gold/12 text-gold">
+                  <History className="size-5" />
+                </span>
+                <h3 className="py-2 font-sans text-base font-semibold text-navy">2026 — Lansarea Habitoo CRM.</h3>
+              </Reveal>
+            </li>
+            <li className="relative">
+              <Reveal className="flex gap-4">
+                <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gold/12 text-gold">
+                  <Layers className="size-5" />
+                </span>
+                <h3 className="py-2 font-sans text-base font-semibold text-navy">
+                  Portalurile integrate: <Link to="/integrari" className="underline underline-offset-4 hover:text-gold"><CountUp value={portalCount} />{portalSuffix}</Link>
+                </h3>
+              </Reveal>
+            </li>
+          </Stagger>
         </Container>
       </Section>
 
