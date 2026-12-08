@@ -16,3 +16,4 @@ export { PulseBadge, useFlipBoard, useFlipList, useFreshKeys, useIncreaseTick, u
 export { TYPED_MAX_MS, typedDuration, typedVisible, typedWords, useTypedText } from "./typed-text";
 export { VoiceWave } from "./VoiceWave";
 export { SuccessCheck, useSuccessMarks } from "./SuccessCheck";
+export { SwapText } from "./SwapText";

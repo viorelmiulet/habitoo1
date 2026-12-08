@@ -39,7 +39,7 @@ export function FaqSection({ items, title = "Ce ne întreabă de obicei agenții
                 <h3 className="text-base font-semibold text-navy">{item.q}</h3>
                 <Plus aria-hidden className="size-4 shrink-0 ds-ai transition-transform group-open:rotate-45 motion-reduce:transition-none" />
               </summary>
-              <p className="pb-5 text-[15px] leading-relaxed text-muted-foreground">{item.a}</p>
+              <p className="faq-answer pb-5 text-[15px] leading-relaxed text-muted-foreground">{item.a}</p>
             </details>
             </div>
           ))}

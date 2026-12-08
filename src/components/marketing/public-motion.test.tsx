@@ -178,7 +178,7 @@ describe("demo-ul și benzile sub mișcare redusă", () => {
 
   it("animațiile publice folosesc doar tokenurile și doar transform/opacity", () => {
     const frames = [...publicCss.matchAll(/@keyframes [\w-]+ \{((?:[^{}]*\{[^{}]*\})+)\s*\}/g)];
-    expect(frames.length).toBe(16);
+    expect(frames.length).toBe(18);
     for (const frame of frames) {
       const props = [...frame[1]!.matchAll(/([\w-]+)\s*:/g)].map((m) => m[1]);
       expect(props.filter((p) => p !== "transform" && p !== "opacity")).toEqual([]);

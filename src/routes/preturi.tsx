@@ -12,6 +12,8 @@ import { pageJsonLd, planOffersJsonLd } from "@/components/marketing/structured-
 import { publicHead } from "@/components/marketing/public-head";
 import { PLAN_AGENT_LIMITS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, type PlanKey } from "@/lib/plans";
 import { cn } from "@/lib/utils";
+import { Stagger, SwapText } from "@/components/motion";
+import { useInViewOnce } from "@/components/motion/use-in-view-once";
 
 const TITLE = "Prețuri CRM imobiliar: planuri Basic, Pro, Unlimited";
 const DESCRIPTION =
@@ -123,11 +125,14 @@ type Cycle = "monthly" | "annual";
 function PlanCard({ plan: p, cycle }: { plan: (typeof plans)[number]; cycle: Cycle }) {
   const price = PLAN_PRICES[p.key];
   const monthly = cycle === "annual" ? price.annualMonthly : price.monthly;
+  // Bifele apar pe rând o singură dată, când lista ajunge pe ecran; textul lor e mereu vizibil.
+  const ticks = useInViewOnce<HTMLDivElement>({ includeVisible: true });
 
   return (
     <div
       className={cn(
         "ds-card lift relative flex h-full flex-col p-7",
+        p.featured && "plan-glow",
         p.featured && "border-[color:var(--ds-cyan)] bg-[linear-gradient(180deg,rgba(91,228,255,0.07),var(--ds-wash-strong))] shadow-[0_30px_90px_-40px_rgba(91,228,255,0.45)]",
       )}
     >
@@ -139,26 +144,31 @@ function PlanCard({ plan: p, cycle }: { plan: (typeof plans)[number]; cycle: Cyc
       </div>
       <p className="mt-3 text-sm leading-relaxed ds-text-2">{p.audience}</p>
       <p className="mt-8 flex items-baseline gap-1.5 font-display text-5xl font-bold tracking-[-0.04em]">
-        {monthly} €
+        <SwapText value={`${monthly} €`} />
         <span className="font-sans text-base font-normal tracking-normal ds-text-2">{PLAN_VAT_NOTE} /lună</span>
       </p>
       <p className="mt-3 font-mono text-xs ds-text-3">
-        {cycle === "annual"
-          ? `Facturat anual, ${price.annualMonthly * 12} €/an ${PLAN_VAT_NOTE} (în loc de ${price.monthly} € ${PLAN_VAT_NOTE}/lună)`
-          : "Facturat lunar"}
+        <SwapText
+          cross={false}
+          value={cycle === "annual"
+            ? `Facturat anual, ${price.annualMonthly * 12} €/an ${PLAN_VAT_NOTE} (în loc de ${price.monthly} € ${PLAN_VAT_NOTE}/lună)`
+            : "Facturat lunar"}
+        />
       </p>
       <p className="mt-6 flex items-center gap-2.5 rounded-xl border border-border bg-[color:var(--ds-wash-deep)] px-4 py-3 text-[15px] font-semibold">
         <Users className="size-4 ds-ai" aria-hidden />
         {p.key === "unlimited" ? "Agenți fără limită" : `Până la ${PLAN_AGENT_LIMITS[p.key]} agenți`}
       </p>
-      <ul className="mt-5 space-y-2.5">
-        {[...p.highlights, "Habi – asistentul AI inclus"].map((h) => (
-          <li key={h} className="flex items-start gap-2.5 text-sm">
-            <Check className="mt-0.5 size-4 shrink-0 ds-ai" aria-hidden />
-            {h}
-          </li>
-        ))}
-      </ul>
+      <div ref={ticks.ref} className={ticks.phase === "in" ? "ticks-in" : undefined}>
+        <Stagger as="ul" start={200} className="mt-5 space-y-2.5">
+          {[...p.highlights, "Habi – asistentul AI inclus"].map((h) => (
+            <li key={h} className="flex items-start gap-2.5 text-sm">
+              <span className="tick mt-0.5 shrink-0"><Check className="size-4 ds-ai" aria-hidden /></span>
+              {h}
+            </li>
+          ))}
+        </Stagger>
+      </div>
       <div className="mt-8 flex flex-1 flex-col justify-end gap-2">
         <Link to="/register" className={cn("ds-btn h-12", p.featured ? "ds-btn-ai" : "ds-btn-ghost")}>
           Cere un cont <ArrowRight className="size-4" />
@@ -185,7 +195,8 @@ function PricingPage() {
             text="Alege plata lunară sau anuală. La plata anuală tariful lunar scade cu 50%, iar factura se emite o singură dată pentru 12 luni. Toate planurile încep cu 90 de zile gratuite."
             className="[&_[data-public-answer]]:mx-auto [&_[data-public-answer]]:text-left"
           />
-          <div role="group" aria-label="Perioada de plată" className="mt-9 inline-flex items-center gap-1 rounded-[14px] border border-border bg-[color:var(--ds-wash-strong)] p-1">
+          <div role="group" aria-label="Perioada de plată" data-cycle={cycle} className="cycle-toggle relative mt-9 inline-grid grid-cols-2 items-center rounded-[14px] border border-border bg-[color:var(--ds-wash-strong)] p-1">
+            <span aria-hidden className="cycle-toggle__thumb absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-[10px] bg-[color:var(--ds-cyan)]" />
             {(["monthly", "annual"] as const).map((c) => (
               <button
                 key={c}
@@ -193,8 +204,8 @@ function PricingPage() {
                 aria-pressed={cycle === c}
                 onClick={() => setCycle(c)}
                 className={cn(
-                  "min-h-11 rounded-[10px] px-5 text-sm font-semibold transition-colors",
-                  cycle === c ? "bg-[color:var(--ds-cyan)] text-[color:var(--ds-cyan-ink)]" : "ds-text-2 hover:text-foreground",
+                  "relative min-h-11 rounded-[10px] px-5 text-sm font-semibold transition-colors",
+                  cycle === c ? "text-[color:var(--ds-cyan-ink)]" : "ds-text-2 hover:text-foreground",
                 )}
               >
                 {c === "monthly" ? "Lunar" : "Anual · -50%"}

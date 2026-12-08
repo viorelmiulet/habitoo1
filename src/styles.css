@@ -1345,6 +1345,20 @@ html:not(.public-dark) .mk-root { --ds-pill-bg: rgba(255, 255, 255, 0.78); --ds-
 @keyframes demo-lit { from { opacity: .3; } }
 @keyframes demo-progress { from { transform: scaleX(0); } }
 
+/* Prețuri: conturul planului recomandat, comutatorul lunar/anual, schimbarea prețului (fără numărare) și bifele pe rând. */
+.plan-glow::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 1px var(--ds-cyan), 0 0 28px -4px color-mix(in oklab, var(--ds-cyan) 70%, transparent); opacity: .3; animation: plan-glow calc(var(--dur-slow) * 4) var(--ease-out) infinite alternate; }
+@keyframes plan-glow { to { opacity: 1; } }
+.cycle-toggle__thumb { transition: transform var(--dur-base) var(--ease-out); }
+.cycle-toggle[data-cycle="annual"] .cycle-toggle__thumb { transform: translateX(100%); }
+.swap-text { position: relative; display: inline-block; }
+.swap-text__in { display: inline-block; animation: demo-on var(--dur-base) var(--ease-out) both; }
+.swap-text[data-prev]::after { content: attr(data-prev); position: absolute; inset: 0; white-space: nowrap; pointer-events: none; animation: swap-out var(--dur-fast) var(--ease-out) both; }
+@keyframes swap-out { to { opacity: 0; } }
+.tick { display: inline-flex; }
+.ticks-in .tick { animation: check-pop var(--dur-base) var(--ease-out) var(--delay) both; }
+/* Întrebările frecvente: răspunsul intră lin la deschidere. */
+details[open] > .faq-answer { animation: anim-in var(--dur-base) var(--ease-out) both; }
+
 @media (prefers-reduced-motion: reduce) {
   .mk-header__bar, .mk-header__pill, .mk-header__content, .hero-demo__step, .hero-demo__mark > *, .hero-demo__bar-fill { transition: none; }
   .hero-grid__lines, .hero-ticker__list, .hero-demo__pulse, .hero-demo__pulse::after, .hero-robot .ai-robot-arm { animation: none; }
@@ -1354,6 +1368,9 @@ html:not(.public-dark) .mk-root { --ds-pill-bg: rgba(255, 255, 255, 0.78); --ds-
   .demo-screen { transition: none; }
   .demo-tour .demo-screen :is(.demo-seq, .demo-on, .demo-dim, .demo-move, .demo-pop, .demo-blip, .demo-press, .phone-scan, .phone-wave__bar), .demo-tour__fill { animation: none !important; }
   .demo-tour .demo-screen :is(.demo-lit, .demo-fill) { animation: none !important; }
+  .plan-glow::before, .swap-text__in, .ticks-in .tick, details[open] > .faq-answer { animation: none; }
+  .swap-text[data-prev]::after { content: none; }
+  .cycle-toggle__thumb { transition: none; }
   .portal-bands .marquee { overflow: visible; mask-image: none; }
   .portal-bands .marquee__track { flex-wrap: wrap; flex-shrink: 1; min-width: 0; width: 100%; }
 }
