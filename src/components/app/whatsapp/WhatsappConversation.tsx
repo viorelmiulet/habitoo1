@@ -13,7 +13,7 @@ import { QueryError } from "@/components/app/QueryError";
 import { toastError } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useFreshKeys } from "@/components/motion";
+import { SuccessCheck, useFreshKeys, useSuccessMarks } from "@/components/motion";
 import { useWhatsappDoorbell, WHATSAPP_QUERY_ROOT } from "@/hooks/use-whatsapp-doorbell";
 import { getWhatsappConversation, sendWhatsappTextMessage } from "@/lib/whatsapp/messaging.functions";
 import { markWhatsappConversationRead } from "@/lib/whatsapp/inbox.functions";
@@ -89,9 +89,12 @@ export function WhatsappConversation({ target, initialText }: { target: Whatsapp
     if (el) el.scrollTop = el.scrollHeight;
   }, [count]);
 
+  // Doar prezentare: bifa de succes pe buton, după un mesaj trimis; la eroare rămâne doar toast-ul.
+  const sent = useSuccessMarks();
   const send = useMutation({
     mutationFn: (body: string) => sendText({ data: { target, text: body } }),
     onSuccess: () => {
+      sent.mark();
       setText("");
       void queryClient.invalidateQueries({ queryKey: [WHATSAPP_QUERY_ROOT, "conversation"] });
     },
@@ -178,7 +181,7 @@ export function WhatsappConversation({ target, initialText }: { target: Whatsapp
               />
               <div className="flex flex-col gap-2">
                 <Button className="btn-lift" disabled={!canType || !text.trim() || send.isPending} onClick={submit}>
-                  <Send className="size-4" /> {send.isPending ? "Se trimite…" : "Trimite"}
+                  {sent.has() && !send.isPending ? <SuccessCheck className="size-4" /> : <Send className="size-4" />} {send.isPending ? "Se trimite…" : "Trimite"}
                 </Button>
                 {viaGateway ? null : (
                   <Button variant="outline" onClick={() => setPicker(true)}>

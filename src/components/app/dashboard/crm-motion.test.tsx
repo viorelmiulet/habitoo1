@@ -290,16 +290,16 @@ describe("butonul de salvare", () => {
 
     act(() => root!.render(<StatusButton pending={false}>Salvează</StatusButton>));
     expect(button().textContent).toBe("Salvează");
-    expect(button().querySelector(".check-pop")).not.toBeNull();
+    expect(button().querySelector("[data-success-check]")).not.toBeNull();
     expect(STATUS_CONFIRM_MS).toBe(1500);
     act(() => void vi.advanceTimersByTime(STATUS_CONFIRM_MS));
-    expect(button().querySelector(".check-pop")).toBeNull();
+    expect(button().querySelector("[data-success-check]")).toBeNull();
   });
 
   it("nu confirmă o salvare eșuată", () => {
     act(() => root!.render(<StatusButton pending pendingLabel="Se publică…">Publică</StatusButton>));
     expect(host.querySelector("button")!.textContent).toBe("Se publică…");
     act(() => root!.render(<StatusButton pending={false} failed>Publică</StatusButton>));
-    expect(host.querySelector(".check-pop")).toBeNull();
+    expect(host.querySelector("[data-success-check], .check-pop")).toBeNull();
   });
 });

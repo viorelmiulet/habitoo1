@@ -15,3 +15,4 @@ export function rowIn(index: number): string | undefined {
 export { PulseBadge, useFlipBoard, useFlipList, useFreshKeys, useIncreaseTick, useMovedInto } from "./live-list";
 export { TYPED_MAX_MS, typedDuration, typedVisible, typedWords, useTypedText } from "./typed-text";
 export { VoiceWave } from "./VoiceWave";
+export { SuccessCheck, useSuccessMarks } from "./SuccessCheck";

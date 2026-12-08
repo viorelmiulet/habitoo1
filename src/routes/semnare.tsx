@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { CheckCircle2, FileText, Loader2, ShieldCheck, TriangleAlert } from "lucide-react";
 import { toastError } from "@/lib/errors";
+import { SuccessCheck } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { BrandLogo } from "@/components/brand/BrandLogo";
@@ -100,6 +101,7 @@ function SignPage() {
         ) : done || view.state === "signed" ? (
           <Notice
             tone="success"
+            fresh={done}
             title="Document semnat"
             text="Semnătura a fost înregistrată. Vei primi documentul semnat pe email."
           />
@@ -173,10 +175,13 @@ function SignPage() {
 
 function Notice({
   tone,
+  fresh = false,
   title,
   text,
 }: {
   tone: "success" | "warning";
+  /** Semnat chiar acum: bifa de succes animată în locul pictogramei statice. */
+  fresh?: boolean;
   title: string;
   text: string;
 }) {
@@ -184,9 +189,13 @@ function Notice({
   return (
     <div className="space-y-2 text-center">
       <div className={tone === "warning" ? "mx-auto w-fit dark:rounded-full dark:bg-gold-tint dark:p-2.5" : "mx-auto w-fit"}>
-        <Icon
-          className={`size-10 ${tone === "success" ? "text-success" : "text-warning-foreground"}`}
-        />
+        {tone === "success" && fresh ? (
+          <SuccessCheck className="size-10 text-success" />
+        ) : (
+          <Icon
+            className={`size-10 ${tone === "success" ? "text-success" : "text-warning-foreground"}`}
+          />
+        )}
       </div>
       <h1 className="text-lg font-semibold">{title}</h1>
       <p className="text-sm text-muted-foreground">{text}</p>

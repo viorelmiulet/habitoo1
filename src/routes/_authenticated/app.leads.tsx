@@ -1,6 +1,6 @@
 import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
-import { StatusButton, useFlipBoard, useMovedInto } from "@/components/motion";
+import { StatusButton, SuccessCheck, useFlipBoard, useMovedInto, useSuccessMarks } from "@/components/motion";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { getPortalDefinition } from "@/lib/portals/registry";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -368,6 +368,8 @@ function LeadsPage() {
     setOpen(true);
   };
 
+  // Doar prezentare: bifa de succes lângă „Adaugă lead”, după un lead nou creat.
+  const leadCreated = useSuccessMarks();
   const save = useMutation({
     mutationFn: async () => {
       if (!orgId) throw new Error("Agenția nu este configurată.");
@@ -423,6 +425,7 @@ function LeadsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["leads"] });
       setOpen(false);
+      if (!editing) leadCreated.mark();
       toast.success(editing ? "Lead actualizat." : "Lead-ul a fost adăugat.");
     },
     onError: (e: Error) => toastError(e),
@@ -655,6 +658,7 @@ function LeadsPage() {
             >
               Doar ale mele
             </Button>
+            {leadCreated.has() ? <SuccessCheck className="size-5 text-success" /> : null}
             <Button size="sm" onClick={openCreate}>
               <Plus className="size-4" /> Adaugă lead
             </Button>

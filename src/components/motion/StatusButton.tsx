@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/button";
+import { SuccessCheck } from "./SuccessCheck";
 
 /** How long the confirmation tick stays after a successful save. */
 export const STATUS_CONFIRM_MS = 1500;
 
 /**
  * A save/publish button that shows its own progress: a spinner with `pendingLabel` while
- * `pending`, then a tick for 1.5s when the action ended without error.
+ * `pending`, then the shared `<SuccessCheck>` for 1.5s when the action ended without error.
  */
 export function StatusButton({
   pending,
@@ -49,7 +50,7 @@ export function StatusButton({
         </>
       ) : confirmed ? (
         <>
-          <Check className="check-pop" aria-hidden />
+          <SuccessCheck className="size-4" />
           {children}
         </>
       ) : (

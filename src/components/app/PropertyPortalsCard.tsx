@@ -38,6 +38,8 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { HomezzPromotionsPanel } from "@/components/app/HomezzPromotionsPanel";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "@/components/ui/sonner";
+import { SuccessCheck, useSuccessMarks } from "@/components/motion";
+import { publishJobCelebrates } from "@/lib/portals/publish-success";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ImopediaBoostButton } from "@/components/app/ImopediaBoostButton";
 import { ZonataPreviewButton } from "@/components/app/ZonataPreviewButton";
@@ -560,6 +562,9 @@ export const PropertyPortalsCard = forwardRef<
 
   /** Joburi văzute active în această pagină: la finalizare, mesaj pe portal. */
   const watchedJobs = useRef(new Set<string>());
+  // Doar prezentare: bifa de succes pe cardul portalului, la o publicare reușită.
+  const publishedNow = useSuccessMarks();
+  const markPublished = publishedNow.mark;
   useEffect(() => {
     let finished = false;
     for (const job of jobs.data ?? []) {
@@ -589,6 +594,7 @@ export const PropertyPortalsCard = forwardRef<
         setImobiliareSendingId(null);
         if (!job.ok) setImobiliareToggleErrors((prev) => ({ ...prev, [id]: promotionToggleFailure(job, name) ?? "" }));
       }
+      if (publishJobCelebrates(job)) markPublished(job.portalId);
       if (job.ok && job.message?.includes("Avertisment:")) toast.warning(job.message);
       else if (job.ok) toast.success(`${name}: ${job.action === "withdrawn" ? "retras" : job.action === "updated" ? "actualizat" : "publicat"}`);
       else toast.error(job.message ? `${name}: ${job.message}` : `${name}: publicarea a eșuat.`);
@@ -1199,7 +1205,10 @@ export const PropertyPortalsCard = forwardRef<
                         <PortalLogoStack portalId={cell.portalId} name={cell.portalName} size={32} />
                         <div className="min-w-0">
                           <p className="break-words text-[15px] font-semibold leading-5">{cell.portalName}</p>
-                          <StatusPill state={stateView.pill} dot>{stateView.label}</StatusPill>
+                          <span className="inline-flex items-center gap-1.5">
+                            <StatusPill state={stateView.pill} dot>{stateView.label}</StatusPill>
+                            {publishedNow.has(cell.portalId) ? <SuccessCheck className="size-4 text-success" /> : null}
+                          </span>
                         </div>
                       </div>
                       {cell.configured ? <Checkbox
