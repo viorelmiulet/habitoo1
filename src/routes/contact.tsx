@@ -36,6 +36,8 @@ import { GOOGLE_PROFILE_URL } from "@/components/marketing/public-identity";
 import { publicHead } from "@/components/marketing/public-head";
 import { CrmLink } from "@/components/marketing/CrmLink";
 import { submitContactRequest } from "@/lib/contact.functions";
+import { Reveal } from "@/components/marketing/Reveal";
+import { SuccessCheck } from "@/components/motion";
 
 const TITLE = "Contact și demonstrație CRM imobiliar | Habitoo CRM";
 const DESCRIPTION =
@@ -164,7 +166,7 @@ function ContactPage() {
 
       <Section className="pt-12 sm:pt-16">
         <Container className="grid gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-7">
+          <Reveal className="lg:col-span-7">
             <div className="panel p-6 sm:p-8">
               {error ? (
                 <Alert variant="destructive" className="mb-6">
@@ -182,7 +184,7 @@ function ContactPage() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <h2 className="text-lg font-semibold text-navy">
-                        Solicitarea ta a fost trimisă
+                        Solicitarea ta a fost trimisă <SuccessCheck className="text-success" />
                       </h2>
                       <p className="mt-1 text-sm text-muted-foreground">
                         Am primit mesajul tău și revenim în cel mai scurt timp la {submitted.email}.
@@ -358,7 +360,7 @@ function ContactPage() {
                 </Form>
               )}
             </div>
-          </div>
+          </Reveal>
 
           <aside className="lg:col-span-5">
             <div className="lg:sticky lg:top-28">

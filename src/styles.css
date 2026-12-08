@@ -1363,6 +1363,12 @@ html:not(.public-dark) .mk-root { --ds-pill-bg: rgba(255, 255, 255, 0.78); --ds-
 .ticks-in .tick { animation: check-pop var(--dur-base) var(--ease-out) var(--delay) both; }
 /* Întrebările frecvente: răspunsul intră lin la deschidere. */
 details[open] > .faq-answer { animation: anim-in var(--dur-base) var(--ease-out) both; }
+/* Contact: pictograma canalului se ridică la hover/focus pe rândul ei; butonul WhatsApp pulsează o singură dată la încărcare (inel prin pseudo-element). */
+.icon-rise { transition: transform var(--dur-fast) var(--ease-out); }
+.icon-rise-host:hover .icon-rise, .icon-rise-host:focus-within .icon-rise, .icon-rise-host:focus-visible .icon-rise { transform: translateY(-3px); }
+.pulse-once { position: relative; }
+.pulse-once::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--color-gold); pointer-events: none; opacity: 0; animation: pulse-once var(--dur-slow) var(--ease-out) var(--dur-slow) 1; }
+@keyframes pulse-once { from { opacity: .7; transform: none; } to { opacity: 0; transform: scale(1.12, 1.45); } }
 /* Blog: coperta se mărește ușor în interiorul ramei când cardul (.lift) e sub cursor sau are focus. */
 .cover-zoom { display: block; overflow: hidden; }
 .cover-zoom > * { transition: transform var(--dur-slow) var(--ease-out); }
@@ -1389,6 +1395,9 @@ details[open] > .faq-answer { animation: anim-in var(--dur-base) var(--ease-out)
   .swap-text[data-prev]::after { content: none; }
   .cycle-toggle__thumb { transition: none; }
   .cover-zoom > *, .toc-link::before { transition: none; }
+  .icon-rise { transition: none; }
+  .icon-rise-host:hover .icon-rise, .icon-rise-host:focus-within .icon-rise, .icon-rise-host:focus-visible .icon-rise { transform: none; }
+  .pulse-once::after { animation: none; }
   .lift:hover .cover-zoom > *, .lift:has(:focus-visible) .cover-zoom > * { transform: none; }
   .read-bar { display: none; }
   .portal-bands .marquee { overflow: visible; mask-image: none; }

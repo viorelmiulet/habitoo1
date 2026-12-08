@@ -12,8 +12,8 @@ export function ContactChannels() {
   return (
     <div className="lift mt-8 rounded-2xl border border-border bg-card p-5">
       <h2 className="text-sm font-semibold text-navy">Contact direct</h2>
-      <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
-        <Phone className="size-4 shrink-0 text-navy" aria-hidden />
+      <p className="icon-rise-host mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+        <Phone className="icon-rise size-4 shrink-0 text-navy" aria-hidden />
         <span>
           Telefon / WhatsApp:{" "}
           <a href={`tel:${CONTACT_PHONE}`} className="font-medium text-navy hover:underline">
@@ -21,8 +21,8 @@ export function ContactChannels() {
           </a>
         </span>
       </p>
-      <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-        <Mail className="size-4 shrink-0 text-navy" aria-hidden />
+      <p className="icon-rise-host mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+        <Mail className="icon-rise size-4 shrink-0 text-navy" aria-hidden />
         <span>
           Email:{" "}
           <a
@@ -38,18 +38,18 @@ export function ContactChannels() {
           href={WHATSAPP_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-navy px-4 text-sm font-medium text-navy-foreground transition-colors hover:bg-navy/90"
+          className="icon-rise-host pulse-once inline-flex h-9 items-center justify-center gap-2 rounded-md bg-navy px-4 text-sm font-medium text-navy-foreground transition-colors hover:bg-navy/90"
         >
-          <MessageCircle className="size-4" aria-hidden />
+          <MessageCircle className="icon-rise size-4" aria-hidden />
           Scrie-ne pe WhatsApp
         </a>
         <a
           href={FACEBOOK_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border px-4 text-sm font-medium text-navy transition-colors hover:bg-muted"
+          className="icon-rise-host inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border px-4 text-sm font-medium text-navy transition-colors hover:bg-muted"
         >
-          <Facebook className="size-4" aria-hidden />
+          <Facebook className="icon-rise size-4" aria-hidden />
           Habitoo pe Facebook
         </a>
       </div>
