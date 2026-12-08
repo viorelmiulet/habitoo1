@@ -12,7 +12,8 @@ export function encodeWav(chunks: readonly Float32Array[], sampleRate: number): 
   for (const chunk of chunks) for (const value of chunk) { const sample = Math.max(-1, Math.min(1, value)); view.setInt16(offset, sample * (sample < 0 ? 32768 : 32767), true); offset += 2; }
   return new Blob([bytes], { type: "audio/wav" });
 }
-export type CallRecorder = { stop: () => Promise<Blob>; cancel: () => Promise<void> };
+/** `level`: volumul curent al microfonului (RMS 0–1), doar pentru afișarea undelor; nu se păstrează. */
+export type CallRecorder = { stop: () => Promise<Blob>; cancel: () => Promise<void>; level?: () => number };
 export async function recordCall(): Promise<CallRecorder> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   let context: AudioContext | undefined;
@@ -24,9 +25,13 @@ export async function recordCall(): Promise<CallRecorder> {
     const node = ac.createScriptProcessor(4096, 1, 1);
     const chunks: Float32Array[] = [];
     let stopped = false;
+    let level = 0;
     node.onaudioprocess = event => {
       const chunk = new Float32Array(event.inputBuffer.getChannelData(0));
       chunks.push(chunk);
+      let sum = 0;
+      for (const value of chunk) sum += value * value;
+      level = chunk.length ? Math.sqrt(sum / chunk.length) : 0;
     };
     source.connect(node); node.connect(ac.destination);
     const close = async () => {
@@ -34,6 +39,7 @@ export async function recordCall(): Promise<CallRecorder> {
     };
     const clear = () => { chunks.forEach(chunk => chunk.fill(0)); chunks.length = 0; };
     return {
+      level: () => (stopped ? 0 : level),
       async stop() {
         if (stopped) throw new Error("Înregistrarea a fost deja oprită.");
         stopped = true;

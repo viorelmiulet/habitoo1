@@ -139,12 +139,12 @@ describe("bula asistentului AI", () => {
     expect(document.body.textContent).not.toMatch(/Agentul AI|Asistent AI/);
   });
 
-  it("starea de gândire este „Habi se gândește…”", async () => {
+  it("cât lucrează, panoul arată „Habi scrie…”", async () => {
     m.send.mockReturnValue(new Promise(() => {}));
     m.ask.mockReturnValue(new Promise(() => {}));
     await openOn("/app");
     await click("Ce am de făcut azi?");
-    expect(panel()?.textContent).toContain("Habi se gândește…");
+    expect(panel()?.querySelector('[data-testid="habi-typing"]')?.textContent).toBe("Habi scrie…");
   });
 
   it("agenție fără asistent → fără bulă", async () => {
@@ -192,6 +192,8 @@ describe("bula asistentului AI", () => {
     expect(m.decide).not.toHaveBeenCalled();
     await click("Aprobă");
     expect(m.decide).toHaveBeenCalledWith({ data: { runId: "run-1", approved: true } });
+    await click("Afișează tot"); // răspunsul la întrebare, încă în curs de scriere
+    await click("Afișează tot"); // rezultatul aprobării
     expect(document.body.textContent).toContain("Acțiune aprobată: Follow-up creat.");
     expect(document.querySelector('[data-testid="assistant-approval"]')).toBeNull();
   });
@@ -206,6 +208,7 @@ describe("bula asistentului AI", () => {
     expect(m.generate).toHaveBeenCalledWith({
       data: expect.objectContaining({ propertyIds: [PROPERTY], contentType: "listing" }),
     });
+    await click("Afișează tot"); // răspunsul nou se scrie cuvânt cu cuvânt
     expect(document.body.textContent).toContain("Apartament luminos");
     expect(document.body.textContent).toContain("Nu a fost salvată pe proprietate.");
   });

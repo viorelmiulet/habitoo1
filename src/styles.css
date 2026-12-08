@@ -1115,13 +1115,12 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
 
 /* Robotelul asistentului AI: plutire, clipire, antenă, salut și „gândește”. */
 .ai-robot { animation: ai-robot-float 3s ease-in-out infinite; }
-.ai-robot-eyes { transform-box: fill-box; transform-origin: center; animation: ai-robot-blink 4s ease-in-out infinite; }
+.ai-robot-eyes { transform-box: fill-box; transform-origin: center; }
 .ai-robot-bulb { transform-box: fill-box; transform-origin: center; animation: ai-robot-pulse 1.6s ease-in-out infinite; }
 .ai-robot-arm { transform-box: fill-box; transform-origin: 0% 100%; }
 .ai-robot[data-waving="true"] .ai-robot-arm { animation: ai-robot-wave 0.6s ease-in-out 0.2s 4; }
 .ai-robot[data-thinking="true"] .ai-robot-eyes { animation: ai-robot-think 1.1s ease-in-out infinite; }
 @keyframes ai-robot-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
-@keyframes ai-robot-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
 @keyframes ai-robot-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(1.3); } }
 @keyframes ai-robot-wave { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(24deg); } }
 @keyframes ai-robot-think { 0%, 100% { transform: translateX(-2.4px); } 50% { transform: translateX(2.4px); } }
@@ -1202,6 +1201,20 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
 }
 .status-spin { animation: status-spin var(--dur-slow) linear infinite; }
 @keyframes status-spin { to { transform: rotate(360deg); } }
+/* Habi mai viu: bula respiră, inel și puncte cât lucrează, unde la dictare, clipit rar pornit din script. */
+.habi-breath { position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--color-ai); pointer-events: none; opacity: .15; animation: habi-breath calc(var(--dur-slow) * 4) var(--ease-out) infinite alternate; }
+@keyframes habi-breath { from { opacity: .15; transform: none; } to { opacity: .7; transform: scale(1.07); } }
+.ai-agent-bubble[data-busy="true"] .habi-breath { animation: none; }
+.habi-ring { position: absolute; inset: -4px; border-radius: 9999px; border: 2px solid color-mix(in oklab, var(--color-ai) 25%, transparent); border-top-color: var(--color-ai); pointer-events: none; }
+.habi-dots { display: inline-flex; gap: 3px; margin-left: 3px; }
+.habi-dots > span { width: 4px; height: 4px; border-radius: 9999px; background-color: currentColor; animation: habi-dot calc(var(--dur-slow) * 1.5) var(--ease-out) infinite; }
+.habi-dots > span:nth-child(2) { animation-delay: var(--dur-fast); }
+.habi-dots > span:nth-child(3) { animation-delay: calc(var(--dur-fast) * 2); }
+@keyframes habi-dot { 0%, 60%, 100% { opacity: .25; transform: none; } 30% { opacity: 1; transform: translateY(-2px); } }
+.voice-wave { display: inline-flex; align-items: center; gap: 2px; height: 20px; }
+.voice-wave__bar { width: 3px; height: 100%; border-radius: 9999px; background-color: currentColor; transform: scaleY(calc(.2 + var(--level, 0) * var(--k, 1) * .8)); transition: transform var(--dur-fast) var(--ease-out); }
+.ai-robot[data-blink="true"]:not([data-thinking="true"]) .ai-robot-eyes { animation: ai-robot-wink var(--dur-fast) var(--ease-out) 1; }
+@keyframes ai-robot-wink { from { transform: scaleY(1); } 50% { transform: scaleY(.1); } to { transform: scaleY(1); } }
 /* Mesaje live (WhatsApp): mesaj nou de jos, contor care pulsează o dată, rând care urcă în listă (FLIP). */
 .msg-in { animation: page-in var(--dur-fast) var(--ease-out) both; }
 .badge-pulse { animation: badge-pulse var(--dur-base) var(--ease-out) 1; }
@@ -1217,6 +1230,9 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
   .page-in, .check-pop { opacity: 1; transform: none; }
   .row-hover, .live-bar__fill { transition: none; }
   .msg-in, .badge-pulse { animation: none; opacity: 1; transform: none; }
+  .habi-breath, .habi-dots > span { animation: none; }
+  .habi-dots > span { opacity: 1; }
+  .voice-wave__bar { transform: scaleY(.5); transition: none; }
   .flip-from, .flip-play { transform: none; transition: none; }
   .row-hover:hover, .row-hover:focus-within { transform: none; }
   /* Plasă de siguranță: nicio animație sau tranziție veche din CRM nu rulează la „mișcare redusă”. */

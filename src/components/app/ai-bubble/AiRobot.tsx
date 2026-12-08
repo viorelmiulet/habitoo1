@@ -4,7 +4,14 @@
  * (`.ai-robot*` în src/styles.css) și se opresc la `prefers-reduced-motion`.
  * Imaginea este decorativă: eticheta rămâne pe butonul sau titlul de lângă ea.
  */
+import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { prefersReducedMotion } from "@/components/motion/use-in-view-once";
+
+/** Robotul clipește rar, la intervale aleatoare între aceste limite (ms). */
+export const BLINK_MIN_MS = 3000;
+export const BLINK_MAX_MS = 9000;
+const BLINK_HOLD_MS = 400;
 
 const NAVY = "var(--color-navy)";
 const GOLD = "var(--color-gold)";
@@ -48,8 +55,26 @@ export function AiRobot({
   className?: string;
 }) {
   const full = variant === "full";
+  // Clipitul e pornit din script (interval aleator) și desenat de CSS; la mișcare redusă nu pornește.
+  const ref = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const wait = () => {
+      timer = setTimeout(() => {
+        ref.current?.setAttribute("data-blink", "true");
+        timer = setTimeout(() => {
+          ref.current?.removeAttribute("data-blink");
+          wait();
+        }, BLINK_HOLD_MS);
+      }, BLINK_MIN_MS + Math.random() * (BLINK_MAX_MS - BLINK_MIN_MS));
+    };
+    wait();
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <svg
+      ref={ref}
       aria-hidden="true"
       focusable="false"
       data-testid="ai-robot"

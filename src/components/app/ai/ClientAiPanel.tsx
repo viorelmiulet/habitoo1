@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { VoiceWave } from "@/components/motion";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Mic, Square, Sparkles, RefreshCw, X } from "lucide-react";
@@ -41,6 +42,7 @@ export function ClientAiPanel({ entity }: { entity: ClientEntity }) {
   const [followupUsed, setFollowupUsed] = useState(false);
   const [requestUsed, setRequestUsed] = useState(false);
   const recorder = useRef<CallRecorder | null>(null);
+  const micLevel = useCallback(() => recorder.current?.level?.() ?? 0, []);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useRef(true);
   const requestLock = useRef(false);
@@ -108,6 +110,7 @@ export function ClientAiPanel({ entity }: { entity: ClientEntity }) {
       <Sparkles className="size-4 text-primary" aria-hidden /><h2 className="text-sm font-semibold">Habi – asistentul AI</h2>
       {entity.kind === "contact" && <Button size="sm" variant="outline" disabled={summaryMutation.isPending} onClick={() => summaryMutation.mutate()}>{summary ? <RefreshCw className="size-4" /> : <Sparkles className="size-4" />}{summaryMutation.isPending ? "Se pregătește…" : summary ? "Reîmprospătează rezumatul" : "Rezumatul clientului"}</Button>}
       <Button size="sm" title="Notiță dictată — maximum 2 minute" variant={recording ? "destructive" : "outline"} disabled={busy || recordStarting} onClick={() => { void (recording ? finishRecording() : startRecording()); }}>{recording ? <Square className="size-4" /> : <Mic className="size-4" />}{busy ? "Se transcrie…" : recording ? "Oprește și transcrie" : "Dictează notița de apel"}</Button>
+      {recording && <VoiceWave getLevel={micLevel} className="text-destructive" />}
       {recording && <Button size="icon" variant="ghost" title="Anulează înregistrarea" aria-label="Anulează înregistrarea" onClick={() => { void cancelRecording(); }}><X className="size-4" /></Button>}
     </div>
     {summary && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{summary}</p>}

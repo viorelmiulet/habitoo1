@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from "react";
 
 let open = false;
+let busy = false;
 let lastHref: string | null = null;
 const listeners = new Set<() => void>();
 
@@ -16,6 +17,21 @@ export function setAssistantOpen(next: boolean) {
   if (open === next) return;
   open = next;
   emit();
+}
+
+/** Habi lucrează la un răspuns: bula arată inelul și „Habi scrie…”. */
+export function setAssistantBusy(next: boolean) {
+  if (busy === next) return;
+  busy = next;
+  emit();
+}
+
+export function useAssistantBusy(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => busy,
+    () => false,
+  );
 }
 
 export function openAssistant() {
@@ -49,6 +65,7 @@ export function useAssistantOpen(): boolean {
 /** Doar pentru teste. */
 export function resetAssistantStore() {
   open = false;
+  busy = false;
   lastHref = null;
   emit();
 }

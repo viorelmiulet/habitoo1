@@ -34,7 +34,7 @@ vi.mock("@/lib/ai/agents/marketing/marketing-client", () => ({ generateMarketing
 
 import { AiAgentBubble } from "./AiAgentBubble";
 import { AiRobot } from "./AiRobot";
-import { resetAssistantStore } from "./assistant-store";
+import { resetAssistantStore, setAssistantBusy } from "./assistant-store";
 
 const roots: Root[] = [];
 async function mount(element: React.ReactElement) {
@@ -64,6 +64,22 @@ afterEach(() => {
 });
 
 describe("robotelul asistentului", () => {
+  it("bula respiră în așteptare; cât lucrează Habi arată inelul și „Habi scrie…”", async () => {
+    await mount(<AiAgentBubble />);
+    expect(bubble()?.querySelector(".habi-breath")).not.toBeNull();
+    expect(bubble()?.getAttribute("data-busy")).toBe("false");
+    expect(bubble()?.querySelector('[data-testid="habi-ring"]')).toBeNull();
+    expect(bubble()?.textContent).toContain("Habi – asistentul AI");
+    act(() => setAssistantBusy(true));
+    expect(bubble()?.getAttribute("data-busy")).toBe("true");
+    expect(bubble()?.querySelector('[data-testid="habi-ring"]')?.className).toContain("status-spin");
+    expect(bubble()?.querySelector('[data-testid="habi-typing"]')?.textContent).toBe("Habi scrie…");
+    expect(bubble()?.querySelectorAll(".habi-dots > span")).toHaveLength(3);
+    expect(bubble()?.getAttribute("aria-label")).toBe("Deschide Habi – asistentul AI");
+    act(() => setAssistantBusy(false));
+    expect(bubble()?.querySelector('[data-testid="habi-ring"]')).toBeNull();
+  });
+
   it("butonul din colț randează capul robotelului și își păstrează eticheta", async () => {
     await mount(<AiAgentBubble />);
     const button = bubble();
@@ -113,6 +129,8 @@ describe("robotelul asistentului", () => {
       resolve({ status: "ok", answer: "Niciun lead restant.", warnings: [], run: null });
     });
     await flush();
+    const all = [...document.querySelectorAll("button")].find((b) => b.textContent === "Afișează tot");
+    await act(async () => { all?.click(); });
     expect(document.body.textContent).toContain("Niciun lead restant.");
     expect(panelRobots()[0]?.getAttribute("data-thinking")).toBe("false");
   });
@@ -122,7 +140,7 @@ describe("animațiile robotelului", () => {
   const css = readFileSync("src/styles.css", "utf8");
   it("plutire 3 s, clipire 4 s, antenă 1,6 s, salut și „gândește”", () => {
     expect(css).toMatch(/\.ai-robot \{ animation: ai-robot-float 3s /);
-    expect(css).toMatch(/\.ai-robot-eyes \{[^}]*ai-robot-blink 4s /);
+    expect(css).toContain('.ai-robot[data-blink="true"]:not([data-thinking="true"]) .ai-robot-eyes { animation: ai-robot-wink var(--dur-fast) var(--ease-out) 1; }');
     expect(css).toMatch(/\.ai-robot-bulb \{[^}]*ai-robot-pulse 1\.6s /);
     expect(css).toMatch(/\.ai-robot\[data-waving="true"\] \.ai-robot-arm \{ animation: ai-robot-wave /);
     expect(css).toMatch(/\.ai-robot\[data-thinking="true"\] \.ai-robot-eyes \{ animation: ai-robot-think /);

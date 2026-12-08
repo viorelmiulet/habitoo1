@@ -14,7 +14,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { AgencyAnswerContent } from "@/components/app/ai/AgencyAnswerContent";
 import {
   AssistantApprovalCard,
   crmApprovalView,
@@ -22,6 +21,8 @@ import {
 } from "@/components/app/ai/AssistantApprovalCard";
 import { LISTING_CHECK_EVENT } from "@/components/app/listing-check-event";
 import { AiRobot } from "./AiRobot";
+import { HabiRing, HabiTyping, TypedAnswer } from "./HabiMotion";
+import { setAssistantBusy } from "./assistant-store";
 import {
   getAiConversation,
   listAiConversations,
@@ -59,6 +60,8 @@ type Entry = {
   note?: string;
   /** Textul pus în clipboard de butonul „Copiază”. */
   copy?: string;
+  /** Răspuns primit acum (nu din istoric): apare cuvânt cu cuvânt, o singură dată. */
+  fresh?: boolean;
 };
 
 type Pending = { source: "crm"; run: CrmAgentRun } | { source: "manager"; run: ManagerRun };
@@ -103,6 +106,15 @@ function marketingText(content: {
   return [content.title, content.body, content.cta, content.hashtags.join(" ")]
     .filter(Boolean)
     .join("\n\n");
+}
+
+/** Un răspuns nou se scrie o singură dată; la reafișare (panou redeschis) apare întreg. */
+function AssistantAnswer({ entry, seen, onStep }: { entry: Entry; seen: WeakSet<Entry>; onStep: () => void }) {
+  const [animate] = useState(() => entry.fresh === true && !seen.has(entry));
+  useEffect(() => {
+    seen.add(entry);
+  }, [entry, seen]);
+  return <TypedAnswer content={entry.content} animate={animate} onStep={onStep} />;
 }
 
 export function AiAssistantPanel({
@@ -215,7 +227,7 @@ export function AiAssistantPanel({
     mutationFn: (input: { text: string; route: AssistantRoute; typed: boolean }) =>
       runTurn(input.text, input.route, input.typed),
     onSuccess: (outcome) => {
-      setEntries((prev) => [...prev, ...outcome.entries]);
+      setEntries((prev) => [...prev, ...outcome.entries.map((entry) => ({ ...entry, fresh: true }))]);
       if (outcome.pending !== undefined) setPending(outcome.pending);
       setError(outcome.error ?? null);
       void queryClient.invalidateQueries({ queryKey: ["ai", "conversations"] });
@@ -265,7 +277,7 @@ export function AiAssistantPanel({
       };
     },
     onSuccess: (outcome) => {
-      setEntries((prev) => [...prev, ...outcome.entries]);
+      setEntries((prev) => [...prev, ...outcome.entries.map((entry) => ({ ...entry, fresh: true }))]);
       setPending(outcome.pending ?? null);
       setError(outcome.error ?? null);
       void queryClient.invalidateQueries({ queryKey: ["ai-crm", "runs"] });
@@ -292,6 +304,14 @@ export function AiAssistantPanel({
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: "end" });
   }, [entries, pending, busy]);
+
+  // Doar prezentare: bula din colț află că Habi lucrează; răspunsurile deja afișate nu se mai animă.
+  useEffect(() => {
+    setAssistantBusy(busy);
+    return () => setAssistantBusy(false);
+  }, [busy]);
+  const typed = useRef(new WeakSet<Entry>());
+  const scrollToEnd = () => endRef.current?.scrollIntoView?.({ block: "end" });
 
   function submit(message: string, forced?: AssistantRoute) {
     const text = message.trim();
@@ -335,7 +355,10 @@ export function AiAssistantPanel({
       >
         <SheetHeader className="space-y-2 border-b border-border px-4 py-3 pr-14 text-left">
           <SheetTitle className="flex items-center gap-3 text-base">
-            <AiRobot variant="full" waving thinking={busy} className="h-14 w-auto" />
+            <span className="relative grid size-14 shrink-0 place-items-center">
+              {busy ? <HabiRing /> : null}
+              <AiRobot variant="full" waving thinking={busy} className="h-14 w-auto" />
+            </span>
             Habi – asistentul AI
           </SheetTitle>
           <SheetDescription className="sr-only">
@@ -440,7 +463,7 @@ export function AiAssistantPanel({
                   }
                 >
                   {entry.role === "assistant" ? (
-                    <AgencyAnswerContent content={entry.content} />
+                    <AssistantAnswer entry={entry} seen={typed.current} onStep={scrollToEnd} />
                   ) : (
                     <p className="whitespace-pre-wrap break-words">{entry.content}</p>
                   )}
@@ -479,7 +502,7 @@ export function AiAssistantPanel({
                 />
               ) : null}
               {busy ? (
-                <p className="text-sm text-muted-foreground">Habi se gândește…</p>
+                <p className="text-sm text-muted-foreground"><HabiTyping /></p>
               ) : null}
               {error ? (
                 <p role="alert" className="rounded-[12px] bg-danger-tint p-3 text-sm text-destructive">
