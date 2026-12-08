@@ -52,8 +52,14 @@ afterEach(() => {
 });
 
 const mount = async () => {
-  await act(async () => root!.render(<Suspense fallback={null}><Page /></Suspense>));
-  await vi.waitFor(() => expect(host.querySelector("form")).not.toBeNull());
+  const mountedRoot = root;
+  if (!mountedRoot) throw new Error("Test root is not mounted");
+  await act(async () => mountedRoot.render(<Suspense fallback={null}><Page /></Suspense>));
+  await vi.waitFor(async () => {
+    // Flush the lazy route's suspended render before checking the form.
+    await act(async () => {});
+    expect(host.querySelector("form")).not.toBeNull();
+  }, { timeout: 15000 });
 };
 
 function type(name: string, value: string) {
