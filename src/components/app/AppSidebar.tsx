@@ -1,6 +1,7 @@
 import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { Link, useRouterState, type LinkProps } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { PulseBadge } from "@/components/motion";
 import {
   ArrowLeftRight,
   Bell,
@@ -317,6 +318,7 @@ export function AppSidebar({
   user,
   onSignOut,
   badges,
+  pulseBadges,
 }: {
   groups: NavGroup[];
   organizationName: string;
@@ -329,6 +331,8 @@ export function AppSidebar({
   user?: CurrentUser;
   onSignOut?: () => void;
   badges?: Partial<Record<string, number>>;
+  /** Rutele al căror contor pulsează o dată când crește (doar după ce numărul s-a încărcat). */
+  pulseBadges?: readonly string[];
 }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const isPlatform = variant === "platform";
@@ -400,16 +404,16 @@ export function AppSidebar({
           >
             <item.icon className={cn(active && "text-sidebar-primary")} aria-hidden />
             {collapsed ? null : <span className="truncate">{item.label}</span>}
-            {badge ? (
-              <span
-                className={cn(
-                  "ml-auto flex h-5 min-w-5 items-center justify-center rounded-pill bg-gold px-1 font-mono text-[10px] font-semibold text-gold-foreground",
-                  collapsed && "absolute top-0 right-0",
-                )}
-              >
-                {badge > 99 ? "99+" : badge}
-              </span>
-            ) : null}
+            <PulseBadge
+              count={badge ?? 0}
+              live={pulseBadges?.includes(String(item.to)) ?? false}
+              className={cn(
+                "ml-auto flex h-5 min-w-5 items-center justify-center rounded-pill bg-gold px-1 font-mono text-[10px] font-semibold text-gold-foreground",
+                collapsed && "absolute top-0 right-0",
+              )}
+            >
+              {(badge ?? 0) > 99 ? "99+" : badge}
+            </PulseBadge>
           </Link>
         </CollapsedTip>
       </li>

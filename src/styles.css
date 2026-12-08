@@ -1202,12 +1202,22 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
 }
 .status-spin { animation: status-spin var(--dur-slow) linear infinite; }
 @keyframes status-spin { to { transform: rotate(360deg); } }
+/* Mesaje live (WhatsApp): mesaj nou de jos, contor care pulsează o dată, rând care urcă în listă (FLIP). */
+.msg-in { animation: page-in var(--dur-fast) var(--ease-out) both; }
+.badge-pulse { animation: badge-pulse var(--dur-base) var(--ease-out) 1; }
+@keyframes badge-pulse { from { transform: none; } 40% { transform: scale(1.35); } to { transform: none; } }
+.flip-from { transform: translateY(var(--flip-y, 0)); transition: none; }
+.flip-play { transform: none; transition: transform var(--dur-base) var(--ease-out); }
+.flip-from, .flip-play { position: relative; }
+.flip-from[data-flip-up], .flip-play[data-flip-up] { z-index: 1; background-color: var(--card); }
 .ai-agent-bubble .ai-robot-hand { transform-box: fill-box; transform-origin: 0% 100%; }
 .ai-agent-bubble .ai-robot[data-waving="true"] .ai-robot-hand { animation: ai-robot-wave calc(var(--dur-slow) * .75) var(--ease-out) var(--dur-base) 4; }
 @media (prefers-reduced-motion: reduce) {
   .page-in, .check-pop, .status-spin { animation: none; }
   .page-in, .check-pop { opacity: 1; transform: none; }
   .row-hover, .live-bar__fill { transition: none; }
+  .msg-in, .badge-pulse { animation: none; opacity: 1; transform: none; }
+  .flip-from, .flip-play { transform: none; transition: none; }
   .row-hover:hover, .row-hover:focus-within { transform: none; }
   /* Plasă de siguranță: nicio animație sau tranziție veche din CRM nu rulează la „mișcare redusă”. */
   [data-app-shell] *, [data-app-shell] *::before, [data-app-shell] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

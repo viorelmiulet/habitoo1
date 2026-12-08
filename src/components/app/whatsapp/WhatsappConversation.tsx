@@ -13,6 +13,7 @@ import { QueryError } from "@/components/app/QueryError";
 import { toastError } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useFreshKeys } from "@/components/motion";
 import { useWhatsappDoorbell, WHATSAPP_QUERY_ROOT } from "@/hooks/use-whatsapp-doorbell";
 import { getWhatsappConversation, sendWhatsappTextMessage } from "@/lib/whatsapp/messaging.functions";
 import { markWhatsappConversationRead } from "@/lib/whatsapp/inbox.functions";
@@ -31,12 +32,15 @@ import { WhatsappTemplatePicker } from "./WhatsappTemplatePicker";
 function StatusMark({ m, viaGateway }: { m: WhatsappChatMessage; viaGateway: boolean }) {
   const label = viaGateway && m.status === "failed" ? "Eșuat" : (WHATSAPP_SENT_STATUS_LABELS[m.status] ?? "Trimis");
   const Icon = m.status === "failed" ? AlertCircle : m.status === "pending" ? Clock : m.status === "delivered" || m.status === "read" ? CheckCheck : Check;
+  // Bifa se animă doar când starea se schimbă sub ochii agentului, nu la încărcarea istoricului.
+  const first = useRef(m.status);
+  const changed = m.status !== first.current;
   return (
     <span
       data-whatsapp-status={m.status}
       className={cn("inline-flex items-center gap-1", m.status === "read" && "text-sky-600 dark:text-sky-400", m.status === "failed" && "text-destructive")}
     >
-      <Icon className="size-3.5" aria-hidden /> {label}
+      <Icon key={m.status} className={cn("size-3.5", changed && "check-pop")} aria-hidden /> {label}
     </span>
   );
 }
@@ -78,6 +82,8 @@ export function WhatsappConversation({ target, initialText }: { target: Whatsapp
 
   const listRef = useRef<HTMLDivElement>(null);
   const count = q.data?.messages.length ?? 0;
+  // Doar mesajele sosite după deschidere intră animat; istoricul încărcat rămâne pe loc.
+  const isFresh = useFreshKeys(q.data?.messages.map((m) => m.id));
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -113,7 +119,7 @@ export function WhatsappConversation({ target, initialText }: { target: Whatsapp
           d.messages.map((m) => {
             const mine = m.direction === "outbound";
             return (
-              <div key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start")} data-whatsapp-message={m.direction}>
+              <div key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start", isFresh(m.id) && "msg-in")} data-whatsapp-message={m.direction}>
                 <div className={cn("max-w-[85%] rounded-2xl px-3 py-2 text-sm", mine ? "rounded-br-sm bg-primary/10" : "rounded-bl-sm bg-muted")}>
                   {m.templateName ? (
                     <p className="mb-1 inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">

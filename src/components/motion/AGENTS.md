@@ -18,3 +18,4 @@
 - Any CRM list, table or record loads with a skeleton from `LoadingState` (`ListSkeleton`, `CardGridSkeleton`, `DetailSkeleton`, `LoadingLines`/`InlineLoading`); loader routes fall back to the router's `RoutePending`. `ShellLoading` is only for the screen before the app frame exists. Why: no blank screens or spinners for content.
 - Public cards that clip their content (`overflow-hidden`) get `.lift` on an outer wrapper with the same radius. Why: the lift shadow is drawn outside the box.
 - No entrance animations on the contract editor and signature, form fields while typing, PDFs and prints, or table rows beyond the first 12.
+- Live lists (WhatsApp) use `motion/live-list`: `useFreshKeys` gives `.msg-in` only to items that arrive after the first load, `PulseBadge` pulses once per increase after its count is loaded, `useFlipList` slides reordered rows through `.flip-from`/`.flip-play` and `--flip-y`. Why: history never animates, and reordering stays transform-only.

@@ -1,5 +1,5 @@
 import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/app/EmptyState";
 import { ListSkeleton } from "@/components/app/LoadingState";
 import { QueryError } from "@/components/app/QueryError";
 import { cn } from "@/lib/utils";
+import { useFlipList } from "@/components/motion";
 import { useWhatsappDoorbell, WHATSAPP_QUERY_ROOT } from "@/hooks/use-whatsapp-doorbell";
 import { getWhatsappInbox } from "@/lib/whatsapp/inbox.functions";
 import {
@@ -89,6 +90,9 @@ export function WhatsappInbox({ selected, onSelect }: { selected: string | null;
 
   const all = q.data?.conversations;
   const list = useMemo(() => filterWhatsappInbox(all ?? [], search), [all, search]);
+  // Conversația care primește un mesaj urcă animat la locul ei; căutarea doar reașază lista.
+  const listRef = useRef<HTMLUListElement>(null);
+  useFlipList(listRef, list.map((c) => c.phone).join("|"), search);
 
   if (q.isLoading) return <ListSkeleton />;
   if (q.isError || !q.data) return <QueryError error={q.error} onRetry={() => q.refetch()} />;
@@ -121,12 +125,12 @@ export function WhatsappInbox({ selected, onSelect }: { selected: string | null;
               compact
             />
           ) : (
-            <ul className="max-h-[calc(100dvh-240px)] min-h-[200px] divide-y divide-border overflow-y-auto rounded-[14px] border border-border bg-card">
+            <ul ref={listRef} className="max-h-[calc(100dvh-240px)] min-h-[200px] divide-y divide-border overflow-y-auto rounded-[14px] border border-border bg-card">
               {list.map((c) => {
                 const status = whatsappInboxStatusLabel(c, viaGateway);
                 const active = c.phone === selected;
                 return (
-                  <li key={c.phone}>
+                  <li key={c.phone} data-flip-key={c.phone}>
                     <button
                       type="button"
                       data-whatsapp-inbox-item={c.phone}
