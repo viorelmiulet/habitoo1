@@ -19,6 +19,8 @@ import { Container, Section, SectionHeading } from "@/components/marketing/Secti
 import { pageJsonLd } from "@/components/marketing/structured-data";
 import { publicHead } from "@/components/marketing/public-head";
 import { PipelineMock } from "@/components/marketing/mockups/PipelineMock";
+import { DrawLine, Stagger } from "@/components/motion";
+import { STAGGER_STEP_MS } from "@/components/motion/tokens";
 
 const TITLE = "Despre Habitoo CRM — platformă pentru agenții imobiliare";
 const DESCRIPTION =
@@ -118,10 +120,10 @@ function AboutPage() {
             title="Organizare, automatizare și control pentru echipele imobiliare"
             text="Trei principii care stau în spatele fiecărui modul din Habitoo CRM."
           />
-          <ul className="mt-14 grid gap-6 lg:grid-cols-3">
-            {pillars.map((p, i) => (
+          <Stagger as="ul" className="mt-14 grid gap-6 lg:grid-cols-3">
+            {pillars.map((p) => (
               <li key={p.title}>
-                <Reveal delay={i * 70} className="h-full">
+                <Reveal className="h-full">
                   <div className="panel lift h-full p-7">
                     <span className="flex size-12 items-center justify-center rounded-2xl bg-navy text-navy-foreground">
                       <p.icon className="size-5" />
@@ -132,7 +134,7 @@ function AboutPage() {
                 </Reveal>
               </li>
             ))}
-          </ul>
+          </Stagger>
         </Container>
       </Section>
 
@@ -144,19 +146,27 @@ function AboutPage() {
               eyebrow="Cum funcționează"
               title="Trei pași până când echipa lucrează într-un singur sistem"
             />
-            <ol className="mt-8 space-y-6">
+            {/* Linia dintre pași se trasează la derulare, iar pașii apar pe rând (aceeași întârziere pe pas și pe segmentul lui). */}
+            <Stagger as="ol" step={STAGGER_STEP_MS * 3} className="mt-8 space-y-6">
               {steps.map((s, i) => (
-                <li key={s.title} className="flex gap-4">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gold/12 text-sm font-semibold text-gold">
-                    {i + 1}
-                  </span>
-                  <div>
-                    <h3 className="font-sans text-base font-semibold text-navy">{s.title}</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">{s.text}</p>
-                  </div>
+                <li key={s.title} className="relative">
+                  {i < steps.length - 1 ? (
+                    <span aria-hidden className="about-line">
+                      <DrawLine path="M0 1 H100" viewBox="0 0 100 2" className="text-gold/50" />
+                    </span>
+                  ) : null}
+                  <Reveal className="flex gap-4">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gold/12 text-sm font-semibold text-gold">
+                      {i + 1}
+                    </span>
+                    <div>
+                      <h3 className="font-sans text-base font-semibold text-navy">{s.title}</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">{s.text}</p>
+                    </div>
+                  </Reveal>
                 </li>
               ))}
-            </ol>
+            </Stagger>
           </div>
           <Reveal className="lg:col-span-7">
             <PipelineMock />
@@ -171,10 +181,10 @@ function AboutPage() {
             eyebrow="Încredere"
             title="Construit cu atenție la date și la responsabilități"
           />
-          <ul className="mt-12 grid gap-5 lg:grid-cols-3">
-            {trust.map((t, i) => (
+          <Stagger as="ul" className="mt-12 grid gap-5 lg:grid-cols-3">
+            {trust.map((t) => (
               <li key={t.title}>
-                <Reveal delay={i * 60} className="h-full">
+                <Reveal className="h-full">
                   <div className="h-full rounded-2xl border border-navy-foreground/10 bg-navy-foreground/5 p-6">
                     <span className="flex size-10 items-center justify-center rounded-xl bg-gold/20 text-gold">
                       <t.icon className="size-5" />
@@ -187,7 +197,7 @@ function AboutPage() {
                 </Reveal>
               </li>
             ))}
-          </ul>
+          </Stagger>
         </Container>
       </Section>
 

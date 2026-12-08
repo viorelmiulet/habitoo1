@@ -28,6 +28,11 @@
   [data-tour="publishing-portals"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
+/* Pagina Despre: segmentul vertical dintre doi pași este un <DrawLine> orizontal rotit; lungimea vine din înălțimea pasului. */
+.about-line { position: absolute; top: 44px; bottom: -20px; left: 20px; width: 0; container-type: size; }
+.about-line .draw-line { width: 100cqh; height: 2px; transform-origin: 0 0; transform: translateX(1px) rotate(90deg); }
+.about-line .draw-line__mover { height: 100%; }
+
 /* Public integration illustration: CSS connectors; no continuous movement. */
 .integration-map-content { position: relative; height: 410px; }
 .integration-map-listing { position: absolute; width: 300px; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; }
