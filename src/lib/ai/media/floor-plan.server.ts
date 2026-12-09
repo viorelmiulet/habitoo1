@@ -13,8 +13,8 @@ const BUCKET = "ai-media";
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
 /** Apelul către model se oprește singur după 110 s; peste acest prag cererea a fost întreruptă. */
 const INTERRUPTED_AFTER_MS = 5 * 60 * 1000;
-const COLUMNS = "id, kind, status, model, error, created_at, output_url, source_url";
-const SETTLE_COLUMNS = `${COLUMNS}, organization_id, created_by`;
+const COLUMNS = "id, kind, status, model, error, created_at, created_by, output_url, source_url";
+const SETTLE_COLUMNS = `${COLUMNS}, organization_id`;
 
 export type FloorPlanDeps = {
   /** Clientul utilizatorului conectat (RLS). */
@@ -25,16 +25,17 @@ export type FloorPlanDeps = {
   featureEnabled: (organizationId: string) => Promise<boolean>;
   now?: () => number;
 };
-type Row = { id: string; status: string; model: string; error: string | null; created_at: string; output_url: string | null; source_url: string | null };
+type Row = { id: string; created_by: string; status: string; model: string; error: string | null; created_at: string; output_url: string | null; source_url: string | null };
 
 async function sign(admin: any, path: string | null): Promise<string | null> {
   if (!path) return null;
   const { data } = await admin.storage.from(BUCKET).createSignedUrl(path, SIGNED_URL_TTL_SECONDS);
   return data?.signedUrl ?? null;
 }
-async function toItem(admin: any, row: Row): Promise<FloorPlanItem> {
+async function toItem(deps: FloorPlanDeps, row: Row): Promise<FloorPlanItem> {
+  const admin = deps.admin;
   return {
-    id: row.id, status: row.status as FloorPlanItem["status"], model: row.model, error: row.error, createdAt: row.created_at,
+    id: row.id, status: row.status as FloorPlanItem["status"], model: row.model, error: row.error, createdAt: row.created_at, createdByMe: row.created_by === deps.userId,
     outputUrl: await sign(admin, row.output_url), sourceUrl: await sign(admin, row.source_url),
   };
 }
@@ -61,7 +62,7 @@ export async function startFloorPlan(deps: FloorPlanDeps, input: { sourcePath: s
   if (!result.ok) return result;
   const { data: row, error } = await deps.supabase.from("ai_media_generations").select(COLUMNS).eq("id", result.id).single();
   if (error || !row) return { ok: false, message: "Rezultatul generării nu a putut fi citit." };
-  return { ok: true, item: await toItem(deps.admin, row as Row) };
+  return { ok: true, item: await toItem(deps, row as Row) };
 }
 
 /** Starea unui plan. O generare rămasă „în lucru” după întreruperea cererii se închide ca eșuată. */
@@ -77,7 +78,7 @@ export async function readFloorPlan(deps: FloorPlanDeps, id: string): Promise<{ 
     await failInterruptedGeneration({ supabase: deps.supabase, userId: deps.userId }, deps.admin, row).catch(() => undefined);
     row = (await read()).data ?? row;
   }
-  return { ok: true, item: await toItem(deps.admin, row as Row) };
+  return { ok: true, item: await toItem(deps, row as Row) };
 }
 
 /** Planurile agenției, cele mai recente primele; doar tipul `floor_plan_3d`. */
@@ -86,7 +87,7 @@ export async function listFloorPlans(deps: FloorPlanDeps): Promise<{ items: Floo
   if ("message" in resolved) return { items: [] };
   const { data, error } = await mediaHistoryQuery(deps.supabase, COLUMNS, "floor_plan");
   if (error) throw new Error("Planurile nu au putut fi citite.");
-  return { items: await Promise.all(((data ?? []) as Row[]).map((row) => toItem(deps.admin, row))) };
+  return { items: await Promise.all(((data ?? []) as Row[]).map((row) => toItem(deps, row))) };
 }
 
 /** Șterge un plan propriu și fișierele lui. Fișierele dispar doar dacă rândul a fost chiar al apelantului. */

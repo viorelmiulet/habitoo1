@@ -73,6 +73,7 @@ import { Route as AuthenticatedAppCalendarRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAppClipurileMeleRouteImport } from './routes/_authenticated/app.clipurile-mele'
 import { Route as AuthenticatedAppCollaborationRouteImport } from './routes/_authenticated/app.collaboration'
 import { Route as AuthenticatedAppComisioaneRouteImport } from './routes/_authenticated/app.comisioane'
+import { Route as AuthenticatedAppFloorPlannerRouteImport } from './routes/_authenticated/app.floor-planner'
 import { Route as AuthenticatedAppGoalsRouteImport } from './routes/_authenticated/app.goals'
 import { Route as AuthenticatedAppLeadsRouteImport } from './routes/_authenticated/app.leads'
 import { Route as AuthenticatedAppMatchingRouteImport } from './routes/_authenticated/app.matching'
@@ -610,6 +611,12 @@ const AuthenticatedAppComisioaneRoute =
   AuthenticatedAppComisioaneRouteImport.update({
     id: '/comisioane',
     path: '/comisioane',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppFloorPlannerRoute =
+  AuthenticatedAppFloorPlannerRouteImport.update({
+    id: '/floor-planner',
+    path: '/floor-planner',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppGoalsRoute = AuthenticatedAppGoalsRouteImport.update({
@@ -1879,6 +1886,7 @@ export interface FileRoutesByFullPath {
   '/app/clipurile-mele': typeof AuthenticatedAppClipurileMeleRoute
   '/app/collaboration': typeof AuthenticatedAppCollaborationRoute
   '/app/comisioane': typeof AuthenticatedAppComisioaneRoute
+  '/app/floor-planner': typeof AuthenticatedAppFloorPlannerRoute
   '/app/goals': typeof AuthenticatedAppGoalsRoute
   '/app/leads': typeof AuthenticatedAppLeadsRoute
   '/app/matching': typeof AuthenticatedAppMatchingRoute
@@ -2148,6 +2156,7 @@ export interface FileRoutesByTo {
   '/app/clipurile-mele': typeof AuthenticatedAppClipurileMeleRoute
   '/app/collaboration': typeof AuthenticatedAppCollaborationRoute
   '/app/comisioane': typeof AuthenticatedAppComisioaneRoute
+  '/app/floor-planner': typeof AuthenticatedAppFloorPlannerRoute
   '/app/goals': typeof AuthenticatedAppGoalsRoute
   '/app/leads': typeof AuthenticatedAppLeadsRoute
   '/app/matching': typeof AuthenticatedAppMatchingRoute
@@ -2421,6 +2430,7 @@ export interface FileRoutesById {
   '/_authenticated/app/clipurile-mele': typeof AuthenticatedAppClipurileMeleRoute
   '/_authenticated/app/collaboration': typeof AuthenticatedAppCollaborationRoute
   '/_authenticated/app/comisioane': typeof AuthenticatedAppComisioaneRoute
+  '/_authenticated/app/floor-planner': typeof AuthenticatedAppFloorPlannerRoute
   '/_authenticated/app/goals': typeof AuthenticatedAppGoalsRoute
   '/_authenticated/app/leads': typeof AuthenticatedAppLeadsRoute
   '/_authenticated/app/matching': typeof AuthenticatedAppMatchingRoute
@@ -2695,6 +2705,7 @@ export interface FileRouteTypes {
     | '/app/clipurile-mele'
     | '/app/collaboration'
     | '/app/comisioane'
+    | '/app/floor-planner'
     | '/app/goals'
     | '/app/leads'
     | '/app/matching'
@@ -2964,6 +2975,7 @@ export interface FileRouteTypes {
     | '/app/clipurile-mele'
     | '/app/collaboration'
     | '/app/comisioane'
+    | '/app/floor-planner'
     | '/app/goals'
     | '/app/leads'
     | '/app/matching'
@@ -3236,6 +3248,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/clipurile-mele'
     | '/_authenticated/app/collaboration'
     | '/_authenticated/app/comisioane'
+    | '/_authenticated/app/floor-planner'
     | '/_authenticated/app/goals'
     | '/_authenticated/app/leads'
     | '/_authenticated/app/matching'
@@ -4072,6 +4085,13 @@ declare module '@tanstack/react-router' {
       path: '/comisioane'
       fullPath: '/app/comisioane'
       preLoaderRoute: typeof AuthenticatedAppComisioaneRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/floor-planner': {
+      id: '/_authenticated/app/floor-planner'
+      path: '/floor-planner'
+      fullPath: '/app/floor-planner'
+      preLoaderRoute: typeof AuthenticatedAppFloorPlannerRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/goals': {
@@ -5565,6 +5585,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppClipurileMeleRoute: typeof AuthenticatedAppClipurileMeleRoute
   AuthenticatedAppCollaborationRoute: typeof AuthenticatedAppCollaborationRoute
   AuthenticatedAppComisioaneRoute: typeof AuthenticatedAppComisioaneRoute
+  AuthenticatedAppFloorPlannerRoute: typeof AuthenticatedAppFloorPlannerRoute
   AuthenticatedAppGoalsRoute: typeof AuthenticatedAppGoalsRoute
   AuthenticatedAppLeadsRoute: typeof AuthenticatedAppLeadsRoute
   AuthenticatedAppMatchingRoute: typeof AuthenticatedAppMatchingRoute
@@ -5611,6 +5632,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppClipurileMeleRoute: AuthenticatedAppClipurileMeleRoute,
   AuthenticatedAppCollaborationRoute: AuthenticatedAppCollaborationRoute,
   AuthenticatedAppComisioaneRoute: AuthenticatedAppComisioaneRoute,
+  AuthenticatedAppFloorPlannerRoute: AuthenticatedAppFloorPlannerRoute,
   AuthenticatedAppGoalsRoute: AuthenticatedAppGoalsRoute,
   AuthenticatedAppLeadsRoute: AuthenticatedAppLeadsRoute,
   AuthenticatedAppMatchingRoute: AuthenticatedAppMatchingRoute,

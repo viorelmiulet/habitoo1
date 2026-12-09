@@ -8,7 +8,7 @@ describe("meniul lateral compact", () => {
   it("păstrează ordinea celor trei secțiuni și grupurile", () => {
     expect(agencyNav.map(g => g.title ?? g.items[0]?.label)).toEqual([
       "Acasă", "Proprietăți", "Lead-uri", "Clienți", "Contracte", "Calendar", "Matching",
-      "Colaborare", "Anunțuri particulari", "ACP", "Studio AI", "Comisioane", "Rapoarte", "Setări",
+      "Colaborare", "Anunțuri particulari", "ACP", "Studio AI", "Floor Planner", "Comisioane", "Rapoarte", "Setări",
     ]);
     expect(agencyNav.filter(g => g.section).map(g => g.section)).toEqual(["Principal", "Organizare", "Piață și marketing", "Cont"]);
     expect(agencyNav.find(g => g.title === "Clienți")?.items.map(i => i.to)).toEqual(["/app/contacts", "/app/requests", "/app/potriviri-noi"]);
@@ -36,14 +36,28 @@ describe("meniul lateral compact", () => {
     expect(studio?.items.map(i => i.label)).toEqual(["Studio AI"]);
     const index = agencyNav.indexOf(studio!);
     expect(agencyNav[index - 1]?.title).toBe("ACP");
-    expect(agencyNav[index + 1]?.section).toBe("Cont");
+    expect(agencyNav[index + 1]?.items.map(i => i.label)).toEqual(["Floor Planner"]);
+    expect(agencyNav[index + 2]?.section).toBe("Cont");
   });
   it("Studio AI urmează comutatorul lui, nu pe cel al asistentului", () => {
     const has = (features: Partial<AiFeatureMap>) => filterAiNavigation(agencyNav, features as AiFeatureMap).flatMap(g => g.items.map(i => String(i.to))).includes("/app/ai-media");
     expect(has({})).toBe(false);
     expect(has({ ai_assistant: true })).toBe(false);
     expect(has({ ai_media: true })).toBe(true);
-    expect(Object.keys(AI_NAV_FEATURE)).toEqual(["/app/ai-media"]);
+    expect(AI_NAV_FEATURE).toEqual({ "/app/ai-media": "ai_media", "/app/floor-planner": "ai_floor_planner" });
+  });
+  it("„Floor Planner” stă imediat sub „Studio AI”, pentru agenți și administratori, și urmează comutatorul lui", () => {
+    for (const admin of [true, false]) {
+      const labels = agencyNavFor(admin).flatMap(g => g.items.map(i => i.label));
+      expect(labels[labels.indexOf("Studio AI") + 1]).toBe("Floor Planner");
+      expect(agencyNavFor(admin).flatMap(g => g.items).find(i => i.label === "Floor Planner")?.to).toBe("/app/floor-planner");
+    }
+    const visible = (features: Partial<AiFeatureMap>) => filterAiNavigation(agencyNav, features as AiFeatureMap).flatMap(g => g.items.map(i => i.label));
+    expect(visible({ ai_media: true, ai_floor_planner: true })).toContain("Floor Planner");
+    expect(visible({ ai_media: true, ai_floor_planner: false })).not.toContain("Floor Planner");
+    expect(visible({ ai_media: true, ai_floor_planner: false })).toContain("Studio AI");
+    expect(visible({ ai_media: false, ai_floor_planner: true })).toContain("Floor Planner");
+    expect(visible({ ai_assistant: true })).not.toContain("Floor Planner");
   });
   it("Date piață rămâne numai pentru SuperAdmin", () => {
     expect(withMarketDataNav(agencyNav, false).flatMap(g => g.items).map(i => i.to)).not.toContain("/app/acp/date-piata");

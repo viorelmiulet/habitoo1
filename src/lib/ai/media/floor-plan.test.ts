@@ -118,6 +118,8 @@ describe("Floor Planner: liste, stare și ștergere", () => {
     expect(studio.data.map((r: any) => r.id)).toEqual(["vid", "enh", "img"]);
     const plans = await listFloorPlans(f.deps);
     expect(plans.items.map((item) => item.id)).toEqual(["plan-2", "plan-1"]);
+    // Doar planul generat de utilizatorul curent este marcat ca al lui (butonul „Șterge”).
+    expect(plans.items.map((item) => item.createdByMe)).toEqual([false, true]);
     expect(plans.items[1]).toMatchObject({ status: "succeeded", outputUrl: expect.stringContaining("p1.png"), sourceUrl: expect.stringContaining("r1.jpg") });
     // Lista Studio AI din aplicație folosește aceeași interogare, pe domeniul „studio”.
     expect(readFileSync(new URL("./media.functions.ts", import.meta.url), "utf8")).toContain('mediaHistoryQuery(context.supabase, ROW_COLUMNS, "studio")');

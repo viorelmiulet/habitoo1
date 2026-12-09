@@ -29,6 +29,7 @@ import {
   Settings,
   ShieldCheck,
   Trash2,
+  Cuboid,
   Sparkles,
   Target,
   UserRound,
@@ -102,6 +103,7 @@ export const agencyNav: NavGroup[] = [
     { label: "Analize salvate", to: "/app/acp", icon: BarChart3, exact: true },
   ] },
   { items: [{ label: "Studio AI", to: "/app/ai-media", icon: Wand2 }] },
+  { items: [{ label: "Floor Planner", to: "/app/floor-planner", icon: Cuboid }] },
   { section: "Cont", items: [{ label: "Comisioane", to: "/app/comisioane", icon: Coins }] },
   { title: "Rapoarte", collapsible: true, items: [
     { label: "Rapoarte", to: "/app/reports", icon: ChartBar },

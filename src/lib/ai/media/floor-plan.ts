@@ -19,6 +19,16 @@ export const FLOOR_PLAN_MESSAGES = {
   interrupted: "Generarea a fost întreruptă. Pornește o generare nouă.",
 } as const;
 
+/** Verificarea din browser, înainte de încărcare: tip (JPG, PNG, WebP) și cel mult 10 MB. `null` = fișier acceptat. */
+export function floorPlanFileError(file: { type: string; name: string; size: number }): string | null {
+  const byName: Record<string, FloorPlanMimeType> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+  const type = file.type || byName[file.name.split(".").pop()?.toLowerCase() ?? ""] || "";
+  if (!(FLOOR_PLAN_MIME_TYPES as readonly string[]).includes(type)) return FLOOR_PLAN_MESSAGES.type;
+  if (file.size > FLOOR_PLAN_MAX_BYTES) return FLOOR_PLAN_MESSAGES.size;
+  if (file.size <= 0) return FLOOR_PLAN_MESSAGES.unreadable;
+  return null;
+}
+
 /** Tipul real al imaginii, după primii octeți (nu după extensie sau tipul declarat). */
 export function sniffFloorPlanMime(head: Uint8Array): FloorPlanMimeType | null {
   if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return "image/jpeg";
@@ -34,6 +44,8 @@ export type FloorPlanItem = {
   model: string;
   error: string | null;
   createdAt: string;
+  /** `true` când planul a fost generat de utilizatorul curent (doar el îl poate șterge). */
+  createdByMe: boolean;
   /** Link semnat către planul 3D, valabil o oră; `null` cât timp generarea rulează sau a eșuat. */
   outputUrl: string | null;
   /** Link semnat către schița încărcată. */

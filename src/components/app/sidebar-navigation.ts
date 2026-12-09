@@ -22,6 +22,7 @@ export function sidebarOpenStateKey(userId?: string) {
 /** Ruta fiecărei funcții AI activabile per agenție. */
 export const AI_NAV_FEATURE: Record<string, AiFeatureKey> = {
   "/app/ai-media": "ai_media",
+  "/app/floor-planner": "ai_floor_planner",
 };
 
 /**
