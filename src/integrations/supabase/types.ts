@@ -15860,6 +15860,10 @@ export type Database = {
       current_org: { Args: Record<PropertyKey, never>; Returns: string }
       delete_development: { Args: { _id: string }; Returns: undefined }
       delete_lead: { Args: { _id: string }; Returns: string }
+      delete_partner_portal: {
+        Args: { _confirmation: string; _slug: string }
+        Returns: Json
+      }
       delete_property: { Args: { _id: string }; Returns: string }
       delete_property_images: {
         Args: { _image_ids: string[]; _property: string }
@@ -16524,6 +16528,12 @@ export type Database = {
         Args: { _environment: string; _org: string; _portal: string }
         Returns: boolean
       }
+      partner_portal_deletion_counts: { Args: { _slug: string }; Returns: Json }
+      partner_portal_deletion_summary: {
+        Args: { _slug: string }
+        Returns: Json
+      }
+      partner_portal_is_builtin: { Args: { _slug: string }; Returns: boolean }
       partner_webhook_claim: {
         Args: { _environment?: string; _owner: string; _portal?: string }
         Returns: Json
