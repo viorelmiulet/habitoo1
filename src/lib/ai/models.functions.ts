@@ -6,7 +6,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { AI_MODEL_DEFAULTS, AI_MODEL_NAME_PATTERN, type AiModelSlot } from "./providers/models";
-import { AI_MEDIA_MODEL_DEFAULTS, AI_MEDIA_MODEL_NAME_PATTERN, type AiMediaModelSlot } from "./media/models";
+import { AI_MEDIA_MODEL_DEFAULTS, AI_MEDIA_MODEL_NAME_PATTERN, normalizeAiMediaModelSettings, type AiMediaModelSlot } from "./media/models";
+import type { GeminiQuotaRefusal } from "./media/gemini-quota";
 
 export type AiModelSettingsView = {
   saved: Record<AiModelSlot | AiMediaModelSlot, string>;
@@ -14,6 +15,8 @@ export type AiModelSettingsView = {
   falConfigured: boolean;
   geminiConfigured: boolean;
   mistralConfigured: boolean;
+  /** Ultimul refuz de cotă Gemini din ultimele 7 zile, pentru modelul fiecărui slot de imagini. */
+  quotaRefusals: Partial<Record<"image" | "floor_plan", GeminiQuotaRefusal>>;
 };
 
 async function assertSuperadmin(context: { supabase: unknown; userId: string }) {
@@ -33,7 +36,12 @@ export const getAiModelSettings = createServerFn({ method: "GET" })
       .select("fast_model,standard_model,fallback_model,image_model,video_model,voice_model,floor_plan_model")
       .eq("id", true)
       .maybeSingle();
+    const effective = normalizeAiMediaModelSettings({ image: data?.image_model, floor_plan: data?.floor_plan_model });
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { loadLastQuotaRefusals } = await import("./media/quota-refusals.server");
+    const quotaRefusals = await loadLastQuotaRefusals(supabaseAdmin, { image: effective.image, floor_plan: effective.floor_plan }).catch(() => ({}));
     return {
+      quotaRefusals,
       saved: {
         fast: data?.fast_model ?? "",
         standard: data?.standard_model ?? "",

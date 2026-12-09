@@ -89,6 +89,18 @@ describe("Floor Planner: pornirea generării", () => {
     expect(f.tables["ai_usage_events"]).toHaveLength(1);
     expect(f.tables["ai_usage_events"]![0]).toMatchObject({ success: false, extra_info: { error_code: "gemini_no_image" } });
   });
+  it.each([
+    ["cotă lipsă", Object.assign(new MediaProviderError("gemini_quota_unavailable", "Generarea de imagini nu este disponibilă momentan. Contactează administratorul platformei."), { details: { gemini_status: "RESOURCE_EXHAUSTED", quota_metric: "generativelanguage.googleapis.com/generate_content_free_tier_requests", quota_id: "GenerateRequestsPerDayPerProjectPerModel-FreeTier", quota_limit: 0, quota_model: "gemini-3-pro-image" } })],
+    ["serviciu ocupat", new MediaProviderError("gemini_http_429", "Serviciul de generare este ocupat. Încearcă din nou mai târziu.", true)],
+  ])("la un 429 (%s) rândul se închide ca eșuat, deci creditele se restituie, iar motivul stă lângă error_code", async (_label, error) => {
+    const f = setup();
+    mocks.plan.mockRejectedValue(error);
+    expect(await startFloorPlan(f.deps, { sourcePath: SKETCH })).toEqual({ ok: false, message: error.message });
+    // Trecerea în „failed” este cea care restituie rezervarea (vezi floor-plan.db.test.ts).
+    expect(generations(f)[0]).toMatchObject({ status: "failed", output_url: null, error: error.message });
+    expect(f.tables["ai_usage_events"]).toHaveLength(1);
+    expect(f.tables["ai_usage_events"]![0].extra_info).toEqual({ generation_id: "row-0", status: "failed", error_code: error.code, ...(error.details ?? {}) });
+  });
   it("creditele epuizate opresc generarea înainte de apelul către model", async () => {
     const f = setup();
     const insert = f.client.from;

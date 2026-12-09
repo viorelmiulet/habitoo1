@@ -11,14 +11,14 @@ export function isLegacyMediaModel(model: unknown): boolean {
 
 // Caller client handles rows (RLS); privileged client only writes usage and media.
 type MediaContext = { supabase: any; userId: string };
-async function usage(admin: any, row: any, userId: string, result: { success: boolean; status: string; errorCode?: string }, insert: boolean) {
+async function usage(admin: any, row: any, userId: string, result: { success: boolean; status: string; errorCode?: string; details?: MediaProviderError["details"] }, insert: boolean) {
   const event = {
     organization_id: row.organization_id, user_id: userId,
     provider: AI_MEDIA_MODELS[row.kind as AiMediaKind].provider, model: row.model,
     capability: "ai_media", success: result.success,
     latency_ms: Math.max(0, Date.now() - Date.parse(row.created_at)),
     input_tokens: null, output_tokens: null, tokens_unknown: true, tool_calls: 0,
-    extra_info: { generation_id: row.id, status: result.status, ...(result.errorCode ? { error_code: result.errorCode } : {}) },
+    extra_info: { generation_id: row.id, status: result.status, ...(result.errorCode ? { error_code: result.errorCode } : {}), ...(result.details ?? {}) },
   };
   const query = admin.from("ai_usage_events");
   const { error } = insert ? await query.insert(event) : await query.update(event).eq("capability", "ai_media").eq("extra_info->>generation_id", row.id);
@@ -39,7 +39,7 @@ async function settle(context: MediaContext, admin: any, row: any, output: strin
     if (output) await admin.storage.from("ai-media").remove([output]);
     throw new MediaProviderError("row_update_failed", "Starea generării nu a putut fi salvată.");
   }
-  if (data?.length) await usage(admin, row, row.created_by, { success: !error, status: error ? "failed" : "succeeded", errorCode: error?.code }, false);
+  if (data?.length) await usage(admin, row, row.created_by, { success: !error, status: error ? "failed" : "succeeded", errorCode: error?.code, details: error?.details }, false);
 }
 export async function startMediaGeneration(context: MediaContext, admin: any, organizationId: string, input: { kind: AiMediaKind; prompt: string; sourcePath: string | null; sourceBytes?: number }) {
   const settings = await loadAiMediaModelSettings();

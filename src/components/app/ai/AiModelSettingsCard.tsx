@@ -14,6 +14,7 @@ import { toastError } from "@/lib/errors";
 import { getAiModelSettings, saveAiModelSettings, testAiModel } from "@/lib/ai/models.functions";
 import type { AiModelSlot as TextSlot } from "@/lib/ai/providers/models";
 import type { AiMediaModelSlot } from "@/lib/ai/media/models";
+import type { GeminiQuotaRefusal } from "@/lib/ai/media/gemini-quota";
 
 type AiModelSlot = TextSlot | AiMediaModelSlot;
 
@@ -26,6 +27,18 @@ const FIELDS: { slot: AiModelSlot; label: string; hint: string }[] = [
   { slot: "voice", label: "Model voce (Gemini TTS)", hint: "Narațiunea în română din videoclipuri." },
   { slot: "floor_plan", label: "Floor Planner (Gemini)", hint: "Planul 3D generat din schița cadastrală. Testul verifică doar accesul la model." },
 ];
+
+const refusalDate = new Intl.DateTimeFormat("ro-RO", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Bucharest" });
+
+/** Ultimul refuz de cotă de la Gemini pentru modelul câmpului; fără refuz nu se afișează nimic. */
+function QuotaRefusalNote({ refusal }: { refusal: GeminiQuotaRefusal | undefined }) {
+  if (!refusal) return null;
+  return (
+    <p data-testid="ai-model-quota-refusal" className="break-words text-xs text-destructive">
+      Ultimul refuz de cotă: {refusalDate.format(new Date(refusal.at))} · metrica {refusal.metric ?? "necunoscută"} · limita {refusal.limit ?? "necunoscută"}
+    </p>
+  );
+}
 
 export function AiModelSettingsCard() {
   const load = useServerFn(getAiModelSettings);
@@ -109,6 +122,7 @@ export function AiModelSettingsCard() {
                     </Button>
                   </div>
                   <p className="text-xs text-muted-foreground">{field.hint}</p>
+                  {field.slot === "image" || field.slot === "floor_plan" ? <QuotaRefusalNote refusal={query.data.quotaRefusals?.[field.slot]} /> : null}
                   {result ? (
                     <p className={result.ok ? "text-sm text-primary" : "text-sm text-destructive"}>{result.message}</p>
                   ) : null}

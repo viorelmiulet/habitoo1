@@ -1,5 +1,6 @@
 /** Studio AI: imagini Gemini (date inline), video și îmbunătățire foto prin fal. Secretele rămân în apeluri. */
 import { AI_MEDIA_MODEL_DEFAULTS } from "./models";
+import { GEMINI_QUOTA_UNAVAILABLE_CODE, GEMINI_QUOTA_UNAVAILABLE_MESSAGE, geminiQuotaUnavailable, parseGeminiQuotaError, type GeminiQuotaDetails } from "./gemini-quota";
 import { FLOOR_PLAN_ASPECT_RATIO, FLOOR_PLAN_IMAGE_SIZE, FLOOR_PLAN_INSTRUCTION } from "./floor-plan";
 
 export type AiMediaKind = "photo_enhance" | "photo_video" | "marketing_image" | "floor_plan_3d";
@@ -17,6 +18,8 @@ export const AI_MEDIA_MODELS = {
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
 
 export class MediaProviderError extends Error {
+  /** Doar pentru refuzurile 429 de la Gemini: starea și datele cotei, fără mesajul furnizorului. */
+  details?: GeminiQuotaDetails;
   constructor(public code: string, message: string, public retryable = false) {
     super(message);
     this.name = "MediaProviderError";
@@ -49,10 +52,21 @@ async function api(provider: Provider, url: string, body?: unknown): Promise<any
     throw new MediaProviderError(`${provider}_${timeout ? "timeout" : "network"}`, timeout ? "Serviciul de generare nu a răspuns la timp. Încearcă din nou." : "Serviciul de generare nu poate fi contactat acum. Încearcă din nou.", true);
   }
   if (!response.ok) {
+    if (provider === "gemini" && response.status === 429) throw await geminiQuotaError(response);
     const message = [401, 403].includes(response.status) ? "Conexiunea serviciului de generare trebuie verificată de administrator." : response.status === 402 ? "Serviciul de generare nu are credit disponibil. Contactează administratorul platformei." : response.status === 429 ? "Serviciul de generare este ocupat. Încearcă din nou mai târziu." : "Serviciul nu a putut genera acest material. Încearcă din nou.";
     throw new MediaProviderError(`${provider}_http_${response.status}`, message, response.status === 429 || response.status >= 500);
   }
   try { return await response.json(); } catch { throw new MediaProviderError(`${provider}_invalid_response`, "Serviciul de generare a returnat un răspuns nevalid."); }
+}
+/** 429 de la Gemini: cota lipsă nu se reîncearcă; orice alt 429 păstrează codul și mesajul obișnuite. */
+async function geminiQuotaError(response: Response): Promise<MediaProviderError> {
+  let details: GeminiQuotaDetails = {};
+  try { details = parseGeminiQuotaError(JSON.parse((await response.text()).slice(0, 20_000))); } catch { /* corp necunoscut: 429 obișnuit */ }
+  const error = geminiQuotaUnavailable(details)
+    ? new MediaProviderError(GEMINI_QUOTA_UNAVAILABLE_CODE, GEMINI_QUOTA_UNAVAILABLE_MESSAGE, false)
+    : new MediaProviderError("gemini_http_429", "Serviciul de generare este ocupat. Încearcă din nou mai târziu.", true);
+  if (Object.keys(details).length) error.details = details;
+  return error;
 }
 function outputUrl(value: unknown): string {
   if (typeof value === "string") {

@@ -24,11 +24,11 @@ export function storageFetch(files: Record<string, StoredFile>) {
   });
 }
 
-export function fakeSupabase(seed: { profiles?: any[]; ai_media_generations?: any[] } = {}) {
+export function fakeSupabase(seed: { profiles?: any[]; ai_media_generations?: any[]; ai_usage_events?: any[] } = {}) {
   const tables: Record<string, any[]> = {
     profiles: seed.profiles ?? [{ id: USER, organization_id: ORG }],
     ai_media_generations: seed.ai_media_generations ?? [],
-    ai_usage_events: [],
+    ai_usage_events: seed.ai_usage_events ?? [],
   };
   const signedCalls: { path: string; options: unknown }[] = [];
   const upload = vi.fn(async () => ({ error: null }));
@@ -45,7 +45,7 @@ export function fakeSupabase(seed: { profiles?: any[]; ai_media_generations?: an
     const rows = (tables[table] ??= []);
     let operation = "select", values: any, limit = Infinity, order: { key: string; ascending: boolean } | null = null;
     const filters: ((row: any) => boolean)[] = [];
-    const read = (row: any, key: string) => key === "extra_info->>generation_id" ? row.extra_info?.generation_id : row[key];
+    const read = (row: any, key: string) => key.startsWith("extra_info->>") ? row.extra_info?.[key.slice("extra_info->>".length)] : row[key];
     const run = () => {
       if (operation === "insert") {
         inserts[table] = (inserts[table] ?? 0) + 1;
@@ -66,6 +66,8 @@ export function fakeSupabase(seed: { profiles?: any[]; ai_media_generations?: an
       eq: (k: string, v: unknown) => { filters.push((r) => read(r, k) === v); return q; },
       neq: (k: string, v: unknown) => { filters.push((r) => read(r, k) !== v); return q; },
       is: (k: string, v: unknown) => { filters.push((r) => (read(r, k) ?? null) === v); return q; },
+      not: (k: string, _op: string, v: unknown) => { filters.push((r) => (read(r, k) ?? null) !== v); return q; },
+      gte: (k: string, v: string) => { filters.push((r) => read(r, k) >= v); return q; },
       order: (key: string, options?: { ascending?: boolean }) => { order = { key, ascending: options?.ascending ?? true }; return q; },
       limit: (n: number) => { limit = n; return q; },
       single: async () => one(),
