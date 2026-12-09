@@ -19,7 +19,7 @@ export const listPortalIndexKeys = createServerFn({ method: "GET" }).middleware(
     const legacy = fixed ? process.env[fixed.secret] : undefined;
     const legacyRow = legacy ? rows.find(row => sameKeyHash(row.key_hash, hashIndexKey(legacy))) : null;
     return { portal, prefix, displayName: row?.display_name, dynamic: Boolean(row) && !fixed,
-      active: row?.active ?? true, showPublic: row?.show_public ?? false, xmlEnabled: row?.xml_enabled ?? false,
+      active: row?.active ?? true, showPublic: row?.show_public ?? false, xmlEnabled: row?.xml_enabled ?? false, propertybookXmlEnabled: row?.propertybook_xml_enabled ?? false,
       indexUrl: `https://www.habitoo.ro/api/public/feed/${portal}/index/{indexKey}`,
       keys: rows.filter(row => row.source === "managed").map(safeIndexKey),
       legacy: legacy ? { prefix, last4: legacy.slice(-4),

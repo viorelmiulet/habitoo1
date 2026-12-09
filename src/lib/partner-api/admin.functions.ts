@@ -18,7 +18,7 @@ function throwPartnerPortalDbError(error:PartnerDbError,fallback:string):never{
 }
 export const listPartnerPortals=createServerFn({method:"GET"}).middleware([requireSupabaseAuth]).handler(async({context})=>{
   const access=await context.supabase.rpc("is_superadmin");if(access.error||access.data!==true)throw new Error("Acces refuzat.");
-  const portals=await context.supabase.from("dynamic_feed_portals").select("slug,display_name,key_prefix,website,logo_path,xml_enabled,active,show_public,integration_mode,rate_limit_per_minute").order("display_name");
+  const portals=await context.supabase.from("dynamic_feed_portals").select("slug,display_name,key_prefix,website,logo_path,xml_enabled,propertybook_xml_enabled,active,show_public,integration_mode,rate_limit_per_minute").order("display_name");
   const keys=await context.supabase.from("portal_index_keys").select("id,portal,prefix,last4,environment,status,created_at,last_used_at").eq("key_type","api").order("created_at",{ascending:false});
   if(portals.error||keys.error)throw new Error("Portalurile nu pot fi încărcate.");
   return {portals:portals.data,keys:keys.data};

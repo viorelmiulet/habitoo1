@@ -60,7 +60,7 @@ function FeedKeysPage() {
       {portal.dynamic && <div className="mt-3 flex flex-wrap gap-4 text-sm">
         <Label className="flex items-center gap-2"><Checkbox checked={portal.active} disabled={changePortal.isPending} onCheckedChange={value => changePortal.mutate({ slug: portal.portal, active: value === true })} />Activ</Label>
         <Label className="flex items-center gap-2"><Checkbox checked={portal.showPublic} disabled={changePortal.isPending} onCheckedChange={value => changePortal.mutate({ slug: portal.portal, show_public: value === true })} />Afișează public</Label>
-        <span className="text-muted-foreground">JSON{portal.xmlEnabled ? " + XML Kyero" : ""}</span>
+        <span className="text-muted-foreground">JSON{portal.xmlEnabled ? " + XML Kyero" : ""}{portal.propertybookXmlEnabled ? " + XML PropertyBook" : ""}</span>
       </div>}
       {portal.dynamic && <PortalPublicDescriptionEditor slug={portal.portal} />}
       <p className="mt-3 break-all font-mono text-xs text-muted-foreground">{portal.indexUrl}</p>

@@ -251,6 +251,7 @@ import { Route as ApiPublicPartnerV1SandboxSimulateRouteImport } from './routes/
 import { Route as ApiPublicPartnerV1WebhookDeliveriesRouteImport } from './routes/api/public/partner/v1/webhook.deliveries'
 import { Route as ApiPublicPartnerV1WebhookTestRouteImport } from './routes/api/public/partner/v1/webhook.test'
 import { Route as ApiPublicPortalV1PortalFeedDotxmlRouteImport } from './routes/api/public/portal/v1/$portal.feed[.]xml'
+import { Route as ApiPublicPortalV1PortalPropertybookDotxmlRouteImport } from './routes/api/public/portal/v1/$portal.propertybook[.]xml'
 import { Route as ApiPublicPortalV1BazaruldecaseFeedDotxmlRouteImport } from './routes/api/public/portal/v1/bazaruldecase.feed[.]xml'
 import { Route as ApiPublicPortalV1DevelopmentsIdRouteImport } from './routes/api/public/portal/v1/developments.$id'
 import { Route as ApiPublicPortalV1HomezzCallbackRouteImport } from './routes/api/public/portal/v1/homezz.callback'
@@ -1641,6 +1642,12 @@ const ApiPublicPortalV1PortalFeedDotxmlRoute =
     path: '/api/public/portal/v1/$portal/feed.xml',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicPortalV1PortalPropertybookDotxmlRoute =
+  ApiPublicPortalV1PortalPropertybookDotxmlRouteImport.update({
+    id: '/api/public/portal/v1/$portal/propertybook.xml',
+    path: '/api/public/portal/v1/$portal/propertybook.xml',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicPortalV1BazaruldecaseFeedDotxmlRoute =
   ApiPublicPortalV1BazaruldecaseFeedDotxmlRouteImport.update({
     id: '/api/public/portal/v1/bazaruldecase/feed.xml',
@@ -2051,6 +2058,7 @@ export interface FileRoutesByFullPath {
   '/api/public/partner/v1/webhook/deliveries': typeof ApiPublicPartnerV1WebhookDeliveriesRoute
   '/api/public/partner/v1/webhook/test': typeof ApiPublicPartnerV1WebhookTestRoute
   '/api/public/portal/v1/$portal/feed.xml': typeof ApiPublicPortalV1PortalFeedDotxmlRoute
+  '/api/public/portal/v1/$portal/propertybook.xml': typeof ApiPublicPortalV1PortalPropertybookDotxmlRoute
   '/api/public/portal/v1/bazaruldecase/feed.xml': typeof ApiPublicPortalV1BazaruldecaseFeedDotxmlRoute
   '/api/public/portal/v1/developments/$id': typeof ApiPublicPortalV1DevelopmentsIdRoute
   '/api/public/portal/v1/homezz/callback': typeof ApiPublicPortalV1HomezzCallbackRoute
@@ -2318,6 +2326,7 @@ export interface FileRoutesByTo {
   '/api/public/partner/v1/webhook/deliveries': typeof ApiPublicPartnerV1WebhookDeliveriesRoute
   '/api/public/partner/v1/webhook/test': typeof ApiPublicPartnerV1WebhookTestRoute
   '/api/public/portal/v1/$portal/feed.xml': typeof ApiPublicPortalV1PortalFeedDotxmlRoute
+  '/api/public/portal/v1/$portal/propertybook.xml': typeof ApiPublicPortalV1PortalPropertybookDotxmlRoute
   '/api/public/portal/v1/bazaruldecase/feed.xml': typeof ApiPublicPortalV1BazaruldecaseFeedDotxmlRoute
   '/api/public/portal/v1/developments/$id': typeof ApiPublicPortalV1DevelopmentsIdRoute
   '/api/public/portal/v1/homezz/callback': typeof ApiPublicPortalV1HomezzCallbackRoute
@@ -2591,6 +2600,7 @@ export interface FileRoutesById {
   '/api/public/partner/v1/webhook/deliveries': typeof ApiPublicPartnerV1WebhookDeliveriesRoute
   '/api/public/partner/v1/webhook/test': typeof ApiPublicPartnerV1WebhookTestRoute
   '/api/public/portal/v1/$portal/feed.xml': typeof ApiPublicPortalV1PortalFeedDotxmlRoute
+  '/api/public/portal/v1/$portal/propertybook.xml': typeof ApiPublicPortalV1PortalPropertybookDotxmlRoute
   '/api/public/portal/v1/bazaruldecase/feed.xml': typeof ApiPublicPortalV1BazaruldecaseFeedDotxmlRoute
   '/api/public/portal/v1/developments/$id': typeof ApiPublicPortalV1DevelopmentsIdRoute
   '/api/public/portal/v1/homezz/callback': typeof ApiPublicPortalV1HomezzCallbackRoute
@@ -2864,6 +2874,7 @@ export interface FileRouteTypes {
     | '/api/public/partner/v1/webhook/deliveries'
     | '/api/public/partner/v1/webhook/test'
     | '/api/public/portal/v1/$portal/feed.xml'
+    | '/api/public/portal/v1/$portal/propertybook.xml'
     | '/api/public/portal/v1/bazaruldecase/feed.xml'
     | '/api/public/portal/v1/developments/$id'
     | '/api/public/portal/v1/homezz/callback'
@@ -3131,6 +3142,7 @@ export interface FileRouteTypes {
     | '/api/public/partner/v1/webhook/deliveries'
     | '/api/public/partner/v1/webhook/test'
     | '/api/public/portal/v1/$portal/feed.xml'
+    | '/api/public/portal/v1/$portal/propertybook.xml'
     | '/api/public/portal/v1/bazaruldecase/feed.xml'
     | '/api/public/portal/v1/developments/$id'
     | '/api/public/portal/v1/homezz/callback'
@@ -3403,6 +3415,7 @@ export interface FileRouteTypes {
     | '/api/public/partner/v1/webhook/deliveries'
     | '/api/public/partner/v1/webhook/test'
     | '/api/public/portal/v1/$portal/feed.xml'
+    | '/api/public/portal/v1/$portal/propertybook.xml'
     | '/api/public/portal/v1/bazaruldecase/feed.xml'
     | '/api/public/portal/v1/developments/$id'
     | '/api/public/portal/v1/homezz/callback'
@@ -3588,6 +3601,7 @@ export interface RootRouteChildren {
   ApiPublicPartnerV1SandboxResetRoute: typeof ApiPublicPartnerV1SandboxResetRoute
   ApiPublicPartnerV1SandboxSimulateRoute: typeof ApiPublicPartnerV1SandboxSimulateRoute
   ApiPublicPortalV1PortalFeedDotxmlRoute: typeof ApiPublicPortalV1PortalFeedDotxmlRoute
+  ApiPublicPortalV1PortalPropertybookDotxmlRoute: typeof ApiPublicPortalV1PortalPropertybookDotxmlRoute
   ApiPublicPortalV1BazaruldecaseFeedDotxmlRoute: typeof ApiPublicPortalV1BazaruldecaseFeedDotxmlRoute
   ApiPublicPortalV1HomezzCallbackRoute: typeof ApiPublicPortalV1HomezzCallbackRoute
   ApiPublicPortalV1HouseraWebhookRoute: typeof ApiPublicPortalV1HouseraWebhookRoute
@@ -5306,6 +5320,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPortalV1PortalFeedDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/portal/v1/$portal/propertybook.xml': {
+      id: '/api/public/portal/v1/$portal/propertybook.xml'
+      path: '/api/public/portal/v1/$portal/propertybook.xml'
+      fullPath: '/api/public/portal/v1/$portal/propertybook.xml'
+      preLoaderRoute: typeof ApiPublicPortalV1PortalPropertybookDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/portal/v1/bazaruldecase/feed.xml': {
       id: '/api/public/portal/v1/bazaruldecase/feed.xml'
       path: '/api/public/portal/v1/bazaruldecase/feed.xml'
@@ -6123,6 +6144,8 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicPartnerV1SandboxSimulateRoute,
   ApiPublicPortalV1PortalFeedDotxmlRoute:
     ApiPublicPortalV1PortalFeedDotxmlRoute,
+  ApiPublicPortalV1PortalPropertybookDotxmlRoute:
+    ApiPublicPortalV1PortalPropertybookDotxmlRoute,
   ApiPublicPortalV1BazaruldecaseFeedDotxmlRoute:
     ApiPublicPortalV1BazaruldecaseFeedDotxmlRoute,
   ApiPublicPortalV1HomezzCallbackRoute: ApiPublicPortalV1HomezzCallbackRoute,

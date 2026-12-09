@@ -3939,6 +3939,7 @@ export type Database = {
           integration_mode: string
           key_prefix: string
           logo_path: string | null
+          propertybook_xml_enabled: boolean
           public_description: string | null
           rate_limit_per_minute: number
           show_public: boolean
@@ -3956,6 +3957,7 @@ export type Database = {
           integration_mode?: string
           key_prefix: string
           logo_path?: string | null
+          propertybook_xml_enabled?: boolean
           public_description?: string | null
           rate_limit_per_minute?: number
           show_public?: boolean
@@ -3972,6 +3974,7 @@ export type Database = {
           integration_mode?: string
           key_prefix?: string
           logo_path?: string | null
+          propertybook_xml_enabled?: boolean
           public_description?: string | null
           rate_limit_per_minute?: number
           show_public?: boolean
@@ -15839,6 +15842,7 @@ export type Database = {
           _logo: string
           _name: string
           _prefixes: string[]
+          _propertybook?: boolean
           _public: boolean
           _reserved: string[]
           _reserved_prefixes: string[]

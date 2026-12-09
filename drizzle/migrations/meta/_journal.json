@@ -2717,6 +2717,13 @@
       "when": 1796593672233,
       "tag": "0387_whatsapp_inbox",
       "breakpoints": true
+    },
+    {
+      "idx": 388,
+      "version": "7",
+      "when": 1796827802347,
+      "tag": "0388_propertybook_xml_format",
+      "breakpoints": true
     }
   ]
 }

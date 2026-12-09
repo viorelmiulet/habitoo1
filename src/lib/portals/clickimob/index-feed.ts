@@ -101,6 +101,8 @@ export type ClickimobIndexAgency = {
   feed: { base_url: string; token: string };
   /** Doar BazarulDeCase.ro: feedul XML Kyero v3 al agenției. */
   kyero_xml_url?: string;
+  /** Doar portalurile cu formatul activat: feedul XML PropertyBook v1.4 al agenției. */
+  propertybook_xml_url?: string;
 };
 
 export type ClickimobIndex = {

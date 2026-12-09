@@ -3,7 +3,7 @@ import type { PortalDefinition } from "./portals/registry";
 
 export type DynamicFeedPortal = {
   slug: string; display_name: string; key_prefix: string; website: string;
-  logo_path: string | null; xml_enabled: boolean; active: boolean; show_public: boolean;
+  logo_path: string | null; xml_enabled: boolean; propertybook_xml_enabled?: boolean; active: boolean; show_public: boolean;
   integration_mode?: "feed" | "api" | "both" | string;
   public_description?: string | null;
 };
@@ -11,7 +11,7 @@ export const dynamicFeedPortalSchema = z.object({
   slug: z.string().regex(/^[a-z][a-z0-9-]{1,39}$/, "Identificatorul trebuie să aibă 2–40 de litere mici, cifre sau cratime."),
   display_name: z.string().trim().min(2).max(100),
   website: z.string().url().max(500).refine(v => new URL(v).protocol === "https:", "Folosește o adresă HTTPS."),
-  xml_enabled: z.boolean().default(false), show_public: z.boolean().default(false),
+  xml_enabled: z.boolean().default(false), propertybook_xml_enabled: z.boolean().default(false), show_public: z.boolean().default(false),
   logo_path: z.string().regex(/^[a-z][a-z0-9-]{1,39}\/[a-f0-9-]{36}\.(png|jpg|webp|svg)$/).nullable().default(null),
 });
 export function dynamicPortalDefinition(row: DynamicFeedPortal): PortalDefinition {

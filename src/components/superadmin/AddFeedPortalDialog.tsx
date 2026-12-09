@@ -16,14 +16,14 @@ export function AddFeedPortalDialog({ open, onOpenChange, prefixes, onCreated }:
 }) {
   const save = useServerFn(createDynamicFeedPortal);
   const [name, setName] = useState(""); const [slug, setSlug] = useState(""); const [website, setWebsite] = useState("");
-  const [xml, setXml] = useState(false); const [visible, setVisible] = useState(false); const [file, setFile] = useState<File | null>(null);
+  const [xml, setXml] = useState(false); const [propertybook, setPropertybook] = useState(false); const [visible, setVisible] = useState(false); const [file, setFile] = useState<File | null>(null);
   const [pending, setPending] = useState(false); const [error, setError] = useState<string | null>(null);
   const prefix = useMemo(() => { try { return slug ? chooseFeedPrefix(slug, [...prefixes, "hbps_"]) : ""; } catch { return ""; } }, [slug, prefixes]);
   async function submit(event: React.FormEvent) {
     event.preventDefault(); if (pending) return; setPending(true); setError(null);
     let path: string | null = null;
     try {
-      const input = dynamicFeedPortalSchema.parse({ display_name: name, slug, website, xml_enabled: xml, show_public: visible });
+      const input = dynamicFeedPortalSchema.parse({ display_name: name, slug, website, xml_enabled: xml, propertybook_xml_enabled: propertybook, show_public: visible });
       if ([...STATIC_PORTALS, ...PROMOTION_CATALOGS].some(p => p.id === slug)) throw new Error("Identificatorul există deja în registry.");
       if (file) {
         if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) throw new Error("Alege PNG, JPG sau WebP, maximum 2 MB.");
@@ -35,7 +35,7 @@ export function AddFeedPortalDialog({ open, onOpenChange, prefixes, onCreated }:
       }
       const result = await save({ data: { ...input, logo_path: path } });
       onOpenChange(false); onCreated(result.key);
-      setName(""); setSlug(""); setWebsite(""); setFile(null); setXml(false); setVisible(false);
+      setName(""); setSlug(""); setWebsite(""); setFile(null); setXml(false); setPropertybook(false); setVisible(false);
     } catch (failure) {
       if (path) await supabase.storage.from("feed-portal-logos").remove([path]);
       const message = failure instanceof Error ? failure.message : "Portalul nu a putut fi salvat.";
@@ -51,6 +51,7 @@ export function AddFeedPortalDialog({ open, onOpenChange, prefixes, onCreated }:
       <div className="space-y-1.5"><Label htmlFor="feed-website">Site-ul portalului</Label><Input id="feed-website" type="url" value={website} onChange={e => setWebsite(e.target.value)} required placeholder="https://exempluimob.ro" /></div>
       <div className="space-y-1.5"><Label htmlFor="feed-logo">Logo</Label><Input id="feed-logo" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setFile(e.target.files?.[0] ?? null)} /><p className="text-xs text-muted-foreground">PNG, JPG sau WebP · maximum 2 MB</p></div>
       <Label className="flex items-center gap-3"><Checkbox checked={xml} onCheckedChange={v => setXml(v === true)} />Oferă și feed XML Kyero</Label>
+      <Label className="flex items-center gap-3"><Checkbox checked={propertybook} onCheckedChange={v => setPropertybook(v === true)} />Oferă și feed XML PropertyBook</Label>
       <Label className="flex items-center gap-3"><Checkbox checked={visible} onCheckedChange={v => setVisible(v === true)} />Afișează public</Label>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>Renunță</Button><Button type="submit" disabled={pending}>{pending ? "Se salvează…" : "Salvează portalul"}</Button></div>

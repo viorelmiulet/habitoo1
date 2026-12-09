@@ -199,7 +199,8 @@ export async function handlePortalIndex(
       agencies: agencies.map((a) => {
         const token = clickimobFeedToken(a.id, secret, portal, config.prefix);
         const xml = "xmlPath" in config ? `${baseUrl}${config.xmlPath}?token=${encodeURIComponent(token)}` : indexXmlUrl(portal, baseUrl, token);
-        return { ...a, feed: { base_url: `${baseUrl}${indexFeedPath(portal)}`, token }, ...(xml ? { kyero_xml_url: xml } : {}) };
+        const propertybook = "propertybookPath" in config ? `${baseUrl}${config.propertybookPath}?token=${encodeURIComponent(token)}` : null;
+        return { ...a, feed: { base_url: `${baseUrl}${indexFeedPath(portal)}`, token }, ...(xml ? { kyero_xml_url: xml } : {}), ...(propertybook ? { propertybook_xml_url: propertybook } : {}) };
       }),
     };
     await deps.log({ ...base, organizationId: null, status: 200, items: body.agencies.length });

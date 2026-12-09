@@ -12,7 +12,7 @@ import type {z} from "zod";
 export type PartnerForm=z.infer<typeof partnerPortalSchema>;
 export function PartnerPortalDialog({initial,onClose,onSaved}:{initial:PartnerForm|null;onClose:()=>void;onSaved:()=>void}){
   const save=useServerFn(savePartnerPortal);
-  const [form,setForm]=useState<PartnerForm>(initial??{slug:"",display_name:"",website:"",logo_path:null,xml_enabled:false,show_public:false,active:true,integration_mode:"api",rate_limit_per_minute:120});
+  const [form,setForm]=useState<PartnerForm>(initial??{slug:"",display_name:"",website:"",logo_path:null,xml_enabled:false,propertybook_xml_enabled:false,show_public:false,active:true,integration_mode:"api",rate_limit_per_minute:120});
   const [file,setFile]=useState<File|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
   async function submit(e:React.FormEvent){e.preventDefault();if(busy)return;setBusy(true);setError("");let path:string|null=null;
     try {const input=partnerPortalSchema.parse(form);
@@ -30,6 +30,7 @@ export function PartnerPortalDialog({initial,onClose,onSaved}:{initial:PartnerFo
       <Label htmlFor="partner-limit">Cereri pe minut / cheie</Label><Input id="partner-limit" type="number" min={1} max={100000} required value={form.rate_limit_per_minute} onChange={e=>setForm({...form,rate_limit_per_minute:Number(e.target.value)})}/>
       <Label className="flex items-center gap-2"><Checkbox checked={form.active} onCheckedChange={v=>setForm({...form,active:v===true})}/>Activ</Label>
       <Label className="flex items-center gap-2"><Checkbox checked={form.xml_enabled} onCheckedChange={v=>setForm({...form,xml_enabled:v===true})}/>XML Kyero</Label>
+      <Label className="flex items-center gap-2"><Checkbox checked={form.propertybook_xml_enabled} onCheckedChange={v=>setForm({...form,propertybook_xml_enabled:v===true})}/>Oferă și feed XML PropertyBook</Label>
       <Label className="flex items-center gap-2"><Checkbox checked={form.show_public} onCheckedChange={v=>setForm({...form,show_public:v===true})}/>Afișează public</Label>
       {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Renunță</Button><Button type="submit" disabled={busy}>{busy?"Se salvează…":"Salvează"}</Button></div>
