@@ -3,7 +3,7 @@ import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
   plugins: [tsconfigPaths()],
-  test: {
+  test: { setupFiles: ["./src/test/block-real-email.ts"],
     include: [
       "src/lib/property-land-required.test.ts",
       "src/components/app/tests/property-land-fields.test.tsx",

@@ -2,7 +2,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: { alias: { "@": new URL("./src", import.meta.url).pathname } },
-  test: {
+  test: { setupFiles: ["./src/test/block-real-email.ts"],
     include: [
       "src/lib/portals/portal-grid.test.ts",
       "src/components/app/AgencyPortalCatalogCard.layout.test.tsx",

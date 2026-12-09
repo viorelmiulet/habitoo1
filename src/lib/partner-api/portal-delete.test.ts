@@ -47,7 +47,7 @@ beforeAll(async () => {
     CREATE TABLE public.partner_api_webhooks(portal text REFERENCES public.dynamic_feed_portals(slug));
     CREATE TABLE public.portal_connections(portal text,organization_id uuid,activated boolean);
     CREATE TABLE public.portal_publications(portal_key text,property_id uuid,enabled boolean);
-    CREATE TABLE public.development_portal_selections(portal_key text,development_id uuid);
+    CREATE TABLE public.development_portal_selections(portal_key text,development_id uuid,enabled boolean DEFAULT true);
     CREATE TABLE public.profiles(id uuid,organization_id uuid);
     CREATE TABLE public.agent_development_permissions(user_id uuid PRIMARY KEY,organization_id uuid,allowed_portals text[]);
     CREATE TABLE public.audit_logs(actor_id uuid,action text,entity text,old_values jsonb,new_values jsonb,created_by uuid);
@@ -180,5 +180,56 @@ describe("ștergerea definitivă a unui portal partener", () => {
     quiet.mockRestore();
     expect(result.logo_removed).toBe(false);
     expect(await count("dynamic_feed_portals", "slug")).toBe(0);
+  });
+  it("șterge un portal cu selecții de ansambluri fără să creeze joburi", async () => {
+    const slug = "ansambluri-portal-sa2";
+    await sql.exec("ALTER TABLE public.development_portal_selections DISABLE TRIGGER development_portal_selection_changed");
+    await seed(slug);
+    await sql.exec(`INSERT INTO public.development_portal_selections(portal_key,development_id) VALUES('${slug}',gen_random_uuid()),('${slug}',gen_random_uuid())`);
+    await sql.exec("ALTER TABLE public.development_portal_selections ENABLE TRIGGER development_portal_selection_changed");
+    const jobs = async () => (await sql.query<{ portal_key: string; n: number }>("SELECT portal_key,count(*)::int n FROM public.development_portal_jobs GROUP BY 1 ORDER BY 1")).rows;
+    const before = await jobs();
+    expect(await count("development_portal_selections", "portal_key", slug)).toBe(3);
+
+    await sql.exec("SET test.admin='true'");
+    await deletePartnerPortalCore(db, logos(), { slug, confirmation: slug });
+
+    expect(await count("development_portal_selections", "portal_key", slug)).toBe(0);
+    // Nothing was queued: the only change is the portal's own unfinished job, which is dropped.
+    expect(await jobs()).toEqual(before.map(row => row.portal_key === slug ? { ...row, n: row.n - 1 } : row));
+    expect(await count("development_portal_jobs", "portal_key", slug)).toBe(1);
+  });
+
+  it("în afara ștergerii unui portal, selecțiile ansamblurilor urmează regula de dinainte", async () => {
+    // Same statements as before SA1, except the single bypass line.
+    const body = (file: string) => {
+      const text = readFileSync(file, "utf8");
+      const start = text.indexOf("DECLARE did uuid", text.indexOf("FUNCTION public.development_portal_selection_changed()"));
+      return text.slice(start, text.indexOf("RETURN coalesce(NEW,OLD);END", start)).split("\n").map(line => line.trim()).filter(Boolean);
+    };
+    const current = body("drizzle/migrations/0390_partner_portal_delete_fix.sql");
+    const bypass = current.filter(line => line.includes("habitoo.portal_delete"));
+    expect(bypass).toEqual(["IF TG_OP='DELETE' AND current_setting('habitoo.portal_delete',true)='on' AND public.is_superadmin() AND NOT public.partner_portal_is_builtin(OLD.portal_key) THEN RETURN OLD; END IF;"]);
+    expect(current.filter(line => !bypass.includes(line))).toEqual(body("drizzle/migrations/0346_development_portal_batch.sql"));
+    expect(current.join(" ")).not.toContain("xmin");
+
+    // The ordinary rule refuses here because the test user cannot edit the development.
+    await sql.exec("CREATE OR REPLACE FUNCTION public.can_access_development(uuid, boolean) RETURNS boolean LANGUAGE sql AS $$ SELECT false $$");
+    await sql.exec("ALTER TABLE public.development_portal_selections DISABLE TRIGGER development_portal_selection_changed");
+    await sql.exec("INSERT INTO public.development_portal_selections(portal_key,development_id) VALUES('storia',gen_random_uuid())");
+    await sql.exec("ALTER TABLE public.development_portal_selections ENABLE TRIGGER development_portal_selection_changed");
+    const refused = (key: string) => expect(sql.exec(`DELETE FROM public.development_portal_selections WHERE portal_key='${key}'`)).rejects.toThrow("Nu ai drepturi să editezi acest ansamblu.");
+    try {
+      await sql.exec("SET test.admin='true'");
+      await refused(OTHER); // SuperAdmin, but not inside delete_partner_portal
+      await sql.exec("SET habitoo.portal_delete='on'");
+      await refused("storia"); // a portal integrated in code never takes the bypass
+      await sql.exec("SET test.admin='false'");
+      await refused(OTHER); // the setting alone, without SuperAdmin, changes nothing
+    } finally {
+      await sql.exec("RESET habitoo.portal_delete; SET test.admin='false'");
+    }
+    expect(await count("development_portal_selections", "portal_key", OTHER)).toBe(1);
+    expect(await count("development_portal_selections", "portal_key", "storia")).toBe(1);
   });
 });

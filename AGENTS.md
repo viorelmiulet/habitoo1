@@ -24,8 +24,7 @@
 - Public photos share PublicPhotoHeading and a leaf asset registry; publicHead defaults elsewhere. Why: consistent previews.
 - Public agency list/logo/profile share eligibility; RPC ordering is preserved without exposing status. All visible agencies have profiles; agent phones need opt-in and access. Why: inactive visibility must not expose contact or alter private access.
 - Social posters share a dialog-scoped decoded-image pool for thumbnails/PNG; styles/templates persist locally and latest blob stays in memory. Why: avoid duplicate downloads and use the same poster at every destination.
-
-- Superadmin mail replies use a single nonmodal MailReplyWindow and the unchanged replyMail contract, with a stable draft send key and synchronous in-flight lock. Why: preserve draft state and prevent duplicate submissions without changing server behavior.
+- Superadmin mail replies: one nonmodal MailReplyWindow, unchanged replyMail contract, stable draft send key, synchronous in-flight lock. Why: keep drafts, no duplicate sends.
 - Agent chat lives only in `chat_*` tables (1-to-1 ordered pair, RLS by participant, contacts via `chat_directory`, block = recipient's `blocked_at`); unread emails via armed cron `chat_email_claim` (15 min, max 1/conversation/hour); never in `notifications`. Why: separate from collaboration messages and the portal-error bell.
 - Chat emails use `renderHabitooEmail`, read after claim, sign private images and resolve recipient-visible conversations; retain unsubscribe. Why: consistent delivery and privacy.
 - Property features share stable taxonomy groups and one edit/create panel layout, with no saved display mode. Why: preserve values, focus and identical writes.
@@ -46,7 +45,6 @@
 - MAP tabs share brand assets.
 - hbsync market lock expiry and bounded retry are scoped to its importer via explicit claim arguments; other importers retain the RPC default. Why: recover interrupted partial pushes without altering manual or scheduled sync semantics.
 - ACP observed-age filters share whole-day timestamp bounds on first_seen_at across listing counts and intelligence aggregates; source choices come from the canonical market registry. Why: re-imports must not reset age and observed duration must never imply traffic or confirmed time-to-sale.
-
 - Removed publishing integrations have no registry definition, adapter, requirements, logo or public detail content; shared import formats and historical data remain intact. Why: removal must stop availability and outbound calls without rewriting history or unrelated imports.
 - Imobiliare media: one replacement-gallery POST plus read-back; photos pre-resized by storage transformation after watermark, single-pass per-photo JPEG only as over-budget fallback; card reads the gallery without token refresh. Why: confirmed galleries within Worker CPU/memory.
 - Superadmin surfaces use `withMarketDataNav` and `SuperadminGate` (`superadminGateDecision`); direct links redirect. Why: menu visibility and route access must agree.
@@ -60,7 +58,6 @@
 - Public collaboration copy and FAQ share a browser-safe content module with no private reads. Why: static SSR and matching FAQ schema without coupling public content to authenticated collaboration handlers.
 - Internal AI fallback restarts complete read/generation callbacks before persistence or approval; native assistant blocks and tool IDs stay in memory. ID vision uses high-detail attachments; ACP interpretation uses the same registry, one JSON correction and final-provider usage/model. Other contracts keep their providers. Why: prevent mixed histories, duplicate actions and identity-image persistence while preserving deterministic ACP values.
 - AI music uses a server-only direct fal ACE-Step call (no queue, 110 s timeout), handler-scoped FAL_KEY, 30 successes/day, inactive tracks and failure cleanup; recoverable failures return safe-message DTOs and record stage codes in ai_usage_events.extra_info, never provider bodies; unexpected errors also record sanitized error_name/message. Why: preserve privacy and actionable production diagnostics.
-
 - Studio AI: Gemini images, fal video/Kontext (models in `ai_model_settings`), private media, one usage event. Paid AI reserves credits atomically (`ai_credit_reserve`; text `withAiCredits`, media triggers), refunds on failure; ID scan free; features on unless `enabled=false`. Why: one budget.
 - Galleries share PhotoViewer; client offers follow src/lib/AGENTS.md; guide clicks stay safe. Why: privacy.
 - Lists share ListPagination/use-list-state; geography uses scoped choices/invoker RPCs (src/lib/AGENTS.md). Why: safe OR/counts.
@@ -68,3 +65,4 @@
 - ACP demand uses CRM requests and `acp/report/demand-place.ts` only. Why: no social reads; deterministic matching and provenance stay intact.
 - `market_listings` retention runs only in `market_listings_lifecycle()` (nightly cron): unseen 14 days → inactive with `disappeared_at`, `last_seen_at` older than 365 days → deleted; ingestion never deletes and ignores observations older than the stored `last_seen_at`. ACP v5 weights inactive offers by age. Why: one place for retention, idempotent historical imports.
 - ACP PDF reports render only the version snapshot (extras in `snapshot.report`); photos/OSM tiles fall back to placeholders; appendix opt-in; demand counts (`report/demand*.ts`) are computed at generation, partner-only numbers, frozen. Why: reproducible, private.
+- Niciun test și nicio verificare nu trimite emailuri reale către portaluri sau agenții. Guard: src/test/AGENTS.md.
