@@ -2,12 +2,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Check, Code2, Copy, Download, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PROPERTYBOOK_SAMPLE_PATH } from "@/lib/portals/propertybook/sample";
 import { apiSpec, operations, requestExample, responseExample, schemaRows, schemaType, type Schema, type Operation } from "@/lib/developer-docs";
 
 const sections = [
   ["introducere", "Introducere"], ["site-agentie", "Site-ul propriu al agenției"], ["pornire", "Pornire rapidă"], ["onboarding", "Onboarding și chei"],
   ["autentificare", "Autentificare"], ["index", "Indexul agențiilor"], ["anunturi", "Feedul de anunțuri"],
-  ["ansambluri", "Ansambluri"], ["agenti", "Agenți și agenție"], ["poze", "Poze"], ["xml", "Feed XML (Kyero v3)"],
+  ["ansambluri", "Ansambluri"], ["agenti", "Agenți și agenție"], ["poze", "Poze"], ["xml", "Feed XML (Kyero v3)"], ["xml-propertybook", "Feed XML PropertyBook v1.4"],
   ["leaduri", "Trimiterea lead-urilor"], ["vizionari", "Vizualizări"], ["erori", "Erori și coduri de răspuns"],
   ["limite", "Limite de cereri"], ["practici", "Bune practici"], ["istoric", "Istoric versiuni"], ["contact-tehnic", "Contact tehnic"],
 ] as const;
@@ -188,6 +189,14 @@ export function DeveloperDocs() {
         <Section id="agenti" title="Agenți și agenție"><Endpoints match={p => p.endsWith("/agents") || p.endsWith("/agency")} /></Section>
         <Section id="poze" title="Poze"><p>{guide.recommendations[2]}</p><Endpoints match={p => p.includes("/media/")} /></Section>
         <Section id="xml" title="Feed XML (Kyero v3)"><Endpoints match={p => p.endsWith("feed.xml")} /></Section>
+        <Section id="xml-propertybook" title="Feed XML PropertyBook v1.4">
+          <p>Un document XML complet per agenție, în formatul PropertyBook v1.4: agenția, agenții responsabili și anunțurile, fiecare legat de agenție și de agent prin ID. Conține exact anunțurile din feedul JSON al aceleiași chei. Formatul se activează per portal, la cerere; URL-ul fiecărei agenții apare în index, în câmpul <code>propertybook_xml_url</code>.</p>
+          <p><a href={PROPERTYBOOK_SAMPLE_PATH} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-navy underline underline-offset-4"><ExternalLink className="size-4" /> Exemplu complet: propertybook-exemplu.xml</a> <span className="text-sm text-muted-foreground">— date fictive, produs de același generator ca feedul real.</span></p>
+          <Endpoints match={p => p.endsWith("propertybook.xml")} />
+          <h3 className="pt-4 text-xl font-bold text-navy">Maparea câmpurilor anunțului</h3>
+          <p className="text-sm text-muted-foreground">{apiSpec.components.schemas.PropertyBookListing?.description}</p>
+          <div data-testid="propertybook-schema"><FieldTable schema={apiSpec.components.schemas.PropertyBookListing ?? {}} /></div>
+        </Section>
         <Section id="leaduri" title="Trimiterea lead-urilor"><Endpoints match={p => p.endsWith("/contacts")} /></Section>
         <Section id="vizionari" title="Vizualizări"><p className="border-l-2 border-gold pl-4 font-semibold">În acest API, „visits” înseamnă vizualizări ale anunțurilor, nu programări de vizionare.</p><Endpoints match={p => p.endsWith("/visits")} /></Section>
         <Section id="erori" title="Erori și coduri de răspuns"><p>Codurile posibile sunt listate la fiecare endpoint. Erorile JSON urmează exemplul de mai jos; unele răspunsuri au corp gol sau text simplu, conform codului și formatului documentat la fiecare endpoint.</p><CodeBlock text={JSON.stringify({error: "Invalid or revoked API token.", api_version: apiSpec.components.schemas.Error?.properties?.api_version?.const}, null, 2)} label="Exemplu de eroare JSON · 401" /><h3 className="font-semibold">Particularități și limite pentru integrare</h3><ul className="list-disc space-y-3 pl-5 text-sm text-muted-foreground">{apiSpec["x-code-ambiguities"].map(p => <li key={p}>{p}</li>)}</ul></Section>

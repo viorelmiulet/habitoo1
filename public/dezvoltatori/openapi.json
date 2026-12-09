@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "Habitoo — API pentru integrarea portalurilor",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "description": "API pentru indexul agențiilor, anunțuri JSON, fotografii, lead-uri, vizualizări și XML Kyero v3. Toate exemplele sunt fictive. Cheia de index descoperă agențiile; tokenul fiecărei agenții autorizează accesul numai la aceasta. Folosiți Bearer; /sites/v1 nu acceptă token în query. Scopuri: feed:read, agents:read, leads:write. Limită orientativă: 120 cereri/60 secunde pentru aceeași cheie și adresă IP, inclusiv XML; media nu are o limită specifică. Limita poate varia între cereri: tratați 429 prin reîncercare cu întârziere progresivă. Parcurgeți toate paginile înainte de reconciliere; ordinea poate varia între pagini și nu există cursor sau instantaneu comun. Agențiile în perioada de retragere au inventar gol. XML și index: generarea incompletă întoarce 503 cu Retry-After: 300. Nu retrageți anunțuri după un răspuns care nu e 200 complet."
   },
   "x-developer-guide": {
@@ -26,6 +26,11 @@
       "Trimiteți un message_id stabil pentru fiecare lead și un event_id stabil pentru fiecare eveniment de vizualizare. event_id previne incrementul dublu la retrimitere, inclusiv după rotirea cheii portalului. Fără event_id, nu retrimiteți automat POST visits după un timeout. La 503 așteptați Retry-After: 300; la 429 folosiți întârziere progresivă."
     ],
     "history": [
+      {
+        "version": "1.4.0",
+        "date": "2026-12-09",
+        "description": "Feed XML PropertyBook v1.4, aditiv: endpoint per agenție, activat per portal, și propertybook_xml_url în index. Restul contractului rămâne neschimbat."
+      },
       {
         "version": "1.3.0",
         "date": "2026-11-20",
@@ -167,6 +172,9 @@
     },
     {
       "name": "XML Kyero"
+    },
+    {
+      "name": "XML PropertyBook"
     }
   ],
   "paths": {
@@ -2105,6 +2113,163 @@
         }
       }
     },
+    "/api/public/portal/v1/{portal}/propertybook.xml": {
+      "get": {
+        "summary": "Inventar XML PropertyBook v1.4",
+        "description": "Disponibil numai pentru portalurile cărora Habitoo le-a activat acest format; altfel 401. Necesită feed:read și tokenul agenției primit în indexul aceluiași portal (câmpul propertybook_xml_url conține URL-ul complet). Un token de site primește 403; tokenurile altor portaluri primesc 401. Document complet, fără paginare, pentru o singură agenție: aceleași anunțuri eligibile și selectate ca în feedul JSON, cu agenția, agenții responsabili și toate fotografiile. Fiecare listing trimite la agenție și la agent prin ID. Vânzarea și închirierea simultane produc două elemente, cu ID-urile {id}-V și {id}-I. Câmpurile fără valoare lipsesc. Numerele de telefon și adresele de email sunt eliminate din descriere. În grace: inventar gol cu 200. Dacă vreo parte a inventarului nu poate fi furnizată sau un anunț nu poate fi reprezentat (tip necunoscut, preț lipsă, monedă diferită de EUR/RON), răspunsul este 503 cu Retry-After: 300, fără XML parțial. Nu retrageți anunțuri după un răspuns care nu e 200 complet. Exemplu complet: https://www.habitoo.ro/dezvoltatori/propertybook-exemplu.xml",
+        "tags": [
+          "XML PropertyBook"
+        ],
+        "security": [
+          {
+            "AgencyBearer": []
+          },
+          {
+            "AgencyBasic": []
+          },
+          {
+            "FeedTokenHeader": []
+          },
+          {
+            "ApiKeyHeader": []
+          },
+          {
+            "ApiKeyLegacyHeader": []
+          },
+          {
+            "XmlTokenQuery": []
+          },
+          {
+            "XmlKeyQuery": []
+          },
+          {
+            "XmlApiKeyQuery": []
+          },
+          {
+            "XmlApikeyQuery": []
+          },
+          {
+            "XmlApiKeyCamelQuery": []
+          }
+        ],
+        "x-required-scopes": "feed:read",
+        "parameters": [
+          {
+            "name": "portal",
+            "in": "path",
+            "required": true,
+            "description": "Identificatorul portalului, același ca în URL-ul indexului.",
+            "schema": {
+              "type": "string",
+              "example": "exempluportal"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inventar XML complet sau inventar gol intenționat; niciodată XML parțial la eroare.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-cache, must-revalidate"
+                }
+              }
+            },
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyBookDocument"
+                },
+                "example": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<feed><metadata><date>2026-12-09 12:00:00</date><version>1.4</version></metadata><client><phone>0700000001</phone><logo>https://crm.habitoo.ro/api/public/sites/v1/media/agency/aaaaaaaa-0000-4000-8000-000000000001</logo></client><agencies><agency><id>aaaaaaaa-0000-4000-8000-000000000001</id><name>Agenția Fictivă Imobiliare</name><address>Str. Exemplului nr. 1, Cluj-Napoca</address><email>office@example.org</email><phone>0700000001</phone><logo>https://crm.habitoo.ro/api/public/sites/v1/media/agency/aaaaaaaa-0000-4000-8000-000000000001</logo></agency></agencies><brokers><broker><id>bbbbbbbb-0000-4000-8000-000000000001</id><name>Ana Exemplu</name><phone>0700000011</phone><email>ana.exemplu@example.org</email><agency>aaaaaaaa-0000-4000-8000-000000000001</agency><photo>https://crm.habitoo.ro/api/public/sites/v1/media/agent/bbbbbbbb-0000-4000-8000-000000000001</photo></broker><broker><id>bbbbbbbb-0000-4000-8000-000000000002</id><name>Mihai Model</name><phone>0700000012</phone><email>mihai.model@example.org</email><agency>aaaaaaaa-0000-4000-8000-000000000001</agency></broker></brokers><listings><listing><id>dddddddd-0000-4000-8000-000000000001</id><date_added>2026-11-15</date_added><property_type>residential</property_type><property_subtype>appartment</property_subtype><listing_type>sale</listing_type><agency>aaaaaaaa-0000-4000-8000-000000000001</agency><broker>bbbbbbbb-0000-4000-8000-000000000001</broker><geo_location><lat>46.7784</lat><lon>23.6172</lon></geo_location><address><county>Cluj</county><city>Cluj-Napoca</city><neighbourhood>Mărăști</neighbourhood><street>Exemplului</street><street_number>7</street_number></address><price><price>125000</price><currency>EUR</currency><price_type>full</price_type><price_eur>125000</price_eur></price><commission>2%</commission><exclusivity>1</exclusivity><area>54.5</area><title><![CDATA[Apartament 2 camere decomandat, Mărăști]]></title><description><![CDATA[Apartament luminos, la etajul 3 din 10, aproape de parc.\nDetalii la sau.]]></description><images><image>https://crm.habitoo.ro/api/public/sites/v1/media/cccccccc-0000-4000-8000-000000000001</image><image>https://crm.habitoo.ro/api/public/sites/v1/media/cccccccc-0000-4000-8000-000000000002</image><image>https://crm.habitoo.ro/api/public/sites/v1/media/cccccccc-0000-4000-8000-000000000003</image></images><url>https://www.habitoo.ro/oferta/apartament-2-camere-marasti-exemplu</url><rooms>2</rooms><bathrooms>1</bathrooms><kitchens>1</kitchens><balconies>1</balconies><appartment_type>Decomandat</appartment_type><floor>3</floor><building_floors>10</building_floors><air_conditionning>1</air_conditionning><internet>1</internet><television>0</television><security>1</security><phone>0</phone><wather>1</wather><gas>1</gas><electricity>1</electricity><termopan>1</termopan><wood_floors>1</wood_floors><heatting_system>individual</heatting_system><furnished>full</furnished><parking>1</parking><build_year>2019</build_year><build_materials>Beton</build_materials></listing><listing><id>dddddddd-0000-4000-8000-000000000002-V</id><date_added>2026-11-20</date_added><property_type>residential</property_type><property_subtype>appartment</property_subtype><listing_type>sale</listing_type><agency>aaaaaaaa-0000-4000-8000-000000000001</agency><broker>bbbbbbbb-0000-4000-8000-000000000002</broker><geo_location><lat>46.7561</lat><lon>23.5807</lon></geo_location><address><county>Cluj</county><city>Cluj-Napoca</city><neighbourhood>Zorilor</neighbourhood></address><price><price>189000</price><currency>EUR</currency><price_type>full</price_type><price_eur>189000</price_eur></price><area>72</area><title><![CDATA[Apartament 3 camere, Zorilor]]></title><description><![CDATA[Apartament disponibil atât la vânzare, cât și la închiriere.]]></description><images><image>https://crm.habitoo.ro/api/public/sites/v1/media/cccccccc-0000-4000-8000-000000000004</image><image>https://crm.habitoo.ro/api/public/sites/v1/media/cccccccc-0000-4000-8000-000000000005</image></images><url>https://www.habitoo.ro/oferta/apartament-3-camere-zorilor-exemplu</url><rooms>3</rooms><bathrooms>2</bathrooms><kitchens>1</kitchens><appartment_type>Semidecomandat</appartment_type><floor>1</floor><building_floors>4</building_floors><internet>1</internet><television>1</television><phone>0</phone><wather>1</wather><gas>0</gas><electricity>1</electricity><heatting_system>shared</heatting_system><furnished>partial</furnished><build_year>2008</build_year></listing><listing><id>dddddddd-0000-4000-8000-000000000002-I</id><date_added>2026-11-20</date_added><property_type>residential</property_type><property_subtype>appartment</property_subtype><listing_type>rent</listing_type><agency>aaaaaaaa-0000-4000-8000-000000000001</agency><broker>bbbbbbbb-0000-4000-8000-000000000002</broker><geo_location><lat>46.7561</lat><lon>23.5807</lon></geo_location><address><county>Cluj</county><city>Cluj-Napoca</city><neighbourhood>Zorilor</neighbourhood></address><price><price>4500</price><currency>RON</currency><price_type>full</price_type><rent_period>month</rent_period></price><area>72</area><title><![CDATA[Apartament 3 camere, Zorilor]]></title><description><![CDATA[Apartament disponibil atât la vânzare, cât și la închiriere.]]></description><images><image>https://crm.habitoo.ro/api/public/sites/v1/media/cccccccc-0000-4000-8000-000000000004</image><image>https://crm.habitoo.ro/api/public/sites/v1/media/cccccccc-0000-4000-8000-000000000005</image></images><url>https://www.habitoo.ro/oferta/apartament-3-camere-zorilor-exemplu</url><rooms>3</rooms><bathrooms>2</bathrooms><kitchens>1</kitchens><appartment_type>Semidecomandat</appartment_type><floor>1</floor><building_floors>4</building_floors><internet>1</internet><television>1</television><phone>0</phone><wather>1</wather><gas>0</gas><electricity>1</electricity><heatting_system>shared</heatting_system><furnished>partial</furnished><build_year>2008</build_year></listing><listing><id>dddddddd-0000-4000-8000-000000000003</id><date_added>2026-12-01</date_added><property_type>land</property_type><property_subtype>residential</property_subtype><listing_type>sale</listing_type><agency>aaaaaaaa-0000-4000-8000-000000000001</agency><broker>bbbbbbbb-0000-4000-8000-000000000001</broker><geo_location><lat>46.7475</lat><lon>23.4901</lon></geo_location><address><county>Cluj</county><city>Florești</city></address><price><price>68000</price><currency>EUR</currency><price_type>full</price_type><price_eur>68000</price_eur></price><area>800</area><title><![CDATA[Teren intravilan 800 mp, Florești]]></title><description><![CDATA[Teren construibil, front stradal de 20 m.]]></description><images><image>https://crm.habitoo.ro/api/public/sites/v1/media/cccccccc-0000-4000-8000-000000000006</image></images><url>https://www.habitoo.ro/oferta/teren-intravilan-floresti-exemplu</url><wather>1</wather><gas>0</gas><electricity>1</electricity></listing></listings></feed>"
+              }
+            }
+          },
+          "401": {
+            "description": "Token absent, invalid sau revocat; inclusiv token de feed provenit din indexul altui portal. Răspuns JSON Error.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "no-store"
+              },
+              "x-habitoo-api-version": {
+                "schema": {
+                  "const": "habitoo-site-feed/1.1",
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Token valid de site sau cheie validă pentru alt portal; ori lipsește scopul feed:read. XML acceptă numai tokenul portalului său. Răspuns JSON Error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Limita locală a fost depășită; fără Retry-After.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "no-store"
+              },
+              "x-habitoo-api-version": {
+                "schema": {
+                  "const": "habitoo-site-feed/1.1",
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Inventarul nu a putut fi generat complet. Nu retrageți anunțuri după un răspuns care nu e 200 complet. Reîncercați după 300 secunde.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "const": "300"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "const": "Service unavailable. Nu retrageți anunțuri după un răspuns care nu e 200 complet."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/public/sites/v1/developments": {
       "get": {
         "summary": "Lista ansamblurilor",
@@ -3812,6 +3977,12 @@
             "description": "Prezent numai pentru bazaruldecase: URL XML cu token individual în query.",
             "format": "uri",
             "example": "https://www.habitoo.ro/api/public/portal/v1/bazaruldecase/feed.xml?token=hbxx_EXEMPLU_AGENTIE.SEMNATURA_FICTIVA"
+          },
+          "propertybook_xml_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Prezent numai pentru portalurile cu formatul PropertyBook v1.4 activat: URL XML cu token individual în query.",
+            "example": "https://www.habitoo.ro/api/public/portal/v1/exempluportal/propertybook.xml?token=hbxx_EXEMPLU_AGENTIE.SEMNATURA_FICTIVA"
           }
         },
         "required": [
@@ -4881,6 +5052,476 @@
         "required": [
           "data",
           "api_version"
+        ]
+      },
+      "PropertyBookListing": {
+        "type": "object",
+        "description": "Un anunț din feedul PropertyBook. Numele elementelor sunt cele din specificația PropertyBook v1.4, inclusiv ortografia lor (appartment, air_conditionning, heatting_system, wather). Un câmp fără valoare lipsește din document; nu apar elemente goale și nimic nu este dedus.",
+        "required": [
+          "id",
+          "property_type",
+          "property_subtype",
+          "listing_type",
+          "agency",
+          "price"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID-ul constant al anunțului (UUID). Un anunț simultan de vânzare și de închiriere apare de două ori, cu sufixele -V (vânzare) și -I (închiriere). Același ID, cu sau fără sufix, se trimite ca listing_id la trimiterea unui lead."
+          },
+          "date_added": {
+            "type": "string",
+            "description": "Data adăugării anunțului, YYYY-MM-DD, ora României.",
+            "format": "date"
+          },
+          "property_type": {
+            "type": "string",
+            "description": "Categoria proprietății.",
+            "enum": [
+              "residential",
+              "commercial",
+              "land"
+            ]
+          },
+          "property_subtype": {
+            "type": "string",
+            "description": "Subcategoria: appartment (apartament, garsonieră, penthouse, duplex) sau house (casă, vilă) la residential; commerce (spațiu comercial), office (birou) sau storage (hală, garaj) la commercial; residential la land.",
+            "enum": [
+              "appartment",
+              "house",
+              "commerce",
+              "office",
+              "storage",
+              "residential"
+            ]
+          },
+          "listing_type": {
+            "type": "string",
+            "description": "Tranzacția.",
+            "enum": [
+              "sale",
+              "rent"
+            ]
+          },
+          "agency": {
+            "type": "string",
+            "description": "ID-ul agenției; corespunde unui agencies/agency/id."
+          },
+          "broker": {
+            "type": "string",
+            "description": "ID-ul agentului responsabil; corespunde unui brokers/broker/id."
+          },
+          "geo_location": {
+            "type": "object",
+            "description": "Coordonatele publice ale anunțului; aproximate când agenția nu publică locația exactă.",
+            "properties": {
+              "lat": {
+                "type": "string",
+                "description": "Latitudine."
+              },
+              "lon": {
+                "type": "string",
+                "description": "Longitudine."
+              }
+            }
+          },
+          "address": {
+            "type": "object",
+            "description": "Adresa pe subcâmpuri.",
+            "properties": {
+              "county": {
+                "type": "string",
+                "description": "Județul."
+              },
+              "city": {
+                "type": "string",
+                "description": "Localitatea."
+              },
+              "neighbourhood": {
+                "type": "string",
+                "description": "Zona sau cartierul."
+              },
+              "street": {
+                "type": "string",
+                "description": "Strada; prezentă numai când agenția publică locația exactă."
+              },
+              "street_number": {
+                "type": "string",
+                "description": "Numărul; prezent numai când agenția publică locația exactă."
+              }
+            }
+          },
+          "price": {
+            "type": "object",
+            "description": "Prețul tranzacției.",
+            "required": [
+              "price",
+              "currency",
+              "price_type"
+            ],
+            "properties": {
+              "price": {
+                "type": "string",
+                "description": "Prețul total, în moneda anunțului."
+              },
+              "currency": {
+                "type": "string",
+                "description": "Moneda.",
+                "enum": [
+                  "EUR",
+                  "RON"
+                ]
+              },
+              "price_type": {
+                "type": "string",
+                "description": "Întotdeauna full: prețul este total, nu pe metru pătrat.",
+                "enum": [
+                  "full",
+                  "m2"
+                ]
+              },
+              "price_eur": {
+                "type": "string",
+                "description": "Prețul în euro; prezent numai când moneda anunțului este EUR."
+              },
+              "rent_period": {
+                "type": "string",
+                "description": "Prezent numai la închiriere.",
+                "const": "month"
+              }
+            }
+          },
+          "commission": {
+            "type": "string",
+            "description": "Comisionul, așa cum l-a completat agenția (text liber, de exemplu „2%”); lipsește dacă nu este completat."
+          },
+          "exclusivity": {
+            "type": "string",
+            "description": "Prezent numai când anunțul este marcat ca exclusivitate.",
+            "const": "1"
+          },
+          "area": {
+            "type": "string",
+            "description": "Suprafața utilă în mp; la terenuri, suprafața terenului."
+          },
+          "land_area": {
+            "type": "string",
+            "description": "Suprafața terenului în mp, pentru case și alte proprietăți cu teren; la terenuri suprafața este în area."
+          },
+          "title": {
+            "type": "string",
+            "description": "Titlul anunțului (CDATA); titlul propriu portalului, dacă agenția l-a activat."
+          },
+          "description": {
+            "type": "string",
+            "description": "Descrierea ca text simplu (CDATA), fără HTML. Numerele de telefon și adresele de email sunt eliminate."
+          },
+          "images": {
+            "type": "object",
+            "description": "Toate fotografiile publicabile, coperta prima, cu watermarkul agenției dacă este activ.",
+            "properties": {
+              "image": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "URL HTTPS al fotografiei.",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "url": {
+            "type": "string",
+            "description": "Pagina publică a ofertei pe habitoo.ro.",
+            "format": "uri"
+          },
+          "rooms": {
+            "type": "string",
+            "description": "Numărul de camere."
+          },
+          "bathrooms": {
+            "type": "string",
+            "description": "Numărul de băi."
+          },
+          "kitchens": {
+            "type": "string",
+            "description": "Numărul de bucătării."
+          },
+          "balconies": {
+            "type": "string",
+            "description": "Numărul de balcoane."
+          },
+          "appartment_type": {
+            "type": "string",
+            "description": "Compartimentarea apartamentului, ca text: Decomandat, Semidecomandat, Nedecomandat, Circular, Vagon, Open space."
+          },
+          "floor": {
+            "type": "string",
+            "description": "Etajul; 0 = parter."
+          },
+          "building_floors": {
+            "type": "string",
+            "description": "Numărul de etaje ale clădirii."
+          },
+          "air_conditionning": {
+            "type": "string",
+            "enum": [
+              "1",
+              "0"
+            ],
+            "description": "Aer condiționat. 1 = da; 0 = grupul de bife este completat, dar fără această valoare; lipsește când grupul nu este completat."
+          },
+          "internet": {
+            "type": "string",
+            "enum": [
+              "1",
+              "0"
+            ],
+            "description": "Acces internet sau fibră optică. 1 = da; 0 = grupul de bife este completat, dar fără această valoare; lipsește când grupul nu este completat."
+          },
+          "television": {
+            "type": "string",
+            "enum": [
+              "1",
+              "0"
+            ],
+            "description": "Televiziune prin cablu. 1 = da; 0 = grupul de bife este completat, dar fără această valoare; lipsește când grupul nu este completat."
+          },
+          "security": {
+            "type": "string",
+            "enum": [
+              "1",
+              "0"
+            ],
+            "description": "Supraveghere, pază sau alarmă. 1 = da; 0 = grupul de bife este completat, dar fără această valoare; lipsește când grupul nu este completat."
+          },
+          "phone": {
+            "type": "string",
+            "enum": [
+              "1",
+              "0"
+            ],
+            "description": "Linie telefonică. 1 = da; 0 = grupul de bife este completat, dar fără această valoare; lipsește când grupul nu este completat."
+          },
+          "wather": {
+            "type": "string",
+            "enum": [
+              "1",
+              "0"
+            ],
+            "description": "Apă. 1 = da; 0 = grupul de bife este completat, dar fără această valoare; lipsește când grupul nu este completat."
+          },
+          "gas": {
+            "type": "string",
+            "enum": [
+              "1",
+              "0"
+            ],
+            "description": "Gaz. 1 = da; 0 = grupul de bife este completat, dar fără această valoare; lipsește când grupul nu este completat."
+          },
+          "electricity": {
+            "type": "string",
+            "enum": [
+              "1",
+              "0"
+            ],
+            "description": "Curent electric. 1 = da; 0 = grupul de bife este completat, dar fără această valoare; lipsește când grupul nu este completat."
+          },
+          "termopan": {
+            "type": "string",
+            "enum": [
+              "1",
+              "0"
+            ],
+            "description": "Ferestre termopan. 1 = da; 0 = grupul de bife este completat, dar fără această valoare; lipsește când grupul nu este completat."
+          },
+          "wood_floors": {
+            "type": "string",
+            "enum": [
+              "1",
+              "0"
+            ],
+            "description": "Parchet sau dușumea. 1 = da; 0 = grupul de bife este completat, dar fără această valoare; lipsește când grupul nu este completat."
+          },
+          "heatting_system": {
+            "type": "string",
+            "description": "individual = centrală proprie, sobă, convectoare sau pompă de căldură; shared = termoficare sau centrală de imobil. Lipsește pentru alte valori.",
+            "enum": [
+              "individual",
+              "shared"
+            ]
+          },
+          "furnished": {
+            "type": "string",
+            "description": "full = mobilat complet; partial = parțial; no = nemobilat.",
+            "enum": [
+              "full",
+              "partial",
+              "no"
+            ]
+          },
+          "parking": {
+            "type": "string",
+            "description": "Loc de parcare.",
+            "enum": [
+              "1",
+              "0"
+            ]
+          },
+          "garage": {
+            "type": "string",
+            "description": "Garaj.",
+            "enum": [
+              "1",
+              "0"
+            ]
+          },
+          "build_year": {
+            "type": "string",
+            "description": "Anul construcției."
+          },
+          "build_materials": {
+            "type": "string",
+            "description": "Structura clădirii, ca text: Beton, Cărămidă, BCA, Lemn, Metal, Prefabricate, Mixtă."
+          }
+        }
+      },
+      "PropertyBookDocument": {
+        "type": "object",
+        "description": "Document PropertyBook v1.4 complet, fără paginare, pentru o singură agenție. Un element listings gol este inventar gol.",
+        "properties": {
+          "feed": {
+            "type": "object",
+            "required": [
+              "metadata",
+              "agencies",
+              "brokers",
+              "listings"
+            ],
+            "properties": {
+              "metadata": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "description": "Momentul generării, YYYY-MM-DD HH:MM:SS, ora României."
+                  },
+                  "version": {
+                    "type": "string",
+                    "description": "Versiunea formatului.",
+                    "const": "1.4"
+                  }
+                }
+              },
+              "client": {
+                "type": "object",
+                "description": "Datele agenției care furnizează feedul.",
+                "properties": {
+                  "phone": {
+                    "type": "string",
+                    "description": "Telefonul agenției."
+                  },
+                  "logo": {
+                    "type": "string",
+                    "description": "URL-ul logo-ului agenției.",
+                    "format": "uri"
+                  }
+                }
+              },
+              "agencies": {
+                "type": "object",
+                "properties": {
+                  "agency": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "Identificator constant (UUID)."
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "Numele."
+                        },
+                        "address": {
+                          "type": "string",
+                          "description": "Adresa agenției."
+                        },
+                        "email": {
+                          "type": "string",
+                          "description": "Emailul agenției."
+                        },
+                        "phone": {
+                          "type": "string",
+                          "description": "Telefonul agenției."
+                        },
+                        "logo": {
+                          "type": "string",
+                          "description": "URL-ul logo-ului.",
+                          "format": "uri"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "brokers": {
+                "type": "object",
+                "properties": {
+                  "broker": {
+                    "type": "array",
+                    "description": "Agenții responsabili ai anunțurilor din feed.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "Identificator constant (UUID)."
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "Numele."
+                        },
+                        "phone": {
+                          "type": "string",
+                          "description": "Telefonul agentului pentru acest portal, dacă agenția l-a setat; altfel cel din cont."
+                        },
+                        "email": {
+                          "type": "string",
+                          "description": "Emailul agentului pentru acest portal, dacă agenția l-a setat; altfel cel din cont."
+                        },
+                        "agency": {
+                          "type": "string",
+                          "description": "ID-ul agenției."
+                        },
+                        "photo": {
+                          "type": "string",
+                          "description": "URL-ul fotografiei agentului.",
+                          "format": "uri"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "listings": {
+                "type": "object",
+                "properties": {
+                  "listing": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/PropertyBookListing"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "feed"
         ]
       }
     }
