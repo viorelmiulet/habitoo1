@@ -2731,6 +2731,13 @@
       "when": 1796836116450,
       "tag": "0389_partner_portal_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 390,
+      "version": "7",
+      "when": 1796837350929,
+      "tag": "0390_partner_portal_delete_fix",
+      "breakpoints": true
     }
   ]
 }

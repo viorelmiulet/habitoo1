@@ -56,4 +56,14 @@ export const listPartnerApiLogs=createServerFn({method:"GET"}).middleware([requi
   let q=context.supabase.from("partner_api_request_logs").select("id,request_id,portal,key_prefix,method,path,status,duration_ms,rate_check_failed,created_at",{count:"exact"}).gte("created_at",new Date(Date.now()-7*86400000).toISOString()).order("created_at",{ascending:false}).order("id");
   if(data.portal)q=q.eq("portal",data.portal);if(data.status)q=q.eq("status",data.status);if(data.path)q=q.eq("path",data.path);
   const r=await q.range(data.page*50,data.page*50+49);if(r.error)throw new Error("Jurnal indisponibil.");return {rows:r.data,total:r.count??0};
+});export const getPartnerPortalDeletionSummary=createServerFn({method:"GET"}).middleware([requireSupabaseAuth]).inputValidator(z.object({slug:slugSchema})).handler(async({data,context})=>{
+  const {partnerPortalDeletionSummaryCore}=await import("./portal-delete.server");
+  return partnerPortalDeletionSummaryCore(context.supabase as never,data.slug);
+});
+export const deletePartnerPortal=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(z.object({slug:slugSchema,confirmation:z.string().max(100)})).handler(async({data,context})=>{
+  const access=await context.supabase.rpc("is_superadmin");if(access.error||access.data!==true)throw new Error("Acces refuzat.");
+  const {deletePartnerPortalCore,PORTAL_LOGO_BUCKET}=await import("./portal-delete.server");
+  const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+  const bucket=supabaseAdmin.storage.from(PORTAL_LOGO_BUCKET);
+  return deletePartnerPortalCore(context.supabase as never,{list:folder=>bucket.list(folder,{limit:1000}),remove:paths=>bucket.remove(paths)},data);
 });
