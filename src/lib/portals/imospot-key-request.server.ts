@@ -108,7 +108,8 @@ export async function sendKeyRequestEmail(
   return r.ok ? { ok: true, transport: "mailgun" } : { ok: false, error: r.error, transport: "mailgun" };
 }
 
-function liveDeps(actorId: string | null): NotifyDeps {
+/** Legăturile reale (bază de date + email); `auditAction` diferă pe tip de cerere. */
+export function liveNotifyDeps(actorId: string | null, auditAction = "portal.provider_key_requested"): NotifyDeps {
   const requestedBy = new Map<string, string | null>();
   let transport: KeyRequestTransport | null = null;
   return {
@@ -154,7 +155,7 @@ function liveDeps(actorId: string | null): NotifyDeps {
       await db.from("audit_logs").insert({
         organization_id: row.organizationId,
         actor_id: actorId,
-        action: "portal.provider_key_requested",
+        action: auditAction,
         entity: "portal_activation_requests",
         entity_id: row.id,
         new_values: { portal: row.portal, ...values, ...(transport ? { transport } : {}) },
@@ -168,7 +169,7 @@ export async function notifyKeyRequest(
   actorId: string | null,
   opts: { force?: boolean } = {},
 ): Promise<NotifyOutcome> {
-  return notifyKeyRequestForRequest(liveDeps(actorId), requestId, opts);
+  return notifyKeyRequestForRequest(liveNotifyDeps(actorId), requestId, opts);
 }
 
 export const notifyImospotRequest = notifyKeyRequest;

@@ -27,6 +27,7 @@ import { toastError } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
 import { validatePortalConfigValues, PORTAL_CONNECTION_LABEL } from "@/lib/portals/registry";
 import { isKeyRequestPortal, keyRequestLabel } from "@/lib/portals/imospot-key-request";
+import { activationNoticeLabel, isActivationNoticePortal } from "@/lib/portals/activation-notice";
 import { LACHEIE_PORTAL_KEY } from "@/lib/portals/lacheie/config";
 import { ZUP_MISSING_MESSAGE } from "@/lib/portals/zup/config";
 import { getAgencyPortalCatalog, requestPortalActivation, selfActivatePortal } from "@/lib/portal-activation.functions";
@@ -170,8 +171,12 @@ function AgencyPortalSetupBody({ portalId, organizationId, embedded, connectionC
 
   const request = useMutation({
     mutationFn: () => runRequest({ data: { portalId } }),
-    onSuccess: () => {
-      toast.success(`Cererea a fost trimisă către ${keyRequestLabel(portalId)}. Vei primi cheia pe email.`);
+    onSuccess: (res) => {
+      const notice = activationNoticeLabel(portalId);
+      const outcome = "providerNotify" in res ? res.providerNotify : null;
+      if (!notice) toast.success(`Cererea a fost trimisă către ${keyRequestLabel(portalId)}. Vei primi cheia pe email.`);
+      else if (outcome?.status === "incomplete") toast.warning(`Completează datele firmei (${outcome.missing.join(", ")}), apoi trimite din nou cererea.`);
+      else toast.success(`Cererea de activare ${notice} a fost trimisă. Portalul se activează după aprobarea echipei Habitoo.`);
       invalidate();
     },
     onError: () => toast.error("Cererea nu a fost trimisă. Încearcă din nou."),
@@ -389,6 +394,20 @@ function AgencyPortalSetupBody({ portalId, organizationId, embedded, connectionC
             ) : null}
 
             {s.instructions ? <p className="text-xs text-muted-foreground" data-portal-instructions>{s.instructions}</p> : null}
+            {isActivationNoticePortal(s.id) && !s.connection.activated ? (
+              <div className="min-w-0 space-y-2 text-sm" data-activation-notice>
+                <p className="text-muted-foreground">
+                  Când soliciți activarea, trimitem datele agenției către {activationNoticeLabel(s.id)}, care te contactează pentru condițiile comerciale. Anunțurile tale apar pe portal după ce {activationNoticeLabel(s.id)} confirmă și echipa Habitoo aprobă activarea.
+                </p>
+                {catalogItem?.request?.status === "pending" && catalogItem.companyDataMissing.length ? (
+                  <p className="text-destructive">
+                    Completează datele firmei în{" "}
+                    <Link to="/app/settings" search={{ tab: "agency" }} className="underline">Setări → Agenție</Link>{" "}
+                    ({catalogItem.companyDataMissing.join(", ")}), apoi trimite din nou cererea.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
             <div className="flex flex-wrap gap-2">
               {s.fields.length ? (
@@ -404,6 +423,17 @@ function AgencyPortalSetupBody({ portalId, organizationId, embedded, connectionC
               {s.connection.activated ? (
                 <Button type="button" variant="ghost" className="text-destructive" disabled={busy} onClick={() => setConfirmDeactivate(true)}>
                   Dezactivează
+                </Button>
+              ) : isActivationNoticePortal(s.id) ? (
+                <Button
+                  type="button"
+                  data-activation-request
+                  disabled={busy || request.isPending || (catalogItem?.request?.status === "pending" && !catalogItem.companyDataMissing.length)}
+                  onClick={() => request.mutate()}
+                >
+                  {catalogItem?.request?.status !== "pending"
+                    ? "Solicită activarea"
+                    : catalogItem.companyDataMissing.length ? "Trimite din nou cererea" : "Cerere trimisă"}
                 </Button>
               ) : (
                 <Button type="button" disabled={busy} onClick={() => active.mutate(true)}>Activează portalul</Button>

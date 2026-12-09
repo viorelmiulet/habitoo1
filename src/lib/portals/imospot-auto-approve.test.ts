@@ -37,6 +37,13 @@ vi.mock("@/integrations/supabase/client.server", () => ({
   },
 }));
 vi.mock("@/lib/mailgun.server", () => ({ sendEmail }));
+// Fără acest mock, testul ar trimite emailuri reale prin Gmail-ul platformei când e configurat în mediu.
+vi.mock("@/lib/gmail/gmail-workspace.server", () => ({
+  workspaceGmailConfigStatus: () => ({ configured: false, missing: [] }),
+  sendWorkspaceGmail: async () => {
+    throw new Error("Testele nu trimit emailuri reale.");
+  },
+}));
 
 const { retryPendingImospotRequests } = await import("./imospot-key-request.server");
 

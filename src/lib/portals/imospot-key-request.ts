@@ -121,10 +121,9 @@ export function missingImospotFields(d: ImospotCompanyData): string[] {
 
 export const INCOMPLETE_PREFIX = "Date firmă incomplete: ";
 
-export function buildKeyRequestEmail(portal: KeyRequestPortalId, d: ImospotCompanyData, s: ImospotSettings) {
-  const cfg = KEY_REQUEST_PORTALS[portal];
-  const subject = `Solicitare cheie API ${cfg.label} — ${d.legalName} (CUI ${d.cui})`;
-  const rows: [string, string][] = [
+/** Rândurile cu datele firmei, comune tuturor cererilor trimise portalurilor. */
+export function companyRequestRows(d: ImospotCompanyData): [string, string][] {
+  return [
     ["Denumirea agenției", d.agencyName ?? "—"],
     ["Denumirea legală", d.legalName ?? "—"],
     ["CUI", d.cui ?? "—"],
@@ -134,10 +133,18 @@ export function buildKeyRequestEmail(portal: KeyRequestPortalId, d: ImospotCompa
     ["Telefon", d.adminPhone ?? "—"],
     ["Oraș", d.city ?? "—"],
   ];
-  if (portal === "mvaimobiliare") rows.push(["ID agenție Habitoo", d.organizationId ? properstarEntityId("hb", d.organizationId) : "—"]);
+}
 
-  const intro = cfg.intro;
-  const outro = cfg.outro;
+/** Forma comună a emailului (text + HTML cu logo) pentru cererile către portaluri. */
+export function renderCompanyRequestEmail(input: {
+  subject: string;
+  intro: string;
+  outro: string[];
+  rows: [string, string][];
+  settings: { to: string; from: string; cc: string };
+  replyTo: string | null;
+}) {
+  const { subject, intro, outro, rows, settings: s } = input;
   const text = `${intro}\n\n${rows.map(([k, v]) => `- ${k}: ${v}`).join("\n")}\n\n${outro.join("\n\n")}\n`;
   const esc = (v: string) =>
     v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -146,7 +153,15 @@ export function buildKeyRequestEmail(portal: KeyRequestPortalId, d: ImospotCompa
     .map(([k, v]) => `<li><strong>${esc(k)}:</strong> ${esc(v)}</li>`)
     .join("")}</ul>${outro.map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("")}`;
 
-  return { from: `Habitoo CRM <${s.from}>`, to: s.to, cc: s.cc, replyTo: d.adminEmail, subject, text, html };
+  return { from: `Habitoo CRM <${s.from}>`, to: s.to, cc: s.cc, replyTo: input.replyTo, subject, text, html };
+}
+
+export function buildKeyRequestEmail(portal: KeyRequestPortalId, d: ImospotCompanyData, s: ImospotSettings) {
+  const cfg = KEY_REQUEST_PORTALS[portal];
+  const subject = `Solicitare cheie API ${cfg.label} — ${d.legalName} (CUI ${d.cui})`;
+  const rows = companyRequestRows(d);
+  if (portal === "mvaimobiliare") rows.push(["ID agenție Habitoo", d.organizationId ? properstarEntityId("hb", d.organizationId) : "—"]);
+  return renderCompanyRequestEmail({ subject, intro: cfg.intro, outro: cfg.outro, rows, settings: s, replyTo: d.adminEmail });
 }
 
 export function buildImospotEmail(d: ImospotCompanyData, s: ImospotSettings) {
@@ -178,6 +193,7 @@ export type NotifyOutcome =
   | { status: "sent" }
   | { status: "skipped"; reason: "not_applicable" | "already_sent" }
   | { status: "incomplete"; missing: string[] }
+  | { status: "no_recipient"; error: string }
   | { status: "failed"; error: string };
 
 /**

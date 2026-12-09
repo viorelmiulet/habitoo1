@@ -4,6 +4,7 @@
  * se respinge cererea, cu motiv opțional.
  */
 import { keyRequestLabel } from "@/lib/portals/imospot-key-request";
+import { activationNoticeLabel } from "@/lib/portals/activation-notice";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -64,6 +65,7 @@ export function PortalActivationRequestsCard({
       if (n.status === "sent") toast.success("Cererea a fost retrimisă către portal.");
       else if (n.status === "incomplete") toast.warning(`Date firmă incomplete: ${n.missing.join(", ")}`);
       else if (n.status === "failed") toast.error(n.error);
+      else if (n.status === "no_recipient") toast.warning(n.error);
       void queryClient.invalidateQueries({ queryKey: ["portal-activation-requests"] });
     },
     onError: (error: Error) => toast.error(error.message),
@@ -133,7 +135,8 @@ export function PortalActivationRequestsCard({
                 <div data-imospot-notify className="flex flex-wrap items-center gap-2 text-xs">
                   {r.providerNotifiedAt ? (
                     <span className="text-muted-foreground">
-                      Cerere de cheie trimisă către {keyRequestLabel(r.portalId)} pe{" "}
+                      {activationNoticeLabel(r.portalId) ? "Cerere de activare" : "Cerere de cheie"} trimisă către{" "}
+                      {activationNoticeLabel(r.portalId) ?? keyRequestLabel(r.portalId)} pe{" "}
                       {new Date(r.providerNotifiedAt).toLocaleString("ro-RO")}
                     </span>
                   ) : null}
@@ -147,12 +150,13 @@ export function PortalActivationRequestsCard({
                     onClick={() => {
                       if (
                         !r.providerNotifiedAt ||
-                        window.confirm(`Cererea a fost deja trimisă. O retrimiți către ${keyRequestLabel(r.portalId)}?`)
+                        window.confirm(`Cererea a fost deja trimisă. O retrimiți către ${activationNoticeLabel(r.portalId) ?? keyRequestLabel(r.portalId)}?`)
                       )
                         resend.mutate(r.id);
                     }}
                   >
-                    Retrimite cererea către {keyRequestLabel(r.portalId)}
+                    {r.providerNotifiedAt || !activationNoticeLabel(r.portalId) ? "Retrimite" : "Trimite"} cererea către{" "}
+                    {activationNoticeLabel(r.portalId) ?? keyRequestLabel(r.portalId)}
                   </Button>
                 </div>
               ) : null}

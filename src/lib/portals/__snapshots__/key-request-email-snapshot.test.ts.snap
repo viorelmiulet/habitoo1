@@ -1,0 +1,120 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`emailurile cererilor de cheie rămân neschimbate > imospot 1`] = `
+{
+  "cc": "contact@habitoo.ro",
+  "from": "Habitoo CRM <contact@habitoo.ro>",
+  "html": "<p style="margin:0 0 16px"><img src="https://crm.habitoo.ro/assets/habitoo-logo.png" alt="Habitoo CRM" width="140" style="display:block;width:140px;height:auto" /></p><p>Bună ziua,<br><br>Vă rugăm să creați contul Imospot și să emiteți cheia API pentru agenția de mai jos, partener Habitoo CRM:</p><ul><li><strong>Denumirea agenției:</strong> Agenția Test &amp; Co</li><li><strong>Denumirea legală:</strong> Test Imobiliare SRL</li><li><strong>CUI:</strong> RO123456</li><li><strong>Nr. înregistrare (Registrul Comerțului):</strong> J40/1/2020</li><li><strong>Persoana care administrează contul:</strong> Ana &lt;Pop&gt;</li><li><strong>Email administrator:</strong> ana@test.ro</li><li><strong>Telefon:</strong> 0700000001</li><li><strong>Oraș:</strong> Cluj-Napoca</li></ul><p>Vă rugăm să trimiteți cheia pe email atât agenției (administratorului de mai sus), cât și integratorului Habitoo (contact@habitoo.ro).</p><p>Dacă agenția are deja anunțuri publicate manual pe Imospot, vă va comunica separat perechile „anunț Imospot (link sau cod) → cod Habitoo”.</p><p>Mulțumim,<br>Echipa Habitoo CRM</p>",
+  "replyTo": "ana@test.ro",
+  "subject": "Solicitare cheie API Imospot — Test Imobiliare SRL (CUI RO123456)",
+  "text": "Bună ziua,
+
+Vă rugăm să creați contul Imospot și să emiteți cheia API pentru agenția de mai jos, partener Habitoo CRM:
+
+- Denumirea agenției: Agenția Test & Co
+- Denumirea legală: Test Imobiliare SRL
+- CUI: RO123456
+- Nr. înregistrare (Registrul Comerțului): J40/1/2020
+- Persoana care administrează contul: Ana <Pop>
+- Email administrator: ana@test.ro
+- Telefon: 0700000001
+- Oraș: Cluj-Napoca
+
+Vă rugăm să trimiteți cheia pe email atât agenției (administratorului de mai sus), cât și integratorului Habitoo (contact@habitoo.ro).
+
+Dacă agenția are deja anunțuri publicate manual pe Imospot, vă va comunica separat perechile „anunț Imospot (link sau cod) → cod Habitoo”.
+
+Mulțumim,
+Echipa Habitoo CRM
+",
+  "to": "info@imospot.ro",
+}
+`;
+
+exports[`emailurile cererilor de cheie rămân neschimbate > mvaimobiliare 1`] = `
+{
+  "cc": "contact@habitoo.ro",
+  "from": "Habitoo CRM <contact@habitoo.ro>",
+  "html": "<p style="margin:0 0 16px"><img src="https://crm.habitoo.ro/assets/habitoo-logo.png" alt="Habitoo CRM" width="140" style="display:block;width:140px;height:auto" /></p><p>Bună ziua,<br><br>Vă rugăm să emiteți cheia API mvaimobiliare.ro pentru agenția de mai jos, partener Habitoo CRM:</p><ul><li><strong>Denumirea agenției:</strong> Agenția Test &amp; Co</li><li><strong>Denumirea legală:</strong> Test Imobiliare SRL</li><li><strong>CUI:</strong> RO123456</li><li><strong>Nr. înregistrare (Registrul Comerțului):</strong> J40/1/2020</li><li><strong>Persoana care administrează contul:</strong> Ana &lt;Pop&gt;</li><li><strong>Email administrator:</strong> ana@test.ro</li><li><strong>Telefon:</strong> 0700000001</li><li><strong>Oraș:</strong> Cluj-Napoca</li><li><strong>ID agenție Habitoo:</strong> hb111111111111411181</li></ul><p>Vă rugăm să trimiteți cheia pe email atât agenției (administratorului de mai sus), cât și integratorului Habitoo (contact@habitoo.ro).</p><p>Mulțumim,<br>Echipa Habitoo CRM</p>",
+  "replyTo": "ana@test.ro",
+  "subject": "Solicitare cheie API mvaimobiliare.ro — Test Imobiliare SRL (CUI RO123456)",
+  "text": "Bună ziua,
+
+Vă rugăm să emiteți cheia API mvaimobiliare.ro pentru agenția de mai jos, partener Habitoo CRM:
+
+- Denumirea agenției: Agenția Test & Co
+- Denumirea legală: Test Imobiliare SRL
+- CUI: RO123456
+- Nr. înregistrare (Registrul Comerțului): J40/1/2020
+- Persoana care administrează contul: Ana <Pop>
+- Email administrator: ana@test.ro
+- Telefon: 0700000001
+- Oraș: Cluj-Napoca
+- ID agenție Habitoo: hb111111111111411181
+
+Vă rugăm să trimiteți cheia pe email atât agenției (administratorului de mai sus), cât și integratorului Habitoo (contact@habitoo.ro).
+
+Mulțumim,
+Echipa Habitoo CRM
+",
+  "to": "contact@mvaimobiliare.ro",
+}
+`;
+
+exports[`emailurile cererilor de cheie rămân neschimbate > vdi 1`] = `
+{
+  "cc": "contact@habitoo.ro",
+  "from": "Habitoo CRM <contact@habitoo.ro>",
+  "html": "<p style="margin:0 0 16px"><img src="https://crm.habitoo.ro/assets/habitoo-logo.png" alt="Habitoo CRM" width="140" style="display:block;width:140px;height:auto" /></p><p>Bună ziua,<br><br>Vă rugăm să creați contul VDI.ro și să emiteți cheia API VDI.ro pentru agenția de mai jos, partener Habitoo CRM:</p><ul><li><strong>Denumirea agenției:</strong> Agenția Test &amp; Co</li><li><strong>Denumirea legală:</strong> Test Imobiliare SRL</li><li><strong>CUI:</strong> RO123456</li><li><strong>Nr. înregistrare (Registrul Comerțului):</strong> J40/1/2020</li><li><strong>Persoana care administrează contul:</strong> Ana &lt;Pop&gt;</li><li><strong>Email administrator:</strong> ana@test.ro</li><li><strong>Telefon:</strong> 0700000001</li><li><strong>Oraș:</strong> Cluj-Napoca</li></ul><p>Vă rugăm să trimiteți cheia pe email atât agenției (administratorului de mai sus), cât și integratorului Habitoo (contact@habitoo.ro).</p><p>Mulțumim,<br>Echipa Habitoo CRM</p>",
+  "replyTo": "ana@test.ro",
+  "subject": "Solicitare cheie API VDI.ro — Test Imobiliare SRL (CUI RO123456)",
+  "text": "Bună ziua,
+
+Vă rugăm să creați contul VDI.ro și să emiteți cheia API VDI.ro pentru agenția de mai jos, partener Habitoo CRM:
+
+- Denumirea agenției: Agenția Test & Co
+- Denumirea legală: Test Imobiliare SRL
+- CUI: RO123456
+- Nr. înregistrare (Registrul Comerțului): J40/1/2020
+- Persoana care administrează contul: Ana <Pop>
+- Email administrator: ana@test.ro
+- Telefon: 0700000001
+- Oraș: Cluj-Napoca
+
+Vă rugăm să trimiteți cheia pe email atât agenției (administratorului de mai sus), cât și integratorului Habitoo (contact@habitoo.ro).
+
+Mulțumim,
+Echipa Habitoo CRM
+",
+  "to": "suport@vdi.ro",
+}
+`;
+
+exports[`emailurile cererilor de cheie rămân neschimbate > vrexa 1`] = `
+{
+  "cc": "contact@habitoo.ro",
+  "from": "Habitoo CRM <contact@habitoo.ro>",
+  "html": "<p style="margin:0 0 16px"><img src="https://crm.habitoo.ro/assets/habitoo-logo.png" alt="Habitoo CRM" width="140" style="display:block;width:140px;height:auto" /></p><p>Bună ziua,<br><br>Vă rugăm să creați contul Vrexa.ro și să emiteți cheia API Vrexa pentru agenția de mai jos, partener Habitoo CRM:</p><ul><li><strong>Denumirea agenției:</strong> Agenția Test &amp; Co</li><li><strong>Denumirea legală:</strong> Test Imobiliare SRL</li><li><strong>CUI:</strong> RO123456</li><li><strong>Nr. înregistrare (Registrul Comerțului):</strong> J40/1/2020</li><li><strong>Persoana care administrează contul:</strong> Ana &lt;Pop&gt;</li><li><strong>Email administrator:</strong> ana@test.ro</li><li><strong>Telefon:</strong> 0700000001</li><li><strong>Oraș:</strong> Cluj-Napoca</li></ul><p>Vă rugăm să trimiteți cheia pe email atât agenției (administratorului de mai sus), cât și integratorului Habitoo (contact@habitoo.ro).</p><p>Mulțumim,<br>Echipa Habitoo CRM</p>",
+  "replyTo": "ana@test.ro",
+  "subject": "Solicitare cheie API Vrexa.ro — Test Imobiliare SRL (CUI RO123456)",
+  "text": "Bună ziua,
+
+Vă rugăm să creați contul Vrexa.ro și să emiteți cheia API Vrexa pentru agenția de mai jos, partener Habitoo CRM:
+
+- Denumirea agenției: Agenția Test & Co
+- Denumirea legală: Test Imobiliare SRL
+- CUI: RO123456
+- Nr. înregistrare (Registrul Comerțului): J40/1/2020
+- Persoana care administrează contul: Ana <Pop>
+- Email administrator: ana@test.ro
+- Telefon: 0700000001
+- Oraș: Cluj-Napoca
+
+Vă rugăm să trimiteți cheia pe email atât agenției (administratorului de mai sus), cât și integratorului Habitoo (contact@habitoo.ro).
+
+Mulțumim,
+Echipa Habitoo CRM
+",
+  "to": "roland.andrei@gmail.com",
+}
+`;

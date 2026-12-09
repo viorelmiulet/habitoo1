@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { appHead } from "@/components/app/app-head";
 import { StoriaUnmatchedCard } from "@/components/superadmin/StoriaUnmatchedCard";
 import { ImospotSettingsCard } from "@/components/superadmin/ImospotSettingsCard";
+import { ActivationNoticeSettingsCard } from "@/components/superadmin/ActivationNoticeSettingsCard";
 import { PortalRelayCard } from "@/components/superadmin/PortalRelayCard";
 import { LaCheieCard } from "@/components/superadmin/LaCheieCard";
 import { PortalOrgSelector } from "@/components/superadmin/PortalOrgSelector";
@@ -107,6 +108,7 @@ function PortalSettingsPage() {
         <ImospotSettingsCard portal="imospot" />
         <ImospotSettingsCard portal="vdi" />
         <ImospotSettingsCard portal="vrexa" />
+        <ActivationNoticeSettingsCard portal="propertybook-ro" />
       </div>
 
       {organizationId ? (

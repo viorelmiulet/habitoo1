@@ -37,6 +37,13 @@ import {
   type ImospotSettings,
   type NotifyOutcome,
 } from "@/lib/portals/imospot-key-request";
+import {
+  ACTIVATION_NOTICE_PORTALS,
+  ACTIVATION_NOTICE_PORTAL_IDS,
+  activationNoticeSettingsSchema,
+  isActivationNoticePortal,
+  type ActivationNoticeSettings,
+} from "@/lib/portals/activation-notice";
 
 type AuthContext = {
   supabase: {
@@ -98,7 +105,7 @@ export type AgencyPortalCatalogItem = {
     requestedAt: string;
     rejectionReason: string | null;
   } | null;
-  /** Doar la portalurile cu cerere de cheie (Imospot, VDI.ro): câmpurile firmei lipsă. */
+  /** Doar la portalurile cu cerere pe email (cheie sau activare): câmpurile firmei lipsă. */
   companyDataMissing: string[];
   zupConfigured?: boolean;
   zupConnected?: boolean;
@@ -158,7 +165,7 @@ export const getAgencyPortalCatalog = createServerFn({ method: "POST" })
 
     const rows = new Map((connections ?? []).map((c) => [c.portal, c]));
     const keyMissing = new Map<string, string[]>();
-    for (const portal of KEY_REQUEST_PORTAL_IDS) {
+    for (const portal of [...KEY_REQUEST_PORTAL_IDS, ...ACTIVATION_NOTICE_PORTAL_IDS]) {
       const req = latest.get(portal);
       if (!req || req.status === "rejected" || activated.has(portal)) continue;
       const { loadImospotCompanyData } = await import("@/lib/portals/imospot-key-request.server");
@@ -217,16 +224,12 @@ export const getAgencyPortalCatalog = createServerFn({ method: "POST" })
     });
   });
 
-/** Trimite o cerere de activare. Nu activează nimic: doar notifică Superadminul. */
-export const requestPortalActivation = createServerFn({ method: "POST" })
-  .middleware([requireActiveOrgAuth])
-  .inputValidator((input: unknown) =>
-    z
-      .object({ portalId: z.string().min(1).max(40), note: z.string().max(500).optional() })
-      .parse(input),
-  )
-  .handler(async ({ data, context }) => {
-    const organizationId = await requireOrgAdminOrg(context as unknown as AuthContext);
+/** Nucleul cererii de activare, pentru agenția din sesiune. */
+export async function requestPortalActivationForSession(
+  context: AuthContext,
+  data: { portalId: string; note?: string | undefined },
+) {
+    const organizationId = await requireOrgAdminOrg(context);
     const definition = getPortalDefinition(data.portalId);
     if (!definition) throw new Error("Portal necunoscut.");
     // Portalurile acoperite de o altă integrare nu se activează separat.
@@ -249,6 +252,8 @@ export const requestPortalActivation = createServerFn({ method: "POST" })
     }
 
     const isImospot = isKeyRequestPortal(definition.id);
+    // Portalurile cu cerere de activare pe email: cererea rămâne în așteptare până la aprobarea SuperAdmin.
+    const isNotice = isActivationNoticePortal(definition.id);
     const { data: existing } = await admin
       .from("portal_activation_requests")
       .select("id")
@@ -262,6 +267,14 @@ export const requestPortalActivation = createServerFn({ method: "POST" })
         // Cerere anterioară (inclusiv pending, din fluxul vechi): același mecanism de retry.
         const { retryPendingKeyRequests } = await import("@/lib/portals/imospot-key-request.server");
         await retryPendingKeyRequests(organizationId, context.userId, definition.id as "imospot" | "vdi");
+      } else if (isNotice) {
+        // Aceeași cerere, netrimisă încă (destinatar sau date lipsă): o singură trimitere, fără dubluri.
+        const { notifyActivationNotice } = await import("@/lib/portals/activation-notice.server");
+        try {
+          await notifyActivationNotice(existing.id, context.userId);
+        } catch (e) {
+          console.error(`[${definition.id}] activation notice failed`, (e as Error).message);
+        }
       }
       return { ok: true as const, alreadyPending: true as const };
     }
@@ -277,7 +290,9 @@ export const requestPortalActivation = createServerFn({ method: "POST" })
         note: data.note ?? null,
         ...(isImospot
           ? { resolved_at: nowIso, resolved_by: null, provider_notify_required: true }
-          : {}),
+          : isNotice
+            ? { provider_notify_required: true }
+            : {}),
       } as never)
       .select("id")
       .maybeSingle();
@@ -295,6 +310,13 @@ export const requestPortalActivation = createServerFn({ method: "POST" })
         providerNotify = await notifyKeyRequest(inserted.id, context.userId);
       } catch (e) {
         console.error(`[${definition.id}] auto notify failed`, (e as Error).message);
+      }
+    } else if (isNotice && inserted?.id) {
+      const { notifyActivationNotice } = await import("@/lib/portals/activation-notice.server");
+      try {
+        providerNotify = await notifyActivationNotice(inserted.id, context.userId);
+      } catch (e) {
+        console.error(`[${definition.id}] activation notice failed`, (e as Error).message);
       }
     }
 
@@ -337,7 +359,17 @@ export const requestPortalActivation = createServerFn({ method: "POST" })
     } as never);
 
     return { ok: true as const, alreadyPending: false as const, providerNotify };
-  });
+}
+
+/** Trimite o cerere de activare. Nu activează nimic: doar notifică Superadminul. */
+export const requestPortalActivation = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({ portalId: z.string().min(1).max(40), note: z.string().max(500).optional() })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => requestPortalActivationForSession(context as unknown as AuthContext, data));
 
 export type PortalActivationRequestRow = {
   id: string;
@@ -444,8 +476,11 @@ export const resolvePortalActivationRequest = createServerFn({ method: "POST" })
         resolved_by: context.userId,
         resolved_at: new Date().toISOString(),
         rejection_reason: data.status === "rejected" ? (data.reason ?? null) : null,
-        // Aprobările portalurilor cu cerere de cheie trimit cererea către portal.
-        provider_notify_required: data.status === "approved" && isKeyRequestPortal(request.portal),
+        // Aprobările portalurilor cu cerere de cheie trimit cererea către portal;
+        // la cele cu cerere de activare, emailul a plecat deja și starea lui se păstrează.
+        ...(isActivationNoticePortal(request.portal)
+          ? {}
+          : { provider_notify_required: data.status === "approved" && isKeyRequestPortal(request.portal) }),
       } as never)
       .eq("id", request.id);
     if (error) throw new Error(error.message);
@@ -588,8 +623,8 @@ export const resendImospotKeyRequest = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ requestId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }): Promise<NotifyOutcome> => {
     await requireSuperadmin(context as unknown as AuthContext);
-    const { notifyKeyRequest } = await import("@/lib/portals/imospot-key-request.server");
-    return notifyKeyRequest(data.requestId, context.userId, { force: true });
+    const { resendProviderRequest } = await import("@/lib/portals/activation-notice.server");
+    return resendProviderRequest(data.requestId, context.userId);
   });
 
 const keyPortalInput = z.object({ portal: z.enum(["imospot", "vdi", "vrexa"]).default("imospot") });
@@ -613,6 +648,45 @@ export const saveImospotSettings = createServerFn({ method: "POST" })
     await requireSuperadmin(context as unknown as AuthContext);
     const admin = await loadAdmin();
     const key = KEY_REQUEST_PORTALS[data.portal].settingsKey;
+    const { error } = await admin.from("platform_settings").upsert({
+      key,
+      value: data.settings,
+      updated_at: new Date().toISOString(),
+      updated_by: context.userId,
+    });
+    if (error) throw new Error(error.message);
+    await admin.from("audit_logs").insert({
+      organization_id: null,
+      actor_id: context.userId,
+      action: "platform.settings_updated",
+      entity: "platform_settings",
+      new_values: { key, ...data.settings },
+    } as never);
+    return { ok: true as const };
+  });
+
+const noticePortalInput = z.object({ portal: z.enum(["propertybook-ro"]).default("propertybook-ro") });
+
+/** Setările cererii de activare trimise portalului (destinatarul poate fi gol). */
+export const getActivationNoticeSettings = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((input: unknown) => noticePortalInput.parse(input ?? {}))
+  .handler(async ({ data, context }): Promise<ActivationNoticeSettings> => {
+    await requireSuperadmin(context as unknown as AuthContext);
+    const { loadActivationNoticeSettings } = await import("@/lib/portals/activation-notice.server");
+    return loadActivationNoticeSettings(data.portal);
+  });
+
+export const saveActivationNoticeSettings = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((input: unknown) => {
+    const { portal } = noticePortalInput.parse(input ?? {});
+    return { portal, settings: activationNoticeSettingsSchema.parse(input) };
+  })
+  .handler(async ({ data, context }) => {
+    await requireSuperadmin(context as unknown as AuthContext);
+    const admin = await loadAdmin();
+    const key = ACTIVATION_NOTICE_PORTALS[data.portal].settingsKey;
     const { error } = await admin.from("platform_settings").upsert({
       key,
       value: data.settings,

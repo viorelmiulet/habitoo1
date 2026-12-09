@@ -23,11 +23,13 @@ import {
   type PortalConnectionStatus,
 } from "@/lib/portals/registry";
 import { PORTAL_ERROR_MESSAGE } from "@/lib/portals/errors";
+import { isActivationNoticePortal } from "@/lib/portals/activation-notice";
 import { vrexaConnectionEnv, type VrexaEnv } from "@/lib/portals/vrexa/config";
 
 export class AgencyPortalAccessError extends Error {
   readonly status = 403;
 }
+export const ACTIVATION_NEEDS_APPROVAL = "Acest portal se activează doar cu aprobarea echipei Habitoo. Solicită activarea.";
 
 /** Portaluri gestionate în altă parte (catalog, OAuth, panou propriu). */
 export const AGENCY_SETUP_EXCLUDED = new Set(["facebook_catalog"]);
@@ -237,6 +239,11 @@ export async function setAgencyPortalActivation(
 ) {
   const organizationId = await requireAgencyPortalAdmin(context, input.organizationId);
   const definition = requireSetupPortal(input.portalId);
+  // Portalurile cu cerere de activare pe email intră în index doar după aprobarea SuperAdmin;
+  // agenția își poate doar retrage activarea.
+  if (input.activated && isActivationNoticePortal(definition.id)) {
+    throw new AgencyPortalAccessError(ACTIVATION_NEEDS_APPROVAL);
+  }
   const { applyPortalActivationForOrg } = await import("@/lib/portals.functions");
   return applyPortalActivationForOrg({
     organizationId,
