@@ -16,11 +16,13 @@ import { PublicThemeSwitch } from "./PublicThemeSwitch";
 import { CrmLink } from "./CrmLink";
 import { cn } from "@/lib/utils";
 import { useHeaderPill } from "./use-header-pill";
+import { usePublicMenuScrollLock } from "./use-public-menu-scroll-lock";
 
 export const navyButton = "ds-btn ds-btn-primary btn-lift";
 
 export function PublicHeader() {
   const [open, setOpen] = useState(false);
+  usePublicMenuScrollLock(open);
   const pill = useHeaderPill();
 
   return (
@@ -73,8 +75,8 @@ export function PublicHeader() {
                 <Menu />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="mk-root w-[88vw] max-w-sm border-border p-6">
-              <SheetHeader className="text-left">
+            <SheetContent side="right" className="mk-root public-mobile-menu w-[88vw] max-w-sm border-border">
+              <SheetHeader className="public-mobile-menu__header text-left">
                 <SheetTitle className="sr-only">Meniu</SheetTitle>
                 <SheetDescription className="sr-only">Navigare Habitoo CRM</SheetDescription>
                 <Link
@@ -86,7 +88,8 @@ export function PublicHeader() {
                   <PublicLogo width={85} height={40} className="h-9 w-auto" />
                 </Link>
               </SheetHeader>
-              <nav aria-label="Navigare mobilă" className="mt-10 flex flex-col gap-2">
+              <div className="public-mobile-menu__scroll">
+              <nav aria-label="Navigare mobilă" className="public-mobile-menu__links flex flex-col gap-2">
                 {publicNav.map((item) => (
                   <Link
                     key={item.to}
@@ -102,7 +105,8 @@ export function PublicHeader() {
               <div className="mt-4 border-t border-border pt-4">
                 <PublicThemeSwitch withLabel />
               </div>
-              <div className="mt-8 grid gap-3">
+              </div>
+              <div className="public-mobile-menu__actions grid gap-3">
                 <Button asChild className="ds-btn ds-btn-primary btn-lift h-12">
                   <CrmLink to="/register" onClick={() => setOpen(false)}>
                     Creează agenția <ArrowRight />

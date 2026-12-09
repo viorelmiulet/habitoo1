@@ -1256,6 +1256,19 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
 }
 /* motion-crm:end */
 
+/* Public mobile sheets: only the middle row scrolls; Radix keeps its animations. */
+.mk-root.public-mobile-menu { height: 100dvh; max-height: 100dvh; bottom: auto; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0; padding: 0; overflow: hidden; }
+.public-mobile-menu__header { padding: 24px; }
+.public-mobile-menu__scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 16px 24px; }
+.public-mobile-menu__actions { padding: 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+@media (max-height: 699px) {
+  .public-mobile-menu__header { padding-top: 16px; padding-bottom: 16px; }
+  .public-mobile-menu__scroll { padding-top: 4px; padding-bottom: 4px; }
+  .public-mobile-menu__links { gap: 0; }
+  .public-mobile-menu__links > a { min-height: 44px; }
+  .public-mobile-menu__actions { gap: 8px; padding-top: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+}
+
 /* motion-public:start — animațiile site-ului public; folosesc doar tokenurile de mișcare. */
 .mk-root { --ds-pill-bg: rgba(14, 22, 40, 0.72); --ds-pill-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.6); --ds-navy-card: #13213F; --ds-navy-card-text: #C9D3EA; }
 html:not(.public-dark) .mk-root { --ds-pill-bg: rgba(255, 255, 255, 0.78); --ds-pill-shadow: 0 12px 32px -14px rgba(14, 30, 43, 0.28); --ds-navy-card: #0E1E2B; }
