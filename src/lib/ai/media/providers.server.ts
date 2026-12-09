@@ -1,7 +1,10 @@
 /** Studio AI: imagini Gemini (date inline), video și îmbunătățire foto prin fal. Secretele rămân în apeluri. */
 import { AI_MEDIA_MODEL_DEFAULTS } from "./models";
+import { FLOOR_PLAN_ASPECT_RATIO, FLOOR_PLAN_IMAGE_SIZE, FLOOR_PLAN_INSTRUCTION } from "./floor-plan";
 
-export type AiMediaKind = "photo_enhance" | "photo_video" | "marketing_image";
+export type AiMediaKind = "photo_enhance" | "photo_video" | "marketing_image" | "floor_plan_3d";
+/** Tipurile Studio AI pornite din text sau dintr-un link semnat; planul 3D are propriul apel, cu schița inline. */
+export type StudioMediaKind = Exclude<AiMediaKind, "floor_plan_3d">;
 export const DEFAULT_ENHANCE_PROMPT = "Improve this real estate photo: natural daylight, balanced exposure, clean colours, straight vertical lines. Keep the room exactly as it is; do not add or remove objects.";
 export const DEFAULT_VIDEO_PROMPT = "Slow cinematic camera move through the room, steady, realistic lighting.";
 /** Furnizorul și modelul implicit pe tip; imaginea și video-ul pot fi schimbate din SuperAdmin. */
@@ -9,6 +12,7 @@ export const AI_MEDIA_MODELS = {
   marketing_image: { id: AI_MEDIA_MODEL_DEFAULTS.image, provider: "gemini" },
   photo_video: { id: AI_MEDIA_MODEL_DEFAULTS.video, provider: "fal" },
   photo_enhance: { id: "fal-ai/flux-pro/kontext", provider: "fal" },
+  floor_plan_3d: { id: AI_MEDIA_MODEL_DEFAULTS.floor_plan, provider: "gemini" },
 } as const;
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
 
@@ -76,7 +80,7 @@ function decodeBase64(data: unknown): Uint8Array {
   catch { throw new MediaProviderError("output_invalid", "Serviciul a returnat un fișier nevalid."); }
 }
 
-export async function startAiMediaPrediction(input: { kind: AiMediaKind; prompt: string; sourceUrl: string | null; model?: string }): Promise<MediaPrediction> {
+export async function startAiMediaPrediction(input: { kind: StudioMediaKind; prompt: string; sourceUrl: string | null; model?: string }): Promise<MediaPrediction> {
   const model = safeModel(input.model || AI_MEDIA_MODELS[input.kind].id);
   if (input.kind !== "marketing_image" && !input.sourceUrl) throw new MediaProviderError("source_missing", "Fotografia încărcată nu a putut fi citită.");
   if (input.kind === "marketing_image") {
@@ -96,6 +100,39 @@ export async function startAiMediaPrediction(input: { kind: AiMediaKind; prompt:
   const result = await api("fal", `https://queue.fal.run/${model}`, { prompt: input.prompt.trim() || DEFAULT_VIDEO_PROMPT, image_url: input.sourceUrl, duration: "5" });
   if (typeof result?.request_id !== "string" || !result.request_id) throw new MediaProviderError("fal_task_missing", "Serviciul video nu a returnat referința generării.");
   return { id: result.request_id, status: "running", outputUrl: null };
+}
+function encodeBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+/** Modelele Gemini 2.5 de imagine nu au `imageSize`; pentru restul se cere 2K. */
+function acceptsImageSize(model: string): boolean { return !/^gemini-2\.5-/.test(model); }
+
+/**
+ * Floor Planner: schița merge inline, cu instrucțiunea fixă; se cere o singură imagine 4:3.
+ * Dacă modelul refuză parametrul de rezoluție (400), cererea se repetă o dată fără el.
+ */
+export async function startFloorPlanPrediction(input: { model?: string; image: { bytes: Uint8Array; mimeType: string } }): Promise<MediaPrediction> {
+  const model = safeModel(input.model || AI_MEDIA_MODELS.floor_plan_3d.id);
+  if (!input.image.bytes.length) throw new MediaProviderError("source_missing", "Schița încărcată nu a putut fi citită.");
+  const data = encodeBase64(input.image.bytes);
+  const call = (withSize: boolean) => api("gemini", `${GEMINI_BASE}/models/${encodeURIComponent(model)}:generateContent`, {
+    contents: [{ role: "user", parts: [{ inlineData: { mimeType: input.image.mimeType, data } }, { text: FLOOR_PLAN_INSTRUCTION }] }],
+    generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: FLOOR_PLAN_ASPECT_RATIO, ...(withSize ? { imageSize: FLOOR_PLAN_IMAGE_SIZE } : {}) } },
+  });
+  let result: any;
+  const withSize = acceptsImageSize(model);
+  try { result = await call(withSize); }
+  catch (error) {
+    if (!withSize || !(error instanceof MediaProviderError) || error.code !== "gemini_http_400") throw error;
+    result = await call(false);
+  }
+  const parts: any[] = result?.candidates?.[0]?.content?.parts ?? [];
+  // Imaginile intermediare de „gândire” nu sunt rezultatul; se păstrează ultima imagine finală.
+  const image = parts.filter((p) => !p?.thought && (p?.inlineData?.data || p?.inline_data?.data)).pop();
+  if (!image) throw new MediaProviderError("gemini_no_image", "Gemini nu a returnat planul 3D. Încearcă din nou cu o schiță mai clară.");
+  return { id: null, status: "succeeded", outputUrl: null, inline: decodeBase64((image.inlineData ?? image.inline_data).data) };
 }
 export async function readAiMediaPrediction(id: string, model: string = AI_MEDIA_MODELS.photo_video.id): Promise<MediaPrediction> {
   const base = `https://queue.fal.run/${falQueueApp(model)}/requests/${encodeURIComponent(id)}`;

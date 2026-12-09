@@ -1404,6 +1404,7 @@ export type Database = {
         Row: {
           fallback_model: string | null
           fast_model: string | null
+          floor_plan_model: string | null
           id: boolean
           image_model: string | null
           standard_model: string | null
@@ -1416,6 +1417,7 @@ export type Database = {
         Insert: {
           fallback_model?: string | null
           fast_model?: string | null
+          floor_plan_model?: string | null
           id?: boolean
           image_model?: string | null
           standard_model?: string | null
@@ -1427,6 +1429,7 @@ export type Database = {
         Update: {
           fallback_model?: string | null
           fast_model?: string | null
+          floor_plan_model?: string | null
           id?: boolean
           image_model?: string | null
           standard_model?: string | null

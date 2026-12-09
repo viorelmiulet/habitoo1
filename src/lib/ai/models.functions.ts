@@ -30,7 +30,7 @@ export const getAiModelSettings = createServerFn({ method: "GET" })
     await assertSuperadmin(context);
     const { data } = await context.supabase
       .from("ai_model_settings")
-      .select("fast_model,standard_model,fallback_model,image_model,video_model,voice_model")
+      .select("fast_model,standard_model,fallback_model,image_model,video_model,voice_model,floor_plan_model")
       .eq("id", true)
       .maybeSingle();
     return {
@@ -41,6 +41,7 @@ export const getAiModelSettings = createServerFn({ method: "GET" })
         image: data?.image_model ?? "",
         video: data?.video_model ?? "",
         voice: data?.voice_model ?? "",
+        floor_plan: data?.floor_plan_model ?? "",
       },
       defaults: { ...AI_MODEL_DEFAULTS, ...AI_MEDIA_MODEL_DEFAULTS },
       falConfigured: Boolean(process.env["FAL_KEY"]?.trim()),
@@ -61,7 +62,7 @@ const mediaField = z
   .max(150)
   .refine((v) => v === "" || (AI_MEDIA_MODEL_NAME_PATTERN.test(v) && !v.includes("..")), "Numele modelului nu este valid.");
 
-const saveSchema = z.object({ fast: modelField, standard: modelField, fallback: modelField, image: mediaField, video: mediaField, voice: mediaField });
+const saveSchema = z.object({ fast: modelField, standard: modelField, fallback: modelField, image: mediaField, video: mediaField, voice: mediaField, floor_plan: mediaField });
 
 export const saveAiModelSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -75,6 +76,7 @@ export const saveAiModelSettings = createServerFn({ method: "POST" })
       image_model: data.image || null,
       video_model: data.video || null,
       voice_model: data.voice || null,
+      floor_plan_model: data.floor_plan || null,
     };
     const { error } = await context.supabase
       .from("ai_model_settings")
@@ -96,7 +98,7 @@ export const saveAiModelSettings = createServerFn({ method: "POST" })
 
 const testSchema = z.union([
   z.object({ slot: z.enum(["fast", "standard", "fallback"]), model: modelField }),
-  z.object({ slot: z.enum(["image", "video", "voice"]), model: mediaField }),
+  z.object({ slot: z.enum(["image", "video", "voice", "floor_plan"]), model: mediaField }),
 ]);
 
 export const testAiModel = createServerFn({ method: "POST" })
@@ -104,7 +106,7 @@ export const testAiModel = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => testSchema.parse(input))
   .handler(async ({ data, context }): Promise<{ ok: boolean; message: string }> => {
     await assertSuperadmin(context);
-    if (data.slot === "image" || data.slot === "video" || data.slot === "voice") {
+    if (data.slot === "image" || data.slot === "video" || data.slot === "voice" || data.slot === "floor_plan") {
       const { runAiMediaModelTest } = await import("./media/model-test.server");
       return runAiMediaModelTest(data.slot, data.model);
     }

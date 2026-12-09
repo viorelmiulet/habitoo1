@@ -24,6 +24,7 @@ const FIELDS: { slot: AiModelSlot; label: string; hint: string }[] = [
   { slot: "image", label: "Model imagini (Gemini)", hint: "Imagini de marketing în Studio AI. Testul verifică doar accesul la model." },
   { slot: "video", label: "Model video (fal)", hint: "Video din poză în Studio AI. Testul nu generează niciun clip." },
   { slot: "voice", label: "Model voce (Gemini TTS)", hint: "Narațiunea în română din videoclipuri." },
+  { slot: "floor_plan", label: "Floor Planner (Gemini)", hint: "Planul 3D generat din schița cadastrală. Testul verifică doar accesul la model." },
 ];
 
 export function AiModelSettingsCard() {
@@ -32,7 +33,7 @@ export function AiModelSettingsCard() {
   const test = useServerFn(testAiModel);
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["superadmin", "ai-models"], queryFn: () => load() });
-  const [values, setValues] = useState<Record<AiModelSlot, string>>({ fast: "", standard: "", fallback: "", image: "", video: "", voice: "" });
+  const [values, setValues] = useState<Record<AiModelSlot, string>>({ fast: "", standard: "", fallback: "", image: "", video: "", voice: "", floor_plan: "" });
   const [results, setResults] = useState<Partial<Record<AiModelSlot, { ok: boolean; message: string }>>>({});
   const [testing, setTesting] = useState<AiModelSlot | null>(null);
 

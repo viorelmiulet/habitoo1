@@ -1,4 +1,6 @@
-import { AI_MEDIA_MODELS, MediaProviderError, downloadAiMedia, mediaError, validateAiMediaBytes, readAiMediaPrediction, startAiMediaPrediction, type AiMediaKind } from "./providers.server";
+import { AI_MEDIA_MODELS, MediaProviderError, downloadAiMedia, mediaError, validateAiMediaBytes, readAiMediaPrediction, startAiMediaPrediction, startFloorPlanPrediction, type AiMediaKind, type MediaPrediction } from "./providers.server";
+import { FLOOR_PLAN_MESSAGES } from "./floor-plan";
+import { loadFloorPlanSource } from "./floor-plan-source.server";
 import { parseAiCreditError } from "@/lib/ai/credits/credits";
 import { loadAiMediaModelSettings } from "./model-settings.server";
 
@@ -39,21 +41,29 @@ async function settle(context: MediaContext, admin: any, row: any, output: strin
   }
   if (data?.length) await usage(admin, row, row.created_by, { success: !error, status: error ? "failed" : "succeeded", errorCode: error?.code }, false);
 }
-export async function startMediaGeneration(context: MediaContext, admin: any, organizationId: string, input: { kind: AiMediaKind; prompt: string; sourcePath: string | null }) {
+export async function startMediaGeneration(context: MediaContext, admin: any, organizationId: string, input: { kind: AiMediaKind; prompt: string; sourcePath: string | null; sourceBytes?: number }) {
   const settings = await loadAiMediaModelSettings();
-  const model = { id: input.kind === "marketing_image" ? settings.image : input.kind === "photo_video" ? settings.video : AI_MEDIA_MODELS[input.kind].id };
+  const model = { id: input.kind === "marketing_image" ? settings.image : input.kind === "photo_video" ? settings.video : input.kind === "floor_plan_3d" ? settings.floor_plan : AI_MEDIA_MODELS[input.kind].id };
   const { data: row, error: insertError } = await context.supabase.from("ai_media_generations").insert({ organization_id: organizationId, created_by: context.userId, kind: input.kind, prompt: input.prompt, source_url: input.sourcePath, model: model.id, status: "running" }).select("*").single();
   if (insertError || !row) return { ok: false as const, message: parseAiCreditError(insertError?.message) ?? "Generarea nu a putut fi înregistrată." };
   try {
     await usage(admin, row, context.userId, { success: false, status: "running" }, true);
     let sourceUrl: string | null = null;
+    let prediction: MediaPrediction;
+    if (input.kind === "floor_plan_3d") {
+      // Schița merge inline la Gemini, redimensionată la nevoie; nu se trimite niciun link.
+      if (!input.sourcePath) throw new MediaProviderError("source_missing", FLOOR_PLAN_MESSAGES.missing);
+      if (!input.sourcePath.startsWith(`${organizationId}/`)) throw new MediaProviderError("source_invalid", FLOOR_PLAN_MESSAGES.foreign);
+      prediction = await startFloorPlanPrediction({ model: model.id, image: await loadFloorPlanSource(context.supabase, input.sourcePath, input.sourceBytes ?? null) });
+    } else {
     if (input.sourcePath) {
       if (!input.sourcePath.startsWith(`${organizationId}/`)) throw new MediaProviderError("source_invalid", "Fotografia nu aparține agenției tale.");
       const { data, error } = await context.supabase.storage.from("ai-media").createSignedUrl(input.sourcePath, 3600);
       if (error || !data?.signedUrl) throw new MediaProviderError("source_unreadable", "Fotografia încărcată nu a putut fi citită.");
       sourceUrl = data.signedUrl;
     }
-    const prediction = await startAiMediaPrediction({ kind: input.kind, prompt: input.prompt, sourceUrl, model: model.id });
+    prediction = await startAiMediaPrediction({ kind: input.kind, prompt: input.prompt, sourceUrl, model: model.id });
+    }
     if (prediction.status === "running") {
       const { error } = await context.supabase.from("ai_media_generations").update({ prediction_id: prediction.id }).eq("id", row.id);
       if (error) throw new MediaProviderError("row_update_failed", "Referința generării video nu a putut fi salvată.");
@@ -67,6 +77,10 @@ export async function startMediaGeneration(context: MediaContext, admin: any, or
     await settle(context, admin, row, null, safe);
     return { ok: false as const, message: safe.message };
   }
+}
+/** O generare sincronă rămasă „în lucru” după întreruperea cererii: se închide ca eșuată, deci creditele se restituie. */
+export async function failInterruptedGeneration(context: MediaContext, admin: any, row: any) {
+  await settle(context, admin, row, null, new MediaProviderError("interrupted", FLOOR_PLAN_MESSAGES.interrupted));
 }
 export async function refreshMediaGeneration(context: MediaContext, admin: any, row: any) {
   // The unchanged UI may refresh an image row while its synchronous call is

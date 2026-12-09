@@ -19,6 +19,7 @@ export const AI_CREDIT_ACTIONS = [
   "match_message",
   "owner_report",
   "development_description_research",
+  "floor_plan_3d",
 ] as const;
 export type AiCreditAction = (typeof AI_CREDIT_ACTIONS)[number];
 
@@ -34,6 +35,7 @@ export const AI_CREDIT_ACTION_LABELS: Record<AiCreditAction, string> = {
   match_message: "Mesaj potrivire",
   owner_report: "Raport proprietar",
   development_description_research: "Descriere ansamblu cu cercetare publică",
+  floor_plan_3d: "Plan 3D din schiță (Floor Planner)",
 };
 
 export const DEFAULT_AI_CREDIT_COSTS: Record<AiCreditAction, number> = {
@@ -48,6 +50,7 @@ export const DEFAULT_AI_CREDIT_COSTS: Record<AiCreditAction, number> = {
   match_message: 1,
   owner_report: 3,
   development_description_research: 10,
+  floor_plan_3d: 20,
 };
 
 export const AI_CREDIT_PLANS = ["basic", "pro", "unlimited"] as const;

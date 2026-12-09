@@ -12,6 +12,7 @@ export const AI_FEATURE_KEYS = [
   "ai_assistant",
   "ai_media",
   "ai_video_voice",
+  "ai_floor_planner",
   "acp_ai",
   "ai_listing_autofill",
   "ai_description",
@@ -53,6 +54,11 @@ export const AI_FEATURES: { key: AiFeatureKey; label: string; description: strin
     key: "ai_video_voice",
     label: "Voce AI în video",
     description: "Narațiune în română pentru videoclipurile proprietăților.",
+  },
+  {
+    key: "ai_floor_planner",
+    label: "Floor Planner",
+    description: "Plan 3D al apartamentului, generat din schița cadastrală.",
   },
   {
     key: "acp_ai",

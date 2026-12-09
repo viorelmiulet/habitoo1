@@ -5,9 +5,9 @@ const TTL_MS = 60_000;
 
 async function defaultLoader() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin.from("ai_model_settings").select("image_model,video_model,voice_model").eq("id", true).maybeSingle();
+  const { data, error } = await supabaseAdmin.from("ai_model_settings").select("image_model,video_model,voice_model,floor_plan_model").eq("id", true).maybeSingle();
   if (error) throw error;
-  return data ? { image: data.image_model, video: data.video_model, voice: data.voice_model } : null;
+  return data ? { image: data.image_model, video: data.video_model, voice: data.voice_model, floor_plan: data.floor_plan_model } : null;
 }
 let loader: Loader = defaultLoader;
 let cache: { at: number; value: AiMediaModelSettings } | null = null;

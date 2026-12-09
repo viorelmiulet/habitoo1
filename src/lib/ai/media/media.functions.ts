@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { aiFeatureDisabledMessage, type AiFeatureKey } from "@/lib/ai/features/keys";
 import type { AiCreditUsage } from "@/lib/ai/credits/credits";
+import { mediaHistoryQuery } from "./rows";
 
 export const AI_MEDIA_BUCKET = "ai-media";
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
@@ -101,12 +102,8 @@ export const listAiMedia = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const resolved = await resolveMediaOrganization(context);
     if ("message" in resolved) return { items: [] as AiMediaItem[] };
-    const { data, error } = await context.supabase
-      .from("ai_media_generations")
-      .select(ROW_COLUMNS)
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false })
-      .limit(50);
+    // Planurile 3D (Floor Planner) au lista lor; Studio AI nu le afișează.
+    const { data, error } = await mediaHistoryQuery(context.supabase, ROW_COLUMNS, "studio");
     if (error) throw new Error(error.message);
     const items = await Promise.all(((data ?? []) as Row[]).map(toItem));
     return { items };
