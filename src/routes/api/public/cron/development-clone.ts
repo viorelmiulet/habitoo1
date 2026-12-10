@@ -27,7 +27,10 @@ export const Route = createFileRoute("/api/public/cron/development-clone")({
         // Importurile IMMOFLUX (SuperAdmin) folosesc aceeași pornire și programare.
         const { runImmofluxImportJobs } = await import("@/lib/property-import/immoflux/api-import.server");
         const immoflux = await runImmofluxImportJobs().catch(() => ({ immofluxJobs: 0 }));
-        return Response.json({ ok: true, ...result, ...exports, ...immoflux });
+        // Pozele copiilor din ansambluri (SY3) folosesc aceeași pornire și programare.
+        const { runCopyImageSyncJobs } = await import("@/lib/developments/copy-image-sync.server");
+        const images = await runCopyImageSyncJobs().catch(() => ({ imageCopies: 0, imageFailures: 0 }));
+        return Response.json({ ok: true, ...result, ...exports, ...immoflux, ...images });
       },
     },
   },
