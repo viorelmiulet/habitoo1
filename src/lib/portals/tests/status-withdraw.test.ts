@@ -29,6 +29,7 @@ function fakeDb(seed: Record<string, Row[]>) {
     q["or"] = () => q;
     q["order"] = () => q;
     q["limit"] = () => q;
+    q["range"] = () => q;
     q["insert"] = async (row: Row | Row[]) => {
       for (const r of Array.isArray(row) ? row : [row])
         t(name).push({ id: `id-${++seq}`, attempts: 0, max_attempts: 5, created_at: new Date().toISOString(), ...r });
@@ -202,5 +203,57 @@ describe("aceeași cale ca debifarea", () => {
       data: { propertyId: "p1", selections: [{ portalId: "storia", enabled: false }], syncExisting: false },
     }));
     vi.doUnmock("@/lib/portals.functions");
+  });
+});
+
+describe("cererea „toate portalurile” pentru copiile din ansambluri (SY2)", () => {
+  const fanout = (property_id: string, reason: string, extra: Row = {}) => ({
+    id: `f-${property_id}`, organization_id: ORG, property_id, portal_key: "__all__", reason, status: "queued", requested_by: "u1", attempts: 0, max_attempts: 5, ...extra,
+  });
+  const withExpand = (admin: never, p: ReturnType<typeof processDeps>, fail = { times: 0 }) => {
+    p.deps.expand = async (i) => {
+      if (fail.times-- > 0) throw new Error("coadă indisponibilă");
+      const out = await enqueueStatusWithdrawals(admin, { organizationId: i.organizationId, propertyIds: [i.propertyId], reason: i.reason, actorId: i.actorId }, enqueueDeps);
+      return { queued: out.queued.length, manual: out.manual.length };
+    };
+    return p;
+  };
+  const plain = (items: Row[]) => items.filter((i) => i["portal_key"] !== "__all__").map((i) => [i["portal_key"], i["reason"], i["status"], i["requested_by"] ?? null]).sort();
+
+  it("copia vândută prin sincronizare primește aceleași retrageri ca la schimbarea manuală", async () => {
+    const pubs = () => [pub("p1", "imobiliare_ro"), pub("p1", "lacheie"), pub("p1", "storia")];
+    const manual = fakeDb({ properties: [prop("p1")], portal_publications: pubs() });
+    await enqueueStatusWithdrawals(manual.admin as never, { organizationId: ORG, propertyIds: ["p1"], reason: "status_sold", actorId: "u1" }, enqueueDeps);
+    const manualRun = processDeps();
+    await drain(manual.admin as never, manualRun, manual.tables);
+
+    const synced = fakeDb({ properties: [prop("p1")], portal_publications: pubs(), portal_status_withdraw_items: [fanout("p1", "status_sold")] });
+    const syncedRun = withExpand(synced.admin as never, processDeps());
+    await drain(synced.admin as never, syncedRun, synced.tables);
+
+    expect(plain(synced.tables["portal_status_withdraw_items"]!)).toEqual(plain(manual.tables["portal_status_withdraw_items"]!));
+    expect(syncedRun.calls.sort((a, b) => a.portalId.localeCompare(b.portalId))).toEqual(manualRun.calls.sort((a, b) => a.portalId.localeCompare(b.portalId)));
+    expect(synced.tables["portal_status_withdraw_items"]!.find((i) => i["portal_key"] === "__all__")).toMatchObject({ status: "done" });
+    // Cererea nu ajunge niciodată la un portal și nu produce notificări sau audit de portal.
+    expect(syncedRun.calls.some((c) => c.portalId === "__all__")).toBe(false);
+    expect(synced.tables["audit_logs"]?.some((a) => (a["new_values"] as Row)?.["portal"] === "__all__") ?? false).toBe(false);
+  });
+
+  it("copia revenită pe activ înainte de rulare nu mai retrage nimic", async () => {
+    const { admin, tables } = fakeDb({ properties: [prop("p1", "active")], portal_publications: [pub("p1", "storia")], portal_status_withdraw_items: [fanout("p1", "status_sold")] });
+    const p = withExpand(admin as never, processDeps());
+    await drain(admin as never, p, tables);
+    expect(tables["portal_status_withdraw_items"]!.map((i) => [i["portal_key"], i["status"]])).toEqual([["__all__", "cancelled"]]);
+    expect(p.calls).toEqual([]);
+  });
+
+  it("copia ștearsă prin sincronizare se retrage cu motivul „deleted”, iar un eșec la desfacere se reîncearcă", async () => {
+    const { admin, tables } = fakeDb({ properties: [{ ...prop("p1", "active"), deleted_at: "2026-12-10T10:00:00Z" }], portal_publications: [pub("p1", "storia")], portal_status_withdraw_items: [fanout("p1", "deleted")] });
+    const p = withExpand(admin as never, processDeps(), { times: 1 });
+    await runStatusWithdrawTick(admin as never, p.deps, { maxItems: 50, budgetMs: 10_000 });
+    expect(tables["portal_status_withdraw_items"]!.map((i) => [i["portal_key"], i["status"], i["last_error"]])).toEqual([["__all__", "queued", "coadă indisponibilă"]]);
+    await drain(admin as never, p, tables);
+    expect(p.calls).toEqual([{ propertyId: "p1", portalId: "storia", reason: "deleted" }]);
+    expect(tables["portal_status_withdraw_items"]!.every((i) => i["status"] === "done")).toBe(true);
   });
 });

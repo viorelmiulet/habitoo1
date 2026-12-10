@@ -44,6 +44,13 @@ const STATUS_FOR_REASON: Record<StatusWithdrawReason, string[]> = {
 
 export const MANUAL_WITHDRAW_TEXT = "trebuie retras manual din contul portalului";
 
+/**
+ * Cerere „toate portalurile”: o pune în coadă baza de date când o copie din ansamblu preia
+ * starea originalului (SY2). Lucrătorul o desface cu `enqueueStatusWithdrawals`, deci cu exact
+ * planul unei schimbări manuale de status.
+ */
+export const STATUS_WITHDRAW_FANOUT_KEY = "__all__";
+
 /** Portal cu publicare, dar fără retragere în API. */
 export function isManualWithdrawPortal(portalKey: string): boolean {
   const def = getPortalDefinition(portalKey);
@@ -175,6 +182,13 @@ export type ProcessDeps = {
     actorId: string | null;
     reason: StatusWithdrawReason;
   }) => Promise<WithdrawOutcome>;
+  /** Desface o cerere „toate portalurile” în retragerile obișnuite, câte una pe portal bifat. */
+  expand?: (input: {
+    organizationId: string;
+    propertyId: string;
+    actorId: string | null;
+    reason: StatusWithdrawReason;
+  }) => Promise<{ queued: number; manual: number }>;
   now?: () => number;
 };
 
@@ -226,6 +240,10 @@ export async function processStatusWithdrawItem(
       })
       .eq("id", item.id);
     return { status: "cancelled", message: null };
+  }
+
+  if (item.portal_key === STATUS_WITHDRAW_FANOUT_KEY) {
+    return expandFanoutItem(admin, item, deps, now());
   }
 
   let outcome: WithdrawOutcome;
@@ -317,6 +335,43 @@ export async function processStatusWithdrawItem(
   return { status: "failed", message: outcome.message };
 }
 
+/** Cererea „toate portalurile”: pune retragerile obișnuite în coadă; la eșec se reîncearcă, fără notificări. */
+async function expandFanoutItem(
+  admin: StatusWithdrawAdmin,
+  item: ItemRow,
+  deps: ProcessDeps,
+  nowMs: number,
+): Promise<{ status: string; message: string | null }> {
+  const attempts = item.attempts + 1;
+  const table = () => admin.from("portal_status_withdraw_items");
+  try {
+    if (!deps.expand) throw new Error("Desfacerea cererii nu este disponibilă.");
+    const out = await deps.expand({
+      organizationId: item.organization_id,
+      propertyId: item.property_id,
+      actorId: item.requested_by,
+      reason: item.reason,
+    });
+    const message = `Retrageri puse în coadă: ${out.queued}; de retras manual: ${out.manual}.`;
+    await table()
+      .update({ status: "done", attempts, locked_until: null, last_error: null, message, finished_at: new Date(nowMs).toISOString() })
+      .eq("id", item.id);
+    return { status: "done", message };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Eroare necunoscută.";
+    const exhausted = attempts >= item.max_attempts;
+    const delay = RETRY_DELAYS_MS[Math.min(attempts - 1, RETRY_DELAYS_MS.length - 1)]!;
+    await table()
+      .update(
+        exhausted
+          ? { status: "failed", attempts, locked_until: null, last_error: message, finished_at: new Date(nowMs).toISOString() }
+          : { status: "queued", attempts, locked_until: null, last_error: message, next_attempt_at: new Date(nowMs + delay).toISOString() },
+      )
+      .eq("id", item.id);
+    return { status: exhausted ? "failed" : "queued", message };
+  }
+}
+
 /** Rulează worker-ul pe elementele scadente. */
 export async function runStatusWithdrawTick(
   admin: StatusWithdrawAdmin,
@@ -347,6 +402,15 @@ export async function realProcessDeps(admin: StatusWithdrawAdmin): Promise<Proce
     "@/lib/portals.functions"
   );
   return {
+    expand: async ({ organizationId, propertyId, actorId, reason }) => {
+      const { logOperation } = await import("@/lib/portals.functions");
+      const out = await enqueueStatusWithdrawals(
+        admin,
+        { organizationId, propertyIds: [propertyId], reason, actorId },
+        { logOperation: async (i) => void (await logOperation(i)) },
+      );
+      return { queued: out.queued.length, manual: out.manual.length };
+    },
     withdraw: async ({ organizationId, propertyId, portalId, actorId, reason }) => {
       const res = await applyPortalSelectionForOrg({
         organizationId,

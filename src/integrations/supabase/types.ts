@@ -12175,10 +12175,41 @@ export type Database = {
           },
         ]
       }
+      property_copy_sync_deletions: {
+        Row: {
+          copy_id: string
+          created_at: string
+          deleted_at: string
+          original_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          copy_id: string
+          created_at?: string
+          deleted_at: string
+          original_id: string
+        }
+        Update: {
+          copy_id?: string
+          created_at?: string
+          deleted_at?: string
+          original_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_copy_sync_deletions_copy_id_fkey"
+            columns: ["copy_id"]
+            isOneToOne: true
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       property_copy_sync_queue: {
         Row: {
           attempts: number
           copy_id: string
+          kind: string
           last_attempt_at: string | null
           last_error: string | null
           next_attempt_at: string
@@ -12186,11 +12217,13 @@ export type Database = {
           original_id: string
           requested_at: string
           requested_by: string | null
+          state: Json | null
         }
         ComputedFields: never
         Insert: {
           attempts?: number
           copy_id: string
+          kind?: string
           last_attempt_at?: string | null
           last_error?: string | null
           next_attempt_at?: string
@@ -12198,10 +12231,12 @@ export type Database = {
           original_id: string
           requested_at?: string
           requested_by?: string | null
+          state?: Json | null
         }
         Update: {
           attempts?: number
           copy_id?: string
+          kind?: string
           last_attempt_at?: string | null
           last_error?: string | null
           next_attempt_at?: string
@@ -12209,12 +12244,13 @@ export type Database = {
           original_id?: string
           requested_at?: string
           requested_by?: string | null
+          state?: Json | null
         }
         Relationships: [
           {
             foreignKeyName: "property_copy_sync_queue_copy_id_fkey"
             columns: ["copy_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "properties"
             referencedColumns: ["id"]
           },
@@ -16679,6 +16715,11 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      property_copy_state_apply: { Args: { _copy_id: string }; Returns: string }
+      property_copy_state_withdraw: {
+        Args: { _actor: string; _copy: string; _org: string; _reason: string }
+        Returns: undefined
+      }
       property_copy_sync_apply: { Args: { _copy_id: string }; Returns: string }
       property_copy_sync_arm: {
         Args: Record<PropertyKey, never>
@@ -16707,6 +16748,14 @@ export type Database = {
       property_import_images_tick: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      property_restore_apply: {
+        Args: { _actor: string; _id: string; _sync?: Json }
+        Returns: string
+      }
+      property_soft_delete_apply: {
+        Args: { _actor: string; _id: string; _sync?: Json }
+        Returns: string
       }
       prospect_import_to_crm: {
         Args: {

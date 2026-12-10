@@ -173,6 +173,8 @@ export const getPropertyAutoWithdrawals = createServerFn({ method: "POST" })
     const out: AutoWithdrawView[] = [];
     for (const r of (rows ?? []) as Record<string, unknown>[]) {
       const key = String(r["portal_key"]);
+      // Cererea „toate portalurile” (copii din ansambluri) nu e un portal: apare prin retragerile ei.
+      if (key === "__all__") continue;
       if (seen.has(key)) continue;
       seen.add(key);
       out.push({

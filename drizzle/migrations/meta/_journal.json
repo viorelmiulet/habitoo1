@@ -2752,6 +2752,13 @@
       "when": 1796930196750,
       "tag": "0392_sy1_development_copy_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 393,
+      "version": "7",
+      "when": 1796931837143,
+      "tag": "0393_sy2_development_copy_state_sync",
+      "breakpoints": true
     }
   ]
 }

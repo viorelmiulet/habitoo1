@@ -12,8 +12,11 @@ const ORIGINAL = id(40), COPY = id(41), COPY_OF_COPY = id(42), DELETED_COPY = id
 const AGENT = id(10), COPY_AGENT = id(11);
 const migration = () => {
   const dir = "drizzle/migrations";
-  const file = readdirSync(dir).find((f) => f.endsWith("_sy1_development_copy_sync.sql"));
-  return readFileSync(process.env["SY1_SQL"] ?? `${dir}/${file}`, "utf8");
+  const files = readdirSync(dir);
+  // SY2 rescrie funcțiile de coadă din SY1: aceleași teste trebuie să treacă și cu ambele migrări aplicate.
+  const sy2 = files.find((f) => f.endsWith("_sy2_development_copy_state_sync.sql"));
+  return readFileSync(`${dir}/${files.find((f) => f.endsWith("_sy1_development_copy_sync.sql"))}`, "utf8")
+    + "\n" + readFileSync(process.env["SY2_SQL"] ?? `${dir}/${sy2}`, "utf8");
 };
 const row = async (property: string) => (await db.query<Record<string, unknown>>("select * from properties where id=$1", [property])).rows[0]!;
 const asAgent = () => db.exec(`reset role; set test.uid='${AGENT}'; set role authenticated;`);
@@ -125,15 +128,15 @@ it("o copie editată manual redevine identică la următoarea modificare a origi
   for (const property of [COPY, COPY_OF_COPY]) expect(await row(property)).toMatchObject({ price: "120000", title: "Apartament renovat", rooms: 3, internal_notes: null });
 });
 
-it("schimbarea localizării sau a stării originalului nu schimbă copia", async () => {
+it("schimbarea localizării sau a agentului originalului nu schimbă copia", async () => {
   const before = await row(COPY);
   await db.exec(`delete from portal_updates; delete from audit_logs;
     update properties set city='Turda', county='Cluj', lat=46.57, lng=23.78, district='Centru', street='Republicii', street_number='1', address='Republicii 1', postal_code='401001', location_precise=true,
-      status='sold', publish_status='unpublished', assigned_to='${COPY_AGENT}' where id='${ORIGINAL}';`);
+      assigned_to='${COPY_AGENT}' where id='${ORIGINAL}';`);
   expect(await row(COPY)).toEqual(before);
   expect((await db.query("select * from portal_updates where property_id=$1", [COPY])).rows).toEqual([]);
   expect((await db.query("select * from audit_logs")).rows).toEqual([]);
-  await db.exec(`update properties set status='active', publish_status='published', assigned_to='${AGENT}' where id='${ORIGINAL}'`);
+  await db.exec(`update properties set assigned_to='${AGENT}' where id='${ORIGINAL}'`);
 });
 
 it("o coloană nouă din properties intră singură în sincronizare", async () => {
