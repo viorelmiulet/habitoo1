@@ -2759,6 +2759,13 @@
       "when": 1796931837143,
       "tag": "0393_sy2_development_copy_state_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 394,
+      "version": "7",
+      "when": 1796933866948,
+      "tag": "0394_sy3_development_copy_image_sync",
+      "breakpoints": true
     }
   ]
 }

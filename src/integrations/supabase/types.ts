@@ -12175,6 +12175,85 @@ export type Database = {
           },
         ]
       }
+      property_copy_image_removals: {
+        Row: {
+          attempts: number
+          copy_id: string | null
+          created_at: string
+          next_attempt_at: string
+          organization_id: string | null
+          path: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          copy_id?: string | null
+          created_at?: string
+          next_attempt_at?: string
+          organization_id?: string | null
+          path: string
+        }
+        Update: {
+          attempts?: number
+          copy_id?: string | null
+          created_at?: string
+          next_attempt_at?: string
+          organization_id?: string | null
+          path?: string
+        }
+        Relationships: []
+      }
+      property_copy_image_sync_queue: {
+        Row: {
+          attempts: number
+          copy_id: string
+          last_attempt_at: string | null
+          last_error: string | null
+          locked_until: string | null
+          next_attempt_at: string
+          organization_id: string | null
+          original_id: string
+          requested_at: string
+          requested_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          copy_id: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          locked_until?: string | null
+          next_attempt_at?: string
+          organization_id?: string | null
+          original_id: string
+          requested_at?: string
+          requested_by?: string | null
+          version?: number
+        }
+        Update: {
+          attempts?: number
+          copy_id?: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          locked_until?: string | null
+          next_attempt_at?: string
+          organization_id?: string | null
+          original_id?: string
+          requested_at?: string
+          requested_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_copy_image_sync_queue_copy_id_fkey"
+            columns: ["copy_id"]
+            isOneToOne: true
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       property_copy_sync_deletions: {
         Row: {
           copy_id: string
@@ -16715,6 +16794,67 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      property_copy_image_removals_claim: {
+        Args: { _limit?: number }
+        Returns: string[]
+      }
+      property_copy_image_removals_finish: {
+        Args: { _ok: boolean; _paths: string[] }
+        Returns: undefined
+      }
+      property_copy_images_apply: {
+        Args: {
+          _copied?: string[]
+          _copy_id: string
+          _partial?: boolean
+          _version: number
+        }
+        Returns: Json
+      }
+      property_copy_images_claim: {
+        Args: { _lease_seconds?: number; _limit?: number }
+        Returns: {
+          attempts: number
+          copy_id: string
+          last_attempt_at: string | null
+          last_error: string | null
+          locked_until: string | null
+          next_attempt_at: string
+          organization_id: string | null
+          original_id: string
+          requested_at: string
+          requested_by: string | null
+          version: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "property_copy_image_sync_queue"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      property_copy_images_desired: {
+        Args: { _copy_id: string }
+        Returns: {
+          alt: string
+          height: number
+          include_in_publish: boolean
+          is_confidential: boolean
+          is_floor_plan: boolean
+          pos: number
+          source_id: string
+          source_path: string
+          source_url: string
+          target_path: string
+          target_url: string
+          width: number
+        }[]
+      }
+      property_copy_images_fail: {
+        Args: { _copy_id: string; _error: string }
+        Returns: undefined
+      }
+      property_copy_images_plan: { Args: { _copy_id: string }; Returns: Json }
       property_copy_state_apply: { Args: { _copy_id: string }; Returns: string }
       property_copy_state_withdraw: {
         Args: { _actor: string; _copy: string; _org: string; _reason: string }
