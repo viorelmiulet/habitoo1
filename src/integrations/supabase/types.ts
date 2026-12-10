@@ -12175,6 +12175,51 @@ export type Database = {
           },
         ]
       }
+      property_copy_sync_queue: {
+        Row: {
+          attempts: number
+          copy_id: string
+          last_attempt_at: string | null
+          last_error: string | null
+          next_attempt_at: string
+          organization_id: string | null
+          original_id: string
+          requested_at: string
+          requested_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          copy_id: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          next_attempt_at?: string
+          organization_id?: string | null
+          original_id: string
+          requested_at?: string
+          requested_by?: string | null
+        }
+        Update: {
+          attempts?: number
+          copy_id?: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          next_attempt_at?: string
+          organization_id?: string | null
+          original_id?: string
+          requested_at?: string
+          requested_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_copy_sync_queue_copy_id_fkey"
+            columns: ["copy_id"]
+            isOneToOne: true
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       property_export_jobs: {
         Row: {
           created_at: string
@@ -16633,6 +16678,19 @@ export type Database = {
       promotion_withdraw_tick: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      property_copy_sync_apply: { Args: { _copy_id: string }; Returns: string }
+      property_copy_sync_arm: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      property_copy_sync_excluded: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      property_copy_sync_tick: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       property_images_sync_primary: {
         Args: { _property_id: string }
