@@ -2766,6 +2766,20 @@
       "when": 1796933866948,
       "tag": "0394_sy3_development_copy_image_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 395,
+      "version": "7",
+      "when": 1796934772607,
+      "tag": "0395_sy4_development_copy_texts_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 396,
+      "version": "7",
+      "when": 1796934904022,
+      "tag": "0396_sy4_copy_texts_listing_fix",
+      "breakpoints": true
     }
   ]
 }

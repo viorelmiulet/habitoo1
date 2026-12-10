@@ -16873,6 +16873,11 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      property_copy_texts_apply: { Args: { _copy_id: string }; Returns: string }
+      property_copy_texts_kept: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       property_images_sync_primary: {
         Args: { _property_id: string }
         Returns: undefined
