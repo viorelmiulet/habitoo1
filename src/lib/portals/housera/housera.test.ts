@@ -45,13 +45,14 @@ describe("config", () => {
 });
 
 describe("client", () => {
-  it("sends the whole key, accept header and manual redirect", async () => {
+  it("sends the whole key, accept and language headers and manual redirect", async () => {
     const { c, fetch } = client([res(200, { data: [] })]);
-    await c.request("account/listings", { query: { fields: "code,status", per_page: 1 } });
+    await c.request("account/listings", { query: { fields: "code,status", per_page: 1 }, headers: { "Accept-Language": "en" } });
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://staging.housera.ro/api/v1/account/listings?fields=code%2Cstatus&per_page=1");
     expect((init.headers as Record<string, string>).Authorization).toBe(`Bearer ${KEY}`);
     expect((init.headers as Record<string, string>).Accept).toBe("application/json");
+    expect((init.headers as Record<string, string>)["Accept-Language"]).toBe("ro");
     expect(init.redirect).toBe("manual");
   });
   it("401 marks reconnect with the reconnect message", async () => {
@@ -76,13 +77,47 @@ describe("client", () => {
     expect(e.kind).toBe("busy");
     expect(fetch).toHaveBeenCalledTimes(4);
   });
-  it("422 returns only codes and field names", async () => {
-    const { c } = client([res(422, { errors: [{ pointer: "/title", code: "min", detail: "Titlul e prea scurt" }, { pointer: "/floor", code: "floor_above_total", detail: "Etajul 5…" }] })]);
+  it("422 shows the form labels and Housera explanations without retrying", async () => {
+    const { c, fetch } = client([res(422, { errors: [
+      { pointer: "/commercial_location", code: "invalid", detail: "Alege o amplasare validă." },
+      { pointer: "/floor", code: "floor_above_total", detail: "Etajul depășește numărul de etaje." },
+    ] })]);
     const e = (await c.request("x").catch((x: HouseraError) => x)) as HouseraError;
     expect(e.kind).toBe("validation");
-    expect(e.codes).toEqual(["min", "floor_above_total"]);
-    expect(e.fields).toEqual(["title", "floor"]);
-    expect(e.message).not.toContain("prea scurt");
+    expect(e.codes).toEqual(["invalid", "floor_above_total"]);
+    expect(e.fields).toEqual(["commercial_location", "floor"]);
+    expect(e.message).toBe("Housera a refuzat anunțul.\nAmplasare: Alege o amplasare validă.\nEtaj: Etajul depășește numărul de etaje.");
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+  it("422 keeps unknown field names and uses the code when detail is missing", async () => {
+    const { c } = client([res(422, { errors: [
+      { pointer: "/field_from_housera", code: "invalid", detail: "Valoare neacceptată." },
+      { pointer: "/other_field", code: "missing" },
+    ] })]);
+    const e = (await c.request("x").catch((x: HouseraError) => x)) as HouseraError;
+    expect(e.message).toContain("field_from_housera: Valoare neacceptată.");
+    expect(e.message).toContain("other_field: missing");
+    expect(e.codes).toEqual(["invalid", "missing"]);
+    expect(e.fields).toEqual(["field_from_housera", "other_field"]);
+  });
+  it("422 shows only the first six errors and the remaining count", async () => {
+    const errors = Array.from({ length: 8 }, (_, i) => ({ pointer: `/field_${i + 1}`, code: `code_${i + 1}`, detail: `Explicația ${i + 1}` }));
+    const { c } = client([res(422, { errors })]);
+    const e = (await c.request("x").catch((x: HouseraError) => x)) as HouseraError;
+    expect(e.message).toContain("field_1: Explicația 1");
+    expect(e.message).toContain("field_6: Explicația 6");
+    expect(e.message).not.toContain("Explicația 7");
+    expect(e.message).toContain("și încă 2");
+    expect(e.codes).toHaveLength(8);
+    expect(e.fields).toHaveLength(8);
+  });
+  it("422 pending_limit_reached on /listing explains the moderation queue", async () => {
+    const { c } = client([res(422, { errors: [{ pointer: "/listing", code: "pending_limit_reached", detail: "Queue full" }] })]);
+    const e = (await c.request("/listing", { method: "POST" }).catch((x: HouseraError) => x)) as HouseraError;
+    expect(e.message).toContain("Coada de moderare a contului Housera este plină. Reîncearcă după ce Housera aprobă o parte dintre anunțurile aflate în moderare.");
+    expect(e.message).not.toContain("Queue full");
+    expect(e.codes).toEqual(["pending_limit_reached"]);
+    expect(e.fields).toEqual(["listing"]);
   });
   it("429 waits Retry-After (max 60 s) and retries once", async () => {
     const { c, fetch, sleep } = client([res(429, {}, { "Retry-After": "120" }), res(200, { ok: 1 })]);

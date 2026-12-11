@@ -1,6 +1,6 @@
 /**
- * Client HTTP Housera (server-only). Fără loguri cu cheia; erorile poartă
- * doar coduri și nume de câmpuri, niciodată textul complet al portalului.
+ * Client HTTP Housera (server-only). La 422 mesajul pentru agent conține
+ * explicațiile Housera; cheia de acces și restul răspunsului nu apar niciodată.
  */
 import { HOUSERA_ANTIBOT_MESSAGE, HOUSERA_RECONNECT_MESSAGE, HOUSERA_TIMEOUT_MS, HOUSERA_USER_AGENT } from "./config";
 
@@ -61,11 +61,72 @@ async function readJson(res: Response): Promise<Record<string, unknown> | null> 
   try { return (await res.json()) as Record<string, unknown>; } catch { return null; }
 }
 
-function validationError(body: Record<string, unknown> | null): HouseraError {
+const HOUSERA_FIELD_LABELS: Record<string, string> = {
+  type: "Tip apartament / imobil",
+  subtype: "Tipul din detalii (Tip casă, Tip spațiu sau Tip hală)",
+  transaction: "Tranzacție",
+  title: "Titlu",
+  description: "Descriere",
+  content_locale: "Limba anunțului",
+  latitude: "Latitudine",
+  longitude: "Longitudine",
+  city: "Localitate",
+  street: "Stradă",
+  street_number: "Număr",
+  location_precision: "Precizia locației",
+  county: "Județ",
+  area: "Zonă / cartier",
+  postal_code: "Cod poștal",
+  country: "Țară",
+  price: "Preț",
+  price_currency: "Monedă",
+  negotiable: "Negociabil",
+  usable_area_sqm: "Suprafață utilă (m²)",
+  built_area_sqm: "Construită (m²)",
+  land_area_sqm: "Teren (m²)",
+  surface_balconies: "Balcoane (m²)",
+  surface_terrace: "Terase (m²)",
+  surface_yard: "Suprafață grădină (m²)",
+  rooms: "Camere",
+  bedrooms: "Dormitoare",
+  bathrooms: "Băi",
+  floor: "Etaj",
+  total_floors: "Număr de etaje",
+  partitioning: "Compartimentare",
+  year_built: "An construcție",
+  attic: "M (mansardă)",
+  underground_levels: "Subsol / demisol",
+  heating_types: "Sistem încălzire",
+  energy_certificate: "Clasă energetică",
+  condition: "Stare",
+  flood_risk: "Zonă cu risc de inundație",
+  land_classification: "Încadrare teren",
+  commercial_location: "Amplasare",
+  features: "Dotări",
+  agent: "Agent",
+  commission_percent: "Comision",
+  commission_note: "Comision",
+  no_commission: "Comision",
+  commission_vat: "TVA la comision",
+};
+
+const PENDING_LIMIT_EXPLANATION = "Coada de moderare a contului Housera este plină. Reîncearcă după ce Housera aprobă o parte dintre anunțurile aflate în moderare.";
+
+function validationError(body: Record<string, unknown> | null, path: string): HouseraError {
   const list = Array.isArray(body?.["errors"]) ? (body!["errors"] as Array<Record<string, unknown>>) : [];
   const codes = [...new Set(list.map((e) => (typeof e["code"] === "string" ? e["code"] : null)).filter((v): v is string => !!v))];
   const fields = [...new Set(list.map((e) => (typeof e["pointer"] === "string" ? e["pointer"].replace(/^\/+/, "") : null)).filter((v): v is string => !!v))];
-  const summary = fields.length ? `Date respinse de Housera: ${fields.join(", ")}` : "Date respinse de Housera.";
+  const onListing = path.replace(/^\/+/, "") === "listing";
+  const explanations = list.slice(0, 6).map((e) => {
+    const field = typeof e["pointer"] === "string" ? e["pointer"].replace(/^\/+/, "") : "";
+    const label = HOUSERA_FIELD_LABELS[field] ?? (field || "Câmp necunoscut");
+    const code = typeof e["code"] === "string" ? e["code"] : "";
+    const detail = typeof e["detail"] === "string" ? e["detail"].trim() : "";
+    const explanation = onListing && code === "pending_limit_reached" ? PENDING_LIMIT_EXPLANATION : detail || code || "eroare necunoscută";
+    return `${label}: ${explanation}`;
+  });
+  const remaining = list.length - explanations.length;
+  const summary = ["Housera a refuzat anunțul.", ...explanations, ...(remaining > 0 ? [`și încă ${remaining}`] : [])].join("\n");
   return new HouseraError("validation", summary, 422, "validation", codes, fields);
 }
 
@@ -80,9 +141,9 @@ export function createHouseraClient(deps: HouseraClientDeps) {
     if (wait) await sleep(wait);
     const url = new URL(path.replace(/^\/+/, ""), deps.baseUrl);
     for (const [k, v] of Object.entries(req.query ?? {})) url.searchParams.set(k, String(v));
-    const headers: Record<string, string> = { Authorization: `Bearer ${deps.key}`, Accept: "application/json", "User-Agent": HOUSERA_USER_AGENT };
+    const headers: Record<string, string> = { Authorization: `Bearer ${deps.key}`, Accept: "application/json", "Accept-Language": "ro", "User-Agent": HOUSERA_USER_AGENT };
     if (req.body !== undefined) headers["Content-Type"] = "application/json";
-    for (const [k, v] of Object.entries(req.headers ?? {})) if (k.toLowerCase() !== "authorization" && k.toLowerCase() !== "user-agent") headers[k] = v;
+    for (const [k, v] of Object.entries(req.headers ?? {})) if (!["authorization", "user-agent", "accept-language"].includes(k.toLowerCase())) headers[k] = v;
     try {
       const res = await doFetch(url.toString(), {
         method: req.method ?? "GET",
@@ -132,7 +193,7 @@ export function createHouseraClient(deps: HouseraClientDeps) {
         if (busyRetries < BUSY_RETRIES) { busyRetries++; await sleep(BUSY_DELAY_MS); continue; }
         throw new HouseraError("busy", "Anunțul este modificat chiar acum pe Housera. Reîncearcă în câteva secunde.", 409, code);
       }
-      if (res.status === 422) throw validationError(body);
+      if (res.status === 422) throw validationError(body, path);
       if (res.status >= 500) throw new HouseraError("temporary", "Housera este temporar indisponibil. Încearcă din nou mai târziu.", res.status, code);
       if (res.status === 409 && code === "duplicate_listing") {
         const ex = body?.["existing"] as Record<string, unknown> | undefined;
