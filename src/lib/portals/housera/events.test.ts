@@ -121,6 +121,68 @@ describe("procesarea evenimentelor Housera", () => {
   });
 });
 
+describe("HS5a: mesaje pentru poze refuzate de Housera", () => {
+  const warning = (data: Record<string, unknown>) => {
+    const effect = houseraEventEffect(ev(`MEDIA-${JSON.stringify(data)}`, "media.failed", data));
+    if (effect.kind !== "listing") throw new Error("media.failed trebuie să producă un efect pe ofertă");
+    return effect.lastWarning;
+  };
+
+  it.each([
+    ["failed", "procesarea a eșuat la Housera, care o reia singură"],
+    ["unprocessable", "fișierul nu este JPEG, PNG sau WebP valid ori depășește limitele Housera"],
+    ["infected", "fișierul a fost respins de antivirus"],
+    ["location", "datele GPS din poză nu au putut fi eliminate"],
+  ])("motivul %s este explicat în română", (reason, text) => {
+    expect(warning({ count: 2, reason })).toBe(`Housera a refuzat 2 poze: ${text}.`);
+  });
+
+  it("write_refused cu coada de moderare plină explică ce s-a întâmplat", () => {
+    expect(warning({ count: 3, reason: "write_refused", error: { code: "pending_limit_reached", detail: "Queue is full" } })).toBe(
+      "Coada de moderare a contului Housera este plină. Pozele au rămas salvate la Housera, dar anunțul nu a intrat încă în moderare.",
+    );
+  });
+
+  it("write_refused cu anunț duplicat explică refuzul", () => {
+    expect(warning({ count: 3, reason: "write_refused", error: { code: "duplicate_listing" } })).toBe(
+      "Housera a refuzat pozele: apar și la alt anunț al agenției din același loc.",
+    );
+  });
+
+  it("write_refused cu alt cod folosește detaliul primit", () => {
+    expect(warning({ count: 3, reason: "write_refused", error: { code: "storage_error", detail: "Galeria nu a putut fi salvată." } })).toBe(
+      "Housera a refuzat lista de poze: Galeria nu a putut fi salvată.",
+    );
+  });
+
+  it("write_refused fără detaliu folosește codul primit", () => {
+    expect(warning({ count: 3, reason: "write_refused", error: { code: "storage_error" } })).toBe(
+      "Housera a refuzat lista de poze: storage_error.",
+    );
+  });
+
+  it("download_failed păstrează textul anterior", () => {
+    expect(warning({ count: 2, reason: "download_failed" })).toBe("Housera a refuzat 2 poze: nu au putut fi descărcate.");
+  });
+
+  it("un motiv necunoscut păstrează codul primit", () => {
+    expect(warning({ count: 2, reason: "motiv_nou" })).toBe("Housera a refuzat 2 poze: motiv_nou.");
+  });
+
+  it("media.failed nu schimbă starea ofertei", () => {
+    const effect = houseraEventEffect(ev("MEDIA-STATUS", "media.failed", { count: 1, reason: "infected" }));
+    if (effect.kind !== "listing") throw new Error();
+    expect(effect.offerStatus).toBeNull();
+    const patch = applyHouseraEffect(
+      { status: "published", portal_offers: [offer("active")], public_url: null, last_error: null, last_warning: null, published_at: "before" },
+      effect,
+      "now",
+    )!;
+    expect(patch.status).toBe("published");
+    expect(patch.portal_offers![0]!.status).toBe("active");
+  });
+});
+
 type Call = { url: string; method: string };
 function client(handler: (c: Call) => Response) {
   const calls: Call[] = [];

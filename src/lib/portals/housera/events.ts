@@ -50,7 +50,26 @@ const MEDIA_RO: Record<string, string> = {
   download_failed: "nu au putut fi descărcate",
   hotspot_photo_missing: "un punct de pe plan nu și-a găsit poza",
   processing_failed: "nu au putut fi procesate",
+  failed: "procesarea a eșuat la Housera, care o reia singură",
+  unprocessable: "fișierul nu este JPEG, PNG sau WebP valid ori depășește limitele Housera",
+  infected: "fișierul a fost respins de antivirus",
+  location: "datele GPS din poză nu au putut fi eliminate",
 };
+
+function mediaFailureWarning(d: Record<string, unknown>): string {
+  const reason = str(d["reason"]);
+  if (reason === "write_refused") {
+    const error = d["error"] && typeof d["error"] === "object" ? d["error"] as Record<string, unknown> : {};
+    const code = str(error["code"]);
+    const detail = str(error["detail"]);
+    if (code === "pending_limit_reached") return "Coada de moderare a contului Housera este plină. Pozele au rămas salvate la Housera, dar anunțul nu a intrat încă în moderare.";
+    if (code === "duplicate_listing") return "Housera a refuzat pozele: apar și la alt anunț al agenției din același loc.";
+    const explanation = detail ?? code ?? "motiv nespecificat";
+    return `Housera a refuzat lista de poze: ${explanation}${/[.!?]$/.test(explanation) ? "" : "."}`;
+  }
+  const n = typeof d["count"] === "number" ? d["count"] : Number(d["count"]) || 0;
+  return `Housera a refuzat ${n} ${n === 1 ? "poză" : "poze"}: ${reason ? MEDIA_RO[reason] ?? reason : "motiv nespecificat"}.`;
+}
 
 function rejectionText(d: Record<string, unknown>): string {
   const codes = Array.isArray(d["rejection_codes"]) ? (d["rejection_codes"] as unknown[]).filter((c): c is string => typeof c === "string") : [];
@@ -106,11 +125,8 @@ export function houseraEventEffect(e: HouseraEvent): HouseraEffect {
       return { ...base, offerStatus: status, lastWarning: `Housera a respins modificarea: ${rejectionText(d)}. Versiunea publică rămâne cea veche.` };
     case "listing.edited_in_portal":
       return { ...base, offerStatus: status, etag, lastWarning: HOUSERA_EDITED_WARNING };
-    case "media.failed": {
-      const n = typeof d["count"] === "number" ? d["count"] : Number(d["count"]) || 0;
-      const reason = str(d["reason"]);
-      return { ...base, offerStatus: null, lastWarning: `Housera a refuzat ${n} ${n === 1 ? "poză" : "poze"}: ${reason ? MEDIA_RO[reason] ?? reason : "motiv nespecificat"}.` };
-    }
+    case "media.failed":
+      return { ...base, offerStatus: null, lastWarning: mediaFailureWarning(d) };
     default:
       return { kind: "log", note: `fără efect (${e.type})` };
   }
