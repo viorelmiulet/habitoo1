@@ -1,0 +1,3 @@
+ALTER TABLE public.organizations ADD COLUMN commission_vat text;
+ALTER TABLE public.organizations ADD CONSTRAINT organizations_commission_vat_check CHECK (commission_vat IN ('plus_vat', 'no_vat'));
+COMMENT ON COLUMN public.organizations.commission_vat IS 'Agency-wide commission VAT choice for sale and rent: NULL = unspecified, plus_vat = Plus TVA, no_vat = Fără TVA. Stored only; not yet sent to portals. Uses existing org_select/org_update access rules.';

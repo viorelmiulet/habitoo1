@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import { agencyCommissionDefaultsPatch, effectiveCommission } from "./property-commission";
+import { commissionVatPatch } from "./agency-commission-vat";
 
 let db: PGlite;
 const ORG = "00000000-0000-4000-8000-000000000001", OTHER_ORG = "00000000-0000-4000-8000-000000000002";
@@ -44,6 +45,7 @@ alter table organizations enable row level security;
 create policy org_select on organizations for select to authenticated using (is_superadmin() or id = current_org());
 create policy org_update on organizations for update to authenticated using (is_superadmin() or (id = current_org() and is_org_admin()));`);
   await db.exec(readFileSync(`drizzle/migrations/${readdirSync("drizzle/migrations").find((f) => f.endsWith("_hs2a_agency_default_commissions.sql"))}`, "utf8").replaceAll("--> statement-breakpoint", ""));
+  await db.exec(readFileSync("drizzle/migrations/0403_hs2e_agency_commission_vat.sql", "utf8").replaceAll("--> statement-breakpoint", ""));
 });
 afterAll(async () => db.close());
 
@@ -87,4 +89,57 @@ it("salvarea implicitelor nu schimbă comisionul niciunui anunț și nici comisi
 it("baza de date refuză un text mai lung de 120 de caractere", async () => {
   await as(null);
   await expect(db.query("update organizations set default_commission_sale=$1 where id=$2", ["x".repeat(121), ORG])).rejects.toThrow(/organizations_default_commission_sale_len/);
+});
+
+const saveVat = async (uid: string, choice: string, org = ORG) => {
+  await as(uid);
+  try {
+    return (await db.query("update organizations set commission_vat=$1 where id=$2", [commissionVatPatch(choice).commission_vat, org])).affectedRows ?? 0;
+  } finally { await as(null); }
+};
+const readVat = async (uid: string, org = ORG) => {
+  await as(uid);
+  try { return (await db.query<{ commission_vat: string | null }>("select commission_vat from organizations where id=$1", [org])).rows; }
+  finally { await as(null); }
+};
+
+it("HS2e: administratorul salvează Plus TVA, Fără TVA și Nespecificat și recitește fiecare alegere", async () => {
+  expect(await readVat(ADMIN)).toEqual([{ commission_vat: null }]);
+  for (const [choice, storedValue] of [["plus_vat", "plus_vat"], ["no_vat", "no_vat"], ["unspecified", null]]) {
+    if (!choice) throw new Error("Alegere lipsă în test");
+    expect(await saveVat(ADMIN, choice)).toBe(1);
+    expect(await readVat(ADMIN)).toEqual([{ commission_vat: storedValue }]);
+  }
+});
+
+it("HS2e: agentul vede TVA-ul agenției, dar nu îl poate modifica", async () => {
+  await saveVat(ADMIN, "plus_vat");
+  expect(await readVat(AGENT)).toEqual([{ commission_vat: "plus_vat" }]);
+  expect(await saveVat(AGENT, "no_vat")).toBe(0);
+  expect(await readVat(ADMIN)).toEqual([{ commission_vat: "plus_vat" }]);
+});
+
+it("HS2e: administratorul unei agenții nu modifică TVA-ul altei agenții", async () => {
+  await saveVat(ADMIN, "plus_vat");
+  expect(await saveVat(OTHER_ADMIN, "no_vat", ORG)).toBe(0);
+  expect(await readVat(ADMIN)).toEqual([{ commission_vat: "plus_vat" }]);
+  expect(await saveVat(ADMIN, "plus_vat", OTHER_ORG)).toBe(0);
+  expect(await readVat(OTHER_ADMIN, OTHER_ORG)).toEqual([{ commission_vat: null }]);
+});
+
+it("HS2e: schimbarea numai a TVA-ului păstrează implicitele agenției și toate comisioanele anunțurilor", async () => {
+  await save(ADMIN, { default_commission_sale: "2,5 % + TVA", default_commission_rent: "50% din chirie" });
+  const listingsBefore = (await db.query("select * from properties order by id")).rows;
+  for (const choice of ["plus_vat", "no_vat", "unspecified"]) {
+    expect(await saveVat(ADMIN, choice)).toBe(1);
+    expect(await stored()).toEqual({ default_commission_sale: "2,5 % + TVA", default_commission_rent: "50% din chirie" });
+    expect((await db.query("select * from properties order by id")).rows).toEqual(listingsBefore);
+  }
+});
+
+it("HS2e: o valoare în afara celor trei alegeri este refuzată", async () => {
+  expect(() => commissionVatPatch("altceva")).toThrow("Alege o variantă validă");
+  await as(ADMIN);
+  await expect(db.query("update organizations set commission_vat='altceva' where id=$1", [ORG])).rejects.toThrow(/organizations_commission_vat_check/);
+  await as(null);
 });

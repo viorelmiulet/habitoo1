@@ -8077,6 +8077,7 @@ export type Database = {
           collab_default_commission_percent: number | null
           collaboration_auto_enabled: boolean
           collaboration_enabled: boolean
+          commission_vat: string | null
           company_inactive_since: string | null
           company_status: string | null
           company_sync_attempted_at: string | null
@@ -8156,6 +8157,7 @@ export type Database = {
           collab_default_commission_percent?: number | null
           collaboration_auto_enabled?: boolean
           collaboration_enabled?: boolean
+          commission_vat?: string | null
           company_inactive_since?: string | null
           company_status?: string | null
           company_sync_attempted_at?: string | null
@@ -8230,6 +8232,7 @@ export type Database = {
           collab_default_commission_percent?: number | null
           collaboration_auto_enabled?: boolean
           collaboration_enabled?: boolean
+          commission_vat?: string | null
           company_inactive_since?: string | null
           company_status?: string | null
           company_sync_attempted_at?: string | null

@@ -1,5 +1,6 @@
 import { StatusButton } from "@/components/motion";
 import { AGENCY_COMMISSION_MAX_LENGTH, agencyCommissionDefaultsPatch } from "@/lib/property-commission";
+import { COMMISSION_VAT_OPTIONS, commissionVatChoice, commissionVatPatch } from "@/lib/agency-commission-vat";
 import { MetaConnectionCard } from "@/components/app/MetaConnectionCard";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -27,6 +28,7 @@ import { FacebookCatalogCard } from "@/components/app/FacebookCatalogCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { PublicProfileLink } from "@/components/app/PublicProfileLink";
@@ -139,6 +141,18 @@ function SettingsField({
   );
 }
 
+function CommissionVatField({ value, disabled, onChange }: { value: string; disabled: boolean; onChange?: (value: string) => void }) {
+  return (
+    <SettingsField id="commission_vat" label="TVA la comision">
+      <Select value={value} disabled={disabled} onValueChange={onChange}>
+        <SelectTrigger id="commission_vat" className="h-11"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {COMMISSION_VAT_OPTIONS.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    </SettingsField>
+  );
+}
 
 
 export const Route = createFileRoute("/_authenticated/app/settings")({
@@ -197,6 +211,7 @@ function SettingsPage() {
         : "",
     default_commission_sale: user?.organization?.default_commission_sale ?? "",
     default_commission_rent: user?.organization?.default_commission_rent ?? "",
+    commission_vat: commissionVatChoice(user?.organization?.commission_vat),
     storia_auto_republish: user?.organization?.storia_auto_republish === true,
     public_description: user?.organization?.public_description ?? "",
   });
@@ -310,7 +325,9 @@ function SettingsPage() {
           collab_default_commission_percent: parseOptionalCollaborationCommission(
             orgForm.collab_default_commission_percent,
           ),
-          ...agencyCommissionDefaultsPatch(orgForm),
+          ...(orgForm.default_commission_sale !== orgBaseline.default_commission_sale || orgForm.default_commission_rent !== orgBaseline.default_commission_rent
+            ? agencyCommissionDefaultsPatch(orgForm) : {}),
+          ...commissionVatPatch(orgForm.commission_vat),
           storia_auto_republish: orgForm.storia_auto_republish,
           public_description: orgForm.public_description.trim() || null,
         })
@@ -579,6 +596,10 @@ function SettingsPage() {
                           onChange={(e) => setOrgForm((f) => ({ ...f, default_commission_rent: e.target.value }))} />
                       </SettingsField>
                     </div>
+                    <div className="md:max-w-sm">
+                      <CommissionVatField value={orgForm.commission_vat} disabled={user?.role !== "agency_admin"}
+                        onChange={(commission_vat) => setOrgForm((form) => ({ ...form, commission_vat: commissionVatChoice(commission_vat) }))} />
+                    </div>
                     <div className="flex min-h-[52px] items-start justify-between gap-4 rounded-[12px] border border-border p-4">
                       <div className="min-w-0 space-y-1">
                         <Label htmlFor="storia_auto_republish" className="text-sm font-semibold">
@@ -678,6 +699,22 @@ function SettingsPage() {
                   </p>
                 )}
               </form>
+            </TabsContent>
+          ) : null}
+
+          {user?.role === "agent" ? (
+            <TabsContent value="agency" className="mt-0">
+              <SettingsCard title="Comisioanele agenției">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <SettingsField id="agent_default_commission_sale" label="Comision implicit la vânzare">
+                    <Input id="agent_default_commission_sale" className="h-11" value={user.organization?.default_commission_sale ?? ""} disabled />
+                  </SettingsField>
+                  <SettingsField id="agent_default_commission_rent" label="Comision implicit la închiriere">
+                    <Input id="agent_default_commission_rent" className="h-11" value={user.organization?.default_commission_rent ?? ""} disabled />
+                  </SettingsField>
+                  <CommissionVatField value={commissionVatChoice(user.organization?.commission_vat)} disabled />
+                </div>
+              </SettingsCard>
             </TabsContent>
           ) : null}
 
