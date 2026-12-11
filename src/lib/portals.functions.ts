@@ -2370,7 +2370,7 @@ import {
   type PortalSelectionState,
 } from "@/lib/portals/portal-state";
 
-import { houseraWithdrawnView, type HouseraView } from "@/lib/portals/housera/status-view";
+import { houseraDraftWithoutPhotos, houseraWithdrawnView, type HouseraView } from "@/lib/portals/housera/status-view";
 import { vrexaInactiveView } from "@/lib/portals/vrexa/status-view";
 import { vrexaConnectionEnv } from "@/lib/portals/vrexa/config";
 
@@ -2380,6 +2380,8 @@ export type PropertyPortalCell = {
   storiaExpiredDeselected?: boolean;
   apiPublication?: import("@/lib/partner-api/feedback").PublicationFeedback;
   houseraView?: HouseraView;
+  /** Toate ofertele Housera sunt ciorne și nu au primit încă nicio poză. */
+  houseraDraftWithoutPhotos?: boolean;
   vrexaInactive?: boolean;
   imobiliareMode?: ImobiliarePublicationMode;
   imobiliareConfirmedMode?: ImobiliarePublicationMode;
@@ -2745,7 +2747,10 @@ export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
             imobiliareConfirmedMode: listing?.imobiliare_mode === "imoradar_only" ? "imoradar_only" as const : "combined" as const,
           } : {}),
           ...(portal.id === "vrexa" ? { vrexaInactive: vrexaInactiveView(Array.isArray(listing?.portal_offers) ? (listing?.portal_offers as Array<{ status?: string; env?: string }>) : [], vrexaConnectionEnv(null, process.env)) } : {}),
-          ...(portal.id === "housera" ? { houseraView: houseraWithdrawnView(listingStatus, parsePortalOffers(listing?.portal_offers), listing?.external_id) } : {}),
+          ...(portal.id === "housera" ? {
+            houseraView: houseraWithdrawnView(listingStatus, parsePortalOffers(listing?.portal_offers), listing?.external_id),
+            houseraDraftWithoutPhotos: houseraDraftWithoutPhotos(parsePortalOffers(listing?.portal_offers)),
+          } : {}),
           ...(portal.id === "storia" ? {
             storiaValidTo: listing?.valid_to ?? null,
             storiaPartiallyExpired: pub?.enabled === true && storiaExpirySummary(listing?.external_id ?? null, listing?.storia_advert_states).partial,

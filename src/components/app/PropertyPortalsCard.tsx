@@ -1,7 +1,7 @@
 import { sortPromotionPortals } from "@/lib/promotion-portal-order";
 import { deselectedErrorHidden } from "@/lib/portals/deselect-cleanup";
 import { publicationLabels } from "@/lib/partner-api/feedback";
-import { HOUSERA_PENDING_SENTENCE, HOUSERA_VIEW_LABEL, houseraPendingView } from "@/lib/portals/housera/status-view";
+import { HOUSERA_DRAFT_SENTENCE, HOUSERA_PENDING_SENTENCE, HOUSERA_VIEW_LABEL, houseraPendingView } from "@/lib/portals/housera/status-view";
 import { VREXA_INACTIVE_LABEL, VREXA_PENDING_SENTENCE, vrexaPendingView } from "@/lib/portals/vrexa/status-view";
 import { portalCanPublish } from "@/lib/portals/registry";
 import { UNCONFIRMED_UPDATE_NOTE } from "@/lib/portals/transient-failure";
@@ -1153,14 +1153,15 @@ export const PropertyPortalsCard = forwardRef<
                   Boolean(cell.lastError) ||
                   (cell.availability === "available" && value && !cell.configured));
               const latestOperationFailedFor = (id: string) => !hideDeselectedError && latestOperationByPortal.get(id)?.success === false;
+              const houseraPending = houseraPendingView(cell.portalId, cell.state, cell.houseraDraftWithoutPhotos === true);
               const stateView =
                 cell.storiaExpiredDeselected ? { label: "Expirat", pill: "inactive" as StatusPillState } :
                 cell.apiPublication ? { label: publicationLabels[cell.apiPublication.status], pill: (cell.apiPublication.status === "published" ? "published" : cell.apiPublication.status === "rejected" ? "error" : cell.apiPublication.status === "pending_review" ? "pending" : "inactive") as StatusPillState } : cell.portalId === "vumsi" && cell.selected && vumsiView && !(latestOperationFailedFor(cell.portalId) && vumsiView.pill !== "error")
                   ? { label: vumsiView.label, pill: vumsiView.pill as StatusPillState }
                   : cell.portalId === "housera" && cell.houseraView
                   ? { label: HOUSERA_VIEW_LABEL[cell.houseraView], pill: "inactive" as StatusPillState }
-                  : houseraPendingView(cell.portalId, cell.state)
-                  ? houseraPendingView(cell.portalId, cell.state)!
+                  : houseraPending
+                  ? houseraPending
                   : cell.portalId === "vrexa" && cell.vrexaInactive
                   ? { label: VREXA_INACTIVE_LABEL, pill: "inactive" as StatusPillState }
                   : vrexaPendingView(cell.portalId, cell.state)
@@ -1195,8 +1196,8 @@ export const PropertyPortalsCard = forwardRef<
                         : vumsiView.status === 1
                           ? "Anunțul a ajuns la Vumsi și așteaptă moderarea."
                           : stateSentence({ ...cell, state: vumsiView.pill === "published" ? "published" : cell.state === "syncing" ? "withdrawn" : cell.state }, value)
-                      : houseraPendingView(cell.portalId, cell.state)
-                        ? HOUSERA_PENDING_SENTENCE
+                      : houseraPending
+                        ? cell.houseraDraftWithoutPhotos ? HOUSERA_DRAFT_SENTENCE : HOUSERA_PENDING_SENTENCE
                         : vrexaPendingView(cell.portalId, cell.state)
                         ? VREXA_PENDING_SENTENCE
                         : stateSentence(cell, value);

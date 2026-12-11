@@ -18,7 +18,14 @@ export const HOUSERA_VIEW_LABEL: Record<Exclude<HouseraView, null>, string> = {
 /** Housera „pending” (moderare) apare în celulă ca state `syncing`. */
 export const HOUSERA_PENDING_LABEL = "În moderare Housera";
 export const HOUSERA_PENDING_SENTENCE = "Anunțul a ajuns la Housera și așteaptă moderarea.";
+export const HOUSERA_DRAFT_LABEL = "Ciornă pe Housera";
+export const HOUSERA_DRAFT_SENTENCE = "Housera trimite anunțul la moderare abia după prima poză. Adaugă cel puțin o poză publicabilă și salvează anunțul.";
+export const HOUSERA_DRAFT_MESSAGE = "Anunțul a fost salvat la Housera ca ciornă. Intră în moderare după prima poză.";
 
-export function houseraPendingView(portalId: string, state: string): { label: string; pill: "pending" } | null {
-  return portalId === "housera" && state === "syncing" ? { label: HOUSERA_PENDING_LABEL, pill: "pending" } : null;
+export function houseraDraftWithoutPhotos(offers: Array<{ status?: string; photos_hash?: string }>): boolean {
+  return offers.length > 0 && offers.every((offer) => offer.status === "draft" && !offer.photos_hash);
+}
+
+export function houseraPendingView(portalId: string, state: string, draftWithoutPhotos = false): { label: string; pill: "pending" } | null {
+  return portalId === "housera" && state === "syncing" ? { label: draftWithoutPhotos ? HOUSERA_DRAFT_LABEL : HOUSERA_PENDING_LABEL, pill: "pending" } : null;
 }

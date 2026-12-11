@@ -51,6 +51,49 @@ describe("Housera adapter", () => {
     expect(calls[1].url).toContain("listings/ABCD1234/photos");
   });
 
+  it("HS5b: ciornă fără poze are mesaj de ciornă și aceeași stare salvată", async () => {
+    const { adapter, calls } = setup(() => json(201, written("DRAFT001", "draft")), { photos: [] });
+    const r = await adapter.publishListing(ctx(), { propertyId: "p1", externalId: null });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.message).toBe("Anunțul a fost salvat la Housera ca ciornă. Intră în moderare după prima poză.");
+    expect(r.data.portalStatus).toBe("pending");
+    expect(r.data.offers?.[0]).toMatchObject({ status: "draft" });
+    expect(r.data.offers?.[0].photos_hash).toBeUndefined();
+    expect(calls.some((call) => call.url.includes("/photos"))).toBe(false);
+  });
+
+  it("HS5b: ciornă cu poze trimise păstrează mesajul și starea de moderare", async () => {
+    const stored: PortalOffer[] = [{ transaction: "sale", reference: "HB-p1-sale", id: "DRAFT001", url: "", status: "draft", photos_hash: "hash" }];
+    const { adapter } = setup((call) => call.url.includes("/photos") ? json(202, { queued: 1 }) : json(200, written("DRAFT001", "draft")), { stored });
+    const r = await adapter.updateListing(ctx(), { propertyId: "p1", externalId: null });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.message).toBe("Anunțul a fost trimis la Housera și este în moderare.");
+    expect(r.data.portalStatus).toBe("pending");
+    expect(r.data.offers?.[0].photos_hash).toBeTruthy();
+  });
+
+  it("HS5b: oferta pending păstrează mesajul și starea de moderare", async () => {
+    const { adapter } = setup(() => json(201, written("PEND0001", "pending")), { photos: [] });
+    const r = await adapter.publishListing(ctx(), { propertyId: "p1", externalId: null });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.message).toBe("Anunțul a fost trimis la Housera și este în moderare.");
+    expect(r.data.portalStatus).toBe("pending");
+  });
+
+  it("HS5b: vânzare și închiriere ciorne fără poze au același mesaj și stare", async () => {
+    let index = 0;
+    const { adapter } = setup(() => json(201, written(`DRAFT00${++index}`, "draft")), { map: mapping(["sale", "rent"]), photos: [] });
+    const r = await adapter.publishListing(ctx(), { propertyId: "p1", externalId: null });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.message).toBe("Anunțul a fost salvat la Housera ca ciornă. Intră în moderare după prima poză.");
+    expect(r.data.portalStatus).toBe("pending");
+    expect(r.data.offers?.map((offer) => offer.status)).toEqual(["draft", "draft"]);
+  });
+
   it("corp identic: X-Housera-Unchanged = reușită", async () => {
     const stored: PortalOffer[] = [{ transaction: "sale", reference: "HB-p1-sale", id: "ABCD1234", url: "u", etag: `"v1"` }];
     const { adapter, calls } = setup(() => json(200, written("ABCD1234", "active"), { "X-Housera-Unchanged": "true" }), { stored, photos: [] });

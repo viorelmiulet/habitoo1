@@ -10,6 +10,7 @@ import { HOUSERA_MISSING_MESSAGE, HOUSERA_TEST_OK_MESSAGE, houseraBaseUrl, house
 import { createHouseraClient, HouseraError, type HouseraErrorKind } from "../housera/client.server";
 import type { HouseraMapResult } from "../housera/mapper";
 import { houseraPortalStatus, publishHousera, sortKeysDeep, type HouseraClientLike } from "../housera/publish";
+import { HOUSERA_DRAFT_MESSAGE, houseraDraftWithoutPhotos } from "../housera/status-view";
 
 
 const KIND_CODE: Record<HouseraErrorKind, PortalErrorCode> = {
@@ -84,7 +85,7 @@ export function createHouseraAdapter(deps: HouseraAdapterDeps = {}): PortalAdapt
         live: true,
         processed: r.offers.length,
         detail: `housera_${action} listings=${r.offers.length} unchanged=${r.unchanged.length} photos_sent=${r.photosSent.length}`,
-        message: status === "pending" ? "Anunțul a fost trimis la Housera și este în moderare." : r.unchanged.length === r.offers.length ? "Housera: anunțul era deja la zi." : "Anunțul a fost actualizat pe Housera.",
+        message: status === "pending" ? houseraDraftWithoutPhotos(r.offers) ? HOUSERA_DRAFT_MESSAGE : "Anunțul a fost trimis la Housera și este în moderare." : r.unchanged.length === r.offers.length ? "Housera: anunțul era deja la zi." : "Anunțul a fost actualizat pe Housera.",
         portalStatus: status,
         publicUrl: withUrl[0]?.url ?? null,
         offers: [...r.offers, ...r.retained],
