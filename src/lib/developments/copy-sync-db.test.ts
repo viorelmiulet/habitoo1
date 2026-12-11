@@ -178,3 +178,17 @@ it("utilizatorii nu pot porni sincronizarea direct și nu văd coada", async () 
   expect((await db.query("select * from property_copy_sync_queue")).rows).toEqual([]);
   await asSystem();
 });
+
+it("HS4a: amplasarea urmează originalul la copiile din ansamblu, ca încadrarea terenului", async () => {
+  const sql = readFileSync("drizzle/migrations/0402_hs4a_property_commercial_location.sql", "utf8");
+  await db.exec(sql.split("DO $hs4a$")[0] ?? "");
+  expect(await row(ORIGINAL)).toMatchObject({ commercial_location: null });
+  expect(await row(COPY)).toMatchObject({ commercial_location: null });
+  await asAgent();
+  await db.query("update properties set commercial_location='Spațiu stradal' where id=$1", [ORIGINAL]);
+  await asSystem();
+  for (const property of [ORIGINAL, COPY, COPY_OF_COPY]) expect(await row(property)).toMatchObject({ commercial_location: "Spațiu stradal" });
+  expect(await row(PLAIN_CLONE)).toMatchObject({ commercial_location: null });
+  await db.query("update properties set commercial_location=null where id=$1", [ORIGINAL]);
+  for (const property of [ORIGINAL, COPY, COPY_OF_COPY]) expect(await row(property)).toMatchObject({ commercial_location: null });
+});

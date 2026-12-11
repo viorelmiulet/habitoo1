@@ -11838,6 +11838,7 @@ export type Database = {
           collaboration_imported: boolean
           collaboration_opted_out: boolean
           comfort: string | null
+          commercial_location: string | null
           commission: string | null
           construction_stage: string | null
           cooling_systems: string[]
@@ -11986,6 +11987,7 @@ export type Database = {
           collaboration_imported?: boolean
           collaboration_opted_out?: boolean
           comfort?: string | null
+          commercial_location?: string | null
           commission?: string | null
           construction_stage?: string | null
           cooling_systems?: string[]
@@ -12133,6 +12135,7 @@ export type Database = {
           collaboration_imported?: boolean
           collaboration_opted_out?: boolean
           comfort?: string | null
+          commercial_location?: string | null
           commission?: string | null
           construction_stage?: string | null
           cooling_systems?: string[]
@@ -17521,6 +17524,7 @@ export type Database = {
           collaboration_imported: boolean
           collaboration_opted_out: boolean
           comfort: string | null
+          commercial_location: string | null
           commission: string | null
           construction_stage: string | null
           cooling_systems: string[]

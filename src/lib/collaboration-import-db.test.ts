@@ -145,6 +145,7 @@ create policy properties_upd on properties for update to authenticated using (or
   await db.exec(migration());
   // CO3: copiile din ansambluri nu sunt oferte.
   await db.exec(readFileSync(process.env["CO3_SQL"] ?? `drizzle/migrations/${readdirSync("drizzle/migrations").find((f) => f.includes("_co3_"))}`, "utf8"));
+  await db.exec(readFileSync("drizzle/migrations/0402_hs4a_property_commercial_location.sql", "utf8"));
 });
 afterAll(async () => db.close());
 
@@ -193,6 +194,29 @@ insert into portal_publications values ('${OWNER_ORG}', '${OFFER}', 'storia', tr
 });
 
 describe("importul unei oferte din Colaborare", () => {
+  it("HS4a: importul copiază amplasarea originalului, independent de schimbările lui ulterioare", async () => {
+    await db.query("update properties set property_type='office', commercial_location='Clădire de birouri' where id=$1", [OFFER]);
+    const imported = await importAs(BOGDAN);
+    expect(await property(imported.propertyId)).toMatchObject({ commercial_location: "Clădire de birouri" });
+    await db.query("update properties set commercial_location='Clădire mixtă' where id=$1", [OFFER]);
+    expect(await property(imported.propertyId)).toMatchObject({ commercial_location: "Clădire de birouri" });
+  });
+
+  it("HS4a: agentul salvează și golește amplasarea cu drepturile existente, iar alte valori sunt refuzate", async () => {
+    const imported = await importAs(BOGDAN);
+    await as(BOGDAN);
+    for (const location of ["Spațiu stradal", "Mall / centru comercial", "Clădire de birouri", "Clădire mixtă", "Parter de bloc", "Clădire independentă"]) {
+      await db.query("update properties set commercial_location=$1 where id=$2", [location, imported.propertyId]);
+      expect((await db.query("select commercial_location from properties where id=$1", [imported.propertyId])).rows).toEqual([{ commercial_location: location }]);
+    }
+    await expect(db.query("update properties set commercial_location='Altă amplasare' where id=$1", [imported.propertyId])).rejects.toThrow(/properties_commercial_location_check/);
+    await db.query("update properties set commercial_location=null where id=$1", [imported.propertyId]);
+    expect((await db.query("select commercial_location from properties where id=$1", [imported.propertyId])).rows).toEqual([{ commercial_location: null }]);
+    await as(BIANCA);
+    expect((await db.query("update properties set commercial_location='Spațiu stradal' where id=$1 returning id", [imported.propertyId])).rows).toEqual([]);
+    expect(await property(imported.propertyId)).toMatchObject({ commercial_location: null });
+  });
+
   it("un agent al unei agenții participante primește un anunț nou, al lui, activ și nepublicat, fără portaluri bifate", async () => {
     const r = await importAs(BOGDAN);
     expect(r).toMatchObject({ created: true, importedByMe: true, importedByName: "Bogdan Importator", photos: 3 });

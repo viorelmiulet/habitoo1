@@ -2815,6 +2815,13 @@
       "when": 1796987569465,
       "tag": "0401_hs2a_agency_default_commissions",
       "breakpoints": true
+    },
+    {
+      "idx": 402,
+      "version": "7",
+      "when": 1796996612803,
+      "tag": "0402_hs4a_property_commercial_location",
+      "breakpoints": true
     }
   ]
 }

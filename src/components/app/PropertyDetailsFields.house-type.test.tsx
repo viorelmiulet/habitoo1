@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { PropertyDetailsFields } from "./PropertyDetailsFields";
+import { PROPERTY_DETAIL_FIELDS } from "@/lib/property-detail-fields";
 
 vi.mock("@/components/app/PropertyFeatureSections", () => ({ PropertyFeatureSections: () => null }));
 vi.mock("@/components/app/ai/AiFieldMarks", () => ({ AiMark: () => null }));
@@ -47,5 +48,50 @@ describe("Tip casă în formular", () => {
   });
   it("editarea încarcă valoarea category deja salvată", () => {
     expect(setup("house", "Conac").select?.value).toBe("Conac");
+  });
+});
+
+describe("HS4a: Amplasare", () => {
+  function commercialForm(type: string, prefix: string, stored: Record<string, unknown> = {}) {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const mounted = createRoot(host);
+    root = mounted;
+    let value: Record<string, unknown> = { property_type: type, ...stored };
+    const render = () => mounted.render(<PropertyDetailsFields idPrefix={prefix} value={value} onChange={patch => {
+      value = { ...value, ...patch };
+      render();
+    }} />);
+    act(render);
+    const field = () => host.querySelector(`[data-field-id="${prefix}-commercial_location"]`)?.closest("select");
+    return { field, save: () => Object.fromEntries(PROPERTY_DETAIL_FIELDS.map(key => [key, value[key] ?? null])) };
+  }
+
+  it.each(["new", "edit"])("%s: birourile și spațiile comerciale permit alegerea și golirea amplasării", prefix => {
+    for (const type of ["office", "commercial"]) {
+      const form = commercialForm(type, prefix);
+      const select = form.field();
+      if (!(select instanceof HTMLSelectElement)) throw new Error("Amplasarea lipsește");
+      expect(Array.from(select.options).filter(option => !option.disabled && option.value !== "__none__").map(option => option.value)).toEqual([
+        "Spațiu stradal", "Mall / centru comercial", "Clădire de birouri", "Clădire mixtă", "Parter de bloc", "Clădire independentă",
+      ]);
+      act(() => { select.value = "Mall / centru comercial"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+      const saved = form.save();
+      expect(saved["commercial_location"]).toBe("Mall / centru comercial");
+      act(() => root?.unmount());
+      root = null;
+      const reopened = commercialForm(type, prefix, saved);
+      expect(reopened.field()?.value).toBe("Mall / centru comercial");
+      const reset = reopened.field();
+      if (!(reset instanceof HTMLSelectElement)) throw new Error("Amplasarea lipsește la redeschidere");
+      act(() => { reset.value = "__none__"; reset.dispatchEvent(new Event("change", { bubbles: true })); });
+      expect(reopened.save()["commercial_location"]).toBeNull();
+      act(() => root?.unmount());
+      root = null;
+    }
+  });
+
+  it.each(["apartment", "house", "land", "industrial"])("%s: amplasarea nu este afișată", type => {
+    expect(commercialForm(type, "edit").field()).toBeUndefined();
   });
 });

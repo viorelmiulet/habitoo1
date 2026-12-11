@@ -22,6 +22,11 @@ export const houseTypeOptions = [
   "Bungalow", "Conac", "Cabană", "Fermă",
 ] as const;
 
+export const commercialLocationOptions = [
+  "Spațiu stradal", "Mall / centru comercial", "Clădire de birouri",
+  "Clădire mixtă", "Parter de bloc", "Clădire independentă",
+] as const;
+
 export const layoutOptions = [
   "Decomandat",
   "Semidecomandat",

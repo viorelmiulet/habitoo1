@@ -808,6 +808,7 @@ function PropertyDetailContent() {
 
   const specs: { label: string; value: string }[] = [
     { label: "Tip", value: propertyTypeLabels[property.property_type] ?? property.property_type },
+    { label: "Amplasare", value: ["office", "commercial"].includes(property.property_type) ? property.commercial_location ?? "" : "" },
     { label: "Tip casă", value: ["house", "villa"].includes(property.property_type) ? property.category ?? "" : "" },
     { label: "Compartimentare", value: property.layout ?? "" },
     { label: "Confort", value: property.comfort ?? "" },

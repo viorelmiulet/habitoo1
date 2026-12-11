@@ -20,6 +20,7 @@ import {
   buildingStructureOptions,
   buildingTypeOptions,
   comfortOptions,
+  commercialLocationOptions,
   constructionStageOptions,
   destinationOptions,
   landTypeOptions,
@@ -378,6 +379,9 @@ export function PropertyDetailsFields({ idPrefix = "det", value, onChange, error
               </SelectContent>
             </Select>
           </FormRow>
+          {["office", "commercial"].includes(ctx.str("property_type")) ? (
+            <SelectField ctx={ctx} field="commercial_location" label="Amplasare" options={commercialLocationOptions} />
+          ) : null}
           {["house", "villa"].includes(ctx.str("property_type")) ? (
             <SelectField ctx={ctx} field="category" label="Tip casă" options={houseTypeOptions} />
           ) : null}
