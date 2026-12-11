@@ -18,6 +18,7 @@ export type HouseraMapperProperty = {
   destination?: string | null;
   flood_risk?: boolean | null;
   land_classification?: string | null;
+  commercial_location?: string | null;
   for_sale: boolean;
   for_rent: boolean;
   title: string | null;
@@ -104,7 +105,7 @@ const SUBTYPE_BY_CATEGORY: Record<string, Record<string, string>> = {
   apartment: { penthouse: "penthouse", duplex: "duplex", triplex: "triplex", garsoniera: "studio", studio: "studio", apartament: "standard", standard: "standard" },
   house: { vila: "villa", villa: "villa", duplex: "duplex", triplex: "triplex", individuala: "detached", "casa individuala": "detached", insiruita: "terraced", cuplata: "semi_detached", calcan: "semi_detached", conac: "mansion" },
   land: { constructii: "building", "teren constructii": "building", agricol: "agricultural", agricola: "agricultural", livada: "orchard", vie: "vineyard", pasune: "pasture", padure: "forest", industrial: "industrial", industriala: "industrial" },
-  commercial: { birou: "offices", birouri: "offices", retail: "retail", horeca: "horeca", cabinet: "practice", "spatiu stradal": "street_retail", "hala comerciala": "retail_hall", mall: "shopping_center", "cladire mixta": "mixed_building" },
+  commercial: { birou: "offices", birouri: "offices", retail: "retail", horeca: "horeca", cabinet: "practice", "spatiu stradal": "retail", "hala comerciala": "retail_hall", mall: "retail" },
   warehouse: { depozit: "standard", "hala industriala": "industrial_hall", "hala productie": "production_hall", logistic: "logistics", logistica: "logistics", frigorifica: "cold_storage" },
 };
 const LAND_SUBTYPE_BY_DESTINATION: Record<string, string> = { agricola: "agricultural", agricol: "agricultural", construibil: "building", rezidentiala: "building", industriala: "industrial", padure: "forest", livada: "orchard", pasune: "pasture" };
@@ -195,6 +196,14 @@ const HEATING: Record<string, string> = {
 };
 const ENERGY: Record<string, string> = { "a+": "a_plus", a0: "a0", a: "a", b: "b", c: "c", d: "d", e: "e", f: "f", g: "g" };
 const CONDITION: Record<string, string> = { renovat: "renovated", buna: "good", "necesita renovare": "needs_renovation" };
+const COMMERCIAL_LOCATION: Record<string, string> = {
+  "spatiu stradal": "street",
+  "mall / centru comercial": "mall",
+  "cladire de birouri": "office_building",
+  "cladire mixta": "mixed",
+  "parter de bloc": "block_ground",
+  "cladire independenta": "standalone_building",
+};
 
 /** Etichete Habitoo (orice listă de dotări) → coduri din catalogul Housera. */
 const FEATURES: Record<string, string> = {
@@ -225,6 +234,7 @@ export function houseraMappingCodes(): Array<{ kind: string; code: string }> {
   for (const c of ["inside_built_up_area", "outside_built_up_area"]) out.push({ kind: "value:land_classification", code: c });
   for (const c of ["attic", "none"]) out.push({ kind: "value:attic", code: c });
   for (const c of ["basement", "semi_basement", "none"]) out.push({ kind: "value:underground_levels", code: c });
+  for (const c of Object.values(COMMERCIAL_LOCATION)) out.push({ kind: "value:commercial_location", code: c });
   for (const f of MAPPED_FIELDS) out.push({ kind: "field", code: f });
   const seen = new Set<string>();
   return out.filter((x) => { const k = `${x.kind}:${x.code}`; if (seen.has(k)) return false; seen.add(k); return true; });
@@ -235,7 +245,7 @@ const MAPPED_FIELDS = [
   "street_number", "location_precision", "county", "area", "postal_code", "country", "price", "price_currency", "negotiable", "usable_area_sqm",
   "built_area_sqm", "land_area_sqm", "surface_balconies", "surface_terrace", "surface_yard", "rooms", "bedrooms",
   "bathrooms", "floor", "total_floors", "partitioning", "year_built", "attic", "underground_levels", "heating_types", "energy_certificate",
-  "condition", "flood_risk", "land_classification", "features", "agent",
+  "condition", "flood_risk", "land_classification", "commercial_location", "features", "agent",
   "commission_percent", "commission_note", "no_commission",
 ];
 const COMMISSION_FIELDS = ["commission_percent", "commission_note", "no_commission"] as const;
@@ -490,6 +500,14 @@ function mapOne(p: HouseraMapperProperty, schema: HouseraSchema, ctx: HouseraMap
   if (type === "land") {
     if (landClass) put("land_classification", code("land_classification", landClass));
     else errors.push("Încadrarea terenului lipsește: completează «Încadrare teren» (Intravilan / Extravilan) în fișa proprietății.");
+  }
+
+  // HS4b (API 1.4.0): amplasarea comercială se declară explicit; nu se deduce din categorie sau alte câmpuri.
+  if (type === "commercial" && applies("commercial_location")) {
+    const commercialLocation = COMMERCIAL_LOCATION[norm(p.commercial_location)] ?? null;
+    if (!commercialLocation) errors.push("Amplasarea lipsește: completează «Amplasare» în detaliile anunțului.");
+    else if (!code("commercial_location", commercialLocation)) errors.push(`Amplasarea „${p.commercial_location}” nu există în nomenclatorul Housera. Alege o altă valoare în detaliile anunțului.`);
+    else put("commercial_location", commercialLocation);
   }
 
   // Comision (HS2b): comisionul efectiv al tranzacției, într-un singur câmp. `commission_vat` nu se trimite.

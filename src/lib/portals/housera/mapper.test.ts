@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { houseraAffectedCodes, mapPropertyToHousera, streetFromAddress, stripHouseraContacts, type HouseraMapperProperty } from "./mapper";
+import { houseraAffectedCodes, houseraMappingCodes, mapPropertyToHousera, streetFromAddress, stripHouseraContacts, type HouseraMapperProperty } from "./mapper";
 import type { HouseraSchema } from "./schema";
 import { fetchHouseraSchema } from "./taxonomy.server";
 
@@ -391,5 +391,91 @@ describe("HS2b: comisionul agenției (API 1.4.0)", () => {
   it("„0%” urmat de alt text rămâne notă, nu procent zero", () => {
     const r = run({ commission: "0% cumpărător, 2% vânzător" });
     expect(commissionKeys(r.listings[0]!.payload)).toEqual(["commission_note"]);
+  });
+});
+
+describe("HS4b: amplasarea spațiilor comerciale (API 1.4.0)", () => {
+  const commercialLocationValues = ["street", "mall", "office_building", "mixed", "block_ground", "standalone_building"];
+  const commercialSchema: HouseraSchema = {
+    ...schema,
+    types: [
+      ...schema.types,
+      { code: "commercial", transactions: ["sale", "rent"], subtypes: [{ code: "offices" }, { code: "retail" }, { code: "retail_hall" }] },
+      { code: "warehouse", transactions: ["sale", "rent"], subtypes: [{ code: "industrial_hall" }] },
+    ],
+    fields: {
+      ...schema.fields,
+      commercial_location: { type: "code", types: ["commercial"], values: commercialLocationValues.map((code) => ({ code })) },
+    },
+  };
+  const run = (over: Partial<HouseraMapperProperty>, s: HouseraSchema = commercialSchema) =>
+    mapPropertyToHousera(prop(over), s, { agentEmail: "a@b.ro" });
+  const missingMessage = "Amplasarea lipsește: completează «Amplasare» în detaliile anunțului.";
+
+  it.each([
+    ["Clădire de birouri", "office_building"],
+    ["Spațiu stradal", "street"],
+    ["Mall / centru comercial", "mall"],
+    ["Clădire mixtă", "mixed"],
+    ["Parter de bloc", "block_ground"],
+    ["Clădire independentă", "standalone_building"],
+  ])("birou cu amplasarea „%s” → %s", (commercial_location, expected) => {
+    const r = run({ property_type: "office", category: "Birou", commercial_location });
+    expect(r.errors).toEqual([]);
+    expect(r.listings[0]!.payload["commercial_location"]).toBe(expected);
+  });
+
+  it.each(["office", "commercial"])("%s fără Amplasare: eroare, fără câmp trimis și fără deducere", (property_type) => {
+    const r = run({ property_type, category: property_type === "commercial" ? "Mall" : "Birou", commercial_location: null });
+    expect(r.errors).toContain(missingMessage);
+    expect(r.listings[0]!.payload).not.toHaveProperty("commercial_location");
+  });
+
+  it.each([
+    ["apartament", { property_type: "apartment", category: null }],
+    ["casă", { property_type: "house", category: "Vilă", land_surface: 300, floor: null, flood_risk: false }],
+    ["teren", { property_type: "land", category: "Construcții", land_surface: 1000, floor: null, flood_risk: false, land_classification: "intravilan" }],
+    ["hală", { property_type: "industrial", category: "Hală industrială" }],
+  ])("%s: fără commercial_location și fără eroarea de amplasare", (_label, over) => {
+    const r = run({ ...over, commercial_location: "Clădire de birouri" });
+    expect(r.errors).not.toContain(missingMessage);
+    expect(r.listings[0]!.payload).not.toHaveProperty("commercial_location");
+  });
+
+  it("nomenclator fără commercial_location: nu se trimite și maparea nu dă eroare", () => {
+    const { commercial_location: _gone, ...fields } = commercialSchema.fields;
+    const r = run({ property_type: "office", category: "Birou", commercial_location: null }, { ...commercialSchema, fields });
+    expect(r.errors).toEqual([]);
+    expect(r.listings[0]!.payload).not.toHaveProperty("commercial_location");
+  });
+
+  it("valoarea aleasă lipsă din nomenclator: eroare clară și câmpul nu se trimite", () => {
+    const s: HouseraSchema = {
+      ...commercialSchema,
+      fields: { ...commercialSchema.fields, commercial_location: { type: "code", types: ["commercial"], values: [{ code: "street" }] } },
+    };
+    const r = run({ property_type: "office", category: "Birou", commercial_location: "Clădire de birouri" }, s);
+    expect(r.errors).toEqual(["Amplasarea „Clădire de birouri” nu există în nomenclatorul Housera. Alege o altă valoare în detaliile anunțului."]);
+    expect(r.listings[0]!.payload).not.toHaveProperty("commercial_location");
+  });
+
+  it.each(["Spațiu stradal", "Mall"])("categoria „%s” devine subtipul retail", (category) => {
+    const r = run({ property_type: "commercial", category, commercial_location: "Spațiu stradal" });
+    expect(r.errors).toEqual([]);
+    expect(r.listings[0]!.payload["subtype"]).toBe("retail");
+  });
+
+  it("categoria „Clădire mixtă” primește mesajul de subtip lipsă", () => {
+    const r = run({ property_type: "commercial", category: "Clădire mixtă", commercial_location: "Clădire mixtă" });
+    expect(r.errors).toContain("Subtipul spațiului comercial lipsește (birouri, retail, HoReCa, cabinet…): completează categoria.");
+    expect(r.listings[0]!.payload).not.toHaveProperty("subtype");
+  });
+
+  it("codurile mapate includ commercial_location, dar nu și subtipurile retrase", () => {
+    const codes = houseraMappingCodes();
+    expect(codes).toContainEqual({ kind: "field", code: "commercial_location" });
+    for (const code of ["street_retail", "shopping_center", "mixed_building"]) {
+      expect(codes).not.toContainEqual({ kind: "subtype", code });
+    }
   });
 });
