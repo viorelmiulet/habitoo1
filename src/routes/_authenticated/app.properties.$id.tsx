@@ -167,6 +167,7 @@ import { announceGuideContext } from "@/lib/onboarding-tour";
 import { DevelopmentSelect } from "@/components/app/developments/DevelopmentSelect";
 import { DevelopmentBadge } from "@/components/app/developments/DevelopmentBadge";
 import { PropertyCloneContext } from "@/components/app/developments/PropertyCloneContext";
+import { PropertyCollaborationImportNote } from "@/components/app/collaboration/CollaborationImport";
 import { developmentsOptions, developmentOptions } from "@/lib/developments";
 import { unitInheritsLocation, withoutInheritedLocation, inheritedLocationReadNote } from "@/lib/developments/unit-location";
 import { DevelopmentLocationNote } from "@/components/app/developments/DevelopmentLocationNote";
@@ -934,7 +935,7 @@ function PropertyDetailContent() {
         <PropertySheetHeader
           reference={property.reference ?? "Fără referință"}
           title={property.title}
-          status={<><StatusBadge tone={propertyStatusTone[property.status]} dot>{propertyStatusLabels[property.status]}</StatusBadge>{property.development_id ? <DevelopmentBadge id={property.development_id} name={developmentList.find((d) => d.id === property.development_id)?.name} /> : null}<PropertyCloneContext property={property} names={developmentList} /></>}
+          status={<><StatusBadge tone={propertyStatusTone[property.status]} dot>{propertyStatusLabels[property.status]}</StatusBadge>{property.development_id ? <DevelopmentBadge id={property.development_id} name={developmentList.find((d) => d.id === property.development_id)?.name} /> : null}<PropertyCloneContext property={property} names={developmentList} /><PropertyCollaborationImportNote propertyId={property.id} /></>}
           percent={completeness?.percent ?? 0}
           actions={<>
             {editing ? <StatusButton type="submit" form="property-details-form" variant="outline" pending={save.isPending} failed={save.isError}>Salvează</StatusButton> : null}

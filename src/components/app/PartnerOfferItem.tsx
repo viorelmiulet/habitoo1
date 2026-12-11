@@ -5,9 +5,10 @@ import { propertyTypeLabels, transactionLabels } from "@/lib/labels";
 import type { CollaborationOffer } from "@/lib/collaboration.functions";
 import type { PartnerOfferView } from "@/lib/partner-offers";
 import { cn } from "@/lib/utils";
+import { CollaborationImportedBadge } from "@/components/app/collaboration/CollaborationImport";
 
-export function PartnerOfferItem({ offer, view, onDetails, onPropose }: {
-  offer: CollaborationOffer; view: PartnerOfferView;
+export function PartnerOfferItem({ offer, view, onDetails, onPropose, imported = false }: {
+  offer: CollaborationOffer; view: PartnerOfferView; imported?: boolean;
   onDetails: (offer: CollaborationOffer) => void; onPropose: (offer: CollaborationOffer) => void;
 }) {
   const compact = view === "list";
@@ -26,6 +27,7 @@ export function PartnerOfferItem({ offer, view, onDetails, onPropose }: {
         <h3 className={cn("min-w-0 text-sm font-semibold", compact ? "line-clamp-2" : "line-clamp-2")}>{offer.title}</h3>
         {compact ? <p className="shrink-0 text-lg font-extrabold tabular-nums">{formatMoney(offer.price, offer.currency)}</p> : null}
       </div>
+      {imported ? <CollaborationImportedBadge /> : null}
       <p className="truncate text-[13px] text-muted-foreground" title={location}>{location}</p>
       {!compact ? <p className="text-lg font-extrabold tabular-nums">{formatMoney(offer.price, offer.currency)}</p> : null}
       <p className="text-[13px] text-muted-foreground">{facts}</p>

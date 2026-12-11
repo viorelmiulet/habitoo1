@@ -93,6 +93,7 @@ import { StoriaCloneRows } from "@/components/app/developments/StoriaCloneRows";
 import { PortalScheduleControl } from "@/components/app/PortalScheduleControl";
 import { listPropertyPortalSchedules } from "@/lib/portals/publish-schedule.functions";
 import { getPropertyCollaboration, setPropertyCollaboration } from "@/lib/collaboration.functions";
+import { PropertyCollaborationGate, usePropertyCollaborationImport } from "@/components/app/collaboration/CollaborationImport";
 import {
   getPropertyFacebookCatalog,
   setPropertyFacebookCatalog,
@@ -366,9 +367,11 @@ export const PropertyPortalsCard = forwardRef<
     setCollabTerms(collabRow.terms ?? "");
   }, [collabRow]);
 
-  const collabValue = collabChecked ?? collabRow?.enabled ?? false;
+  /** Un anunț importat din Colaborare nu poate fi oferit mai departe: bifa e înlocuită de explicație. */
+  const collabLocked = usePropertyCollaborationImport(propertyId, !draft).data?.imported === true;
+  const collabValue = collabLocked ? false : (collabChecked ?? collabRow?.enabled ?? false);
   const collabDirty =
-    collabVisible &&
+    collabVisible && !collabLocked &&
     (collabValue !== (collabRow?.enabled ?? false) ||
       (collabValue &&
         (collabPercent.trim() !==
@@ -975,6 +978,7 @@ export const PropertyPortalsCard = forwardRef<
             ) : null}
             {collabVisible ? (
               <li className="min-w-0">
+                <PropertyCollaborationGate locked={collabLocked}>
                 <Card
                   className={cn(
                     "relative min-h-14 min-w-0 gap-3 rounded-[14px] border-border bg-card p-3 text-sm",
@@ -1108,6 +1112,7 @@ export const PropertyPortalsCard = forwardRef<
                    </div>
                    </>) : null}
                 </Card>
+                </PropertyCollaborationGate>
               </li>
             ) : null}
 

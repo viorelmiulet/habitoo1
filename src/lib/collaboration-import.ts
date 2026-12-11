@@ -77,3 +77,19 @@ export async function runCollaborationImportImages(ports: CollaborationImportIma
   }
   return out;
 }
+
+/** CO2: importul activ al agenției mele pentru o ofertă. `canOpen` = anunțul importat e în portofoliul pe care îl văd. */
+export type CollaborationImportState = {
+  propertyId: string;
+  reference: string | null;
+  importedByName: string;
+  importedByMe: boolean;
+  importedAt: string;
+  canOpen: boolean;
+};
+/** CO2: ce arată pagina unui anunț importat. `note` lipsește la o clonă a unui anunț importat (rămâne doar blocarea). */
+export type PropertyCollaborationImport = {
+  imported: boolean;
+  note: { agencyName: string | null; importedAt: string; commissionPercent: number | null; terms: string | null } | null;
+};
+export const COLLABORATION_IMPORT_LOCKED_TEXT = "Un anunț importat din Colaborare nu poate fi oferit mai departe.";

@@ -60,6 +60,7 @@ import {
   type CollaborationProposalStatus,
 } from "@/lib/collaboration.functions";
 import { PartnerOfferItem } from "@/components/app/PartnerOfferItem";
+import { CollaborationImportAction, useCollaborationImportStates } from "@/components/app/collaboration/CollaborationImport";
 import { PhotoViewer } from "@/components/app/PhotoViewer";
 import { PARTNER_OFFERS_PAGE_SIZE, nextPartnerOfferOffset, partnerOfferViewKey, parsePartnerOfferView, type PartnerOfferSort, type PartnerOfferView } from "@/lib/partner-offers";
 import { useFilterList } from "@/hooks/use-list-state";
@@ -183,6 +184,7 @@ function CollaborationPage() {
     (p) => p.status === "pending",
   ).length;
   const allOffers = offers.data?.pages.flatMap((p) => p.offers) ?? [];
+  const importStates = useCollaborationImportStates();
   const totalOffers = offers.data?.pages[0]?.total ?? 0;
 
   return (
@@ -331,7 +333,7 @@ function CollaborationPage() {
           ) : (
             <>
               <ul data-tour="collab-offers" className={view === "cards" ? "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" : "divide-y divide-border"}>
-                {allOffers.map((offer) => <PartnerOfferItem key={offer.id} offer={offer} view={view} onDetails={setDetailOffer} onPropose={setProposeFor} />)}
+                {allOffers.map((offer) => <PartnerOfferItem key={offer.id} offer={offer} view={view} onDetails={setDetailOffer} onPropose={setProposeFor} imported={Boolean(importStates.data?.[offer.id])} />)}
               </ul>
               {offers.hasNextPage ? <div className="flex justify-center py-4"><Button variant="outline" disabled={offers.isFetchingNextPage} onClick={() => { persisted.set("batches", (offers.data?.pages.length ?? 1) + 1); void offers.fetchNextPage(); }}>{offers.isFetchingNextPage ? "Se încarcă…" : "Încarcă mai multe"}</Button></div> : null}
               {offers.isFetchNextPageError ? <p role="alert" className="text-center text-sm text-destructive">Nu am putut încărca următoarele oferte. Încearcă din nou.</p> : null}
@@ -542,6 +544,7 @@ function OfferDetailDialog({
             </p>
           </div>
         ) : null}
+        {offer ? <CollaborationImportAction key={offer.id} offerId={offer.id} /> : null}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             Închide
