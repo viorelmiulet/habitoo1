@@ -35,7 +35,7 @@ export const SETTINGS_TAB_LABELS: Record<SettingsTab, string> = {
 
 export type SettingsTabGroup = { title: string; tabs: SettingsTab[] };
 
-/** Agentul vede și comisioanele agenției, doar în citire; managerul păstrează setările complete. */
+/** Agentul vede setările contului și AI când e activ; managerul păstrează setările complete. */
 export function settingsTabGroups(
   user:
     | { role?: string | null; isAdmin?: boolean; isSuperadmin?: boolean; organization?: { ai_enabled?: boolean | null } | null }
@@ -44,7 +44,6 @@ export function settingsTabGroups(
 ): SettingsTabGroup[] {
   const groups: SettingsTabGroup[] = [{ title: "Contul meu", tabs: ["profile", "access"] }];
   if (!user?.isAdmin) {
-    if (user?.role === "agent") groups.push({ title: "Agenția", tabs: ["agency"] });
     // Agenții văd fila AI doar pentru creditele AI ale agenției.
     if (user?.organization?.ai_enabled === true) groups[0].tabs.push("ai");
     return groups;

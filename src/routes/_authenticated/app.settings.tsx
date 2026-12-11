@@ -702,22 +702,6 @@ function SettingsPage() {
             </TabsContent>
           ) : null}
 
-          {user?.role === "agent" ? (
-            <TabsContent value="agency" className="mt-0">
-              <SettingsCard title="Comisioanele agenției">
-                <div className="grid gap-4 md:grid-cols-2">
-                  <SettingsField id="agent_default_commission_sale" label="Comision implicit la vânzare">
-                    <Input id="agent_default_commission_sale" className="h-11" value={user.organization?.default_commission_sale ?? ""} disabled />
-                  </SettingsField>
-                  <SettingsField id="agent_default_commission_rent" label="Comision implicit la închiriere">
-                    <Input id="agent_default_commission_rent" className="h-11" value={user.organization?.default_commission_rent ?? ""} disabled />
-                  </SettingsField>
-                  <CommissionVatField value={commissionVatChoice(user.organization?.commission_vat)} disabled />
-                </div>
-              </SettingsCard>
-            </TabsContent>
-          ) : null}
-
           {user?.isAdmin ? (
             <TabsContent data-tour="settings-branding" value="branding" className="mt-0">
               <AgencyBrandingCard />
