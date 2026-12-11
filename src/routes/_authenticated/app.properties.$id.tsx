@@ -167,7 +167,8 @@ import { announceGuideContext } from "@/lib/onboarding-tour";
 import { DevelopmentSelect } from "@/components/app/developments/DevelopmentSelect";
 import { DevelopmentBadge } from "@/components/app/developments/DevelopmentBadge";
 import { PropertyCloneContext } from "@/components/app/developments/PropertyCloneContext";
-import { PropertyCommissionHint } from "@/components/app/PropertyCommissionHint";
+import { PropertyCommissionField, PropertyCommissionHint } from "@/components/app/PropertyCommissionHint";
+import { commissionChangeAudit, commissionFieldValue } from "@/lib/property-commission";
 import { PropertyCollaborationImportNote } from "@/components/app/collaboration/CollaborationImport";
 import { developmentsOptions, developmentOptions } from "@/lib/developments";
 import { unitInheritsLocation, withoutInheritedLocation, inheritedLocationReadNote } from "@/lib/developments/unit-location";
@@ -466,6 +467,7 @@ function PropertyDetailContent() {
       postal_code: property.postal_code ?? "",
       description: property.description ?? "",
       internal_notes: property.internal_notes ?? "",
+      commission: property.commission ?? "",
     });
     setCoords(
       typeof property.lat === "number" && typeof property.lng === "number"
@@ -509,6 +511,7 @@ function PropertyDetailContent() {
           const { error } = await supabase.from("properties")
             .update({ ...patch, updated_by: user?.userId ?? null } as never).eq("id", id);
           if (error) throw error;
+          await auditCommissionChange(patch);
         },
         assignmentChanged: canReassign && Boolean(draftAgent) && draftAgent !== property?.assigned_to,
         reassign: () => reassignFn({ data: { propertyIds: [id], toUserId: draftAgent } }),
@@ -572,8 +575,17 @@ function PropertyDetailContent() {
       location_precise: locationPrecise,
       description: draft.description || null,
       internal_notes: draft.internal_notes || null,
+      // HS2c: comisionul se salvează doar dacă formularul l-a încărcat; gol = fără comision propriu.
+      ...(draft.commission === undefined ? {} : { commission: commissionFieldValue(draft.commission) }),
       ...details,
     };
+  };
+
+  /** HS2c: modificarea comisionului făcută de utilizator intră în istoricul anunțului. */
+  const auditCommissionChange = async (patch: Record<string, unknown>) => {
+    if (!("commission" in patch)) return;
+    const entry = commissionChangeAudit(property?.commission, patch["commission"] as string | null);
+    if (entry) await logAudit({ organizationId: property?.organization_id, actorId: user?.userId, entity: "property", entityId: id, ...entry });
   };
 
   // Același calcul pur ca verificarea de publicare de pe server.
@@ -669,9 +681,11 @@ function PropertyDetailContent() {
         const warnings = await savePropertyEdits({
           saveDetails: async () => {
             assertFormBelongsToProperty(formPropertyIdRef.current, id, property?.id);
+            const editPatch = buildEditPatch();
             const { error: saveError } = await withDeadlockRetry(() => supabase.from("properties")
-              .update({ ...buildEditPatch(), updated_by: user?.userId ?? null } as never).eq("id", id));
+              .update({ ...editPatch, updated_by: user?.userId ?? null } as never).eq("id", id));
             if (saveError) throw saveError;
+            await auditCommissionChange(editPatch);
           },
           assignmentChanged: canReassign && Boolean(draftAgent) && draftAgent !== property?.assigned_to,
           reassign: () => reassignFn({ data: { propertyIds: [id], toUserId: draftAgent } }),
@@ -1254,6 +1268,10 @@ function PropertyDetailContent() {
                 description="Alege vânzare, închiriere sau ambele."
               >
                 <PropertyTransactionFields idPrefix="edit" value={tx} onChange={setTx} />
+                <div className="grid gap-4 md:grid-cols-3">
+                  <PropertyCommissionField id="edit-commission" value={draft.commission ?? ""} onChange={(value) => setDraft((d) => ({ ...d, commission: value }))}
+                    forSale={tx.for_sale} forRent={tx.for_rent} agency={user?.organization} />
+                </div>
               </FormSection>
               </div>
 

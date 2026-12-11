@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { agencyCommissionDefaultsPatch, commissionFallbackHint, effectiveCommission } from "./property-commission";
-import { PropertyCommissionHint } from "@/components/app/PropertyCommissionHint";
+import { readFileSync } from "node:fs";
+import { agencyCommissionDefaultsPatch, commissionChangeAudit, commissionFallbackHint, commissionFieldValue, effectiveCommission } from "./property-commission";
+import { PropertyCommissionField, PropertyCommissionHint } from "@/components/app/PropertyCommissionHint";
 
 const agency = { default_commission_sale: "2%", default_commission_rent: "50% din chirie" };
 
@@ -62,5 +63,55 @@ describe("HS2a: fișa anunțului arată ce comision se folosește când câmpul 
   it("anunț cu comision completat: nu apare niciun text", () => {
     expect(html({ commission: "3%", forSale: true, forRent: true, agency })).toBe("");
     expect(html({ commission: "0", forSale: true, forRent: false, agency })).toBe("");
+  });
+});
+
+describe("HS2c: comisionul se modifică pe fișa unui anunț existent", () => {
+  const field = (value: string, forRent = false) => renderToStaticMarkup(<PropertyCommissionField id="edit-commission" value={value} onChange={() => {}} forSale={!forRent} forRent={forRent} agency={agency} />);
+
+  it("câmpul arată comisionul salvat, fără textul despre implicit", () => {
+    const html = field("3% + TVA");
+    expect(html).toContain('id="edit-commission"');
+    expect(html).toContain('value="3% + TVA"');
+    expect(html).toContain(">Comision<");
+    expect(html).not.toContain("data-commission-hint");
+  });
+
+  it("câmpul golit salvează lipsa comisionului și afișează textul despre implicitul agenției", () => {
+    for (const empty of ["", "   "]) expect(commissionFieldValue(empty)).toBeNull();
+    expect(commissionFieldValue(" 50% din chirie ")).toBe("50% din chirie");
+    expect(commissionFieldValue("0")).toBe("0");
+    expect(field("")).toContain("Se folosește comisionul implicit al agenției: 2%");
+    expect(field("", true)).toContain("Se folosește comisionul implicit al agenției: 50% din chirie");
+    expect(renderToStaticMarkup(<PropertyCommissionField id="x" value="" onChange={() => {}} forSale agency={null} />)).toContain("Agenția nu are comision implicit");
+  });
+
+  it("modificarea apare în istoric cu valoarea veche și cea nouă; fără schimbare nu se scrie nimic", () => {
+    expect(commissionChangeAudit("2%", "3%")).toEqual({ action: "Comision modificat: „2%” → „3%”", oldValues: { commission: "2%" }, newValues: { commission: "3%" } });
+    expect(commissionChangeAudit(null, "0")).toEqual({ action: "Comision setat: „0”", oldValues: { commission: null }, newValues: { commission: "0" } });
+    expect(commissionChangeAudit("2%", null)).toEqual({ action: "Comision șters (era „2%”)", oldValues: { commission: "2%" }, newValues: { commission: null } });
+    for (const [a, b] of [["2%", "2%"], ["2%", " 2% "], [null, ""], ["", null], [undefined, "  "]] as const) expect(commissionChangeAudit(a, b)).toBeNull();
+  });
+
+  it("fișa anunțului editează comisionul în „Tranzacție și preț”, îl salvează odată cu restul și îl scrie în istoric", () => {
+    const screen = readFileSync("src/routes/_authenticated/app.properties.$id.tsx", "utf8");
+    const form = screen.slice(screen.indexOf('id="property-price-form"'), screen.indexOf(': <FormSection title="Tranzacție și preț">'));
+    expect(form).toContain('title="Tranzacție și preț"');
+    expect(form).toContain('<PropertyCommissionField id="edit-commission"');
+    expect(form).toContain("save.mutate(buildEditPatch())");
+    const patch = screen.slice(screen.indexOf("const buildEditPatch"), screen.indexOf("const auditCommissionChange"));
+    expect(patch).toContain("commission: commissionFieldValue(draft.commission)");
+    expect(screen).toContain('commission: property.commission ?? "",');
+    // Ambele căi de salvare (Salvează și Publică) scriu modificarea în istoric, după salvarea reușită.
+    expect(screen.split("await auditCommissionChange(").length - 1).toBe(2);
+  });
+
+  it("formularul de anunț nou păstrează câmpul de comision de azi", () => {
+    const screen = readFileSync("src/routes/_authenticated/app.properties.new.tsx", "utf8");
+    expect(screen).toContain('<Label htmlFor="commission">Comision</Label>');
+    expect(screen).toContain('id="commission"');
+    expect(screen).toContain('onChange={(e) => set("commission", e.target.value)}');
+    expect(screen).toContain("commission: form.commission || null,");
+    expect(screen).toContain("<PropertyCommissionHint commission={form.commission}");
   });
 });

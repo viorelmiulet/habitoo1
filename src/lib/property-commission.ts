@@ -50,3 +50,19 @@ export function commissionFallbackHint(property: CommissionProperty & { forSale?
   const missing = values.filter((v) => v.value === null).map((v) => label(v.kind));
   return `${USES_DEFAULT}: ${present}${missing.length ? `. ${NO_DEFAULT} ${missing.join(" și ")}` : ""}`;
 }
+
+/** HS2c — ce se salvează din câmpul de comision al anunțului: textul curățat; gol = fără comision propriu. */
+export function commissionFieldValue(text: string | null | undefined): string | null {
+  return filled(text);
+}
+
+/**
+ * HS2c — intrarea din istoricul anunțului pentru o modificare a comisionului făcută de utilizator.
+ * `null` când valoarea nu s-a schimbat (spațiile de la capete nu contează).
+ */
+export function commissionChangeAudit(before: string | null | undefined, after: string | null | undefined): { action: string; oldValues: { commission: string | null }; newValues: { commission: string | null } } | null {
+  const from = filled(before), to = filled(after);
+  if (from === to) return null;
+  const action = to === null ? `Comision șters (era „${from}”)` : from === null ? `Comision setat: „${to}”` : `Comision modificat: „${from}” → „${to}”`;
+  return { action, oldValues: { commission: from }, newValues: { commission: to } };
+}
