@@ -501,6 +501,7 @@ function mapOne(p: HouseraMapperProperty, schema: HouseraSchema, ctx: HouseraMap
       const terms = houseraCommissionTerms(effective.value);
       if (terms.kind === "none") put("no_commission", true);
       else if (terms.kind === "note") put("commission_note", terms.note);
+      else if (tx === "sale" && terms.percent > 20) errors.push(`Comisionul la vânzare nu poate depăși 20% (acum: ${String(terms.percent).replace(".", ",")}%). Corectează comisionul ${effective.source === "property" ? "de pe anunț" : "implicit al agenției din Setări → Agenție"}.`);
       else if (tx === "rent" && terms.percent > 100) errors.push(`Comisionul la închiriere nu poate depăși 100% (acum: ${String(terms.percent).replace(".", ",")}%). Corectează comisionul ${effective.source === "property" ? "de pe anunț" : "implicit al agenției din Setări → Agenție"}.`);
       else put("commission_percent", terms.percent);
     }

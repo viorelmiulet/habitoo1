@@ -329,12 +329,49 @@ describe("HS2b: comisionul agenției (API 1.4.0)", () => {
     expect(half.errors).toEqual(["Închiriere: Comisionul lipsește: completează comisionul pe anunț sau comisionul implicit al agenției din Setări → Agenție."]);
   });
 
-  it("închiriere cu 150%: blocat cu mesaj; la vânzare același text nu e blocat de această regulă", () => {
+  it("închiriere cu 150%: blocat cu mesaj; 100% trece", () => {
     const r = run({ for_sale: false, for_rent: true, commission: "150%" });
     expect(r.errors).toEqual(["Comisionul la închiriere nu poate depăși 100% (acum: 150%). Corectează comisionul de pe anunț."]);
     expect(commissionKeys(r.listings[0]!.payload)).toEqual([]);
     expect(run({ for_sale: false, for_rent: true, commission: "100%" }).errors).toEqual([]);
-    expect(run({ commission: "150%" }).errors).toEqual([]);
+  });
+
+  it("HS2d: vânzare cu 20% trece cu commission_percent 20", () => {
+    const r = run({ commission: "20%" });
+    expect(r.errors).toEqual([]);
+    expect(r.listings[0]?.payload["commission_percent"]).toBe(20);
+    expect(Object.keys(r.listings[0]?.payload ?? {}).filter((key) => key.includes("commission"))).toEqual(["commission_percent"]);
+  });
+
+  it.each([21, 50])("HS2d: vânzare cu %s%% de pe anunț este blocată fără câmpuri de comision", (percent) => {
+    const r = run({ commission: `${percent}%` }, { default_commission_sale: "2%" });
+    expect(r.errors).toHaveLength(1);
+    expect(r.errors[0]).toContain(`${percent}%`);
+    expect(r.errors[0]).toContain("de pe anunț");
+    expect(r.listings[0]?.errors).toEqual(r.errors);
+    expect(Object.keys(r.listings[0]?.payload ?? {}).filter((key) => key.includes("commission"))).toEqual([]);
+  });
+
+  it("HS2d: vânzare cu implicitul agenției peste 20% indică procentul și sursa", () => {
+    const r = run({ commission: null }, { default_commission_sale: "21%" });
+    expect(r.errors).toHaveLength(1);
+    expect(r.errors[0]).toContain("21%");
+    expect(r.errors[0]).toContain("implicit al agenției din Setări → Agenție");
+    expect(Object.keys(r.listings[0]?.payload ?? {}).filter((key) => key.includes("commission"))).toEqual([]);
+  });
+
+  it("HS2d: 50% pe anunțul cu ambele tranzacții blochează doar vânzarea", () => {
+    const r = run({ for_sale: true, for_rent: true, commission: "50%" });
+    const sale = r.listings.find((listing) => listing.transaction === "sale");
+    const rent = r.listings.find((listing) => listing.transaction === "rent");
+    expect(sale).toBeDefined();
+    expect(sale?.errors).toHaveLength(1);
+    expect(r.errors).toHaveLength(1);
+    expect(r.errors[0]).toContain("Vânzare:");
+    expect(r.errors[0]).toContain("50%");
+    expect(Object.keys(sale?.payload ?? {}).filter((key) => key.includes("commission"))).toEqual([]);
+    expect(rent?.errors).toEqual([]);
+    expect(rent?.payload["commission_percent"]).toBe(50);
   });
 
   it("nomenclator fără câmpurile de comision: nu se trimit și maparea nu dă eroare", () => {
