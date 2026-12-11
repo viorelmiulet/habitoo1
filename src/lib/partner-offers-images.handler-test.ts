@@ -33,7 +33,7 @@ describe("partner offer detail public photos", () => {
         eq: (...args: unknown[]) => { mocks.eq(table, ...args); return chain; },
         order: (...args: unknown[]) => { mocks.order(table, ...args); return chain; },
       };
-      for (const method of ["in", "neq", "is", "limit", "maybeSingle"]) chain[method] = () => chain;
+      for (const method of ["in", "neq", "is", "or", "limit", "maybeSingle"]) chain[method] = () => chain;
       return chain;
     });
   });
