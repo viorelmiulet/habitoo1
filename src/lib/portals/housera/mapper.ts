@@ -8,6 +8,7 @@
  * (identitate, câmpuri obligatorii) sau se omite (dotări, valori opționale).
  */
 import { publicCoords } from "@/lib/geo";
+import { effectiveCommission, type AgencyCommissionDefaults } from "@/lib/property-commission";
 import { houseraFieldApplies, houseraFieldValues, type HouseraSchema } from "./schema";
 
 export type HouseraMapperProperty = {
@@ -69,7 +70,11 @@ export type HouseraMapperProperty = {
   additional_spaces: string[];
   parking: string | null;
   bathroom_window: boolean;
+  commission?: string | null;
 };
+
+/** Contextul mapării: emailul agentului și comisioanele implicite ale agenției (HS2a), aceleași la previzualizare și la trimitere. */
+export type HouseraMapContext = { agentEmail: string | null; agency?: AgencyCommissionDefaults | null };
 
 export type HouseraTransaction = "sale" | "rent";
 export type HouseraPayload = Record<string, string | number | boolean | string[]>;
@@ -231,7 +236,26 @@ const MAPPED_FIELDS = [
   "built_area_sqm", "land_area_sqm", "surface_balconies", "surface_terrace", "surface_yard", "rooms", "bedrooms",
   "bathrooms", "floor", "total_floors", "partitioning", "year_built", "attic", "underground_levels", "heating_types", "energy_certificate",
   "condition", "flood_risk", "land_classification", "features", "agent",
+  "commission_percent", "commission_note", "no_commission",
 ];
+const COMMISSION_FIELDS = ["commission_percent", "commission_note", "no_commission"] as const;
+
+export type HouseraCommissionTerms = { kind: "none" } | { kind: "percent"; percent: number } | { kind: "note"; note: string };
+
+/**
+ * HS2b (API 1.4.0): textul liber al comisionului → un singur câmp Housera.
+ * „0” / „0%” = fără comision; un număr simplu sau primul număr urmat de „%” = procent; orice altceva = notă.
+ * Un „0%” urmat de alt text rămâne notă: Housera refuză procentul 0, iar textul spune mai mult decât „fără comision”.
+ */
+export function houseraCommissionTerms(text: string): HouseraCommissionTerms {
+  const t = text.trim();
+  const parse = (v: string) => Math.round(Number(v.replace(",", ".")) * 100) / 100;
+  const whole = /^(\d+(?:[.,]\d+)?)\s*%?$/.exec(t);
+  if (whole) { const n = parse(whole[1]!); return n === 0 ? { kind: "none" } : { kind: "percent", percent: n }; }
+  const hit = /(\d+(?:[.,]\d+)?)\s*%/.exec(t);
+  if (hit) { const n = parse(hit[1]!); if (n > 0) return { kind: "percent", percent: n }; }
+  return { kind: "note", note: t };
+}
 
 /** Codurile din maparea noastră care apar în `retired` / `withdrawn`. */
 export function houseraAffectedCodes(schema: HouseraSchema) {
@@ -295,7 +319,7 @@ export function streetFromAddress(address: string | null | undefined): { street:
 export function mapPropertyToHousera(
   p: HouseraMapperProperty,
   schema: HouseraSchema,
-  ctx: { agentEmail: string | null },
+  ctx: HouseraMapContext,
 ): HouseraMapResult {
   const transactions: HouseraTransaction[] = [];
   if (p.for_sale) transactions.push("sale");
@@ -314,7 +338,7 @@ export function mapPropertyToHousera(
 
 const txLabel = (tx: HouseraTransaction) => (tx === "sale" ? "Vânzare" : "Închiriere");
 
-function mapOne(p: HouseraMapperProperty, schema: HouseraSchema, ctx: { agentEmail: string | null }, tx: HouseraTransaction): HouseraListingDraft {
+function mapOne(p: HouseraMapperProperty, schema: HouseraSchema, ctx: HouseraMapContext, tx: HouseraTransaction): HouseraListingDraft {
   const errors: string[] = [];
   const warnings: string[] = [];
   const payload: HouseraPayload = {};
@@ -466,6 +490,20 @@ function mapOne(p: HouseraMapperProperty, schema: HouseraSchema, ctx: { agentEma
   if (type === "land") {
     if (landClass) put("land_classification", code("land_classification", landClass));
     else errors.push("Încadrarea terenului lipsește: completează «Încadrare teren» (Intravilan / Extravilan) în fișa proprietății.");
+  }
+
+  // Comision (HS2b): comisionul efectiv al tranzacției, într-un singur câmp. `commission_vat` nu se trimite.
+  // Fără câmpurile de comision în nomenclator nu se trimite nimic și nu se cere nimic.
+  if (COMMISSION_FIELDS.some(applies)) {
+    const effective = effectiveCommission(p, ctx.agency, tx);
+    if (!effective) errors.push("Comisionul lipsește: completează comisionul pe anunț sau comisionul implicit al agenției din Setări → Agenție.");
+    else {
+      const terms = houseraCommissionTerms(effective.value);
+      if (terms.kind === "none") put("no_commission", true);
+      else if (terms.kind === "note") put("commission_note", terms.note);
+      else if (tx === "rent" && terms.percent > 100) errors.push(`Comisionul la închiriere nu poate depăși 100% (acum: ${String(terms.percent).replace(".", ",")}%). Corectează comisionul ${effective.source === "property" ? "de pe anunț" : "implicit al agenției din Setări → Agenție"}.`);
+      else put("commission_percent", terms.percent);
+    }
   }
 
   // Dotări

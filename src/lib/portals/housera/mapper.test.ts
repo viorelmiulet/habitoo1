@@ -275,3 +275,84 @@ describe("HS3: strada la locație aproximativă (API 1.4.0)", () => {
     expect(map({ street_number: "7A" }).listings[0].payload.street_number).toBe("7A");
   });
 });
+
+describe("HS2b: comisionul agenției (API 1.4.0)", () => {
+  const cf = (type: string) => ({ type, types: ALL, transactions: ["sale", "rent"] });
+  const withCommission: HouseraSchema = { ...schema, fields: { ...schema.fields, commission_percent: cf("decimal"), commission_note: cf("text"), no_commission: cf("boolean"), commission_vat: cf("boolean") } };
+  const run = (over: Partial<HouseraMapperProperty>, agency: { default_commission_sale?: string | null; default_commission_rent?: string | null } | null = null, s: HouseraSchema = withCommission) =>
+    mapPropertyToHousera(prop(over), s, { agentEmail: "ana@example.test", agency });
+  const commissionKeys = (payload: Record<string, unknown>) => Object.keys(payload).filter((k) => k.includes("commission")).sort();
+
+  it.each([["2%", 2], ["2,5 %", 2.5], ["3", 3], ["2% + TVA", 2], ["2.5%", 2.5]])("comision „%s” pe anunț → commission_percent %s, un singur câmp", (text, percent) => {
+    const r = run({ commission: text });
+    expect(r.errors).toEqual([]);
+    expect(r.listings[0]!.payload["commission_percent"]).toBe(percent);
+    expect(commissionKeys(r.listings[0]!.payload)).toEqual(["commission_percent"]);
+  });
+
+  it("„50% din chirie” la închiriere → 50", () => {
+    const r = run({ for_sale: false, for_rent: true, commission: "50% din chirie" });
+    expect(r.errors).toEqual([]);
+    expect(r.listings[0]!.payload["commission_percent"]).toBe(50);
+  });
+
+  it.each(["0", "0%", "0 %"])("comision „%s” → no_commission: true, fără commission_percent", (text) => {
+    const r = run({ commission: text });
+    expect(r.errors).toEqual([]);
+    expect(r.listings[0]!.payload["no_commission"]).toBe(true);
+    expect(commissionKeys(r.listings[0]!.payload)).toEqual(["no_commission"]);
+  });
+
+  it.each(["o chirie", "Standard"])("comision „%s” → commission_note", (text) => {
+    const r = run({ commission: text });
+    expect(r.errors).toEqual([]);
+    expect(r.listings[0]!.payload["commission_note"]).toBe(text);
+    expect(commissionKeys(r.listings[0]!.payload)).toEqual(["commission_note"]);
+  });
+
+  it("anunț fără comision: implicitul agenției pe tranzacție, diferit la vânzare și la închiriere", () => {
+    const r = run({ for_sale: true, for_rent: true, commission: "  " }, { default_commission_sale: "2%", default_commission_rent: "50% din chirie" });
+    expect(r.errors).toEqual([]);
+    expect(r.listings.map((l) => [l.transaction, l.payload["commission_percent"]])).toEqual([["sale", 2], ["rent", 50]]);
+  });
+
+  it("comisionul de pe anunț are prioritate față de implicit", () => {
+    const r = run({ commission: "3%" }, { default_commission_sale: "2%" });
+    expect(r.listings[0]!.payload["commission_percent"]).toBe(3);
+  });
+
+  it("fără comision și fără implicit: eroare cu mesajul de completare, doar pe tranzacția fără implicit", () => {
+    const none = run({ commission: null });
+    expect(none.errors).toEqual(["Comisionul lipsește: completează comisionul pe anunț sau comisionul implicit al agenției din Setări → Agenție."]);
+    expect(commissionKeys(none.listings[0]!.payload)).toEqual([]);
+    const half = run({ for_sale: true, for_rent: true, commission: null }, { default_commission_sale: "2%", default_commission_rent: null });
+    expect(half.errors).toEqual(["Închiriere: Comisionul lipsește: completează comisionul pe anunț sau comisionul implicit al agenției din Setări → Agenție."]);
+  });
+
+  it("închiriere cu 150%: blocat cu mesaj; la vânzare același text nu e blocat de această regulă", () => {
+    const r = run({ for_sale: false, for_rent: true, commission: "150%" });
+    expect(r.errors).toEqual(["Comisionul la închiriere nu poate depăși 100% (acum: 150%). Corectează comisionul de pe anunț."]);
+    expect(commissionKeys(r.listings[0]!.payload)).toEqual([]);
+    expect(run({ for_sale: false, for_rent: true, commission: "100%" }).errors).toEqual([]);
+    expect(run({ commission: "150%" }).errors).toEqual([]);
+  });
+
+  it("nomenclator fără câmpurile de comision: nu se trimit și maparea nu dă eroare", () => {
+    for (const commission of ["2%", "0", "o chirie", null]) {
+      const r = run({ commission }, null, schema);
+      expect(r.errors).toEqual([]);
+      expect(commissionKeys(r.listings[0]!.payload)).toEqual([]);
+    }
+  });
+
+  it("commission_vat nu se trimite, iar cele trei câmpuri sunt în lista mapată", () => {
+    expect(run({ commission: "2% + TVA" }).listings[0]!.payload).not.toHaveProperty("commission_vat");
+    const affected = houseraAffectedCodes({ ...withCommission, withdrawn: ["commission_percent", "commission_note", "no_commission", "commission_vat"].map((code) => ({ kind: "field", code })) });
+    expect(affected.withdrawn.map((w) => w.code)).toEqual(["commission_percent", "commission_note", "no_commission"]);
+  });
+
+  it("„0%” urmat de alt text rămâne notă, nu procent zero", () => {
+    const r = run({ commission: "0% cumpărător, 2% vânzător" });
+    expect(commissionKeys(r.listings[0]!.payload)).toEqual(["commission_note"]);
+  });
+});
