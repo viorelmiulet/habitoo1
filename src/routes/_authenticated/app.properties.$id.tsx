@@ -166,7 +166,7 @@ import { appHead } from "@/components/app/app-head";
 import { announceGuideContext } from "@/lib/onboarding-tour";
 import { DevelopmentSelect } from "@/components/app/developments/DevelopmentSelect";
 import { DevelopmentBadge } from "@/components/app/developments/DevelopmentBadge";
-import { CloneMarks, useCloneLinks } from "@/components/app/developments/CloneMarks";
+import { PropertyCloneContext } from "@/components/app/developments/PropertyCloneContext";
 import { developmentsOptions, developmentOptions } from "@/lib/developments";
 import { unitInheritsLocation, withoutInheritedLocation, inheritedLocationReadNote } from "@/lib/developments/unit-location";
 import { DevelopmentLocationNote } from "@/components/app/developments/DevelopmentLocationNote";
@@ -934,7 +934,7 @@ function PropertyDetailContent() {
         <PropertySheetHeader
           reference={property.reference ?? "Fără referință"}
           title={property.title}
-          status={<><StatusBadge tone={propertyStatusTone[property.status]} dot>{propertyStatusLabels[property.status]}</StatusBadge>{property.development_id ? <DevelopmentBadge id={property.development_id} name={developmentList.find((d) => d.id === property.development_id)?.name} /> : null}<PropertyCloneMarks property={property as { id: string; cloned_from_property_id?: string | null }} names={developmentList} /></>}
+          status={<><StatusBadge tone={propertyStatusTone[property.status]} dot>{propertyStatusLabels[property.status]}</StatusBadge>{property.development_id ? <DevelopmentBadge id={property.development_id} name={developmentList.find((d) => d.id === property.development_id)?.name} /> : null}<PropertyCloneContext property={property} names={developmentList} /></>}
           percent={completeness?.percent ?? 0}
           actions={<>
             {editing ? <StatusButton type="submit" form="property-details-form" variant="outline" pending={save.isPending} failed={save.isError}>Salvează</StatusButton> : null}
@@ -1738,9 +1738,4 @@ function PropertyDetailContent() {
       </Dialog>
     </>
   );
-}
-
-function PropertyCloneMarks({ property, names }: { property: { id: string; cloned_from_property_id?: string | null }; names: { id: string; name: string }[] }) {
-  const links = useCloneLinks([property], (id) => names.find((d) => d.id === id)?.name);
-  return <CloneMarks {...links(property)} />;
 }
