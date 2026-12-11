@@ -105,8 +105,8 @@ const SUBTYPE_BY_CATEGORY: Record<string, Record<string, string>> = {
   apartment: { penthouse: "penthouse", duplex: "duplex", triplex: "triplex", garsoniera: "studio", studio: "studio", apartament: "standard", standard: "standard" },
   house: { vila: "villa", villa: "villa", duplex: "duplex", triplex: "triplex", individuala: "detached", "casa individuala": "detached", insiruita: "terraced", cuplata: "semi_detached", calcan: "semi_detached", conac: "mansion" },
   land: { constructii: "building", "teren constructii": "building", agricol: "agricultural", agricola: "agricultural", livada: "orchard", vie: "vineyard", pasune: "pasture", padure: "forest", industrial: "industrial", industriala: "industrial" },
-  commercial: { birou: "offices", birouri: "offices", retail: "retail", horeca: "horeca", cabinet: "practice", "spatiu stradal": "retail", "hala comerciala": "retail_hall", mall: "retail" },
-  warehouse: { depozit: "standard", "hala industriala": "industrial_hall", "hala productie": "production_hall", logistic: "logistics", logistica: "logistics", frigorifica: "cold_storage" },
+  commercial: { birou: "offices", birouri: "offices", retail: "retail", horeca: "horeca", cabinet: "practice", "spatiu stradal": "retail", "hala comerciala": "retail_hall", mall: "retail", "spatiu nedestinat": "unassigned" },
+  warehouse: { depozit: "standard", "hala industriala": "industrial_hall", "hala productie": "production_hall", "hala de productie": "production_hall", logistic: "logistics", logistica: "logistics", "spatiu logistic": "logistics", frigorifica: "cold_storage", "hala frigorifica": "cold_storage" },
 };
 const LAND_SUBTYPE_BY_DESTINATION: Record<string, string> = { agricola: "agricultural", agricol: "agricultural", construibil: "building", rezidentiala: "building", industriala: "industrial", padure: "forest", livada: "orchard", pasune: "pasture" };
 
@@ -137,11 +137,11 @@ export function houseraTypeFor(p: HouseraMapperProperty): { type: string; subtyp
     case "office": return { type: "commercial", subtype: "offices" };
     case "commercial": {
       const s = fromCat("commercial");
-      return s ? { type: "commercial", subtype: s } : { type: "commercial", subtype: null, error: "Subtipul spațiului comercial lipsește (birouri, retail, HoReCa, cabinet…): completează categoria." };
+      return s ? { type: "commercial", subtype: s } : { type: "commercial", subtype: null, error: "Subtipul spațiului comercial lipsește: completează «Tip spațiu» în detaliile anunțului." };
     }
     case "industrial": {
       const s = fromCat("warehouse");
-      return s ? { type: "warehouse", subtype: s } : { type: "warehouse", subtype: null, error: "Subtipul halei lipsește (depozit, hală industrială, producție, logistică, frigorifică): completează categoria." };
+      return s ? { type: "warehouse", subtype: s } : { type: "warehouse", subtype: null, error: "Subtipul halei lipsește: completează «Tip hală» în detaliile anunțului." };
     }
     default:
       return { type: null, subtype: null, error: `Tipul proprietății „${p.property_type ?? "lipsă"}” nu are corespondent sigur în Housera.` };

@@ -531,7 +531,7 @@ describe("HS4b: amplasarea spațiilor comerciale (API 1.4.0)", () => {
 
   it("categoria „Clădire mixtă” primește mesajul de subtip lipsă", () => {
     const r = run({ property_type: "commercial", category: "Clădire mixtă", commercial_location: "Clădire mixtă" });
-    expect(r.errors).toContain("Subtipul spațiului comercial lipsește (birouri, retail, HoReCa, cabinet…): completează categoria.");
+    expect(r.errors).toContain("Subtipul spațiului comercial lipsește: completează «Tip spațiu» în detaliile anunțului.");
     expect(r.listings[0]!.payload).not.toHaveProperty("subtype");
   });
 
@@ -541,5 +541,68 @@ describe("HS4b: amplasarea spațiilor comerciale (API 1.4.0)", () => {
     for (const code of ["street_retail", "shopping_center", "mixed_building"]) {
       expect(codes).not.toContainEqual({ kind: "subtype", code });
     }
+  });
+});
+
+describe("HS4d: subtipurile din Tip spațiu și Tip hală", () => {
+  const vocabulary: HouseraSchema = {
+    ...schema,
+    types: [
+      ...schema.types,
+      { code: "commercial", transactions: ["sale", "rent"], subtypes: ["offices", "retail", "horeca", "practice", "retail_hall", "unassigned"].map((code) => ({ code })) },
+      { code: "warehouse", transactions: ["sale", "rent"], subtypes: ["standard", "industrial_hall", "production_hall", "logistics", "cold_storage"].map((code) => ({ code })) },
+    ],
+    fields: {
+      ...schema.fields,
+      usable_area_sqm: { type: "decimal", types: ALL },
+      commercial_location: { type: "code", types: ["commercial"], values: [{ code: "street" }] },
+    },
+  };
+  const run = (property_type: string, category: string | null) => mapPropertyToHousera(
+    prop({ property_type, category, commercial_location: "Spațiu stradal" }), vocabulary, { agentEmail: null },
+  );
+
+  it.each([
+    ["commercial", "Birouri", "offices"],
+    ["commercial", "Retail", "retail"],
+    ["commercial", "HoReCa", "horeca"],
+    ["commercial", "Cabinet", "practice"],
+    ["commercial", "Hală comercială", "retail_hall"],
+    ["commercial", "Spațiu nedestinat", "unassigned"],
+    ["industrial", "Depozit", "standard"],
+    ["industrial", "Hală industrială", "industrial_hall"],
+    ["industrial", "Hală de producție", "production_hall"],
+    ["industrial", "Spațiu logistic", "logistics"],
+    ["industrial", "Hală frigorifică", "cold_storage"],
+  ])("%s, categoria „%s” → %s", (property_type, category, expected) => {
+    const result = run(property_type, category);
+    expect(result.errors).toEqual([]);
+    expect(result.listings[0]?.payload["type"]).toBe(property_type === "commercial" ? "commercial" : "warehouse");
+    expect(result.listings[0]?.payload["subtype"]).toBe(expected);
+  });
+
+  it.each([
+    ["commercial", "Subtipul spațiului comercial lipsește: completează «Tip spațiu» în detaliile anunțului."],
+    ["industrial", "Subtipul halei lipsește: completează «Tip hală» în detaliile anunțului."],
+  ])("%s fără categorie: indică locul de completare", (property_type, message) => {
+    const result = run(property_type, null);
+    expect(result.errors).toEqual([message]);
+    expect(result.listings[0]?.payload).not.toHaveProperty("subtype");
+  });
+
+  it.each([
+    ["commercial", "birou", "offices"],
+    ["industrial", "depozit", "standard"],
+    ["industrial", "hală producție", "production_hall"],
+    ["industrial", "logistică", "logistics"],
+    ["industrial", "frigorifică", "cold_storage"],
+  ])("varianta veche %s, „%s” rămâne %s", (property_type, category, expected) => {
+    const result = run(property_type, category);
+    expect(result.errors).toEqual([]);
+    expect(result.listings[0]?.payload["subtype"]).toBe(expected);
+  });
+
+  it("lista codurilor mapate conține unassigned", () => {
+    expect(houseraMappingCodes()).toContainEqual({ kind: "subtype", code: "unassigned" });
   });
 });
