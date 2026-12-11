@@ -2780,6 +2780,13 @@
       "when": 1796934904022,
       "tag": "0396_sy4_copy_texts_listing_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 397,
+      "version": "7",
+      "when": 1796966578879,
+      "tag": "0397_pt1_portal_texts_save_fix",
+      "breakpoints": true
     }
   ]
 }
