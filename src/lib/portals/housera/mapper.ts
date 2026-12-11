@@ -53,6 +53,8 @@ export type HouseraMapperProperty = {
   layout: string | null;
   build_year: number | null;
   has_attic: boolean;
+  has_basement?: boolean | null;
+  has_semi_basement?: boolean | null;
   heating: string | null;
   heating_systems: string[];
   energy_class: string | null;
@@ -217,6 +219,7 @@ export function houseraMappingCodes(): Array<{ kind: string; code: string }> {
   for (const c of Object.values(CONDITION)) out.push({ kind: "value:condition", code: c });
   for (const c of ["inside_built_up_area", "outside_built_up_area"]) out.push({ kind: "value:land_classification", code: c });
   for (const c of ["attic", "none"]) out.push({ kind: "value:attic", code: c });
+  for (const c of ["basement", "semi_basement", "none"]) out.push({ kind: "value:underground_levels", code: c });
   for (const f of MAPPED_FIELDS) out.push({ kind: "field", code: f });
   const seen = new Set<string>();
   return out.filter((x) => { const k = `${x.kind}:${x.code}`; if (seen.has(k)) return false; seen.add(k); return true; });
@@ -226,7 +229,7 @@ const MAPPED_FIELDS = [
   "type", "subtype", "transaction", "title", "description", "content_locale", "latitude", "longitude", "city", "street",
   "street_number", "location_precision", "county", "area", "postal_code", "country", "price", "price_currency", "negotiable", "usable_area_sqm",
   "built_area_sqm", "land_area_sqm", "surface_balconies", "surface_terrace", "surface_yard", "rooms", "bedrooms",
-  "bathrooms", "floor", "total_floors", "partitioning", "year_built", "attic", "heating_types", "energy_certificate",
+  "bathrooms", "floor", "total_floors", "partitioning", "year_built", "attic", "underground_levels", "heating_types", "energy_certificate",
   "condition", "flood_risk", "land_classification", "features", "agent",
 ];
 
@@ -439,6 +442,11 @@ function mapOne(p: HouseraMapperProperty, schema: HouseraSchema, ctx: { agentEma
   if (!part && type === "apartment" && t.subtype !== "studio" && !(rooms !== null && rooms <= 1)) errors.push("Compartimentarea lipsește sau nu are corespondent în Housera.");
   put("year_built", num(p.build_year));
   if (type === "house" || applies("attic")) put("attic", code("attic", p.has_attic ? "attic" : "none"));
+  // API 1.4.0: obligatoriu la case; `none` nu se combină niciodată cu alt nivel.
+  if (type === "house") {
+    const levels = [p.has_basement === true ? "basement" : null, p.has_semi_basement === true ? "semi_basement" : null].filter((c): c is string => c !== null);
+    put("underground_levels", (levels.length ? levels : ["none"]).filter((c) => code("underground_levels", c) !== null));
+  }
   const heat = new Set<string>();
   for (const h of [p.heating, ...(p.heating_systems ?? [])]) { const c = code("heating_types", HEATING[norm(h)] ?? null); if (c) heat.add(c); }
   put("heating_types", [...heat]);

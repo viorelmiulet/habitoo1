@@ -26,6 +26,7 @@ const schema: HouseraSchema = {
     ["total_floors", { type: "integer", types: ["apartment", "house"] }],
     ["partitioning", { type: "code", types: ["apartment"], values: [{ code: "detached" }, { code: "semi_detached" }] }],
     ["attic", { type: "code", types: ["house"], values: [{ code: "attic" }, { code: "none" }] }],
+    ["underground_levels", { type: "codes", types: ["house"], values: [{ code: "semi_basement" }, { code: "basement" }, { code: "none" }] }],
     ["heating_types", { type: "codes", types: ["apartment", "house"], values: [{ code: "gas" }, { code: "district" }] }],
     ["energy_certificate", { type: "code", types: ["apartment", "house"], values: [{ code: "a" }, { code: "b" }] }],
     ["condition", { type: "code", types: ["apartment", "house"], values: [{ code: "renovated" }] }],
@@ -130,6 +131,48 @@ describe("mapPropertyToHousera", () => {
   it("casă fără subtip sigur → eroare, nu ghicim", () => {
     const r = mapPropertyToHousera(prop({ property_type: "house" }), schema, { agentEmail: null });
     expect(r.errors.some((e) => e.startsWith("Subtipul casei lipsește"))).toBe(true);
+  });
+});
+
+describe("underground_levels (HS1, API 1.4.0)", () => {
+  const house = (over: Partial<HouseraMapperProperty> = {}) => prop({ property_type: "house", category: "Vilă", land_surface: 300, floor: null, flood_risk: false, ...over });
+  const levels = (p: HouseraMapperProperty, s: HouseraSchema = schema) => mapPropertyToHousera(p, s, { agentEmail: "a@b.ro" });
+
+  it("casă fără subsol și fără demisol → [\"none\"]", () => {
+    const r = levels(house());
+    expect(r.errors).toEqual([]);
+    expect(r.listings[0].payload["underground_levels"]).toEqual(["none"]);
+    expect(levels(house({ has_basement: false, has_semi_basement: null })).listings[0].payload["underground_levels"]).toEqual(["none"]);
+  });
+  it("casă cu subsol → [\"basement\"]", () => {
+    expect(levels(house({ has_basement: true })).listings[0].payload["underground_levels"]).toEqual(["basement"]);
+  });
+  it("casă cu demisol → [\"semi_basement\"]", () => {
+    expect(levels(house({ has_semi_basement: true })).listings[0].payload["underground_levels"]).toEqual(["semi_basement"]);
+  });
+  it("casă cu amândouă → ambele coduri, fără none", () => {
+    expect(levels(house({ has_basement: true, has_semi_basement: true })).listings[0].payload["underground_levels"]).toEqual(["basement", "semi_basement"]);
+  });
+  it("apartament → câmpul lipsește, chiar cu bifele puse", () => {
+    const r = levels(prop({ has_basement: true, has_semi_basement: true }));
+    expect(r.errors).toEqual([]);
+    expect(r.listings[0].payload).not.toHaveProperty("underground_levels");
+  });
+  it("nomenclator fără underground_levels → câmpul lipsește, fără eroare", () => {
+    const { underground_levels: _gone, ...fields } = schema.fields;
+    const r = levels(house({ has_basement: true }), { ...schema, fields });
+    expect(r.errors).toEqual([]);
+    expect(r.listings[0].payload).not.toHaveProperty("underground_levels");
+  });
+  it("se trimit doar codurile din nomenclator; none nu înlocuiește un nivel lipsă", () => {
+    const only = (codes: string[]): HouseraSchema => ({ ...schema, fields: { ...schema.fields, underground_levels: { type: "codes", types: ["house"], values: codes.map((code) => ({ code })) } } });
+    expect(levels(house({ has_basement: true, has_semi_basement: true }), only(["basement", "none"])).listings[0].payload["underground_levels"]).toEqual(["basement"]);
+    expect(levels(house({ has_semi_basement: true }), only(["basement", "none"])).listings[0].payload).not.toHaveProperty("underground_levels");
+    expect(levels(house(), only(["basement"])).listings[0].payload).not.toHaveProperty("underground_levels");
+  });
+  it("retragerea câmpului din nomenclator este semnalată", () => {
+    const withdrawn = [{ kind: "field", code: "underground_levels" }, { kind: "value:underground_levels", code: "semi_basement" }, { kind: "field", code: "altceva" }];
+    expect(houseraAffectedCodes({ ...schema, withdrawn }).withdrawn.map((w) => `${w.kind}:${w.code}`)).toEqual(["field:underground_levels", "value:underground_levels:semi_basement"]);
   });
 });
 
