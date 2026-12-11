@@ -382,15 +382,79 @@ describe("HS2b: comisionul agenției (API 1.4.0)", () => {
     }
   });
 
-  it("commission_vat nu se trimite, iar cele trei câmpuri sunt în lista mapată", () => {
+  it("commission_vat nu se trimite la Nespecificat, iar cele patru câmpuri sunt în lista mapată", () => {
     expect(run({ commission: "2% + TVA" }).listings[0]!.payload).not.toHaveProperty("commission_vat");
     const affected = houseraAffectedCodes({ ...withCommission, withdrawn: ["commission_percent", "commission_note", "no_commission", "commission_vat"].map((code) => ({ kind: "field", code })) });
-    expect(affected.withdrawn.map((w) => w.code)).toEqual(["commission_percent", "commission_note", "no_commission"]);
+    expect(affected.withdrawn.map((w) => w.code)).toEqual(["commission_percent", "commission_note", "no_commission", "commission_vat"]);
   });
 
   it("„0%” urmat de alt text rămâne notă, nu procent zero", () => {
     const r = run({ commission: "0% cumpărător, 2% vânzător" });
     expect(commissionKeys(r.listings[0]!.payload)).toEqual(["commission_note"]);
+  });
+});
+
+describe("HS2f: TVA la comision", () => {
+  const withVat: HouseraSchema = {
+    ...schema,
+    fields: {
+      ...schema.fields,
+      commission_percent: { type: "decimal", types: ALL },
+      commission_note: { type: "text", types: ALL },
+      no_commission: { type: "boolean", types: ALL },
+      commission_vat: { type: "boolean", types: ALL },
+    },
+  };
+  const choices = [
+    { choice: "plus_vat", expected: true },
+    { choice: "no_vat", expected: false },
+    { choice: null, expected: undefined },
+  ];
+  const run = (commission: string, choice: string | null, tx = "sale", vocabulary = withVat) =>
+    mapPropertyToHousera(prop({ commission, for_sale: tx === "sale", for_rent: tx === "rent" }), vocabulary,
+      { agentEmail: "agent@example.test", agency: { commission_vat: choice } });
+
+  for (const tx of ["sale", "rent"]) {
+    for (const commission of ["2%", "o chirie"]) {
+      it.each(choices)(`${tx}, comision „${commission}”, alegere $choice → TVA $expected`, ({ choice, expected }) => {
+        const result = run(commission, choice, tx);
+        expect(result.errors).toEqual([]);
+        const payload = result.listings[0]?.payload;
+        expect(payload?.[commission === "2%" ? "commission_percent" : "commission_note"]).toBe(commission === "2%" ? 2 : "o chirie");
+        if (expected === undefined) expect(payload).not.toHaveProperty("commission_vat");
+        else expect(payload?.["commission_vat"]).toBe(expected);
+      });
+    }
+  }
+
+  it.each(choices)("comision 0 cu alegerea $choice: fără TVA", ({ choice }) => {
+    const result = run("0", choice);
+    expect(result.errors).toEqual([]);
+    expect(result.listings[0]?.payload["no_commission"]).toBe(true);
+    expect(result.listings[0]?.payload).not.toHaveProperty("commission_vat");
+  });
+
+  it.each(["plus_vat", "no_vat"])("nomenclator fără commission_vat, alegere %s: fără câmp și fără eroare", (choice) => {
+    const { commission_vat: _vat, ...fields } = withVat.fields;
+    const result = run("2%", choice, "sale", { ...withVat, fields });
+    expect(result.errors).toEqual([]);
+    expect(result.listings[0]?.payload["commission_percent"]).toBe(2);
+    expect(result.listings[0]?.payload).not.toHaveProperty("commission_vat");
+  });
+
+  it.each([["sale", "21%"], ["rent", "101%"]])("limita la %s rămâne blocantă, fără TVA trimis", (tx, commission) => {
+    const result = run(commission, "plus_vat", tx);
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0]).toContain(tx === "sale" ? "20%" : "100%");
+    expect(result.listings[0]?.payload).not.toHaveProperty("commission_percent");
+    expect(result.listings[0]?.payload).not.toHaveProperty("commission_vat");
+  });
+
+  it("TVA nu este trimis singur când nomenclatorul nu acceptă câmpul de comision necesar", () => {
+    const { commission_percent: _percent, ...fields } = withVat.fields;
+    const result = run("2%", "plus_vat", "sale", { ...withVat, fields });
+    expect(result.errors).toEqual([]);
+    expect(result.listings[0]?.payload).not.toHaveProperty("commission_vat");
   });
 });
 

@@ -25,8 +25,8 @@ export async function loadHouseraMapping(organizationId: string, propertyId: str
     const { data: prof } = await db.from("profiles").select("email").eq("id", p.assigned_to).maybeSingle();
     agentEmail = prof?.email ?? null;
   }
-  // HS2b: comisioanele implicite ale agenției intră în mapare la fel la previzualizare și la trimitere.
-  const { data: agency } = await db.from("organizations").select("default_commission_sale, default_commission_rent").eq("id", organizationId).maybeSingle();
+  // HS2b/HS2f: comisioanele implicite și TVA-ul agenției, la fel la previzualizare și la trimitere.
+  const { data: agency } = await db.from("organizations").select("default_commission_sale, default_commission_rent, commission_vat").eq("id", organizationId).maybeSingle();
   return mapPropertyToHousera(p as never, cached.schema, { agentEmail, agency: agency ?? null });
 }
 

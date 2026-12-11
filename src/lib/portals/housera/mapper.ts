@@ -74,8 +74,8 @@ export type HouseraMapperProperty = {
   commission?: string | null;
 };
 
-/** Contextul mapării: emailul agentului și comisioanele implicite ale agenției (HS2a), aceleași la previzualizare și la trimitere. */
-export type HouseraMapContext = { agentEmail: string | null; agency?: AgencyCommissionDefaults | null };
+/** Contextul mapării: emailul agentului, implicitele și TVA-ul agenției, aceleași la previzualizare și la trimitere. */
+export type HouseraMapContext = { agentEmail: string | null; agency?: (AgencyCommissionDefaults & { commission_vat?: string | null }) | null };
 
 export type HouseraTransaction = "sale" | "rent";
 export type HouseraPayload = Record<string, string | number | boolean | string[]>;
@@ -246,7 +246,7 @@ const MAPPED_FIELDS = [
   "built_area_sqm", "land_area_sqm", "surface_balconies", "surface_terrace", "surface_yard", "rooms", "bedrooms",
   "bathrooms", "floor", "total_floors", "partitioning", "year_built", "attic", "underground_levels", "heating_types", "energy_certificate",
   "condition", "flood_risk", "land_classification", "commercial_location", "features", "agent",
-  "commission_percent", "commission_note", "no_commission",
+  "commission_percent", "commission_note", "no_commission", "commission_vat",
 ];
 const COMMISSION_FIELDS = ["commission_percent", "commission_note", "no_commission"] as const;
 
@@ -510,7 +510,7 @@ function mapOne(p: HouseraMapperProperty, schema: HouseraSchema, ctx: HouseraMap
     else put("commercial_location", commercialLocation);
   }
 
-  // Comision (HS2b): comisionul efectiv al tranzacției, într-un singur câmp. `commission_vat` nu se trimite.
+  // Comision (HS2b): comisionul efectiv al tranzacției, într-un singur câmp.
   // Fără câmpurile de comision în nomenclator nu se trimite nimic și nu se cere nimic.
   if (COMMISSION_FIELDS.some(applies)) {
     const effective = effectiveCommission(p, ctx.agency, tx);
@@ -523,6 +523,12 @@ function mapOne(p: HouseraMapperProperty, schema: HouseraSchema, ctx: HouseraMap
       else if (tx === "rent" && terms.percent > 100) errors.push(`Comisionul la închiriere nu poate depăși 100% (acum: ${String(terms.percent).replace(".", ",")}%). Corectează comisionul ${effective.source === "property" ? "de pe anunț" : "implicit al agenției din Setări → Agenție"}.`);
       else put("commission_percent", terms.percent);
     }
+  }
+
+  // HS2f: TVA numai alături de un procent sau o notă efectiv incluse în payload.
+  if (payload["commission_percent"] !== undefined || payload["commission_note"] !== undefined) {
+    if (ctx.agency?.commission_vat === "plus_vat") put("commission_vat", true);
+    else if (ctx.agency?.commission_vat === "no_vat") put("commission_vat", false);
   }
 
   // Dotări
