@@ -1,0 +1,52 @@
+/**
+ * HS2a — comisionul efectiv al unui anunț pe o tranzacție. Singura regulă, folosită peste tot:
+ * comisionul de pe anunț, dacă e completat; altfel comisionul implicit al agenției pentru acea tranzacție; altfel lipsă.
+ * Textul e liber („2%”, „50% din chirie”, „0” = fără comision); doar spațiile de la capete se ignoră.
+ * Nu are legătură cu comisionul de colaborare.
+ */
+export type CommissionTransaction = "sale" | "rent";
+export type CommissionProperty = { commission?: string | null };
+export type AgencyCommissionDefaults = { default_commission_sale?: string | null; default_commission_rent?: string | null };
+export type EffectiveCommission = { value: string; source: "property" | "agency" };
+
+export const AGENCY_COMMISSION_MAX_LENGTH = 120;
+const filled = (value: string | null | undefined) => { const text = (value ?? "").trim(); return text === "" ? null : text; };
+
+export function agencyDefaultCommission(agency: AgencyCommissionDefaults | null | undefined, transaction: CommissionTransaction): string | null {
+  return filled(transaction === "sale" ? agency?.default_commission_sale : agency?.default_commission_rent);
+}
+
+export function effectiveCommission(property: CommissionProperty, agency: AgencyCommissionDefaults | null | undefined, transaction: CommissionTransaction): EffectiveCommission | null {
+  const own = filled(property.commission);
+  if (own !== null) return { value: own, source: "property" };
+  const fallback = agencyDefaultCommission(agency, transaction);
+  return fallback !== null ? { value: fallback, source: "agency" } : null;
+}
+
+/** Ce se salvează din formularul agenției: text curățat, gol = fără implicit. */
+export function agencyCommissionDefaultsPatch(form: { default_commission_sale: string; default_commission_rent: string }): Required<AgencyCommissionDefaults> {
+  for (const [label, value] of [["Comision implicit la vânzare", form.default_commission_sale], ["Comision implicit la închiriere", form.default_commission_rent]] as const) {
+    if (value.trim().length > AGENCY_COMMISSION_MAX_LENGTH) throw new Error(`${label}: cel mult ${AGENCY_COMMISSION_MAX_LENGTH} de caractere.`);
+  }
+  return { default_commission_sale: filled(form.default_commission_sale), default_commission_rent: filled(form.default_commission_rent) };
+}
+
+const NO_DEFAULT = "Agenția nu are comision implicit";
+const USES_DEFAULT = "Se folosește comisionul implicit al agenției";
+
+/**
+ * Textul de sub câmpul de comision gol al unui anunț: ce se va folosi pentru tranzacțiile lui.
+ * `null` când anunțul are comision propriu. Fără tranzacție aleasă se arată ambele implicite.
+ */
+export function commissionFallbackHint(property: CommissionProperty & { forSale?: boolean | null; forRent?: boolean | null }, agency: AgencyCommissionDefaults | null | undefined): string | null {
+  if (filled(property.commission) !== null) return null;
+  const both = !property.forSale && !property.forRent;
+  const kinds: CommissionTransaction[] = [...(property.forSale || both ? ["sale" as const] : []), ...(property.forRent || both ? ["rent" as const] : [])];
+  const values = kinds.map((kind) => ({ kind, value: effectiveCommission(property, agency, kind)?.value ?? null }));
+  if (values.every((v) => v.value === null)) return NO_DEFAULT;
+  if (values.length === 1) return `${USES_DEFAULT}: ${values[0]!.value}`;
+  const label = (kind: CommissionTransaction) => (kind === "sale" ? "la vânzare" : "la închiriere");
+  const present = values.filter((v) => v.value !== null).map((v) => `${v.value} ${label(v.kind)}`).join(", ");
+  const missing = values.filter((v) => v.value === null).map((v) => label(v.kind));
+  return `${USES_DEFAULT}: ${present}${missing.length ? `. ${NO_DEFAULT} ${missing.join(" și ")}` : ""}`;
+}

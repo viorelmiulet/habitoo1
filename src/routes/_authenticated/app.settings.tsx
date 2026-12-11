@@ -1,4 +1,5 @@
 import { StatusButton } from "@/components/motion";
+import { AGENCY_COMMISSION_MAX_LENGTH, agencyCommissionDefaultsPatch } from "@/lib/property-commission";
 import { MetaConnectionCard } from "@/components/app/MetaConnectionCard";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -194,6 +195,8 @@ function SettingsPage() {
       user?.organization?.collab_default_commission_percent !== undefined
         ? String(user.organization.collab_default_commission_percent)
         : "",
+    default_commission_sale: user?.organization?.default_commission_sale ?? "",
+    default_commission_rent: user?.organization?.default_commission_rent ?? "",
     storia_auto_republish: user?.organization?.storia_auto_republish === true,
     public_description: user?.organization?.public_description ?? "",
   });
@@ -307,6 +310,7 @@ function SettingsPage() {
           collab_default_commission_percent: parseOptionalCollaborationCommission(
             orgForm.collab_default_commission_percent,
           ),
+          ...agencyCommissionDefaultsPatch(orgForm),
           storia_auto_republish: orgForm.storia_auto_republish,
           public_description: orgForm.public_description.trim() || null,
         })
@@ -561,6 +565,20 @@ function SettingsPage() {
                         initial={user.organization?.collaboration_auto_enabled !== false}
                       />
                     ) : null}
+                    <div className="grid gap-4 md:grid-cols-2" data-agency-default-commissions>
+                      <SettingsField id="default_commission_sale" label="Comision implicit la vânzare"
+                        hint="Se folosește la anunțurile de vânzare fără comision propriu. Exemple: „2%”, „0” pentru fără comision. Poate rămâne gol.">
+                        <Input id="default_commission_sale" className="h-11" maxLength={AGENCY_COMMISSION_MAX_LENGTH} placeholder="2%"
+                          value={orgForm.default_commission_sale} disabled={user?.role !== "agency_admin"}
+                          onChange={(e) => setOrgForm((f) => ({ ...f, default_commission_sale: e.target.value }))} />
+                      </SettingsField>
+                      <SettingsField id="default_commission_rent" label="Comision implicit la închiriere"
+                        hint="Se folosește la anunțurile de închiriere fără comision propriu. Exemple: „50% din chirie”, „0” pentru fără comision. Poate rămâne gol.">
+                        <Input id="default_commission_rent" className="h-11" maxLength={AGENCY_COMMISSION_MAX_LENGTH} placeholder="50% din chirie"
+                          value={orgForm.default_commission_rent} disabled={user?.role !== "agency_admin"}
+                          onChange={(e) => setOrgForm((f) => ({ ...f, default_commission_rent: e.target.value }))} />
+                      </SettingsField>
+                    </div>
                     <div className="flex min-h-[52px] items-start justify-between gap-4 rounded-[12px] border border-border p-4">
                       <div className="min-w-0 space-y-1">
                         <Label htmlFor="storia_auto_republish" className="text-sm font-semibold">

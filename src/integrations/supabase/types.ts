@@ -8087,6 +8087,8 @@ export type Database = {
           created_by: string | null
           created_by_superadmin: boolean
           cui: string | null
+          default_commission_rent: string | null
+          default_commission_sale: string | null
           demo_seed_version: string | null
           demo_seeded_at: string | null
           email: string | null
@@ -8164,6 +8166,8 @@ export type Database = {
           created_by?: string | null
           created_by_superadmin?: boolean
           cui?: string | null
+          default_commission_rent?: string | null
+          default_commission_sale?: string | null
           demo_seed_version?: string | null
           demo_seeded_at?: string | null
           email?: string | null
@@ -8236,6 +8240,8 @@ export type Database = {
           created_by?: string | null
           created_by_superadmin?: boolean
           cui?: string | null
+          default_commission_rent?: string | null
+          default_commission_sale?: string | null
           demo_seed_version?: string | null
           demo_seeded_at?: string | null
           email?: string | null

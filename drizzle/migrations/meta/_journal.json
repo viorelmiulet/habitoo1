@@ -2808,6 +2808,13 @@
       "when": 1796987360490,
       "tag": "0400_co3_collaboration_excludes_development_copies",
       "breakpoints": true
+    },
+    {
+      "idx": 401,
+      "version": "7",
+      "when": 1796987569465,
+      "tag": "0401_hs2a_agency_default_commissions",
+      "breakpoints": true
     }
   ]
 }

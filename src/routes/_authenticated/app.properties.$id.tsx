@@ -167,6 +167,7 @@ import { announceGuideContext } from "@/lib/onboarding-tour";
 import { DevelopmentSelect } from "@/components/app/developments/DevelopmentSelect";
 import { DevelopmentBadge } from "@/components/app/developments/DevelopmentBadge";
 import { PropertyCloneContext } from "@/components/app/developments/PropertyCloneContext";
+import { PropertyCommissionHint } from "@/components/app/PropertyCommissionHint";
 import { PropertyCollaborationImportNote } from "@/components/app/collaboration/CollaborationImport";
 import { developmentsOptions, developmentOptions } from "@/lib/developments";
 import { unitInheritsLocation, withoutInheritedLocation, inheritedLocationReadNote } from "@/lib/developments/unit-location";
@@ -1267,9 +1268,9 @@ function PropertyDetailContent() {
                 ["Preț / m²", pricePerSqm ? `${formatNumber(pricePerSqm)} €/m²` : ""],
                 ["Preț închiriere", rentPrice ? formatMoney(rentPrice, property.rent_currency ?? property.currency ?? "EUR") : ""],
                 ["Negociabil", property.negotiable ? "Da" : "Nu"],
-                ["Comision", property.commission ?? ""],
+                ["Comision", property.commission?.trim() ? property.commission : <PropertyCommissionHint key="hint" commission={property.commission} forSale={property.for_sale} forRent={property.for_rent} agency={user?.organization} className="sm:text-[15px]" />],
                 ["Colaborare", property.collaboration ? (property.collab_commission_percent ? `Da · ${property.collab_commission_percent}%` : "Da") : "Nu"],
-              ].map(([label, value]) => <div key={label} className="grid grid-cols-1 gap-x-3 gap-y-0.5 text-[15px] sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"><dt className="text-[13px] text-muted-foreground sm:text-right sm:text-[15px] sm:text-foreground">{label}</dt><dd className="min-w-0 break-words">{value || "—"}</dd></div>)}
+              ].map(([label, value]) => <div key={String(label)} className="grid grid-cols-1 gap-x-3 gap-y-0.5 text-[15px] sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"><dt className="text-[13px] text-muted-foreground sm:text-right sm:text-[15px] sm:text-foreground">{label}</dt><dd className="min-w-0 break-words">{value || "—"}</dd></div>)}
             </dl>
           </FormSection>}
         </TabsContent>

@@ -1,4 +1,5 @@
 import { notifyLeadMatchesForProperty } from "@/components/app/LeadMatches";
+import { PropertyCommissionHint } from "@/components/app/PropertyCommissionHint";
 import { usePreventFileNavigation } from "@/hooks/use-external-file-drop";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -494,6 +495,7 @@ function NewPropertyPage() {
                 onChange={(e) => set("commission", e.target.value)}
                 placeholder="2%"
               />
+              <PropertyCommissionHint commission={form.commission} forSale={tx.for_sale} forRent={tx.for_rent} agency={user?.organization} />
             </div>
           </div>
         </FormSection>
