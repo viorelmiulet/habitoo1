@@ -94,14 +94,23 @@ describe.each([false, true])("portal privacy location_precise=%s", precise => {
     if (!r.ok) throw new Error(r.reasons.join("; "));
     verifyLocation(r.dto.location, p, "latitude", "longitude");
   });
-  it("Housera: public coordinates and documented precision, no address fallback", () => {
+  it("Housera: public coordinates and documented precision; street always (required by Housera), number only when exact", () => {
     const r = mapPropertyToHousera(p, schema, { agentEmail: "ana@example.ro" });
     expect(r.errors).toEqual([]);
     const listing = r.listings[0];
     if (!listing) throw new Error("missing listing");
-    verifyLocation(listing.payload, p, "latitude", "longitude");
+    // Housera cere strada la orice anunț și nu o publică la „approximate”: regula comună se aplică fără verificarea străzii.
+    if (precise) verifyLocation(listing.payload, p, "latitude", "longitude");
+    else {
+      expect(Number(listing.payload["latitude"])).toBe(publicCoords(p)?.lat);
+      expect(Number(listing.payload["longitude"])).toBe(publicCoords(p)?.lng);
+      expect(Number(listing.payload["latitude"])).not.toBe(base.lat);
+      expect(Number(listing.payload["longitude"])).not.toBe(base.lng);
+      expect(JSON.stringify(listing.payload)).not.toContain("7319");
+    }
     expect(listing.payload["location_precision"]).toBe(precise ? "exact" : "approximate");
-    expect(listing.payload["street"]).toBe(precise ? base.street : undefined);
+    expect(listing.payload["street"]).toBe(base.street);
+    expect(listing.payload["address"]).toBeUndefined();
     expect(listing.payload["street_number"]).toBe(precise ? "7319" : undefined);
   });
   it("Imospot: no street for approximate locations", () => {
@@ -192,8 +201,9 @@ it.each([null, undefined])("missing precision (%s) is approximate, never exact",
   expect(r.dto.lat).not.toBe(base.lat);
 });
 
-it("Housera rejects zero coordinates before jitter and never parses an estimated address", () => {
+it("Housera rejects zero coordinates before jitter; an approximate listing gets only the street name from a free-text address", () => {
   const r = mapPropertyToHousera({ ...base, lat: 0, lng: 0, location_precise: false, street: null }, schema, { agentEmail: null });
   expect(r.errors).toContain("Coordonatele (latitudine/longitudine) lipsesc.");
-  expect(JSON.stringify(r.listings)).not.toContain("Secretă");
+  expect(r.listings[0]?.payload["street"]).toBe("Strada Secretă");
+  expect(JSON.stringify(r.listings)).not.toContain("7319");
 });

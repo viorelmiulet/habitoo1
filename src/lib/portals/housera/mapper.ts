@@ -379,18 +379,23 @@ function mapOne(p: HouseraMapperProperty, schema: HouseraSchema, ctx: { agentEma
   const precise = p.location_precise === true;
   // Documented by https://api.housera.ro/ro/guides/location.md.
   payload["location_precision"] = precise ? "exact" : "approximate";
-  let street = precise ? txt(p.street) : null;
+  // HS3 (API 1.4.0): Housera cere `street` la orice anunț și nu îl publică la `approximate`; numărul și
+  // coordonatele exacte se trimit numai la locație exactă. Câmpul `address` nu se trimite niciodată.
+  let street = txt(p.street);
   let sn = precise ? txt(p.street_number) : null;
-  if (precise && !street) {
+  if (!street) {
     const parsed = streetFromAddress(p.address);
     if (parsed.street) {
       street = parsed.street;
-      if (!sn) sn = parsed.number;
-      warnings.push(`Strada a fost preluată din adresă: «${parsed.street}» nr. «${parsed.number ?? "—"}». Verifică.`);
+      const number = precise ? parsed.number : null;
+      if (!sn) sn = number;
+      warnings.push(`Strada a fost preluată din adresă: «${parsed.street}» nr. «${number ?? "—"}». Verifică.`);
     }
   }
   if (street) payload["street"] = street.slice(0, 100);
-  else if (precise && !(type === "land" && landClass === "outside_built_up_area")) errors.push("Strada lipsește.");
+  else if (!(type === "land" && landClass === "outside_built_up_area")) errors.push("Strada lipsește.");
+  // „FN” (fără număr), în orice scriere, e refuzat de Housera cu `street_number_none`: nu se trimite.
+  if (sn && /^f[\s./\\-]*n[\s.]*$/i.test(sn)) sn = null;
   if (sn) { if (/^[A-Za-z0-9](?:[A-Za-z0-9 ./,-]*[A-Za-z0-9])?$/.test(sn) && sn.length <= 16) payload["street_number"] = sn; else warnings.push("Numărul străzii nu respectă formatul Housera și a fost omis."); }
   put("county", loc.county);
   put("area", loc.area);

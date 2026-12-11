@@ -220,3 +220,58 @@ describe("streetFromAddress (H3.1)", () => {
     expect(r.warnings.some((w) => w.startsWith("Strada a fost preluată"))).toBe(false);
   });
 });
+
+describe("HS3: strada la locație aproximativă (API 1.4.0)", () => {
+  const map = (over: Partial<HouseraMapperProperty>) => mapPropertyToHousera(prop(over), schema, { agentEmail: null });
+  const exact = map({}).listings[0].payload;
+
+  it("locație aproximativă cu stradă: street trimis, fără număr, precizie approximate, coordonate aproximative", () => {
+    const r = map({ location_precise: false });
+    const payload = r.listings[0].payload;
+    expect(r.errors).toEqual([]);
+    expect(payload.street).toBe("Strada Vasile Lupu");
+    expect(payload).not.toHaveProperty("street_number");
+    expect(payload).not.toHaveProperty("address");
+    expect(payload.location_precision).toBe("approximate");
+    expect([payload.latitude, payload.longitude]).not.toEqual([47.1752, 27.5701]);
+    expect(Math.abs(Number(payload.latitude) - 47.1752)).toBeLessThan(0.02);
+    expect(r.warnings.some((w) => w.startsWith("Strada a fost preluată"))).toBe(false);
+  });
+
+  it("locație aproximativă fără stradă, cu adresă scrisă liber: strada extrasă, cu avertizare, fără număr", () => {
+    const r = map({ location_precise: false, street: null, street_number: null, address: "Str. Mihai Eminescu nr. 5, Sector 1" });
+    const payload = r.listings[0].payload;
+    expect(r.errors).not.toContain("Strada lipsește.");
+    expect(payload.street).toBe("Strada Mihai Eminescu");
+    expect(payload).not.toHaveProperty("street_number");
+    expect(payload).not.toHaveProperty("address");
+    expect(JSON.stringify(payload)).not.toContain("nr. 5");
+    expect(r.warnings).toContain("Strada a fost preluată din adresă: «Strada Mihai Eminescu» nr. «—». Verifică.");
+  });
+
+  it("locație aproximativă fără stradă și fără adresă: „Strada lipsește.”; teren extravilan: fără eroare", () => {
+    expect(map({ location_precise: false, street: null, street_number: null, address: "" }).errors).toContain("Strada lipsește.");
+    expect(map({ location_precise: false, street: null, street_number: null, address: null }).errors).toContain("Strada lipsește.");
+    const land = map({ location_precise: false, property_type: "land", category: "Construcții", land_surface: 1000, floor: null, street: null, street_number: null, address: null, flood_risk: false, land_classification: "extravilan" });
+    expect(land.errors).not.toContain("Strada lipsește.");
+    expect(land.listings[0].payload).not.toHaveProperty("street");
+  });
+
+  it("locație exactă: neschimbat (stradă, număr, coordonate exacte)", () => {
+    expect(exact).toMatchObject({ street: "Strada Vasile Lupu", street_number: "12", location_precision: "exact", latitude: 47.1752, longitude: 27.5701 });
+    expect(exact).not.toHaveProperty("address");
+  });
+
+  it.each(["FN", "fn", "F.N.", "f/n", "F N", "f.n", "F-N"])("numărul „%s” nu se trimite și nu produce avertizare", (number) => {
+    const r = map({ street_number: number });
+    expect(r.listings[0].payload).not.toHaveProperty("street_number");
+    expect(r.listings[0].payload.street).toBe("Strada Vasile Lupu");
+    expect(r.errors).toEqual([]);
+    expect(r.warnings.some((w) => w.includes("Numărul străzii"))).toBe(false);
+  });
+
+  it("un număr real care doar conține litere rămâne trimis", () => {
+    expect(map({ street_number: "12F" }).listings[0].payload.street_number).toBe("12F");
+    expect(map({ street_number: "7A" }).listings[0].payload.street_number).toBe("7A");
+  });
+});
