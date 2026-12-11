@@ -20,6 +20,7 @@ export async function runDevelopmentCloneJobs(): Promise<{ runs: number; process
     advance: async (id: string, index: number, ps: unknown[], pe: number) => { await call("development_clone_job_advance", { _job_id: id, _index: index, _portal_skipped: ps, _photo_errors: pe }); },
     release: async (id: string) => { await call("development_clone_job_release", { _job_id: id }); },
     finish: async (id: string, error: string | null) => { await call("development_clone_job_finish", { _job_id: id, _error: error }); },
+    fail: async (id: string, error: string) => (await call("development_clone_job_fail", { _job_id: id, _error: error })) as "retry" | "error" | "closed",
   };
   const deps = {
     developmentPortals:(id:string,org:string)=>readDevelopmentPortals(supabaseAdmin,id,org),

@@ -4,9 +4,9 @@ import { allPortals } from "@/lib/portals/registry";
 
 /** In-memory job store mirroring the DB contract: step returns the pending item until advance commits it. */
 function fakeDb(total: number) {
-  const state = { processed: 0, pending: null as CloneJobItem | null, clones: 0, finished: null as null | { error: string | null }, released: 0 };
+  const state = { processed: 0, pending: null as CloneJobItem | null, clones: 0, finished: null as null | { error: string | null }, released: 0, attempts: 0, lastError: null as string | null };
   const db: CloneJobDb = {
-    claim: async () => (state.finished ? null : { id: "j", organization_id: "org", development_id: "d", attempts: 1 }),
+    claim: async () => { if (state.finished) return null; state.attempts += 1; return { id: "j", organization_id: "org", development_id: "d", attempts: state.attempts }; },
     step: async () => {
       if (state.pending) return state.pending;
       if (state.processed >= total) return null;
@@ -14,9 +14,17 @@ function fakeDb(total: number) {
       state.pending = { index: i, copies: [{ original_id: `o${i}`, original_reference: `HB-${i}`, copy_id: `c${i}`, copy_reference: `HB-9${i}` }], skipped: [], files: [{ from: `org/o${i}/a.jpg`, to: `org/c${i}/a.jpg`, copy_id: `c${i}` }] };
       return state.pending;
     },
-    advance: async (_j, index) => { if (state.pending?.index === index) { state.processed = index + 1; state.pending = null; } },
+    advance: async (_j, index) => { if (state.pending?.index === index) { state.processed = index + 1; state.pending = null; state.attempts = 0; state.lastError = null; } },
     release: async () => { state.released += 1; },
     finish: async (_j, error) => { state.finished = { error }; },
+    // Same rule as development_clone_job_fail: open until 5 attempts in a row made no progress.
+    fail: async (_j, error) => {
+      if (state.finished) return "closed";
+      state.lastError = error;
+      if (state.attempts < 5) return "retry";
+      state.finished = { error: `s-a oprit la proprietatea HB-${state.processed} (poziția ${state.processed + 1} din ${total}): ${error}` };
+      return "error";
+    },
   };
   return { db, state };
 }
@@ -51,9 +59,30 @@ describe("worker-ul alocării în fundal", () => {
     expect(state.processed).toBe(3); expect(state.clones).toBe(3); expect(state.finished).toEqual({ error: null });
   });
 
-  it("o eroare oprește jobul cu motivul", async () => {
-    const { db, state } = fakeDb(2);
-    await runCloneJobOnce({ ...db, step: async () => { throw new Error("Nu ai drepturi să editezi acest ansamblu."); } }, deps());
-    expect(state.finished).toEqual({ error: "Nu ai drepturi să editezi acest ansamblu." });
+  it("o eroare trecătoare lasă lotul deschis, iar rularea următoare clonează proprietatea o singură dată", async () => {
+    const { db, state } = fakeDb(3);
+    let fails = 1;
+    const flaky: CloneJobDb = { ...db, step: async (j) => { if (state.processed === 1 && !state.pending && fails-- > 0) throw new Error("canceling statement due to statement timeout"); return db.step(j); } };
+    expect(await runCloneJobOnce(flaky, deps())).toMatchObject({ processed: 1, finished: false });
+    expect(state.finished).toBeNull(); expect(state.lastError).toBe("canceling statement due to statement timeout"); expect(state.clones).toBe(1);
+    expect(await runCloneJobOnce(flaky, deps())).toMatchObject({ processed: 2, finished: true });
+    expect(state.clones).toBe(3); expect(state.processed).toBe(3); expect(state.finished).toEqual({ error: null });
+  });
+
+  it("se închide cu eroare abia după mai multe încercări la rând fără progres, cu proprietatea și motivul", async () => {
+    const { db, state } = fakeDb(3);
+    const broken: CloneJobDb = { ...db, step: async (j) => { if (state.processed === 1) throw { message: "deadlock detected" }; return db.step(j); } };
+    const runs = [];
+    // Prima rulare avansează cu o proprietate, deci nu se numără; urmează cinci rulări fără progres.
+    for (let i = 0; i < 6; i++) runs.push((await runCloneJobOnce(broken, deps())).finished);
+    expect(runs).toEqual([false, false, false, false, false, true]);
+    expect(state.processed).toBe(1); expect(state.clones).toBe(1);
+    expect(state.finished?.error).toContain("HB-1"); expect(state.finished?.error).toContain("deadlock detected");
+  });
+
+  it("dacă nici raportarea erorii nu reușește, lotul rămâne deschis", async () => {
+    const { db, state } = fakeDb(1);
+    const r = await runCloneJobOnce({ ...db, step: async () => { throw new Error("fetch failed"); }, fail: async () => { throw new Error("fetch failed"); } }, deps());
+    expect(r.finished).toBe(false); expect(state.finished).toBeNull();
   });
 });

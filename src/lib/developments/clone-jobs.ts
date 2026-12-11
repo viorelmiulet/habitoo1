@@ -2,7 +2,6 @@ import { type CloneCopy, type ClonePortalSkip, type CloneSkip } from "./clone";
 import type { PortalDefinition } from "@/lib/portals/registry";
 
 export const CLONE_JOB_BATCH = 10;
-export const CLONE_JOB_MAX_STALLS = 3;
 export const CLONE_STARTED_TEXT = "Alocarea a pornit în fundal. Te anunțăm când se termină.";
 
 export type CloneJobItem = { index: number; copies: CloneCopy[]; skipped: CloneSkip[]; files: { from: string; to: string; copy_id: string }[] };
@@ -12,7 +11,10 @@ export type CloneJobDb = {
   step: (jobId: string) => Promise<CloneJobItem | null>;
   advance: (jobId: string, index: number, portalSkipped: ClonePortalSkip[], photoErrors: number) => Promise<void>;
   release: (jobId: string) => Promise<void>;
+  /** Closes the job: `null` = done. A failed attempt goes through `fail`, never through here. */
   finish: (jobId: string, error: string | null) => Promise<void>;
+  /** Records a failed attempt. The DB keeps the job open ("retry") or, after several attempts in a row without progress, closes it ("error"). */
+  fail: (jobId: string, error: string) => Promise<"retry" | "error" | "closed">;
 };
 export type CloneJobDeps = {
   copyFile: (from: string, to: string) => Promise<boolean>;
@@ -27,14 +29,12 @@ export type CloneJobDeps = {
  * One worker run: claims one job and processes up to `batch` properties. Each property is cloned in the DB
  * (recorded as the job's pending item), then photos are copied and portals preselected (both idempotent), then
  * the item is committed. An interrupted run resumes from the pending item without cloning it twice.
+ * An error never closes the job here: it is reported with `fail`, and the DB alone decides between a later retry
+ * and closing after repeated attempts without progress (same rule for runs that die without reporting).
  */
 export async function runCloneJobOnce(db: CloneJobDb, deps: CloneJobDeps, batch = CLONE_JOB_BATCH): Promise<{ jobId: string | null; processed: number; finished: boolean }> {
   const job = await db.claim();
   if (!job) return { jobId: null, processed: 0, finished: false };
-  if (job.attempts > CLONE_JOB_MAX_STALLS) {
-    await db.finish(job.id, "procesarea s-a oprit de mai multe ori fără progres");
-    return { jobId: job.id, processed: 0, finished: true };
-  }
   let portals: string[] | null = null;
   let done = 0;
   try {
@@ -65,7 +65,8 @@ export async function runCloneJobOnce(db: CloneJobDb, deps: CloneJobDeps, batch 
     return { jobId: job.id, processed: done, finished: false };
   } catch (e) {
     const msg = e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: unknown }).message) : "eroare necunoscută";
-    await db.finish(job.id, msg);
-    return { jobId: job.id, processed: done, finished: true };
+    // If even the report fails, the lease expires and the next claim counts the attempt.
+    const outcome = await db.fail(job.id, msg).catch(() => "retry" as const);
+    return { jobId: job.id, processed: done, finished: outcome !== "retry" };
   }
 }

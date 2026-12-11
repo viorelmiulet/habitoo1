@@ -16032,6 +16032,10 @@ export type Database = {
         Args: { _image_ids: string[]; _property: string }
         Returns: string[]
       }
+      development_clone_error_text: {
+        Args: { _error: string }
+        Returns: string
+      }
       development_clone_job_advance: {
         Args: {
           _index: number
@@ -16040,6 +16044,14 @@ export type Database = {
           _portal_skipped: Json
         }
         Returns: undefined
+      }
+      development_clone_job_close: {
+        Args: { _error: string; _job_id: string }
+        Returns: undefined
+      }
+      development_clone_job_fail: {
+        Args: { _error: string; _job_id: string }
+        Returns: string
       }
       development_clone_job_finish: {
         Args: { _error: string; _job_id: string }
@@ -16053,6 +16065,10 @@ export type Database = {
       development_clone_kick: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      development_clone_max_attempts: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       development_location_complete: {
         Args: { _city: string; _county: string; _lat: number; _lng: number }
