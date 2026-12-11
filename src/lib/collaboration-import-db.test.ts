@@ -70,6 +70,7 @@ const snapshot = async (propertyId: string) => JSON.stringify({ p: await propert
 const visibleInCollaboration = async (viewerOrg: string) => (await rows<{ id: string }>(
   `select p.id from properties p join organizations o on o.id = p.organization_id
     where p.collaboration is true and p.deleted_at is null and p.status in ('active','reserved','negotiation')
+      and not (p.development_id is not null and p.cloned_from_property_id is not null)
       and p.organization_id <> $1 and o.collaboration_enabled is not false and o.archived_at is null and o.status in ('active','trial')`, [viewerOrg])).map((r) => r.id);
 const path = (org: string, prop: string, file: string) => `${org}/${prop}/${file}`;
 
@@ -142,6 +143,8 @@ alter table properties enable row level security;
 create policy properties_sel on properties for select to authenticated using (is_superadmin() or (deleted_at is null and organization_id = current_org() and (is_org_admin() or assigned_to = auth.uid())));
 create policy properties_upd on properties for update to authenticated using (organization_id = current_org() and deleted_at is null and (is_org_admin() or assigned_to = auth.uid())) with check (organization_id = current_org());`);
   await db.exec(migration());
+  // CO3: copiile din ansambluri nu sunt oferte.
+  await db.exec(readFileSync(process.env["CO3_SQL"] ?? `drizzle/migrations/${readdirSync("drizzle/migrations").find((f) => f.includes("_co3_"))}`, "utf8"));
 });
 afterAll(async () => db.close());
 
@@ -368,6 +371,22 @@ describe("importul unei oferte din Colaborare", () => {
     }
     expect((await importAs(BOGDAN, PRECISE_OFFER)).created).toBe(true);
     expect(await one("select count(*)::int as n from properties where organization_id=$1", [IMPORTER_ORG])).toEqual({ n: 1 });
+  });
+
+  it("CO3: copia dintr-un ansamblu nu poate fi importată, iar originalul ei rămâne ofertă; bifa copiei nu se schimbă", async () => {
+    const COPY = id(150), CLONE = id(151), DEVELOPMENT = id(700);
+    await db.exec(`insert into properties select (jsonb_populate_record(p, jsonb_build_object('id', v.id, 'reference', v.ref, 'public_slug', v.ref, 'cloned_from_property_id', '${OFFER}', 'development_id', v.dev))).*
+      from properties p, (values ('${COPY}', 'HB-150', '${DEVELOPMENT}'), ('${CLONE}', 'HB-151', null)) v(id, ref, dev) where p.id = '${OFFER}'`);
+    expect(await one("select collaboration from properties where id=$1", [COPY])).toEqual({ collaboration: true });
+    const visible = await visibleInCollaboration(IMPORTER_ORG);
+    expect(visible).not.toContain(COPY);
+    expect(visible).toEqual(expect.arrayContaining([OFFER, CLONE]));
+    await expect(importAs(BOGDAN, COPY)).rejects.toThrow("Oferta nu mai este disponibilă în Colaborare.");
+    expect(await one("select count(*)::int as n from properties where organization_id=$1", [IMPORTER_ORG])).toEqual({ n: 0 });
+    expect((await importAs(BOGDAN, OFFER)).created).toBe(true);
+    // Clona obișnuită (fără ansamblu) rămâne ofertă, cu regulile de azi.
+    expect((await importAs(BOGDAN, CLONE)).created).toBe(true);
+    expect(await one("select collaboration, development_id from properties where id=$1", [COPY])).toEqual({ collaboration: true, development_id: DEVELOPMENT });
   });
 
   it("un agent dintr-o agenție neparticipantă, un cont inactiv și un apel neautentificat sunt refuzați", async () => {

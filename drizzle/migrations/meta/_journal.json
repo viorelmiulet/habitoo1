@@ -2801,6 +2801,13 @@
       "when": 1796985376137,
       "tag": "0399_co1_collaboration_offer_import",
       "breakpoints": true
+    },
+    {
+      "idx": 400,
+      "version": "7",
+      "when": 1796987360490,
+      "tag": "0400_co3_collaboration_excludes_development_copies",
+      "breakpoints": true
     }
   ]
 }

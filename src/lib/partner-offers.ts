@@ -10,3 +10,11 @@ export const PARTNER_OFFER_SORTS = {
 export function partnerOfferViewKey(userId: string) { return `habitoo-partner-offers-view:${userId}`; }
 export function parsePartnerOfferView(value: string | null): PartnerOfferView { return value === "list" ? "list" : "cards"; }
 export function nextPartnerOfferOffset(loaded: number, total: number) { return loaded < total ? loaded : undefined; }
+/**
+ * CO3: o copie dintr-un ansamblu (are și ansamblu, și anunț original) nu e ofertă în Colaborare, chiar dacă păstrează
+ * bifa originalului; oferta rămâne originalul. Filtrul e forma PostgREST a regulii; `import_collaboration_offer` o repetă.
+ */
+export const COLLABORATION_COPY_EXCLUSION = "development_id.is.null,cloned_from_property_id.is.null";
+export function isDevelopmentCopy(row: { development_id?: string | null; cloned_from_property_id?: string | null }) {
+  return Boolean(row.development_id && row.cloned_from_property_id);
+}

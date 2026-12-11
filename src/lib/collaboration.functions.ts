@@ -16,7 +16,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireActiveOrgAuth } from "@/lib/org-access";
 import { collaborationCommissionSchema, resolveCollaborationCommission } from "@/lib/collaboration-commission";
-import { PARTNER_OFFERS_PAGE_SIZE, PARTNER_OFFER_SORTS } from "@/lib/partner-offers";
+import { COLLABORATION_COPY_EXCLUSION, isDevelopmentCopy, PARTNER_OFFERS_PAGE_SIZE, PARTNER_OFFER_SORTS } from "@/lib/partner-offers";
 
 export type CollaborationProposalStatus =
   "pending" | "accepted" | "viewing" | "declined" | "closed";
@@ -304,6 +304,7 @@ export const listCollaborationOffers = createServerFn({ method: "GET" })
       .select(OFFER_COLUMNS, { count: "exact" })
       .in("organization_id", [...agencies.keys()])
       .eq("collaboration", true)
+      .or(COLLABORATION_COPY_EXCLUSION)
       .is("deleted_at", null)
       .in("status", [...OFFERABLE_STATUSES])
       .order(PARTNER_OFFER_SORTS[data.sort ?? "newest"].column, { ascending: PARTNER_OFFER_SORTS[data.sort ?? "newest"].ascending, nullsFirst: false })
@@ -379,6 +380,7 @@ export const getCollaborationOffer = createServerFn({ method: "GET" })
       .select(OFFER_COLUMNS)
       .eq("id", data.id)
       .eq("collaboration", true)
+      .or(COLLABORATION_COPY_EXCLUSION)
       .is("deleted_at", null)
       .in("status", [...OFFERABLE_STATUSES])
       .limit(1);
@@ -404,7 +406,7 @@ export const getCollaborationFacets = createServerFn({ method: "GET" })
       const admin = await loadAdmin();
       const data: { city: string | null; county: string | null; district: string | null; property_type: string; organization_id: string }[] = [];
       for (let offset = 0; ; offset += 1000) {
-        const { data: batch, error } = await admin.from("properties").select("city,county,district,property_type,organization_id").in("organization_id", [...agencies.keys()]).eq("collaboration", true).is("deleted_at", null).in("status", [...OFFERABLE_STATUSES]).order("id").range(offset, offset + 999);
+        const { data: batch, error } = await admin.from("properties").select("city,county,district,property_type,organization_id").in("organization_id", [...agencies.keys()]).eq("collaboration", true).or(COLLABORATION_COPY_EXCLUSION).is("deleted_at", null).in("status", [...OFFERABLE_STATUSES]).order("id").range(offset, offset + 999);
         if (error) throw error;
         data.push(...(batch ?? []));
         if ((batch?.length ?? 0) < 1000) break;
@@ -622,13 +624,14 @@ export const createCollaborationProposal = createServerFn({ method: "POST" })
 
     const { data: property, error } = await admin
       .from("properties")
-      .select("id,organization_id,title,collaboration,status,deleted_at,assigned_to")
+      .select("id,organization_id,title,collaboration,status,deleted_at,assigned_to,development_id,cloned_from_property_id")
       .eq("id", data.propertyId)
       .maybeSingle();
     if (error) throw error;
     if (
       !property ||
       property.collaboration !== true ||
+      isDevelopmentCopy(property) ||
       property.deleted_at ||
       !OFFERABLE_STATUSES.includes(property.status as (typeof OFFERABLE_STATUSES)[number]) ||
       !agencies.has(property.organization_id)
