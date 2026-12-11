@@ -22,6 +22,27 @@ export const houseTypeOptions = [
   "Bungalow", "Conac", "Cabană", "Fermă",
 ] as const;
 
+export const commercialTypeOptions = [
+  "Birouri", "Retail", "HoReCa", "Cabinet", "Hală comercială", "Spațiu nedestinat",
+] as const;
+
+export const industrialTypeOptions = [
+  "Depozit", "Hală industrială", "Hală de producție", "Spațiu logistic", "Hală frigorifică",
+] as const;
+
+/** Shared category control and read-only detail; does not alter stored values. */
+export function propertyCategoryField(type: string): { label: string; options: readonly string[] } | null {
+  if (type === "house" || type === "villa") return { label: "Tip casă", options: houseTypeOptions };
+  if (type === "commercial") return { label: "Tip spațiu", options: commercialTypeOptions };
+  if (type === "industrial") return { label: "Tip hală", options: industrialTypeOptions };
+  return null;
+}
+
+export function propertyCategorySpec(type: string, category: string | null | undefined): { label: string; value: string }[] {
+  const field = propertyCategoryField(type);
+  return field && category ? [{ label: field.label, value: category }] : [];
+}
+
 export const commercialLocationOptions = [
   "Spațiu stradal", "Mall / centru comercial", "Clădire de birouri",
   "Clădire mixtă", "Parter de bloc", "Clădire independentă",

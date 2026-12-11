@@ -74,6 +74,7 @@ import {
 } from "@/components/app/PropertyDetailsFields";
 import { PropertyFeatureSections, filterFeatureSections } from "@/components/app/PropertyFeatureSections";
 import { PROPERTY_DETAIL_FIELDS } from "@/lib/property-detail-fields";
+import { propertyCategorySpec } from "@/lib/property-taxonomy";
 import {
   PropertyTransactionFields,
   emptyTransaction,
@@ -809,7 +810,7 @@ function PropertyDetailContent() {
   const specs: { label: string; value: string }[] = [
     { label: "Tip", value: propertyTypeLabels[property.property_type] ?? property.property_type },
     { label: "Amplasare", value: ["office", "commercial"].includes(property.property_type) ? property.commercial_location ?? "" : "" },
-    { label: "Tip casă", value: ["house", "villa"].includes(property.property_type) ? property.category ?? "" : "" },
+    ...propertyCategorySpec(property.property_type, property.category),
     { label: "Compartimentare", value: property.layout ?? "" },
     { label: "Confort", value: property.comfort ?? "" },
     { label: property.property_type === "land" ? "Tip teren" : "Destinație", value: property.destination ?? "" },

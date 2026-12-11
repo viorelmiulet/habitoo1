@@ -27,7 +27,7 @@ import {
   streetSurfaceOptions,
   floorLabelOptions,
   layoutOptions,
-  houseTypeOptions,
+  propertyCategoryField,
   orientationOptions,
   parkingOptions,
   seismicRiskOptions,
@@ -358,6 +358,7 @@ export function PropertyDetailsFields({ idPrefix = "det", value, onChange, error
 
   const setField = ctx.setField;
   const isLand = ctx.str("property_type") === "land";
+  const categoryField = propertyCategoryField(ctx.str("property_type"));
 
 
   return (
@@ -379,11 +380,11 @@ export function PropertyDetailsFields({ idPrefix = "det", value, onChange, error
               </SelectContent>
             </Select>
           </FormRow>
+          {categoryField ? (
+            <SelectField ctx={ctx} field="category" label={categoryField.label} options={categoryField.options} />
+          ) : null}
           {["office", "commercial"].includes(ctx.str("property_type")) ? (
             <SelectField ctx={ctx} field="commercial_location" label="Amplasare" options={commercialLocationOptions} />
-          ) : null}
-          {["house", "villa"].includes(ctx.str("property_type")) ? (
-            <SelectField ctx={ctx} field="category" label="Tip casă" options={houseTypeOptions} />
           ) : null}
           <SelectField ctx={ctx} field="layout" label="Compartimentare" options={layoutOptions} />
           <SelectField ctx={ctx} field="comfort" label="Confort" options={comfortOptions} />
