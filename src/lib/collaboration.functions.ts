@@ -29,7 +29,11 @@ export const COLLAB_STATUS_LABELS: Record<CollaborationProposalStatus, string> =
   closed: "Închisă",
 };
 
-/** Statusuri de proprietate care pot fi oferite spre colaborare. */
+/**
+ * Statusuri de proprietate care pot fi oferite spre colaborare.
+ * Condițiile de afișare a unei oferte sunt repetate în baza de date de `import_collaboration_offer` (CO1):
+ * o schimbare aici se face și acolo.
+ */
 const OFFERABLE_STATUSES = ["active", "reserved", "negotiation"] as const;
 
 export type CollaborationOffer = {

@@ -30,7 +30,10 @@ export const Route = createFileRoute("/api/public/cron/development-clone")({
         // Pozele copiilor din ansambluri (SY3) folosesc aceeași pornire și programare.
         const { runCopyImageSyncJobs } = await import("@/lib/developments/copy-image-sync.server");
         const images = await runCopyImageSyncJobs().catch(() => ({ imageCopies: 0, imageFailures: 0 }));
-        return Response.json({ ok: true, ...result, ...exports, ...immoflux, ...images });
+        // Pozele anunțurilor importate din Colaborare (CO1) folosesc aceeași pornire și programare.
+        const { runCollaborationImportImageJobs } = await import("@/lib/collaboration-import.server");
+        const collaboration = await runCollaborationImportImageJobs().catch(() => ({ collaborationPhotos: 0, collaborationPhotoFailures: 0 }));
+        return Response.json({ ok: true, ...result, ...exports, ...immoflux, ...images, ...collaboration });
       },
     },
   },

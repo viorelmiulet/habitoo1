@@ -15,6 +15,8 @@ export const PROPERTY_DUPLICATE_EXCLUDED_TABLES = [
   "active_match_queue",
   "activities",
   "audit_logs",
+  "collaboration_import_images",
+  "collaboration_imports",
   "collaboration_proposals",
   "collaborator_offer_deliveries",
   "commissions",

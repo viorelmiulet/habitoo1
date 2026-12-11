@@ -2117,6 +2117,164 @@ export type Database = {
         }
         Relationships: []
       }
+      collaboration_import_images: {
+        Row: {
+          alt: string | null
+          attempts: number
+          created_at: string
+          height: number | null
+          id: string
+          import_id: string
+          inserted_at: string | null
+          is_floor_plan: boolean
+          last_error: string | null
+          locked_until: string | null
+          next_attempt_at: string
+          organization_id: string
+          position: number
+          property_id: string
+          source_path: string
+          status: string
+          target_path: string
+          width: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          alt?: string | null
+          attempts?: number
+          created_at?: string
+          height?: number | null
+          id?: string
+          import_id: string
+          inserted_at?: string | null
+          is_floor_plan?: boolean
+          last_error?: string | null
+          locked_until?: string | null
+          next_attempt_at?: string
+          organization_id: string
+          position: number
+          property_id: string
+          source_path: string
+          status?: string
+          target_path: string
+          width?: number | null
+        }
+        Update: {
+          alt?: string | null
+          attempts?: number
+          created_at?: string
+          height?: number | null
+          id?: string
+          import_id?: string
+          inserted_at?: string | null
+          is_floor_plan?: boolean
+          last_error?: string | null
+          locked_until?: string | null
+          next_attempt_at?: string
+          organization_id?: string
+          position?: number
+          property_id?: string
+          source_path?: string
+          status?: string
+          target_path?: string
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collaboration_import_images_import_id_fkey"
+            columns: ["import_id"]
+            isOneToOne: false
+            referencedRelation: "collaboration_imports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collaboration_import_images_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collaboration_import_images_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      collaboration_imports: {
+        Row: {
+          commission_percent: number | null
+          id: string
+          imported_at: string
+          imported_by: string
+          organization_id: string
+          property_id: string
+          source_agency_name: string | null
+          source_organization_id: string | null
+          source_property_id: string | null
+          source_reference: string | null
+          terms: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          commission_percent?: number | null
+          id?: string
+          imported_at?: string
+          imported_by: string
+          organization_id: string
+          property_id: string
+          source_agency_name?: string | null
+          source_organization_id?: string | null
+          source_property_id?: string | null
+          source_reference?: string | null
+          terms?: string | null
+        }
+        Update: {
+          commission_percent?: number | null
+          id?: string
+          imported_at?: string
+          imported_by?: string
+          organization_id?: string
+          property_id?: string
+          source_agency_name?: string | null
+          source_organization_id?: string | null
+          source_property_id?: string | null
+          source_reference?: string | null
+          terms?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collaboration_imports_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collaboration_imports_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: true
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collaboration_imports_source_organization_id_fkey"
+            columns: ["source_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collaboration_imports_source_property_id_fkey"
+            columns: ["source_property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       collaboration_messages: {
         Row: {
           body: string
@@ -11671,6 +11829,7 @@ export type Database = {
           collab_commission_percent: number | null
           collab_terms: string | null
           collaboration: boolean
+          collaboration_imported: boolean
           collaboration_opted_out: boolean
           comfort: string | null
           commission: string | null
@@ -11818,6 +11977,7 @@ export type Database = {
           collab_commission_percent?: number | null
           collab_terms?: string | null
           collaboration?: boolean
+          collaboration_imported?: boolean
           collaboration_opted_out?: boolean
           comfort?: string | null
           commission?: string | null
@@ -11964,6 +12124,7 @@ export type Database = {
           collab_commission_percent?: number | null
           collab_terms?: string | null
           collaboration?: boolean
+          collaboration_imported?: boolean
           collaboration_opted_out?: boolean
           comfort?: string | null
           commission?: string | null
@@ -15981,6 +16142,26 @@ export type Database = {
         Args: { _actor: string; _org: string; _source: string }
         Returns: number
       }
+      collaboration_import_image_done: {
+        Args: { _image_id: string }
+        Returns: number
+      }
+      collaboration_import_image_fail: {
+        Args: { _error: string; _image_id: string }
+        Returns: string
+      }
+      collaboration_import_images_claim: {
+        Args: { _lease_seconds?: number; _limit?: number }
+        Returns: {
+          image_id: string
+          source_path: string
+          target_path: string
+        }[]
+      }
+      collaboration_import_images_flush: {
+        Args: { _import_id: string }
+        Returns: number
+      }
       collaborator_offer_recipients: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -16259,6 +16440,10 @@ export type Database = {
         Returns: undefined
       }
       impersonation_target: { Args: { _id: string }; Returns: string }
+      import_collaboration_offer: {
+        Args: { _property_id: string }
+        Returns: Json
+      }
       import_private_listing: {
         Args: {
           _consent: boolean
@@ -17327,6 +17512,7 @@ export type Database = {
           collab_commission_percent: number | null
           collab_terms: string | null
           collaboration: boolean
+          collaboration_imported: boolean
           collaboration_opted_out: boolean
           comfort: string | null
           commission: string | null
