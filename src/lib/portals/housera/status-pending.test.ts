@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HOUSERA_DRAFT_SENTENCE, HOUSERA_PENDING_SENTENCE, houseraDraftWithoutPhotos, houseraPendingView } from "./status-view";
+import { houseraEnv } from "./config";
 
 describe("Housera în moderare", () => {
   it("celula housera cu state syncing → „În moderare Housera”", () => {
@@ -33,5 +34,42 @@ describe("HS5b: ciornă Housera fără poze", () => {
     const draft = houseraDraftWithoutPhotos([{ status: "draft" }, { status: "draft" }]);
     expect(draft).toBe(true);
     expect(houseraPendingView("housera", "syncing", draft)).toEqual({ label: "Ciornă pe Housera", pill: "pending" });
+  });
+});
+
+describe("HS5d: ciorna ține cont doar de mediul Housera activ", () => {
+  const offers = [
+    { env: "staging", status: "paused", photos_hash: "old-photos" },
+    { env: "production", status: "draft" },
+  ];
+
+  it("producție activă: oferta veche staging nu împiedică eticheta de ciornă", () => {
+    const before = structuredClone(offers);
+    const draft = houseraDraftWithoutPhotos(offers, houseraEnv({ HOUSERA_ENV: "production" }));
+    expect(draft).toBe(true);
+    expect(houseraPendingView("housera", "syncing", draft)?.label).toBe("Ciornă pe Housera");
+    expect(offers).toEqual(before);
+  });
+
+  it("staging activ: ciorna de producție nu produce eticheta de ciornă", () => {
+    const draft = houseraDraftWithoutPhotos(offers, houseraEnv({ HOUSERA_ENV: "staging" }));
+    expect(draft).toBe(false);
+    expect(houseraPendingView("housera", "syncing", draft)?.label).toBe("În moderare Housera");
+  });
+
+  it.each(["staging", "production"])("ofertele doar din mediul activ %s păstrează rezultatul anterior", (env) => {
+    const activeEnv = houseraEnv({ HOUSERA_ENV: env });
+    const drafts = [{ env, status: "draft" }, { env, status: "draft" }];
+    const withPhotos = [{ env, status: "draft", photos_hash: "photos" }];
+    expect(houseraDraftWithoutPhotos(drafts, activeEnv)).toBe(true);
+    expect(houseraDraftWithoutPhotos(drafts, activeEnv)).toBe(houseraDraftWithoutPhotos(drafts));
+    expect(houseraDraftWithoutPhotos(withPhotos, activeEnv)).toBe(false);
+    expect(houseraDraftWithoutPhotos(withPhotos, activeEnv)).toBe(houseraDraftWithoutPhotos(withPhotos));
+  });
+
+  it("fără oferte din mediul activ nu afișează ciornă; ofertele fără mediu rămân staging", () => {
+    expect(houseraDraftWithoutPhotos([{ env: "staging", status: "draft" }], "production")).toBe(false);
+    expect(houseraDraftWithoutPhotos([{ status: "draft" }], "staging")).toBe(true);
+    expect(houseraDraftWithoutPhotos([{ status: "draft" }], "production")).toBe(false);
   });
 });

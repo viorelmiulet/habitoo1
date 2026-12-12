@@ -2371,6 +2371,7 @@ import {
 } from "@/lib/portals/portal-state";
 
 import { houseraDraftWithoutPhotos, houseraWithdrawnView, type HouseraView } from "@/lib/portals/housera/status-view";
+import { houseraEnv } from "@/lib/portals/housera/config";
 import { vrexaInactiveView } from "@/lib/portals/vrexa/status-view";
 import { vrexaConnectionEnv } from "@/lib/portals/vrexa/config";
 
@@ -2380,7 +2381,7 @@ export type PropertyPortalCell = {
   storiaExpiredDeselected?: boolean;
   apiPublication?: import("@/lib/partner-api/feedback").PublicationFeedback;
   houseraView?: HouseraView;
-  /** Toate ofertele Housera sunt ciorne și nu au primit încă nicio poză. */
+  /** Toate ofertele mediului Housera activ sunt ciorne și nu au primit încă nicio poză. */
   houseraDraftWithoutPhotos?: boolean;
   vrexaInactive?: boolean;
   imobiliareMode?: ImobiliarePublicationMode;
@@ -2749,7 +2750,7 @@ export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
           ...(portal.id === "vrexa" ? { vrexaInactive: vrexaInactiveView(Array.isArray(listing?.portal_offers) ? (listing?.portal_offers as Array<{ status?: string; env?: string }>) : [], vrexaConnectionEnv(null, process.env)) } : {}),
           ...(portal.id === "housera" ? {
             houseraView: houseraWithdrawnView(listingStatus, parsePortalOffers(listing?.portal_offers), listing?.external_id),
-            houseraDraftWithoutPhotos: houseraDraftWithoutPhotos(parsePortalOffers(listing?.portal_offers)),
+            houseraDraftWithoutPhotos: houseraDraftWithoutPhotos(parsePortalOffers(listing?.portal_offers), houseraEnv(process.env)),
           } : {}),
           ...(portal.id === "storia" ? {
             storiaValidTo: listing?.valid_to ?? null,

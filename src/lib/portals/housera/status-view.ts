@@ -1,4 +1,6 @@
 /** Eticheta Housera din fila Publicare, după ofertele salvate (browser-safe). */
+import { splitHouseraOffers, type HouseraEnv } from "./config";
+
 export type HouseraView = "paused" | "sold" | "deleted" | null;
 
 export function houseraWithdrawnView(listingStatus: string | null | undefined, offers: Array<{ status?: string }>, externalId: string | null | undefined): HouseraView {
@@ -22,8 +24,9 @@ export const HOUSERA_DRAFT_LABEL = "Ciornă pe Housera";
 export const HOUSERA_DRAFT_SENTENCE = "Housera trimite anunțul la moderare abia după prima poză. Adaugă cel puțin o poză publicabilă și salvează anunțul.";
 export const HOUSERA_DRAFT_MESSAGE = "Anunțul a fost salvat la Housera ca ciornă. Intră în moderare după prima poză.";
 
-export function houseraDraftWithoutPhotos(offers: Array<{ status?: string; photos_hash?: string }>): boolean {
-  return offers.length > 0 && offers.every((offer) => offer.status === "draft" && !offer.photos_hash);
+export function houseraDraftWithoutPhotos(offers: Array<{ status?: string; photos_hash?: string; env?: string }>, env?: HouseraEnv): boolean {
+  const active = env === undefined ? offers : splitHouseraOffers(offers, env).active;
+  return active.length > 0 && active.every((offer) => offer.status === "draft" && !offer.photos_hash);
 }
 
 export function houseraPendingView(portalId: string, state: string, draftWithoutPhotos = false): { label: string; pill: "pending" } | null {
