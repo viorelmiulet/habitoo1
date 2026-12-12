@@ -111,13 +111,21 @@ describe("client", () => {
     expect(e.codes).toHaveLength(8);
     expect(e.fields).toHaveLength(8);
   });
-  it("422 pending_limit_reached on /listing explains the moderation queue", async () => {
-    const { c } = client([res(422, { errors: [{ pointer: "/listing", code: "pending_limit_reached", detail: "Queue full" }] })]);
-    const e = (await c.request("/listing", { method: "POST" }).catch((x: HouseraError) => x)) as HouseraError;
-    expect(e.message).toContain("Coada de moderare a contului Housera este plină. Reîncearcă după ce Housera aprobă o parte dintre anunțurile aflate în moderare.");
+  it.each(["listings/ref/HB-1-sale", "account/listings/another"])("422 pending_limit_reached on /listing explains the moderation queue for PUT %s", async (path) => {
+    const { c, fetch } = client([res(422, { errors: [{ pointer: "/listing", code: "pending_limit_reached", detail: "Queue full" }] })]);
+    const e = (await c.request(path, { method: "PUT" }).catch((x: HouseraError) => x)) as HouseraError;
+    expect(e.message).toBe("Housera a refuzat anunțul.\nAnunț: Coada de moderare a contului Housera este plină. Reîncearcă după ce Housera aprobă o parte dintre anunțurile aflate în moderare.");
     expect(e.message).not.toContain("Queue full");
     expect(e.codes).toEqual(["pending_limit_reached"]);
     expect(e.fields).toEqual(["listing"]);
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+  it("422 pending_limit_reached on another pointer keeps the Housera explanation even at /listing", async () => {
+    const { c } = client([res(422, { errors: [{ pointer: "/floor", code: "pending_limit_reached", detail: "Explicația primită de la Housera." }] })]);
+    const e = (await c.request("/listing", { method: "PUT" }).catch((x: HouseraError) => x)) as HouseraError;
+    expect(e.message).toBe("Housera a refuzat anunțul.\nEtaj: Explicația primită de la Housera.");
+    expect(e.codes).toEqual(["pending_limit_reached"]);
+    expect(e.fields).toEqual(["floor"]);
   });
   it("429 waits Retry-After (max 60 s) and retries once", async () => {
     const { c, fetch, sleep } = client([res(429, {}, { "Retry-After": "120" }), res(200, { ok: 1 })]);

@@ -62,6 +62,7 @@ async function readJson(res: Response): Promise<Record<string, unknown> | null> 
 }
 
 const HOUSERA_FIELD_LABELS: Record<string, string> = {
+  listing: "Anunț",
   type: "Tip apartament / imobil",
   subtype: "Tipul din detalii (Tip casă, Tip spațiu sau Tip hală)",
   transaction: "Tranzacție",
@@ -112,17 +113,16 @@ const HOUSERA_FIELD_LABELS: Record<string, string> = {
 
 const PENDING_LIMIT_EXPLANATION = "Coada de moderare a contului Housera este plină. Reîncearcă după ce Housera aprobă o parte dintre anunțurile aflate în moderare.";
 
-function validationError(body: Record<string, unknown> | null, path: string): HouseraError {
+function validationError(body: Record<string, unknown> | null): HouseraError {
   const list = Array.isArray(body?.["errors"]) ? (body!["errors"] as Array<Record<string, unknown>>) : [];
   const codes = [...new Set(list.map((e) => (typeof e["code"] === "string" ? e["code"] : null)).filter((v): v is string => !!v))];
   const fields = [...new Set(list.map((e) => (typeof e["pointer"] === "string" ? e["pointer"].replace(/^\/+/, "") : null)).filter((v): v is string => !!v))];
-  const onListing = path.replace(/^\/+/, "") === "listing";
   const explanations = list.slice(0, 6).map((e) => {
     const field = typeof e["pointer"] === "string" ? e["pointer"].replace(/^\/+/, "") : "";
     const label = HOUSERA_FIELD_LABELS[field] ?? (field || "Câmp necunoscut");
     const code = typeof e["code"] === "string" ? e["code"] : "";
     const detail = typeof e["detail"] === "string" ? e["detail"].trim() : "";
-    const explanation = onListing && code === "pending_limit_reached" ? PENDING_LIMIT_EXPLANATION : detail || code || "eroare necunoscută";
+    const explanation = e["pointer"] === "/listing" && code === "pending_limit_reached" ? PENDING_LIMIT_EXPLANATION : detail || code || "eroare necunoscută";
     return `${label}: ${explanation}`;
   });
   const remaining = list.length - explanations.length;
@@ -193,7 +193,7 @@ export function createHouseraClient(deps: HouseraClientDeps) {
         if (busyRetries < BUSY_RETRIES) { busyRetries++; await sleep(BUSY_DELAY_MS); continue; }
         throw new HouseraError("busy", "Anunțul este modificat chiar acum pe Housera. Reîncearcă în câteva secunde.", 409, code);
       }
-      if (res.status === 422) throw validationError(body, path);
+      if (res.status === 422) throw validationError(body);
       if (res.status >= 500) throw new HouseraError("temporary", "Housera este temporar indisponibil. Încearcă din nou mai târziu.", res.status, code);
       if (res.status === 409 && code === "duplicate_listing") {
         const ex = body?.["existing"] as Record<string, unknown> | undefined;
