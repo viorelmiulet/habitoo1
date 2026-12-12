@@ -2,6 +2,7 @@ import { sortPromotionPortals } from "@/lib/promotion-portal-order";
 import { deselectedErrorHidden } from "@/lib/portals/deselect-cleanup";
 import { publicationLabels } from "@/lib/partner-api/feedback";
 import { HOUSERA_DRAFT_SENTENCES, HOUSERA_PENDING_SENTENCE, HOUSERA_VIEW_LABEL, houseraPendingView } from "@/lib/portals/housera/status-view";
+import { FEED_NOT_PICKED_LABEL, feedNotPickedSentence } from "@/lib/portals/feed-pickup";
 import { VREXA_INACTIVE_LABEL, VREXA_PENDING_SENTENCE, vrexaPendingView } from "@/lib/portals/vrexa/status-view";
 import { portalCanPublish } from "@/lib/portals/registry";
 import { UNCONFIRMED_UPDATE_NOTE } from "@/lib/portals/transient-failure";
@@ -1154,7 +1155,10 @@ export const PropertyPortalsCard = forwardRef<
                   (cell.availability === "available" && value && !cell.configured));
               const latestOperationFailedFor = (id: string) => !hideDeselectedError && latestOperationByPortal.get(id)?.success === false;
               const houseraPending = houseraPendingView(cell.portalId, cell.state, Boolean(cell.houseraDraftReason));
+              // Portal pe feed care nu a mai citit indexul: doar când nimic altceva nu e de semnalat.
+              const feedNotPicked = cell.feedNotPicked && value && !busy && !problem && !unconfirmed && !latestOperationFailedFor(cell.portalId) ? cell.feedNotPicked : null;
               const stateView =
+                feedNotPicked ? { label: FEED_NOT_PICKED_LABEL, pill: "pending" as StatusPillState } :
                 cell.storiaExpiredDeselected ? { label: "Expirat", pill: "inactive" as StatusPillState } :
                 cell.apiPublication ? { label: publicationLabels[cell.apiPublication.status], pill: (cell.apiPublication.status === "published" ? "published" : cell.apiPublication.status === "rejected" ? "error" : cell.apiPublication.status === "pending_review" ? "pending" : "inactive") as StatusPillState } : cell.portalId === "vumsi" && cell.selected && vumsiView && !(latestOperationFailedFor(cell.portalId) && vumsiView.pill !== "error")
                   ? { label: vumsiView.label, pill: vumsiView.pill as StatusPillState }
@@ -1188,6 +1192,8 @@ export const PropertyPortalsCard = forwardRef<
                 ? "Se sincronizează…"
                 : latestOperationFailed && cell.state !== "needs_packet" && !unconfirmed
                   ? "Eroare la ultima publicare"
+                  : feedNotPicked
+                  ? feedNotPickedSentence(cell.portalName, feedNotPicked.lastAt)
                   : cell.portalId === "imobiliare_ro" && cell.imobiliareConfirmedMode === "imoradar_only" && cell.selected
                     ? "Trimis pe imoradar24"
                     : cell.portalId === "vumsi" && cell.selected && vumsiView

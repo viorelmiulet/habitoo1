@@ -102,6 +102,8 @@ export type PortalHubItem = {
   feedUrlCsv: string | null;
   /** Portalul primește ofertele doar prin feed, fără operații de scriere. */
   feedOnly: boolean;
+  /** Doar la portalurile pe index: ultima citire reușită a indexului (`null` = niciodată). */
+  indexLastReadAt?: string | null;
   /** Există adaptor pentru „Testează conexiunea” / „Verifică feedul”. */
   supportsConnectionTest: boolean;
   /** Portalul are previzualizare de feed. */
@@ -557,6 +559,8 @@ export const getPortalHub = createServerFn({ method: "POST" })
 
     const { inspectFeedAgents, inspectFeedProperties } =
       await import("@/lib/portals/feed-inspect.server");
+    const { loadIndexFeedPickups } = await import("@/lib/portals/feed-pickup.server");
+    const feedPickups = await loadIndexFeedPickups(admin as never, PORTALS);
     const [connections, keys, listings, eligible, feedProperties, feedAgents] = await Promise.all([
       admin.from("portal_connections").select("*").eq("organization_id", organizationId),
       admin
@@ -692,6 +696,9 @@ export const getPortalHub = createServerFn({ method: "POST" })
         feedOnly:
           portal.capabilities.includes("feed_pull") &&
           !portal.capabilities.includes("publish_listing"),
+        ...(isIndexFeedPortal(portal) && Object.prototype.hasOwnProperty.call(feedPickups, portal.id)
+          ? { indexLastReadAt: feedPickups[portal.id] ?? null }
+          : {}),
         // Aceleași condiții ca în testPortalConnection / previewPortalFeed.
         supportsConnectionTest:
           hasPortalAdapter(portal.id) && portal.capabilities.includes("test_connection"),
@@ -2372,6 +2379,7 @@ import {
 
 import { houseraDraftReason, houseraWithdrawnView, type HouseraDraftReason, type HouseraView } from "@/lib/portals/housera/status-view";
 import { houseraEnv } from "@/lib/portals/housera/config";
+import { feedNotPicked, isIndexFeedPortal, type FeedNotPicked } from "@/lib/portals/feed-pickup";
 import { vrexaInactiveView } from "@/lib/portals/vrexa/status-view";
 import { vrexaConnectionEnv } from "@/lib/portals/vrexa/config";
 
@@ -2383,6 +2391,8 @@ export type PropertyPortalCell = {
   houseraView?: HouseraView;
   /** Toate ofertele Housera din mediul activ sunt ciorne: motivul pentru care nu au intrat în moderare. */
   houseraDraftReason?: HouseraDraftReason | null;
+  /** Portal pe feed care nu a mai citit indexul de peste 48 de ore: doar afișare, starea salvată nu se schimbă. */
+  feedNotPicked?: FeedNotPicked;
   vrexaInactive?: boolean;
   imobiliareMode?: ImobiliarePublicationMode;
   imobiliareConfirmedMode?: ImobiliarePublicationMode;
@@ -2709,6 +2719,10 @@ export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
       data.propertyIds,
     );
 
+    const { loadIndexFeedPickups } = await import("@/lib/portals/feed-pickup.server");
+    const pickupNow = new Date();
+    const feedPickups = await loadIndexFeedPickups(admin as never, PORTALS, pickupNow);
+
     const properties: Record<string, PropertyPortalCell[]> = {};
     for (const propertyId of data.propertyIds) {
       const feedEligible = eligibleById.get(propertyId) === true;
@@ -2740,7 +2754,16 @@ export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
           pushSupported,
           feedEligible,
         });
+        const notPicked = feedNotPicked({
+          pickups: feedPickups,
+          portalId: portal.id,
+          selected: publicationSelected(pub),
+          state: applyPortalFeedback(state, feedback?.status),
+          hasPortalFeedback: Boolean(feedback),
+          now: pickupNow,
+        });
         return {
+          ...(notPicked ? { feedNotPicked: notPicked } : {}),
           ...(feedback ? { apiPublication: { portal: feedback.portal, status: feedback.status as import("@/lib/partner-api/feedback").PublicationStatus, url: feedback.url, reasons: feedback.reasons as { code?: string; message: string }[], occurred_at: feedback.occurred_at } } : {}),
           portalId: portal.id,
           ...(portal.id === "imobiliare_ro" ? {

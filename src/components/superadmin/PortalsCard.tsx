@@ -46,6 +46,7 @@ import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { cn } from "@/lib/utils";
 import { toastError } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
+import { indexPickupLine } from "@/lib/portals/feed-pickup";
 import {
   disconnectPortal,
   getImobiliareAccountStatus,
@@ -511,6 +512,11 @@ export function PortalsCard({ organizationId, onSelectedChange }: { organization
                       ? `Verificat: ${formatDateTime(item.connection.lastSyncAt)}`
                       : "Neverificat încă"}
                   </p>
+                  {item.indexLastReadAt !== undefined ? (
+                    <p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">
+                      {indexPickupLine(item.indexLastReadAt)}
+                    </p>
+                  ) : null}
                 </div>
               </div>
               {item.portal.website ? (
