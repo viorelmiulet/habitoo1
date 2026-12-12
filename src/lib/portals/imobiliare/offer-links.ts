@@ -18,6 +18,10 @@ export type PortalOffer = {
   photos_hash?: string;
   /** Housera: mediul în care a fost creată oferta (`staging`/`production`). */
   env?: "staging" | "production";
+  /** Housera: de ce a rămas ciornă (`moderation.waiting_for`: photos, text, queue_room). */
+  waiting_for?: string;
+  /** Housera: ultima recitire a ciornei (ordinea de verificare la cronul de 15 minute). */
+  draft_checked_at?: string;
 };
 
 export function imobiliareOfferUrl(id: string): string {

@@ -29,6 +29,31 @@ export function houseraDraftWithoutPhotos(offers: Array<{ status?: string; photo
   return active.length > 0 && active.every((offer) => offer.status === "draft" && !offer.photos_hash);
 }
 
+export type HouseraDraftReason = "photos" | "queue_room" | "text";
+
+/** Propoziția din fila Publicare, după motivul pentru care anunțul a rămas ciornă. */
+export const HOUSERA_DRAFT_SENTENCES: Record<HouseraDraftReason, string> = {
+  photos: HOUSERA_DRAFT_SENTENCE,
+  queue_room: "Coada de moderare a contului Housera era plină când au ajuns pozele. Anunțul intră în moderare după ce se eliberează un loc.",
+  text: "Housera așteaptă confirmarea titlului și a descrierii, fiindcă tipul anunțului s-a schimbat. Salvează din nou anunțul.",
+};
+
+const DRAFT_REASONS: readonly HouseraDraftReason[] = ["photos", "text", "queue_room"];
+
+/**
+ * Motivul ciornei, doar pe ofertele mediului activ: `waiting_for` citit de la Housera,
+ * iar fără el `photos` când Habitoo nu a trimis nicio poză. O ciornă cu poze trimise
+ * și fără motiv rămâne „În moderare Housera” (`null`). La motive diferite pe vânzare
+ * și închiriere apare întâi cel care cere o acțiune: poze, text, apoi coada plină.
+ */
+export function houseraDraftReason(offers: Array<{ status?: string; photos_hash?: string; env?: string; waiting_for?: string }>, env?: HouseraEnv): HouseraDraftReason | null {
+  const active = env === undefined ? offers : splitHouseraOffers(offers, env).active;
+  if (!active.length || !active.every((o) => o.status === "draft")) return null;
+  const reasons = active.map((o) => DRAFT_REASONS.find((r) => r === o.waiting_for) ?? (o.photos_hash ? null : "photos"));
+  if (reasons.includes(null)) return null;
+  return DRAFT_REASONS.find((r) => reasons.includes(r)) ?? null;
+}
+
 export function houseraPendingView(portalId: string, state: string, draftWithoutPhotos = false): { label: string; pill: "pending" } | null {
   return portalId === "housera" && state === "syncing" ? { label: draftWithoutPhotos ? HOUSERA_DRAFT_LABEL : HOUSERA_PENDING_LABEL, pill: "pending" } : null;
 }

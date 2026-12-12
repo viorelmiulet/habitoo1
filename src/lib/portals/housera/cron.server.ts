@@ -1,10 +1,11 @@
 import { readPortalRows } from "../paginated-read.server";
-/** Cronurile Housera: recuperarea evenimentelor (15 min) și disponibilitatea (zilnic). */
+/** Cronurile Housera: recuperarea evenimentelor și recitirea ciornelor (15 min, doar GET) și disponibilitatea (zilnic). */
 import { houseraBaseUrl, houseraConfigured, houseraEnv, splitHouseraOffers } from "./config";
 import { houseraConnectionUsable, reconcileHouseraEnvironment } from "./environment";
-import { createHouseraClient } from "./client.server";
+import { createHouseraClient, HouseraError } from "./client.server";
 import { houseraAdmin, ingestPulledHouseraEvent, retryHouseraEvents } from "./events.server";
-import { pullHouseraEvents, runHouseraAvailability, type HouseraAccountListing } from "./sync";
+import { applyHouseraOfferRead, houseraWaitingFor, pickHouseraDrafts, pullHouseraEvents, runHouseraAvailability, type HouseraAccountListing, type HouseraOfferRead } from "./sync";
+import type { HouseraEnv } from "./config";
 import { houseraListingStatus } from "./events";
 import { parsePortalOffers } from "../imobiliare/offer-links";
 import type { HouseraClientLike } from "./publish";
@@ -39,13 +40,63 @@ async function log(admin: Admin, orgId: string, operation: string, success: bool
   }).then(() => undefined, () => undefined);
 }
 
+const text = (v: unknown) => (typeof v === "string" && v ? v : null);
+
+export type HouseraDraftRecheck = { read: number; changed: number; failed: number; aborted?: string };
+
+/**
+ * Recitește (doar `GET account/listings/{code}`) ciornele mediului activ cărora
+ * Habitoo le-a trimis poze: Housera le mută singură în moderare, fără eveniment.
+ * O eroare la o ofertă nu le oprește pe celelalte; doar cheia respinsă sau limita
+ * de cereri opresc restul rulării pentru agenție.
+ */
+export async function recheckHouseraDrafts(admin: Admin, organizationId: string, client: HouseraClientLike, env: HouseraEnv, nowIso: string): Promise<HouseraDraftRecheck> {
+  const res: HouseraDraftRecheck = { read: 0, changed: 0, failed: 0 };
+  const { data: rows } = await readPortalRows(() => admin.from("portal_listings").select("id, property_id, status, portal_offers")
+    .eq("organization_id", organizationId).eq("portal", "housera").contains("portal_offers", JSON.stringify([{ status: "draft" }])));
+  const candidates = pickHouseraDrafts(((rows ?? []) as Row[]).flatMap((row) =>
+    splitHouseraOffers(parsePortalOffers(row.portal_offers), env).active
+      .filter((o) => o.status === "draft" && !!o.photos_hash)
+      .map((o) => ({ rowId: row.id, code: o.id, checkedAt: o.draft_checked_at ?? null }))));
+  for (const cand of candidates) {
+    let read: HouseraOfferRead | null = null;
+    try {
+      const r = await client.requestMeta<{ data?: Record<string, unknown> } | null>(`account/listings/${encodeURIComponent(cand.code)}`);
+      const d = r.data?.data ?? {};
+      read = { status: text(d["status"]), etag: text(d["etag"]) ?? text(r.headers.get("ETag")), waitingFor: houseraWaitingFor(d["moderation"]) };
+      res.read++;
+    } catch (e) {
+      res.failed++;
+      if (e instanceof HouseraError && (e.kind === "unauthorized" || e.kind === "rate_limited")) { res.aborted = e.message; break; }
+    }
+    try {
+      // Rândul se recitește înainte de scriere: o publicare între timp nu este suprascrisă.
+      const { data: fresh } = await admin.from("portal_listings").select("id, status, portal_offers").eq("id", cand.rowId).maybeSingle();
+      if (!fresh) continue;
+      const offers = parsePortalOffers(fresh.portal_offers);
+      const o = splitHouseraOffers(offers, env).active.find((x) => x.id === cand.code);
+      if (!o) continue;
+      const changed = read ? applyHouseraOfferRead(o, read) : false;
+      if (o.status === "draft") o.draft_checked_at = nowIso; else delete o.draft_checked_at;
+      await admin.from("portal_listings").update(changed
+        ? { portal_offers: offers, status: houseraListingStatus(offers, fresh.status as string), last_sync_at: nowIso }
+        : { portal_offers: offers }).eq("id", fresh.id);
+      if (changed) res.changed++;
+    } catch {
+      if (read) { res.read--; res.failed++; }
+    }
+  }
+  return res;
+}
+
 export async function runHouseraEventsCron(deps: HouseraCronDeps = {}) {
   const admin = deps.admin ?? (await houseraAdmin());
   const clientForConn = deps.clientFor ?? clientFor;
   const retried = deps.admin ? { attempted: 0, succeeded: 0 } : await retryHouseraEvents(admin);
   if (!houseraConfigured(process.env)) return { ok: true, skipped: "not_configured", retried };
-  await reconcileHouseraEnvironment(admin, houseraEnv(process.env));
-  const out: Array<{ organizationId: string; fetched: number; fresh: number; error?: string }> = [];
+  const env = houseraEnv(process.env);
+  await reconcileHouseraEnvironment(admin, env);
+  const out: Array<{ organizationId: string; fetched: number; fresh: number; error?: string; drafts?: HouseraDraftRecheck }> = [];
   for (const c of await connections(admin)) {
     const started = Date.now();
     const cursor = typeof c.settings?.["housera_events_cursor"] === "string" ? (c.settings["housera_events_cursor"] as string) : null;
@@ -67,6 +118,16 @@ export async function runHouseraEventsCron(deps: HouseraCronDeps = {}) {
       const msg = e instanceof Error ? e.message : "eroare";
       out.push({ organizationId: c.organization_id, fetched: 0, fresh: 0, error: msg });
       await log(admin, c.organization_id, "sync_events", false, msg, { ms: Date.now() - started });
+    }
+    // Ciornele cu poze trimise: separat de evenimente, ca niciuna să nu o oprească pe cealaltă.
+    const draftsStarted = Date.now();
+    try {
+      const d = await recheckHouseraDrafts(admin, c.organization_id, await clientForConn(c), env, new Date().toISOString());
+      const last = out[out.length - 1];
+      if (last) last.drafts = d;
+      await log(admin, c.organization_id, "sync_drafts", !d.aborted, `ciorne recitite: ${d.read}, schimbate: ${d.changed}, erori: ${d.failed}${d.aborted ? `; oprit: ${d.aborted}` : ""}`, { ms: Date.now() - draftsStarted });
+    } catch (e) {
+      await log(admin, c.organization_id, "sync_drafts", false, e instanceof Error ? e.message : "eroare", { ms: Date.now() - draftsStarted });
     }
     if (saved !== cursor) {
       const { data: fresh } = await admin.from("portal_connections").select("settings").eq("id", c.id).maybeSingle();
@@ -117,9 +178,7 @@ export async function runHouseraAvailabilityCron(nowMs = Date.now(), deps: House
           const mine = splitHouseraOffers(offers, env).active;
           const o = mine.find((x) => x.id === l.code) ?? mine.find((x) => x.reference === l.externalRef);
           if (!o) return false;
-          if ((l.status ?? o.status) === o.status && (l.etag ?? o.etag) === o.etag) return true;
-          if (l.status) o.status = l.status;
-          if (l.etag) o.etag = l.etag;
+          if (!applyHouseraOfferRead(o, { status: l.status, etag: l.etag, waitingFor: l.waitingFor })) return true;
           row.portal_offers = offers;
           row.status = houseraListingStatus(offers, row.status);
           await admin.from("portal_listings").update({ portal_offers: offers, status: row.status, last_sync_at: new Date().toISOString() }).eq("id", row.id);

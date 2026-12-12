@@ -1,11 +1,13 @@
 /**
  * Recuperarea evenimentelor (`GET events`) și confirmarea disponibilității
- * (`GET account/listings` + `POST listings/{code}/confirm`). Fără acces la DB:
+ * (`GET account/listings` + `POST listings/{code}/confirm`), plus citirea motivului
+ * pentru care o ciornă nu a intrat în moderare (`moderation.waiting_for`). Fără acces la DB:
  * persistența vine prin funcții injectate.
  */
 import { HouseraError } from "./client.server";
 import type { HouseraClientLike } from "./publish";
 import { parseHouseraEvent, type HouseraEvent } from "./events";
+import type { PortalOffer } from "../imobiliare/offer-links";
 
 const str = (v: unknown) => (typeof v === "string" && v ? v : null);
 
@@ -52,7 +54,46 @@ export async function pullHouseraEvents(input: {
   return { cursor, fetched, fresh, duplicates };
 }
 
-export type HouseraAccountListing = { code: string; status: string | null; etag: string | null; externalRef: string | null; confirmBy: string | null };
+export type HouseraWaitingFor = "photos" | "text" | "queue_room";
+const WAITING_FOR: readonly string[] = ["photos", "text", "queue_room"];
+
+/** Motivul din `moderation.waiting_for`; `null` când Housera nu așteaptă nimic cunoscut. */
+export function houseraWaitingFor(moderation: unknown): HouseraWaitingFor | null {
+  if (!moderation || typeof moderation !== "object") return null;
+  const raw = (moderation as Record<string, unknown>)["waiting_for"];
+  const found = (Array.isArray(raw) ? raw : [raw]).find((v) => typeof v === "string" && WAITING_FOR.includes(v));
+  return (found as HouseraWaitingFor | undefined) ?? null;
+}
+
+export type HouseraOfferRead = { status?: string | null; etag?: string | null; waitingFor?: HouseraWaitingFor | null | undefined };
+
+/**
+ * Aplică starea citită de la Housera pe oferta salvată; `true` dacă s-a schimbat ceva.
+ * `waitingFor` nedefinit = răspunsul nu conținea `moderation` (motivul salvat rămâne).
+ * `photos` la o ofertă cu poze trimise șterge `photos_hash`: pozele pleacă din nou la următoarea salvare.
+ */
+export function applyHouseraOfferRead(o: PortalOffer, read: HouseraOfferRead): boolean {
+  const snap = () => JSON.stringify([o.status ?? null, o.etag ?? null, o.waiting_for ?? null, o.photos_hash ?? null]);
+  const before = snap();
+  if (read.status) o.status = read.status;
+  if (read.etag) o.etag = read.etag;
+  if (o.status !== "draft") delete o.waiting_for;
+  else if (read.waitingFor !== undefined) {
+    if (read.waitingFor) o.waiting_for = read.waitingFor; else delete o.waiting_for;
+    if (read.waitingFor === "photos") delete o.photos_hash;
+  }
+  return snap() !== before;
+}
+
+export const HOUSERA_DRAFT_RECHECK_LIMIT = 50;
+export type HouseraDraftCandidate = { rowId: string; code: string; checkedAt: string | null };
+
+/** Cel mult 50 de ciorne pe rulare, întâi cele verificate cel mai demult (niciodată verificate = primele). */
+export function pickHouseraDrafts(all: HouseraDraftCandidate[], limit = HOUSERA_DRAFT_RECHECK_LIMIT): HouseraDraftCandidate[] {
+  return all.map((c, i) => ({ c, i })).sort((a, b) => (a.c.checkedAt ?? "").localeCompare(b.c.checkedAt ?? "") || a.i - b.i).slice(0, limit).map((x) => x.c);
+}
+
+export type HouseraAccountListing = { code: string; status: string | null; etag: string | null; externalRef: string | null; confirmBy: string | null; waitingFor?: HouseraWaitingFor | null };
 
 export const HOUSERA_CONFIRM_WINDOW_MS = 3 * 86_400_000;
 
@@ -79,7 +120,7 @@ export async function runHouseraAvailability(input: {
   const res: AvailabilityResult = { listed: 0, reconciled: 0, confirmed: [], skipped: [], nothingToConfirm: [], failed: [] };
   let cursor: string | null = null;
   for (let page = 0; page < (input.maxPages ?? HOUSERA_MAX_PAGES); page++) {
-    const query: Record<string, string | number> = { fields: "code,status,etag,availability,external_ref", per_page: 100 };
+    const query: Record<string, string | number> = { fields: "code,status,etag,availability,external_ref,moderation", per_page: 100 };
     if (cursor) query["cursor"] = cursor;
     const r = await input.client.requestMeta<{ data?: Array<Record<string, unknown>>; meta?: { next_cursor?: unknown } } | null>("account/listings", { query });
     const rows = Array.isArray(r.data?.data) ? r.data!.data! : [];
@@ -87,7 +128,7 @@ export async function runHouseraAvailability(input: {
       const code = str(row["code"]);
       if (!code) continue;
       const av = row["availability"] && typeof row["availability"] === "object" ? (row["availability"] as Record<string, unknown>) : {};
-      const l: HouseraAccountListing = { code, status: str(row["status"]), etag: str(row["etag"]), externalRef: str(row["external_ref"]), confirmBy: str(av["confirm_by"]) };
+      const l: HouseraAccountListing = { code, status: str(row["status"]), etag: str(row["etag"]), externalRef: str(row["external_ref"]), confirmBy: str(av["confirm_by"]), ...("moderation" in row ? { waitingFor: houseraWaitingFor(row["moderation"]) } : {}) };
       res.listed++;
       if (await input.reconcile(l)) res.reconciled++;
       if (!houseraNeedsConfirm(l, input.nowMs)) continue;
