@@ -1,9 +1,11 @@
 import { readPortalRows } from "../paginated-read.server";
-/** Cronurile Housera: recuperarea evenimentelor și recitirea ciornelor (15 min, doar GET) și disponibilitatea (zilnic). */
+/** Cronurile Housera: recuperarea evenimentelor, recitirea ciornelor (doar GET) și retrimiterea la moderare după un loc eliberat (15 min), plus disponibilitatea (zilnic). */
 import { houseraBaseUrl, houseraConfigured, houseraEnv, splitHouseraOffers } from "./config";
 import { houseraConnectionUsable, reconcileHouseraEnvironment } from "./environment";
 import { createHouseraClient, HouseraError } from "./client.server";
-import { houseraAdmin, ingestPulledHouseraEvent, retryHouseraEvents } from "./events.server";
+import { HOUSERA_QUEUE_ROOM_KEY, houseraAdmin, ingestPulledHouseraEvent, retryHouseraEvents } from "./events.server";
+import { resubmitHouseraDrafts, type HouseraResubmit } from "./resubmit.server";
+import type { HouseraMapResult } from "./mapper";
 import { applyHouseraOfferRead, houseraWaitingFor, pickHouseraDrafts, pullHouseraEvents, runHouseraAvailability, type HouseraAccountListing, type HouseraOfferRead } from "./sync";
 import type { HouseraEnv } from "./config";
 import { houseraListingStatus } from "./events";
@@ -96,7 +98,7 @@ export async function runHouseraEventsCron(deps: HouseraCronDeps = {}) {
   if (!houseraConfigured(process.env)) return { ok: true, skipped: "not_configured", retried };
   const env = houseraEnv(process.env);
   await reconcileHouseraEnvironment(admin, env);
-  const out: Array<{ organizationId: string; fetched: number; fresh: number; error?: string; drafts?: HouseraDraftRecheck }> = [];
+  const out: Array<{ organizationId: string; fetched: number; fresh: number; error?: string; drafts?: HouseraDraftRecheck; resubmit?: HouseraResubmit }> = [];
   for (const c of await connections(admin)) {
     const started = Date.now();
     const cursor = typeof c.settings?.["housera_events_cursor"] === "string" ? (c.settings["housera_events_cursor"] as string) : null;
@@ -129,9 +131,30 @@ export async function runHouseraEventsCron(deps: HouseraCronDeps = {}) {
     } catch (e) {
       await log(admin, c.organization_id, "sync_drafts", false, e instanceof Error ? e.message : "eroare", { ms: Date.now() - draftsStarted });
     }
-    if (saved !== cursor) {
+    // Loc eliberat în coada de moderare: ciornele cu `queue_room` se retrimit (PATCH doar cu titlu și descriere).
+    let clearMark: string | null = null;
+    const resubmitStarted = Date.now();
+    try {
+      const { data: marked } = await admin.from("portal_connections").select("settings").eq("id", c.id).maybeSingle();
+      const mark = (marked?.settings as Record<string, unknown> | null)?.[HOUSERA_QUEUE_ROOM_KEY];
+      if (typeof mark === "string" && mark) {
+        const mapping = deps.mapping ?? (async (org: string, propertyId: string) => (await import("./listing.server")).loadHouseraMapping(org, propertyId, null));
+        const r = await resubmitHouseraDrafts(admin, c.organization_id, await clientForConn(c), env, new Date().toISOString(), mapping);
+        const last = out[out.length - 1];
+        if (last) last.resubmit = r;
+        if (!r.keepMark) clearMark = mark;
+        await log(admin, c.organization_id, "resubmit_moderation", !r.aborted, `ciorne retrimise la moderare: ${r.sent}, intrate în moderare: ${r.moved}, refuzate: ${r.refused}, erori trecătoare: ${r.failed}, sărite: ${r.skipped}${r.queueFull ? "; coada de moderare este încă plină" : ""}${r.aborted ? `; oprit: ${r.aborted}` : ""}`, { ms: Date.now() - resubmitStarted });
+      }
+    } catch (e) {
+      await log(admin, c.organization_id, "resubmit_moderation", false, e instanceof Error ? e.message : "eroare", { ms: Date.now() - resubmitStarted });
+    }
+    if (saved !== cursor || clearMark) {
       const { data: fresh } = await admin.from("portal_connections").select("settings").eq("id", c.id).maybeSingle();
-      await admin.from("portal_connections").update({ settings: { ...((fresh?.settings as Record<string, unknown>) ?? {}), housera_events_cursor: saved } }).eq("id", c.id);
+      const next: Record<string, unknown> = { ...((fresh?.settings as Record<string, unknown>) ?? {}) };
+      if (saved !== cursor) next["housera_events_cursor"] = saved;
+      // Un loc eliberat în timpul rulării (marcaj nou) rămâne pentru rularea următoare.
+      if (clearMark && next[HOUSERA_QUEUE_ROOM_KEY] === clearMark) delete next[HOUSERA_QUEUE_ROOM_KEY];
+      await admin.from("portal_connections").update({ settings: next }).eq("id", c.id);
     }
   }
   return { ok: true, retried, agencies: out };
@@ -140,7 +163,7 @@ export async function runHouseraEventsCron(deps: HouseraCronDeps = {}) {
 type Row = { id: string; property_id: string; status: string; portal_offers: unknown };
 
 /** Doar pentru teste: admin și client injectate. */
-export type HouseraCronDeps = { admin?: Admin; clientFor?: (c: Conn) => Promise<HouseraClientLike> };
+export type HouseraCronDeps = { admin?: Admin; clientFor?: (c: Conn) => Promise<HouseraClientLike>; mapping?: (organizationId: string, propertyId: string) => Promise<HouseraMapResult> };
 
 export async function runHouseraAvailabilityCron(nowMs = Date.now(), deps: HouseraCronDeps = {}) {
   if (!houseraConfigured(process.env)) return { ok: true, skipped: "not_configured" };

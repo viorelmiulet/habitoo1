@@ -132,6 +132,21 @@ export function houseraEventEffect(e: HouseraEvent): HouseraEffect {
   }
 }
 
+const QUEUE_ROOM_EVENTS: readonly string[] = ["listing.published", "listing.rejected", "listing.withdrawn"];
+
+/**
+ * Evenimentul eliberează un loc în coada de moderare a contului: oferta mediului activ
+ * era în moderare înainte de el (`pending`, sau ciornă cu poze trimise pe care Housera
+ * a mutat-o singură în moderare și Habitoo nu a apucat să o recitească).
+ */
+export function houseraFreesQueueRoom(type: string, offers: PortalOffer[], code: string | null, externalRef: string | null, env?: "staging" | "production"): boolean {
+  if (!QUEUE_ROOM_EVENTS.includes(type)) return false;
+  const mine = offers.filter((o) => !env || (o.env === "production" ? "production" : "staging") === env);
+  const o = mine[findHouseraOffer(mine, code, externalRef)];
+  if (!o) return false;
+  return o.status === "pending" || (o.status === "draft" && !!o.photos_hash && !o.waiting_for);
+}
+
 export function findHouseraOffer(offers: PortalOffer[], code: string | null, externalRef: string | null): number {
   if (code) { const i = offers.findIndex((o) => o.id === code); if (i >= 0) return i; }
   if (externalRef) return offers.findIndex((o) => o.reference === externalRef);

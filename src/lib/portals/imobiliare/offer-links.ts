@@ -22,6 +22,8 @@ export type PortalOffer = {
   waiting_for?: string;
   /** Housera: ultima recitire a ciornei (ordinea de verificare la cronul de 15 minute). */
   draft_checked_at?: string;
+  /** Housera: refuzuri la rând la retrimiterea ciornei la moderare (coadă plină eliberată). */
+  resubmit_refusals?: number;
 };
 
 export function imobiliareOfferUrl(id: string): string {

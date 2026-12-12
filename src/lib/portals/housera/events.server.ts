@@ -3,7 +3,7 @@
  * (deduplicare după `external_event_id`), rutarea către agenție, aplicarea pe
  * `portal_listings` și notificarea agentului responsabil. Folosit de webhook și de cronuri.
  */
-import { applyHouseraEffect, houseraOfferFilter, houseraEventConnection, houseraEventEffect, type HouseraEvent, type HouseraListingRow } from "./events";
+import { applyHouseraEffect, houseraFreesQueueRoom, houseraOfferFilter, houseraEventConnection, houseraEventEffect, type HouseraEvent, type HouseraListingRow } from "./events";
 import { parsePortalOffers } from "../imobiliare/offer-links";
 import type { HouseraLeadDeps } from "./leads.server";
 import { notifyPortalFailure } from "../failure-notification.server";
@@ -99,6 +99,20 @@ async function findListingRow(admin: Admin, orgId: string | null, code: string |
   return (code ? await pick("id", code) : null) ?? (ref ? await pick("reference", ref) : null);
 }
 
+export const HOUSERA_QUEUE_ROOM_KEY = "housera_queue_room";
+
+/** Marchează agenția „are loc în coadă”: cronul de evenimente retrimite ciornele rămase cu `queue_room`. */
+export async function markHouseraQueueRoom(admin: Admin, orgId: string, nowIso: string): Promise<void> {
+  const { activeHouseraEnv, houseraConnectionEnv } = await import("./config");
+  const env = activeHouseraEnv();
+  const { data } = await admin.from("portal_connections").select("id, settings").eq("portal", "housera").eq("organization_id", orgId);
+  for (const c of (data ?? []) as Array<{ id: string; settings: Record<string, unknown> | null }>) {
+    if (houseraConnectionEnv(c.settings) !== env) continue;
+    const { error } = await admin.from("portal_connections").update({ settings: { ...(c.settings ?? {}), [HOUSERA_QUEUE_ROOM_KEY]: nowIso } }).eq("id", c.id);
+    if (error) throw new Error("Locul eliberat în coada Housera nu a putut fi notat.");
+  }
+}
+
 /** Aplică evenimentul; întoarce nota de procesare. Aruncă la eroare de DB (se reia). */
 export async function applyHouseraEvent(admin: Admin, orgId: string | null, e: HouseraEvent, nowIso = new Date().toISOString(), deps: HouseraLeadDeps = {}): Promise<{ note: string; organizationId: string | null }> {
   if (LEAD_TYPES.has(e.type)) {
@@ -111,8 +125,12 @@ export async function applyHouseraEvent(admin: Admin, orgId: string | null, e: H
   if (effect.kind !== "listing") return { note: effect.note, organizationId: orgId };
   const row = await findListingRow(admin, orgId, effect.code, effect.externalRef);
   if (!row) return { note: "anunț necunoscut", organizationId: orgId };
-  const patch = applyHouseraEffect({ ...row, portal_offers: parsePortalOffers(row.portal_offers) }, effect, nowIso, (await import("./config")).activeHouseraEnv());
+  const env = (await import("./config")).activeHouseraEnv();
+  const before = parsePortalOffers(row.portal_offers);
+  const patch = applyHouseraEffect({ ...row, portal_offers: before }, effect, nowIso, env);
   if (!patch) return { note: "anunț necunoscut", organizationId: row.organization_id };
+  // Înainte de scrierea stării: la o reluare a evenimentului oferta încă apare în moderare.
+  if (houseraFreesQueueRoom(e.type, before, effect.code, effect.externalRef, env)) await markHouseraQueueRoom(admin, row.organization_id, nowIso);
   const { error } = await admin.from("portal_listings").update({ ...patch, updated_at: nowIso }).eq("id", row.id);
   if (error) throw new Error("Anunțul Housera nu a putut fi actualizat.");
   if (effect.notify) await notifyAgent(admin, row.organization_id, row.property_id, e.id, effect.notify, effect.lastError ?? null);
