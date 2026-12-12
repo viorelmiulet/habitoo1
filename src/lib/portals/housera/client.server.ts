@@ -95,6 +95,7 @@ const HOUSERA_FIELD_LABELS: Record<string, string> = {
   total_floors: "Număr de etaje",
   partitioning: "Compartimentare",
   year_built: "An construcție",
+  construction_status: "Stadiul construcției",
   attic: "M (mansardă)",
   underground_levels: "Subsol / demisol",
   heating_types: "Sistem încălzire",

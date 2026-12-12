@@ -30,6 +30,7 @@ const schema: HouseraSchema = {
     ["heating_types", { type: "codes", types: ["apartment", "house"], values: [{ code: "gas" }, { code: "district" }] }],
     ["energy_certificate", { type: "code", types: ["apartment", "house"], values: [{ code: "a" }, { code: "b" }] }],
     ["condition", { type: "code", types: ["apartment", "house"], values: [{ code: "renovated" }] }],
+    ["construction_status", { type: "code", types: ["apartment", "house"], values: ["finished", "semi_finished", "under_construction", "grey", "red", "structure", "project"].map((code) => ({ code })) }],
     ["flood_risk", { type: "boolean", types: ["house", "land"] }],
     ["land_classification", { type: "code", types: ["land"], values: [{ code: "inside_built_up_area" }, { code: "outside_built_up_area" }] }],
   ]),
@@ -51,7 +52,7 @@ function prop(over: Partial<HouseraMapperProperty> = {}): HouseraMapperProperty 
     postal_code: "700123", price: 120000, currency: "EUR", sale_price: 125000, sale_currency: "EUR", rent_price: 600, rent_currency: "EUR",
     negotiable: true, usable_surface: 72.456, surface: null, built_surface: 80, land_surface: null, balcony_surface: 6,
     terrace_surface: null, garden_surface: 20, rooms: 3, bedrooms: 2, bathrooms: 1, floor: 3, building_floors: 8, layout: "Decomandat",
-    build_year: 1985, has_attic: false, heating: null, heating_systems: ["Centrală proprie", "Calorifere"], energy_class: "A",
+    build_year: 1985, construction_stage: "Finalizată", has_attic: false, heating: null, heating_systems: ["Centrală proprie", "Calorifere"], energy_class: "A",
     finish_state: "Renovat", features: ["Necunoscut"], building_amenities: ["Lift", "Interfon"], appliances: [], misc_features: [],
     utilities: [], views: [], cooling_systems: [], additional_spaces: [], parking: null, bathroom_window: false, ...over,
   };
@@ -69,7 +70,7 @@ describe("mapPropertyToHousera", () => {
       county: "Iași", area: "Copou", postal_code: "700123", country: "RO",
       price: 125000, price_currency: "EUR", negotiable: true,
       usable_area_sqm: 72.46, built_area_sqm: 80, surface_balconies: 6,
-      rooms: 3, bedrooms: 2, bathrooms: 1, floor: 3, total_floors: 8, partitioning: "detached", year_built: 1985,
+      rooms: 3, bedrooms: 2, bathrooms: 1, floor: 3, total_floors: 8, partitioning: "detached", year_built: 1985, construction_status: "finished",
       heating_types: ["gas"], energy_certificate: "a", condition: "renovated",
       features: ["elevator", "intercom"], agent: "agent@agentie.ro",
     });
@@ -604,5 +605,66 @@ describe("HS4d: subtipurile din Tip spațiu și Tip hală", () => {
 
   it("lista codurilor mapate conține unassigned", () => {
     expect(houseraMappingCodes()).toContainEqual({ kind: "subtype", code: "unassigned" });
+  });
+});
+
+describe("HS7: stadiul construcției", () => {
+  const missing = "Stadiul construcției lipsește: completează «Stadiu construcție» în fișa proprietății.";
+  const run = (over: Partial<HouseraMapperProperty>, vocabulary: HouseraSchema = schema) =>
+    mapPropertyToHousera(prop(over), vocabulary, { agentEmail: null, currentYear: 2026 });
+
+  it.each([
+    ["Finalizată", "finished"],
+    ["În construcție", "under_construction"],
+    ["La roșu", "red"],
+    ["La cheie", "finished"],
+    ["Semifinisată", "semi_finished"],
+    ["Proiect", "project"],
+  ])("stadiul „%s” → %s", (construction_stage, expected) => {
+    const result = run({ construction_stage });
+    expect(result.errors).toEqual([]);
+    expect(result.listings[0]?.payload["construction_status"]).toBe(expected);
+  });
+
+  it("stadiu gol și anul 2010 → finished", () => {
+    const result = run({ construction_stage: null, build_year: 2010 });
+    expect(result.errors).toEqual([]);
+    expect(result.listings[0]?.payload["construction_status"]).toBe("finished");
+  });
+
+  it.each([2027, null])("stadiu gol și build_year %s → eroare blocantă", (build_year) => {
+    const result = run({ construction_stage: null, build_year });
+    expect(result.errors).toEqual([missing]);
+    expect(result.listings[0]?.payload).not.toHaveProperty("construction_status");
+  });
+
+  it("terenul nu primește câmpul și nu cere stadiul", () => {
+    const result = run({
+      property_type: "land", category: "Construcții", construction_stage: null, build_year: 2027,
+      land_surface: 1000, floor: null, flood_risk: false, land_classification: "intravilan",
+    });
+    expect(result.errors).toEqual([]);
+    expect(result.listings[0]?.payload).not.toHaveProperty("construction_status");
+  });
+
+  it("un cod absent din nomenclator nu se trimite", () => {
+    const vocabulary: HouseraSchema = {
+      ...schema,
+      fields: {
+        ...schema.fields,
+        construction_status: { type: "code", types: ["apartment", "house"], values: [{ code: "finished" }] },
+      },
+    };
+    const result = run({ construction_stage: "În construcție" }, vocabulary);
+    expect(result.errors).toEqual([]);
+    expect(result.listings[0]?.payload).not.toHaveProperty("construction_status");
+  });
+
+  it("câmpul și codurile produse sunt declarate în nomenclatorul mapării", () => {
+    const codes = houseraMappingCodes();
+    expect(codes).toContainEqual({ kind: "field", code: "construction_status" });
+    for (const code of ["finished", "under_construction", "red", "semi_finished", "project"]) {
+      expect(codes).toContainEqual({ kind: "value:construction_status", code });
+    }
   });
 });

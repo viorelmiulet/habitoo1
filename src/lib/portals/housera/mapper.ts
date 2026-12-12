@@ -54,6 +54,7 @@ export type HouseraMapperProperty = {
   building_floors: number | null;
   layout: string | null;
   build_year: number | null;
+  construction_stage: string | null;
   has_attic: boolean;
   has_basement?: boolean | null;
   has_semi_basement?: boolean | null;
@@ -75,7 +76,7 @@ export type HouseraMapperProperty = {
 };
 
 /** Contextul mapării: emailul agentului, implicitele și TVA-ul agenției, aceleași la previzualizare și la trimitere. */
-export type HouseraMapContext = { agentEmail: string | null; agency?: (AgencyCommissionDefaults & { commission_vat?: string | null }) | null };
+export type HouseraMapContext = { agentEmail: string | null; agency?: (AgencyCommissionDefaults & { commission_vat?: string | null }) | null; currentYear?: number };
 
 export type HouseraTransaction = "sale" | "rent";
 export type HouseraPayload = Record<string, string | number | boolean | string[]>;
@@ -196,6 +197,15 @@ const HEATING: Record<string, string> = {
 };
 const ENERGY: Record<string, string> = { "a+": "a_plus", a0: "a0", a: "a", b: "b", c: "c", d: "d", e: "e", f: "f", g: "g" };
 const CONDITION: Record<string, string> = { renovat: "renovated", buna: "good", "necesita renovare": "needs_renovation" };
+const CONSTRUCTION_STATUS: Record<string, string> = {
+  finalizata: "finished",
+  "in constructie": "under_construction",
+  "la rosu": "red",
+  "la cheie": "finished",
+  semifinisata: "semi_finished",
+  proiect: "project",
+};
+const CONSTRUCTION_STAGE_MISSING = "Stadiul construcției lipsește: completează «Stadiu construcție» în fișa proprietății.";
 const COMMERCIAL_LOCATION: Record<string, string> = {
   "spatiu stradal": "street",
   "mall / centru comercial": "mall",
@@ -231,6 +241,7 @@ export function houseraMappingCodes(): Array<{ kind: string; code: string }> {
   for (const c of Object.values(HEATING)) out.push({ kind: "value:heating_types", code: c });
   for (const c of Object.values(ENERGY)) out.push({ kind: "value:energy_certificate", code: c });
   for (const c of Object.values(CONDITION)) out.push({ kind: "value:condition", code: c });
+  for (const c of Object.values(CONSTRUCTION_STATUS)) out.push({ kind: "value:construction_status", code: c });
   for (const c of ["inside_built_up_area", "outside_built_up_area"]) out.push({ kind: "value:land_classification", code: c });
   for (const c of ["attic", "none"]) out.push({ kind: "value:attic", code: c });
   for (const c of ["basement", "semi_basement", "none"]) out.push({ kind: "value:underground_levels", code: c });
@@ -244,7 +255,7 @@ const MAPPED_FIELDS = [
   "type", "subtype", "transaction", "title", "description", "content_locale", "latitude", "longitude", "city", "street",
   "street_number", "location_precision", "county", "area", "postal_code", "country", "price", "price_currency", "negotiable", "usable_area_sqm",
   "built_area_sqm", "land_area_sqm", "surface_balconies", "surface_terrace", "surface_yard", "rooms", "bedrooms",
-  "bathrooms", "floor", "total_floors", "partitioning", "year_built", "attic", "underground_levels", "heating_types", "energy_certificate",
+  "bathrooms", "floor", "total_floors", "partitioning", "year_built", "construction_status", "attic", "underground_levels", "heating_types", "energy_certificate",
   "condition", "flood_risk", "land_classification", "commercial_location", "features", "agent",
   "commission_percent", "commission_note", "no_commission", "commission_vat",
 ];
@@ -479,7 +490,16 @@ function mapOne(p: HouseraMapperProperty, schema: HouseraSchema, ctx: HouseraMap
   const part = code("partitioning", PARTITIONING[norm(p.layout)] ?? null);
   put("partitioning", part);
   if (!part && type === "apartment" && t.subtype !== "studio" && !(rooms !== null && rooms <= 1)) errors.push("Compartimentarea lipsește sau nu are corespondent în Housera.");
-  put("year_built", num(p.build_year));
+  const buildYear = num(p.build_year);
+  put("year_built", buildYear);
+  // HS7: stadiul se trimite numai prin nomenclator; anul trecut deduce doar stadiul lipsă, niciodată `condition`.
+  if (applies("construction_status")) {
+    const stage = txt(p.construction_stage);
+    if (stage) put("construction_status", code("construction_status", CONSTRUCTION_STATUS[norm(stage)] ?? null));
+    else if (buildYear !== null && buildYear <= (ctx.currentYear ?? new Date().getFullYear())) {
+      put("construction_status", code("construction_status", "finished"));
+    } else errors.push(CONSTRUCTION_STAGE_MISSING);
+  }
   if (type === "house" || applies("attic")) put("attic", code("attic", p.has_attic ? "attic" : "none"));
   // API 1.4.0: obligatoriu la case; `none` nu se combină niciodată cu alt nivel.
   if (type === "house") {
