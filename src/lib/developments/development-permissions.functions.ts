@@ -6,8 +6,8 @@ async function orgOf(supabase:{from:(t:'profiles')=>any},userId:string){
  const {data,error}=await supabase.from('profiles').select('organization_id').eq('id',userId).single();if(error||!data?.organization_id)throw new Error('Agenție inaccesibilă.');return data.organization_id as string;
 }
 async function eligiblePortals(organizationId:string){
- const {activatedPortalIds}=await import('@/lib/portals.functions');const {allPortals}=await import('@/lib/portals/registry');
- const definitions=allPortals();const eligible=eligibleDevelopmentPortalIds(await activatedPortalIds(organizationId),definitions);
+ const {developmentActivatedPortalIds}=await import('./portal-selections.server');const {allPortals}=await import('@/lib/portals/registry');
+ const definitions=allPortals();const eligible=eligibleDevelopmentPortalIds(await developmentActivatedPortalIds(organizationId),definitions);
  return definitions.filter(p=>eligible.includes(p.id)).map(p=>({id:p.id,name:p.id==='storia'?'Storia — Cont dezvoltator':p.display_name}));
 }
 /** The signed-in user's own development rights (for hiding the create action). */

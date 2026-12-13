@@ -336,6 +336,84 @@ export function streetFromAddress(address: string | null | undefined): { street:
   return { street, number };
 }
 
+// ---------- Text și locație (aceleași reguli la anunțuri și la ansambluri) ----------
+export type HouseraTextFields = { title: string | null; description: string | null; errors: string[]; warnings: string[] };
+
+/** Titlu 10–90 și descriere 30–5.000 de caractere, după scoaterea datelor de contact. */
+export function houseraTextFields(titleRaw: string | null | undefined, descriptionRaw: string | null | undefined): HouseraTextFields {
+  const out: HouseraTextFields = { title: null, description: null, errors: [], warnings: [] };
+  const rawTitle = txt(titleRaw);
+  if (rawTitle) {
+    const s = stripHouseraContacts(rawTitle);
+    if (s.removed.length) out.warnings.push(`Din titlu s-au scos: ${s.removed.join(", ")}.`);
+    let title = s.text;
+    if (title.length > 90) { title = clip(title, 90); out.warnings.push("Titlul a fost scurtat la 90 de caractere."); }
+    if (title.length < 10) out.errors.push("Titlul trebuie să aibă cel puțin 10 caractere.");
+    else out.title = title;
+  } else out.errors.push("Titlul lipsește.");
+  const rawDesc = txt(descriptionRaw);
+  if (rawDesc) {
+    const s = stripHouseraContacts(rawDesc);
+    if (s.removed.length) out.warnings.push(`Din descriere s-au scos date de contact (${s.removed.join(", ")}); moderarea Housera le respinge.`);
+    let d = s.text;
+    if (d.length > 5000) { d = clip(d, 5000); out.warnings.push("Descrierea a fost scurtată la 5.000 de caractere."); }
+    if (d.length < 30) out.errors.push("Descrierea trebuie să aibă cel puțin 30 de caractere (fără date de contact).");
+    else out.description = d;
+  } else out.errors.push("Descrierea lipsește.");
+  return out;
+}
+
+export type HouseraLocationInput = Pick<HouseraMapperProperty, "id" | "lat" | "lng" | "location_precise" | "city" | "county" | "district" | "street" | "address" | "street_number" | "postal_code">;
+export type HouseraLocationFields = {
+  /** Câmpurile trimise mereu: coordonate publice, oraș, precizie, stradă și, la locație exactă, numărul. */
+  fields: Record<string, string | number>;
+  county: string | null;
+  area: string | null;
+  postalCode: string | null;
+  errors: string[];
+  warnings: string[];
+};
+
+export function houseraLocationFields(p: HouseraLocationInput, opts: { streetRequired: boolean }): HouseraLocationFields {
+  const fields: Record<string, string | number> = {};
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const rawLat = num(p.lat), rawLng = num(p.lng);
+  const validCoords = rawLat !== null && rawLng !== null && Math.abs(rawLat) <= 90 && Math.abs(rawLng) <= 180 && !(rawLat === 0 && rawLng === 0);
+  const coords = validCoords ? publicCoords(p) : null;
+  const lat = coords?.lat ?? null, lng = coords?.lng ?? null;
+  if (lat === null || lng === null || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) errors.push("Coordonatele (latitudine/longitudine) lipsesc.");
+  else { fields["latitude"] = lat; fields["longitude"] = lng; }
+  const loc = normalizeHouseraLocality(p.city, p.county, p.district);
+  const city = loc.city;
+  if (!city) errors.push("Orașul lipsește."); else fields["city"] = city;
+  const precise = p.location_precise === true;
+  // Documented by https://api.housera.ro/ro/guides/location.md.
+  fields["location_precision"] = precise ? "exact" : "approximate";
+  // HS3 (API 1.4.0): Housera cere `street` la orice anunț și nu îl publică la `approximate`; numărul și
+  // coordonatele exacte se trimit numai la locație exactă. Câmpul `address` nu se trimite niciodată.
+  let street = txt(p.street);
+  let sn = precise ? txt(p.street_number) : null;
+  if (!street) {
+    const parsed = streetFromAddress(p.address);
+    if (parsed.street) {
+      street = parsed.street;
+      const number = precise ? parsed.number : null;
+      if (!sn) sn = number;
+      warnings.push(`Strada a fost preluată din adresă: «${parsed.street}» nr. «${number ?? "—"}». Verifică.`);
+    }
+  }
+  if (street) fields["street"] = street.slice(0, 100);
+  else if (opts.streetRequired) errors.push("Strada lipsește.");
+  // „FN” (fără număr), în orice scriere, e refuzat de Housera cu `street_number_none`: nu se trimite.
+  if (sn && /^f[\s./\\-]*n[\s.]*$/i.test(sn)) sn = null;
+  if (sn) { if (/^[A-Za-z0-9](?:[A-Za-z0-9 ./,-]*[A-Za-z0-9])?$/.test(sn) && sn.length <= 16) fields["street_number"] = sn; else warnings.push("Numărul străzii nu respectă formatul Housera și a fost omis."); }
+  let postalCode: string | null = null;
+  const pc = txt(p.postal_code);
+  if (pc) { if (/^\d{6}$/.test(pc)) postalCode = pc; else warnings.push("Codul poștal nu are 6 cifre și a fost omis."); }
+  return { fields, county: loc.county, area: loc.area, postalCode, errors, warnings };
+}
+
 // ---------- Mapare ----------
 export function mapPropertyToHousera(
   p: HouseraMapperProperty,
@@ -390,62 +468,22 @@ function mapOne(p: HouseraMapperProperty, schema: HouseraSchema, ctx: HouseraMap
   };
 
   // Text
-  const rawTitle = txt(p.title);
-  if (rawTitle) {
-    const s = stripHouseraContacts(rawTitle);
-    if (s.removed.length) warnings.push(`Din titlu s-au scos: ${s.removed.join(", ")}.`);
-    let title = s.text;
-    if (title.length > 90) { title = clip(title, 90); warnings.push("Titlul a fost scurtat la 90 de caractere."); }
-    if (title.length < 10) errors.push("Titlul trebuie să aibă cel puțin 10 caractere.");
-    else payload["title"] = title;
-  } else errors.push("Titlul lipsește.");
-  const rawDesc = txt(p.description);
-  if (rawDesc) {
-    const s = stripHouseraContacts(rawDesc);
-    if (s.removed.length) warnings.push(`Din descriere s-au scos date de contact (${s.removed.join(", ")}); moderarea Housera le respinge.`);
-    let d = s.text;
-    if (d.length > 5000) { d = clip(d, 5000); warnings.push("Descrierea a fost scurtată la 5.000 de caractere."); }
-    if (d.length < 30) errors.push("Descrierea trebuie să aibă cel puțin 30 de caractere (fără date de contact).");
-    else payload["description"] = d;
-  } else errors.push("Descrierea lipsește.");
+  const text = houseraTextFields(p.title, p.description);
+  errors.push(...text.errors);
+  warnings.push(...text.warnings);
+  if (text.title) payload["title"] = text.title;
+  if (text.description) payload["description"] = text.description;
   payload["content_locale"] = "ro";
 
   // Locație
-  const rawLat = num(p.lat), rawLng = num(p.lng);
-  const validCoords = rawLat !== null && rawLng !== null && Math.abs(rawLat) <= 90 && Math.abs(rawLng) <= 180 && !(rawLat === 0 && rawLng === 0);
-  const coords = validCoords ? publicCoords(p) : null;
-  const lat = coords?.lat ?? null, lng = coords?.lng ?? null;
-  if (lat === null || lng === null || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) errors.push("Coordonatele (latitudine/longitudine) lipsesc.");
-  else { payload["latitude"] = lat; payload["longitude"] = lng; }
-  const loc = normalizeHouseraLocality(p.city, p.county, p.district);
-  const city = loc.city;
-  if (!city) errors.push("Orașul lipsește."); else payload["city"] = city;
   const landClass = type === "land" ? landClassification(p) : null;
-  const precise = p.location_precise === true;
-  // Documented by https://api.housera.ro/ro/guides/location.md.
-  payload["location_precision"] = precise ? "exact" : "approximate";
-  // HS3 (API 1.4.0): Housera cere `street` la orice anunț și nu îl publică la `approximate`; numărul și
-  // coordonatele exacte se trimit numai la locație exactă. Câmpul `address` nu se trimite niciodată.
-  let street = txt(p.street);
-  let sn = precise ? txt(p.street_number) : null;
-  if (!street) {
-    const parsed = streetFromAddress(p.address);
-    if (parsed.street) {
-      street = parsed.street;
-      const number = precise ? parsed.number : null;
-      if (!sn) sn = number;
-      warnings.push(`Strada a fost preluată din adresă: «${parsed.street}» nr. «${number ?? "—"}». Verifică.`);
-    }
-  }
-  if (street) payload["street"] = street.slice(0, 100);
-  else if (!(type === "land" && landClass === "outside_built_up_area")) errors.push("Strada lipsește.");
-  // „FN” (fără număr), în orice scriere, e refuzat de Housera cu `street_number_none`: nu se trimite.
-  if (sn && /^f[\s./\\-]*n[\s.]*$/i.test(sn)) sn = null;
-  if (sn) { if (/^[A-Za-z0-9](?:[A-Za-z0-9 ./,-]*[A-Za-z0-9])?$/.test(sn) && sn.length <= 16) payload["street_number"] = sn; else warnings.push("Numărul străzii nu respectă formatul Housera și a fost omis."); }
+  const loc = houseraLocationFields(p, { streetRequired: !(type === "land" && landClass === "outside_built_up_area") });
+  errors.push(...loc.errors);
+  warnings.push(...loc.warnings);
+  Object.assign(payload, loc.fields);
   put("county", loc.county);
   put("area", loc.area);
-  const pc = txt(p.postal_code);
-  if (pc) { if (/^\d{6}$/.test(pc)) put("postal_code", pc); else warnings.push("Codul poștal nu are 6 cifre și a fost omis."); }
+  put("postal_code", loc.postalCode);
   put("country", "RO");
 
   // Preț

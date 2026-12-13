@@ -56,16 +56,23 @@ export function DevelopmentPortalSelections({ id, editable, storiaConnected, mis
   });
 
   const running = q.data?.job ? ['queued', 'running'].includes(q.data.job.status) : false;
+  // The states are read again when an operation ends, including one that ended before any poll saw it running.
+  const finishedJobId = q.data?.job && !running ? q.data.job.id : null;
   const wasRunning = useRef(running);
+  const lastFinishedJobId = useRef<string | null | undefined>(undefined);
   const refetchStates = states.refetch;
   useEffect(() => {
-    if (wasRunning.current && !running) void refetchStates();
+    if (!q.data) return;
+    const newlyFinished = lastFinishedJobId.current !== undefined && finishedJobId !== null && lastFinishedJobId.current !== finishedJobId;
+    if ((wasRunning.current && !running) || newlyFinished) void refetchStates();
     wasRunning.current = running;
-  }, [running, refetchStates]);
+    lastFinishedJobId.current = finishedJobId;
+  }, [q.data, running, finishedJobId, refetchStates]);
   const result = q.data?.job?.result as unknown as UnitOperationResult | undefined;
   const portalName = (portalKey: string) => q.data?.portals.find(portal => portal.id === portalKey)?.name ?? portalKey;
   const operationChanges = q.data?.job?.changes ?? (q.data?.job ? [{ portal_key: q.data.job.portal_key, enabled: q.data.job.enabled }] : []);
   const operationNames = operationChanges.map(change => portalName(change.portal_key)).join(', ');
+  const parentOnlyOperation = operationChanges.length > 0 && operationChanges.every(change => q.data?.portals.find(portal => portal.id === change.portal_key)?.parentOnly === true);
 
   const setChecked = (portalKey: string, enabled: boolean) => {
     setDraft(current => {
@@ -78,8 +85,15 @@ export function DevelopmentPortalSelections({ id, editable, storiaConnected, mis
 
   const applyChanges = () => {
     if (!changes.length) return;
-    const withdrawals = changes.filter(change => !change.enabled).map(change => portalName(change.portalKey));
-    if (withdrawals.length && !window.confirm(`Retragi unitățile ansamblului de pe: ${withdrawals.join(', ')}?`)) return;
+    const parentOnly = (portalKey: string) => q.data?.portals.find(portal => portal.id === portalKey)?.parentOnly === true;
+    const off = changes.filter(change => !change.enabled);
+    const withdrawals = off.filter(change => !parentOnly(change.portalKey)).map(change => portalName(change.portalKey));
+    const parents = off.filter(change => parentOnly(change.portalKey)).map(change => portalName(change.portalKey));
+    const question = [
+      withdrawals.length ? `Retragi unitățile ansamblului de pe: ${withdrawals.join(', ')}?` : null,
+      parents.length ? `Retragi ansamblul de pe: ${parents.join(', ')}? Unitățile publicate rămân neschimbate.` : null,
+    ].filter(Boolean).join('\n');
+    if (question && !window.confirm(question)) return;
     mutation.mutate(changes);
   };
 
@@ -95,7 +109,8 @@ export function DevelopmentPortalSelections({ id, editable, storiaConnected, mis
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{q.data?.portals.map(portal => {
       const enabled = draft[portal.id] ?? saved.get(portal.id) ?? false;
       const status = states.data?.portals.find(item => item.portalId === portal.id);
-      const showStatus = saved.get(portal.id) === true && status;
+      const showStatus = saved.get(portal.id) === true && status && !status.parentOnly;
+      const parent = status?.parentOnly && (saved.get(portal.id) === true || status.development?.status !== 'draft') ? status.development : undefined;
       const notAllowed = Boolean(q.data?.allowedPortals) && !q.data?.allowedPortals?.includes(portal.id) && !enabled;
       const developmentLabel = status?.developmentState === 'published' ? 'Publicat' : status?.developmentState === 'error' ? 'Cu erori' : 'Nepublicat';
       return <label key={portal.id} className="flex min-h-11 items-start gap-2">
@@ -115,6 +130,10 @@ export function DevelopmentPortalSelections({ id, editable, storiaConnected, mis
               : `${status.selected} din ${status.total} unități bifate`}
           </span> : null}
           {showStatus && status.developmentState ? <span className="block text-xs text-muted-foreground">Ansamblul: {developmentLabel}</span> : null}
+          {portal.parentOnly ? <span className="block text-xs text-muted-foreground">Se publică doar ansamblul; unitățile nu sunt bifate automat.</span> : null}
+          {parent ? <span className="block text-xs text-muted-foreground">Ansamblul: {parent.label}{parent.url ? <> · <a href={parent.url} target="_blank" rel="noopener noreferrer" className="underline" onClick={event => event.stopPropagation()}>Vezi pe {portal.name}</a></> : null}</span> : null}
+          {parent?.note ? <span className="block text-xs text-muted-foreground">{parent.note}</span> : null}
+          {parent?.error ? <span role="alert" className="block whitespace-pre-line text-xs text-destructive">{parent.error}</span> : null}
         </span>
       </label>;
     })}</div>
@@ -131,7 +150,7 @@ export function DevelopmentPortalSelections({ id, editable, storiaConnected, mis
     </div>
     {q.data?.job ? <div className="space-y-2 text-sm">
       <h3 className="font-medium">Ultima operație — {operationNames}</h3>
-      {running ? <>
+      {parentOnlyOperation ? <p aria-live="polite">{running ? 'Ansamblul se trimite către portal.' : 'Operația privește doar ansamblul; unitățile nu au fost modificate. Starea apare pe cardul portalului.'}</p> : running ? <>
         <p aria-live="polite">În curs: {q.data.job.processed} din {q.data.job.total} unități</p>
         <p className="text-muted-foreground">Portaluri: {operationNames}</p>
       </> : <p>

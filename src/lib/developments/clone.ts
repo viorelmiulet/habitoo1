@@ -4,7 +4,16 @@ import { isFeedPullPortal } from "@/lib/portals/registry";
 export const CLONE_MAX = 200;
 
 /** Direct API portals explicitly supported by development selections and copies. */
-export const DEVELOPMENT_API_PORTAL_IDS: ReadonlySet<string> = new Set(["mvaimobiliare"]);
+export const DEVELOPMENT_API_PORTAL_IDS: ReadonlySet<string> = new Set(["mvaimobiliare", "housera"]);
+
+/**
+ * Portals where the development box publishes only the development itself (Housera `type: complex`):
+ * the choice is never copied to units, clones or unit republishing.
+ */
+export const DEVELOPMENT_PARENT_ONLY_PORTAL_IDS: ReadonlySet<string> = new Set(["housera"]);
+export function unitDevelopmentPortalIds(ids: string[]): string[] {
+  return ids.filter((id) => !DEVELOPMENT_PARENT_ONLY_PORTAL_IDS.has(id));
+}
 
 export type CloneCopy = { original_id: string; original_reference: string | null; copy_id: string; copy_reference: string };
 export type CloneSkip = { original_id: string; original_reference: string | null; reason: string };

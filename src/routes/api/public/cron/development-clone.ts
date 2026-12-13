@@ -33,7 +33,10 @@ export const Route = createFileRoute("/api/public/cron/development-clone")({
         // Pozele anunțurilor importate din Colaborare (CO1) folosesc aceeași pornire și programare.
         const { runCollaborationImportImageJobs } = await import("@/lib/collaboration-import.server");
         const collaboration = await runCollaborationImportImageJobs().catch(() => ({ collaborationPhotos: 0, collaborationPhotoFailures: 0 }));
-        return Response.json({ ok: true, ...result, ...exports, ...immoflux, ...images, ...collaboration });
+        // Ansamblurile bifate pe Housera (HC1): modificările pleacă doar când conținutul sau pozele s-au schimbat.
+        const { sweepHouseraDevelopments } = await import("@/lib/portals/housera/complex.server");
+        const housera = await sweepHouseraDevelopments().then((r) => ({ houseraDevelopments: r.checked, houseraDevelopmentsSent: r.sent }), () => ({ houseraDevelopments: 0, houseraDevelopmentsSent: 0 }));
+        return Response.json({ ok: true, ...result, ...exports, ...immoflux, ...images, ...collaboration, ...housera });
       },
     },
   },

@@ -2836,6 +2836,20 @@
       "when": 1797141128057,
       "tag": "0404_pb1_propertybook_show_public",
       "breakpoints": true
+    },
+    {
+      "idx": 405,
+      "version": "7",
+      "when": 1797145620052,
+      "tag": "0405_hc1_housera_development_publication",
+      "breakpoints": true
+    },
+    {
+      "idx": 406,
+      "version": "7",
+      "when": 1797146523668,
+      "tag": "0406_hc1_parent_only_development_portals",
+      "breakpoints": true
     }
   ]
 }

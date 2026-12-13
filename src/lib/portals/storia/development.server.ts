@@ -36,7 +36,7 @@ export async function prepareInvestmentUnits(db:Db,parent:Tables<'development_po
 export async function runDevelopmentWorker(db:Db){
  const {data:jobs,error}=await db.rpc('claim_storia_development_job');if(error)throw error;const job=jobs?.[0];if(!job)return;
  try{
- const {data:parent}=await db.from('development_portal_publications').select('*').eq('development_id',job.development_id).single();if(!parent)throw new Error('Publicare negăsită.');
+ const {data:parent}=await db.from('development_portal_publications').select('*').eq('development_id',job.development_id).eq('portal','storia').single();if(!parent)throw new Error('Publicare negăsită.');
  const {data:connection}=await db.from('portal_connections').select('id').eq('organization_id',job.organization_id).eq('portal','storia_developer').eq('status','connected').maybeSingle();if(!connection||connection.id!==parent.connection_id)throw new Error('Conexiunea dezvoltatorului nu mai este disponibilă.');
  if(job.operation==='publish'||job.operation==='unit'){const {data:choice,error:e}=await db.from('development_portal_selections').select('enabled').eq('development_id',job.development_id).eq('portal_key','storia').maybeSingle();if(e)throw e;if(!choice?.enabled)throw new Error('Storia nu este bifat la ansamblu.');}
  if(job.operation==='publish'){
@@ -70,13 +70,13 @@ export async function runDevelopmentWorker(db:Db){
  const body=await request(job.organization_id,u.external_uuid?'PUT':'POST',u.external_uuid?`/advert/v1/${u.external_uuid}`:'/advert/v1/',payload);const data=body?.['data'] as {uuid?:string}|undefined;const uuid=u.external_uuid??data?.uuid;if(!uuid)throw new Error('Storia nu a returnat UUID-ul unității.');await db.from('storia_development_units').update({external_uuid:uuid,status:'pending',last_error:null}).eq('id',u.id).eq('status','sending');
  }}
  await db.from('storia_development_jobs').update({status:'done',updated_at:new Date().toISOString()}).eq('id',job.id);
- }catch(e){const message=e instanceof Error?e.message:'Operațiunea Storia a eșuat.';await db.from('storia_development_jobs').update({status:'error',last_error:message,updated_at:new Date().toISOString()}).eq('id',job.id);if(!job.unit_id)await db.from('development_portal_publications').update({last_error:message}).eq('development_id',job.development_id);else await db.from('storia_development_units').update({last_error:message}).eq('id',job.unit_id);}
+ }catch(e){const message=e instanceof Error?e.message:'Operațiunea Storia a eșuat.';await db.from('storia_development_jobs').update({status:'error',last_error:message,updated_at:new Date().toISOString()}).eq('id',job.id);if(!job.unit_id)await db.from('development_portal_publications').update({last_error:message}).eq('development_id',job.development_id).eq('portal','storia');else await db.from('storia_development_units').update({last_error:message}).eq('id',job.unit_id);}
 }
 export async function processDevelopmentLifecycle(db:Db,shape:StoriaEventShape):Promise<{processed:boolean;note:string}|null>{
  if(!shape.advertUuid)return null;const code=typeof shape.data['code']==='string'?shape.data['code']:typeof (shape.data['state'] as {code?:unknown}|undefined)?.code==='string'?(shape.data['state'] as {code:string}).code:null;
  const now=new Date(shape.eventTimestampMs??Date.now()).toISOString();const status=investmentEventStatus(code,shape.eventType);
  const portalError=status==='error'?readStoriaAdvertError(shape.data,shape.eventType).message:null;
- const queryParent=db.from('development_portal_publications').select('*');
+ const queryParent=db.from('development_portal_publications').select('*').eq('portal','storia');
  const customParent=shape.customId?.match(/^HBT-DEV-([0-9a-f-]{36})$/i)?.[1];
  const {data:parent}=await (customParent?queryParent.eq('development_id',customParent):queryParent.eq('external_uuid',shape.advertUuid)).maybeSingle();
  if(parent){if(parent.external_uuid&&parent.external_uuid!==shape.advertUuid)return null;if(parent.last_event_at&&now<parent.last_event_at)return {processed:true,note:'Eveniment vechi ignorat.'};await db.from('development_portal_publications').update({external_uuid:shape.advertUuid,status,last_event_at:now,last_error:status==='error'?(portalError??'Storia a respins investiția.'):null,...(status==='published'?{published_at:now}:{})}).eq('id',parent.id);if(status==='published')await prepareInvestmentUnits(db,{...parent,status,external_uuid:shape.advertUuid});return {processed:true,note:'Stare investiție actualizată; unitățile sunt înscrise numai după succes.'};}
@@ -93,7 +93,7 @@ export async function syncDevelopmentClone(db:Db,organizationId:string,propertyI
  if(withdraw){for(const u of relevant)await db.rpc('queue_storia_development',{_id:u.development_id,_operation:'unit_withdraw',_unit:u.id});return relevant.length?'queued_withdraw':'none';}
  const {data:p}=await db.from('properties').select('development_id').eq('id',propertyId).eq('organization_id',organizationId).maybeSingle();
  if(!p?.development_id)return 'none';
- const {data:parent}=await db.from('development_portal_publications').select('*').eq('development_id',p.development_id).eq('organization_id',organizationId).maybeSingle();
+ const {data:parent}=await db.from('development_portal_publications').select('*').eq('development_id',p.development_id).eq('organization_id',organizationId).eq('portal','storia').maybeSingle();
  if(!parent?.desired_active||parent.status!=='published'||!parent.external_uuid)return 'none';
  await prepareInvestmentUnits(db,parent);return 'queued_publish';
 }

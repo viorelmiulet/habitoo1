@@ -3768,13 +3768,17 @@ export type Database = {
           connection_id: string | null
           desired_active: boolean
           development_id: string
+          etag: string | null
           external_uuid: string | null
           id: string
           last_error: string | null
           last_event_at: string | null
           organization_id: string
           payload_hash: string | null
+          photos_hash: string | null
           portal: string
+          portal_env: string | null
+          public_url: string | null
           published_at: string | null
           status: string
           updated_at: string
@@ -3785,13 +3789,17 @@ export type Database = {
           connection_id?: string | null
           desired_active?: boolean
           development_id: string
+          etag?: string | null
           external_uuid?: string | null
           id?: string
           last_error?: string | null
           last_event_at?: string | null
           organization_id: string
           payload_hash?: string | null
+          photos_hash?: string | null
           portal?: string
+          portal_env?: string | null
+          public_url?: string | null
           published_at?: string | null
           status?: string
           updated_at?: string
@@ -3801,13 +3809,17 @@ export type Database = {
           connection_id?: string | null
           desired_active?: boolean
           development_id?: string
+          etag?: string | null
           external_uuid?: string | null
           id?: string
           last_error?: string | null
           last_event_at?: string | null
           organization_id?: string
           payload_hash?: string | null
+          photos_hash?: string | null
           portal?: string
+          portal_env?: string | null
+          public_url?: string | null
           published_at?: string | null
           status?: string
           updated_at?: string
@@ -16268,6 +16280,10 @@ export type Database = {
         Returns: boolean
       }
       development_location_text: { Args: { _v: string }; Returns: string }
+      development_parent_only_portals: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       development_portal_job_advance: {
         Args: { _index: number; _job_id: string; _reason: string }
         Returns: undefined

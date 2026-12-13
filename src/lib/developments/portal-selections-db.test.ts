@@ -67,6 +67,7 @@ beforeAll(async()=>{
  migrationJobBefore=(await db.query('select to_jsonb(j) job from development_portal_jobs j where id=$1',[id(90)])).rows[0];
  await db.exec(readFileSync('drizzle/migrations/0346_development_portal_batch.sql','utf8'));
  await db.exec(readFileSync('drizzle/migrations/0374_unit_portal_choice_independent.sql','utf8'));
+ await db.exec(readFileSync('drizzle/migrations/0406_hc1_parent_only_development_portals.sql','utf8'));
  migrationJobAfter=(await db.query("select to_jsonb(j)-'changes'-'batch_transaction' job from development_portal_jobs j where id=$1",[id(90)])).rows[0];
  await db.query('delete from development_portal_jobs where id=$1',[id(90)]);
 });
@@ -212,4 +213,19 @@ it('pasul sare unitățile șterse, mutate sau din altă agenție',async()=>isol
   await db.exec('alter table properties enable trigger all');expect(await worker.step(j.id)).toMatchObject({propertyId:id(41),skip:true});await db.exec('rollback to savepoint membership;release savepoint membership');
  }
  expect(r.jobId).toBe(j.id);
+}));
+it('HC1: Housera este doar al ansamblului — pasul nu îl aplică pe nicio unitate',async()=>isolated(async()=>{
+ await seedBatch();
+ await batch([{portal_key:'housera',enabled:true},{portal_key:'clickimob',enabled:true}],['clickimob','housera']);
+ await as(null);const j=(await db.query<DevelopmentPortalJob>('select * from claim_development_portal_job()')).rows[0];if(!j)throw new Error('Missing job');
+ expect(await worker.step(j.id)).toMatchObject({propertyId:id(41),skip:false,portals:['clickimob'],changes:[{portal_key:'clickimob',enabled:true}]});
+ await as(null);expect((await db.query("select enabled from development_portal_selections where development_id=$1 and portal_key='housera'",[id(30)])).rows).toEqual([{enabled:true}]);
+}));
+it('HC1: o operație doar cu Housera sare unitățile fără nicio cerere de portal',async()=>isolated(async()=>{
+ await seedBatch();
+ await batch([{portal_key:'housera',enabled:true}],['housera']);
+ await as(null);const j=(await db.query<DevelopmentPortalJob>('select * from claim_development_portal_job()')).rows[0];if(!j)throw new Error('Missing job');
+ expect(await worker.step(j.id)).toMatchObject({propertyId:id(41),skip:true,changes:[]});
+ batchApply.mockClear();await runDevelopmentPortalJob(j,worker,(job,i)=>applyDevelopmentPortalChanges(job,i,batchApply));expect(batchApply).not.toHaveBeenCalled();
+ await as(null);expect((await db.query("select 1 from portal_publications where portal_key='housera'")).rows).toEqual([]);
 }));

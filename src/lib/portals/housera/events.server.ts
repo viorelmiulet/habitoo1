@@ -124,8 +124,15 @@ export async function applyHouseraEvent(admin: Admin, orgId: string | null, e: H
   const effect = houseraEventEffect(e);
   if (effect.kind !== "listing") return { note: effect.note, organizationId: orgId };
   const row = await findListingRow(admin, orgId, effect.code, effect.externalRef);
-  if (!row) return { note: "anunț necunoscut", organizationId: orgId };
   const env = (await import("./config")).activeHouseraEnv();
+  if (!row) {
+    // HC1: ansamblul (`dev-<id>`) își ține starea în `development_portal_publications`, nu în `portal_listings`.
+    const { applyHouseraDevelopmentEvent } = await import("./complex.server");
+    const { houseraComplexDevelopmentId } = await import("./complex-mapper");
+    const isRef = houseraComplexDevelopmentId(effect.externalRef) !== null;
+    const development = await applyHouseraDevelopmentEvent(admin, orgId, effect, nowIso, env).catch((err: unknown) => { if (isRef) throw err; return null; });
+    return development ? { note: `${e.type} aplicat pe ansamblu`, organizationId: development } : { note: "anunț necunoscut", organizationId: orgId };
+  }
   const before = parsePortalOffers(row.portal_offers);
   const patch = applyHouseraEffect({ ...row, portal_offers: before }, effect, nowIso, env);
   if (!patch) return { note: "anunț necunoscut", organizationId: row.organization_id };

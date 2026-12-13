@@ -247,3 +247,35 @@ it('starea se reîncarcă când operația în curs se termină', async () => {
   await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
   expect(mocks.loadStates).toHaveBeenCalledTimes(2);
 });
+
+it('cardul Housera arată starea ansamblului, linkul public și motivul refuzului, fără numărători de unități', async () => {
+  const data = baseData();
+  (data.portals as { id: string; name: string; parentOnly?: boolean }[]).push({ id: 'housera', name: 'Housera.ro', parentOnly: true });
+  data.selections.push({ development_id: 'd', portal_key: 'housera', enabled: true });
+  mocks.loadStates.mockResolvedValue({ portals: [{
+    portalId: 'housera', total: 0, published: 0, errors: 0, unpublished: 0, covered: true, selected: 0, parentOnly: true, developmentState: 'error',
+    development: { status: 'rejected', label: 'Respins de Housera', url: null, error: 'Housera a respins ansamblul: titlu neclar.', note: null },
+  }] });
+  const container = await render(data);
+  const card = checkbox(container, 'Housera.ro').closest('label');
+  expect(card?.textContent).toContain('Se publică doar ansamblul; unitățile nu sunt bifate automat.');
+  expect(card?.textContent).toContain('Ansamblul: Respins de Housera');
+  expect(card?.querySelector('[role="alert"]')?.textContent).toBe('Housera a respins ansamblul: titlu neclar.');
+  expect(card?.textContent).not.toContain('unități publicate');
+
+  mocks.loadStates.mockResolvedValue({ portals: [{
+    portalId: 'housera', total: 0, published: 0, errors: 0, unpublished: 0, covered: true, selected: 0, parentOnly: true, developmentState: 'published',
+    development: { status: 'published', label: 'Publicat', url: 'https://housera.ro/ansamblu/nord', error: null, note: null },
+  }] });
+  await click(button(container, 'Actualizează starea'));
+  const link = checkbox(container, 'Housera.ro').closest('label')?.querySelector('a');
+  expect(link?.getAttribute('href')).toBe('https://housera.ro/ansamblu/nord');
+  expect(link?.textContent).toBe('Vezi pe Housera.ro');
+
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  await click(checkbox(container, 'Housera.ro'));
+  await click(button(container, 'Salvează și publică'));
+  expect(confirm).toHaveBeenCalledWith('Retragi ansamblul de pe: Housera.ro? Unitățile publicate rămân neschimbate.');
+  expect(mocks.save).not.toHaveBeenCalled();
+  confirm.mockRestore();
+});

@@ -9,7 +9,7 @@ export const getDevelopmentPublishing=createServerFn({method:'POST'}).middleware
  const missingFields=missingInvestmentFields(d,{imageCount:investment.imageCount,price:investment.price,currency:investment.currency,email:investment.agent?.email??null});
  const {loadStoriaTokens}=await import('./oauth.server');
  const connected=Boolean(await loadStoriaTokens(d.organization_id,'developer'));
- const {data:publication}=await context.supabase.from('development_portal_publications').select('*').eq('development_id',d.id).maybeSingle();
+ const {data:publication}=await context.supabase.from('development_portal_publications').select('*').eq('development_id',d.id).eq('portal','storia').maybeSingle();
  const {data:units}=await context.supabase.from('storia_development_units').select('*').eq('development_id',d.id);
  return {connected,publication,units:units??[],missingFields,contactAgent:investment.agent?{name:investment.agent.full_name,phone:investment.agent.phone}:null};
 });

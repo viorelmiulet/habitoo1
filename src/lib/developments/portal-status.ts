@@ -22,7 +22,34 @@ export type DevelopmentPortalStatus = {
   selected: number;
   /** Storia's investment state, kept separate so it never inflates unit totals. */
   developmentState?: PortalFilterBucket;
+  /** Housera: the box publishes only the development, so unit counts do not apply. */
+  parentOnly?: boolean;
+  /** The development's own listing on a parent-only portal. */
+  development?: { status: string; label: string; url: string | null; error: string | null; note: string | null };
 };
+
+export type DevelopmentPublicationRow = { status: string; public_url: string | null; last_error: string | null; portal_env: string | null; external_uuid: string | null; photos_hash: string | null };
+export const HOUSERA_DEVELOPMENT_LABELS: Record<string, string> = {
+  pending: 'În moderare Housera', published: 'Publicat', rejected: 'Respins de Housera', withdrawn: 'Retras', error: 'Eroare',
+};
+export const HOUSERA_DEVELOPMENT_PHOTO_NOTE = 'Housera trimite ansamblul la moderare abia după prima poză. Adaugă o fotografie în galeria ansamblului.';
+
+/** Housera publishes the development itself; a row from the other Housera environment counts as unpublished. */
+export function summarizeHouseraDevelopment(row: DevelopmentPublicationRow | null, env: string): DevelopmentPortalStatus {
+  const mine = row && row.portal_env === env ? row : null;
+  const status = mine?.status ?? 'draft';
+  return {
+    portalId: 'housera', total: 0, published: 0, errors: 0, unpublished: 0, covered: true, selected: 0, parentOnly: true,
+    developmentState: status === 'published' ? 'published' : status === 'error' || status === 'rejected' ? 'error' : 'unpublished',
+    development: {
+      status,
+      label: HOUSERA_DEVELOPMENT_LABELS[status] ?? 'Nepublicat',
+      url: mine && (status === 'published' || status === 'pending') && mine.public_url?.startsWith('https://') ? mine.public_url : null,
+      error: mine?.last_error ?? null,
+      note: mine && status === 'pending' && mine.external_uuid && !mine.photos_hash ? HOUSERA_DEVELOPMENT_PHOTO_NOTE : null,
+    },
+  };
+}
 
 function counts(total: number) {
   return { total, published: 0, errors: 0, unpublished: total };

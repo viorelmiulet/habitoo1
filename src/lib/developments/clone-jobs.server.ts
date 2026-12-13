@@ -1,6 +1,6 @@
 import { runCloneJobOnce, type CloneJobItem, type CloneJobRow } from "./clone-jobs";
 import {runUnitOperationOnce, type UnitOperationItem, type UnitOperationJob} from './unit-operations';
-import {runDevelopmentPortalJob,applyDevelopmentPortalChanges,type DevelopmentPortalJob,type DevelopmentPortalItem} from './portal-jobs';
+import {runDevelopmentPortalJob,applyDevelopmentPortalChanges,developmentPortalJobChanges,type DevelopmentPortalJob,type DevelopmentPortalItem} from './portal-jobs';
 import {readDevelopmentPortals} from './portal-selections.server';
 
 /** Production worker: admin client for the job RPCs (which recheck the requester's rights) and storage copies. */
@@ -47,6 +47,12 @@ export async function runDevelopmentCloneJobs(): Promise<{ runs: number; process
   const portalRows=await call('claim_development_portal_job') as DevelopmentPortalJob[];
   const portalJob=portalRows?.[0];
   if(portalJob){
+    // HC1: Housera publică doar ansamblul. Se face o singură dată, înaintea primei unități; unitățile nu sunt atinse.
+    const houseraChange=developmentPortalJobChanges(portalJob).find(c=>c.portal_key==='housera');
+    if(houseraChange&&((portalJob as DevelopmentPortalJob&{processed?:number}).processed??0)===0){
+      const {applyHouseraDevelopmentSelection}=await import('@/lib/portals/housera/complex.server');
+      await applyHouseraDevelopmentSelection(portalJob.development_id,houseraChange.enabled);
+    }
     const r=await runDevelopmentPortalJob(portalJob,{
       step:async id=>await call('development_portal_job_step',{_job_id:id}) as DevelopmentPortalItem|null,
       advance:async(id,index,reason)=>{await call('development_portal_job_advance',{_job_id:id,_index:index,_reason:reason});},
