@@ -2391,6 +2391,8 @@ export type PropertyPortalCell = {
   houseraView?: HouseraView;
   /** Toate ofertele Housera din mediul activ sunt ciorne: motivul pentru care nu au intrat în moderare. */
   houseraDraftReason?: HouseraDraftReason | null;
+  /** HC2: numele ansamblului de care anunțul este legat pe Housera, în mediul activ. */
+  houseraComplexName?: string;
   /** Portal pe feed care nu a mai citit indexul de peste 48 de ore: doar afișare, starea salvată nu se schimbă. */
   feedNotPicked?: FeedNotPicked;
   vrexaInactive?: boolean;
@@ -2719,6 +2721,16 @@ export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
       data.propertyIds,
     );
 
+    // HC2: ansamblul de care e legat fiecare anunț pe Housera (codul trimis ultima oară, din oferta mediului activ).
+    const { houseraLinkedComplex } = await import("@/lib/portals/housera/unit-link");
+    const houseraComplexCodeOf = (offers: unknown) => Object.values(houseraLinkedComplex(parsePortalOffers(offers), houseraEnv(process.env)))[0] ?? null;
+    const houseraComplexNames = await (await import("@/lib/portals/housera/listing.server")).loadHouseraComplexNames(admin as never, organizationId,
+      (listings ?? []).filter((l) => l.portal === "housera").flatMap((l) => { const code = houseraComplexCodeOf(l.portal_offers); return code ? [code] : []; }));
+    const houseraComplexNameOf = (offers: unknown): { houseraComplexName?: string } => {
+      const code = houseraComplexCodeOf(offers); const name = code ? houseraComplexNames.get(code) : undefined;
+      return name ? { houseraComplexName: name } : {};
+    };
+
     const { loadIndexFeedPickups } = await import("@/lib/portals/feed-pickup.server");
     const pickupNow = new Date();
     const feedPickups = await loadIndexFeedPickups(admin as never, PORTALS, pickupNow);
@@ -2774,6 +2786,7 @@ export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
           ...(portal.id === "housera" ? {
             houseraView: houseraWithdrawnView(listingStatus, parsePortalOffers(listing?.portal_offers), listing?.external_id),
             houseraDraftReason: houseraDraftReason(parsePortalOffers(listing?.portal_offers), houseraEnv(process.env)),
+            ...houseraComplexNameOf(listing?.portal_offers),
           } : {}),
           ...(portal.id === "storia" ? {
             storiaValidTo: listing?.valid_to ?? null,

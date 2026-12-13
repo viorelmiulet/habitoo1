@@ -1,7 +1,7 @@
 import { sortPromotionPortals } from "@/lib/promotion-portal-order";
 import { deselectedErrorHidden } from "@/lib/portals/deselect-cleanup";
 import { publicationLabels } from "@/lib/partner-api/feedback";
-import { HOUSERA_DRAFT_SENTENCES, HOUSERA_PENDING_SENTENCE, HOUSERA_VIEW_LABEL, houseraPendingView } from "@/lib/portals/housera/status-view";
+import { houseraUnitLinkedLabel, HOUSERA_DRAFT_SENTENCES, HOUSERA_PENDING_SENTENCE, HOUSERA_VIEW_LABEL, houseraPendingView } from "@/lib/portals/housera/status-view";
 import { FEED_NOT_PICKED_LABEL, feedNotPickedSentence } from "@/lib/portals/feed-pickup";
 import { VREXA_INACTIVE_LABEL, VREXA_PENDING_SENTENCE, vrexaPendingView } from "@/lib/portals/vrexa/status-view";
 import { portalCanPublish } from "@/lib/portals/registry";
@@ -1251,6 +1251,7 @@ export const PropertyPortalsCard = forwardRef<
                         {cell.mediaWarning && !problem && !latestOperationFailed ? (
                           <p className="mt-1 break-words text-xs font-medium text-warning-foreground">{cell.mediaWarning}</p>
                         ) : null}
+                        {cell.portalId === "housera" && cell.houseraComplexName ? <p className="mt-1 break-words text-xs text-muted-foreground">{houseraUnitLinkedLabel(cell.houseraComplexName)}</p> : null}
                         {cell.portalId === "storia" && cell.storiaValidTo && !cell.storiaExpiredDeselected ? <p className="mt-1 text-xs text-muted-foreground">Expiră pe {formatDateTime(cell.storiaValidTo)}</p> : null}
                         {cell.portalId === "storia" ? <StoriaCloneRows propertyId={propertyId} agencyStatus={stateView.label} agencyUrl={cell.publicUrl ?? null} /> : null}
                         {cell.portalId === "storia" && cell.storiaPartiallyExpired ? <p role="status" className="mt-1 text-xs font-medium text-warning-foreground">O tranzacție a expirat pe Storia. Oferta rămâne bifată până expiră toate anunțurile.</p> : null}

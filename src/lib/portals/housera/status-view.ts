@@ -69,3 +69,6 @@ export function houseraDraftReason(offers: Array<{ status?: string; photos_hash?
 export function houseraPendingView(portalId: string, state: string, draftWithoutPhotos = false): { label: string; pill: "pending" } | null {
   return portalId === "housera" && state === "syncing" ? { label: draftWithoutPhotos ? HOUSERA_DRAFT_LABEL : HOUSERA_PENDING_LABEL, pill: "pending" } : null;
 }
+
+/** HC2: pe cardul Housera al unui anunț legat de ansamblul lui. */
+export const houseraUnitLinkedLabel = (developmentName: string) => `Legat de ansamblul ${developmentName} pe Housera`;

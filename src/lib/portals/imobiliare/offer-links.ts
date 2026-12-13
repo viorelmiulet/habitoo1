@@ -18,6 +18,8 @@ export type PortalOffer = {
   photos_hash?: string;
   /** Housera: mediul în care a fost creată oferta (`staging`/`production`). */
   env?: "staging" | "production";
+  /** Housera: codul ansamblului cu care a fost trimis ultima oară anunțul (`complex`), cât timp e legat. */
+  complex?: string;
   /** Housera: de ce a rămas ciornă (`moderation.waiting_for`: photos, text, queue_room). */
   waiting_for?: string;
   /** Housera: ultima recitire a ciornei (ordinea de verificare la cronul de 15 minute). */

@@ -5,6 +5,8 @@ import { watermarkFingerprint, watermarkFromOrg } from "@/lib/watermark";
 import { imo24ImageUrls } from "@/lib/portals/imo24/publish";
 import { parsePortalOffers, type PortalOffer } from "../imobiliare/offer-links";
 import type { HouseraMapResult } from "./mapper";
+import { houseraEnv } from "./config";
+import { houseraLinkableComplexCode, houseraLinkedComplex } from "./unit-link";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -27,7 +29,16 @@ export async function loadHouseraMapping(organizationId: string, propertyId: str
   }
   // HS2b/HS2f: comisioanele implicite și TVA-ul agenției, la fel la previzualizare și la trimitere.
   const { data: agency } = await db.from("organizations").select("default_commission_sale, default_commission_rent, commission_vat").eq("id", organizationId).maybeSingle();
-  return mapPropertyToHousera(p as never, cached.schema, { agentEmail, agency: agency ?? null });
+  // HC2: ansamblul unității (cod valabil în mediul activ) și legătura trimisă ultima oară, din oferta salvată.
+  const env = houseraEnv(process.env);
+  let complexCode: string | null = null;
+  if (p.development_id) {
+    const { data: publication } = await db.from("development_portal_publications").select("external_uuid, portal_env, status")
+      .eq("organization_id", organizationId).eq("development_id", p.development_id).eq("portal", "housera").maybeSingle();
+    complexCode = houseraLinkableComplexCode(publication, env);
+  }
+  const linkedComplex = houseraLinkedComplex(await loadHouseraStoredOffers(organizationId, propertyId), env);
+  return mapPropertyToHousera(p as never, cached.schema, { agentEmail, agency: agency ?? null, complexCode, linkedComplex });
 }
 
 /** Aceleași URL-uri publice HTTPS ca la imo24/Vumsi, în ordinea din Fotografii. */
@@ -45,4 +56,19 @@ export async function loadHouseraStoredOffers(organizationId: string, propertyId
   const { data } = await (await admin()).from("portal_listings").select("portal_offers")
     .eq("organization_id", organizationId).eq("property_id", propertyId).eq("portal", "housera").maybeSingle();
   return parsePortalOffers(data?.portal_offers);
+}
+
+/** HC2: numele ansamblurilor după codul lor Housera, pentru „Legat de ansamblul … pe Housera”. */
+export async function loadHouseraComplexNames(db: { from: (table: string) => any }, organizationId: string, codes: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const wanted = [...new Set(codes.filter(Boolean))];
+  if (!wanted.length) return out;
+  const { data: rows } = await db.from("development_portal_publications").select("development_id, external_uuid")
+    .eq("organization_id", organizationId).eq("portal", "housera").in("external_uuid", wanted);
+  const list = (rows ?? []) as Array<{ development_id: string; external_uuid: string | null }>;
+  if (!list.length) return out;
+  const { data: developments } = await db.from("developments").select("id, name").eq("organization_id", organizationId).in("id", list.map((r) => r.development_id));
+  const names = new Map(((developments ?? []) as Array<{ id: string; name: string | null }>).map((d) => [d.id, d.name ?? ""]));
+  for (const row of list) { const name = names.get(row.development_id); if (row.external_uuid && name) out.set(row.external_uuid, name); }
+  return out;
 }

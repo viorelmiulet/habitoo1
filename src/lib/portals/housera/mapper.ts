@@ -11,8 +11,15 @@ import { publicCoords } from "@/lib/geo";
 import { effectiveCommission, type AgencyCommissionDefaults } from "@/lib/property-commission";
 import { houseraFieldApplies, houseraFieldValues, type HouseraSchema } from "./schema";
 
+import { houseraUnitRef } from "./unit-link";
 export type HouseraMapperProperty = {
   id: string;
+  /** HC2: ansamblul unității și datele din care se face `unit_ref`. */
+  development_id?: string | null;
+  reference?: string | null;
+  address_building?: string | null;
+  address_staircase?: string | null;
+  address_apartment?: string | null;
   property_type: string | null;
   category: string | null;
   destination?: string | null;
@@ -76,10 +83,17 @@ export type HouseraMapperProperty = {
 };
 
 /** Contextul mapării: emailul agentului, implicitele și TVA-ul agenției, aceleași la previzualizare și la trimitere. */
-export type HouseraMapContext = { agentEmail: string | null; agency?: (AgencyCommissionDefaults & { commission_vat?: string | null }) | null; currentYear?: number };
+export type HouseraMapContext = {
+  agentEmail: string | null; agency?: (AgencyCommissionDefaults & { commission_vat?: string | null }) | null; currentYear?: number;
+  /** HC2: codul Housera al ansamblului proprietății, doar când unitatea se poate lega (publicat în mediul activ, neretras). */
+  complexCode?: string | null;
+  /** HC2: codul de ansamblu trimis ultima oară, per tranzacție (din oferta salvată); cere dezlegarea când legătura nu mai e valabilă. */
+  linkedComplex?: Partial<Record<HouseraTransaction, string>> | null;
+};
 
 export type HouseraTransaction = "sale" | "rent";
-export type HouseraPayload = Record<string, string | number | boolean | string[]>;
+/** `null` apare doar la `complex`: dezleagă unitatea de ansamblu. */
+export type HouseraPayload = Record<string, string | number | boolean | string[] | null>;
 export type HouseraListingDraft = {
   transaction: HouseraTransaction;
   externalRef: string;
@@ -608,6 +622,13 @@ function mapOne(p: HouseraMapperProperty, schema: HouseraSchema, ctx: HouseraMap
     return true;
   });
   put("features", okFeats.sort());
+
+  // Ansamblu (HC2): legarea se trimite doar cu un cod valabil; `null` doar ca să desfacă o legătură trimisă de noi.
+  const complexCode = p.development_id ? txt(ctx.complexCode) : null;
+  if (complexCode) {
+    payload["complex"] = complexCode;
+    payload["unit_ref"] = houseraUnitRef(p);
+  } else if (ctx.linkedComplex?.[tx]) payload["complex"] = null;
 
   // Agent
   const email = txt(ctx.agentEmail);

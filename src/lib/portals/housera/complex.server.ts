@@ -6,7 +6,8 @@
  * HC1: se publică doar ansamblul. Unitățile nu se bifează, nu se publică și nu se leagă aici.
  * `desired_active` rămâne mereu `false` pe rândul Housera: îl folosește doar coada Storia.
  */
-import { houseraBaseUrl, houseraConfigured, houseraEnv, type HouseraEnv } from "./config";
+import { houseraBaseUrl, houseraConfigured, houseraEnv, splitHouseraOffers, type HouseraEnv } from "./config";
+import { parsePortalOffers } from "../imobiliare/offer-links";
 import { houseraConnectionUsable } from "./environment";
 import { createHouseraClient, HouseraError } from "./client.server";
 import { houseraComplexDevelopmentId, houseraComplexRef, mapDevelopmentToHouseraComplex, type HouseraComplexDevelopment, type HouseraComplexDraft, type HouseraComplexUnit } from "./complex-mapper";
@@ -42,6 +43,8 @@ export type HouseraComplexDeps = {
   connection?: (organizationId: string) => Promise<{ key: string | null; allowLive: boolean; connectionId: string | null }>;
   client?: (key: string, organizationId: string) => HouseraClientLike;
   photos?: (admin: Admin, development: { id: string; organization_id: string }) => Promise<HouseraComplexPhotos>;
+  /** HC2: pune în coada de actualizare existentă unitățile ansamblului deja publicate pe Housera. */
+  enqueueUnits?: (input: { organizationId: string; developmentId: string; actorId: string }) => Promise<number>;
 };
 
 const COLS = "id, development_id, organization_id, external_uuid, status, last_error, payload_hash, published_at, public_url, portal_env, etag, photos_hash, updated_at";
@@ -152,6 +155,40 @@ export async function loadHouseraComplexDraft(admin: Admin, development: Housera
   return mapDevelopmentToHouseraComplex(development, units, schema, { ...(now ? { now } : {}), agency: agency ?? null, agentEmail });
 }
 
+/**
+ * HC2: unitățile ansamblului care au deja o ofertă Housera în mediul activ intră în coada de actualizare
+ * existentă (aceeași ca la schimbarea agentului), ca să primească `complex` și `unit_ref` fără acțiune manuală.
+ * Doar perechi deja active: nu publică, nu bifează și nu retrage nimic.
+ */
+export async function enqueueHouseraUnitLinks(admin: Admin, env: Env, input: { organizationId: string; developmentId: string; actorId: string }): Promise<number> {
+  const { readCompleteRows } = await import("@/lib/site-feed/complete-read.server");
+  const units = await readCompleteRows<{ id: string }>((from, to) => admin.from("properties").select("id")
+    .eq("organization_id", input.organizationId).eq("development_id", input.developmentId).is("deleted_at", null).order("id").range(from, to));
+  if (!units.length) return 0;
+  const active = houseraEnv(env);
+  const published = new Set<string>();
+  for (let i = 0; i < units.length; i += 200) {
+    const { data, error } = await admin.from("portal_listings").select("property_id, portal_offers")
+      .eq("organization_id", input.organizationId).eq("portal", HOUSERA_COMPLEX_PORTAL).in("property_id", units.slice(i, i + 200).map((u) => u.id));
+    if (error) throw new Error("Ofertele Housera ale unităților nu au putut fi citite.");
+    for (const row of (data ?? []) as Array<{ property_id: string; portal_offers: unknown }>) {
+      if (splitHouseraOffers(parsePortalOffers(row.portal_offers), active).active.some((o) => o.id)) published.add(row.property_id);
+    }
+  }
+  if (!published.size) return 0;
+  const { loadRepublishCandidates } = await import("../republish.server");
+  const { staggerRepublishPairs } = await import("../republish");
+  const candidates = await loadRepublishCandidates(admin, { organizationId: input.organizationId, userId: input.actorId, scope: "all", portalFilter: [HOUSERA_COMPLEX_PORTAL], superadmin: false });
+  const pairs = candidates.queued.filter((pair) => pair.portalId === HOUSERA_COMPLEX_PORTAL && published.has(pair.propertyId));
+  if (!pairs.length) return 0;
+  const { error } = await admin.rpc("start_portal_contact_updates", {
+    _org: input.organizationId, _actor: input.actorId, _superadmin: false,
+    _pairs: staggerRepublishPairs(pairs, Date.now()).map((pair) => ({ property_id: pair.propertyId, portal_key: pair.portalId, next_attempt_at: pair.nextAttemptAt })),
+  });
+  if (error) throw new Error(error.message);
+  return pairs.length;
+}
+
 const storedOf = (row: HouseraComplexPublication | null, env: HouseraEnv): HouseraComplexStored => row && row.portal_env === env
   ? { code: row.external_uuid, etag: row.etag, status: row.status, url: row.public_url, photosHash: row.photos_hash }
   : { code: null, etag: null, status: null, url: null, photosHash: null };
@@ -204,6 +241,17 @@ export async function publishHouseraDevelopment(developmentId: string, opts: { f
     }, nowIso);
     const notes = [...draft.warnings, ...photos.warnings, ...r.warnings];
     await log(admin, env, d.organization_id, "development_publish", true, `ansamblu ${r.unchanged ? "neschimbat" : "trimis"}${r.adopted ? ", preluat după duplicate_listing" : ""}${r.photosSent ? ", poze trimise" : ""}${notes.length ? `; ${notes.join(" · ")}` : ""}`, { httpStatus: r.httpStatus, externalId: r.code });
+    // HC2: ansamblul a primit cod prima oară sau codul s-a schimbat → unitățile lui deja publicate se leagă singure.
+    if (r.code && r.code !== stored.code) {
+      const actorId = (d.assigned_to as string | null | undefined) ?? (d.created_by as string | null | undefined) ?? null;
+      try {
+        if (!actorId) throw new Error("ansamblul nu are responsabil sau autor");
+        const queued = await (deps.enqueueUnits ?? ((input) => enqueueHouseraUnitLinks(admin, env, input)))({ organizationId: d.organization_id, developmentId: d.id, actorId });
+        if (queued) await log(admin, env, d.organization_id, "development_units_link", true, `${queued} unități puse în coada de actualizare pentru legarea de ansamblu`, { externalId: r.code });
+      } catch (linkError) {
+        await log(admin, env, d.organization_id, "development_units_link", false, `Unitățile nu au putut fi puse în coada de actualizare: ${linkError instanceof Error ? linkError.message : "eroare necunoscută"}`, { externalId: r.code });
+      }
+    }
     return { ok: true, action: "sent", message: null };
   } catch (e) {
     const message = houseraComplexErrorMessage(e);

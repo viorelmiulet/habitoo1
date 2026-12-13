@@ -114,6 +114,44 @@ const created = (c: Call) => (c.method === "PUT" && c.path === REF
   : { status: 202, data: { data: { etag: 'W/"2"' } } });
 const refusal = (code: string, pointer: string) => new HouseraError("validation", `Housera a refuzat anunțul.\n${pointer}: ${code}`, 422, "validation", [code], [pointer]);
 
+describe("HC2 — unitățile se leagă când ansamblul primește cod", () => {
+  const withOwner = (t: ReturnType<typeof setup>) => { Object.assign(t.tables["developments"]![0]!, { assigned_to: "agent-1", created_by: "author-1" }); return t; };
+
+  it("primul cod pune unitățile în coadă o singură dată; același cod nu le mai pune", async () => {
+    const t = withOwner(setup(created));
+    const enqueueUnits = vi.fn(async () => 2);
+    await publishHouseraDevelopment(DEV, { force: true }, { ...t.deps, enqueueUnits });
+    expect(enqueueUnits).toHaveBeenCalledTimes(1);
+    expect(enqueueUnits).toHaveBeenCalledWith({ organizationId: ORG, developmentId: DEV, actorId: "agent-1" });
+    expect(t.tables["portal_operation_logs"]!.some((l) => l["operation"] === "development_units_link" && l["success"] === true)).toBe(true);
+    await publishHouseraDevelopment(DEV, { force: true }, { ...t.deps, enqueueUnits });
+    expect(enqueueUnits).toHaveBeenCalledTimes(1);
+  });
+
+  it("codul schimbat le pune din nou în coadă", async () => {
+    let code = "HEWPUTA8";
+    const t = withOwner(setup((c) => (c.method === "PUT" && c.path === REF ? { status: 200, data: { data: { code, status: "pending", etag: 'W/"1"', url: "" }, warnings: [] } } : { status: 202, data: { data: { etag: 'W/"2"' } } })));
+    const enqueueUnits = vi.fn(async () => 1);
+    await publishHouseraDevelopment(DEV, { force: true }, { ...t.deps, enqueueUnits });
+    code = "NOUCOD99";
+    await publishHouseraDevelopment(DEV, { force: true }, { ...t.deps, enqueueUnits });
+    expect(enqueueUnits).toHaveBeenCalledTimes(2);
+    expect(t.pub()!["external_uuid"]).toBe("NOUCOD99");
+  });
+
+  it("un refuz al ansamblului nu pune nimic în coadă, iar o coadă căzută nu strică publicarea", async () => {
+    const refused = withOwner(setup(() => refusal("complex_duplicate", "listing")));
+    const never = vi.fn(async () => 1);
+    await publishHouseraDevelopment(DEV, { force: true }, { ...refused.deps, enqueueUnits: never });
+    expect(never).not.toHaveBeenCalled();
+    const t = withOwner(setup(created));
+    const r = await publishHouseraDevelopment(DEV, { force: true }, { ...t.deps, enqueueUnits: async () => { throw new Error("coadă indisponibilă"); } });
+    expect(r).toMatchObject({ ok: true, action: "sent" });
+    expect(t.pub()!["external_uuid"]).toBe("HEWPUTA8");
+    expect(t.tables["portal_operation_logs"]!.some((l) => l["operation"] === "development_units_link" && l["success"] === false)).toBe(true);
+  });
+});
+
 describe("publicarea ansamblului pe Housera", () => {
   it("PUT pe dev-<id>, apoi pozele, cu starea salvată în development_portal_publications", async () => {
     const t = setup(created);

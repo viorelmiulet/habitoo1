@@ -54,6 +54,24 @@ export function houseraWarningsText(raw: unknown): string[] {
   });
 }
 
+export const HOUSERA_COMPLEX_NOT_LINKABLE = "Ansamblul de pe Housera aparține altei firme; unitatea nu poate fi legată.";
+export const HOUSERA_COMPLEX_NOT_FOUND = "Ansamblul nu mai este vizibil pe Housera; republică ansamblul.";
+export const houseraUnitRefTaken = (unitRef: string) => `Această unitate (${unitRef}) e deja publicată în ansamblu pe Housera.`;
+
+/** Refuzurile legării, pe înțelesul agentului; `null` pentru orice altă eroare (mesajul existent rămâne). */
+export function houseraUnitLinkError(error: unknown, unitRef: string | null): HouseraError | null {
+  if (!(error instanceof HouseraError)) return null;
+  const has = (code: string) => error.code === code || error.codes.includes(code);
+  const message = has("unit_ref_taken") ? houseraUnitRefTaken(unitRef ?? "fără identificator")
+    : has("complex_not_linkable") ? HOUSERA_COMPLEX_NOT_LINKABLE
+    : has("complex_not_found") ? HOUSERA_COMPLEX_NOT_FOUND
+    : null;
+  if (!message) return null;
+  const out = new HouseraError(error.kind, message, error.status, error.code, error.codes, error.fields, error.existing);
+  out.retryAfterMs = error.retryAfterMs;
+  return out;
+}
+
 type WriteData = { code?: unknown; etag?: unknown; status?: unknown; url?: unknown };
 type WriteBody = { data?: WriteData; warnings?: unknown } | null;
 
@@ -113,7 +131,11 @@ export async function publishHousera(input: HouseraPublishInput): Promise<Houser
   const { active, other } = splitHouseraOffers(input.stored, env);
   for (const draft of input.drafts) {
     const prev = active.find((o) => o.reference === draft.externalRef);
-    const res = await upsertOne(input.client, draft, prev);
+    const sentComplex = draft.payload["complex"];
+    const unitRef = typeof draft.payload["unit_ref"] === "string" ? draft.payload["unit_ref"] : null;
+    const res = await upsertOne(input.client, draft, prev).catch((e) => { throw houseraUnitLinkError(e, unitRef) ?? e; });
+    // HC2: codul ansamblului trimis rămâne pe ofertă; `null` (dezlegare reușită) îl scoate, lipsa câmpului nu schimbă nimic.
+    const linked = typeof sentComplex === "string" ? sentComplex : sentComplex === null ? null : prev?.complex ?? null;
     const data = res.data?.data ?? {};
     const code = str(data.code) ?? prev?.id ?? null;
     if (!code) throw new HouseraError("refused", "Housera nu a întors codul anunțului.", res.status, "missing_code");
@@ -128,6 +150,7 @@ export async function publishHousera(input: HouseraPublishInput): Promise<Houser
       ...((str(data.etag) ?? str(res.headers.get("ETag")) ?? prev?.etag) ? { etag: (str(data.etag) ?? str(res.headers.get("ETag")) ?? prev?.etag)! } : {}),
       ...((str(data.status) ?? prev?.status) ? { status: (str(data.status) ?? prev?.status)! } : {}),
       ...(prev?.photos_hash ? { photos_hash: prev.photos_hash } : {}),
+      ...(linked ? { complex: linked } : {}),
       env,
     };
     offer = await reactivateHousera(input.client, offer);
