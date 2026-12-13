@@ -4,9 +4,11 @@
  *
  * HC1: se publică doar ansamblul. Unitățile nu se leagă aici (`complex`, `unit_ref` nu se trimit),
  * iar `price` nu se trimite niciodată: îl calculează Housera din tipurile de unități.
+ * HC1b: comisionul vine din implicitul agenției la vânzare, cu regulile anunțurilor; `agent` = emailul responsabilului.
  */
 import { houseraFieldApplies, houseraFieldValues, type HouseraSchema } from "./schema";
-import { HOUSERA_REF_PATTERN, houseraLocationFields, houseraTextFields } from "./mapper";
+import { HOUSERA_REF_PATTERN, houseraCommissionTerms, houseraLocationFields, houseraTextFields } from "./mapper";
+import { agencyDefaultCommission, type AgencyCommissionDefaults } from "@/lib/property-commission";
 
 export type HouseraComplexDevelopment = {
   id: string;
@@ -71,6 +73,16 @@ export const HOUSERA_COMPLEX_STAGE_MISSING = "Stadiul ansamblului lipsește: com
 export const HOUSERA_COMPLEX_DELIVERY_MISSING = "Termenul de livrare al ansamblului lipsește: completează «Data livrării» în fișa ansamblului.";
 export const HOUSERA_COMPLEX_DELIVERY_PAST = "Termenul de livrare al ansamblului este în trecut: actualizează «Data livrării» sau schimbă stadiul ansamblului în «Finalizată».";
 export const HOUSERA_COMPLEX_NO_COMPLETE_TYPE = "Ansamblul nu are nicio unitate cu suprafață, preț și număr de unități: completează suprafața și prețul de vânzare la unități sau «Suprafață minimă (m²)», «Preț minim — suprascriere» și «Număr total unități» în fișa ansamblului.";
+export const HOUSERA_COMPLEX_COMMISSION_MISSING = "Comisionul lipsește: completează comisionul implicit la vânzare al agenției din Setări → Agenție.";
+export const HOUSERA_COMPLEX_NO_AGENT = "Ansamblul nu are agent responsabil cu email; rămâne pe contul agenției.";
+const COMMISSION_FIELDS = ["commission_percent", "commission_note", "no_commission"] as const;
+export type HouseraComplexContext = {
+  now?: Date;
+  /** Implicitele de comision și TVA ale agenției, din aceeași sursă ca la anunțuri. */
+  agency?: (AgencyCommissionDefaults & { commission_vat?: string | null }) | null;
+  /** Emailul utilizatorului din `developments.assigned_to`. */
+  agentEmail?: string | null;
+};
 export const HOUSERA_COMPLEX_HOUSE_REGIME_MISSING = "Regimul de înălțime al caselor lipsește: completează «Număr de etaje» la unitățile de tip casă din ansamblu.";
 
 /** `dev-<id>`: referința ansamblului în `PUT /listings/ref/{ref}`. */
@@ -152,7 +164,7 @@ export function mapDevelopmentToHouseraComplex(
   d: HouseraComplexDevelopment,
   allUnits: HouseraComplexUnit[],
   schema: HouseraSchema,
-  ctx: { now?: Date } = {},
+  ctx: HouseraComplexContext = {},
 ): HouseraComplexDraft {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -312,6 +324,30 @@ export function mapDevelopmentToHouseraComplex(
     rows.sort((a, b) => KIND_ORDER.indexOf(a.kind as Kind) - KIND_ORDER.indexOf(b.kind as Kind) || (a.rooms ?? -1) - (b.rooms ?? -1));
     put("unit_types", rows);
   } else errors.push("Nomenclatorul Housera nu are tipurile de unități ale ansamblului.");
+
+  // Comision (HC1b): implicitul agenției la vânzare, cu regulile anunțurilor (un singur câmp, cel mult 20%).
+  // Fără câmpurile de comision în nomenclator nu se trimite nimic și nu se cere nimic.
+  if (COMMISSION_FIELDS.some(applies)) {
+    const commission = agencyDefaultCommission(ctx.agency, "sale");
+    if (commission === null) errors.push(HOUSERA_COMPLEX_COMMISSION_MISSING);
+    else {
+      const terms = houseraCommissionTerms(commission);
+      if (terms.kind === "none") put("no_commission", true);
+      else if (terms.kind === "note") put("commission_note", terms.note);
+      else if (terms.percent > 20) errors.push(`Comisionul la vânzare nu poate depăși 20% (acum: ${String(terms.percent).replace(".", ",")}%). Corectează comisionul implicit al agenției din Setări → Agenție.`);
+      else put("commission_percent", terms.percent);
+    }
+  }
+  // TVA numai alături de un procent sau o notă efectiv incluse în payload.
+  if (payload["commission_percent"] !== undefined || payload["commission_note"] !== undefined) {
+    if (ctx.agency?.commission_vat === "plus_vat") put("commission_vat", true);
+    else if (ctx.agency?.commission_vat === "no_vat") put("commission_vat", false);
+  }
+
+  // Agent: emailul responsabilului ansamblului; fără el ansamblul rămâne pe contul agenției.
+  const email = (ctx.agentEmail ?? "").trim();
+  if (email) payload["agent"] = email;
+  else warnings.push(HOUSERA_COMPLEX_NO_AGENT);
 
   return { externalRef, payload, errors, warnings };
 }

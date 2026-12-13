@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HouseraSchema } from "./schema";
 import {
-  HOUSERA_COMPLEX_DELIVERY_PAST, HOUSERA_COMPLEX_FLOORS_MISSING, HOUSERA_COMPLEX_HOUSE_REGIME_MISSING, HOUSERA_COMPLEX_NO_COMPLETE_TYPE,
+  HOUSERA_COMPLEX_COMMISSION_MISSING, HOUSERA_COMPLEX_NO_AGENT, HOUSERA_COMPLEX_DELIVERY_PAST, HOUSERA_COMPLEX_FLOORS_MISSING, HOUSERA_COMPLEX_HOUSE_REGIME_MISSING, HOUSERA_COMPLEX_NO_COMPLETE_TYPE,
   HOUSERA_COMPLEX_STAGE_MISSING, houseraComplexDevelopmentId, houseraComplexRef, mapDevelopmentToHouseraComplex,
   type HouseraComplexDevelopment, type HouseraComplexUnit,
 } from "./complex-mapper";
@@ -150,5 +150,79 @@ describe("ansamblul Housera (type: complex)", () => {
     expect(houseraComplexDevelopmentId(houseraComplexRef(ID))).toBe(ID);
     expect(houseraComplexDevelopmentId(`${ID}-sale`)).toBeNull();
     expect(houseraComplexDevelopmentId(null)).toBeNull();
+  });
+});
+
+describe("comisionul și agentul ansamblului (HC1b)", () => {
+  const withCommission: HouseraSchema = {
+    ...schema,
+    fields: {
+      ...schema.fields,
+      commission_percent: field("decimal"), commission_note: field("text"), no_commission: field("boolean"), commission_vat: field("boolean"),
+    },
+  };
+  const run = (sale: string | null, vat: string | null = "plus_vat", agentEmail: string | null = "agent@example.test", s: HouseraSchema = withCommission) =>
+    mapDevelopmentToHouseraComplex(dev(), [unit()], s, { now, agency: { default_commission_sale: sale, default_commission_rent: "50%", commission_vat: vat }, agentEmail });
+
+  it("implicit „0%” sau „0”: no_commission, fără TVA", () => {
+    for (const zero of ["0%", "0"]) {
+      const r = run(zero);
+      expect(r.errors).toEqual([]);
+      expect(r.payload["no_commission"]).toBe(true);
+      for (const f of ["commission_percent", "commission_note", "commission_vat"]) expect(r.payload).not.toHaveProperty(f);
+    }
+  });
+
+  it("procent cu TVA-ul agenției; „2% + TVA” rămâne procent; text liber devine notă", () => {
+    const plus = run("2%");
+    expect(plus.errors).toEqual([]);
+    expect(plus.payload).toMatchObject({ commission_percent: 2, commission_vat: true });
+    expect(plus.payload).not.toHaveProperty("no_commission");
+    expect(plus.payload).not.toHaveProperty("commission_note");
+    expect(run("2% + TVA").payload).toMatchObject({ commission_percent: 2, commission_vat: true });
+    expect(run("2,5%", "no_vat").payload).toMatchObject({ commission_percent: 2.5, commission_vat: false });
+    expect(run("2%", null).payload).not.toHaveProperty("commission_vat");
+    const note = run("o chirie lunară", "no_vat");
+    expect(note.errors).toEqual([]);
+    expect(note.payload).toMatchObject({ commission_note: "o chirie lunară", commission_vat: false });
+    expect(note.payload).not.toHaveProperty("commission_percent");
+  });
+
+  it("peste 20% și implicit lipsă blochează local; comisionul la închiriere nu se folosește", () => {
+    const over = run("25%");
+    expect(over.errors).toEqual(["Comisionul la vânzare nu poate depăși 20% (acum: 25%). Corectează comisionul implicit al agenției din Setări → Agenție."]);
+    expect(over.payload).not.toHaveProperty("commission_percent");
+    expect(over.payload).not.toHaveProperty("commission_vat");
+    for (const missing of [null, "  "]) expect(run(missing).errors).toEqual([HOUSERA_COMPLEX_COMMISSION_MISSING]);
+    expect(mapDevelopmentToHouseraComplex(dev(), [unit()], withCommission, { now, agentEmail: "agent@example.test" }).errors).toEqual([HOUSERA_COMPLEX_COMMISSION_MISSING]);
+    expect(HOUSERA_COMPLEX_COMMISSION_MISSING).toBe("Comisionul lipsește: completează comisionul implicit la vânzare al agenției din Setări → Agenție.");
+  });
+
+  it("câmpurile de comision se trimit numai dacă nomenclatorul le aplică ansamblului", () => {
+    const none = run("2%", "plus_vat", "agent@example.test", schema);
+    expect(none.errors).toEqual([]);
+    for (const f of ["commission_percent", "commission_note", "no_commission", "commission_vat"]) expect(none.payload).not.toHaveProperty(f);
+    const others: HouseraSchema = { ...schema, fields: { ...schema.fields, commission_percent: field("decimal", ["apartment"]), no_commission: field("boolean", ["apartment"]), commission_vat: field("boolean", ["apartment"]) } };
+    expect(run(null, "plus_vat", "agent@example.test", others).errors).toEqual([]);
+    const noVat: HouseraSchema = { ...schema, fields: { ...schema.fields, commission_percent: field("decimal") } };
+    const r = run("2%", "plus_vat", "agent@example.test", noVat);
+    expect(r.payload).toMatchObject({ commission_percent: 2 });
+    expect(r.payload).not.toHaveProperty("commission_vat");
+  });
+
+  it("agent = emailul responsabilului; fără email rămâne pe contul agenției, cu avertisment", () => {
+    const withAgent = run("2%");
+    expect(withAgent.payload["agent"]).toBe("agent@example.test");
+    expect(withAgent.warnings).not.toContain(HOUSERA_COMPLEX_NO_AGENT);
+    for (const email of [null, " "]) {
+      const r = run("2%", "plus_vat", email);
+      expect(r.errors).toEqual([]);
+      expect(r.payload).not.toHaveProperty("agent");
+      expect(r.warnings).toContain(HOUSERA_COMPLEX_NO_AGENT);
+    }
+    expect(HOUSERA_COMPLEX_NO_AGENT).toBe("Ansamblul nu are agent responsabil cu email; rămâne pe contul agenției.");
+    expect(withAgent.payload).not.toHaveProperty("complex");
+    expect(withAgent.payload).not.toHaveProperty("unit_ref");
+    expect(withAgent.payload).not.toHaveProperty("price");
   });
 });

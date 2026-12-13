@@ -136,12 +136,20 @@ async function savePublication(admin: Admin, row: HouseraComplexPublication | nu
 }
 
 /** Maparea ansamblului din datele curente (ansamblu + unitățile nearhivate și neșterse). */
-export async function loadHouseraComplexDraft(admin: Admin, development: HouseraComplexDevelopment & { organization_id: string }, deps: HouseraComplexDeps = {}): Promise<HouseraComplexDraft> {
+export async function loadHouseraComplexDraft(admin: Admin, development: HouseraComplexDevelopment & { organization_id: string; assigned_to?: string | null }, deps: HouseraComplexDeps = {}): Promise<HouseraComplexDraft> {
   const { readCompleteRows } = await import("@/lib/site-feed/complete-read.server");
   const units = await readCompleteRows<HouseraComplexUnit>((from, to) => admin.from("properties").select(UNIT_COLS)
     .eq("organization_id", development.organization_id).eq("development_id", development.id).is("deleted_at", null).neq("status", "archived").order("id").range(from, to));
   const schema = await (deps.schema ?? (() => defaultSchema(envOf(deps))))();
-  return mapDevelopmentToHouseraComplex(development, units, schema, { now: deps.now?.() });
+  // HC1b: implicitele de comision și TVA ale agenției (aceeași citire ca la anunțuri) și emailul responsabilului.
+  const { data: agency } = await admin.from("organizations").select("default_commission_sale, default_commission_rent, commission_vat").eq("id", development.organization_id).maybeSingle();
+  let agentEmail: string | null = null;
+  if (development.assigned_to) {
+    const { data: prof } = await admin.from("profiles").select("email").eq("id", development.assigned_to).maybeSingle();
+    agentEmail = (prof?.email as string | null | undefined) ?? null;
+  }
+  const now = deps.now?.();
+  return mapDevelopmentToHouseraComplex(development, units, schema, { ...(now ? { now } : {}), agency: agency ?? null, agentEmail });
 }
 
 const storedOf = (row: HouseraComplexPublication | null, env: HouseraEnv): HouseraComplexStored => row && row.portal_env === env

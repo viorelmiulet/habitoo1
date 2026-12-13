@@ -285,6 +285,81 @@ describe("publicarea ansamblului pe Housera", () => {
   });
 });
 
+describe("comisionul și agentul la publicarea ansamblului (HC1b)", () => {
+  const commissionSchema: HouseraSchema = {
+    ...schema,
+    fields: { ...schema.fields, commission_percent: f("decimal"), commission_note: f("text"), no_commission: f("boolean"), commission_vat: f("boolean") },
+  };
+  const MISSING = "Ansamblul nu poate fi trimis la Housera: Comisionul lipsește: completează comisionul implicit la vânzare al agenției din Setări → Agenție.";
+  const withCommission = (reply: Parameters<typeof setup>[0], org: Row | null, assignedTo: string | null = "agent-1") => {
+    const t = setup(reply);
+    t.deps.schema = async () => commissionSchema;
+    if (org) t.tables["organizations"] = [{ id: ORG, ...org }];
+    t.tables["profiles"] = [{ id: "agent-1", email: "agent@example.test" }, { id: "agent-2", email: null }];
+    t.tables["developments"]![0]!["assigned_to"] = assignedTo;
+    return t;
+  };
+
+  it("trimite comisionul implicit la vânzare al agenției, TVA-ul și emailul responsabilului", async () => {
+    const t = withCommission(created, { default_commission_sale: "2%", default_commission_rent: "50%", commission_vat: "plus_vat" });
+    expect(await publishHouseraDevelopment(DEV, { force: true }, t.deps)).toMatchObject({ ok: true, action: "sent" });
+    const body = t.calls[0]!.body as Row;
+    expect(body).toMatchObject({ type: "complex", commission_percent: 2, commission_vat: true, agent: "agent@example.test" });
+    expect(body).not.toHaveProperty("no_commission");
+    expect(body).not.toHaveProperty("complex");
+    expect(body).not.toHaveProperty("unit_ref");
+
+    const zero = withCommission(created, { default_commission_sale: "0%", default_commission_rent: null, commission_vat: "plus_vat" }, "agent-2");
+    await publishHouseraDevelopment(DEV, { force: true }, zero.deps);
+    const zeroBody = zero.calls[0]!.body as Row;
+    expect(zeroBody).toMatchObject({ no_commission: true });
+    expect(zeroBody).not.toHaveProperty("commission_vat");
+    expect(zeroBody).not.toHaveProperty("agent");
+    expect((zero.tables["portal_operation_logs"]![0]!["portal_response"] as { note: string }).note).toContain("Ansamblul nu are agent responsabil cu email; rămâne pe contul agenției.");
+  });
+
+  it("fără comision implicit la vânzare se blochează local, fără nicio cerere", async () => {
+    const t = withCommission(created, { default_commission_sale: null, default_commission_rent: "50%", commission_vat: "plus_vat" });
+    expect(await publishHouseraDevelopment(DEV, { force: true }, t.deps)).toEqual({ ok: false, action: "blocked", message: MISSING });
+    expect(t.calls).toEqual([]);
+    expect(t.pub()).toMatchObject({ status: "error", last_error: MISSING });
+    const noOrg = withCommission(created, null);
+    expect(await publishHouseraDevelopment(DEV, { force: true }, noOrg.deps)).toMatchObject({ action: "blocked", message: MISSING });
+  });
+
+  it("ultima încercare refuzată și payload schimbat: verificarea periodică retrimite singură, o singură dată", async () => {
+    let refuse = true;
+    const t = setup((c) => (refuse ? refusal("commission_details_required", "commission_percent") : created(c)));
+    t.tables["organizations"] = [{ id: ORG, default_commission_sale: "0%", default_commission_rent: null, commission_vat: "plus_vat" }];
+    // Înainte de HC1b: payload fără comision, refuzat de Housera cu 422.
+    expect(await publishHouseraDevelopment(DEV, { force: true }, t.deps)).toMatchObject({ ok: false, action: "failed" });
+    const refusedHash = t.pub()!["payload_hash"];
+    expect(t.pub()).toMatchObject({ status: "error", external_uuid: null });
+    expect(refusedHash).toBeTruthy();
+    expect(t.calls[0]!.body).not.toHaveProperty("no_commission");
+    // Același conținut nu se retrimite.
+    t.pub()!["updated_at"] = "2026-12-13T06:00:00.000Z";
+    t.calls.length = 0;
+    expect(await sweepHouseraDevelopments(t.deps)).toEqual({ checked: 1, sent: 0, withdrawn: 0 });
+    expect(t.calls).toEqual([]);
+    // Cu comisionul în payload, amprenta diferă: verificarea periodică îl trimite fără nicio altă acțiune.
+    refuse = false;
+    t.deps.schema = async () => commissionSchema;
+    t.pub()!["updated_at"] = "2026-12-13T06:00:00.000Z";
+    expect(await sweepHouseraDevelopments(t.deps)).toEqual({ checked: 1, sent: 1, withdrawn: 0 });
+    expect(t.calls.map((c) => `${c.method} ${c.path}`)).toEqual([`PUT ${REF}`, "PUT listings/HEWPUTA8/photos"]);
+    expect(t.calls[0]!.body).toMatchObject({ no_commission: true });
+    expect(t.calls[0]!.body).not.toHaveProperty("commission_vat");
+    expect(t.pub()).toMatchObject({ status: "pending", external_uuid: "HEWPUTA8", last_error: null });
+    expect(t.pub()!["payload_hash"]).not.toBe(refusedHash);
+    // Trimis o dată: rularea următoare nu mai trimite nimic.
+    t.pub()!["updated_at"] = "2026-12-13T06:00:00.000Z";
+    t.calls.length = 0;
+    expect(await sweepHouseraDevelopments(t.deps)).toMatchObject({ sent: 0 });
+    expect(t.calls.filter((c) => c.method !== "GET")).toEqual([]);
+  });
+});
+
 describe("Housera în portalurile ansamblului", () => {
   it("este eligibil doar cu conexiune activă în mediul curent", () => {
     const row = { portal_credentials_encrypted: "enc", settings: { housera_env: "production" } };
