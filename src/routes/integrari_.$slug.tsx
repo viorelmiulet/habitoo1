@@ -4,7 +4,7 @@ import { CtaBand } from "@/components/marketing/CtaBand";
 import { PublicLayout } from "@/components/marketing/PublicLayout";
 import { Eyebrow, Container, Section } from "@/components/marketing/Section";
 import { publicHead } from "@/components/marketing/public-head";
-import { buildDynamicIntegrationPage, integrationPageAliasTarget, integrationPageBySlug as staticPageBySlug, RELATED_CTA_TEXT, type IntegrationPage as IntegrationPageData } from "@/lib/portals/integration-pages";
+import { buildDynamicIntegrationPage, integrationPageAliasTarget, integrationPageBySlug as staticPageBySlug, integrationRelatedLinks, RELATED_CTA_TEXT, type IntegrationPage as IntegrationPageData } from "@/lib/portals/integration-pages";
 import { integrationJsonLd } from "@/lib/portals/integration-jsonld";
 import { getPublicDynamicFeedPortals } from "@/lib/dynamic-feed-portals.functions";
 import { PublicAnswer } from "@/components/marketing/PublicAnswer";
@@ -27,11 +27,13 @@ export const Route = createFileRoute("/integrari_/$slug")({
   },
   loader: async ({ params }) => {
     const page = staticPageBySlug(params.slug);
-    if (page) return { slug: page.slug, logoUrl: null as string | null, dynamicPage: null as IntegrationPageData | null };
+    const portals = await getPublicDynamicFeedPortals();
+    if (page) return { slug: page.slug, logoUrl: null as string | null, dynamicPage: null as IntegrationPageData | null, related: integrationRelatedLinks(page, portals) };
     // Portalurile din SuperAdmin au pagină doar cât timp sunt active și vizibile public.
-    const portal = (await getPublicDynamicFeedPortals()).find((p) => p.id === params.slug);
+    const portal = portals.find((p) => p.id === params.slug);
     if (!portal) throw notFound();
-    return { slug: portal.id, logoUrl: portal.logo_url ? `/api/public/portal-logo/${portal.id}` : null, dynamicPage: buildDynamicIntegrationPage(portal) };
+    const dynamicPage = buildDynamicIntegrationPage(portal);
+    return { slug: portal.id, logoUrl: portal.logo_url ? `/api/public/portal-logo/${portal.id}` : null, dynamicPage, related: dynamicPage.related.slice(0, 3) };
   },
   head: ({ loaderData }) => {
     const page = loaderData ? (loaderData.dynamicPage ?? staticPageBySlug(loaderData.slug)) : null;
@@ -51,7 +53,7 @@ function H2({ children }: { children: React.ReactNode }) {
 }
 
 function IntegrationPage() {
-  const { slug, logoUrl, dynamicPage } = Route.useLoaderData();
+  const { slug, logoUrl, dynamicPage, related } = Route.useLoaderData();
   const page = dynamicPage ?? staticPageBySlug(slug);
   if (!page) throw notFound();
   return (
@@ -140,7 +142,7 @@ function IntegrationPage() {
         <Container className="max-w-3xl space-y-4">
           <H2>Vezi și</H2>
           <ul className="flex flex-wrap gap-3">
-            {page.related.slice(0, 3).map((r) => (
+            {related.map((r) => (
               <li key={r.slug}>
                 <Link to="/integrari/$slug" params={{ slug: r.slug }} className="ds-card ds-feature-card lift inline-block px-4 py-2.5 text-sm font-semibold text-navy">
                   {r.name}

@@ -830,6 +830,17 @@ export function dynamicIntegrationPages(defs: PortalDefinition[]): IntegrationPa
   return defs.filter((d) => d.dynamic_feed && d.status === "available" && d.show_public).map(buildDynamicIntegrationPage);
 }
 
+/** Preserve existing links; registry pages also rotate through the loaded public dynamic portals. */
+export function integrationRelatedLinks(page: IntegrationPage, defs: PortalDefinition[]): IntegrationPage["related"] {
+  const related = page.related.slice(0, 3);
+  const position = INTEGRATION_PAGES.findIndex((p) => p.slug === page.slug);
+  if (position < 0) return related;
+  const excluded = new Set([page.slug, ...related.map((p) => p.slug)]);
+  const candidates = dynamicIntegrationPages(defs).filter((p) => !excluded.has(p.slug));
+  const extra = candidates[position % candidates.length];
+  return extra ? [...related, { slug: extra.slug, name: extra.name }] : related;
+}
+
 export function dynamicIntegrationPageBySlug(slug: string): IntegrationPage | null {
   return DYNAMIC_INTEGRATION_PAGES.find((p) => p.slug === slug) ?? null;
 }
