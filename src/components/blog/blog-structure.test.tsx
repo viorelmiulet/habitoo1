@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Suspense, act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import { prerenderToNodeStream } from "react-dom/static";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -15,6 +16,7 @@ vi.mock("@tanstack/react-router", async (orig) => {
 });
 vi.mock("@/components/marketing/PublicLayout", () => ({ PublicLayout: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 
+import { ArticleToc, hasOwnNumber } from "./ArticleReading";
 import { ArticleShare, shareArticle } from "./ArticleShare";
 import { summaryPointsFromText } from "@/components/superadmin/BlogEditor";
 import type { BlogPost } from "@/lib/blog";
@@ -112,6 +114,33 @@ describe("cuprinsul", () => {
     expect(tocHeading(19)).toBe("Cuprins – 19 secțiuni");
     expect(tocHeading(21)).toBe("Cuprins – 21 de secțiuni");
     expect(withHeadingAnchors(BODY).html).toContain('<h2 id="prima-sectiune">Prima secțiune</h2>');
+  });
+});
+
+describe("cuprinsul fără numerotare dublă", () => {
+  const TOC = [{ id: "de-ce", text: "De ce contează" }, { id: "1-partile-contractului", text: "1. Părțile contractului" }, { id: "12-anexe", text: "12. Anexe" }, { id: "an", text: "2026 pe scurt" }, { id: "final", text: "Cum păstrezi contractele" }];
+  const items = () => [...new DOMParser().parseFromString(renderToStaticMarkup(<ArticleToc toc={TOC} />), "text/html").querySelectorAll("ol > li")];
+
+  it("intrarea care începe cu număr și punct nu primește numărul listei, iar textul rămâne întreg", () => {
+    const [, first, second] = items();
+    expect(first?.className).toBe("list-none");
+    expect(first?.textContent).toBe("1. Părțile contractului");
+    expect(first?.querySelector("a")?.getAttribute("href")).toBe("#1-partile-contractului");
+    expect(second?.className).toBe("list-none");
+    expect(second?.textContent).toBe("12. Anexe");
+  });
+
+  it("intrările fără număr rămân numerotate automat de listă", () => {
+    const all = items();
+    expect(all[0]?.parentElement?.className).toContain("list-decimal");
+    for (const index of [0, 3, 4]) expect(all[index]?.hasAttribute("class")).toBe(false);
+    expect(hasOwnNumber("2026 pe scurt")).toBe(false);
+    expect(hasOwnNumber("1.Fără spațiu")).toBe(false);
+  });
+
+  it("titlul numără toate intrările", () => {
+    expect(renderToStaticMarkup(<ArticleToc toc={TOC} />)).toContain(">Cuprins – 5 secțiuni</p>");
+    expect(items()).toHaveLength(5);
   });
 });
 

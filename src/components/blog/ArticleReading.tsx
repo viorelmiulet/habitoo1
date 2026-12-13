@@ -56,6 +56,9 @@ export function currentHeading(tops: readonly { id: string; top: number }[], off
   return current;
 }
 
+/** A heading that already starts with its own number („1. ”, „12. ”) is listed without the automatic one. */
+export function hasOwnNumber(text: string): boolean { return /^\d+\.\s/.test(text); }
+
 /** The article's table of contents; marks the section being read once the page is live. */
 export function ArticleToc({ toc }: { toc: readonly { id: string; text: string }[] }) {
   const [current, setCurrent] = useState<string | null>(null);
@@ -75,7 +78,7 @@ export function ArticleToc({ toc }: { toc: readonly { id: string; text: string }
       <p className="font-semibold text-navy">{tocHeading(toc.length)}</p>
       <ol className="mt-3 list-decimal space-y-2 pl-5">
         {toc.map((item) => (
-          <li key={item.id}>
+          <li key={item.id} className={hasOwnNumber(item.text) ? "list-none" : undefined}>
             <a className="toc-link text-gold-dark hover:underline" href={`#${item.id}`} {...(current === item.id ? { "aria-current": "location" as const } : {})}>
               {item.text}
             </a>
