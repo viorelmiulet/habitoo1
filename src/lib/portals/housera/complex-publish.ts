@@ -68,7 +68,7 @@ export async function publishHouseraComplex(input: {
       // Firma are deja ansamblul: îl păstrăm ca ansamblul nostru și îl edităm (tipul și tranzacția nu se schimbă după creare).
       const { type: _type, transaction: _transaction, ...patch } = body;
       res = await client.requestMeta<WriteBody>(`listings/${enc(e.existing.code)}`, { method: "PATCH", body: patch });
-      if (!str(res.data?.data?.code)) res = { ...res, data: { ...(res.data ?? {}), data: { ...(res.data?.data ?? {}), code: e.existing.code } } };
+      if (!str(res.data?.data?.code)) res = { ...res, data: { ...res.data, data: { ...res.data?.data, code: e.existing.code } } };
       adopted = true;
     } else if (e instanceof HouseraError && e.status === 412 && e.code === "listing_changed_meanwhile" && stored.code) {
       // Habitoo câștigă: recitim versiunea curentă și retrimitem o singură dată.
