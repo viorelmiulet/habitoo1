@@ -54,6 +54,7 @@ describe("SEO2 extra", () => {
   });
   it("breadcrumb Acasă › Blog › articol", () => {
     expect(blogBreadcrumbJsonLd({ slug: "ghid", title: "Ghid" }).itemListElement.map((i) => i.name)).toEqual(["Acasă", "Blog", "Ghid"]);
+    expect(blogBreadcrumbJsonLd({ slug: "ghid", title: "Ghid", category: "CRM" }).itemListElement.map((i) => [i.position, i.name, i.item])).toEqual([[1, "Acasă", "https://www.habitoo.ro/"], [2, "Blog", "https://www.habitoo.ro/blog"], [3, "CRM", "https://www.habitoo.ro/blog"], [4, "Ghid", "https://www.habitoo.ro/blog/ghid"]]);
   });
   it("BlogPosting inLanguage ro-RO and publisher logo", () => {
     const ld = blogPostingJsonLd(post, { description: "d", words: 3, image: "https://x/i.png" });

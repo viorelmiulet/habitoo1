@@ -2850,6 +2850,13 @@
       "when": 1797146523668,
       "tag": "0406_hc1_parent_only_development_portals",
       "breakpoints": true
+    },
+    {
+      "idx": 407,
+      "version": "7",
+      "when": 1797185312129,
+      "tag": "0407_bl1_blog_summary_points",
+      "breakpoints": true
     }
   ]
 }

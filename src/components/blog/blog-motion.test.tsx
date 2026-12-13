@@ -96,8 +96,8 @@ describe("articol — HTML de server", () => {
     const html = await render();
     for (const part of ["Articol fictiv despre organizare", "Text fictiv unu.", "Text fictiv doi.", "Text fictiv trei.", "Pe scurt", "Rezumat fictiv al articolului.", "Articole înrudite", "Al doilea articol fictiv", "Al treilea articol fictiv"]) expect(html).toContain(part);
     expect(html).toContain('<h2 id="prima-sectiune">Prima secțiune</h2>');
-    expect(html).toMatch(/<nav aria-label="Cuprins"[^>]*><p[^>]*>Cuprins<\/p><ol[^>]*><li><a class="toc-link text-gold-dark hover:underline" href="#prima-sectiune">Prima secțiune<\/a><\/li>/);
-    expect(html).not.toContain("aria-current");
+    expect(html).toMatch(/<nav aria-label="Cuprins"[^>]*><p[^>]*>Cuprins – 3 secțiuni<\/p><ol[^>]*><li><a class="toc-link text-gold-dark hover:underline" href="#prima-sectiune">Prima secțiune<\/a><\/li>/);
+    expect(html).not.toContain('aria-current="location"'); // breadcrumb-ul își marchează pagina curentă; cuprinsul nu marchează nimic pe server
     expect(html).not.toContain("anim-wait");
   });
 

@@ -21,6 +21,25 @@ export function withHeadingAnchors(html: string): { html: string; toc: Toc } {
   return { html: out, toc: all.length >= 3 ? all : [] };
 }
 
+/** Drops a closing „Pe scurt” section (the last H2, up to a following rule or the end): the box above the article already shows the summary. */
+export function withoutClosingSummary(html: string): string {
+  const last = [...html.matchAll(/<h2(?:\s[^>]*)?>([\s\S]*?)<\/h2>/g)].at(-1);
+  if (!last || last.index === undefined || strip(last[1] ?? "").toLowerCase() !== "pe scurt") return html;
+  const rest = html.slice(last.index + last[0].length); const rule = rest.search(/<hr\b/);
+  return html.slice(0, last.index).trimEnd() + (rule < 0 ? "" : `\n${rest.slice(rule)}`);
+}
+
+/** „Cuprins – N secțiuni”, with „de” for 20 and above. */
+export function tocHeading(count: number): string {
+  const tail = count % 100;
+  return `Cuprins – ${count} ${count === 1 ? "secțiune" : `${tail === 0 || tail >= 20 ? "de " : ""}secțiuni`}`;
+}
+
+export function normalizeSummaryPoints(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => { const text = typeof item === "string" ? item.trim() : ""; return text ? [text] : []; });
+}
+
 export function blogAnswer(excerpt: string | null | undefined, html: string): string {
   const source = excerpt?.trim() || strip(html.match(/<p>([\s\S]*?)<\/p>/)?.[1] ?? "");
   const sentences = source.match(/[^.!?]+[.!?]+/g) ?? [source];
@@ -72,9 +91,16 @@ export function blogPostingJsonLd(post: Pick<BlogPost, "slug" | "title" | "publi
   return { "@type": "BlogPosting", "@id": `${url}#article`, headline: post.title, description: opts.description, ...(opts.image ? { image: opts.image } : {}), datePublished: post.published_at, dateModified: post.updated_at, author: BLOG_AUTHOR, publisher: { "@type": "Organization", "@id": BLOG_ORG_ID, name: "Habitoo", logo: { "@type": "ImageObject", url: `${BLOG_SITE}/assets/habitoo-logo.png` } }, mainEntityOfPage: { "@type": "WebPage", "@id": url }, inLanguage: "ro-RO", wordCount: opts.words };
 }
 
-export function blogBreadcrumbJsonLd(post: Pick<BlogPost, "slug" | "title">) {
+export type BlogCrumb = { name: string; path: string };
+/** Acasă › Blog › categorie › titlu: one list for the visible breadcrumb and its JSON-LD. The category has no page of its own, so it leads to the blog list, where categories are filtered. */
+export function blogBreadcrumbItems(post: Pick<BlogPost, "slug" | "title"> & { category?: string | null }): BlogCrumb[] {
+  const category = post.category?.trim();
+  return [{ name: "Acasă", path: "/" }, { name: "Blog", path: "/blog" }, ...(category ? [{ name: category, path: "/blog" }] : []), { name: post.title, path: `/blog/${post.slug}` }];
+}
+
+export function blogBreadcrumbJsonLd(post: Pick<BlogPost, "slug" | "title"> & { category?: string | null }) {
   const url = `${BLOG_SITE}/blog/${post.slug}`;
-  return { "@type": "BreadcrumbList", "@id": `${url}#breadcrumb`, itemListElement: [{ "@type": "ListItem", position: 1, name: "Acasă", item: `${BLOG_SITE}/` }, { "@type": "ListItem", position: 2, name: "Blog", item: `${BLOG_SITE}/blog` }, { "@type": "ListItem", position: 3, name: post.title, item: url }] };
+  return { "@type": "BreadcrumbList", "@id": `${url}#breadcrumb`, itemListElement: blogBreadcrumbItems(post).map((crumb, index) => ({ "@type": "ListItem", position: index + 1, name: crumb.name, item: `${BLOG_SITE}${crumb.path}` })) };
 }
 
 export function blogFaqJsonLd(slugValue: string, faq: BlogFaq[]) {

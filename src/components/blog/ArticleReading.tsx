@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/components/motion/use-in-view-once";
+import { tocHeading } from "@/lib/marketing/blog-aeo";
 
 /** Runs `measure` now and, at most once per frame, on every scroll, resize or change of page height. */
 function onScrollFrame(measure: () => void): () => void {
@@ -71,7 +72,7 @@ export function ArticleToc({ toc }: { toc: readonly { id: string; text: string }
   if (!toc.length) return null;
   return (
     <nav aria-label="Cuprins" className="article-toc mt-8 rounded-2xl border border-border p-6">
-      <p className="font-semibold text-navy">Cuprins</p>
+      <p className="font-semibold text-navy">{tocHeading(toc.length)}</p>
       <ol className="mt-3 list-decimal space-y-2 pl-5">
         {toc.map((item) => (
           <li key={item.id}>

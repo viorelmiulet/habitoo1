@@ -1965,6 +1965,7 @@ export type Database = {
           seo_title: string | null
           slug: string
           status: string
+          summary_points: string[]
           title: string
           updated_at: string
         }
@@ -1984,6 +1985,7 @@ export type Database = {
           seo_title?: string | null
           slug: string
           status?: string
+          summary_points?: string[]
           title: string
           updated_at?: string
         }
@@ -2002,6 +2004,7 @@ export type Database = {
           seo_title?: string | null
           slug?: string
           status?: string
+          summary_points?: string[]
           title?: string
           updated_at?: string
         }

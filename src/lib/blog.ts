@@ -17,11 +17,16 @@ export type BlogPost = {
   seo_title: string | null;
   seo_description: string | null;
   faq?: BlogFaq[];
+  /** Ideile-cheie din caseta „Pe scurt” (3–5 la articolele noi). */
+  summary_points?: string[];
   created_at: string;
   updated_at: string;
 };
 
 export type BlogPostInput = Omit<BlogPost, "id" | "contentHtml" | "created_at" | "updated_at" | "reading_minutes"> & { id?: string };
+
+export const BLOG_SUMMARY_POINTS_MIN = 3;
+export const BLOG_SUMMARY_POINTS_MAX = 5;
 
 export function slugifyBlogTitle(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
