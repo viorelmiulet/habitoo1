@@ -43,7 +43,7 @@ describe("pagini integrări", () => {
     expect(withLeads).toEqual(["housera", "properstar", "storia", "vdi"]);
   });
   it("sitemap conține paginile cu lastmod", () => {
-    expect(INTEGRATION_PAGES_LASTMOD).toBe("2026-10-29");
+    expect(INTEGRATION_PAGES_LASTMOD).toBe("2026-12-13");
     const xml = buildStaticSitemapXml();
     for (const s of SLUGS) expect(xml).toContain(`<loc>https://www.habitoo.ro/integrari/${s}</loc>\n    <lastmod>`);
   });

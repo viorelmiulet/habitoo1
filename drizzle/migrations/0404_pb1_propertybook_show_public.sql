@@ -1,0 +1,1 @@
+UPDATE public.dynamic_feed_portals SET show_public = true WHERE slug = 'propertybook-ro';

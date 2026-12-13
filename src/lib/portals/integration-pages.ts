@@ -5,7 +5,7 @@
 import { getPortalDefinition, isPortalCovered, PORTAL_GROUPS, PORTALS, PROMOTION_CATALOGS, portalIntegrationOwner, type PortalDefinition } from "./registry";
 import { isKeyRequestPortal } from "./imospot-key-request";
 
-export const INTEGRATION_PAGES_LASTMOD = "2026-10-29";
+export const INTEGRATION_PAGES_LASTMOD = "2026-12-13";
 
 /** Portaluri unde Habitoo preia efectiv mesajele ca lead-uri (webhook/parser în cod). */
 const LEAD_PORTALS = new Set(["storia", "vdi", "properstar", "housera", "homezz"]);
@@ -728,6 +728,43 @@ const DYNAMIC_CONTENT: Record<string, Content & { canDo: string[]; dailyWork: st
     ],
     website: { href: "https://www.mvaimobiliare.ro/", label: "mvaimobiliare.ro" },
   },
+  "propertybook-ro": {
+    slug: "propertybook-ro",
+    name: "PropertyBook.ro",
+    description: "Ofertele agenției ajung pe PropertyBook.ro din Habitoo CRM: soliciți activarea, bifezi anunțurile, iar cererile clienților intră ca lead-uri la agent.",
+    intro: [
+      "PropertyBook.ro este un portal de anunțuri imobiliare din România, cu apartamente, case, terenuri și spații comerciale, de vânzare și de închiriat. Pe portal apar anunțuri de la agenți imobiliari și de la dezvoltatori.",
+      "După activare, PropertyBook.ro preia automat ofertele pe care agenția le alege în Habitoo, cu pozele, agentul responsabil și modificările făcute ulterior. Nu copiezi anunțul separat pe portal: textul, prețul și pozele rămân în Habitoo.",
+      "Cererile pe care clienții le trimit de pe PropertyBook.ro ajung în Habitoo ca lead-uri, la agentul anunțului, iar starea publicării o vezi tot în Habitoo.",
+    ],
+    canDo: [
+      "Alegi din Habitoo ce oferte apar pe PropertyBook.ro; portalul le preia singur, cu pozele și agentul responsabil.",
+      "Modificările de preț, descriere sau poze ajung pe portal automat, la următoarea preluare.",
+      "Cererile clienților trimise de PropertyBook.ro intră în Habitoo ca lead-uri, la agentul anunțului.",
+      "Vezi în Habitoo starea publicării pentru fiecare ofertă.",
+      "Dacă debifezi sau retragi oferta, aceasta iese de pe portal la următoarea preluare.",
+    ],
+    dailyWork: [
+      "Introduci proprietatea o singură dată în Habitoo: datele, pozele, descrierea și agentul responsabil.",
+      "În fila Publicare a proprietății bifezi PropertyBook.ro. Portalul preia oferta și, mai târziu, modificările ei, fără să apeși nimic în plus.",
+      "Când proprietatea nu mai este de actualitate, debifezi portalul sau retragi oferta, iar aceasta iese de pe PropertyBook.ro la următoarea preluare.",
+    ],
+    activationText: "Administratorul agenției apasă „Solicită activarea” la PropertyBook.ro, în Setări → Portaluri. Habitoo trimite cererea către PropertyBook.ro, care confirmă condițiile comerciale direct cu agenția. Ofertele devin vizibile pentru portal abia după activarea făcută de echipa Habitoo. Retragerea rămâne posibilă oricând.",
+    notes: [
+      "Un anunț care este și de vânzare, și de închiriere apare pe PropertyBook.ro ca două anunțuri separate.",
+      "Numerele de telefon și adresele de email scrise în descriere nu se trimit către portal.",
+      "PropertyBook.ro preia doar ofertele bifate pentru el, nu toate proprietățile agenției.",
+      "Condițiile comerciale le stabilești direct cu PropertyBook.ro.",
+    ],
+    faq: [
+      { q: "Cum activez PropertyBook.ro?", a: "Administratorul agenției apasă „Solicită activarea” la PropertyBook.ro, în Setări → Portaluri. După activare, agenții bifează portalul la ofertele pe care vor să le afișeze." },
+      { q: "De ce activarea nu este imediată?", a: "Habitoo trimite cererea către PropertyBook.ro, care confirmă condițiile comerciale direct cu agenția. Ofertele devin vizibile pentru portal abia după ce echipa Habitoo face activarea." },
+      { q: "Cum ajung modificările pe PropertyBook.ro?", a: "Modifici oferta în Habitoo, iar PropertyBook.ro preia varianta nouă, cu pozele ei, la următoarea preluare. Nu trebuie să trimiți nimic separat." },
+      { q: "Cum scot un anunț de pe PropertyBook.ro?", a: "Debifezi PropertyBook.ro la oferta respectivă sau retragi oferta în Habitoo. Aceasta iese de pe portal la următoarea preluare, iar proprietatea rămâne în portofoliul agenției." },
+      { q: "Cine primește cererile clienților?", a: "Cererile trimise de PropertyBook.ro ajung în Habitoo ca lead-uri, la agentul responsabil de anunț." },
+    ],
+    website: { href: "https://propertybook.ro", label: "propertybook.ro" },
+  },
 };
 
 export const DYNAMIC_INTEGRATION_PAGES: IntegrationPage[] = Object.values(DYNAMIC_CONTENT).map((c) => ({
@@ -822,6 +859,8 @@ const INTEGRATION_PAGE_ALIASES: Record<string, string> = {
   meta: "catalog-facebook",
   "imobiliare-plus": "imobiliareplus",
   "imobiliareplus-ro": "imobiliareplus",
+  // Portal din SuperAdmin cu pagină curatoriată: pagina există doar cât timp e afișat public.
+  propertybook: "propertybook-ro",
 };
 
 // „imospot-ro", „vdi-ro" etc. → pagina fără sufix, pentru fiecare portal cu pagină proprie.

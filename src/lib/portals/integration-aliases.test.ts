@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { BLOG_SITE_URL, buildStaticSitemapXml } from "@/lib/blog-discovery";
 import {
+  DYNAMIC_INTEGRATION_PAGES,
   INTEGRATION_PAGES,
+  dynamicIntegrationPageBySlug,
   integrationPageAliasTarget,
   integrationPageAliases,
   integrationPageBySlug,
@@ -53,13 +55,14 @@ describe("aliasurile paginilor de integrare", () => {
   });
 
   it("niciun alias nu trimite la o pagină inexistentă și niciun alias nu e o pagină reală", () => {
-    const slugs = new Set(INTEGRATION_PAGES.map((p) => p.slug));
+    // Paginile canonice: cele din registru și cele curatoriate ale portalurilor din SuperAdmin.
+    const slugs = new Set([...INTEGRATION_PAGES, ...DYNAMIC_INTEGRATION_PAGES].map((p) => p.slug));
     const aliases = integrationPageAliases();
     expect(aliases.length).toBeGreaterThanOrEqual(Object.keys(REQUESTED).length);
     for (const { alias, slug } of aliases) {
       expect(slugs.has(slug), `${alias} → ${slug}: pagina canonică lipsește`).toBe(true);
       expect(slugs.has(alias), `${alias}: aliasul e o pagină reală`).toBe(false);
-      expect(integrationPageBySlug(slug)?.slug, `${alias} → ${slug}`).toBe(slug);
+      expect((integrationPageBySlug(slug) ?? dynamicIntegrationPageBySlug(slug))?.slug, `${alias} → ${slug}`).toBe(slug);
     }
   });
 
