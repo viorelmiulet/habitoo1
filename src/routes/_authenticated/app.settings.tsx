@@ -34,6 +34,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { PublicProfileLink } from "@/components/app/PublicProfileLink";
 import { AgencyDescriptionPreview } from "@/components/app/AgencyDescriptionPreview";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { NewsEmailPreferenceCard } from "@/components/app/NewsEmailPreferenceCard";
 import { ImoradarAutoCard } from "@/components/app/ImoradarAutoCard";
 
 import { ProperstarFeedCard } from "@/components/app/ProperstarFeedCard";
@@ -451,6 +452,11 @@ function SettingsPage() {
                 />
               ) : null}
             </SettingsCard>
+            <div className="mt-6">
+              <SettingsCard title="Emailuri de la Habitoo" description="Alege dacă primești pe email noutățile Habitoo.">
+                <NewsEmailPreferenceCard />
+              </SettingsCard>
+            </div>
             {user?.profile?.organization_id ? (
               <div className="mt-6">
                 <SettingsCard title="Extensia Chrome" description="Dispozitivele pe care extensia Habitoo Catch este conectată la contul tău.">

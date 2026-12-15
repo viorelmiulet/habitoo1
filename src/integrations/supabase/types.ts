@@ -953,6 +953,146 @@ export type Database = {
           },
         ]
       }
+      agency_announcement_recipients: {
+        Row: {
+          announcement_id: string
+          attempts: number
+          claimed_at: string | null
+          created_at: string
+          email: string
+          error: string | null
+          id: string
+          organization_id: string
+          provider_message_id: string | null
+          retryable: boolean
+          sent_at: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          announcement_id: string
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          email: string
+          error?: string | null
+          id?: string
+          organization_id: string
+          provider_message_id?: string | null
+          retryable?: boolean
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          announcement_id?: string
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          email?: string
+          error?: string | null
+          id?: string
+          organization_id?: string
+          provider_message_id?: string | null
+          retryable?: boolean
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agency_announcement_recipients_announcement_id_fkey"
+            columns: ["announcement_id"]
+            isOneToOne: false
+            referencedRelation: "agency_announcements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agency_announcement_subscriptions: {
+        Row: {
+          news_unsubscribed_at: string | null
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          news_unsubscribed_at?: string | null
+          token?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          news_unsubscribed_at?: string | null
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      agency_announcements: {
+        Row: {
+          audience: string
+          body: string
+          button_label: string | null
+          button_url: string | null
+          category: string
+          created_at: string
+          created_by: string | null
+          finished_at: string | null
+          id: string
+          in_app: boolean
+          organization_ids: string[] | null
+          scheduled_at: string | null
+          started_at: string | null
+          status: string
+          subject: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience?: string
+          body?: string
+          button_label?: string | null
+          button_url?: string | null
+          category: string
+          created_at?: string
+          created_by?: string | null
+          finished_at?: string | null
+          id?: string
+          in_app?: boolean
+          organization_ids?: string[] | null
+          scheduled_at?: string | null
+          started_at?: string | null
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Update: {
+          audience?: string
+          body?: string
+          button_label?: string | null
+          button_url?: string | null
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          finished_at?: string | null
+          id?: string
+          in_app?: boolean
+          organization_ids?: string[] | null
+          scheduled_at?: string | null
+          started_at?: string | null
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       agency_registration_requests: {
         Row: {
           agency_name: string
@@ -15571,6 +15711,91 @@ export type Database = {
       admin_change_user_organization: {
         Args: { _new_org: string; _user_id: string }
         Returns: undefined
+      }
+      agency_announcement_audience: {
+        Args: { _audience: string; _category: string; _org_ids: string[] }
+        Returns: {
+          email: string
+          organization_id: string
+          unsubscribed: boolean
+          user_id: string
+        }[]
+      }
+      agency_announcement_begin: { Args: { _id: string }; Returns: undefined }
+      agency_announcement_claim: {
+        Args: { _limit?: number }
+        Returns: {
+          announcement_id: string
+          body: string
+          button_label: string
+          button_url: string
+          category: string
+          email: string
+          recipient_id: string
+          subject: string
+          token: string
+        }[]
+      }
+      agency_announcement_counts: { Args: { _id: string }; Returns: Json }
+      agency_announcement_finalize: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      agency_announcement_for_me: { Args: { _id: string }; Returns: Json }
+      agency_announcement_list: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          audience: string
+          category: string
+          created_at: string
+          failed: number
+          finished_at: string
+          id: string
+          in_app: boolean
+          pending: number
+          scheduled_at: string
+          sent: number
+          skipped: number
+          started_at: string
+          status: string
+          subject: string
+          total: number
+        }[]
+      }
+      agency_announcement_news_get: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      agency_announcement_news_set: {
+        Args: { _enabled: boolean }
+        Returns: boolean
+      }
+      agency_announcement_preview: {
+        Args: { _audience: string; _category: string; _org_ids: string[] }
+        Returns: Json
+      }
+      agency_announcement_result: {
+        Args: {
+          _error?: string
+          _ok: boolean
+          _provider_id?: string
+          _recipient_id: string
+          _retryable?: boolean
+        }
+        Returns: undefined
+      }
+      agency_announcement_retry_failed: {
+        Args: { _id: string }
+        Returns: number
+      }
+      agency_announcement_schedule: {
+        Args: { _at: string; _id: string }
+        Returns: undefined
+      }
+      agency_announcement_send: { Args: { _id: string }; Returns: Json }
+      agency_announcement_unsubscribe: {
+        Args: { _subscribe?: boolean; _token: string }
+        Returns: boolean
       }
       agency_stats_inactive_reason: {
         Args: {

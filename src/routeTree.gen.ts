@@ -56,6 +56,7 @@ import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as BlogRssDotxmlRouteImport } from './routes/blog/rss[.]xml'
 import { Route as ComparatieIndexRouteImport } from './routes/comparatie.index'
 import { Route as ComparatieCostCrmPeAgentieVsPeAgentRouteImport } from './routes/comparatie.cost-crm-pe-agentie-vs-pe-agent'
+import { Route as DezabonareNoutatiTokenRouteImport } from './routes/dezabonare-noutati.$token'
 import { Route as DezabonareTokenRouteImport } from './routes/dezabonare.$token'
 import { Route as FunctionalitatiSlugRouteImport } from './routes/functionalitati_.$slug'
 import { Route as IntegrariSlugRouteImport } from './routes/integrari_.$slug'
@@ -110,6 +111,7 @@ import { Route as AuthenticatedAppAcpIndexRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAppAcpIdRouteImport } from './routes/_authenticated/app.acp.$id'
 import { Route as AuthenticatedAppAcpNewRouteImport } from './routes/_authenticated/app.acp.new'
 import { Route as AuthenticatedAppAnunturiParticulariIdRouteImport } from './routes/_authenticated/app.anunturi-particulari_.$id'
+import { Route as AuthenticatedAppComunicariIdRouteImport } from './routes/_authenticated/app.comunicari.$id'
 import { Route as AuthenticatedAppContactsIndexRouteImport } from './routes/_authenticated/app.contacts.index'
 import { Route as AuthenticatedAppContactsIdRouteImport } from './routes/_authenticated/app.contacts.$id'
 import { Route as AuthenticatedAppContractsIndexRouteImport } from './routes/_authenticated/app.contracts.index'
@@ -131,13 +133,17 @@ import { Route as AuthenticatedSuperadminAgenciesIdRouteImport } from './routes/
 import { Route as AuthenticatedSuperadminBlogIndexRouteImport } from './routes/_authenticated/superadmin.blog.index'
 import { Route as AuthenticatedSuperadminCampaniiEmailIndexRouteImport } from './routes/_authenticated/superadmin.campanii-email.index'
 import { Route as AuthenticatedSuperadminCampaniiEmailIdRouteImport } from './routes/_authenticated/superadmin.campanii-email.$id'
+import { Route as AuthenticatedSuperadminComunicariIndexRouteImport } from './routes/_authenticated/superadmin.comunicari.index'
+import { Route as AuthenticatedSuperadminComunicariIdRouteImport } from './routes/_authenticated/superadmin.comunicari.$id'
 import { Route as AuthenticatedSuperadminUsersIndexRouteImport } from './routes/_authenticated/superadmin.users.index'
 import { Route as AuthenticatedSuperadminUsersIdRouteImport } from './routes/_authenticated/superadmin.users.$id'
+import { Route as ApiPublicAnnouncementsUnsubscribeRouteImport } from './routes/api/public/announcements/unsubscribe'
 import { Route as ApiPublicBlogMediaSplatRouteImport } from './routes/api/public/blog-media/$'
 import { Route as ApiPublicBlogOgSplatRouteImport } from './routes/api/public/blog-og/$'
 import { Route as ApiPublicCronAccountDeletionRouteImport } from './routes/api/public/cron/account-deletion'
 import { Route as ApiPublicCronAcpEnrichRouteImport } from './routes/api/public/cron/acp-enrich'
 import { Route as ApiPublicCronActiveMatchRouteImport } from './routes/api/public/cron/active-match'
+import { Route as ApiPublicCronAgencyAnnouncementsRouteImport } from './routes/api/public/cron/agency-announcements'
 import { Route as ApiPublicCronChatEmailRouteImport } from './routes/api/public/cron/chat-email'
 import { Route as ApiPublicCronCommissionRatesRouteImport } from './routes/api/public/cron/commission-rates'
 import { Route as ApiPublicCronDevelopmentCloneRouteImport } from './routes/api/public/cron/development-clone'
@@ -520,6 +526,11 @@ const ComparatieCostCrmPeAgentieVsPeAgentRoute =
     path: '/comparatie/cost-crm-pe-agentie-vs-pe-agent',
     getParentRoute: () => rootRouteImport,
   } as any)
+const DezabonareNoutatiTokenRoute = DezabonareNoutatiTokenRouteImport.update({
+  id: '/dezabonare-noutati/$token',
+  path: '/dezabonare-noutati/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DezabonareTokenRoute = DezabonareTokenRouteImport.update({
   id: '/dezabonare/$token',
   path: '/dezabonare/$token',
@@ -827,6 +838,12 @@ const AuthenticatedAppAnunturiParticulariIdRoute =
     path: '/anunturi-particulari/$id',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppComunicariIdRoute =
+  AuthenticatedAppComunicariIdRouteImport.update({
+    id: '/comunicari/$id',
+    path: '/comunicari/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppContactsIndexRoute =
   AuthenticatedAppContactsIndexRouteImport.update({
     id: '/contacts/',
@@ -952,6 +969,18 @@ const AuthenticatedSuperadminCampaniiEmailIdRoute =
     path: '/campanii-email/$id',
     getParentRoute: () => AuthenticatedSuperadminRoute,
   } as any)
+const AuthenticatedSuperadminComunicariIndexRoute =
+  AuthenticatedSuperadminComunicariIndexRouteImport.update({
+    id: '/comunicari/',
+    path: '/comunicari/',
+    getParentRoute: () => AuthenticatedSuperadminRoute,
+  } as any)
+const AuthenticatedSuperadminComunicariIdRoute =
+  AuthenticatedSuperadminComunicariIdRouteImport.update({
+    id: '/comunicari/$id',
+    path: '/comunicari/$id',
+    getParentRoute: () => AuthenticatedSuperadminRoute,
+  } as any)
 const AuthenticatedSuperadminUsersIndexRoute =
   AuthenticatedSuperadminUsersIndexRouteImport.update({
     id: '/users/',
@@ -963,6 +992,12 @@ const AuthenticatedSuperadminUsersIdRoute =
     id: '/users/$id',
     path: '/users/$id',
     getParentRoute: () => AuthenticatedSuperadminRoute,
+  } as any)
+const ApiPublicAnnouncementsUnsubscribeRoute =
+  ApiPublicAnnouncementsUnsubscribeRouteImport.update({
+    id: '/api/public/announcements/unsubscribe',
+    path: '/api/public/announcements/unsubscribe',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicBlogMediaSplatRoute = ApiPublicBlogMediaSplatRouteImport.update({
   id: '/api/public/blog-media/$',
@@ -989,6 +1024,12 @@ const ApiPublicCronActiveMatchRoute =
   ApiPublicCronActiveMatchRouteImport.update({
     id: '/api/public/cron/active-match',
     path: '/api/public/cron/active-match',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicCronAgencyAnnouncementsRoute =
+  ApiPublicCronAgencyAnnouncementsRouteImport.update({
+    id: '/api/public/cron/agency-announcements',
+    path: '/api/public/cron/agency-announcements',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicCronChatEmailRoute = ApiPublicCronChatEmailRouteImport.update({
@@ -1867,6 +1908,7 @@ export interface FileRoutesByFullPath {
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/rss.xml': typeof BlogRssDotxmlRoute
   '/comparatie/cost-crm-pe-agentie-vs-pe-agent': typeof ComparatieCostCrmPeAgentieVsPeAgentRoute
+  '/dezabonare-noutati/$token': typeof DezabonareNoutatiTokenRoute
   '/dezabonare/$token': typeof DezabonareTokenRoute
   '/functionalitati/$slug': typeof FunctionalitatiSlugRoute
   '/integrari/$slug': typeof IntegrariSlugRoute
@@ -1923,6 +1965,7 @@ export interface FileRoutesByFullPath {
   '/app/acp/$id': typeof AuthenticatedAppAcpIdRoute
   '/app/acp/new': typeof AuthenticatedAppAcpNewRoute
   '/app/anunturi-particulari/$id': typeof AuthenticatedAppAnunturiParticulariIdRoute
+  '/app/comunicari/$id': typeof AuthenticatedAppComunicariIdRoute
   '/app/contacts/$id': typeof AuthenticatedAppContactsIdRoute
   '/app/contracts/$id': typeof AuthenticatedAppContractsIdRoute
   '/app/developments/$id': typeof AuthenticatedAppDevelopmentsIdRoute
@@ -1936,12 +1979,15 @@ export interface FileRoutesByFullPath {
   '/app/team/$id': typeof AuthenticatedAppTeamIdRoute
   '/superadmin/agencies/$id': typeof AuthenticatedSuperadminAgenciesIdRoute
   '/superadmin/campanii-email/$id': typeof AuthenticatedSuperadminCampaniiEmailIdRoute
+  '/superadmin/comunicari/$id': typeof AuthenticatedSuperadminComunicariIdRoute
   '/superadmin/users/$id': typeof AuthenticatedSuperadminUsersIdRoute
+  '/api/public/announcements/unsubscribe': typeof ApiPublicAnnouncementsUnsubscribeRoute
   '/api/public/blog-media/$': typeof ApiPublicBlogMediaSplatRoute
   '/api/public/blog-og/$': typeof ApiPublicBlogOgSplatRoute
   '/api/public/cron/account-deletion': typeof ApiPublicCronAccountDeletionRoute
   '/api/public/cron/acp-enrich': typeof ApiPublicCronAcpEnrichRoute
   '/api/public/cron/active-match': typeof ApiPublicCronActiveMatchRoute
+  '/api/public/cron/agency-announcements': typeof ApiPublicCronAgencyAnnouncementsRoute
   '/api/public/cron/chat-email': typeof ApiPublicCronChatEmailRoute
   '/api/public/cron/commission-rates': typeof ApiPublicCronCommissionRatesRoute
   '/api/public/cron/development-clone': typeof ApiPublicCronDevelopmentCloneRoute
@@ -2004,6 +2050,7 @@ export interface FileRoutesByFullPath {
   '/superadmin/agencies/': typeof AuthenticatedSuperadminAgenciesIndexRoute
   '/superadmin/blog/': typeof AuthenticatedSuperadminBlogIndexRoute
   '/superadmin/campanii-email/': typeof AuthenticatedSuperadminCampaniiEmailIndexRoute
+  '/superadmin/comunicari/': typeof AuthenticatedSuperadminComunicariIndexRoute
   '/superadmin/users/': typeof AuthenticatedSuperadminUsersIndexRoute
   '/app/acp/date-piata/$id': typeof AuthenticatedAppAcpDatePiataIdRoute
   '/superadmin/blog/preview/$id': typeof AuthenticatedSuperadminBlogPreviewIdRoute
@@ -2137,6 +2184,7 @@ export interface FileRoutesByTo {
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/rss.xml': typeof BlogRssDotxmlRoute
   '/comparatie/cost-crm-pe-agentie-vs-pe-agent': typeof ComparatieCostCrmPeAgentieVsPeAgentRoute
+  '/dezabonare-noutati/$token': typeof DezabonareNoutatiTokenRoute
   '/dezabonare/$token': typeof DezabonareTokenRoute
   '/functionalitati/$slug': typeof FunctionalitatiSlugRoute
   '/integrari/$slug': typeof IntegrariSlugRoute
@@ -2192,6 +2240,7 @@ export interface FileRoutesByTo {
   '/app/acp/$id': typeof AuthenticatedAppAcpIdRoute
   '/app/acp/new': typeof AuthenticatedAppAcpNewRoute
   '/app/anunturi-particulari/$id': typeof AuthenticatedAppAnunturiParticulariIdRoute
+  '/app/comunicari/$id': typeof AuthenticatedAppComunicariIdRoute
   '/app/contacts/$id': typeof AuthenticatedAppContactsIdRoute
   '/app/contracts/$id': typeof AuthenticatedAppContractsIdRoute
   '/app/developments/$id': typeof AuthenticatedAppDevelopmentsIdRoute
@@ -2205,12 +2254,15 @@ export interface FileRoutesByTo {
   '/app/team/$id': typeof AuthenticatedAppTeamIdRoute
   '/superadmin/agencies/$id': typeof AuthenticatedSuperadminAgenciesIdRoute
   '/superadmin/campanii-email/$id': typeof AuthenticatedSuperadminCampaniiEmailIdRoute
+  '/superadmin/comunicari/$id': typeof AuthenticatedSuperadminComunicariIdRoute
   '/superadmin/users/$id': typeof AuthenticatedSuperadminUsersIdRoute
+  '/api/public/announcements/unsubscribe': typeof ApiPublicAnnouncementsUnsubscribeRoute
   '/api/public/blog-media/$': typeof ApiPublicBlogMediaSplatRoute
   '/api/public/blog-og/$': typeof ApiPublicBlogOgSplatRoute
   '/api/public/cron/account-deletion': typeof ApiPublicCronAccountDeletionRoute
   '/api/public/cron/acp-enrich': typeof ApiPublicCronAcpEnrichRoute
   '/api/public/cron/active-match': typeof ApiPublicCronActiveMatchRoute
+  '/api/public/cron/agency-announcements': typeof ApiPublicCronAgencyAnnouncementsRoute
   '/api/public/cron/chat-email': typeof ApiPublicCronChatEmailRoute
   '/api/public/cron/commission-rates': typeof ApiPublicCronCommissionRatesRoute
   '/api/public/cron/development-clone': typeof ApiPublicCronDevelopmentCloneRoute
@@ -2273,6 +2325,7 @@ export interface FileRoutesByTo {
   '/superadmin/agencies': typeof AuthenticatedSuperadminAgenciesIndexRoute
   '/superadmin/blog': typeof AuthenticatedSuperadminBlogIndexRoute
   '/superadmin/campanii-email': typeof AuthenticatedSuperadminCampaniiEmailIndexRoute
+  '/superadmin/comunicari': typeof AuthenticatedSuperadminComunicariIndexRoute
   '/superadmin/users': typeof AuthenticatedSuperadminUsersIndexRoute
   '/app/acp/date-piata/$id': typeof AuthenticatedAppAcpDatePiataIdRoute
   '/superadmin/blog/preview/$id': typeof AuthenticatedSuperadminBlogPreviewIdRoute
@@ -2411,6 +2464,7 @@ export interface FileRoutesById {
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/rss.xml': typeof BlogRssDotxmlRoute
   '/comparatie/cost-crm-pe-agentie-vs-pe-agent': typeof ComparatieCostCrmPeAgentieVsPeAgentRoute
+  '/dezabonare-noutati/$token': typeof DezabonareNoutatiTokenRoute
   '/dezabonare/$token': typeof DezabonareTokenRoute
   '/functionalitati_/$slug': typeof FunctionalitatiSlugRoute
   '/integrari_/$slug': typeof IntegrariSlugRoute
@@ -2467,6 +2521,7 @@ export interface FileRoutesById {
   '/_authenticated/app/acp/$id': typeof AuthenticatedAppAcpIdRoute
   '/_authenticated/app/acp/new': typeof AuthenticatedAppAcpNewRoute
   '/_authenticated/app/anunturi-particulari_/$id': typeof AuthenticatedAppAnunturiParticulariIdRoute
+  '/_authenticated/app/comunicari/$id': typeof AuthenticatedAppComunicariIdRoute
   '/_authenticated/app/contacts/$id': typeof AuthenticatedAppContactsIdRoute
   '/_authenticated/app/contracts/$id': typeof AuthenticatedAppContractsIdRoute
   '/_authenticated/app/developments/$id': typeof AuthenticatedAppDevelopmentsIdRoute
@@ -2480,12 +2535,15 @@ export interface FileRoutesById {
   '/_authenticated/app/team/$id': typeof AuthenticatedAppTeamIdRoute
   '/_authenticated/superadmin/agencies/$id': typeof AuthenticatedSuperadminAgenciesIdRoute
   '/_authenticated/superadmin/campanii-email/$id': typeof AuthenticatedSuperadminCampaniiEmailIdRoute
+  '/_authenticated/superadmin/comunicari/$id': typeof AuthenticatedSuperadminComunicariIdRoute
   '/_authenticated/superadmin/users/$id': typeof AuthenticatedSuperadminUsersIdRoute
+  '/api/public/announcements/unsubscribe': typeof ApiPublicAnnouncementsUnsubscribeRoute
   '/api/public/blog-media/$': typeof ApiPublicBlogMediaSplatRoute
   '/api/public/blog-og/$': typeof ApiPublicBlogOgSplatRoute
   '/api/public/cron/account-deletion': typeof ApiPublicCronAccountDeletionRoute
   '/api/public/cron/acp-enrich': typeof ApiPublicCronAcpEnrichRoute
   '/api/public/cron/active-match': typeof ApiPublicCronActiveMatchRoute
+  '/api/public/cron/agency-announcements': typeof ApiPublicCronAgencyAnnouncementsRoute
   '/api/public/cron/chat-email': typeof ApiPublicCronChatEmailRoute
   '/api/public/cron/commission-rates': typeof ApiPublicCronCommissionRatesRoute
   '/api/public/cron/development-clone': typeof ApiPublicCronDevelopmentCloneRoute
@@ -2548,6 +2606,7 @@ export interface FileRoutesById {
   '/_authenticated/superadmin/agencies/': typeof AuthenticatedSuperadminAgenciesIndexRoute
   '/_authenticated/superadmin/blog/': typeof AuthenticatedSuperadminBlogIndexRoute
   '/_authenticated/superadmin/campanii-email/': typeof AuthenticatedSuperadminCampaniiEmailIndexRoute
+  '/_authenticated/superadmin/comunicari/': typeof AuthenticatedSuperadminComunicariIndexRoute
   '/_authenticated/superadmin/users/': typeof AuthenticatedSuperadminUsersIndexRoute
   '/_authenticated/app/acp/date-piata/$id': typeof AuthenticatedAppAcpDatePiataIdRoute
   '/_authenticated/superadmin/blog/preview/$id': typeof AuthenticatedSuperadminBlogPreviewIdRoute
@@ -2686,6 +2745,7 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/blog/rss.xml'
     | '/comparatie/cost-crm-pe-agentie-vs-pe-agent'
+    | '/dezabonare-noutati/$token'
     | '/dezabonare/$token'
     | '/functionalitati/$slug'
     | '/integrari/$slug'
@@ -2742,6 +2802,7 @@ export interface FileRouteTypes {
     | '/app/acp/$id'
     | '/app/acp/new'
     | '/app/anunturi-particulari/$id'
+    | '/app/comunicari/$id'
     | '/app/contacts/$id'
     | '/app/contracts/$id'
     | '/app/developments/$id'
@@ -2755,12 +2816,15 @@ export interface FileRouteTypes {
     | '/app/team/$id'
     | '/superadmin/agencies/$id'
     | '/superadmin/campanii-email/$id'
+    | '/superadmin/comunicari/$id'
     | '/superadmin/users/$id'
+    | '/api/public/announcements/unsubscribe'
     | '/api/public/blog-media/$'
     | '/api/public/blog-og/$'
     | '/api/public/cron/account-deletion'
     | '/api/public/cron/acp-enrich'
     | '/api/public/cron/active-match'
+    | '/api/public/cron/agency-announcements'
     | '/api/public/cron/chat-email'
     | '/api/public/cron/commission-rates'
     | '/api/public/cron/development-clone'
@@ -2823,6 +2887,7 @@ export interface FileRouteTypes {
     | '/superadmin/agencies/'
     | '/superadmin/blog/'
     | '/superadmin/campanii-email/'
+    | '/superadmin/comunicari/'
     | '/superadmin/users/'
     | '/app/acp/date-piata/$id'
     | '/superadmin/blog/preview/$id'
@@ -2956,6 +3021,7 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/blog/rss.xml'
     | '/comparatie/cost-crm-pe-agentie-vs-pe-agent'
+    | '/dezabonare-noutati/$token'
     | '/dezabonare/$token'
     | '/functionalitati/$slug'
     | '/integrari/$slug'
@@ -3011,6 +3077,7 @@ export interface FileRouteTypes {
     | '/app/acp/$id'
     | '/app/acp/new'
     | '/app/anunturi-particulari/$id'
+    | '/app/comunicari/$id'
     | '/app/contacts/$id'
     | '/app/contracts/$id'
     | '/app/developments/$id'
@@ -3024,12 +3091,15 @@ export interface FileRouteTypes {
     | '/app/team/$id'
     | '/superadmin/agencies/$id'
     | '/superadmin/campanii-email/$id'
+    | '/superadmin/comunicari/$id'
     | '/superadmin/users/$id'
+    | '/api/public/announcements/unsubscribe'
     | '/api/public/blog-media/$'
     | '/api/public/blog-og/$'
     | '/api/public/cron/account-deletion'
     | '/api/public/cron/acp-enrich'
     | '/api/public/cron/active-match'
+    | '/api/public/cron/agency-announcements'
     | '/api/public/cron/chat-email'
     | '/api/public/cron/commission-rates'
     | '/api/public/cron/development-clone'
@@ -3092,6 +3162,7 @@ export interface FileRouteTypes {
     | '/superadmin/agencies'
     | '/superadmin/blog'
     | '/superadmin/campanii-email'
+    | '/superadmin/comunicari'
     | '/superadmin/users'
     | '/app/acp/date-piata/$id'
     | '/superadmin/blog/preview/$id'
@@ -3229,6 +3300,7 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/blog/rss.xml'
     | '/comparatie/cost-crm-pe-agentie-vs-pe-agent'
+    | '/dezabonare-noutati/$token'
     | '/dezabonare/$token'
     | '/functionalitati_/$slug'
     | '/integrari_/$slug'
@@ -3285,6 +3357,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/acp/$id'
     | '/_authenticated/app/acp/new'
     | '/_authenticated/app/anunturi-particulari_/$id'
+    | '/_authenticated/app/comunicari/$id'
     | '/_authenticated/app/contacts/$id'
     | '/_authenticated/app/contracts/$id'
     | '/_authenticated/app/developments/$id'
@@ -3298,12 +3371,15 @@ export interface FileRouteTypes {
     | '/_authenticated/app/team/$id'
     | '/_authenticated/superadmin/agencies/$id'
     | '/_authenticated/superadmin/campanii-email/$id'
+    | '/_authenticated/superadmin/comunicari/$id'
     | '/_authenticated/superadmin/users/$id'
+    | '/api/public/announcements/unsubscribe'
     | '/api/public/blog-media/$'
     | '/api/public/blog-og/$'
     | '/api/public/cron/account-deletion'
     | '/api/public/cron/acp-enrich'
     | '/api/public/cron/active-match'
+    | '/api/public/cron/agency-announcements'
     | '/api/public/cron/chat-email'
     | '/api/public/cron/commission-rates'
     | '/api/public/cron/development-clone'
@@ -3366,6 +3442,7 @@ export interface FileRouteTypes {
     | '/_authenticated/superadmin/agencies/'
     | '/_authenticated/superadmin/blog/'
     | '/_authenticated/superadmin/campanii-email/'
+    | '/_authenticated/superadmin/comunicari/'
     | '/_authenticated/superadmin/users/'
     | '/_authenticated/app/acp/date-piata/$id'
     | '/_authenticated/superadmin/blog/preview/$id'
@@ -3499,6 +3576,7 @@ export interface RootRouteChildren {
   BlogSlugRoute: typeof BlogSlugRoute
   BlogRssDotxmlRoute: typeof BlogRssDotxmlRoute
   ComparatieCostCrmPeAgentieVsPeAgentRoute: typeof ComparatieCostCrmPeAgentieVsPeAgentRoute
+  DezabonareNoutatiTokenRoute: typeof DezabonareNoutatiTokenRoute
   DezabonareTokenRoute: typeof DezabonareTokenRoute
   FunctionalitatiSlugRoute: typeof FunctionalitatiSlugRoute
   IntegrariSlugRoute: typeof IntegrariSlugRoute
@@ -3506,11 +3584,13 @@ export interface RootRouteChildren {
   OfertaIdRoute: typeof OfertaIdRoute
   BlogIndexRoute: typeof BlogIndexRoute
   ComparatieIndexRoute: typeof ComparatieIndexRoute
+  ApiPublicAnnouncementsUnsubscribeRoute: typeof ApiPublicAnnouncementsUnsubscribeRoute
   ApiPublicBlogMediaSplatRoute: typeof ApiPublicBlogMediaSplatRoute
   ApiPublicBlogOgSplatRoute: typeof ApiPublicBlogOgSplatRoute
   ApiPublicCronAccountDeletionRoute: typeof ApiPublicCronAccountDeletionRoute
   ApiPublicCronAcpEnrichRoute: typeof ApiPublicCronAcpEnrichRoute
   ApiPublicCronActiveMatchRoute: typeof ApiPublicCronActiveMatchRoute
+  ApiPublicCronAgencyAnnouncementsRoute: typeof ApiPublicCronAgencyAnnouncementsRoute
   ApiPublicCronChatEmailRoute: typeof ApiPublicCronChatEmailRoute
   ApiPublicCronCommissionRatesRoute: typeof ApiPublicCronCommissionRatesRoute
   ApiPublicCronDevelopmentCloneRoute: typeof ApiPublicCronDevelopmentCloneRoute
@@ -3968,6 +4048,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ComparatieCostCrmPeAgentieVsPeAgentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dezabonare-noutati/$token': {
+      id: '/dezabonare-noutati/$token'
+      path: '/dezabonare-noutati/$token'
+      fullPath: '/dezabonare-noutati/$token'
+      preLoaderRoute: typeof DezabonareNoutatiTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dezabonare/$token': {
       id: '/dezabonare/$token'
       path: '/dezabonare/$token'
@@ -4346,6 +4433,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAnunturiParticulariIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/comunicari/$id': {
+      id: '/_authenticated/app/comunicari/$id'
+      path: '/comunicari/$id'
+      fullPath: '/app/comunicari/$id'
+      preLoaderRoute: typeof AuthenticatedAppComunicariIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/contacts/': {
       id: '/_authenticated/app/contacts/'
       path: '/contacts'
@@ -4493,6 +4587,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSuperadminCampaniiEmailIdRouteImport
       parentRoute: typeof AuthenticatedSuperadminRoute
     }
+    '/_authenticated/superadmin/comunicari/': {
+      id: '/_authenticated/superadmin/comunicari/'
+      path: '/comunicari'
+      fullPath: '/superadmin/comunicari/'
+      preLoaderRoute: typeof AuthenticatedSuperadminComunicariIndexRouteImport
+      parentRoute: typeof AuthenticatedSuperadminRoute
+    }
+    '/_authenticated/superadmin/comunicari/$id': {
+      id: '/_authenticated/superadmin/comunicari/$id'
+      path: '/comunicari/$id'
+      fullPath: '/superadmin/comunicari/$id'
+      preLoaderRoute: typeof AuthenticatedSuperadminComunicariIdRouteImport
+      parentRoute: typeof AuthenticatedSuperadminRoute
+    }
     '/_authenticated/superadmin/users/': {
       id: '/_authenticated/superadmin/users/'
       path: '/users'
@@ -4506,6 +4614,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/superadmin/users/$id'
       preLoaderRoute: typeof AuthenticatedSuperadminUsersIdRouteImport
       parentRoute: typeof AuthenticatedSuperadminRoute
+    }
+    '/api/public/announcements/unsubscribe': {
+      id: '/api/public/announcements/unsubscribe'
+      path: '/api/public/announcements/unsubscribe'
+      fullPath: '/api/public/announcements/unsubscribe'
+      preLoaderRoute: typeof ApiPublicAnnouncementsUnsubscribeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/blog-media/$': {
       id: '/api/public/blog-media/$'
@@ -4540,6 +4655,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/cron/active-match'
       fullPath: '/api/public/cron/active-match'
       preLoaderRoute: typeof ApiPublicCronActiveMatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/cron/agency-announcements': {
+      id: '/api/public/cron/agency-announcements'
+      path: '/api/public/cron/agency-announcements'
+      fullPath: '/api/public/cron/agency-announcements'
+      preLoaderRoute: typeof ApiPublicCronAgencyAnnouncementsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/cron/chat-email': {
@@ -5601,6 +5723,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAcpIdRoute: typeof AuthenticatedAppAcpIdRoute
   AuthenticatedAppAcpNewRoute: typeof AuthenticatedAppAcpNewRoute
   AuthenticatedAppAnunturiParticulariIdRoute: typeof AuthenticatedAppAnunturiParticulariIdRoute
+  AuthenticatedAppComunicariIdRoute: typeof AuthenticatedAppComunicariIdRoute
   AuthenticatedAppContactsIdRoute: typeof AuthenticatedAppContactsIdRoute
   AuthenticatedAppContractsIdRoute: typeof AuthenticatedAppContractsIdRoute
   AuthenticatedAppDevelopmentsIdRoute: typeof AuthenticatedAppDevelopmentsIdRoute
@@ -5649,6 +5772,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppAcpNewRoute: AuthenticatedAppAcpNewRoute,
   AuthenticatedAppAnunturiParticulariIdRoute:
     AuthenticatedAppAnunturiParticulariIdRoute,
+  AuthenticatedAppComunicariIdRoute: AuthenticatedAppComunicariIdRoute,
   AuthenticatedAppContactsIdRoute: AuthenticatedAppContactsIdRoute,
   AuthenticatedAppContractsIdRoute: AuthenticatedAppContractsIdRoute,
   AuthenticatedAppDevelopmentsIdRoute: AuthenticatedAppDevelopmentsIdRoute,
@@ -5698,10 +5822,12 @@ interface AuthenticatedSuperadminRouteChildren {
   AuthenticatedSuperadminIndexRoute: typeof AuthenticatedSuperadminIndexRoute
   AuthenticatedSuperadminAgenciesIdRoute: typeof AuthenticatedSuperadminAgenciesIdRoute
   AuthenticatedSuperadminCampaniiEmailIdRoute: typeof AuthenticatedSuperadminCampaniiEmailIdRoute
+  AuthenticatedSuperadminComunicariIdRoute: typeof AuthenticatedSuperadminComunicariIdRoute
   AuthenticatedSuperadminUsersIdRoute: typeof AuthenticatedSuperadminUsersIdRoute
   AuthenticatedSuperadminAgenciesIndexRoute: typeof AuthenticatedSuperadminAgenciesIndexRoute
   AuthenticatedSuperadminBlogIndexRoute: typeof AuthenticatedSuperadminBlogIndexRoute
   AuthenticatedSuperadminCampaniiEmailIndexRoute: typeof AuthenticatedSuperadminCampaniiEmailIndexRoute
+  AuthenticatedSuperadminComunicariIndexRoute: typeof AuthenticatedSuperadminComunicariIndexRoute
   AuthenticatedSuperadminUsersIndexRoute: typeof AuthenticatedSuperadminUsersIndexRoute
   AuthenticatedSuperadminBlogPreviewIdRoute: typeof AuthenticatedSuperadminBlogPreviewIdRoute
 }
@@ -5742,6 +5868,8 @@ const AuthenticatedSuperadminRouteChildren: AuthenticatedSuperadminRouteChildren
       AuthenticatedSuperadminAgenciesIdRoute,
     AuthenticatedSuperadminCampaniiEmailIdRoute:
       AuthenticatedSuperadminCampaniiEmailIdRoute,
+    AuthenticatedSuperadminComunicariIdRoute:
+      AuthenticatedSuperadminComunicariIdRoute,
     AuthenticatedSuperadminUsersIdRoute: AuthenticatedSuperadminUsersIdRoute,
     AuthenticatedSuperadminAgenciesIndexRoute:
       AuthenticatedSuperadminAgenciesIndexRoute,
@@ -5749,6 +5877,8 @@ const AuthenticatedSuperadminRouteChildren: AuthenticatedSuperadminRouteChildren
       AuthenticatedSuperadminBlogIndexRoute,
     AuthenticatedSuperadminCampaniiEmailIndexRoute:
       AuthenticatedSuperadminCampaniiEmailIndexRoute,
+    AuthenticatedSuperadminComunicariIndexRoute:
+      AuthenticatedSuperadminComunicariIndexRoute,
     AuthenticatedSuperadminUsersIndexRoute:
       AuthenticatedSuperadminUsersIndexRoute,
     AuthenticatedSuperadminBlogPreviewIdRoute:
@@ -6030,6 +6160,7 @@ const rootRouteChildren: RootRouteChildren = {
   BlogRssDotxmlRoute: BlogRssDotxmlRoute,
   ComparatieCostCrmPeAgentieVsPeAgentRoute:
     ComparatieCostCrmPeAgentieVsPeAgentRoute,
+  DezabonareNoutatiTokenRoute: DezabonareNoutatiTokenRoute,
   DezabonareTokenRoute: DezabonareTokenRoute,
   FunctionalitatiSlugRoute: FunctionalitatiSlugRoute,
   IntegrariSlugRoute: IntegrariSlugRoute,
@@ -6037,11 +6168,14 @@ const rootRouteChildren: RootRouteChildren = {
   OfertaIdRoute: OfertaIdRoute,
   BlogIndexRoute: BlogIndexRoute,
   ComparatieIndexRoute: ComparatieIndexRoute,
+  ApiPublicAnnouncementsUnsubscribeRoute:
+    ApiPublicAnnouncementsUnsubscribeRoute,
   ApiPublicBlogMediaSplatRoute: ApiPublicBlogMediaSplatRoute,
   ApiPublicBlogOgSplatRoute: ApiPublicBlogOgSplatRoute,
   ApiPublicCronAccountDeletionRoute: ApiPublicCronAccountDeletionRoute,
   ApiPublicCronAcpEnrichRoute: ApiPublicCronAcpEnrichRoute,
   ApiPublicCronActiveMatchRoute: ApiPublicCronActiveMatchRoute,
+  ApiPublicCronAgencyAnnouncementsRoute: ApiPublicCronAgencyAnnouncementsRoute,
   ApiPublicCronChatEmailRoute: ApiPublicCronChatEmailRoute,
   ApiPublicCronCommissionRatesRoute: ApiPublicCronCommissionRatesRoute,
   ApiPublicCronDevelopmentCloneRoute: ApiPublicCronDevelopmentCloneRoute,
