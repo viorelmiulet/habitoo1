@@ -1042,11 +1042,14 @@ export type Database = {
           button_label: string | null
           button_url: string | null
           category: string
+          cover_alt: string | null
+          cover_path: string | null
           created_at: string
           created_by: string | null
           finished_at: string | null
           id: string
           in_app: boolean
+          materials: NonNullable<Json>
           organization_ids: string[] | null
           scheduled_at: string | null
           started_at: string | null
@@ -1061,11 +1064,14 @@ export type Database = {
           button_label?: string | null
           button_url?: string | null
           category: string
+          cover_alt?: string | null
+          cover_path?: string | null
           created_at?: string
           created_by?: string | null
           finished_at?: string | null
           id?: string
           in_app?: boolean
+          materials?: NonNullable<Json>
           organization_ids?: string[] | null
           scheduled_at?: string | null
           started_at?: string | null
@@ -1079,11 +1085,14 @@ export type Database = {
           button_label?: string | null
           button_url?: string | null
           category?: string
+          cover_alt?: string | null
+          cover_path?: string | null
           created_at?: string
           created_by?: string | null
           finished_at?: string | null
           id?: string
           in_app?: boolean
+          materials?: NonNullable<Json>
           organization_ids?: string[] | null
           scheduled_at?: string | null
           started_at?: string | null
@@ -15737,6 +15746,10 @@ export type Database = {
         }[]
       }
       agency_announcement_counts: { Args: { _id: string }; Returns: Json }
+      agency_announcement_file_editable: {
+        Args: { _name: string }
+        Returns: boolean
+      }
       agency_announcement_finalize: {
         Args: Record<PropertyKey, never>
         Returns: undefined

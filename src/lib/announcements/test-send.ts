@@ -1,5 +1,6 @@
 /** NL1 — „Trimite-mi un test”, separat de declarațiile de funcții de server ca să poată fi testat direct. */
 import { ANNOUNCEMENT_SENDER_NAME, announcementErrors, renderAnnouncementEmail } from "./content";
+import type { AnnouncementMaterial } from "./media";
 
 export type SuperadminCtx = { supabase: { rpc: (fn: "is_superadmin") => PromiseLike<{ data: boolean | null; error: unknown }> } };
 export async function assertSuperadmin(context: SuperadminCtx) {
@@ -7,7 +8,9 @@ export async function assertSuperadmin(context: SuperadminCtx) {
   if (error || data !== true) throw new Error("Acces permis exclusiv Superadminului.");
 }
 
-export type AnnouncementTestInput = { category: string; subject: string; body: string; buttonLabel?: string | null | undefined; buttonUrl?: string | null | undefined };
+export type AnnouncementTestInput = { category: string; subject: string; body: string; buttonLabel?: string | null | undefined; buttonUrl?: string | null | undefined;
+  coverPath?: string | null | undefined; coverAlt?: string | null | undefined; materials?: AnnouncementMaterial[] | null | undefined;
+};
 
 /** „Trimite-mi un test”: un singur email, doar către adresa contului SuperAdmin care apasă. */
 export async function sendAnnouncementTestCore(
@@ -18,7 +21,8 @@ export async function sendAnnouncementTestCore(
   await assertSuperadmin(context);
   const to = typeof context.claims.email === "string" ? context.claims.email.trim().toLowerCase() : "";
   if (!to) return { ok: false, error: "Contul tău nu are adresă de email." };
-  const content = { category: data.category, subject: data.subject, body: data.body, buttonLabel: data.buttonLabel ?? null, buttonUrl: data.buttonUrl ?? null };
+  const content = { category: data.category, subject: data.subject, body: data.body, buttonLabel: data.buttonLabel ?? null, buttonUrl: data.buttonUrl ?? null,
+    coverPath: data.coverPath ?? null, coverAlt: data.coverAlt ?? null, materials: data.materials ?? [] };
   const errors = announcementErrors(content);
   if (errors.length) return { ok: false, error: errors[0] ?? "Comunicarea nu e completă." };
   // Fără cod de dezabonare: testul nu aparține niciunui destinatar.

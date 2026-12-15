@@ -8,14 +8,14 @@ import { InlineLoading } from "@/components/app/LoadingState";
 import { QueryError } from "@/components/app/QueryError";
 import { appHead } from "@/components/app/app-head";
 import { Button } from "@/components/ui/button";
-import { announcementBodyHtml, announcementButton, categoryLabel, formatBucharest } from "@/lib/announcements/content";
+import { announcementArticleHtml, announcementButton, announcementContentFromRow, categoryLabel, formatBucharest } from "@/lib/announcements/content";
 
 export const Route = createFileRoute("/_authenticated/app/comunicari/$id")({
   head: () => appHead("Habitoo CRM — mesaj de la Habitoo"),
   component: AnnouncementPage,
 });
 
-type Row = { category: string; subject: string; body: string; button_label: string | null; button_url: string | null; sent_at: string | null };
+type Row = { category: string; subject: string; body: string; button_label: string | null; button_url: string | null; sent_at: string | null; cover_path?: string | null; cover_alt?: string | null; materials?: unknown };
 
 function AnnouncementPage() {
   const { id } = Route.useParams();
@@ -32,12 +32,15 @@ function AnnouncementPage() {
   if (q.error) return <QueryError error={q.error} onRetry={() => q.refetch()} />;
   const a = q.data;
   if (!a) return <div className="space-y-4"><PageHeader title="Mesaj indisponibil" backTo="/app" backLabel="Acasă" /><p className="text-sm text-muted-foreground">Acest mesaj nu există sau nu îți este adresat.</p></div>;
-  const button = announcementButton({ ...a, buttonLabel: a.button_label, buttonUrl: a.button_url });
+  const content = announcementContentFromRow(a);
+  const button = announcementButton(content);
+  // Fișierele se citesc de la adresa curentă a aplicației; pagina apare doar după încărcarea din browser.
+  const mediaBase = typeof window === "undefined" ? undefined : window.location.origin;
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader title={a.subject} eyebrow={`${categoryLabel(a.category)} · Habitoo`} description={a.sent_at ? formatBucharest(a.sent_at) : undefined} backTo="/app" backLabel="Acasă" />
-      {/* Textul este scăpat integral în announcementBodyHtml; doar titluri, liste, bold și linkuri http(s) sunt produse. */}
-      <article className="rounded-xl border border-border bg-card p-6 text-foreground" dangerouslySetInnerHTML={{ __html: announcementBodyHtml(a.body, { inheritColors: true }) }} />
+      {/* Textul este scăpat integral; doar titluri, liste, bold, linkuri http(s), imaginile și materialele comunicării sunt produse. */}
+      <article className="rounded-xl border border-border bg-card p-6 text-foreground" dangerouslySetInnerHTML={{ __html: announcementArticleHtml(content, { inheritColors: true, mediaBase }) }} />
       {button ? <Button asChild><a href={button.url} target="_blank" rel="noopener noreferrer">{button.label}<ExternalLink className="size-4" /></a></Button> : null}
     </div>
   );

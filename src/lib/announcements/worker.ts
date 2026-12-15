@@ -3,7 +3,7 @@
  * Ia câte un destinatar, atomic, din baza de date; un destinatar luat nu mai poate fi luat din nou,
  * deci o rulare reluată sau două rulări simultane nu trimit același email de două ori.
  */
-import { renderAnnouncementEmail, ANNOUNCEMENT_SENDER_NAME } from "./content";
+import { announcementContentFromRow, renderAnnouncementEmail, ANNOUNCEMENT_SENDER_NAME } from "./content";
 
 export const ANNOUNCEMENT_RUN_MAX = 25;
 export const ANNOUNCEMENT_SPACING_MS = 1000;
@@ -19,6 +19,10 @@ export type ClaimedRecipient = {
   body: string;
   button_label: string | null;
   button_url: string | null;
+  /** NL2 — coperta și materialele comunicării; ajung în email doar ca imagine, respectiv linkuri. */
+  cover_path?: string | null;
+  cover_alt?: string | null;
+  materials?: unknown;
 };
 
 export type AnnouncementSendResult = { ok: true; providerMessageId: string | null } | { ok: false; error: string; code?: number };
@@ -48,10 +52,7 @@ export async function runAnnouncementWorker(
     if (!r) return { sent, failed, stopped: "idle" };
     let outcome: AnnouncementSendResult;
     try {
-      const mail = renderAnnouncementEmail(
-        { category: r.category, subject: r.subject, body: r.body, buttonLabel: r.button_label, buttonUrl: r.button_url },
-        { token: r.token },
-      );
+      const mail = renderAnnouncementEmail(announcementContentFromRow(r), { token: r.token });
       outcome = await deps.send({ fromName: ANNOUNCEMENT_SENDER_NAME, to: r.email, subject: mail.subject, html: mail.html, text: mail.text, headers: mail.headers, sendKey: `announcement-${r.recipient_id}` });
     } catch {
       // Rezultat necunoscut: nu se reia automat, ca să nu plece un al doilea email.

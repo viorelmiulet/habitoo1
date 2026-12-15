@@ -38,7 +38,11 @@ create table notifications(id uuid primary key default gen_random_uuid(), organi
 -- Definiția reală din baza de date.
 create function is_superadmin() returns boolean language sql stable security definer set search_path to 'public' as $$
   select exists (select 1 from public.user_roles where user_id = auth.uid() and role = 'superadmin') $$;`);
-  for (const f of ["0409_nl1_agency_announcements.sql", "0410_nl1_agency_announcement_list.sql", "0411_nl1_agency_announcement_audience_trim.sql", "0412_nl1_agency_announcement_audience_all_but_cancelled.sql", "0413_nl1_agency_announcement_audience_no_manual_suspended.sql"])
+  // NL2 — tabelul de fișiere al stocării, redus la coloanele folosite de politicile comunicărilor.
+  await db.exec(`create schema storage; create table storage.objects(id uuid primary key default gen_random_uuid(), bucket_id text not null, name text not null);
+alter table storage.objects enable row level security; grant usage on schema storage to authenticated, anon;
+grant select, insert, update, delete on storage.objects to authenticated, anon;`);
+  for (const f of ["0409_nl1_agency_announcements.sql", "0410_nl1_agency_announcement_list.sql", "0411_nl1_agency_announcement_audience_trim.sql", "0412_nl1_agency_announcement_audience_all_but_cancelled.sql", "0413_nl1_agency_announcement_audience_no_manual_suspended.sql", "0414_nl2_agency_announcement_media.sql"])
     await db.exec(readFileSync(`drizzle/migrations/${f}`, "utf8").replaceAll("--> statement-breakpoint", ""));
 });
 afterAll(async () => db.close());
@@ -246,5 +250,67 @@ describe("accesul (RLS)", () => {
     await expect(db.query("update agency_announcements set status='sent' where id=$1", [d])).rejects.toThrow();
     expect((await db.query("delete from agency_announcements where id=$1", [sent])).affectedRows).toBe(0);
     await as(null);
+  });
+});
+
+describe("NL2 — fișierele comunicărilor", () => {
+  const file = (id: string, name = "poza.png") => `${id}/${"ab".repeat(16)}-${name}`;
+  const put = (path: string, bucket = "announcement-media") => db.query("insert into storage.objects(bucket_id, name) values ($1,$2)", [bucket, path]);
+
+  it("doar superadminul poate încărca, și doar la o ciornă", async () => {
+    const d = await draft();
+    for (const uid of [ADMIN_A, AGENT_A]) {
+      await as(uid);
+      await expect(put(file(d))).rejects.toThrow(/row-level security/);
+    }
+    await db.exec("reset role; set test.uid=''; set role anon;");
+    await expect(put(file(d))).rejects.toThrow(/row-level security/);
+    await as(SUPER);
+    expect((await put(file(d))).affectedRows).toBe(1);
+    await expect(put(`${u(999)}/${"ab".repeat(16)}-poza.png`)).rejects.toThrow(/row-level security/);
+    await as(null);
+  });
+
+  it("fișierele unei comunicări trimise sau programate nu se pot șterge, înlocui sau completa", async () => {
+    const id = await draft();
+    await as(SUPER);
+    await put(file(id)); await put(file(id, "oferta.pdf"));
+    expect((await db.query("delete from storage.objects where name=$1", [file(id, "oferta.pdf")])).affectedRows).toBe(1);
+    await as(null);
+    await send(id);
+    await as(SUPER);
+    expect((await db.query("delete from storage.objects where name=$1", [file(id)])).affectedRows).toBe(0);
+    expect((await db.query("update storage.objects set name=name || 'x' where name=$1", [file(id)])).affectedRows).toBe(0);
+    await expect(put(file(id, "alta.png"))).rejects.toThrow(/row-level security/);
+    expect(await rows("select name from storage.objects where name like $1", [`${id}/%`])).toEqual([{ name: file(id) }]);
+    const later = await draft();
+    await put(file(later));
+    await db.query("select agency_announcement_schedule($1, now() + interval '1 day')", [later]);
+    expect((await db.query("delete from storage.objects where name=$1", [file(later)])).affectedRows).toBe(0);
+    await as(null);
+  });
+
+  it("nimeni în afara superadminului nu poate lista fișierele", async () => {
+    const d = await draft();
+    await as(SUPER); await put(file(d)); await as(ADMIN_A);
+    expect(await rows("select name from storage.objects")).toEqual([]);
+    await db.exec("reset role; set test.uid=''; set role anon;");
+    expect(await rows("select name from storage.objects")).toEqual([]);
+    await as(null);
+  });
+
+  it("baza refuză coperta fără text alternativ, coperta altei comunicări și mai mult de 5 materiale", async () => {
+    const d = await draft();
+    const m = (n: number) => JSON.stringify(Array.from({ length: n }, (_, i) => ({ path: file(d, `m${i}.pdf`), name: `m${i}.pdf`, mime: "application/pdf", size: 10 })));
+    await expect(db.query("update agency_announcements set cover_path=$2, cover_alt='  ' where id=$1", [d, file(d)])).rejects.toThrow(/cover_alt/);
+    await expect(db.query("update agency_announcements set cover_path=$2, cover_alt='Alt' where id=$1", [d, file(u(999))])).rejects.toThrow(/cover_own/);
+    await expect(db.query("update agency_announcements set materials=$2::jsonb where id=$1", [d, m(6)])).rejects.toThrow(/materials_max/);
+    await db.query("update agency_announcements set cover_path=$2, cover_alt='Echipa Habitoo', materials=$3::jsonb, in_app=true where id=$1", [d, file(d), m(5)]);
+    await send(d);
+    await as(ADMIN_A);
+    const mine = (await rows<{ a: { cover_path: string; cover_alt: string; materials: unknown[] } }>("select agency_announcement_for_me($1) a", [d]))[0]!.a;
+    await as(null);
+    expect(mine).toMatchObject({ cover_path: file(d), cover_alt: "Echipa Habitoo" });
+    expect(mine.materials).toHaveLength(5);
   });
 });

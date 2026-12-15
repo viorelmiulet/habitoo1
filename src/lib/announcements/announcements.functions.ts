@@ -11,6 +11,9 @@ const contentSchema = z.object({
   body: z.string().max(20_000),
   buttonLabel: z.string().max(60).nullable().optional(),
   buttonUrl: z.string().max(2000).nullable().optional(),
+  coverPath: z.string().max(200).nullable().optional(),
+  coverAlt: z.string().max(200).nullable().optional(),
+  materials: z.array(z.object({ path: z.string().max(200), name: z.string().max(200), mime: z.string().max(120), size: z.number().int().nonnegative() })).max(20).nullable().optional(),
 });
 
 export const sendAnnouncementTest = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])

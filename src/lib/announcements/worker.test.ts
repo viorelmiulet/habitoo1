@@ -2,7 +2,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { runAnnouncementWorker, type AnnouncementSendResult, type ClaimedRecipient } from "./worker";
 import { sendAnnouncementTestCore } from "./test-send";
-import { unsubscribePageUrl } from "./content";
+import { renderAnnouncementEmail, unsubscribePageUrl } from "./content";
+import { announcementMediaUrl } from "./media";
 
 const TOKEN = (n: number) => String(n).padStart(64, "a");
 type Row = ClaimedRecipient & { status: string; error?: string; retryable?: boolean };
@@ -108,6 +109,60 @@ describe("„Trimite-mi un test”", () => {
     const send = vi.fn(async (_m: { to: string; subject: string; html: string; headers: Record<string, string> }) => ({ ok: true }));
     expect((await sendAnnouncementTestCore({ ...content, body: "" }, ctx(true), send)).ok).toBe(false);
     expect((await sendAnnouncementTestCore(content, ctx(true, null), send)).ok).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("NL2 — materiale de marketing în email (Mailgun simulat)", () => {
+  const ID = "11111111-2222-4333-8444-555555555555";
+  const path = (name: string) => `${ID}/${"cd".repeat(16)}-${name}`;
+  const media = {
+    announcement_id: ID, body: `Salut\n\n![Ecranul nou de publicare](${path("ecran.png")})\n\nLa final.`,
+    cover_path: path("coperta.jpg"), cover_alt: "Echipa Habitoo",
+    materials: [
+      { path: path("prezentare.pdf"), name: "Prezentare Habitoo.pdf", mime: "application/pdf", size: 2_411_725 },
+      { path: path("oferta.docx"), name: "Ofertă.docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 40_000 },
+    ],
+  };
+
+  it("emailul real conține coperta, imaginea din text și lista de materiale cu linkuri, fără atașamente", async () => {
+    const h = harness([{ ...row(1), ...media }]);
+    await runAnnouncementWorker(h.deps);
+    const mail = h.sent[0]!;
+    expect(mail.html).toContain(`src="${announcementMediaUrl(path("coperta.jpg"))}" alt="Echipa Habitoo" width="600"`);
+    expect(mail.html).toContain(`src="${announcementMediaUrl(path("ecran.png"))}" alt="Ecranul nou de publicare"`);
+    expect(mail.html).toContain("max-width:600px");
+    expect(mail.html).toContain(">Materiale</h2>");
+    expect(mail.html).toContain("<strong>Prezentare Habitoo.pdf</strong>");
+    expect(mail.html).toContain("PDF · 2,3 MB");
+    expect(mail.html).toContain("DOCX · 39 KB");
+    expect(mail.html).toContain(`href="${announcementMediaUrl(path("prezentare.pdf"), { download: true })}"`);
+    expect(mail.html.match(/>Descarcă<\/a>/g)).toHaveLength(2);
+    expect((mail as { text?: string }).text).toContain(`- Ofertă.docx (DOCX, 39 KB): ${announcementMediaUrl(path("oferta.docx"), { download: true })}`);
+    // Trimiterea primește doar câmpurile emailului: niciun atașament.
+    expect(Object.keys(mail).sort()).toEqual(["fromName", "headers", "html", "sendKey", "subject", "text", "to"]);
+    expect(JSON.stringify(mail)).not.toMatch(/attachment/i);
+  });
+
+  it("emailul de test arată aceleași imagini și materiale și nu are atașamente", async () => {
+    const send = vi.fn(async (_m: Record<string, unknown>) => ({ ok: true }));
+    const ctx = { supabase: { rpc: async () => ({ data: true, error: null }) }, claims: { email: "super@habitoo.test" } };
+    const content = { category: "features", subject: "Materiale noi", body: media.body, coverPath: media.cover_path, coverAlt: media.cover_alt, materials: media.materials };
+    expect(await sendAnnouncementTestCore(content, ctx, send as never)).toEqual({ ok: true, to: "super@habitoo.test" });
+    const mail = send.mock.calls[0]![0] as { html: string };
+    const real = renderAnnouncementEmail(content).html;
+    for (const part of [announcementMediaUrl(path("coperta.jpg")), announcementMediaUrl(path("ecran.png")), "Prezentare Habitoo.pdf", announcementMediaUrl(path("oferta.docx"), { download: true })]) {
+      expect(mail.html).toContain(part);
+      expect(real).toContain(part);
+    }
+    expect(Object.keys(mail)).not.toContain("attachments");
+  });
+
+  it("testul nu pleacă dacă o imagine nu are text alternativ", async () => {
+    const send = vi.fn(async () => ({ ok: true }));
+    const ctx = { supabase: { rpc: async () => ({ data: true, error: null }) }, claims: { email: "super@habitoo.test" } };
+    const r = await sendAnnouncementTestCore({ category: "features", subject: "S", body: "Text", coverPath: media.cover_path, coverAlt: " " }, ctx, send as never);
+    expect(r).toEqual({ ok: false, error: "Imaginea de copertă are nevoie de text alternativ." });
     expect(send).not.toHaveBeenCalled();
   });
 });

@@ -201,6 +201,7 @@ import { Route as AuthenticatedAppAcpDatePiataIndexRouteImport } from './routes/
 import { Route as AuthenticatedAppAcpDatePiataIdRouteImport } from './routes/_authenticated/app.acp.date-piata.$id'
 import { Route as AuthenticatedSuperadminBlogPreviewIdRouteImport } from './routes/_authenticated/superadmin.blog.preview.$id'
 import { Route as ApiPublicAgentAvatarAgencyAgentRouteImport } from './routes/api/public/agent-avatar/$agency.$agent'
+import { Route as ApiPublicAnnouncementsMediaSplatRouteImport } from './routes/api/public/announcements/media/$'
 import { Route as ApiPublicCatalogV1FacebookDotcsvRouteImport } from './routes/api/public/catalog/v1/facebook[.]csv'
 import { Route as ApiPublicExtensionV1LocalitiesRouteImport } from './routes/api/public/extension/v1/localities'
 import { Route as ApiPublicExtensionV1MeRouteImport } from './routes/api/public/extension/v1/me'
@@ -1359,6 +1360,12 @@ const ApiPublicAgentAvatarAgencyAgentRoute =
     path: '/api/public/agent-avatar/$agency/$agent',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicAnnouncementsMediaSplatRoute =
+  ApiPublicAnnouncementsMediaSplatRouteImport.update({
+    id: '/api/public/announcements/media/$',
+    path: '/api/public/announcements/media/$',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicCatalogV1FacebookDotcsvRoute =
   ApiPublicCatalogV1FacebookDotcsvRouteImport.update({
     id: '/api/public/catalog/v1/facebook.csv',
@@ -2055,6 +2062,7 @@ export interface FileRoutesByFullPath {
   '/app/acp/date-piata/$id': typeof AuthenticatedAppAcpDatePiataIdRoute
   '/superadmin/blog/preview/$id': typeof AuthenticatedSuperadminBlogPreviewIdRoute
   '/api/public/agent-avatar/$agency/$agent': typeof ApiPublicAgentAvatarAgencyAgentRoute
+  '/api/public/announcements/media/$': typeof ApiPublicAnnouncementsMediaSplatRoute
   '/api/public/catalog/v1/facebook.csv': typeof ApiPublicCatalogV1FacebookDotcsvRoute
   '/api/public/extension/v1/localities': typeof ApiPublicExtensionV1LocalitiesRoute
   '/api/public/extension/v1/me': typeof ApiPublicExtensionV1MeRoute
@@ -2330,6 +2338,7 @@ export interface FileRoutesByTo {
   '/app/acp/date-piata/$id': typeof AuthenticatedAppAcpDatePiataIdRoute
   '/superadmin/blog/preview/$id': typeof AuthenticatedSuperadminBlogPreviewIdRoute
   '/api/public/agent-avatar/$agency/$agent': typeof ApiPublicAgentAvatarAgencyAgentRoute
+  '/api/public/announcements/media/$': typeof ApiPublicAnnouncementsMediaSplatRoute
   '/api/public/catalog/v1/facebook.csv': typeof ApiPublicCatalogV1FacebookDotcsvRoute
   '/api/public/extension/v1/localities': typeof ApiPublicExtensionV1LocalitiesRoute
   '/api/public/extension/v1/me': typeof ApiPublicExtensionV1MeRoute
@@ -2611,6 +2620,7 @@ export interface FileRoutesById {
   '/_authenticated/app/acp/date-piata/$id': typeof AuthenticatedAppAcpDatePiataIdRoute
   '/_authenticated/superadmin/blog/preview/$id': typeof AuthenticatedSuperadminBlogPreviewIdRoute
   '/api/public/agent-avatar/$agency/$agent': typeof ApiPublicAgentAvatarAgencyAgentRoute
+  '/api/public/announcements/media/$': typeof ApiPublicAnnouncementsMediaSplatRoute
   '/api/public/catalog/v1/facebook.csv': typeof ApiPublicCatalogV1FacebookDotcsvRoute
   '/api/public/extension/v1/localities': typeof ApiPublicExtensionV1LocalitiesRoute
   '/api/public/extension/v1/me': typeof ApiPublicExtensionV1MeRoute
@@ -2892,6 +2902,7 @@ export interface FileRouteTypes {
     | '/app/acp/date-piata/$id'
     | '/superadmin/blog/preview/$id'
     | '/api/public/agent-avatar/$agency/$agent'
+    | '/api/public/announcements/media/$'
     | '/api/public/catalog/v1/facebook.csv'
     | '/api/public/extension/v1/localities'
     | '/api/public/extension/v1/me'
@@ -3167,6 +3178,7 @@ export interface FileRouteTypes {
     | '/app/acp/date-piata/$id'
     | '/superadmin/blog/preview/$id'
     | '/api/public/agent-avatar/$agency/$agent'
+    | '/api/public/announcements/media/$'
     | '/api/public/catalog/v1/facebook.csv'
     | '/api/public/extension/v1/localities'
     | '/api/public/extension/v1/me'
@@ -3447,6 +3459,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/acp/date-piata/$id'
     | '/_authenticated/superadmin/blog/preview/$id'
     | '/api/public/agent-avatar/$agency/$agent'
+    | '/api/public/announcements/media/$'
     | '/api/public/catalog/v1/facebook.csv'
     | '/api/public/extension/v1/localities'
     | '/api/public/extension/v1/me'
@@ -3645,6 +3658,7 @@ export interface RootRouteChildren {
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   ApiPublicAgentAvatarAgencyAgentRoute: typeof ApiPublicAgentAvatarAgencyAgentRoute
+  ApiPublicAnnouncementsMediaSplatRoute: typeof ApiPublicAnnouncementsMediaSplatRoute
   ApiPublicCatalogV1FacebookDotcsvRoute: typeof ApiPublicCatalogV1FacebookDotcsvRoute
   ApiPublicExtensionV1LocalitiesRoute: typeof ApiPublicExtensionV1LocalitiesRoute
   ApiPublicExtensionV1MeRoute: typeof ApiPublicExtensionV1MeRoute
@@ -5063,6 +5077,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAgentAvatarAgencyAgentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/announcements/media/$': {
+      id: '/api/public/announcements/media/$'
+      path: '/api/public/announcements/media/$'
+      fullPath: '/api/public/announcements/media/$'
+      preLoaderRoute: typeof ApiPublicAnnouncementsMediaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/catalog/v1/facebook.csv': {
       id: '/api/public/catalog/v1/facebook.csv'
       path: '/api/public/catalog/v1/facebook.csv'
@@ -6232,6 +6253,7 @@ const rootRouteChildren: RootRouteChildren = {
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   ApiPublicAgentAvatarAgencyAgentRoute: ApiPublicAgentAvatarAgencyAgentRoute,
+  ApiPublicAnnouncementsMediaSplatRoute: ApiPublicAnnouncementsMediaSplatRoute,
   ApiPublicCatalogV1FacebookDotcsvRoute: ApiPublicCatalogV1FacebookDotcsvRoute,
   ApiPublicExtensionV1LocalitiesRoute: ApiPublicExtensionV1LocalitiesRoute,
   ApiPublicExtensionV1MeRoute: ApiPublicExtensionV1MeRoute,

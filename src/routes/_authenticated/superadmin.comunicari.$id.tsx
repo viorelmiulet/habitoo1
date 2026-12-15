@@ -1,9 +1,9 @@
 /** SuperAdmin → Comunicări → o comunicare: ciorna se editează, restul se urmărește (NL1). */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Bold, Heading2, Link2, List, Send, Trash2 } from "lucide-react";
+import { Bold, Download, Heading2, ImagePlus, Link2, List, Send, Trash2, Upload, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -21,8 +21,14 @@ import { toastError } from "@/lib/errors";
 import {
   ANNOUNCEMENT_AUDIENCES, ANNOUNCEMENT_AUDIENCE_LABELS, ANNOUNCEMENT_CATEGORIES, ANNOUNCEMENT_CATEGORY_LABELS,
   ANNOUNCEMENTS_KEY, ANNOUNCEMENT_STATUS_LABELS, RECIPIENT_STATUS_LABELS, announcementErrors, bucharestLocalToIso, formatBucharest,
-  isNewsCategory, isoToBucharestLocal, renderAnnouncementEmail, type AnnouncementAudience, type AnnouncementCategory,
+  announcementContentFromRow, announcementImageLine, announcementMediaErrors, announcementMediaPaths,
+  isNewsCategory, isoToBucharestLocal, renderAnnouncementEmail, type AnnouncementAudience, type AnnouncementCategory, type AnnouncementContent,
 } from "@/lib/announcements/content";
+import {
+  ANNOUNCEMENT_IMAGE_ACCEPT, ANNOUNCEMENT_MATERIAL_ACCEPT, ANNOUNCEMENT_MATERIALS_MAX, ANNOUNCEMENT_MEDIA_BUCKET,
+  announcementFileError, announcementFileMime, announcementMediaPath, announcementMediaUrl, formatBytes, materialTypeLabel,
+  parseAnnouncementMaterials, type AnnouncementFileKind, type AnnouncementMaterial,
+} from "@/lib/announcements/media";
 import { kickAnnouncements, sendAnnouncementTest, startAnnouncement } from "@/lib/announcements/announcements.functions";
 
 export const Route = createFileRoute("/_authenticated/superadmin/comunicari/$id")({
@@ -32,6 +38,7 @@ export const Route = createFileRoute("/_authenticated/superadmin/comunicari/$id"
 
 type Draft = {
   category: AnnouncementCategory; subject: string; body: string; buttonLabel: string; buttonUrl: string;
+  coverPath: string; coverAlt: string; materials: AnnouncementMaterial[];
   audience: AnnouncementAudience; allAgencies: boolean; organizationIds: string[]; inApp: boolean; scheduleLocal: string;
 };
 type Preview = { recipients: number; unsubscribed: number; agencies: number };
@@ -76,8 +83,31 @@ function AnnouncementDetailPage() {
 
 type Row = Tables<"agency_announcements">;
 
-function EmailPreview({ row }: { row: { category: string; subject: string; body: string; buttonLabel: string | null; buttonUrl: string | null } }) {
-  const html = useMemo(() => renderAnnouncementEmail({ ...row, subject: row.subject || "Subiectul comunicării" }, { token: PREVIEW_TOKEN }).html, [row]);
+/** În editor fișierele se citesc de la adresa curentă a aplicației; în emailuri, de la site-ul Habitoo. */
+const mediaBase = () => (typeof window === "undefined" ? undefined : window.location.origin);
+
+/** Încarcă un fișier al comunicării la o cale nouă, greu de ghicit; nimic nu se înlocuiește. */
+async function uploadAnnouncementFile(announcementId: string, kind: AnnouncementFileKind, file: File): Promise<AnnouncementMaterial> {
+  const problem = announcementFileError(kind, file);
+  const mime = announcementFileMime(file.name, file.type);
+  if (problem || !mime) throw new Error(problem ?? "Tip de fișier neacceptat.");
+  const hex = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+  const path = announcementMediaPath(announcementId, file.name, hex);
+  const { error } = await supabase.storage.from(ANNOUNCEMENT_MEDIA_BUCKET).upload(path, file, { contentType: mime, cacheControl: "31536000", upsert: false });
+  if (error) throw new Error(`Fișierul „${file.name}” nu a putut fi încărcat. Încearcă din nou.`);
+  return { path, name: file.name.trim().slice(0, 200), mime, size: file.size };
+}
+
+/** Șterge fișierele ciornei care nu mai sunt folosite (toate, când `keep` e gol). Fișierele unei comunicări trimise nu pot fi șterse. */
+async function removeUnusedFiles(announcementId: string, keep: string[]) {
+  const bucket = supabase.storage.from(ANNOUNCEMENT_MEDIA_BUCKET);
+  const { data } = await bucket.list(announcementId, { limit: 1000 });
+  const unused = (data ?? []).map((f) => `${announcementId}/${f.name}`).filter((path) => !keep.includes(path));
+  if (unused.length) await bucket.remove(unused);
+}
+
+function EmailPreview({ row }: { row: AnnouncementContent }) {
+  const html = useMemo(() => renderAnnouncementEmail({ ...row, subject: row.subject || "Subiectul comunicării" }, { token: PREVIEW_TOKEN, mediaBase: mediaBase() }).html, [row]);
   return (
     <div>
       <p className="mb-2 text-sm font-medium">Previzualizare email</p>
@@ -93,11 +123,16 @@ function DraftEditor({ row, onChanged, onDeleted }: { row: Row; onChanged: () =>
   const [d, setD] = useState<Draft>(() => ({
     category: row.category as AnnouncementCategory, subject: row.subject, body: row.body,
     buttonLabel: row.button_label ?? "", buttonUrl: row.button_url ?? "",
+    coverPath: row.cover_path ?? "", coverAlt: row.cover_alt ?? "", materials: parseAnnouncementMaterials(row.materials),
     audience: row.audience as AnnouncementAudience, allAgencies: row.organization_ids === null,
     organizationIds: row.organization_ids ?? [], inApp: row.in_app, scheduleLocal: isoToBucharestLocal(row.scheduled_at),
   }));
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const coverInput = useRef<HTMLInputElement>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
+  const materialInput = useRef<HTMLInputElement>(null);
+  const [imageAlt, setImageAlt] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ kind: "send" | "schedule"; preview: Preview; at?: string } | null>(null);
   const testFn = useServerFn(sendAnnouncementTest);
   const startFn = useServerFn(startAnnouncement);
@@ -117,18 +152,56 @@ function DraftEditor({ row, onChanged, onDeleted }: { row: Row; onChanged: () =>
     queryKey: ["superadmin", "announcement-preview", d.audience, d.category, orgIds],
     queryFn: () => loadPreview(d.audience, orgIds, d.category),
   });
-  const content = { category: d.category, subject: d.subject, body: d.body, buttonLabel: d.buttonLabel || null, buttonUrl: d.buttonUrl || null };
+  const content: AnnouncementContent = {
+    category: d.category, subject: d.subject, body: d.body, buttonLabel: d.buttonLabel || null, buttonUrl: d.buttonUrl || null,
+    coverPath: d.coverPath || null, coverAlt: d.coverAlt || null, materials: d.materials,
+  };
   const errors = announcementErrors(content);
   if (!d.allAgencies && d.organizationIds.length === 0) errors.push("Alege cel puțin o agenție.");
 
   async function persist() {
+    // Coperta, imaginile și materialele se verifică și la salvarea ciornei.
+    const mediaProblem = announcementMediaErrors(content)[0];
+    if (mediaProblem) throw new Error(mediaProblem);
     const { error } = await supabase.from("agency_announcements").update({
       category: d.category, subject: d.subject.trim(), body: d.body,
       button_label: d.buttonLabel.trim() || null, button_url: d.buttonUrl.trim() || null,
+      cover_path: d.coverPath || null, cover_alt: d.coverPath ? d.coverAlt.trim() : null, materials: d.materials,
       audience: d.audience, organization_ids: orgIds, in_app: d.inApp, updated_at: new Date().toISOString(),
     }).eq("id", row.id);
     if (error) throw error;
+    // Fișierele scoase din comunicare se șterg abia după ce ciorna salvată nu le mai folosește.
+    await removeUnusedFiles(row.id, announcementMediaPaths(content)).catch(() => undefined);
   }
+  const upload = useMutation({
+    mutationFn: async (job: { kind: "cover" | "image" | "material"; files: File[]; alt?: string; at?: number }) => {
+      if (job.kind === "material" && d.materials.length + job.files.length > ANNOUNCEMENT_MATERIALS_MAX)
+        throw new Error(`Poți adăuga cel mult ${ANNOUNCEMENT_MATERIALS_MAX} materiale de descărcat.`);
+      const done: AnnouncementMaterial[] = [];
+      for (const file of job.files) done.push(await uploadAnnouncementFile(row.id, job.kind === "material" ? "material" : "image", file));
+      return { ...job, done };
+    },
+    onSuccess: ({ kind, done, alt, at }) => {
+      const first = done[0];
+      if (kind === "material") setD((p) => ({ ...p, materials: [...p.materials, ...done].slice(0, ANNOUNCEMENT_MATERIALS_MAX) }));
+      else if (kind === "cover" && first) setD((p) => ({ ...p, coverPath: first.path }));
+      else if (first) {
+        setD((p) => {
+          const pos = Math.min(at ?? p.body.length, p.body.length);
+          const head = p.body.slice(0, pos), tail = p.body.slice(pos);
+          return { ...p, body: `${head}${head && !head.endsWith("\n\n") ? (head.endsWith("\n") ? "\n" : "\n\n") : ""}${announcementImageLine(alt ?? "", first.path)}\n\n${tail.replace(/^\n+/, "")}` };
+        });
+        setImageAlt(null);
+      }
+    },
+    onError: (e) => toastError(e),
+  });
+  const pick = (kind: "cover" | "image" | "material") => (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!files.length) return;
+    upload.mutate({ kind, files, ...(kind === "image" ? { alt: (imageAlt ?? "").trim(), at: bodyRef.current?.selectionStart ?? d.body.length } : {}) });
+  };
   const save = useMutation({ mutationFn: persist, onSuccess: () => { toast.success("Ciorna a fost salvată."); onChanged(); }, onError: (e) => toastError(e) });
   const test = useMutation({
     mutationFn: async () => {
@@ -174,7 +247,11 @@ function DraftEditor({ row, onChanged, onDeleted }: { row: Row; onChanged: () =>
     onError: (e) => { setConfirm(null); toastError(e); onChanged(); },
   });
   const remove = useMutation({
-    mutationFn: async () => { const { error } = await supabase.from("agency_announcements").delete().eq("id", row.id); if (error) throw error; },
+    mutationFn: async () => {
+      await removeUnusedFiles(row.id, []).catch(() => undefined);
+      const { error } = await supabase.from("agency_announcements").delete().eq("id", row.id);
+      if (error) throw error;
+    },
     onSuccess: () => { toast.success("Ciorna a fost ștearsă."); onDeleted(); },
     onError: (e) => toastError(e),
   });
@@ -190,7 +267,7 @@ function DraftEditor({ row, onChanged, onDeleted }: { row: Row; onChanged: () =>
     const start = bodyRef.current?.selectionStart ?? d.body.length;
     insert(start > 0 && d.body[start - 1] !== "\n" ? `\n${prefix}` : prefix, "", placeholder);
   };
-  const busy = save.isPending || prepare.isPending || commit.isPending || remove.isPending;
+  const busy = save.isPending || prepare.isPending || commit.isPending || remove.isPending || upload.isPending;
   const p = previewQ.data;
 
   return (
@@ -213,9 +290,59 @@ function DraftEditor({ row, onChanged, onDeleted }: { row: Row; onChanged: () =>
               <Button type="button" size="sm" variant="outline" onClick={() => insert("**", "**", "text îngroșat")}><Bold className="size-4" />Bold</Button>
               <Button type="button" size="sm" variant="outline" onClick={() => linePrefix("- ", "element")}><List className="size-4" />Listă</Button>
               <Button type="button" size="sm" variant="outline" onClick={() => insert("[", "](https://)", "textul linkului")}><Link2 className="size-4" />Link</Button>
+              <Button type="button" size="sm" variant="outline" aria-expanded={imageAlt !== null} onClick={() => setImageAlt(imageAlt === null ? "" : null)}><ImagePlus className="size-4" />Imagine</Button>
             </div>
+            {imageAlt !== null ? (
+              <div className="space-y-2 rounded-lg border border-border p-3">
+                <Label htmlFor="ann-image-alt">Text alternativ (ce se vede în imagine)</Label>
+                <Input id="ann-image-alt" maxLength={200} value={imageAlt} onChange={(e) => setImageAlt(e.target.value)} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" size="sm" disabled={!imageAlt.trim() || upload.isPending} onClick={() => imageInput.current?.click()}><Upload className="size-4" />{upload.isPending ? "Se încarcă…" : "Alege imaginea și inserează"}</Button>
+                  <span className="text-xs text-muted-foreground">JPG sau PNG, maximum 5 MB. Imaginea apare în locul cursorului din text.</span>
+                </div>
+                <input ref={imageInput} type="file" accept={ANNOUNCEMENT_IMAGE_ACCEPT} className="sr-only" tabIndex={-1} aria-label="Fișierul imaginii din text" onChange={pick("image")} />
+              </div>
+            ) : null}
             <Textarea id="ann-body" ref={bodyRef} rows={14} value={d.body} onChange={(e) => set("body", e.target.value)} />
             <p className="text-xs text-muted-foreground">Un rând gol începe un paragraf nou. Titlu: „## ”, listă: „- ”, bold: „**text**”, link: „[text](https://…)”.</p>
+          </div>
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Imagine de copertă (opțional)</p>
+            {d.coverPath ? (
+              <div className="space-y-2 rounded-lg border border-border p-3">
+                <img src={announcementMediaUrl(d.coverPath, { base: mediaBase() })} alt={d.coverAlt} className="max-h-48 w-full rounded-md object-contain" />
+                <Label htmlFor="ann-cover-alt">Text alternativ (obligatoriu)</Label>
+                <Input id="ann-cover-alt" maxLength={200} value={d.coverAlt} onChange={(e) => set("coverAlt", e.target.value)} />
+                <Button type="button" size="sm" variant="ghost" className="text-destructive" onClick={() => setD((p) => ({ ...p, coverPath: "", coverAlt: "" }))}><X className="size-4" />Elimină coperta</Button>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" size="sm" variant="outline" disabled={upload.isPending} onClick={() => coverInput.current?.click()}><Upload className="size-4" />Alege coperta</Button>
+                <span className="text-xs text-muted-foreground">JPG sau PNG, maximum 5 MB. Apare sus în email, pe lățimea de 600px.</span>
+              </div>
+            )}
+            <input ref={coverInput} type="file" accept={ANNOUNCEMENT_IMAGE_ACCEPT} className="sr-only" tabIndex={-1} aria-label="Fișierul copertei" onChange={pick("cover")} />
+          </div>
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Materiale de descărcat (opțional)</p>
+            {d.materials.length ? (
+              <ul className="divide-y divide-border rounded-lg border border-border">
+                {d.materials.map((m) => (
+                  <li key={m.path} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 text-sm">
+                    <span className="min-w-0"><span className="block truncate font-medium">{m.name}</span><span className="text-xs text-muted-foreground">{materialTypeLabel(m.mime)} · {formatBytes(m.size)}</span></span>
+                    <span className="flex shrink-0 gap-1">
+                      <Button asChild type="button" size="sm" variant="ghost"><a href={announcementMediaUrl(m.path, { base: mediaBase(), download: true })} aria-label={`Descarcă ${m.name}`}><Download className="size-4" /></a></Button>
+                      <Button type="button" size="sm" variant="ghost" className="text-destructive" aria-label={`Elimină ${m.name}`} onClick={() => setD((p) => ({ ...p, materials: p.materials.filter((x) => x.path !== m.path) }))}><X className="size-4" /></Button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" size="sm" variant="outline" disabled={upload.isPending || d.materials.length >= ANNOUNCEMENT_MATERIALS_MAX} onClick={() => materialInput.current?.click()}><Upload className="size-4" />{upload.isPending ? "Se încarcă…" : "Adaugă materiale"}</Button>
+              <span className="text-xs text-muted-foreground">Până la {ANNOUNCEMENT_MATERIALS_MAX} fișiere PDF, JPG, PNG, PPTX sau DOCX, de cel mult 15 MB fiecare. În email apar ca linkuri de descărcare, nu ca atașamente.</span>
+            </div>
+            <input ref={materialInput} type="file" multiple accept={ANNOUNCEMENT_MATERIAL_ACCEPT} className="sr-only" tabIndex={-1} aria-label="Fișierele de descărcat" onChange={pick("material")} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2"><Label htmlFor="ann-btn-label">Text buton (opțional)</Label><Input id="ann-btn-label" maxLength={60} value={d.buttonLabel} onChange={(e) => set("buttonLabel", e.target.value)} /></div>
@@ -382,7 +509,7 @@ function SentView({ row, onChanged }: { row: Row; onChanged: () => void }) {
     onError: (e) => toastError(e),
   });
   const c = counts.data;
-  const content = { category: row.category, subject: row.subject, body: row.body, buttonLabel: row.button_label, buttonUrl: row.button_url };
+  const content = announcementContentFromRow(row);
   const pages = Math.max(1, Math.ceil((list.data?.count ?? 0) / PAGE));
 
   return (

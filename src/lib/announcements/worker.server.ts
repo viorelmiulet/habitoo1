@@ -17,7 +17,13 @@ export async function runAnnouncements(opts: { max?: number; budgetMs?: number }
     claim: async () => {
       const { data, error } = await supabaseAdmin.rpc("agency_announcement_claim", { _limit: 1 });
       if (error) throw new Error(error.message);
-      return ((data ?? [])[0] as ClaimedRecipient | undefined) ?? null;
+      const r = ((data ?? [])[0] as ClaimedRecipient | undefined) ?? null;
+      if (!r) return null;
+      // NL2 — coperta și materialele se citesc separat, fără a schimba funcția de luare a destinatarilor.
+      const { data: media, error: mediaError } = await supabaseAdmin.from("agency_announcements")
+        .select("cover_path, cover_alt, materials").eq("id", r.announcement_id).maybeSingle();
+      if (mediaError) throw new Error(mediaError.message);
+      return { ...r, cover_path: media?.cover_path ?? null, cover_alt: media?.cover_alt ?? null, materials: media?.materials ?? [] };
     },
     send: sendAnnouncementMail,
     result: async (id, r) => {
