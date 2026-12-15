@@ -31,14 +31,14 @@ create function auth.uid() returns uuid language sql stable as $$ select nullif(
 grant usage on schema auth to authenticated, anon;
 create type org_status as enum ('active','trial','suspended','cancelled','pending_approval');
 create type app_role as enum ('superadmin','agency_admin','agent');
-create table organizations(id uuid primary key, name text not null, status org_status default 'active', is_demo boolean default false, archived_at timestamptz);
+create table organizations(id uuid primary key, name text not null, status org_status default 'active', is_demo boolean default false, archived_at timestamptz, suspended_reason text);
 create table profiles(id uuid primary key, organization_id uuid, email text, is_active boolean not null default true, created_at timestamptz not null default now());
 create table user_roles(user_id uuid, organization_id uuid, role app_role);
 create table notifications(id uuid primary key default gen_random_uuid(), organization_id uuid, user_id uuid not null, type text not null default 'info', title text not null, body text, link text);
 -- Definiția reală din baza de date.
 create function is_superadmin() returns boolean language sql stable security definer set search_path to 'public' as $$
   select exists (select 1 from public.user_roles where user_id = auth.uid() and role = 'superadmin') $$;`);
-  for (const f of ["0409_nl1_agency_announcements.sql", "0410_nl1_agency_announcement_list.sql", "0411_nl1_agency_announcement_audience_trim.sql", "0412_nl1_agency_announcement_audience_all_but_cancelled.sql"])
+  for (const f of ["0409_nl1_agency_announcements.sql", "0410_nl1_agency_announcement_list.sql", "0411_nl1_agency_announcement_audience_trim.sql", "0412_nl1_agency_announcement_audience_all_but_cancelled.sql", "0413_nl1_agency_announcement_audience_no_manual_suspended.sql"])
     await db.exec(readFileSync(`drizzle/migrations/${f}`, "utf8").replaceAll("--> statement-breakpoint", ""));
 });
 afterAll(async () => db.close());
@@ -71,12 +71,19 @@ describe("calculul destinatarilor", () => {
   it("organizația demo și agenția anulată sunt excluse mereu, chiar alese explicit", async () => {
     expect(await audience("all_users", [ORG_DEMO, ORG_SUSP], "important")).toEqual([]);
   });
-  it("agențiile suspendate sau în așteptarea aprobării primesc comunicările; doar cele anulate nu", async () => {
-    for (const status of ["suspended", "pending_approval", "trial", "active"]) {
-      await db.query("update organizations set status=$1 where id=$2", [status, ORG_SUSP]);
+  it("agențiile suspendate de superadmin sunt excluse; cele suspendate la expirare și restul primesc comunicările", async () => {
+    const set = async (status: string, reason: string | null) =>
+      db.query("update organizations set status=$1, suspended_reason=$2 where id=$3", [status, reason, ORG_SUSP]);
+    for (const [status, reason] of [["pending_approval", null], ["trial", null], ["active", null], ["suspended", "trial_expired"], ["suspended", "subscription_expired"]] as const) {
+      await set(status, reason);
       expect(ids(await audience("admins", [ORG_SUSP], "features"))).toEqual([ADMIN_SUSP]);
     }
-    await db.query("update organizations set status='cancelled' where id=$1", [ORG_SUSP]);
+    for (const reason of [null, "manual", "neplată"]) {
+      await set("suspended", reason);
+      expect(await audience("all_users", [ORG_SUSP], "important")).toEqual([]);
+      expect(await audience("admins", null, "maintenance")).toHaveLength(2);
+    }
+    await set("cancelled", null);
     expect(await audience("admins", null, "maintenance")).toHaveLength(2);
   });
   it("dezabonații sunt excluși doar la „Funcții noi” și „Portaluri noi”", async () => {

@@ -2892,6 +2892,13 @@
       "when": 1797364774655,
       "tag": "0412_nl1_agency_announcement_audience_all_but_cancelled",
       "breakpoints": true
+    },
+    {
+      "idx": 413,
+      "version": "7",
+      "when": 1797365111477,
+      "tag": "0413_nl1_agency_announcement_audience_no_manual_suspended",
+      "breakpoints": true
     }
   ]
 }
