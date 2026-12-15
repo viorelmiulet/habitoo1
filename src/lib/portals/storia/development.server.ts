@@ -8,6 +8,7 @@ import {readStoriaAdvertError} from './advert-errors';
 import type {StoriaEventShape} from './leads.server';
 import type {Tables} from '@/integrations/supabase/types';
 import {readInvestmentData} from './investment-data.server';
+import {storiaDevWaitDecision,STORIA_DEV_MAX_JOBS,STORIA_DEV_BUDGET_MS,STORIA_DEV_UNCONFIRMED,type StoriaDevWaitEntity} from './development-queue';
 type Db=(typeof import('@/integrations/supabase/client.server'))['supabaseAdmin'];
 async function request(org:string,method:'POST'|'PUT',path:string,payload?:unknown,account:'agency'|'developer'='developer'){
  const r=await olxAuthorizedRequest(org,method,path,payload,false,account);if(r.status<200||r.status>=300)throw new Error(`Storia a refuzat operațiunea (HTTP ${r.status}).`);return r.body;
@@ -33,8 +34,26 @@ export async function prepareInvestmentUnits(db:Db,parent:Tables<'development_po
  if(u)await db.rpc('queue_storia_development',{_id:parent.development_id,_operation:'unit',_unit:u.id});
  }}
 }
-export async function runDevelopmentWorker(db:Db){
- const {data:jobs,error}=await db.rpc('claim_storia_development_job');if(error)throw error;const job=jobs?.[0];if(!job)return;
+/** SD1: `true` = operația s-a încheiat aici (repusă în coadă sau expirată); `false` = continuă cu trimiterea. */
+async function waitForPrevious(db:Db,job:Tables<'storia_development_jobs'>,table:'development_portal_publications'|'storia_development_units',entity:StoriaDevWaitEntity&{id:string}):Promise<boolean>{
+ const decision=storiaDevWaitDecision(entity,job,Date.now());
+ if(decision.action==='proceed')return false;
+ const now=new Date().toISOString();
+ if(decision.action==='resume'){await db.from(table).update({status:'pending',updated_at:now}).eq('id',entity.id).eq('status','sending');entity.status='pending';return false;}
+ if(decision.action==='expire'){await db.from(table).update({status:'error',updated_at:now}).eq('id',entity.id).eq('status',entity.status);throw new Error(STORIA_DEV_UNCONFIRMED);}
+ await db.from('storia_development_jobs').update({status:'queued',not_before:decision.notBefore,requeued_at:decision.requeuedAt,updated_at:now}).eq('id',job.id);return true;
+}
+/** Până la 10 operații pe rulare sau 40 s; preluarea păstrează o singură operație `running` pe ansamblu. */
+export async function runDevelopmentWorker(db:Db):Promise<number>{
+ const started=Date.now();let done=0;
+ while(done<STORIA_DEV_MAX_JOBS&&(done===0||Date.now()-started<STORIA_DEV_BUDGET_MS)){
+  const {data:jobs,error}=await db.rpc('claim_storia_development_job');if(error){if(done===0)throw error;break;}
+  const job=jobs?.[0];if(!job)break;
+  await runDevelopmentJob(db,job);done++;
+ }
+ return done;
+}
+async function runDevelopmentJob(db:Db,job:Tables<'storia_development_jobs'>){
  try{
  const {data:parent}=await db.from('development_portal_publications').select('*').eq('development_id',job.development_id).eq('portal','storia').single();if(!parent)throw new Error('Publicare negăsită.');
  const {data:connection}=await db.from('portal_connections').select('id').eq('organization_id',job.organization_id).eq('portal','storia_developer').eq('status','connected').maybeSingle();if(!connection||connection.id!==parent.connection_id)throw new Error('Conexiunea dezvoltatorului nu mai este disponibilă.');
@@ -43,10 +62,10 @@ export async function runDevelopmentWorker(db:Db){
  if(!parent.desired_active)throw new Error('Publicarea a fost anulată.');
  const {data:d}=await db.from('developments').select('*').eq('id',job.development_id).single();if(!d||d.deleted_at||d.status!=='active')throw new Error('Ansamblul nu este activ.');
  if(parent.status==='sending'&&!parent.external_uuid)throw new Error('Crearea este neconfirmată; verifică notificarea Storia înainte de retrimitere.');
- if(parent.status==='pending'||parent.status==='sending'){await db.from('storia_development_jobs').update({status:'queued',updated_at:new Date().toISOString()}).eq('id',job.id);return;}
+ if(await waitForPrevious(db,job,'development_portal_publications',parent))return;
  if(parent.status==='withdrawn'&&parent.external_uuid)await request(job.organization_id,'POST',`/advert/v1/${parent.external_uuid}/activate`);
  const payload=await investmentPayload(db,d);const hash=createHash('sha256').update(JSON.stringify(payload)).digest('hex');
- await db.from('development_portal_publications').update({status:'sending',last_error:null}).eq('id',parent.id);
+ await db.from('development_portal_publications').update({status:'sending',last_error:null,updated_at:new Date().toISOString()}).eq('id',parent.id);
  const body=await request(job.organization_id,parent.external_uuid?'PUT':'POST',parent.external_uuid?`/advert/v1/${parent.external_uuid}`:'/advert/v1/',payload);
  const responseData=body?.['data'] as {uuid?:string}|undefined;const uuid=parent.external_uuid??responseData?.uuid;if(!uuid)throw new Error('Storia nu a returnat UUID-ul investiției.');
  await db.from('development_portal_publications').update({external_uuid:uuid,status:'pending',payload_hash:hash,updated_at:new Date().toISOString()}).eq('id',parent.id).eq('status','sending');
@@ -64,10 +83,10 @@ export async function runDevelopmentWorker(db:Db){
  if(!parent.desired_active)throw new Error('Ansamblul este retras.');
  const build=await buildStoriaPayload({organizationId:job.organization_id,propertyId:u.property_id});if(!build.ok)throw new Error(build.reasons.join(' '));const listing=build.listings.find(l=>l.transaction===u.transaction_kind);if(!listing)throw new Error('Tranzacție nepublicabilă.');const payload=withInvestmentParent(listing.advert,parent);payload.custom_fields.id=`HBT-UNIT-${u.id}`;
  if(u.status==='sending'&&!u.external_uuid)throw new Error('Crearea unității este neconfirmată; așteaptă notificarea Storia.');
- if(u.status==='pending'||u.status==='sending'){await db.from('storia_development_jobs').update({status:'queued',updated_at:new Date().toISOString()}).eq('id',job.id);return;}
+ if(await waitForPrevious(db,job,'storia_development_units',u))return;
  if(u.status==='withdrawn'&&u.external_uuid)await request(job.organization_id,'POST',`/advert/v1/${u.external_uuid}/activate`);
- await db.from('storia_development_units').update({status:'sending'}).eq('id',u.id);
- const body=await request(job.organization_id,u.external_uuid?'PUT':'POST',u.external_uuid?`/advert/v1/${u.external_uuid}`:'/advert/v1/',payload);const data=body?.['data'] as {uuid?:string}|undefined;const uuid=u.external_uuid??data?.uuid;if(!uuid)throw new Error('Storia nu a returnat UUID-ul unității.');await db.from('storia_development_units').update({external_uuid:uuid,status:'pending',last_error:null}).eq('id',u.id).eq('status','sending');
+ await db.from('storia_development_units').update({status:'sending',updated_at:new Date().toISOString()}).eq('id',u.id);
+ const body=await request(job.organization_id,u.external_uuid?'PUT':'POST',u.external_uuid?`/advert/v1/${u.external_uuid}`:'/advert/v1/',payload);const data=body?.['data'] as {uuid?:string}|undefined;const uuid=u.external_uuid??data?.uuid;if(!uuid)throw new Error('Storia nu a returnat UUID-ul unității.');await db.from('storia_development_units').update({external_uuid:uuid,status:'pending',last_error:null,updated_at:new Date().toISOString()}).eq('id',u.id).eq('status','sending');
  }}
  await db.from('storia_development_jobs').update({status:'done',updated_at:new Date().toISOString()}).eq('id',job.id);
  }catch(e){const message=e instanceof Error?e.message:'Operațiunea Storia a eșuat.';await db.from('storia_development_jobs').update({status:'error',last_error:message,updated_at:new Date().toISOString()}).eq('id',job.id);if(!job.unit_id)await db.from('development_portal_publications').update({last_error:message}).eq('development_id',job.development_id).eq('portal','storia');else await db.from('storia_development_units').update({last_error:message}).eq('id',job.unit_id);}

@@ -14093,10 +14093,12 @@ export type Database = {
           development_id: string
           id: string
           last_error: string | null
+          not_before: string | null
           operation: string
           organization_id: string
           republish_batch_id: string | null
           requested_by: string | null
+          requeued_at: string | null
           status: string
           unit_id: string | null
           updated_at: string
@@ -14107,10 +14109,12 @@ export type Database = {
           development_id: string
           id?: string
           last_error?: string | null
+          not_before?: string | null
           operation: string
           organization_id: string
           republish_batch_id?: string | null
           requested_by?: string | null
+          requeued_at?: string | null
           status?: string
           unit_id?: string | null
           updated_at?: string
@@ -14120,10 +14124,12 @@ export type Database = {
           development_id?: string
           id?: string
           last_error?: string | null
+          not_before?: string | null
           operation?: string
           organization_id?: string
           republish_batch_id?: string | null
           requested_by?: string | null
+          requeued_at?: string | null
           status?: string
           unit_id?: string | null
           updated_at?: string
@@ -16111,10 +16117,12 @@ export type Database = {
           development_id: string
           id: string
           last_error: string | null
+          not_before: string | null
           operation: string
           organization_id: string
           republish_batch_id: string | null
           requested_by: string | null
+          requeued_at: string | null
           status: string
           unit_id: string | null
           updated_at: string
