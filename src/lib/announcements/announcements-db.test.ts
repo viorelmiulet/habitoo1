@@ -38,7 +38,7 @@ create table notifications(id uuid primary key default gen_random_uuid(), organi
 -- Definiția reală din baza de date.
 create function is_superadmin() returns boolean language sql stable security definer set search_path to 'public' as $$
   select exists (select 1 from public.user_roles where user_id = auth.uid() and role = 'superadmin') $$;`);
-  for (const f of ["0409_nl1_agency_announcements.sql", "0410_nl1_agency_announcement_list.sql", "0411_nl1_agency_announcement_audience_trim.sql"])
+  for (const f of ["0409_nl1_agency_announcements.sql", "0410_nl1_agency_announcement_list.sql", "0411_nl1_agency_announcement_audience_trim.sql", "0412_nl1_agency_announcement_audience_all_but_cancelled.sql"])
     await db.exec(readFileSync(`drizzle/migrations/${f}`, "utf8").replaceAll("--> statement-breakpoint", ""));
 });
 afterAll(async () => db.close());
@@ -48,7 +48,7 @@ beforeEach(async () => {
   await db.exec(`
 delete from agency_announcements; delete from agency_announcement_subscriptions; delete from notifications;
 delete from user_roles; delete from profiles; delete from organizations;
-insert into organizations(id,name,status,is_demo) values ('${ORG_A}','A','active',false),('${ORG_B}','B','trial',false),('${ORG_DEMO}','Demo','active',true),('${ORG_SUSP}','Suspendată','suspended',false);
+insert into organizations(id,name,status,is_demo) values ('${ORG_A}','A','active',false),('${ORG_B}','B','trial',false),('${ORG_DEMO}','Demo','active',true),('${ORG_SUSP}','Anulată','cancelled',false);
 insert into profiles(id,organization_id,email,is_active) values
  ('${SUPER}',null,'super@habitoo.test',true),
  ('${ADMIN_A}','${ORG_A}','admin.a@example.com',true),('${AGENT_A}','${ORG_A}','agent.a@example.com',true),('${INACTIVE_A}','${ORG_A}','fost.a@example.com',false),
@@ -68,8 +68,16 @@ describe("calculul destinatarilor", () => {
     expect(ids(await audience("all_users", [ORG_A], "features"))).toEqual([ADMIN_A, AGENT_A].sort());
     expect(ids(await audience("admins", [ORG_B], "features"))).toEqual([ADMIN_B]);
   });
-  it("organizația demo e exclusă mereu, chiar aleasă explicit; la fel cea suspendată", async () => {
+  it("organizația demo și agenția anulată sunt excluse mereu, chiar alese explicit", async () => {
     expect(await audience("all_users", [ORG_DEMO, ORG_SUSP], "important")).toEqual([]);
+  });
+  it("agențiile suspendate sau în așteptarea aprobării primesc comunicările; doar cele anulate nu", async () => {
+    for (const status of ["suspended", "pending_approval", "trial", "active"]) {
+      await db.query("update organizations set status=$1 where id=$2", [status, ORG_SUSP]);
+      expect(ids(await audience("admins", [ORG_SUSP], "features"))).toEqual([ADMIN_SUSP]);
+    }
+    await db.query("update organizations set status='cancelled' where id=$1", [ORG_SUSP]);
+    expect(await audience("admins", null, "maintenance")).toHaveLength(2);
   });
   it("dezabonații sunt excluși doar la „Funcții noi” și „Portaluri noi”", async () => {
     await unsubscribeUser(ADMIN_A);

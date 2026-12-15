@@ -106,7 +106,7 @@ function DraftEditor({ row, onChanged, onDeleted }: { row: Row; onChanged: () =>
     queryKey: ["superadmin", "announcement-agencies"],
     queryFn: async () => {
       const { data, error } = await supabase.from("organizations").select("id, name")
-        .eq("is_demo", false).in("status", ["active", "trial"]).is("archived_at", null).order("name");
+        .eq("is_demo", false).neq("status", "cancelled").is("archived_at", null).order("name");
       if (error) throw error;
       return data;
     },
@@ -247,7 +247,7 @@ function DraftEditor({ row, onChanged, onDeleted }: { row: Row; onChanged: () =>
                 ))}
               </div>
             ) : null}
-            <p className="text-xs text-muted-foreground">Organizațiile demo, suspendate sau anulate sunt excluse mereu.</p>
+            <p className="text-xs text-muted-foreground">Agențiile anulate și organizațiile demo sunt excluse mereu.</p>
           </fieldset>
           <p className="rounded-lg bg-muted px-3 py-2 text-sm" aria-live="polite">
             {previewQ.isLoading ? "Se numără destinatarii…" : previewQ.error || !p ? "Numărul de destinatari nu a putut fi calculat." : <>
