@@ -11,6 +11,10 @@ const sql = readFileSync(
   `${dir}/${readdirSync(dir).find((f) => f.endsWith("_lead_soft_delete.sql"))}`,
   "utf8",
 );
+const updSql = readFileSync(
+  `${dir}/${readdirSync(dir).find((f) => f.endsWith("_ls1_leads_update_visibility.sql"))}`,
+  "utf8",
+);
 const fn = (name: string) => {
   const start = sql.indexOf(`FUNCTION public.${name}(`);
   return sql.slice(start, sql.indexOf("END $$;", start));
@@ -63,7 +67,8 @@ describe("baza de date", () => {
   it("RLS: SELECT ascunde șterse, DELETE doar superadmin", () => {
     expect(sql).toMatch(/CREATE POLICY leads_sel[\s\S]*deleted_at IS NULL/);
     expect(sql).toMatch(/CREATE POLICY leads_del ON public\.leads FOR DELETE USING \(public\.is_superadmin\(\)\)/);
-    expect(sql).toMatch(/CREATE POLICY leads_upd[\s\S]*deleted_at IS NULL/);
+    // LS1: politica de modificare în vigoare este cea din migrarea nouă.
+    expect(updSql).toMatch(/CREATE POLICY leads_upd[\s\S]*USING[\s\S]*deleted_at IS NULL[\s\S]*WITH CHECK[\s\S]*deleted_at IS NULL/);
     expect(sql).toMatch(/REVOKE ALL ON FUNCTION public\.restore_lead\(uuid\) FROM PUBLIC, anon/);
   });
 });
