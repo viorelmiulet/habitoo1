@@ -2913,6 +2913,13 @@
       "when": 1797519597495,
       "tag": "0415_ls1_leads_update_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 416,
+      "version": "7",
+      "when": 1797520496076,
+      "tag": "0416_lh1_lead_handoff",
+      "breakpoints": true
     }
   ]
 }

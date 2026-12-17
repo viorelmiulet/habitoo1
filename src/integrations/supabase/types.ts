@@ -16676,6 +16676,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      handoff_lead: {
+        Args: { p_lead_id: string; p_to_user: string }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

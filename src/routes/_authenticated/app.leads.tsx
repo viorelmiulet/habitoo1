@@ -22,11 +22,12 @@ import {
   Pencil,
   AlertCircle,
 } from "lucide-react";
-import { LEAD_LIST_DEFAULTS as leadListDefaults, leadForDetail, leadMatchesFilters, leadViewScope, parseLeadSort, pipelineLayout, resolveMobileStage, stageChangeAction } from "@/lib/lead-pipeline";
+import { LEAD_LIST_DEFAULTS as leadListDefaults, leadAgentChoices, leadForDetail, leadHandoffDoneText, leadHandoffTarget, leadMatchesFilters, leadViewScope, parseLeadSort, pipelineLayout, resolveMobileStage, stageChangeAction } from "@/lib/lead-pipeline";
 import { useAgencyLeadsView } from "@/hooks/use-agency-leads-view";
 import { AgencyLeadsSwitch } from "@/components/app/AgencyLeadsSwitch";
 import { LeadStageTable, portalKeyOf } from "@/components/app/LeadStageTable";
 import { DeleteLeadDialog, canDeleteLead } from "@/components/app/DeleteLeadDialog";
+import { LeadHandoffDialog } from "@/components/app/LeadHandoffDialog";
 import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -222,7 +223,7 @@ function LeadsPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id,full_name")
+        .select("id,full_name,is_active")
         .eq("organization_id", orgId as string)
         .order("full_name");
       if (error) throw error;
@@ -322,7 +323,8 @@ function LeadsPage() {
       items.push({
         id: `ev-${ev.id}`,
         at: ev.created_at,
-        label: `${ev.from_stage ? `${leadStageLabels[ev.from_stage]} → ` : ""}${leadStageLabels[ev.to_stage]}`,
+        // Fără săgeată când etapa nu s-a schimbat (de exemplu la predarea lead-ului).
+        label: `${ev.from_stage && ev.from_stage !== ev.to_stage ? `${leadStageLabels[ev.from_stage]} → ` : ""}${leadStageLabels[ev.to_stage]}`,
         note: ev.note,
         icon: ArrowRight,
       });
@@ -371,13 +373,18 @@ function LeadsPage() {
 
   // Doar prezentare: bifa de succes lângă „Adaugă lead”, după un lead nou creat.
   const leadCreated = useSuccessMarks();
+  // LH1: agentul care alege un coleg își predă lead-ul prin `handoff_lead`, după confirmare.
+  const agentChoices = leadAgentChoices(agents, { isAdmin: leadsView.canToggle, userId: user?.userId, assignedTo: form.assigned_to });
+  const handoffTarget = leadHandoffTarget({ editing: Boolean(editing), isAdmin: leadsView.canToggle, userId: user?.userId, assignedTo: form.assigned_to });
+  const [handoffConfirm, setHandoffConfirm] = useState<string | null>(null);
   const save = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (handoffTo: string | null) => {
       if (!orgId) throw new Error("Agenția nu este configurată.");
       if (!form.name.trim()) throw new Error("Numele este obligatoriu.");
       const payload = {
         organization_id: orgId,
-        assigned_to: form.assigned_to || user?.userId || null,
+        // La predare, celelalte câmpuri se salvează cu agentul neschimbat; mutarea o face `handoff_lead`.
+        assigned_to: handoffTo && editing ? editing.assigned_to : form.assigned_to || user?.userId || null,
         name: form.name.trim(),
         phone: form.phone || null,
         email: form.email || null,
@@ -407,6 +414,12 @@ function LeadsPage() {
           entityId: editing.id,
           newValues: payload,
         });
+        if (handoffTo) {
+          const { error: handoffError } = await supabase.rpc("handoff_lead", { p_lead_id: editing.id, p_to_user: handoffTo });
+          // Mesajul funcției este deja în română și se afișează ca atare.
+          if (handoffError) throw new Error(handoffError.message);
+          return handoffTo;
+        }
       } else {
         const { error } = await supabase.from("leads").insert({
           ...payload,
@@ -422,10 +435,18 @@ function LeadsPage() {
           newValues: payload,
         });
       }
+      return null;
     },
-    onSuccess: () => {
+    onSuccess: (handedTo) => {
       queryClient.invalidateQueries({ queryKey: ["leads"] });
       setOpen(false);
+      if (handedTo) {
+        // Lead-ul nu mai e vizibil agentului: se închide și panoul de detalii.
+        setDetailLead(null);
+        if (leadParam) void navigate({ search: (prev) => ({ ...prev, lead: undefined }), replace: true });
+        toast.success(leadHandoffDoneText(agentById.get(handedTo) || "coleg"));
+        return;
+      }
       if (!editing) leadCreated.mark();
       toast.success(editing ? "Lead actualizat." : "Lead-ul a fost adăugat.");
     },
@@ -857,7 +878,8 @@ function LeadsPage() {
             className="max-h-[70vh] space-y-4 overflow-y-auto pr-1"
             onSubmit={(e) => {
               e.preventDefault();
-              save.mutate();
+              if (handoffTarget) setHandoffConfirm(handoffTarget);
+              else save.mutate(null);
             }}
           >
             <div className="space-y-2">
@@ -986,7 +1008,7 @@ function LeadsPage() {
               <div className="space-y-2">
                 <Label>Agent</Label>
                 <Select
-                  value={form.assigned_to || "none"}
+                  value={agentChoices.value}
                   onValueChange={(v) =>
                     setForm((f) => ({ ...f, assigned_to: v === "none" ? "" : v }))
                   }
@@ -995,8 +1017,8 @@ function LeadsPage() {
                     <SelectValue placeholder="Neasignat" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Neasignat</SelectItem>
-                    {agents.map((a) => (
+                    {agentChoices.allowUnassigned ? <SelectItem value="none">Neasignat</SelectItem> : null}
+                    {agentChoices.options.map((a) => (
                       <SelectItem key={a.id} value={a.id}>
                         {a.full_name}
                       </SelectItem>
@@ -1088,6 +1110,15 @@ function LeadsPage() {
         </DialogContent>
       </Dialog>
 
+      <LeadHandoffDialog
+        name={handoffConfirm ? agentById.get(handoffConfirm) || "coleg" : null}
+        onCancel={() => setHandoffConfirm(null)}
+        onConfirm={() => {
+          const to = handoffConfirm;
+          setHandoffConfirm(null);
+          if (to) save.mutate(to);
+        }}
+      />
       <DeleteLeadDialog
         leadId={deleteLeadId}
         open={deleteLeadId !== null}

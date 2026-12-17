@@ -167,3 +167,34 @@ export function leadAiStates(info: LeadAiSummary | null | undefined): { label: s
   if (info.draft) states.push({ label: "AI: răspuns pregătit", tone: "success" });
   return states;
 }
+
+/** LH1 — predarea unui lead către un coleg. */
+export type LeadAgentOption = { id: string; full_name: string; is_active?: boolean | null };
+
+/**
+ * Lista „Agent” din formular: doar colegii activi; „Neasignat” doar pentru admin.
+ * `value` este ce arată lista: agentul fără alegere se vede pe sine, fiindcă lead-ul îi rămâne lui.
+ */
+export function leadAgentChoices<A extends LeadAgentOption>(
+  agents: readonly A[],
+  opts: { isAdmin: boolean; userId: string | null | undefined; assignedTo: string },
+): { options: A[]; allowUnassigned: boolean; value: string } {
+  return {
+    options: agents.filter((a) => a.is_active !== false),
+    allowUnassigned: opts.isAdmin,
+    value: opts.assignedTo || (opts.isAdmin ? "none" : (opts.userId ?? "")),
+  };
+}
+
+/**
+ * Colegul către care se predă lead-ul, sau null când salvarea e una obișnuită.
+ * Doar agentul (non-admin) care editează un lead și alege pe altcineva predă prin `handoff_lead`;
+ * adminul schimbă agentul direct, ca până acum.
+ */
+export function leadHandoffTarget(input: { editing: boolean; isAdmin: boolean; userId: string | null | undefined; assignedTo: string }): string | null {
+  if (!input.editing || input.isAdmin || !input.userId) return null;
+  return input.assignedTo && input.assignedTo !== input.userId ? input.assignedTo : null;
+}
+
+export const leadHandoffConfirmText = (name: string) => `Predai lead-ul către ${name}? După predare nu îl vei mai vedea.`;
+export const leadHandoffDoneText = (name: string) => `Lead predat către ${name}.`;
