@@ -23,6 +23,8 @@ import { StatusBadge } from "@/components/app/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HOME_STAGES, useHomeDashboard, type HomeMetric } from "@/hooks/use-home-dashboard";
+import { useAgencyLeadsView } from "@/hooks/use-agency-leads-view";
+import { AgencyLeadsSwitch } from "@/components/app/AgencyLeadsSwitch";
 import { formatMoney, formatTime, relativeDays } from "@/lib/format";
 import { leadStageLabels, propertyStatusLabels, propertyStatusTone } from "@/lib/labels";
 import { cn } from "@/lib/utils";
@@ -158,7 +160,8 @@ function RecommendationRow({ rec, style }: { rec: Recommendation; style?: CSSPro
 }
 
 export function HomeDashboard({ organizationId, firstName }: { organizationId?: string | null; firstName: string }) {
-  const { data, isLoading } = useHomeDashboard(organizationId);
+  const leadsView = useAgencyLeadsView();
+  const { data, isLoading } = useHomeDashboard(organizationId, { showAgency: leadsView.showAgency, ownUserId: leadsView.ownUserId });
   const coverFor = usePropertyCovers((data?.latestProperties ?? []).map((p) => p.id));
   const now = new Date();
   const recs = data ? buildRecommendations({ properties: data.recProperties, matches: data.newMatches }) : [];
@@ -271,9 +274,12 @@ export function HomeDashboard({ organizationId, firstName }: { organizationId?: 
 
           {/* 6. Pipeline lead-uri */}
           <section className={cn(CARD, "min-w-0")}>
-            <div className="mb-4 flex min-w-0 items-center justify-between gap-3">
-              <h2 className="text-base font-semibold">Pipeline lead-uri</h2>
-              <Link to="/app/leads" className="shrink-0 text-sm font-medium text-primary hover:underline">Toate lead-urile →</Link>
+            <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <h2 className="min-w-0 text-base font-semibold">Pipeline lead-uri</h2>
+              <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+                <AgencyLeadsSwitch view={leadsView} />
+                <Link to="/app/leads" className="shrink-0 text-sm font-medium text-primary hover:underline">Toate lead-urile →</Link>
+              </div>
             </div>
             <Stagger as="ul" className="space-y-1">
               {data.stages.map((s) => (

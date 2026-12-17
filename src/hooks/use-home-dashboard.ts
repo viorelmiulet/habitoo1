@@ -1,6 +1,8 @@
 /**
  * Datele paginii Acasă. Totul se citește cu clientul autentificat, deci RLS
  * decide ce vede fiecare: adminul toată agenția, agentul doar ce e al lui.
+ * Lead-urile (LV1): cu „Lead-urile agenției” oprit, adminul vede doar lead-urile
+ * lui și pe cele neasignate; filtrul se aplică pe server, la toate cele patru citiri.
  */
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,9 +48,17 @@ export type HomeDashboardData = {
   newMatches: RecMatch[];
 };
 
-export function useHomeDashboard(organizationId?: string | null) {
+export type HomeLeadScope = { showAgency: boolean; ownUserId: string | null };
+
+/** Filtrul PostgREST al vizualizării proprii; null = fără restrângere (RLS decide). */
+export function ownLeadsOrFilter(scope?: HomeLeadScope): string | null {
+  return scope?.ownUserId ? `assigned_to.eq.${scope.ownUserId},assigned_to.is.null` : null;
+}
+
+export function useHomeDashboard(organizationId?: string | null, leadScope?: HomeLeadScope) {
+  const ownLeads = ownLeadsOrFilter(leadScope);
   return useQuery({
-    queryKey: ["home-dashboard", organizationId],
+    queryKey: ["home-dashboard", organizationId, leadScope?.showAgency ?? false, leadScope?.ownUserId ?? null],
     enabled: Boolean(organizationId),
     staleTime: 30_000,
     refetchOnWindowFocus: true,
@@ -65,9 +75,21 @@ export function useHomeDashboard(organizationId?: string | null) {
       const reqs = () =>
         supabase.from("requests").select("created_at", { count: "exact" })
           .eq("organization_id", org).in("status", ACTIVE_REQUEST_STATUSES);
-      const leads = () =>
-        supabase.from("leads").select("created_at", { count: "exact" })
+      const leads = () => {
+        const query = supabase.from("leads").select("created_at", { count: "exact" })
           .eq("organization_id", org).is("deleted_at", null);
+        return ownLeads ? query.or(ownLeads) : query;
+      };
+      const latestLeads = () => {
+        const query = supabase.from("leads").select("id,name,source,property_id,stage,assigned_to,created_at")
+          .eq("organization_id", org).is("deleted_at", null);
+        return ownLeads ? query.or(ownLeads) : query;
+      };
+      const stageCount = (stage: (typeof HOME_STAGES)[number]) => {
+        const query = supabase.from("leads").select("id", { count: "exact", head: true })
+          .eq("organization_id", org).is("deleted_at", null).eq("stage", stage);
+        return ownLeads ? query.or(ownLeads) : query;
+      };
       // Totalul „Lead-uri deschise” exclude Câștigat/Pierdut; „+N azi” și luna trecută rămân pe lead-urile noi.
       const openLeads = () => leads().not("stage", "in", "(won,lost)");
       const contacts = () =>
@@ -82,9 +104,7 @@ export function useHomeDashboard(organizationId?: string | null) {
           .select("id,title,status,assigned_to,created_at,price,currency,sale_price,sale_currency,rent_price,rent_currency")
           .eq("organization_id", org).is("deleted_at", null)
           .order("created_at", { ascending: false }).limit(5),
-        supabase.from("leads").select("id,name,source,property_id,stage,assigned_to,created_at")
-          .eq("organization_id", org).is("deleted_at", null)
-          .order("created_at", { ascending: false }).limit(5),
+        latestLeads().order("created_at", { ascending: false }).limit(5),
         supabase.from("activities").select("id,title,starts_at,kind,description")
           .eq("organization_id", org)
           .gte("starts_at", dayStart.toISOString()).lt("starts_at", dayEnd.toISOString())
@@ -95,10 +115,7 @@ export function useHomeDashboard(organizationId?: string | null) {
           .order("updated_at", { ascending: false }).limit(200),
         supabase.from("active_match_alerts").select("property_id,property:properties(title)")
           .eq("status", "new").order("created_at", { ascending: false }).limit(200),
-        ...HOME_STAGES.map((stage) =>
-          supabase.from("leads").select("id", { count: "exact", head: true })
-            .eq("organization_id", org).is("deleted_at", null).eq("stage", stage),
-        ),
+        ...HOME_STAGES.map(stageCount),
       ]);
 
       // Totalurile vin din numărători separate (fără limita de rânduri).

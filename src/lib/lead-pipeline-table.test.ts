@@ -13,7 +13,7 @@ const rows = [
 ];
 const scores = new Map<string, number | null>([["1", 40], ["2", null], ["3", 90]]);
 const ids = (sort: Parameters<typeof sortLeads>[1]) => sortLeads(rows, sort, (l) => scores.get(l.id)).map((l) => l.id);
-const none = { onlyMine: false, userId: "a1", agent: "all", source: "all", campaign: "all", q: "" };
+const none = { ownView: false, userId: "a1", agent: "all", source: "all", campaign: "all", q: "" };
 
 describe("Pipeline lead-uri — o singură etapă", () => {
   it("o etapă filtrată arată tabelul, iar „Toate etapele” kanbanul", () => {
@@ -61,8 +61,8 @@ describe("Pipeline lead-uri — o singură etapă", () => {
     expect(match({ agent: "a2" })).toEqual(["2"]);
     expect(match({ source: "OLX" })).toEqual(["2"]);
     expect(match({ campaign: "toamna" })).toEqual(["2"]);
-    expect(match({ onlyMine: true })).toEqual(["1", "3", "4"]);
-    expect(match({ onlyMine: true, source: "OLX" })).toEqual([]);
+    expect(match({ ownView: true })).toEqual(["1", "3", "4"]);
+    expect(match({ ownView: true, source: "OLX" })).toEqual([]);
   });
 
   it("starea AI folosește aceleași texte ca insignele de pe card", () => {

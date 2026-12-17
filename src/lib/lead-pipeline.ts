@@ -35,11 +35,38 @@ export type LeadFilterRow = {
   source: string | null;
   campaign: string | null;
 };
-export type LeadFilters = { onlyMine: boolean; userId: string | null | undefined; agent: string; source: string; campaign: string; q: string };
+/** `ownView`: doar lead-urile utilizatorului și cele neasignate (LV1). */
+export type LeadFilters = { ownView: boolean; userId: string | null | undefined; agent: string; source: string; campaign: string; q: string };
+
+/** Filtrele păstrate ale paginii Lead-uri; „doar ale mele” nu se mai ține minte (LV1). */
+export const LEAD_LIST_DEFAULTS = { stage: "", q: "", agent: "all", source: "all", campaign: "all", sort: "date" };
+
+/**
+ * LV1 — un lead este „al meu” dacă îmi e asignat sau nu e asignat nimănui
+ * (cele neasignate rămân vizibile adminului, ca să nu se piardă).
+ */
+export function leadVisibleInOwnView(lead: { assigned_to: string | null }, userId: string | null | undefined): boolean {
+  return lead.assigned_to === null || (Boolean(userId) && lead.assigned_to === userId);
+}
+
+/**
+ * LV1 — ce se aplică pe pagina Lead-uri: adminul cu „Lead-urile agenției” oprit vede doar
+ * lead-urile proprii; filtrul „Agent” există doar cu comutatorul pornit, deci o valoare
+ * salvată nu filtrează pe ascuns. Agentului îi arată RLS oricum doar lead-urile lui.
+ */
+export function leadViewScope(view: { canToggle: boolean; showAgency: boolean }, agent: string): { ownView: boolean; showAgentFilter: boolean; agent: string } {
+  const showAgentFilter = view.canToggle && view.showAgency;
+  return { ownView: view.canToggle && !view.showAgency, showAgentFilter, agent: showAgentFilter ? agent : "all" };
+}
+
+/** Lead-ul deschis din link (`?lead=<id>`): se caută în tot ce poate citi utilizatorul, nu doar în vizualizarea curentă. */
+export function leadForDetail<L extends { id: string }>(leads: readonly L[], leadId: string | null | undefined): L | null {
+  return leadId ? (leads.find((l) => l.id === leadId) ?? null) : null;
+}
 
 /** Filtrele de sus ale pipeline-ului; aceeași regulă pentru kanban și tabel. */
 export function leadMatchesFilters(lead: LeadFilterRow, f: LeadFilters): boolean {
-  if (f.onlyMine && lead.assigned_to !== f.userId) return false;
+  if (f.ownView && !leadVisibleInOwnView(lead, f.userId)) return false;
   if (f.agent !== "all" && lead.assigned_to !== f.agent) return false;
   if (f.source !== "all" && lead.source !== f.source) return false;
   if (f.campaign !== "all" && lead.campaign !== f.campaign) return false;

@@ -22,7 +22,9 @@ import {
   Pencil,
   AlertCircle,
 } from "lucide-react";
-import { leadMatchesFilters, parseLeadSort, pipelineLayout, resolveMobileStage, stageChangeAction } from "@/lib/lead-pipeline";
+import { LEAD_LIST_DEFAULTS as leadListDefaults, leadForDetail, leadMatchesFilters, leadViewScope, parseLeadSort, pipelineLayout, resolveMobileStage, stageChangeAction } from "@/lib/lead-pipeline";
+import { useAgencyLeadsView } from "@/hooks/use-agency-leads-view";
+import { AgencyLeadsSwitch } from "@/components/app/AgencyLeadsSwitch";
 import { LeadStageTable, portalKeyOf } from "@/components/app/LeadStageTable";
 import { DeleteLeadDialog, canDeleteLead } from "@/components/app/DeleteLeadDialog";
 import { toast } from "@/components/ui/sonner";
@@ -144,8 +146,6 @@ function emptyForm() {
   };
 }
 
-const leadListDefaults = { stage: "", onlyMine: false, q: "", agent: "all", source: "all", campaign: "all", sort: "date" };
-
 function LeadsPage() {
   const urlSearch = Route.useSearch();
   const { new: openNew, proprietate: propertyFilter } = urlSearch;
@@ -162,8 +162,9 @@ function LeadsPage() {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(Boolean(openNew));
   const [editing, setEditing] = useState<Lead | null>(null);
-  const onlyMine = persisted.state.onlyMine;
-  const setOnlyMine = (value: boolean | ((previous: boolean) => boolean)) => persisted.set("onlyMine", value);
+  // LV1: implicit fiecare vede doar lead-urile lui; adminul pornește la cerere vizualizarea agenției.
+  const leadsView = useAgencyLeadsView();
+  const leadScope = leadViewScope(leadsView, persisted.state.agent);
   const search = persisted.state.q;
   const setSearch = (value: string) => persisted.set("q", value);
   const agentFilter = persisted.state.agent;
@@ -209,8 +210,8 @@ function LeadsPage() {
 
   const leadParam = urlSearch.lead;
   useEffect(() => {
-    if (!leadParam) return;
-    const found = leads.find((l) => l.id === leadParam);
+    // Linkul direct deschide lead-ul și când e al altui agent, fără să pornească vizualizarea agenției.
+    const found = leadForDetail(leads, leadParam);
     if (found) setDetailLead(found);
   }, [leadParam, leads]);
   const leadMatches = useLeadMatches(detailLead, orgId);
@@ -532,7 +533,7 @@ function LeadsPage() {
   const visible = leads.filter(
     (l) =>
       leadMatchesPropertyFilter(l, propertyFilter) &&
-      leadMatchesFilters(l, { onlyMine, userId: user?.userId, agent: agentFilter, source: sourceFilter, campaign: campaignFilter, q: search }),
+      leadMatchesFilters(l, { ownView: leadScope.ownView, userId: user?.userId, agent: leadScope.agent, source: sourceFilter, campaign: campaignFilter, q: search }),
   );
 
   const isOverdue = (lead: Lead) =>
@@ -651,13 +652,7 @@ function LeadsPage() {
               </Button>
             ) : null}
 
-            <Button
-              variant={onlyMine ? "default" : "outline"}
-              size="sm"
-              onClick={() => setOnlyMine((v) => !v)}
-            >
-              Doar ale mele
-            </Button>
+            <AgencyLeadsSwitch view={leadsView} />
             {leadCreated.has() ? <SuccessCheck className="size-5 text-success" /> : null}
             <Button size="sm" onClick={openCreate}>
               <Plus className="size-4" /> Adaugă lead
@@ -679,6 +674,7 @@ function LeadsPage() {
           onChange={(e) => setSearch(e.target.value)}
           className="col-span-2 h-10 w-full rounded-[10px] sm:w-56"
         />
+        {leadScope.showAgentFilter ? (
         <Select value={agentFilter} onValueChange={setAgentFilter}>
           <SelectTrigger className="h-10 w-full rounded-[10px] sm:w-44">
             <SelectValue placeholder="Agent" />
@@ -692,6 +688,7 @@ function LeadsPage() {
             ))}
           </SelectContent>
         </Select>
+        ) : null}
         <Select value={sourceFilter} onValueChange={setSourceFilter}>
           <SelectTrigger className="h-10 w-full rounded-[10px] sm:w-40">
             <SelectValue placeholder="Sursă" />
@@ -726,6 +723,11 @@ function LeadsPage() {
           Șterge filtre
         </button>
       </div>
+      {leadScope.ownView ? (
+        <p className="mt-2 text-sm text-muted-foreground" data-leads-own-hint>
+          Vezi doar lead-urile tale. Pornește «Lead-urile agenției» ca să le vezi și pe ale agenților.
+        </p>
+      ) : null}
 
       {isLoading ? (
         <CardGridSkeleton count={8} className="xl:grid-cols-4" />

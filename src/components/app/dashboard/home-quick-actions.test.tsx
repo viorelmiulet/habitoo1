@@ -41,6 +41,7 @@ vi.mock("@/hooks/use-home-dashboard", () => ({
     },
   }),
 }));
+vi.mock("@/hooks/use-session", () => ({ useCurrentUser: () => ({ data: { userId: "u1", isAdmin: false } }) }));
 vi.mock("@/components/app/PropertyThumb", () => ({ PropertyThumb: () => null, usePropertyCovers: () => () => ({}) }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { getUser: async () => ({ data: { user: null } }) } } }));
 

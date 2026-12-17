@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { clearImpersonationId, getImpersonationId } from "@/lib/impersonation-client";
+import { clearAgencyLeadsView } from "@/lib/agency-leads-view";
 import { getImpersonationSession } from "@/lib/impersonation.functions";
 
 export type AppRole = "superadmin" | "agency_admin" | "agent";
@@ -157,7 +158,8 @@ export function useCurrentUser() {
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") return;
+      // „Lead-urile agenției” nu trece în sesiunea următoare (LV1).
+      if (event === "SIGNED_OUT") { clearAgencyLeadsView(); return; }
       if (event === "SIGNED_IN" || event === "USER_UPDATED") {
         void queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
       }

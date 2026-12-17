@@ -25,7 +25,7 @@ const ai = new Map<string, LeadAiBadgeInfo>([
   ["3", { intent: "other", request_created: true, draft: null, proposed: 1, score: 35, scoreReason: null }],
 ]);
 const calls = { open: vi.fn(), edit: vi.fn(), del: vi.fn() };
-const noFilters: LeadFilters = { onlyMine: false, userId: "a1", agent: "all", source: "all", campaign: "all", q: "" };
+const noFilters: LeadFilters = { ownView: false, userId: "a1", agent: "all", source: "all", campaign: "all", q: "" };
 
 /** Aceeași alegere ca în pagină: o etapă → tabel, altfel kanban. */
 function Host({ stage, filters = noFilters, compact = false }: { stage: string; filters?: LeadFilters; compact?: boolean }) {
@@ -103,7 +103,7 @@ describe("Pipeline lead-uri — tabelul unei etape", () => {
 
   it("filtrele de sus se aplică și tabelului", () => {
     expect(names(render({ stage: "new", filters: { ...noFilters, q: "ana" } }))).toEqual(["Ana Ionescu"]);
-    expect(names(render({ stage: "new", filters: { ...noFilters, onlyMine: true } }))).toEqual(["Bogdan Pop"]);
+    expect(names(render({ stage: "new", filters: { ...noFilters, ownView: true } }))).toEqual(["Carmen Dinu", "Bogdan Pop"]);
     expect(names(render({ stage: "new", filters: { ...noFilters, agent: "a2", source: "OLX", campaign: "toamna" } }))).toEqual(["Ana Ionescu"]);
     const empty = render({ stage: "new", filters: { ...noFilters, source: "Publi24" } });
     expect(empty.querySelector('[data-lead-stage-view="empty"]')?.textContent).toContain("Nimic în „Nou”");
