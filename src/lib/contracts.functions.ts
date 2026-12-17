@@ -363,6 +363,8 @@ export const createContract = createServerFn({ method: "POST" })
         kind: z.enum(CONTRACT_KINDS),
         title: z.string().trim().min(3).max(200).optional(),
         propertyId: uuid.optional(),
+        manualPropertyAddress: z.string().trim().max(300).optional(),
+        manualRooms: z.string().trim().max(20).optional(),
         contactId: uuid.optional(),
         leadId: uuid.optional(),
         price: z.number().nonnegative().optional(),
@@ -386,6 +388,9 @@ export const createContract = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const ctx = context as unknown as Ctx;
+    if (data.kind === "rent_agreement" && !data.propertyId && !data.manualPropertyAddress) {
+      throw new Error("Completează adresa imobilului.");
+    }
     const { orgId } = await orgContext(ctx);
     const db = await admin();
     const { encryptPii } = await import("@/lib/contracts/crypto.server");
@@ -468,9 +473,12 @@ export const createContract = createServerFn({ method: "POST" })
       throw new Error("Alege cel puțin un imobil vizionat.");
     const contractNumber = data.kind === "exclusive_representation" ? "{{contract.numar}}" : "";
     const signingDate = new Date().toLocaleDateString("ro-RO");
-    const propertyAddress = [property?.address, property?.city, property?.county]
-      .filter(Boolean)
-      .join(", ");
+    const propertyAddress = data.propertyId
+      ? [property?.address, property?.city, property?.county].filter(Boolean).join(", ")
+      : data.kind === "rent_agreement"
+        ? data.manualPropertyAddress ?? ""
+        : "";
+    const rentalRooms = data.propertyId ? property?.rooms : data.manualRooms;
     const exclusiveProperty = data.exclusiveProperty;
     const body =
       data.kind === "exclusive_representation" && beneficiary
@@ -506,7 +514,7 @@ export const createContract = createServerFn({ method: "POST" })
             signingDate,
             landlord,
             tenant,
-            rooms: property?.rooms,
+            rooms: rentalRooms,
             propertyAddress,
             destination: data.destination,
             durationMonths: data.durationMonths,
@@ -517,9 +525,11 @@ export const createContract = createServerFn({ method: "POST" })
           })
         : renderTemplate(template.body, vars);
 
-    const title =
-      data.title ??
-      `${contractKindLabels[data.kind] ?? "Contract"}${property?.title ? ` — ${property.title}` : ""}`;
+    const title = data.title ?? (
+      data.kind === "rent_agreement" && !data.propertyId
+        ? `${contractKindLabels.rent_agreement} — ${data.manualPropertyAddress}`.slice(0, 200)
+        : `${contractKindLabels[data.kind] ?? "Contract"}${property?.title ? ` — ${property.title}` : ""}`
+    );
 
     const { data: contract, error } = await db
       .from("contracts")

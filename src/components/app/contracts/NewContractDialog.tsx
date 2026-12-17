@@ -131,6 +131,8 @@ export function NewContractDialog({
   const [identityAccess, setIdentityAccess] = useState<Record<string, boolean>>({});
   const [templateId, setTemplateId] = useState("");
   const [selectedProperty, setSelectedProperty] = useState(propertyId ?? "");
+  const [manualPropertyAddress, setManualPropertyAddress] = useState("");
+  const [manualRooms, setManualRooms] = useState("");
   const [selectedContact, setSelectedContact] = useState(contactId ?? "");
   useEffect(() => {
     if (!selectedContact || selectedContact in identityAccess) return;
@@ -331,6 +333,9 @@ export function NewContractDialog({
   const create = useMutation({
     mutationFn: async () => {
       if (!activeTemplate) throw new Error("Șablonul documentului nu este disponibil.");
+      if (documentKind === "rent_agreement" && !selectedProperty && !manualPropertyAddress.trim()) {
+        throw new Error("Completează adresa imobilului.");
+      }
       if (c5Kind) {
         const withMeta = Object.fromEntries(
           (Object.keys(c5Parties) as C5Target[]).map((target) => [
@@ -383,6 +388,10 @@ export function NewContractDialog({
           templateId: activeTemplate,
           kind: documentKind,
           propertyId: selectedProperty || undefined,
+          manualPropertyAddress:
+            documentKind === "rent_agreement" && !selectedProperty ? manualPropertyAddress : undefined,
+          manualRooms:
+            documentKind === "rent_agreement" && !selectedProperty ? manualRooms : undefined,
           contactId: selectedContact || undefined,
           price:
             documentKind === "exclusive_representation"
@@ -612,6 +621,30 @@ export function NewContractDialog({
                 ))}
               </SelectContent>
             </Select>
+            {documentKind === "rent_agreement" && !selectedProperty ? (
+              <div className="space-y-3 pt-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="manual-property-address">Adresa imobilului</Label>
+                  <Input
+                    id="manual-property-address"
+                    value={manualPropertyAddress}
+                    onChange={(event) => setManualPropertyAddress(event.target.value)}
+                    placeholder="Str. …, nr. …, bl. …, ap. …, localitate, județ"
+                    maxLength={300}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="manual-rooms">Număr camere</Label>
+                  <Input
+                    id="manual-rooms"
+                    value={manualRooms}
+                    onChange={(event) => setManualRooms(event.target.value)}
+                    maxLength={20}
+                  />
+                </div>
+              </div>
+            ) : null}
           </div>
           {c5Kind ? null : (
           <div className="space-y-1.5">
