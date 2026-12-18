@@ -104,6 +104,38 @@ function rememberBuild(organizationId: string, now: Date, build: ProperstarFeedB
   writeProperstarCache(organizationId, now.getTime() + PROPERSTAR_CACHE_MS, build);
 }
 
+/** Lot de ID-uri per cerere: lista întreagă într-un singur filtru depășește lungimea admisă a adresei. */
+export const PROPERSTAR_ID_BATCH = 200;
+export const PROPERSTAR_ADVERT_ERROR = "Eroare la generarea anunțului";
+
+type FeedDb = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
+
+/**
+ * Ofertele candidate, citite pe loturi de ID-uri și complet paginat, apoi
+ * ordonate ca înainte (cele mai recent modificate întâi) și limitate la plafon + 1.
+ */
+async function readCandidateProperties(db: FeedDb, organizationId: string, candidateIds: string[]): Promise<PropertyRow[]> {
+  const rows: PropertyRow[] = [];
+  for (let i = 0; i < candidateIds.length; i += PROPERSTAR_ID_BATCH) {
+    const chunk = candidateIds.slice(i, i + PROPERSTAR_ID_BATCH);
+    const { data } = await readPortalRows(() => db
+      .from("properties")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .in("id", chunk)
+      .eq("publish_status", "published")
+      .is("deleted_at", null)
+      .neq("status", "draft")
+      .order("updated_at", { ascending: false }));
+    rows.push(...(data as PropertyRow[]));
+  }
+  rows.sort((a, b) => {
+    const byDate = String(b.updated_at ?? "").localeCompare(String(a.updated_at ?? ""));
+    return byDate || String(a.id).localeCompare(String(b.id));
+  });
+  return rows.slice(0, PROPERSTAR_MAX_ADVERTS + 1);
+}
+
 export async function buildProperstarFeed(input: {
   organizationId: string;
   requestUrl: URL | string;
@@ -165,17 +197,8 @@ export async function buildProperstarFeed(input: {
     return empty;
   }
 
-  const [{ data: propertyRows }, { data: organization }] = await Promise.all([
-    readPortalRows(() => supabaseAdmin
-      .from("properties")
-      .select("*")
-      .eq("organization_id", input.organizationId)
-      .in("id", candidateIds)
-      .eq("publish_status", "published")
-      .is("deleted_at", null)
-      .neq("status", "draft")
-      .order("updated_at", { ascending: false })
-      .limit(PROPERSTAR_MAX_ADVERTS + 1), PROPERSTAR_MAX_ADVERTS + 1),
+  const [propertyRows, { data: organization }] = await Promise.all([
+    readCandidateProperties(supabaseAdmin, input.organizationId, candidateIds),
     supabaseAdmin
       .from("organizations")
       .select(
@@ -186,7 +209,7 @@ export async function buildProperstarFeed(input: {
   ]);
 
   const watermark = await loadWatermarkFingerprint(supabaseAdmin, input.organizationId);
-  const allRows = (propertyRows ?? []) as PropertyRow[];
+  const allRows = propertyRows;
   const capped = allRows.length > PROPERSTAR_MAX_ADVERTS;
   const rows = await hydratePropertyPortalTexts(supabaseAdmin, input.organizationId, PROPERSTAR_PORTAL_ID, allRows.slice(0, PROPERSTAR_MAX_ADVERTS));
 
@@ -226,6 +249,9 @@ export async function buildProperstarFeed(input: {
         }),
   ]);
 
+  const { readPortalDescriptionDrafts, portalDescriptionFromDraft } = await import("@/lib/ai/agents/marketing/portal-description.server");
+  const drafts = await readPortalDescriptionDrafts(supabaseAdmin, input.organizationId, ids, PROPERSTAR_PORTAL_ID, PROPERSTAR_ID_BATCH);
+
   const imagesByProperty = new Map<string, PropertyImageRow[]>();
   for (const img of (images.data ?? []) as PropertyImageRow[]) {
     const list = imagesByProperty.get(img.property_id) ?? [];
@@ -243,85 +269,95 @@ export async function buildProperstarFeed(input: {
   let deleted = 0;
 
   for (const row of rows) {
-    const publication = rowsByProperty.get(row.id);
-    if (!publication) continue;
-    const publishable = FEED_PUBLIC_STATUSES.includes(row.status as never);
-    const withdrawn = !publication.enabled || !publishable;
-    // Pentru vândut/închiriat nu există istoric de status în date: folosim
-    // momentul ultimei modificări a ofertei ca dată de referință.
-    const referenceDate = !publication.enabled
-      ? (publication.withdrawnAt ?? publication.updatedAt)
-      : row.updated_at;
-    const status = properstarStatusFor({ withdrawn, referenceDate, now });
-    if (status === "omit") continue;
+    // O ofertă care nu poate fi generată iese singură din feed; restul agenției rămâne.
+    try {
+      const publication = rowsByProperty.get(row.id);
+      if (!publication) continue;
+      const publishable = FEED_PUBLIC_STATUSES.includes(row.status as never);
+      const withdrawn = !publication.enabled || !publishable;
+      // Pentru vândut/închiriat nu există istoric de status în date: folosim
+      // momentul ultimei modificări a ofertei ca dată de referință.
+      const referenceDate = !publication.enabled
+        ? (publication.withdrawnAt ?? publication.updatedAt)
+        : row.updated_at;
+      const status = properstarStatusFor({ withdrawn, referenceDate, now });
+      if (status === "omit") continue;
 
-    const agentRow = row.assigned_to ? agentById.get(row.assigned_to) : null;
-    const names = splitName(agentRow?.full_name);
-    const agent: ProperstarAgent | null = agentRow
-      ? {
-          agentId: agentRow.id,
-          fullName: agentRow.full_name?.trim() || null,
-          firstName: names.firstName,
-          lastName: names.lastName,
-          email: agentRow.email ?? null,
-          mobilePhone: agentRow.phone ?? null,
-          // Niciodată telefonul agenției: egal cu mobilul agentului sau gol.
-          landPhone: agentRow.phone ?? null,
-          photo: agentRow.avatar_url ?? null,
+      const agentRow = row.assigned_to ? agentById.get(row.assigned_to) : null;
+      const names = splitName(agentRow?.full_name);
+      const agent: ProperstarAgent | null = agentRow
+        ? {
+            agentId: agentRow.id,
+            fullName: agentRow.full_name?.trim() || null,
+            firstName: names.firstName,
+            lastName: names.lastName,
+            email: agentRow.email ?? null,
+            mobilePhone: agentRow.phone ?? null,
+            // Niciodată telefonul agenției: egal cu mobilul agentului sau gol.
+            landPhone: agentRow.phone ?? null,
+            photo: agentRow.avatar_url ?? null,
+          }
+        : null;
+
+      const englishDescription = portalDescriptionFromDraft(drafts.get(row.id) ?? null, row, PROPERSTAR_PORTAL_ID);
+      const result = mapPropertyToProperstar(row, {
+        baseUrl,
+        publicSiteUrl,
+        watermark,
+        images: imagesByProperty.get(row.id) ?? [],
+        office,
+        agent,
+        status,
+      });
+      if (result.ok && englishDescription) result.advert.englishDescription = englishDescription;
+      if (!result.ok) {
+        // Raportăm doar ofertele active: cele retrase oricum ies din feed.
+        if (status === "Active") {
+          excluded.push({
+            propertyId: row.id,
+            reference: row.reference ?? null,
+            title: row.title ?? null,
+            missing: result.missing,
+          });
         }
-      : null;
-
-    const { readPortalDescription } = await import("@/lib/ai/agents/marketing/portal-description.server");
-    const englishDescription = await readPortalDescription(supabaseAdmin, input.organizationId, row, "properstar");
-    const result = mapPropertyToProperstar(row, {
-      baseUrl,
-      publicSiteUrl,
-      watermark,
-      images: imagesByProperty.get(row.id) ?? [],
-      office,
-      agent,
-      status,
-    });
-    if (result.ok && englishDescription) result.advert.englishDescription = englishDescription;
-    if (!result.ok) {
-      // Raportăm doar ofertele active: cele retrase oricum ies din feed.
-      if (status === "Active") {
-        excluded.push({
+        continue;
+      }
+      if (seen.has(result.advert.advertId)) {
+        if (status === "Active") {
+          excluded.push({
+            propertyId: row.id,
+            reference: row.reference ?? null,
+            title: row.title ?? null,
+            missing: [`Identificatorul „${result.advert.advertId}” este duplicat în feed`],
+          });
+        }
+        continue;
+      }
+      seen.add(result.advert.advertId);
+      adverts.push(result.advert);
+      if (result.agencyPostalCodeUsed && status === "Active") {
+        agencyPostalUsed.push({
           propertyId: row.id,
           reference: row.reference ?? null,
           title: row.title ?? null,
-          missing: result.missing,
+          missing: [PROPERSTAR_AGENCY_POSTAL_USED],
         });
       }
-      continue;
-    }
-    if (seen.has(result.advert.advertId)) {
-      if (status === "Active") {
-        excluded.push({
-          propertyId: row.id,
-          reference: row.reference ?? null,
-          title: row.title ?? null,
-          missing: [`Identificatorul „${result.advert.advertId}” este duplicat în feed`],
-        });
+      for (const stamp of [row.updated_at, publication.updatedAt]) {
+        const t = stamp ? new Date(stamp).getTime() : NaN;
+        if (Number.isFinite(t) && t > lastModifiedMs) lastModifiedMs = t;
       }
-      continue;
-    }
-    seen.add(result.advert.advertId);
-    adverts.push(result.advert);
-    if (result.agencyPostalCodeUsed && status === "Active") {
-      agencyPostalUsed.push({
+      if (status === "Active") active += 1;
+      else deleted += 1;
+    } catch (error) {
+      console.error("[properstar-feed] advert failed", { organizationId: input.organizationId, propertyId: row.id, error });
+      excluded.push({
         propertyId: row.id,
         reference: row.reference ?? null,
         title: row.title ?? null,
-        missing: [PROPERSTAR_AGENCY_POSTAL_USED],
+        missing: [PROPERSTAR_ADVERT_ERROR],
       });
     }
-    for (const stamp of [row.updated_at, publication.updatedAt]) {
-      const t = stamp ? new Date(stamp).getTime() : NaN;
-      if (Number.isFinite(t) && t > lastModifiedMs) lastModifiedMs = t;
-    }
-    if (status === "Active") active += 1;
-    else deleted += 1;
   }
 
   const build: ProperstarFeedBuild = {

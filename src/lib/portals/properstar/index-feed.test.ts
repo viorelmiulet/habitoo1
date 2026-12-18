@@ -110,6 +110,48 @@ describe("indexul Properstar", () => {
     expect(xml).not.toContain("hbA");
   });
 
+  it("PS1: o agenție al cărei feed aruncă e sărită; indexul rămâne 200 cu celelalte", async () => {
+    const B: IndexedAgency = { organizationId: "org-b", officeId: "hbB", officeName: "Agenția B", presence: "active" };
+    const d = deps([A, B], { "org-b": build([advert("HB-2")]) });
+    d.buildFeed = async (orgId) => {
+      if (orgId === "org-a") throw new Error("Bad Request");
+      return build([advert("HB-2")]);
+    };
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await handleProperstarIndex(req("/x"), KEY, d, NOW);
+    expect(res.status).toBe(200);
+    const xml = await res.text();
+    expect(xml).toContain('<feed id="hbB"');
+    expect(xml).not.toContain("hbA");
+    expect(d.log).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 200, items: 1, detail: "agency_failed:org-a" }),
+    );
+    expect(errors).toHaveBeenCalledWith(
+      "[properstar-index] agency failed",
+      expect.objectContaining({ organizationId: "org-a" }),
+    );
+    errors.mockRestore();
+  });
+
+  it("PS1: fără erori, jurnalul nu are detaliu", async () => {
+    const d = deps([A], { "org-a": build([advert("HB-1")]) });
+    await handleProperstarIndex(req("/x"), KEY, d, NOW);
+    expect(d.log).toHaveBeenCalledWith(expect.not.objectContaining({ detail: expect.anything() }));
+  });
+
+  it("PS1: când lista agențiilor eșuează, indexul răspunde 500", async () => {
+    const d = deps([A], {});
+    d.listAgencies = async () => {
+      throw new Error("db down");
+    };
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await handleProperstarIndex(req("/x"), KEY, d, NOW);
+    expect(res.status).toBe(500);
+    expect(await res.text()).toBe("");
+    expect(d.log).toHaveBeenCalledWith(expect.objectContaining({ status: 500, detail: "internal_error" }));
+    errors.mockRestore();
+  });
+
   it("limita de cereri se aplică și se jurnalizează", async () => {
     const d = { ...deps([A], {}), rateLimited: () => true };
     const res = await handleProperstarIndex(req("/x"), KEY, d, NOW);

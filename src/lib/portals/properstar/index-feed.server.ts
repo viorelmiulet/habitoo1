@@ -129,8 +129,17 @@ export async function handleProperstarIndex(
     const { baseUrl } = feedUrlsForRequest(url);
     const agencies = await deps.listAgencies(now);
     const entries: ProperstarIndexEntry[] = [];
+    const failed: string[] = [];
     for (const agency of agencies) {
-      const build = await deps.buildFeed(agency.organizationId, url, now);
+      // O agenție al cărei feed nu poate fi construit nu oprește indexul celorlalte.
+      let build: ProperstarFeedBuild;
+      try {
+        build = await deps.buildFeed(agency.organizationId, url, now);
+      } catch (error) {
+        console.error("[properstar-index] agency failed", { organizationId: agency.organizationId, error });
+        failed.push(agency.organizationId);
+        continue;
+      }
       if (!build.adverts.length) continue;
       entries.push({
         officeId: agency.officeId,
@@ -139,7 +148,13 @@ export async function handleProperstarIndex(
         lastUpdate: build.lastModified,
       });
     }
-    await deps.log({ ...base, organizationId: null, status: 200, items: entries.length });
+    await deps.log({
+      ...base,
+      organizationId: null,
+      status: 200,
+      items: entries.length,
+      ...(failed.length ? { detail: `agency_failed:${failed.join(",")}` } : {}),
+    });
     return new Response(buildProperstarIndexXml(entries), {
       status: 200,
       headers: { ...PROPERSTAR_FEED_HEADERS },
