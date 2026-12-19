@@ -138,6 +138,60 @@
       }
     },
     {
+      "name": "correctMobileListingText",
+      "method": "POST",
+      "path": "/api/public/mobile/ai",
+      "file": "src/routes/api/public/mobile/ai.ts",
+      "summary": "Corectează forma unui titlu sau a unei descrieri (diacritice, punctuație), fără să schimbe faptele; întoarce doar propunerea.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "title",
+              "description"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          }
+        },
+        "required": [
+          "field",
+          "text"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "text",
+          "note"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "createMobileActivity",
       "method": "POST",
       "path": "/api/public/mobile/activities",
@@ -1745,6 +1799,59 @@
       }
     },
     {
+      "name": "getMobileAiOverview",
+      "method": "GET",
+      "path": "/api/public/mobile/ai",
+      "file": "src/routes/api/public/mobile/ai.ts",
+      "summary": "Creditele AI ale agenției în luna curentă, costurile și funcțiile AI pornite pentru agenție.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "used": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "resetOn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "descriptionEnabled": {
+            "type": "boolean"
+          },
+          "descriptionCost": {
+            "type": "number"
+          },
+          "correctionEnabled": {
+            "type": "boolean"
+          },
+          "correctionCost": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "used",
+          "limit",
+          "resetOn",
+          "descriptionEnabled",
+          "descriptionCost",
+          "correctionEnabled",
+          "correctionCost"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileContact",
       "method": "GET",
       "path": "/api/public/mobile/contacts/$id",
@@ -3101,6 +3208,51 @@
           "portals",
           "blocked",
           "missing"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobilePropertyTexts",
+      "method": "GET",
+      "path": "/api/public/mobile/properties/$id/texts",
+      "file": "src/routes/api/public/mobile/properties.$id.texts.ts",
+      "summary": "Titlul și descrierea salvate ale unei proprietăți.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description"
         ],
         "additionalProperties": false
       }
@@ -5523,6 +5675,90 @@
       }
     },
     {
+      "name": "proposeMobilePropertyDescription",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/texts",
+      "file": "src/routes/api/public/mobile/properties.$id.texts.ts",
+      "summary": "Propune un titlu și o descriere din datele salvate ale anunțului, cu aceleași verificări ca pe site; nu salvează nimic.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "professional",
+              "warm",
+              "premium"
+            ]
+          },
+          "length": {
+            "type": "string",
+            "enum": [
+              "short",
+              "medium",
+              "long"
+            ]
+          },
+          "withPrice": {
+            "type": "boolean"
+          },
+          "withAddress": {
+            "type": "boolean"
+          },
+          "withPhotos": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "tone",
+          "length",
+          "withPrice",
+          "withAddress",
+          "withPhotos"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "photosUsed": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "valid",
+          "warnings",
+          "photosUsed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "publishMobileProperty",
       "method": "POST",
       "path": "/api/public/mobile/properties/$id/portals",
@@ -5748,6 +5984,61 @@
         },
         "required": [
           "photos"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "saveMobilePropertyTexts",
+      "method": "PATCH",
+      "path": "/api/public/mobile/properties/$id/texts",
+      "file": "src/routes/api/public/mobile/properties.$id.texts.ts",
+      "summary": "Salvează titlul și descrierea aprobate de agent; restul anunțului rămâne neschimbat.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description"
         ],
         "additionalProperties": false
       }
@@ -7832,16 +8123,28 @@
     "src/lib/active-matching/alerts.server.ts": "sha256:40a4f9cce17b260d9aa227cfb26ed77e1dc6aff9bcd77444de3889574dd43c6f",
     "src/lib/active-matching/process.server.ts": "sha256:c118dec662044f4d1132bbf58739ac73df08b04dbaa905a25133cadbc84a509d",
     "src/lib/after-response.ts": "sha256:7a833ef4f244b51f7b5fed338acbf732e5be7f3bcf3a23967651d42561003de0",
+    "src/lib/ai/agents/marketing/facts.ts": "sha256:01dfd1ad1235648143e326af409817ebf97903e98f3add4b9c68f1b3d6f965d9",
     "src/lib/ai/agents/marketing/portal-description.server.ts": "sha256:9f854fee21d888488a799c400a02ccacc70f3e7041353c77d6be54722eda60e9",
+    "src/lib/ai/credits/credits.ts": "sha256:4f248a984842cc844d0ee58662e71260bcbd97d5d137a70169755d78bee14f8e",
+    "src/lib/ai/description/generate.server.ts": "sha256:253a0226977b69100fffb7252b3c6110896891fce30186aaad889ffc44983123",
+    "src/lib/ai/description/schema.ts": "sha256:198a41ac124b8f57d5c9c7b60ecf6633c6f64f213fe61480015499a45e6eb32c",
     "src/lib/ai/features/features.server.ts": "sha256:6ff23dfc324ddb1355e8aa27aebb66398977f2d75c1a4a830aaa85d97282d142",
     "src/lib/ai/lead-assist/deps.server.ts": "sha256:2d6c559529d3edce6aa3ff79d7409eb9481c5f7f3600facf790d3b3cfcc3e759",
     "src/lib/ai/lead-assist/process.server.ts": "sha256:6a75d033ca9a3c777b9d1c10b6ebb122df62651b71bd974fb02f6d4985add7dd",
+    "src/lib/ai/listing-autofill/empty.ts": "sha256:f9e95e7133dcd28dfecae8110a7d60f496d8ca5fbd41bec1b867214420019195",
+    "src/lib/ai/listing-autofill/facts.ts": "sha256:1f05d7f44d6359d8f0ceee82a5255a34b43daebb7fb3c3d41f3166a643177c0b",
+    "src/lib/ai/listing-autofill/history.ts": "sha256:d09855474ee68b6c662441cbeb99de77628aa8230ad88f6ed9df555b9111fa00",
+    "src/lib/ai/listing-autofill/photo-order.ts": "sha256:a2e6b0fab04aed0f3ba9d9dad4da14088a68d0df837a8c35692b1b442d9268f4",
+    "src/lib/ai/listing-autofill/review.ts": "sha256:28301f8f59eb1cdad1a07f863421276d5e0c7a3ef816cd75c858ccf1c0aa6317",
+    "src/lib/ai/listing-autofill/schema.ts": "sha256:17b7ad5eecfbbdc8fc5e04674fe1f6bab9b8e21416ea26840109872134c4e313",
+    "src/lib/ai/text-correction/correction.server.ts": "sha256:dc112c84c65122b5ef544452be973ada38d05136f31c940ae3a0f0d7381bab4f",
+    "src/lib/ai/text-correction/text.ts": "sha256:5a816dfb81b7911f5c0f27bdfb77c910983bffde1f1c52dc0797e756529861c9",
     "src/lib/announcements/content.ts": "sha256:e3938fc5340c9d9094022c7b7fa29dfbca9270cfe299473a09e72265fc77387d",
     "src/lib/announcements/media.ts": "sha256:8ad00eb1096e0433bdd6ea41b984c0778b10812daf526143dad0298e3bb48449",
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:3b38fad8aca583e68575d320549713c766084667a825fe507ecd8be539446f7e",
+    "src/lib/api-schemas/mobile.ts": "sha256:cda095a41c18059fb5f9fdaa0147edd081c2f6f2ce9d4474db94021556795620",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -7898,6 +8201,7 @@
     "src/lib/meta/instagram.server.ts": "sha256:34f6e84c533852597a80eaf7809c418ae27d7386d69f377ac225e9ace906e00d",
     "src/lib/meta/meta.server.ts": "sha256:4b918ade9278268fa70f0357c3568529bccdeed1fa6f08711fd3ae6f7b7a31d2",
     "src/lib/meta/reel-finalize.server.ts": "sha256:2152bc4797ce730045d34fab10d942dcae1976b710c7bafd2dfd7894b9e49c8f",
+    "src/lib/mobile-ai.ts": "sha256:52b7fdbbab1b6cb279fb05e1e792fec24a4bb88152296d50ee54599dc513fe20",
     "src/lib/mobile-api.server.ts": "sha256:892dad89e5638771e0edd132b617a16a2a8a2daf786a4e1ce87e50ac8de06ccf",
     "src/lib/mobile-api.ts": "sha256:51defa8ee6beefe00e7863d6000a8d85b6d25cc00352a002f23693788f0332a3",
     "src/lib/mobile-inbox.ts": "sha256:002a13c01524620c5c4fd638752295665f45c43daeaba4d822e9bb3642c88d54",
@@ -8011,7 +8315,9 @@
     "src/lib/property-commission.ts": "sha256:c812b9a6aa55337b6d538a8796c6a0d1ccf4c94c2a07e5908d0cf541a0897b25",
     "src/lib/property-completeness.server.ts": "sha256:a7769fa963c217b420e65c88591472b395eeaff96c5c101024f2c95147713862",
     "src/lib/property-completeness.ts": "sha256:73de527296136eaac7f1089400f27d15c86aa1d34d867354f3994cfe1520296e",
+    "src/lib/property-energy-class.ts": "sha256:9ceb58408c9f841da57ce256771bcc010c8e75d062d9348914ba60dd1ddb3325",
     "src/lib/property-export.server.ts": "sha256:2d3f0f86e1e0720d1b813bc61e743c5d72deee179cffa917cca82b0abdeee783",
+    "src/lib/property-floor.ts": "sha256:ae4ffa5201a6ed35ea84d80aea5b903a12ecdbfe4b816302d42e908e8db27638",
     "src/lib/property-import/images.server.ts": "sha256:9c24e918ef31c627a98edd307cbbf3d788d996671f8b07ce07a364ce259888c5",
     "src/lib/property-import/immoflux/api-import.server.ts": "sha256:cac3af9891209c51bc028ba1c31c9e8e35bcdc20f7eaaea69a67e68a7707f4f3",
     "src/lib/property-land-required.ts": "sha256:1951a9bf7d9294ce17c8e954c77e3e0d2ce1958c888e85de2b203163e19914fb",
@@ -8140,6 +8446,7 @@
     "src/routes/api/public/mobile/activities.$id.ts": "sha256:ffa58773ff4f9041787bee3ba3357de7a0332d960200545b45ecb95f7ba7e396",
     "src/routes/api/public/mobile/activities.ts": "sha256:da71cdb7168b8563009fd94f53e64bbd52f2ab417a237e435b4cbb5fc6f43bf6",
     "src/routes/api/public/mobile/agents.ts": "sha256:577ce903fa304ecacd55dd6b71501b3cff6e0bd6322ce1cb5934046e68e52bee",
+    "src/routes/api/public/mobile/ai.ts": "sha256:f75c0537fd0ccdba96fd83e8e7b636fc6fbe14c45da2c220b9379ad9a58efa20",
     "src/routes/api/public/mobile/contacts.$id.ts": "sha256:640283f270605a2cd01fd45772110035d3dd5244cd9a709f1b978192973b0ddc",
     "src/routes/api/public/mobile/contacts.ts": "sha256:0b2f6e89fe2910c3261ef2230291cb995f24197cf6860149dd426308e65485a8",
     "src/routes/api/public/mobile/inbox-counts.ts": "sha256:b88439e54b91f24d60aff7dd0b839b316a18a7f816ea866397c5bc304445a990",
@@ -8160,6 +8467,7 @@
     "src/routes/api/public/mobile/properties.$id.photos.ts": "sha256:1d88dca6773ac03f0abcdc6d29d51c5bac12da278bb554e3749d61f8e2ee7c76",
     "src/routes/api/public/mobile/properties.$id.portals.ts": "sha256:45ef028d3b46f9d60cbb8ddae8ac6a46d7381f4cee383139e2c2b807f0760929",
     "src/routes/api/public/mobile/properties.$id.status.ts": "sha256:540f248b5016ae07ab2e35aa2900aa6a4e6d5883f571dfd36242ca8af48c2303",
+    "src/routes/api/public/mobile/properties.$id.texts.ts": "sha256:357f6537cea4b5a0e64c9dc359410f21a4bc7674823f654e3344e093c3a75e27",
     "src/routes/api/public/mobile/properties.$id.ts": "sha256:2b2adf9378687d24dca4f6589f2a441cd419c808aafdea1009f7f4cd78fb511c",
     "src/routes/api/public/mobile/properties.ts": "sha256:83d1de92c506291cc638e9f1e724946a2684dbc5b0dd00f1644c6bc92af22760",
     "src/routes/api/public/mobile/requests.$id.ts": "sha256:89294af269d1fe9101b31f4ab6b99fb5800b9a31964e07d3ad107470d6f8c2c9",

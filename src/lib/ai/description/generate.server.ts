@@ -62,3 +62,25 @@ export async function generateDescription(actor: AiCreditActor, primary: AIProvi
   await writeAiUsage(writer as never, { organization_id: actor.organizationId, user_id: actor.userId, provider: used.id, model: used.model, capability: "ai_description", input_tokens: inputTokens, output_tokens: outputTokens, success: result.ok && result.valid, latency_ms: Date.now() - started, tool_calls: 0, fallback_used: fallbackUsed, extra_info: { action: "listing_autofill", calls, selected_fields: input.selected.filter(k => k in descriptionFacts(input)), photo_count: input.images.length, ...(input.portal ? { portal_key: input.portal.id } : {}) } });
   return result;
 }
+
+type ProfileReader = { from: (table: "profiles") => { select: (columns: string) => { eq: (column: string, value: string) => { maybeSingle: () => PromiseLike<{ data: { organization_id: string | null } | null; error: unknown }> } } } };
+
+/** The whole request for one agent: agency, feature switch, provider, generation. Shared by the site and the phone. */
+export async function generateDescriptionForUser(userDb: unknown, userId: string, data: DescriptionInput): Promise<DescriptionResult> {
+  const { data: profile, error } = await (userDb as ProfileReader).from("profiles").select("organization_id").eq("id", userId).maybeSingle();
+  if (error || !profile?.organization_id) return { ok: false, message: "Agenția nu este disponibilă." };
+  const { isAiFeatureEnabled } = await import("@/lib/ai/features/features.server");
+  const { aiFeatureDisabledMessage } = await import("@/lib/ai/features/keys");
+  if (!(await isAiFeatureEnabled(profile.organization_id, "ai_description"))) return { ok: false, message: aiFeatureDisabledMessage("ai_description") };
+  if (!data.selected.length && !data.images.length) return { ok: false, message: "Alege cel puțin un câmp sau o fotografie." };
+  const { resolveAiProvider } = await import("@/lib/ai/providers/registry.server");
+  const provider = resolveAiProvider("standard");
+  if (!provider) return { ok: false, message: "Serviciul AI nu este configurat momentan." };
+  try {
+    return await generateDescription({ organizationId: profile.organization_id, userId }, provider, data);
+  } catch (problem: unknown) {
+    const { safeAiProviderMessage } = await import("@/lib/ai/providers/types");
+    console.error("[ai_description] failed", problem instanceof Error ? problem.name : "error");
+    return { ok: false, message: safeAiProviderMessage(problem) };
+  }
+}

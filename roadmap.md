@@ -1071,6 +1071,10 @@ Ordinea aleasă (19 dec 2026): Clienți și potriviri → Calendar și activită
   Verificat: 8 teste server noi + 5 pe telefon, typecheck, lint, `gen:api --check`; fără cont: 401; în Quick view cu date de exemplu: insignele, lista de notificări și „marchează toate”, lista WhatsApp cu căutare, conversația cu butonul de trimitere inactiv pe câmp gol. Cu agent autentificat: neverificat; niciun mesaj WhatsApp real nu a fost trimis.
   Nefăcut față de site: conectarea numărului cu cod QR / cod de asociere (rămâne pe site), șabloanele Meta, semnalul live (telefonul reîncarcă la 10 s).
 - Chat între agenți: nu se face (răspuns 20 dec 2026) — pe site nu mai există din 17 noiembrie.
+- [x] AI pe textele anunțului: ecranul „Titlu și descriere” din fișa proprietății — „Scrie descrierea” (ton, lungime, poze, preț și adresă doar la cerere; aceleași verificări de fapte și același cost ca pe site), „Corectează titlul/descrierea”, creditele AI folosite; AI-ul doar propune, în anunț ajunge numai ce salvează agentul. 5 operații noi sub `mobile/`; site-ul și telefonul folosesc aceleași funcții (`generateDescriptionForUser`, `correctListingTextForUser`).
+  Verificat: 4 teste server noi + 3 pe telefon, testele existente ale descrierii și corectării (43), typecheck, lint, `gen:api --check`; fără cont: 401; în Quick view cu date de exemplu: ecranul se deschide cu titlul salvat, costul și creditele, refuză titlul gol. Nicio generare AI reală nu a fost făcută (ar consuma creditele unei agenții); cu agent autentificat: neverificat.
+  Nefăcut față de site: alegerea câmp cu câmp și poză cu poză (telefonul folosește câmpurile bifate implicit pe site și primele 10 poze), textele per portal.
+- [ ] AI — restul: Habi (asistentul), „Anunț din poze și voce”, răspunsul propus la lead, rezumatul clientului, verificarea anunțului.
 - [ ] Colaborare, Anunțuri particulari, ACP.
 - [ ] Contracte, Comisioane, Rapoarte, Obiective.
 - [ ] Studio AI, Floor Planner, Clipurile mele, Habi.

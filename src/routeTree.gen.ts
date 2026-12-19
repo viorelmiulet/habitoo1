@@ -190,6 +190,7 @@ import { Route as ApiPublicMetaDataDeletionRouteImport } from './routes/api/publ
 import { Route as ApiPublicMetaDeauthorizeRouteImport } from './routes/api/public/meta/deauthorize'
 import { Route as ApiPublicMobileActivitiesRouteImport } from './routes/api/public/mobile/activities'
 import { Route as ApiPublicMobileAgentsRouteImport } from './routes/api/public/mobile/agents'
+import { Route as ApiPublicMobileAiRouteImport } from './routes/api/public/mobile/ai'
 import { Route as ApiPublicMobileContactsRouteImport } from './routes/api/public/mobile/contacts'
 import { Route as ApiPublicMobileInboxCountsRouteImport } from './routes/api/public/mobile/inbox-counts'
 import { Route as ApiPublicMobileLeadsRouteImport } from './routes/api/public/mobile/leads'
@@ -281,6 +282,7 @@ import { Route as ApiPublicMobilePropertiesIdFormRouteImport } from './routes/ap
 import { Route as ApiPublicMobilePropertiesIdPhotosRouteImport } from './routes/api/public/mobile/properties.$id.photos'
 import { Route as ApiPublicMobilePropertiesIdPortalsRouteImport } from './routes/api/public/mobile/properties.$id.portals'
 import { Route as ApiPublicMobilePropertiesIdStatusRouteImport } from './routes/api/public/mobile/properties.$id.status'
+import { Route as ApiPublicMobilePropertiesIdTextsRouteImport } from './routes/api/public/mobile/properties.$id.texts'
 import { Route as ApiPublicPartnerV1AgenciesIdRouteImport } from './routes/api/public/partner/v1/agencies.$id'
 import { Route as ApiPublicPartnerV1AgentsIdRouteImport } from './routes/api/public/partner/v1/agents.$id'
 import { Route as ApiPublicPartnerV1DevelopmentsIdRouteImport } from './routes/api/public/partner/v1/developments.$id'
@@ -1329,6 +1331,11 @@ const ApiPublicMobileAgentsRoute = ApiPublicMobileAgentsRouteImport.update({
   path: '/api/public/mobile/agents',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileAiRoute = ApiPublicMobileAiRouteImport.update({
+  id: '/api/public/mobile/ai',
+  path: '/api/public/mobile/ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMobileContactsRoute = ApiPublicMobileContactsRouteImport.update({
   id: '/api/public/mobile/contacts',
   path: '/api/public/mobile/contacts',
@@ -1850,6 +1857,12 @@ const ApiPublicMobilePropertiesIdStatusRoute =
     path: '/status',
     getParentRoute: () => ApiPublicMobilePropertiesIdRoute,
   } as any)
+const ApiPublicMobilePropertiesIdTextsRoute =
+  ApiPublicMobilePropertiesIdTextsRouteImport.update({
+    id: '/texts',
+    path: '/texts',
+    getParentRoute: () => ApiPublicMobilePropertiesIdRoute,
+  } as any)
 const ApiPublicPartnerV1AgenciesIdRoute =
   ApiPublicPartnerV1AgenciesIdRouteImport.update({
     id: '/$id',
@@ -2254,6 +2267,7 @@ export interface FileRoutesByFullPath {
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
+  '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
   '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
   '/api/public/mobile/leads': typeof ApiPublicMobileLeadsRouteWithChildren
@@ -2356,6 +2370,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/properties/$id/photos': typeof ApiPublicMobilePropertiesIdPhotosRouteWithChildren
   '/api/public/mobile/properties/$id/portals': typeof ApiPublicMobilePropertiesIdPortalsRoute
   '/api/public/mobile/properties/$id/status': typeof ApiPublicMobilePropertiesIdStatusRoute
+  '/api/public/mobile/properties/$id/texts': typeof ApiPublicMobilePropertiesIdTextsRoute
   '/api/public/partner/v1/agencies/$id': typeof ApiPublicPartnerV1AgenciesIdRoute
   '/api/public/partner/v1/agents/$id': typeof ApiPublicPartnerV1AgentsIdRoute
   '/api/public/partner/v1/developments/$id': typeof ApiPublicPartnerV1DevelopmentsIdRoute
@@ -2562,6 +2577,7 @@ export interface FileRoutesByTo {
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
+  '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
   '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
   '/api/public/mobile/leads': typeof ApiPublicMobileLeadsRouteWithChildren
@@ -2664,6 +2680,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/properties/$id/photos': typeof ApiPublicMobilePropertiesIdPhotosRouteWithChildren
   '/api/public/mobile/properties/$id/portals': typeof ApiPublicMobilePropertiesIdPortalsRoute
   '/api/public/mobile/properties/$id/status': typeof ApiPublicMobilePropertiesIdStatusRoute
+  '/api/public/mobile/properties/$id/texts': typeof ApiPublicMobilePropertiesIdTextsRoute
   '/api/public/partner/v1/agencies/$id': typeof ApiPublicPartnerV1AgenciesIdRoute
   '/api/public/partner/v1/agents/$id': typeof ApiPublicPartnerV1AgentsIdRoute
   '/api/public/partner/v1/developments/$id': typeof ApiPublicPartnerV1DevelopmentsIdRoute
@@ -2876,6 +2893,7 @@ export interface FileRoutesById {
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
+  '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
   '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
   '/api/public/mobile/leads': typeof ApiPublicMobileLeadsRouteWithChildren
@@ -2978,6 +2996,7 @@ export interface FileRoutesById {
   '/api/public/mobile/properties/$id/photos': typeof ApiPublicMobilePropertiesIdPhotosRouteWithChildren
   '/api/public/mobile/properties/$id/portals': typeof ApiPublicMobilePropertiesIdPortalsRoute
   '/api/public/mobile/properties/$id/status': typeof ApiPublicMobilePropertiesIdStatusRoute
+  '/api/public/mobile/properties/$id/texts': typeof ApiPublicMobilePropertiesIdTextsRoute
   '/api/public/partner/v1/agencies/$id': typeof ApiPublicPartnerV1AgenciesIdRoute
   '/api/public/partner/v1/agents/$id': typeof ApiPublicPartnerV1AgentsIdRoute
   '/api/public/partner/v1/developments/$id': typeof ApiPublicPartnerV1DevelopmentsIdRoute
@@ -3190,6 +3209,7 @@ export interface FileRouteTypes {
     | '/api/public/meta/deauthorize'
     | '/api/public/mobile/activities'
     | '/api/public/mobile/agents'
+    | '/api/public/mobile/ai'
     | '/api/public/mobile/contacts'
     | '/api/public/mobile/inbox-counts'
     | '/api/public/mobile/leads'
@@ -3292,6 +3312,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties/$id/photos'
     | '/api/public/mobile/properties/$id/portals'
     | '/api/public/mobile/properties/$id/status'
+    | '/api/public/mobile/properties/$id/texts'
     | '/api/public/partner/v1/agencies/$id'
     | '/api/public/partner/v1/agents/$id'
     | '/api/public/partner/v1/developments/$id'
@@ -3498,6 +3519,7 @@ export interface FileRouteTypes {
     | '/api/public/meta/deauthorize'
     | '/api/public/mobile/activities'
     | '/api/public/mobile/agents'
+    | '/api/public/mobile/ai'
     | '/api/public/mobile/contacts'
     | '/api/public/mobile/inbox-counts'
     | '/api/public/mobile/leads'
@@ -3600,6 +3622,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties/$id/photos'
     | '/api/public/mobile/properties/$id/portals'
     | '/api/public/mobile/properties/$id/status'
+    | '/api/public/mobile/properties/$id/texts'
     | '/api/public/partner/v1/agencies/$id'
     | '/api/public/partner/v1/agents/$id'
     | '/api/public/partner/v1/developments/$id'
@@ -3811,6 +3834,7 @@ export interface FileRouteTypes {
     | '/api/public/meta/deauthorize'
     | '/api/public/mobile/activities'
     | '/api/public/mobile/agents'
+    | '/api/public/mobile/ai'
     | '/api/public/mobile/contacts'
     | '/api/public/mobile/inbox-counts'
     | '/api/public/mobile/leads'
@@ -3913,6 +3937,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties/$id/photos'
     | '/api/public/mobile/properties/$id/portals'
     | '/api/public/mobile/properties/$id/status'
+    | '/api/public/mobile/properties/$id/texts'
     | '/api/public/partner/v1/agencies/$id'
     | '/api/public/partner/v1/agents/$id'
     | '/api/public/partner/v1/developments/$id'
@@ -4055,6 +4080,7 @@ export interface RootRouteChildren {
   ApiPublicMetaDeauthorizeRoute: typeof ApiPublicMetaDeauthorizeRoute
   ApiPublicMobileActivitiesRoute: typeof ApiPublicMobileActivitiesRouteWithChildren
   ApiPublicMobileAgentsRoute: typeof ApiPublicMobileAgentsRoute
+  ApiPublicMobileAiRoute: typeof ApiPublicMobileAiRoute
   ApiPublicMobileContactsRoute: typeof ApiPublicMobileContactsRouteWithChildren
   ApiPublicMobileInboxCountsRoute: typeof ApiPublicMobileInboxCountsRoute
   ApiPublicMobileLeadsRoute: typeof ApiPublicMobileLeadsRouteWithChildren
@@ -5421,6 +5447,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileAgentsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/ai': {
+      id: '/api/public/mobile/ai'
+      path: '/api/public/mobile/ai'
+      fullPath: '/api/public/mobile/ai'
+      preLoaderRoute: typeof ApiPublicMobileAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/contacts': {
       id: '/api/public/mobile/contacts'
       path: '/api/public/mobile/contacts'
@@ -6058,6 +6091,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobilePropertiesIdStatusRouteImport
       parentRoute: typeof ApiPublicMobilePropertiesIdRoute
     }
+    '/api/public/mobile/properties/$id/texts': {
+      id: '/api/public/mobile/properties/$id/texts'
+      path: '/texts'
+      fullPath: '/api/public/mobile/properties/$id/texts'
+      preLoaderRoute: typeof ApiPublicMobilePropertiesIdTextsRouteImport
+      parentRoute: typeof ApiPublicMobilePropertiesIdRoute
+    }
     '/api/public/partner/v1/agencies/$id': {
       id: '/api/public/partner/v1/agencies/$id'
       path: '/$id'
@@ -6693,6 +6733,7 @@ interface ApiPublicMobilePropertiesIdRouteChildren {
   ApiPublicMobilePropertiesIdPhotosRoute: typeof ApiPublicMobilePropertiesIdPhotosRouteWithChildren
   ApiPublicMobilePropertiesIdPortalsRoute: typeof ApiPublicMobilePropertiesIdPortalsRoute
   ApiPublicMobilePropertiesIdStatusRoute: typeof ApiPublicMobilePropertiesIdStatusRoute
+  ApiPublicMobilePropertiesIdTextsRoute: typeof ApiPublicMobilePropertiesIdTextsRoute
 }
 
 const ApiPublicMobilePropertiesIdRouteChildren: ApiPublicMobilePropertiesIdRouteChildren =
@@ -6704,6 +6745,8 @@ const ApiPublicMobilePropertiesIdRouteChildren: ApiPublicMobilePropertiesIdRoute
       ApiPublicMobilePropertiesIdPortalsRoute,
     ApiPublicMobilePropertiesIdStatusRoute:
       ApiPublicMobilePropertiesIdStatusRoute,
+    ApiPublicMobilePropertiesIdTextsRoute:
+      ApiPublicMobilePropertiesIdTextsRoute,
   }
 
 const ApiPublicMobilePropertiesIdRouteWithChildren =
@@ -7070,6 +7113,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMetaDeauthorizeRoute: ApiPublicMetaDeauthorizeRoute,
   ApiPublicMobileActivitiesRoute: ApiPublicMobileActivitiesRouteWithChildren,
   ApiPublicMobileAgentsRoute: ApiPublicMobileAgentsRoute,
+  ApiPublicMobileAiRoute: ApiPublicMobileAiRoute,
   ApiPublicMobileContactsRoute: ApiPublicMobileContactsRouteWithChildren,
   ApiPublicMobileInboxCountsRoute: ApiPublicMobileInboxCountsRoute,
   ApiPublicMobileLeadsRoute: ApiPublicMobileLeadsRouteWithChildren,

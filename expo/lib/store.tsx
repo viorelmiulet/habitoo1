@@ -17,6 +17,11 @@ import {
   startMobilePropertyPhoto,
   updateMobileProperty,
   createMobileActivity,
+  correctMobileListingText,
+  getMobileAiOverview,
+  getMobilePropertyTexts,
+  proposeMobilePropertyDescription,
+  saveMobilePropertyTexts,
   getMobileInboxCounts,
   getMobileWhatsappInbox,
   getMobileWhatsappThread,
@@ -55,6 +60,7 @@ import {
 import type { Activity, ActivityFields, ActivityStatus, Agent, AlertDraft, AlertStatus, MatchAlert, MatchPair } from "./agenda";
 import type { ClientRequest, Contact, ContactDetail, ContactFields, RequestDetail, RequestFields } from "./clients";
 import type { Deal, Lead, LeadDetail, Profile, Property, PropertyDetail, Stage } from "./data";
+import type { AiOverview, DescriptionChoice, Proposal } from "./ai";
 import { type InboxCounts, NO_COUNTS, type Notice, type Thread, type ThreadTarget, type WhatsappInbox } from "./inbox";
 import { emptyFields, type LocalityChoice, type PortalOutcome, type PropertyFields, type PropertyForm, type PropertyPhoto, type PropertyPortals, type StatusChoice } from "./listing";
 import { BackendUnavailableError, isBackendAvailable } from "./lovable-api";
@@ -163,6 +169,13 @@ type Store = {
   /** Sends from the agent's own number; the answer is the conversation after the send. */
   sendWhatsapp: (target: ThreadTarget, text: string) => Promise<Thread>;
   markWhatsappRead: (target: ThreadTarget) => Promise<void>;
+
+  /** AI on a listing's title and description. A proposal is only shown; nothing is saved until the agent saves. */
+  fetchAiOverview: () => Promise<AiOverview>;
+  fetchPropertyTexts: (id: string) => Promise<{ title: string; description: string }>;
+  proposeDescription: (id: string, choice: DescriptionChoice) => Promise<Proposal>;
+  correctText: (field: "title" | "description", text: string) => Promise<{ text: string; note: string | null }>;
+  savePropertyTexts: (id: string, texts: { title: string; description: string }) => Promise<void>;
 };
 
 export type ActivityFilter = { from?: string; to?: string; status?: ActivityStatus; mine?: boolean; newestFirst?: boolean; offset?: number };
@@ -856,6 +869,24 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     [refreshInbox],
   );
 
+  const fetchAiOverview = useCallback(async () => (isSampleData() ? { used: 120, limit: 300, resetOn: null, descriptionEnabled: true, descriptionCost: 5, correctionEnabled: true, correctionCost: 1 } : getMobileAiOverview()), []);
+  const fetchPropertyTexts = useCallback(
+    async (id: string) => {
+      if (isSampleData()) return { title: propertyIndex[id]?.title ?? "", description: "" };
+      return getMobilePropertyTexts({ id });
+    },
+    [propertyIndex],
+  );
+  const proposeDescription = useCallback((id: string, choice: DescriptionChoice) => proposeMobilePropertyDescription({ id, ...choice }), []);
+  const correctText = useCallback((field: "title" | "description", text: string) => correctMobileListingText({ field, text }), []);
+  const savePropertyTexts = useCallback(
+    async (id: string, texts: { title: string; description: string }) => {
+      await saveMobilePropertyTexts({ id, ...texts });
+      refreshProperty(id);
+    },
+    [refreshProperty],
+  );
+
   const value = useMemo<Store>(
     () => ({
       state,
@@ -931,8 +962,13 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       fetchWhatsappThread,
       sendWhatsapp,
       markWhatsappRead,
+      fetchAiOverview,
+      fetchPropertyTexts,
+      proposeDescription,
+      correctText,
+      savePropertyTexts,
     }),
-    [inbox, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

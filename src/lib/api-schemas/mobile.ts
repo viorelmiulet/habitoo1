@@ -397,3 +397,31 @@ export const WhatsappThread = z.object({
   notice: z.string().nullable(),
   messages: z.array(WhatsappMessage),
 });
+
+
+/** Creditele AI ale agenției și ce poate folosi agentul pe telefon. */
+export const AiOverview = z.object({
+  used: z.number(),
+  limit: z.number(),
+  /** Ziua în care se resetează creditele, `YYYY-MM-DD`; null când nu se poate citi. */
+  resetOn: z.string().nullable(),
+  descriptionEnabled: z.boolean(),
+  descriptionCost: z.number(),
+  correctionEnabled: z.boolean(),
+  correctionCost: z.number(),
+});
+
+export const DescriptionTone = z.enum(["professional", "warm", "premium"]);
+export const DescriptionLength = z.enum(["short", "medium", "long"]);
+
+/** Propunerea AI: nimic nu se salvează până când agentul nu apasă „Salvează”. */
+export const DescriptionProposal = z.object({
+  title: z.string(),
+  description: z.string(),
+  /** Textul a trecut verificarea faptelor; altfel `warnings` spune ce nu se potrivește și nu se poate folosi. */
+  valid: z.boolean(),
+  warnings: z.array(z.string()),
+  photosUsed: z.number(),
+});
+
+export const PropertyTexts = z.object({ id: z.uuid(), title: z.string(), description: z.string() });

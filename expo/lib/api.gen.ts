@@ -69,6 +69,19 @@ export function addMobilePropertyPhoto(input: AddMobilePropertyPhotoInput): Prom
   return api.put<AddMobilePropertyPhotoOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/photos`, rest);
 }
 
+export interface CorrectMobileListingTextInput {
+  field: "title" | "description";
+  text: string;
+}
+export interface CorrectMobileListingTextOutput {
+  text: string;
+  note: string | null;
+}
+/** Corectează forma unui titlu sau a unei descrieri (diacritice, punctuație), fără să schimbe faptele; întoarce doar propunerea. */
+export function correctMobileListingText(input: CorrectMobileListingTextInput): Promise<CorrectMobileListingTextOutput> {
+  return api.post<CorrectMobileListingTextOutput>(`/api/public/mobile/ai`, input);
+}
+
 export interface CreateMobileActivityInput {
   kind: "call" | "meeting" | "viewing" | "task" | "email" | "followup" | "note";
   title: string;
@@ -334,6 +347,20 @@ export function createMobileRequest(input: CreateMobileRequestInput): Promise<Cr
   return api.post<CreateMobileRequestOutput>(`/api/public/mobile/requests`, input).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["buy","rent","invest"]}}}) as CreateMobileRequestOutput);
 }
 
+export interface GetMobileAiOverviewOutput {
+  used: number;
+  limit: number;
+  resetOn: string | null;
+  descriptionEnabled: boolean;
+  descriptionCost: number;
+  correctionEnabled: boolean;
+  correctionCost: number;
+}
+/** Creditele AI ale agenției în luna curentă, costurile și funcțiile AI pornite pentru agenție. */
+export function getMobileAiOverview(): Promise<GetMobileAiOverviewOutput> {
+  return api.get<GetMobileAiOverviewOutput>(`/api/public/mobile/ai`);
+}
+
 export interface GetMobileContactInput {
   id: string;
 }
@@ -575,6 +602,20 @@ export interface GetMobilePropertyPortalsOutput {
 export function getMobilePropertyPortals(input: GetMobilePropertyPortalsInput): Promise<GetMobilePropertyPortalsOutput> {
   const { id, ...rest } = input;
   return api.get<GetMobilePropertyPortalsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/portals` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"portals":{"items":{"props":{"state":{"enum":["not_configured","coming_soon","not_selected","selected","syncing","needs_packet","published","in_feed","error","expired","withdrawn"]}}}}}}) as GetMobilePropertyPortalsOutput);
+}
+
+export interface GetMobilePropertyTextsInput {
+  id: string;
+}
+export interface GetMobilePropertyTextsOutput {
+  id: string;
+  title: string;
+  description: string;
+}
+/** Titlul și descrierea salvate ale unei proprietăți. */
+export function getMobilePropertyTexts(input: GetMobilePropertyTextsInput): Promise<GetMobilePropertyTextsOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobilePropertyTextsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/texts` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
 export interface GetMobileRequestInput {
@@ -1041,6 +1082,27 @@ export function prepareMobileMatchAlertDraft(input: PrepareMobileMatchAlertDraft
   return api.post<PrepareMobileMatchAlertDraftOutput>(`/api/public/mobile/match-alerts/${encodeURIComponent(String(id))}/draft`, rest);
 }
 
+export interface ProposeMobilePropertyDescriptionInput {
+  id: string;
+  tone: "professional" | "warm" | "premium";
+  length: "short" | "medium" | "long";
+  withPrice: boolean;
+  withAddress: boolean;
+  withPhotos: boolean;
+}
+export interface ProposeMobilePropertyDescriptionOutput {
+  title: string;
+  description: string;
+  valid: boolean;
+  warnings: string[];
+  photosUsed: number;
+}
+/** Propune un titlu și o descriere din datele salvate ale anunțului, cu aceleași verificări ca pe site; nu salvează nimic. */
+export function proposeMobilePropertyDescription(input: ProposeMobilePropertyDescriptionInput): Promise<ProposeMobilePropertyDescriptionOutput> {
+  const { id, ...rest } = input;
+  return api.post<ProposeMobilePropertyDescriptionOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/texts`, rest);
+}
+
 export interface PublishMobilePropertyInput {
   id: string;
   /**
@@ -1104,6 +1166,22 @@ export interface RemoveMobilePropertyPhotoOutput {
 export function removeMobilePropertyPhoto(input: RemoveMobilePropertyPhotoInput): Promise<RemoveMobilePropertyPhotoOutput> {
   const { id, photoId, ...rest } = input;
   return api.delete<RemoveMobilePropertyPhotoOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/photos/${encodeURIComponent(String(photoId))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface SaveMobilePropertyTextsInput {
+  id: string;
+  title: string;
+  description: string;
+}
+export interface SaveMobilePropertyTextsOutput {
+  id: string;
+  title: string;
+  description: string;
+}
+/** Salvează titlul și descrierea aprobate de agent; restul anunțului rămâne neschimbat. */
+export function saveMobilePropertyTexts(input: SaveMobilePropertyTextsInput): Promise<SaveMobilePropertyTextsOutput> {
+  const { id, ...rest } = input;
+  return api.patch<SaveMobilePropertyTextsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/texts`, rest);
 }
 
 export interface SearchMobileLocalitiesInput {

@@ -41,3 +41,18 @@ export async function executeTextCorrection(
     }, { client: options.client, usageClient: options.usageClient, usage: info });
   });
 }
+
+type ProfileReader = { from: (table: "profiles") => { select: (columns: string) => { eq: (column: string, value: string) => { maybeSingle: () => PromiseLike<{ data: { organization_id: string | null } | null }> } } } };
+
+/** The whole request for one agent: agency, feature switch, provider, correction. Shared by the site and the phone. */
+export async function correctListingTextForUser(userDb: unknown, userId: string, field: "title" | "description", text: string) {
+  const { data: profile } = await (userDb as ProfileReader).from("profiles").select("organization_id").eq("id", userId).maybeSingle();
+  const organizationId = profile?.organization_id;
+  const { isAiFeatureEnabled } = await import("@/lib/ai/features/features.server");
+  if (!organizationId || !(await isAiFeatureEnabled(organizationId, "ai_marketing"))) {
+    const { aiFeatureDisabledMessage } = await import("@/lib/ai/features/keys");
+    return { ok: false as const, message: aiFeatureDisabledMessage("ai_marketing") };
+  }
+  const { resolveAiProvider } = await import("@/lib/ai/providers/registry.server");
+  return executeTextCorrection({ organizationId, userId }, resolveAiProvider("fast"), text, field);
+}
