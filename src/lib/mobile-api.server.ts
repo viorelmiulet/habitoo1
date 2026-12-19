@@ -298,3 +298,66 @@ export async function contactMinis(supabase: Db, ids: (string | null)[]): Promis
   for (const row of data ?? []) map.set(row.id, { id: row.id, name: contactName(row), phone: row.phone?.trim() || null });
   return map;
 }
+
+// —— Calendar și activități ——
+export const ACTIVITY_COLUMNS =
+  "id,organization_id,kind,title,description,starts_at,duration_minutes,status,done,assigned_to,property_id,lead_id,contact_id,request_id" as const;
+
+export type ActivityRow = {
+  id: string;
+  organization_id: string;
+  kind: Database["public"]["Enums"]["activity_kind"];
+  title: string;
+  description: string | null;
+  starts_at: string;
+  duration_minutes: number;
+  status: Database["public"]["Enums"]["activity_status"];
+  done: boolean;
+  assigned_to: string | null;
+  property_id: string | null;
+  lead_id: string | null;
+  contact_id: string | null;
+  request_id: string | null;
+};
+
+const uniqueIds = (values: (string | null)[]) => [...new Set(values.filter((value): value is string => Boolean(value)))];
+
+/** Activitățile, cu numele celor de care sunt legate (fiecare citit prin RLS-ul apelantului). */
+export async function toActivities(supabase: Db, rows: ActivityRow[]) {
+  const propertyIds = uniqueIds(rows.map((row) => row.property_id));
+  const leadIds = uniqueIds(rows.map((row) => row.lead_id));
+  const requestIds = uniqueIds(rows.map((row) => row.request_id));
+  const agentIds = uniqueIds(rows.map((row) => row.assigned_to));
+  const none = Promise.resolve({ data: [] as never[] });
+  const [{ data: properties }, { data: leads }, contacts, { data: requests }, { data: agents }] = await Promise.all([
+    propertyIds.length ? supabase.from("properties").select("id,title").in("id", propertyIds) : none,
+    leadIds.length ? supabase.from("leads").select("id,name,phone").in("id", leadIds).is("deleted_at", null) : none,
+    contactMinis(supabase, rows.map((row) => row.contact_id)),
+    requestIds.length ? supabase.from("requests").select("id,title").in("id", requestIds) : none,
+    agentIds.length ? supabase.from("profiles").select("id,full_name,email").in("id", agentIds) : none,
+  ]);
+  const propertyById = new Map((properties ?? []).map((row) => [row.id, row]));
+  const leadById = new Map((leads ?? []).map((row) => [row.id, row]));
+  const requestById = new Map((requests ?? []).map((row) => [row.id, row]));
+  const agentById = new Map((agents ?? []).map((row) => [row.id, row]));
+  return rows.map((row) => {
+    const property = row.property_id ? propertyById.get(row.property_id) : undefined;
+    const lead = row.lead_id ? leadById.get(row.lead_id) : undefined;
+    const request = row.request_id ? requestById.get(row.request_id) : undefined;
+    const agent = row.assigned_to ? agentById.get(row.assigned_to) : undefined;
+    return {
+      id: row.id,
+      kind: row.kind,
+      title: row.title,
+      description: row.description?.trim() || "",
+      at: new Date(row.starts_at).toISOString(),
+      durationMinutes: row.duration_minutes,
+      status: row.status,
+      assignedTo: agent ? { id: agent.id, name: agent.full_name?.trim() || agent.email || "Agent" } : null,
+      property: property ? { id: property.id, title: property.title } : null,
+      lead: lead ? { id: lead.id, name: lead.name.trim() || "Fără nume", phone: lead.phone?.trim() || null } : null,
+      contact: row.contact_id ? (contacts.get(row.contact_id) ?? null) : null,
+      request: request ? { id: request.id, title: request.title?.trim() || "Cerere" } : null,
+    };
+  });
+}

@@ -9,6 +9,7 @@ import { LoadError } from "@/components/app/LoadError";
 import { SectionTitle } from "@/components/app/SectionTitle";
 import { SkeletonRows } from "@/components/app/Skeleton";
 import { EmptyState, HeaderActions } from "@/components/native";
+import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -21,7 +22,9 @@ import {
   requestStatusLabel,
   roomsRange,
 } from "@/lib/clients";
+import { type MatchPair, matchSummary } from "@/lib/agenda";
 import { readable } from "@/lib/layout";
+import { price } from "@/lib/schedule";
 import { problemText, useStore } from "@/lib/store";
 import { space } from "@/lib/theme";
 
@@ -34,7 +37,23 @@ export default function RequestScreen() {
   const [loaded, setLoaded] = useState(false);
   const [pending, setPending] = useState<RequestStatus | null>(null);
   const request = store.requestDetail(id);
-  const { loadRequest } = store;
+  const { loadRequest, fetchMatches } = store;
+  const [matches, setMatches] = useState<MatchPair[] | null>(null);
+
+  // The same scores as the site's Matching page, for this request alone.
+  useEffect(() => {
+    let live = true;
+    fetchMatches({ requestId: id })
+      .then((list) => {
+        if (live) setMatches(list);
+      })
+      .catch(() => {
+        if (live) setMatches([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [fetchMatches, id]);
 
   const load = useCallback(() => {
     setFailed(null);
@@ -97,7 +116,7 @@ export default function RequestScreen() {
       contentContainerStyle={[readable, { paddingHorizontal: space.margin, paddingTop: space.stack, paddingBottom: insets.bottom + space.group }]}
     >
       <Stack.Screen options={{ title: "" }} />
-      <HeaderActions actions={[{ label: "Editează", icon: "pencil", android: "edit", onPress: () => router.push({ pathname: "/request-form", params: { id: request.id } }) }]} />
+      <HeaderActions actions={[{ label: "Activitate nouă", icon: "calendar.badge.plus", android: "event", onPress: () => router.push({ pathname: "/activity-form", params: { requestId: request.id, ...(request.contact ? { contactId: request.contact.id } : {}), about: request.contact?.name ?? request.title } }) }, { label: "Editează", icon: "pencil", android: "edit", onPress: () => router.push({ pathname: "/request-form", params: { id: request.id } }) }]} />
       <Text className="font-mx text-[28px] leading-[34px] tracking-tight">{budget ?? request.title}</Text>
       {budget ? (
         <Text variant="caption" className="mt-inline text-[15px] leading-[20px]">
@@ -145,6 +164,46 @@ export default function RequestScreen() {
           <Text>{request.notes}</Text>
         </>
       ) : null}
+
+      <SectionTitle className="mt-group">Proprietăți potrivite</SectionTitle>
+      {matches === null ? (
+        <SkeletonRows count={2} />
+      ) : matches.length === 0 ? (
+        <Text variant="caption" className="text-[15px] leading-[20px]">
+          Nicio proprietate din portofoliu nu se potrivește acum. Potrivirile apar doar pentru cererile noi, active sau în lucru.
+        </Text>
+      ) : (
+        <View className="overflow-hidden rounded-card bg-card">
+          {matches.slice(0, 10).map((match, i) => (
+            <View key={match.property.id}>
+              {i > 0 ? <View className="ml-inset h-hairline bg-border" /> : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${match.property.title}, potrivire ${match.score}%`}
+                onPress={() => router.push(`/property/${match.property.id}`)}
+                className="min-h-[64px] px-inset py-item active:bg-secondary"
+              >
+                <View className="flex-row items-baseline justify-between gap-stack">
+                  <Text className="flex-1 font-mb text-[17px] leading-[22px]" numberOfLines={1}>
+                    {match.property.title}
+                  </Text>
+                  <Text className="font-mb text-[15px] leading-[20px] text-primary">{match.score}%</Text>
+                </View>
+                <Text variant="caption" className="text-[15px] leading-[20px]" numberOfLines={2}>
+                  {[price(match.property.price, match.property.deal, match.property.currency), matchSummary(match.reasons, match.misses)].filter(Boolean).join(". ")}
+                </Text>
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      )}
+      <Button
+        variant="tinted"
+        className="mt-item min-h-[48px]"
+        onPress={() => router.push({ pathname: "/activity-form", params: { requestId: request.id, ...(request.contact ? { contactId: request.contact.id } : {}), about: request.contact?.name ?? request.title } })}
+      >
+        Adaugă o activitate
+      </Button>
     </ScrollView>
   );
 }

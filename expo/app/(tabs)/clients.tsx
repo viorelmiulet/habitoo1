@@ -5,6 +5,7 @@ import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable,
 import { Avatar } from "@/components/app/Avatar";
 import { IconButton } from "@/components/app/IconButton";
 import { LoadError } from "@/components/app/LoadError";
+import { MatchesPanel } from "@/components/app/MatchesPanel";
 import { SkeletonRows } from "@/components/app/Skeleton";
 import { EmptyState, SegmentedControl } from "@/components/native";
 import { Input } from "@/components/ui/Input";
@@ -15,11 +16,12 @@ import { useTabPadding } from "@/lib/screen";
 import { useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
 
-type View_ = "contacts" | "requests";
+type View_ = "contacts" | "requests" | "matches";
 
 const VIEWS: { label: string; value: View_ }[] = [
   { label: "Contacte", value: "contacts" },
   { label: "Cereri", value: "requests" },
+  { label: "Potriviri", value: "matches" },
 ];
 
 type Row = { kind: "contact"; key: string; contact: Contact } | { kind: "request"; key: string; request: ClientRequest };
@@ -51,6 +53,24 @@ export default function ClientsScreen() {
       : store.requests.map((request) => ({ kind: "request" as const, key: request.id, request }));
   const more = view === "contacts" ? store.contactsMore : store.requestsMore;
   const add = () => router.push(view === "contacts" ? "/contact-form" : "/request-form");
+
+  if (view === "matches" && ready) {
+    return (
+      <MatchesPanel
+        padding={pad}
+        header={
+          <View className="px-margin">
+            <Text variant="title" accessibilityRole="header">
+              Clienți
+            </Text>
+            <View className="mt-item">
+              <SegmentedControl options={VIEWS} value={view} onChange={setView} />
+            </View>
+          </View>
+        }
+      />
+    );
+  }
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">

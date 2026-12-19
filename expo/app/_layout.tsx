@@ -126,6 +126,9 @@ export default function RootLayout() {
                         <Stack.Screen name="request/[id]" options={{ headerShown: true, title: "" }} />
                         <Stack.Screen name="contact-form" options={{ headerShown: true, title: "Contact" }} />
                         <Stack.Screen name="request-form" options={{ headerShown: true, title: "Cerere" }} />
+                        <Stack.Screen name="calendar" options={{ headerShown: true, title: "Calendar" }} />
+                        <Stack.Screen name="activity-form" options={{ headerShown: true, title: "Activitate" }} />
+                        <Stack.Screen name="match-alert/[id]" options={{ headerShown: true, title: "Mesaj către client" }} />
                         <Stack.Screen
                           name="new-lead"
                           options={{

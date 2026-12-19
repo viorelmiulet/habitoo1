@@ -1,4 +1,6 @@
 /** Reguli pure ale API-ului pentru aplicația de telefon (testate fără bază de date). */
+import { matchLabel, scoreMatch, type MatchScore } from "@/lib/matching";
+
 export const MEDIA_BUCKET_NAME = "property-media";
 
 /** Textul de căutare ajunge într-un filtru `or(...)`: scoatem caracterele cu rol de sintaxă. */
@@ -60,4 +62,45 @@ export function cleanList(values: string[] | undefined): string[] {
     out.push(value);
   }
   return out;
+}
+
+// —— Matching: aceleași reguli ca pe pagina Matching din CRM ——
+
+export const MATCH_MIN_SCORE = 60;
+export const MATCH_LIMIT = 50;
+
+type ScoreRequest = Parameters<typeof scoreMatch>[0] & { id: string; assigned_to: string | null };
+type ScoreProperty = Parameters<typeof scoreMatch>[1] & { id: string; assigned_to: string | null };
+
+export type RankedMatch<R, P> = { request: R; property: P; match: MatchScore; label: string; saved: boolean };
+
+/**
+ * Perechile cerere–proprietate cu scor cel puțin `minScore`, cele mai bune primele.
+ * `mineUserId`: doar perechile în care cererea sau proprietatea e a agentului.
+ * `savedPairs`: chei `proprietate:cerere` pentru care există deja un lead.
+ */
+export function rankMatches<R extends ScoreRequest, P extends ScoreProperty>(
+  requests: R[],
+  properties: P[],
+  options: { minScore?: number | undefined; requestId?: string | undefined; propertyId?: string | undefined; mineUserId?: string | null | undefined; savedPairs?: Set<string> | undefined; limit?: number | undefined } = {},
+): RankedMatch<R, P>[] {
+  const minScore = options.minScore ?? MATCH_MIN_SCORE;
+  const rows: RankedMatch<R, P>[] = [];
+  for (const request of requests) {
+    if (options.requestId && request.id !== options.requestId) continue;
+    for (const property of properties) {
+      if (options.propertyId && property.id !== options.propertyId) continue;
+      if (options.mineUserId && request.assigned_to !== options.mineUserId && property.assigned_to !== options.mineUserId) continue;
+      const match = scoreMatch(request, property);
+      if (match.score < minScore) continue;
+      rows.push({ request, property, match, label: matchLabel(match.score), saved: options.savedPairs?.has(`${property.id}:${request.id}`) ?? false });
+    }
+  }
+  return rows.sort((a, b) => b.match.score - a.match.score).slice(0, options.limit ?? MATCH_LIMIT);
+}
+
+// —— Activități ——
+/** Sfârșitul unei activități: începutul plus durata, ca în CRM. */
+export function activityEnd(startsAt: string, durationMinutes: number): string {
+  return new Date(new Date(startsAt).getTime() + durationMinutes * 60_000).toISOString();
 }

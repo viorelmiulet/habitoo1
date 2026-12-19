@@ -50,6 +50,55 @@ export function addMobileLeadNote(input: AddMobileLeadNoteInput): Promise<AddMob
   return api.post<AddMobileLeadNoteOutput>(`/api/public/mobile/leads/${encodeURIComponent(String(id))}/notes`, rest);
 }
 
+export interface CreateMobileActivityInput {
+  kind: "call" | "meeting" | "viewing" | "task" | "email" | "followup" | "note";
+  title: string;
+  description?: string;
+  at: string;
+  durationMinutes?: number;
+  status?: "planned" | "done" | "cancelled";
+  assignedTo?: string | null;
+  propertyId?: string | null;
+  leadId?: string | null;
+  contactId?: string | null;
+  requestId?: string | null;
+}
+export interface CreateMobileActivityOutput {
+  id: string;
+  kind: "call" | "meeting" | "viewing" | "task" | "email" | "followup" | "note" | "__unknown__";
+  title: string;
+  description: string;
+  at: string;
+  durationMinutes: number;
+  status: "planned" | "done" | "cancelled" | "__unknown__";
+  assignedTo: {
+    id: string;
+    name: string;
+  } | null;
+  property: {
+    id: string;
+    title: string;
+  } | null;
+  lead: {
+    id: string;
+    name: string;
+    phone: string | null;
+  } | null;
+  contact: {
+    id: string;
+    name: string;
+    phone: string | null;
+  } | null;
+  request: {
+    id: string;
+    title: string;
+  } | null;
+}
+/** Adaugă o activitate (apel, întâlnire, vizionare, task…), implicit pentru agentul care o creează. */
+export function createMobileActivity(input: CreateMobileActivityInput): Promise<CreateMobileActivityOutput> {
+  return api.post<CreateMobileActivityOutput>(`/api/public/mobile/activities`, input).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["call","meeting","viewing","task","email","followup","note"]},"status":{"enum":["planned","done","cancelled"]}}}) as CreateMobileActivityOutput);
+}
+
 export interface CreateMobileContactInput {
   firstName: string;
   lastName?: string;
@@ -132,6 +181,35 @@ export interface CreateMobileLeadOutput {
 /** Adaugă un lead asignat agentului care îl creează. */
 export function createMobileLead(input: CreateMobileLeadInput): Promise<CreateMobileLeadOutput> {
   return api.post<CreateMobileLeadOutput>(`/api/public/mobile/leads`, input).then((data) => _knownEnums(data, {"props":{"stage":{"enum":["new","contacted","qualified","viewing","offer","negotiation","transaction","won","lost"]}}}) as CreateMobileLeadOutput);
+}
+
+export interface CreateMobileMatchLeadInput {
+  requestId: string;
+  propertyId: string;
+}
+export interface CreateMobileMatchLeadOutput {
+  id: string;
+  name: string;
+  phone: string | null;
+  wants: string;
+  source: string;
+  stage:
+    | "new"
+    | "contacted"
+    | "qualified"
+    | "viewing"
+    | "offer"
+    | "negotiation"
+    | "transaction"
+    | "won"
+    | "lost"
+    | "__unknown__";
+  createdAt: string;
+  propertyId: string | null;
+}
+/** Salvează o potrivire ca lead, legat de cerere și de proprietate, ca butonul „Salvează lead” din Matching. */
+export function createMobileMatchLead(input: CreateMobileMatchLeadInput): Promise<CreateMobileMatchLeadOutput> {
+  return api.post<CreateMobileMatchLeadOutput>(`/api/public/mobile/matches`, input).then((data) => _knownEnums(data, {"props":{"stage":{"enum":["new","contacted","qualified","viewing","offer","negotiation","transaction","won","lost"]}}}) as CreateMobileMatchLeadOutput);
 }
 
 export interface CreateMobileRequestInput {
@@ -382,6 +460,66 @@ export function getMobileRequest(input: GetMobileRequestInput): Promise<GetMobil
   return api.get<GetMobileRequestOutput>(`/api/public/mobile/requests/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["buy","rent","invest"]}}}) as GetMobileRequestOutput);
 }
 
+export interface ListMobileActivitiesInput {
+  from?: string;
+  to?: string;
+  status?: "planned" | "done" | "cancelled";
+  kind?: "call" | "meeting" | "viewing" | "task" | "email" | "followup" | "note";
+  mine?: boolean;
+  newestFirst?: boolean;
+  q?: string;
+  offset?: number;
+}
+export interface ListMobileActivitiesOutput {
+  activities: {
+    id: string;
+    kind: "call" | "meeting" | "viewing" | "task" | "email" | "followup" | "note" | "__unknown__";
+    title: string;
+    description: string;
+    at: string;
+    durationMinutes: number;
+    status: "planned" | "done" | "cancelled" | "__unknown__";
+    assignedTo: {
+      id: string;
+      name: string;
+    } | null;
+    property: {
+      id: string;
+      title: string;
+    } | null;
+    lead: {
+      id: string;
+      name: string;
+      phone: string | null;
+    } | null;
+    contact: {
+      id: string;
+      name: string;
+      phone: string | null;
+    } | null;
+    request: {
+      id: string;
+      title: string;
+    } | null;
+  }[];
+  hasMore: boolean;
+}
+/** Activitățile pe care agentul le vede în CRM; cu `from` și `to` întoarce tot intervalul (calendar). */
+export function listMobileActivities(input: ListMobileActivitiesInput = {}): Promise<ListMobileActivitiesOutput> {
+  return api.get<ListMobileActivitiesOutput>(`/api/public/mobile/activities` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"activities":{"items":{"props":{"kind":{"enum":["call","meeting","viewing","task","email","followup","note"]},"status":{"enum":["planned","done","cancelled"]}}}}}}) as ListMobileActivitiesOutput);
+}
+
+export interface ListMobileAgentsOutput {
+  agents: {
+    id: string;
+    name: string;
+  }[];
+}
+/** Colegii activi din agenție, pentru alegerea responsabilului unei activități. */
+export function listMobileAgents(): Promise<ListMobileAgentsOutput> {
+  return api.get<ListMobileAgentsOutput>(`/api/public/mobile/agents`);
+}
+
 export interface ListMobileContactsInput {
   q?: string;
   offset?: number;
@@ -432,6 +570,88 @@ export interface ListMobileLeadsOutput {
 /** Lead-urile agentului (asignate lui sau neasignate), cele mai noi întâi. */
 export function listMobileLeads(input: ListMobileLeadsInput = {}): Promise<ListMobileLeadsOutput> {
   return api.get<ListMobileLeadsOutput>(`/api/public/mobile/leads` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"leads":{"items":{"props":{"stage":{"enum":["new","contacted","qualified","viewing","offer","negotiation","transaction","won","lost"]}}}}}}) as ListMobileLeadsOutput);
+}
+
+export interface ListMobileMatchAlertsInput {
+  status?: "new" | "sent" | "ignored";
+  requestId?: string;
+}
+export interface ListMobileMatchAlertsOutput {
+  alerts: {
+    id: string;
+    score: number;
+    reasons: string[];
+    misses: string[];
+    priceDrop: boolean;
+    status: "new" | "sent" | "ignored" | "__unknown__";
+    createdAt: string;
+    clientName: string;
+    requestId: string;
+    property: {
+      id: string;
+      title: string;
+      city: string | null;
+    };
+  }[];
+}
+/** Potrivirile noi ale agentului (sau ale agenției, pentru administrator), cele mai recente întâi. */
+export function listMobileMatchAlerts(input: ListMobileMatchAlertsInput = {}): Promise<ListMobileMatchAlertsOutput> {
+  return api.get<ListMobileMatchAlertsOutput>(`/api/public/mobile/match-alerts` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"alerts":{"items":{"props":{"status":{"enum":["new","sent","ignored"]}}}}}}) as ListMobileMatchAlertsOutput);
+}
+
+export interface ListMobileMatchesInput {
+  minScore?: number;
+  requestId?: string;
+  propertyId?: string;
+  mine?: boolean;
+}
+export interface ListMobileMatchesOutput {
+  matches: {
+    score: number;
+    label: string;
+    reasons: string[];
+    misses: string[];
+    saved: boolean;
+    request: {
+      id: string;
+      title: string;
+      kind: "buy" | "rent" | "invest" | "__unknown__";
+      propertyType: string | null;
+      budgetMin: number | null;
+      budgetMax: number | null;
+      currency: string;
+      cities: string[];
+      areas: string[];
+      roomsMin: number | null;
+      roomsMax: number | null;
+      status: string;
+      priority: string;
+      contact: {
+        id: string;
+        name: string;
+        phone: string | null;
+      } | null;
+      createdAt: string;
+    };
+    property: {
+      id: string;
+      title: string;
+      zone: string;
+      address: string;
+      deal: "sale" | "rent" | "__unknown__";
+      price: number | null;
+      currency: string;
+      rooms: number | null;
+      area: number | null;
+      status:
+        "draft" | "active" | "reserved" | "negotiation" | "sold" | "rented" | "expired" | "archived" | "__unknown__";
+      photoUrl: string | null;
+    };
+  }[];
+}
+/** Perechile cerere–proprietate potrivite, cu același scor ca pe pagina Matching din CRM. */
+export function listMobileMatches(input: ListMobileMatchesInput = {}): Promise<ListMobileMatchesOutput> {
+  return api.get<ListMobileMatchesOutput>(`/api/public/mobile/matches` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"matches":{"items":{"props":{"request":{"props":{"kind":{"enum":["buy","rent","invest"]}}},"property":{"props":{"deal":{"enum":["sale","rent"]},"status":{"enum":["draft","active","reserved","negotiation","sold","rented","expired","archived"]}}}}}}}}) as ListMobileMatchesOutput);
 }
 
 export interface ListMobilePropertiesInput {
@@ -529,6 +749,36 @@ export function listMobileViewings(input: ListMobileViewingsInput): Promise<List
   return api.get<ListMobileViewingsOutput>(`/api/public/mobile/viewings` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"viewings":{"items":{"props":{"property":{"anyOf":{"object":{"props":{"deal":{"enum":["sale","rent"]},"status":{"enum":["draft","active","reserved","negotiation","sold","rented","expired","archived"]}}}}}}}}}}) as ListMobileViewingsOutput);
 }
 
+export interface PrepareMobileMatchAlertDraftInput {
+  id: string;
+  regenerate?: boolean;
+}
+export interface PrepareMobileMatchAlertDraftOutput {
+  text: string;
+  isAi: boolean;
+  notice: string | null;
+  phone: string | null;
+  email: string | null;
+  subject: string;
+}
+/** Mesajul pregătit pentru client la o potrivire (ciornă AI sau mesaj simplu). Nu trimite nimic. */
+export function prepareMobileMatchAlertDraft(input: PrepareMobileMatchAlertDraftInput): Promise<PrepareMobileMatchAlertDraftOutput> {
+  const { id, ...rest } = input;
+  return api.post<PrepareMobileMatchAlertDraftOutput>(`/api/public/mobile/match-alerts/${encodeURIComponent(String(id))}/draft`, rest);
+}
+
+export interface RemoveMobileActivityInput {
+  id: string;
+}
+export interface RemoveMobileActivityOutput {
+  id: string;
+}
+/** Șterge o activitate pe care agentul o vede. */
+export function removeMobileActivity(input: RemoveMobileActivityInput): Promise<RemoveMobileActivityOutput> {
+  const { id, ...rest } = input;
+  return api.delete<RemoveMobileActivityOutput>(`/api/public/mobile/activities/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface RemoveMobileLeadInput {
   id: string;
 }
@@ -572,6 +822,20 @@ export function setMobileLeadStage(input: SetMobileLeadStageInput): Promise<SetM
   return api.post<SetMobileLeadStageOutput>(`/api/public/mobile/leads/${encodeURIComponent(String(id))}/stage`, rest).then((data) => _knownEnums(data, {"props":{"stage":{"enum":["new","contacted","qualified","viewing","offer","negotiation","transaction","won","lost"]}}}) as SetMobileLeadStageOutput);
 }
 
+export interface SetMobileMatchAlertStatusInput {
+  id: string;
+  status: "new" | "sent" | "ignored";
+}
+export interface SetMobileMatchAlertStatusOutput {
+  id: string;
+  status: "new" | "sent" | "ignored" | "__unknown__";
+}
+/** Marchează o potrivire ca trimisă, ignorată sau din nou nouă; „trimis” adaugă activitatea în istoricul clientului. */
+export function setMobileMatchAlertStatus(input: SetMobileMatchAlertStatusInput): Promise<SetMobileMatchAlertStatusOutput> {
+  const { id, ...rest } = input;
+  return api.post<SetMobileMatchAlertStatusOutput>(`/api/public/mobile/match-alerts/${encodeURIComponent(String(id))}`, rest).then((data) => _knownEnums(data, {"props":{"status":{"enum":["new","sent","ignored"]}}}) as SetMobileMatchAlertStatusOutput);
+}
+
 export interface SetMobileViewingDoneInput {
   id: string;
   done: boolean;
@@ -584,6 +848,57 @@ export interface SetMobileViewingDoneOutput {
 export function setMobileViewingDone(input: SetMobileViewingDoneInput): Promise<SetMobileViewingDoneOutput> {
   const { id, ...rest } = input;
   return api.post<SetMobileViewingDoneOutput>(`/api/public/mobile/viewings/${encodeURIComponent(String(id))}`, rest);
+}
+
+export interface UpdateMobileActivityInput {
+  kind?: "call" | "meeting" | "viewing" | "task" | "email" | "followup" | "note";
+  title?: string;
+  description?: string;
+  at?: string;
+  durationMinutes?: number;
+  status?: "planned" | "done" | "cancelled";
+  assignedTo?: string | null;
+  propertyId?: string | null;
+  leadId?: string | null;
+  contactId?: string | null;
+  requestId?: string | null;
+  id: string;
+}
+export interface UpdateMobileActivityOutput {
+  id: string;
+  kind: "call" | "meeting" | "viewing" | "task" | "email" | "followup" | "note" | "__unknown__";
+  title: string;
+  description: string;
+  at: string;
+  durationMinutes: number;
+  status: "planned" | "done" | "cancelled" | "__unknown__";
+  assignedTo: {
+    id: string;
+    name: string;
+  } | null;
+  property: {
+    id: string;
+    title: string;
+  } | null;
+  lead: {
+    id: string;
+    name: string;
+    phone: string | null;
+  } | null;
+  contact: {
+    id: string;
+    name: string;
+    phone: string | null;
+  } | null;
+  request: {
+    id: string;
+    title: string;
+  } | null;
+}
+/** Schimbă o activitate: doar câmpurile trimise (stare, reprogramare, titlu…). */
+export function updateMobileActivity(input: UpdateMobileActivityInput): Promise<UpdateMobileActivityOutput> {
+  const { id, ...rest } = input;
+  return api.patch<UpdateMobileActivityOutput>(`/api/public/mobile/activities/${encodeURIComponent(String(id))}`, rest).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["call","meeting","viewing","task","email","followup","note"]},"status":{"enum":["planned","done","cancelled"]}}}) as UpdateMobileActivityOutput);
 }
 
 export interface UpdateMobileContactInput {

@@ -164,3 +164,76 @@ export const RequestFields = z.object({
   status: RequestStatus,
   notes: z.string().trim().max(5000),
 });
+
+// —— Potriviri: alerte noi și matching ——
+export const MatchAlertStatus = z.enum(["new", "sent", "ignored"]);
+
+export const MatchAlert = z.object({
+  id: z.uuid(),
+  score: z.number(),
+  reasons: z.array(z.string()),
+  misses: z.array(z.string()),
+  priceDrop: z.boolean(),
+  status: MatchAlertStatus,
+  createdAt: timestamp,
+  clientName: z.string(),
+  requestId: z.uuid(),
+  property: z.object({ id: z.uuid(), title: z.string(), city: z.string().nullable() }),
+});
+
+/** Mesajul pregătit pentru client; nu se trimite nimic automat. */
+export const MatchAlertDraft = z.object({
+  text: z.string(),
+  isAi: z.boolean(),
+  notice: z.string().nullable(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+  subject: z.string(),
+});
+
+export const MatchPair = z.object({
+  score: z.number(),
+  label: z.string(),
+  reasons: z.array(z.string()),
+  misses: z.array(z.string()),
+  /** Există deja un lead pentru această pereche. */
+  saved: z.boolean(),
+  request: RequestSummary,
+  property: PropertySummary,
+});
+
+// —— Calendar și activități ——
+export const ActivityKind = z.enum(["call", "meeting", "viewing", "task", "email", "followup", "note"]);
+export const ActivityStatus = z.enum(["planned", "done", "cancelled"]);
+
+export const Activity = z.object({
+  id: z.uuid(),
+  kind: ActivityKind,
+  title: z.string(),
+  description: z.string(),
+  at: timestamp,
+  durationMinutes: z.number(),
+  status: ActivityStatus,
+  assignedTo: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  property: z.object({ id: z.uuid(), title: z.string() }).nullable(),
+  lead: z.object({ id: z.uuid(), name: z.string(), phone: z.string().nullable() }).nullable(),
+  contact: z.object({ id: z.uuid(), name: z.string(), phone: z.string().nullable() }).nullable(),
+  request: z.object({ id: z.uuid(), title: z.string() }).nullable(),
+});
+
+/** Câmpurile unei activități, la adăugare și la editare. */
+export const ActivityFields = z.object({
+  kind: ActivityKind,
+  title: z.string().trim().min(1).max(200),
+  description: z.string().trim().max(5000),
+  at: timestamp,
+  durationMinutes: z.number().int().min(0).max(1440),
+  status: ActivityStatus,
+  assignedTo: z.uuid().nullable(),
+  propertyId: z.uuid().nullable(),
+  leadId: z.uuid().nullable(),
+  contactId: z.uuid().nullable(),
+  requestId: z.uuid().nullable(),
+});
+
+export const Agent = z.object({ id: z.uuid(), name: z.string() });

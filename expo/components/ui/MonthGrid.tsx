@@ -52,8 +52,12 @@ export type MonthGridProps = {
   onTint?: ColorValue;
   /** 0 is Sunday. Defaults to the device's calendar setting. */
   firstWeekday?: number;
-  /** Days after this one are dimmed and can't be picked. */
+  /** Days after this one are dimmed and can't be picked, unless `futureDays` is set. */
   today?: Date;
+  /** A planner: days after today can be picked too. */
+  futureDays?: boolean;
+  /** What VoiceOver reads for the two arrows. */
+  arrowLabels?: { previous: string; next: string };
   ref?: Ref<MonthGridHandle>;
 };
 
@@ -151,6 +155,8 @@ export function MonthGrid({
   onTint = "#ffffff",
   firstWeekday,
   today = new Date(),
+  futureDays = false,
+  arrowLabels = { previous: "Previous month", next: "Next month" },
   ref,
 }: MonthGridProps) {
   const c = useThemeColors();
@@ -225,10 +231,10 @@ export function MonthGrid({
             ))}
           </Animated.View>
         </View>
-        <Arrow symbol="chevron.left" label="Previous month" disabled={page === 0} onPress={() => go(page - 1)} />
+        <Arrow symbol="chevron.left" label={arrowLabels.previous} disabled={page === 0} onPress={() => go(page - 1)} />
         <Arrow
           symbol="chevron.right"
-          label="Next month"
+          label={arrowLabels.next}
           disabled={page === months.length - 1}
           onPress={() => go(page + 1)}
         />
@@ -266,6 +272,7 @@ export function MonthGrid({
               marks={marks}
               selected={selected}
               todayKey={todayKey}
+              future={futureDays}
               color={color}
               onTint={onTint}
               reduceMotion={reduceMotion}
@@ -306,6 +313,7 @@ type MonthPageProps = {
   marks: Readonly<Record<string, DayMark>>;
   selected: string | null;
   todayKey: string;
+  future: boolean;
   color: ColorValue;
   onTint: ColorValue;
   reduceMotion: boolean;
@@ -313,7 +321,7 @@ type MonthPageProps = {
 };
 
 const MonthPage = memo(
-  function MonthPage({ month, width, current, first, marks, selected, todayKey, color, onTint, reduceMotion, onSelect }: MonthPageProps) {
+  function MonthPage({ month, width, current, first, marks, selected, todayKey, future, color, onTint, reduceMotion, onSelect }: MonthPageProps) {
     const c = useThemeColors();
     const weeks = useMemo(() => weeksOf(month, first), [month, first]);
     const cellWidth = (width - space.margin * 2) / 7;
@@ -342,7 +350,7 @@ const MonthPage = memo(
                   mark={marks[cell.key]}
                   isToday={cell.key === todayKey}
                   isSelected={cell.key === selected}
-                  isFuture={cell.key > todayKey}
+                  isFuture={!future && cell.key > todayKey}
                   color={color}
                   onTint={onTint}
                   foreground={c.foreground}
@@ -365,6 +373,7 @@ const MonthPage = memo(
     a.first === b.first &&
     a.marks === b.marks &&
     a.todayKey === b.todayKey &&
+    a.future === b.future &&
     a.color === b.color &&
     a.onTint === b.onTint &&
     a.reduceMotion === b.reduceMotion &&

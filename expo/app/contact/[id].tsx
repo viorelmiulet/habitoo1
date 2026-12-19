@@ -69,7 +69,7 @@ export default function ContactScreen() {
       contentContainerStyle={[readable, { paddingHorizontal: space.margin, paddingTop: space.stack, paddingBottom: insets.bottom + space.group }]}
     >
       <Stack.Screen options={{ title: "" }} />
-      <HeaderActions actions={[{ label: "Editează", icon: "pencil", android: "edit", onPress: () => router.push({ pathname: "/contact-form", params: { id: contact.id } }) }]} />
+      <HeaderActions actions={[{ label: "Activitate nouă", icon: "calendar.badge.plus", android: "event", onPress: () => router.push({ pathname: "/activity-form", params: { contactId: contact.id, about: contact.name } }) }, { label: "Editează", icon: "pencil", android: "edit", onPress: () => router.push({ pathname: "/contact-form", params: { id: contact.id } }) }]} />
       <View className="flex-row items-center gap-inset">
         <Avatar name={contact.name} size={64} />
         <View className="flex-1">

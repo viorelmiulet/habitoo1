@@ -4,6 +4,16 @@ import { AppState } from "react-native";
 import {
   addMobileLeadNote,
   ApiError,
+  createMobileActivity,
+  createMobileMatchLead,
+  listMobileActivities,
+  listMobileAgents,
+  listMobileMatchAlerts,
+  listMobileMatches,
+  prepareMobileMatchAlertDraft,
+  removeMobileActivity,
+  setMobileMatchAlertStatus,
+  updateMobileActivity,
   createMobileContact,
   createMobileLead,
   createMobileRequest,
@@ -23,6 +33,7 @@ import {
   updateMobileContact,
   updateMobileRequest,
 } from "./api.gen";
+import type { Activity, ActivityFields, ActivityStatus, Agent, AlertDraft, AlertStatus, MatchAlert, MatchPair } from "./agenda";
 import type { ClientRequest, Contact, ContactDetail, ContactFields, RequestDetail, RequestFields } from "./clients";
 import type { Deal, Lead, LeadDetail, Profile, Property, PropertyDetail, Stage } from "./data";
 import { BackendUnavailableError, isBackendAvailable } from "./lovable-api";
@@ -85,7 +96,26 @@ type Store = {
   requestDetail: (id: string) => RequestDetail | undefined;
   loadRequest: (id: string) => Promise<void>;
   saveRequest: (id: string | null, fields: RequestFields) => Promise<RequestDetail>;
+
+  /** Matches: the lists live on their screens; these read and change them in the CRM. */
+  fetchMatchAlerts: (filter: { status?: AlertStatus; requestId?: string }) => Promise<MatchAlert[]>;
+  setMatchAlertStatus: (id: string, status: AlertStatus) => Promise<void>;
+  matchAlertDraft: (id: string, regenerate: boolean) => Promise<AlertDraft>;
+  fetchMatches: (filter: { minScore?: number; requestId?: string; propertyId?: string; mine?: boolean }) => Promise<MatchPair[]>;
+  /** Saves a match as a lead for the request's agent. */
+  saveMatchLead: (requestId: string, propertyId: string) => Promise<Lead>;
+
+  /** Calendar and activities. `agendaVersion` grows whenever one changes, so open lists read again. */
+  agendaVersion: number;
+  fetchActivities: (filter: ActivityFilter) => Promise<{ activities: Activity[]; hasMore: boolean }>;
+  activity: (id: string) => Activity | undefined;
+  /** `id` null adds an activity; otherwise only the fields given change. */
+  saveActivity: (id: string | null, fields: ActivityFields) => Promise<Activity>;
+  removeActivity: (id: string) => Promise<void>;
+  fetchAgents: () => Promise<Agent[]>;
 };
+
+export type ActivityFilter = { from?: string; to?: string; status?: ActivityStatus; mine?: boolean; newestFirst?: boolean; offset?: number };
 
 const StoreContext = createContext<Store | null>(null);
 
@@ -128,6 +158,9 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const [requests, setRequests] = useState<ClientRequest[]>([]);
   const [requestsMore, setRequestsMore] = useState(false);
   const [requestDetails, setRequestDetails] = useState<Record<string, RequestDetail>>({});
+  const [activityIndex, setActivityIndex] = useState<Record<string, Activity>>({});
+  const [agendaVersion, setAgendaVersion] = useState(0);
+  const agentsCache = useRef<Agent[] | null>(null);
   const contactSearch = useRef(0);
   const contactQueryRef = useRef("");
   const clientsLoaded = useRef(false);
@@ -296,6 +329,8 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     setRequests([]);
     setRequestsMore(false);
     setRequestDetails({});
+    setActivityIndex({});
+    agentsCache.current = null;
     setProblem(null);
     setState("loading");
     if (!userId) return;
@@ -519,6 +554,80 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     [keepRequest],
   );
 
+  const fetchMatchAlerts = useCallback(async (filter: { status?: AlertStatus; requestId?: string }) => {
+    if (isSampleData()) return [];
+    return (await listMobileMatchAlerts(filter)).alerts;
+  }, []);
+
+  const setMatchAlertStatus = useCallback(async (id: string, status: AlertStatus) => {
+    await setMobileMatchAlertStatus({ id, status });
+    // "Am trimis" adds an activity to the client's history.
+    if (status === "sent") setAgendaVersion((n) => n + 1);
+  }, []);
+
+  const matchAlertDraft = useCallback((id: string, regenerate: boolean) => prepareMobileMatchAlertDraft({ id, ...(regenerate ? { regenerate } : {}) }), []);
+
+  const fetchMatches = useCallback(async (filter: { minScore?: number; requestId?: string; propertyId?: string; mine?: boolean }) => {
+    if (isSampleData()) return [];
+    const { matches } = await listMobileMatches(filter);
+    remember(matches.map((m) => m.property));
+    return matches;
+  }, [remember]);
+
+  const saveMatchLead = useCallback(async (requestId: string, propertyId: string) => {
+    const mine = session.current;
+    const lead = await createMobileMatchLead({ requestId, propertyId });
+    if (mine === session.current) setLeads((list) => [lead, ...list.filter((l) => l.id !== lead.id)]);
+    return lead;
+  }, []);
+
+  const fetchActivities = useCallback(async (filter: ActivityFilter) => {
+    if (isSampleData()) return { activities: [], hasMore: false };
+    const mine = session.current;
+    const page = await listMobileActivities(filter);
+    if (mine === session.current) setActivityIndex((index) => ({ ...index, ...Object.fromEntries(page.activities.map((a) => [a.id, a])) }));
+    return page;
+  }, []);
+
+  const saveActivity = useCallback(
+    async (id: string | null, fields: ActivityFields) => {
+      const mine = session.current;
+      const { kind, title, at } = fields;
+      let saved: Activity;
+      if (id) saved = await updateMobileActivity({ id, ...fields });
+      else if (kind && title && at) saved = await createMobileActivity({ ...fields, kind, title, at });
+      else throw new Error("An activity needs a kind, a title and a start");
+      if (mine !== session.current) return saved;
+      setActivityIndex((index) => ({ ...index, [saved.id]: saved }));
+      setAgendaVersion((n) => n + 1);
+      // Azi shows the viewings among them.
+      fetchViewings().catch(() => undefined);
+      return saved;
+    },
+    [fetchViewings],
+  );
+
+  const removeActivity = useCallback(
+    async (id: string) => {
+      const mine = session.current;
+      await removeMobileActivity({ id });
+      if (mine !== session.current) return;
+      setActivityIndex(({ [id]: _gone, ...rest }) => rest);
+      setAgendaVersion((n) => n + 1);
+      fetchViewings().catch(() => undefined);
+    },
+    [fetchViewings],
+  );
+
+  const fetchAgents = useCallback(async () => {
+    if (isSampleData()) return [];
+    if (agentsCache.current) return agentsCache.current;
+    const mine = session.current;
+    const { agents } = await listMobileAgents();
+    if (mine === session.current) agentsCache.current = agents;
+    return agents;
+  }, []);
+
   const value = useMemo<Store>(
     () => ({
       state,
@@ -564,8 +673,19 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       requestDetail: (id) => requestDetails[id],
       loadRequest,
       saveRequest,
+      fetchMatchAlerts,
+      setMatchAlertStatus,
+      matchAlertDraft,
+      fetchMatches,
+      saveMatchLead,
+      agendaVersion,
+      fetchActivities,
+      activity: (id) => activityIndex[id],
+      saveActivity,
+      removeActivity,
+      fetchAgents,
     }),
-    [clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

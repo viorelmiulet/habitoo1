@@ -1060,8 +1060,9 @@
 Cerere: toate secțiunile CRM-ului de pe web și în aplicația de telefon. Se livrează pe etape; ordinea așteaptă alegerea solicitantului.
 Ordinea aleasă (19 dec 2026): Clienți și potriviri → Calendar și activități → Proprietăți complete (adăugare, editare, publicare pe portaluri) → Mesaje și notificări; funcțiile AI exact ca pe web.
 - [x] Clienți — Contacte și Cereri: fila „Clienți” (listă, căutare, fișă, adăugare, editare, acord cu mod, starea cererii); 8 operații noi sub `mobile/`; teste 6 (reguli server) + 10 (telefon), typecheck, lint, build OK; fără cont: 401 și ecran de autentificare. Cu agent autentificat: neverificat.
-- [ ] Clienți — Potriviri noi și Matching.
-- [ ] Calendar și Activități (adăugare/editare vizionări și sarcini).
+- [x] Clienți — Potriviri noi și Matching: al treilea segment „Potriviri” în fila Clienți (alerte cu filtru de stare, „Pregătește mesajul” cu ciornă AI/simplă, WhatsApp/Email/Distribuie, „Am trimis”, Ignoră cu anulare; Matching cu scor minim 60/75/90, „Doar ale mele”, „Salvează lead”) și „Proprietăți potrivite” în fișa cererii. Logica alertelor e comună cu site-ul (`active-matching/alerts.server.ts`). Nefăcut: potrivirile pe bază de lead-uri și trimiterea mai multor oferte într-un mesaj, care există doar pe site.
+- [x] Calendar și Activități: ecran „Calendar” deschis din Azi (lună cu zile marcate + lista zilei; Activități cu Planificate/Finalizate/Anulate/Toate, restanțe sus, „Toată agenția” pentru administrator), formular de activitate (tip, titlu, dată, oră, durată, stare, responsabil, descriere, ștergere cu confirmare), bifare cu anulare, „Programează o vizionare” din lead și „Activitate nouă” din contact și cerere. 10 operații noi sub `mobile/`. Nefăcut: selecția multiplă și exportul CSV de pe site.
+  Verificat: 10 teste server (reguli) + 18 pe telefon, typecheck, lint; fără cont: 401; în Quick view cu date de exemplu: ecranele se deschid, stările goale și refuzul titlului gol. Cu agent autentificat: neverificat (fără cont de test, fără scrieri în agenții reale).
 - [ ] Proprietăți: adăugare/editare, poze, Publicare pe portaluri, Ansambluri.
 - [ ] WhatsApp, chat între agenți, Notificări.
 - [ ] Colaborare, Anunțuri particulari, ACP.

@@ -72,7 +72,10 @@ export default function TodayScreen() {
             Azi
           </Text>
         </View>
-        <IconButton icon="person" label="Cont" tint={colors.foreground} onPress={() => router.push("/account")} />
+        <View className="flex-row gap-stack">
+          <IconButton icon="calendar" label="Calendar și activități" tint={colors.foreground} onPress={() => router.push("/calendar")} />
+          <IconButton icon="person" label="Cont" tint={colors.foreground} onPress={() => router.push("/account")} />
+        </View>
       </View>
 
       {store.state === "loading" ? (

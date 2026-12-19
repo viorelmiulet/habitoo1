@@ -9,7 +9,7 @@ import { LoadError } from "@/components/app/LoadError";
 import { Photo } from "@/components/app/Photo";
 import { SectionTitle } from "@/components/app/SectionTitle";
 import { SkeletonRows } from "@/components/app/Skeleton";
-import { EmptyState, useNow } from "@/components/native";
+import { EmptyState, HeaderActions, useNow } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
@@ -95,6 +95,20 @@ export default function LeadScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
       <Stack.Screen options={{ title: "" }} />
+      <HeaderActions
+        actions={[
+          {
+            label: "Programează o vizionare",
+            icon: "calendar.badge.plus",
+            android: "event",
+            onPress: () =>
+              router.push({
+                pathname: "/activity-form",
+                params: { kind: "viewing", leadId: lead.id, about: lead.name, ...(property ? { propertyId: property.id, title: `Vizionare: ${property.title}` } : { title: `Vizionare cu ${lead.name}` }) },
+              }),
+          },
+        ]}
+      />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
