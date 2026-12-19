@@ -1,14 +1,18 @@
-import { Image } from "expo-image";
 import { SymbolView } from "expo-symbols";
+import { useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Avatar } from "@/components/app/Avatar";
+import { LoadError } from "@/components/app/LoadError";
 import { SectionTitle } from "@/components/app/SectionTitle";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
+import { getMobileLinks } from "@/lib/api.gen";
 import { readable } from "@/lib/layout";
 import { useStore } from "@/lib/store";
+import { signOut } from "@/lib/supabase-auth";
 import { symbolProps } from "@/lib/symbols";
 import { radius, space, useThemeColors } from "@/lib/theme";
 
@@ -17,10 +21,21 @@ export default function AccountScreen() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const toast = useToast();
+  const [leaving, setLeaving] = useState(false);
+  const profile = store.profile;
 
-  const clear = () => {
-    store.clearExamples();
-    toast.show({ message: "Exemplele au fost șterse", action: { label: "Anulează", onPress: store.restoreExamples } });
+  const open = (pick: "webAppUrl" | "privacyUrl") => {
+    getMobileLinks()
+      .then((links) => Linking.openURL(links[pick]))
+      .catch(() => toast.show({ message: "Pagina nu a putut fi deschisă" }));
+  };
+
+  const leave = () => {
+    setLeaving(true);
+    signOut().catch(() => {
+      setLeaving(false);
+      toast.show({ message: "Nu am putut ieși din cont" });
+    });
   };
 
   return (
@@ -29,41 +44,37 @@ export default function AccountScreen() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={[readable, { paddingHorizontal: space.margin, paddingTop: space.stack, paddingBottom: insets.bottom + space.group }]}
     >
-      <View className="flex-row items-center gap-inset bg-plate p-inset" style={{ borderRadius: radius.hero }}>
-        <Image source={require("../assets/habitoo-mark.png")} style={{ width: 56, height: 56 }} contentFit="contain" accessibilityLabel="Habitoo" />
-        <View className="flex-1">
-          <Text className="font-mx text-[28px] leading-[34px] tracking-tight text-on-plate">Habitoo</Text>
-          <Text className="font-m text-[15px] leading-[20px] text-on-plate-muted">CRM imobiliar</Text>
+      {profile ? (
+        <View className="flex-row items-center gap-inset bg-plate p-inset" style={{ borderRadius: radius.hero }}>
+          <Avatar name={profile.name} size={56} />
+          <View className="flex-1">
+            <Text className="font-mx text-[22px] leading-[28px] tracking-tight text-on-plate">{profile.name}</Text>
+            {profile.agencyName ? <Text className="font-m text-[15px] leading-[20px] text-on-plate-muted">{profile.agencyName}</Text> : null}
+            {profile.email ? <Text className="font-m text-[15px] leading-[20px] text-on-plate-muted">{profile.email}</Text> : null}
+          </View>
         </View>
+      ) : store.problem ? (
+        <View className="-mx-margin">
+          <LoadError message={store.problem} onRetry={store.state === "error" ? store.reload : undefined} />
+        </View>
+      ) : null}
+
+      <SectionTitle className="mt-group">Habitoo pe web</SectionTitle>
+      <View className="overflow-hidden rounded-card bg-card">
+        <Pressable accessibilityRole="link" onPress={() => open("webAppUrl")} className="min-h-[52px] flex-row items-center justify-between px-inset active:bg-secondary">
+          <Text className="flex-1 font-ms">Deschide Habitoo în browser</Text>
+          <SymbolView {...symbolProps("chevron.right")} size={14} tintColor={colors.mutedForeground} />
+        </Pressable>
+        <View className="ml-inset h-hairline bg-border" />
+        <Pressable accessibilityRole="link" onPress={() => open("privacyUrl")} className="min-h-[52px] flex-row items-center justify-between px-inset active:bg-secondary">
+          <Text className="flex-1 font-ms">Politica de confidențialitate</Text>
+          <SymbolView {...symbolProps("chevron.right")} size={14} tintColor={colors.mutedForeground} />
+        </Pressable>
       </View>
 
-      <SectionTitle className="mt-group">Contul agenției</SectionTitle>
-      <Text>Conectarea cu contul Habitoo nu este încă disponibilă în aplicație. Până atunci, contul tău se deschide în browser.</Text>
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => Linking.openURL("https://habitoocrm.lovable.app/login").catch(() => undefined)}
-        className="mt-item min-h-[52px] flex-row items-center justify-between rounded-card bg-card px-inset active:bg-secondary"
-      >
-        <Text className="flex-1 font-ms">Deschide Habitoo în browser</Text>
-        <SymbolView {...symbolProps("chevron.right")} size={14} tintColor={colors.mutedForeground} />
-      </Pressable>
-
-      <SectionTitle className="mt-group">Date de exemplu</SectionTitle>
-      {store.cleared ? (
-        <>
-          <Text>Exemplele sunt șterse. Rămân doar lead-urile adăugate de tine.</Text>
-          <Button variant="tinted" className="mt-item min-h-[52px]" onPress={store.restoreExamples}>
-            Readu exemplele
-          </Button>
-        </>
-      ) : (
-        <>
-          <Text>Proprietățile, lead-urile și vizionările pe care le vezi sunt exemple, nu datele agenției tale.</Text>
-          <Button variant="tinted" className="mt-item min-h-[52px]" onPress={clear}>
-            Șterge exemplele
-          </Button>
-        </>
-      )}
+      <Button variant="tinted" className="mt-group min-h-[52px]" onPress={leave} disabled={leaving}>
+        {leaving ? "Se închide sesiunea…" : "Ieși din cont"}
+      </Button>
     </ScrollView>
   );
 }

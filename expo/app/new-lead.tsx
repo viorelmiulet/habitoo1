@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { success } from "@/lib/haptics";
-import { useStore } from "@/lib/store";
+import { problemText, useStore } from "@/lib/store";
 import { space } from "@/lib/theme";
 
 export default function NewLeadScreen() {
@@ -19,6 +19,8 @@ export default function NewLeadScreen() {
   const [phone, setPhone] = useState("");
   const [wants, setWants] = useState("");
   const [missing, setMissing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const phoneRef = useRef<TextInputInstance>(null);
   const wantsRef = useRef<TextInputInstance>(null);
 
@@ -27,10 +29,26 @@ export default function NewLeadScreen() {
       setMissing(true);
       return;
     }
-    const lead = store.addLead({ name, phone, wants: wants.trim() || "Fără detalii încă" });
-    success();
-    router.back();
-    toast.show({ message: "Lead adăugat", action: { label: "Anulează", onPress: () => store.removeLead(lead.id) } });
+    if (saving) return;
+    setSaving(true);
+    setProblem(null);
+    store
+      .addLead({ name, phone, wants })
+      .then((lead) => {
+        success();
+        router.back();
+        toast.show({
+          message: "Lead adăugat",
+          action: {
+            label: "Anulează",
+            onPress: () => void store.removeLead(lead.id).catch(() => toast.show({ message: "Lead-ul nu a putut fi șters" })),
+          },
+        });
+      })
+      .catch((error: unknown) => {
+        setProblem(problemText(error, "Lead-ul nu a putut fi salvat. Verifică internetul și încearcă din nou."));
+        setSaving(false);
+      });
   };
 
   return (
@@ -92,8 +110,9 @@ export default function NewLeadScreen() {
           textAlignVertical="top"
         />
       </View>
-      <Button className="mt-stack min-h-[52px]" onPress={save}>
-        Salvează lead-ul
+      {problem ? <Text className="font-m text-[15px] leading-[20px] text-destructive">{problem}</Text> : null}
+      <Button className="mt-stack min-h-[52px]" onPress={save} disabled={saving}>
+        {saving ? "Se salvează…" : "Salvează lead-ul"}
       </Button>
     </ScrollView>
   );

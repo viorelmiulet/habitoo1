@@ -1,27 +1,27 @@
-import type { ViewingSlot } from "./data";
+import type { Deal, Property } from "./data";
 
-export type Viewing = ViewingSlot & { at: Date; done: boolean };
+/** A viewing from the CRM calendar, with its property and the person who comes to see it. */
+export type Viewing = {
+  id: string;
+  at: Date;
+  title: string;
+  done: boolean;
+  property: Property | null;
+  person: { name: string; phone: string | null; leadId: string | null } | null;
+};
 
 const GRACE_MS = 30 * 60_000;
 
-/**
- * Viewings with real times for the day `launch` falls on. A slot more than half an hour before `launch` counts as
- * done unless the person reopened it.
- */
-export function buildViewings(slots: readonly ViewingSlot[], launch: Date, done: readonly string[], reopened: readonly string[]): Viewing[] {
-  return slots
-    .map((slot) => {
-      const at = new Date(launch);
-      at.setDate(at.getDate() + slot.day);
-      at.setHours(slot.h, slot.m, 0, 0);
-      const past = at.getTime() < launch.getTime() - GRACE_MS;
-      return { ...slot, at, done: done.includes(slot.id) || (past && !reopened.includes(slot.id)) };
-    })
-    .sort((a, b) => a.at.getTime() - b.at.getTime());
+/** The first viewing still open that has not started more than half an hour ago. */
+export function nextViewing(viewings: readonly Viewing[], now: Date): Viewing | undefined {
+  return viewings.find((v) => !v.done && v.at.getTime() >= now.getTime() - GRACE_MS);
 }
 
-export function nextViewing(viewings: readonly Viewing[]): Viewing | undefined {
-  return viewings.find((v) => !v.done);
+/** Midnight at the start of `date`'s day, in the phone's own time zone. */
+export function startOfDay(date: Date): Date {
+  const start = new Date(date);
+  start.setHours(0, 0, 0, 0);
+  return start;
 }
 
 export function isSameDay(a: Date, b: Date): boolean {
@@ -34,7 +34,12 @@ export function clock(date: Date): string {
 
 /** How far away a viewing is, in the words an agent would say. */
 export function untilLabel(at: Date, now: Date): string {
-  if (!isSameDay(at, now)) return at.getTime() > now.getTime() ? "mâine" : "ieri";
+  if (!isSameDay(at, now)) {
+    const days = Math.round((startOfDay(at).getTime() - startOfDay(now).getTime()) / 86_400_000);
+    if (days === 1) return "mâine";
+    if (days === -1) return "ieri";
+    return days > 0 ? `peste ${days} zile` : `acum ${-days} zile`;
+  }
   const minutes = Math.round((at.getTime() - now.getTime()) / 60_000);
   if (minutes < -5) return "trebuia să înceapă";
   if (minutes <= 5) return "acum";
@@ -61,10 +66,20 @@ export function longDate(date: Date): string {
   return `${day.charAt(0).toUpperCase()}${day.slice(1)}, ${date.getDate()} ${MONTHS[date.getMonth()]}`;
 }
 
-/** 94500 → "94.500 €"; a rent adds "/ lună". */
-export function price(amount: number, deal: "vanzare" | "inchiriere"): string {
+const CURRENCY_SIGNS: Record<string, string> = { EUR: "€", USD: "$", RON: "lei", GBP: "£" };
+
+/** 94500 → "94.500 €"; a rent adds "/ lună"; a property without a price says so. */
+export function price(amount: number | null, deal: Deal, currency = "EUR"): string {
+  if (amount === null) return "Preț nesetat";
   const grouped = String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return deal === "inchiriere" ? `${grouped} € / lună` : `${grouped} €`;
+  const sign = CURRENCY_SIGNS[currency.toUpperCase()] ?? currency;
+  return deal === "rent" ? `${grouped} ${sign} / lună` : `${grouped} ${sign}`;
+}
+
+/** "Luni, 21 decembrie" for a day in the agenda; "Mâine" for the day after `now`. */
+export function dayTitle(date: Date, now: Date): string {
+  const days = Math.round((startOfDay(date).getTime() - startOfDay(now).getTime()) / 86_400_000);
+  return days === 1 ? "Mâine" : longDate(date);
 }
 
 export function initials(name: string): string {

@@ -8,10 +8,14 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { loadEnv } from "vite";
 
+import { apiContractPlugin } from "./scripts/api-contract";
+
 Object.assign(process.env, loadEnv(process.env["NODE_ENV"] ?? "development", process.cwd(), ""));
 
 export default defineConfig({
   vite: {
+    // Generează clientul tipizat al aplicației de telefon din rutele declarate cu apiHandlers.
+    plugins: [apiContractPlugin()],
     // Permite testarea locală a separării de domenii (site public vs subdomeniul CRM).
     server: { allowedHosts: ["habitoo.ro", "www.habitoo.ro", "crm.habitoo.ro"] },
     // Niciun test nu trimite emailuri reale: orice trimitere nesimulată pică testul.

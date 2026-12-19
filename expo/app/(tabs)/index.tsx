@@ -4,8 +4,10 @@ import { FlatList, Pressable, View } from "react-native";
 
 import { Avatar } from "@/components/app/Avatar";
 import { IconButton } from "@/components/app/IconButton";
+import { LoadError } from "@/components/app/LoadError";
 import { Photo } from "@/components/app/Photo";
 import { SectionTitle } from "@/components/app/SectionTitle";
+import { SkeletonBlock, SkeletonRows } from "@/components/app/Skeleton";
 import { useNow } from "@/components/native";
 import { TabActionFab } from "@/components/tab-action";
 import { Shelf } from "@/components/ui/Shelf";
@@ -14,15 +16,18 @@ import { useToast } from "@/components/ui/Toast";
 import type { Lead } from "@/lib/data";
 import { success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
-import { agoLabel, clock, isSameDay, longDate, nextViewing, untilLabel, type Viewing } from "@/lib/schedule";
+import { agoLabel, clock, dayTitle, isSameDay, longDate, nextViewing, startOfDay, untilLabel, type Viewing } from "@/lib/schedule";
 import { call, directions, useTabPadding } from "@/lib/screen";
-import { useStore } from "@/lib/store";
+import { problemText, useStore } from "@/lib/store";
 import { symbolProps } from "@/lib/symbols";
 import { tabAction } from "@/lib/tabs";
 import { brand, innerRadius, radius, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const TABULAR = { fontVariant: ["tabular-nums" as const] };
+
+/** Where a viewing takes place, in the fewest words. */
+const place = (viewing: Viewing) => viewing.property?.zone || viewing.property?.title || viewing.title;
 
 export default function TodayScreen() {
   const store = useStore();
@@ -31,18 +36,29 @@ export default function TodayScreen() {
   const now = useNow("minute");
   const toast = useToast();
 
-  const next = nextViewing(store.viewings);
+  const next = nextViewing(store.viewings, now);
   const today = store.viewings.filter((v) => isSameDay(v.at, now));
-  const tomorrow = store.viewings.filter((v) => !isSameDay(v.at, now));
-  const newLeads = store.leads.filter((l) => l.stage === "nou");
+  const later = store.viewings.filter((v) => !isSameDay(v.at, now));
+  const days = [...new Set(later.map((v) => startOfDay(v.at).getTime()))].map((time) => ({
+    time,
+    viewings: later.filter((v) => startOfDay(v.at).getTime() === time),
+  }));
+  const newLeads = store.leads.filter((l) => l.stage === "new");
 
   const setDone = (viewing: Viewing, done: boolean) => {
     if (done) success();
     else tick();
-    store.setViewingDone(viewing.id, done);
-    if (done) {
-      toast.show({ message: "Vizionare bifată", action: { label: "Anulează", onPress: () => store.setViewingDone(viewing.id, false) } });
-    }
+    store
+      .setViewingDone(viewing.id, done)
+      .then(() => {
+        if (done) {
+          toast.show({
+            message: "Vizionare bifată",
+            action: { label: "Anulează", onPress: () => void store.setViewingDone(viewing.id, false).catch(() => undefined) },
+          });
+        }
+      })
+      .catch((error: unknown) => toast.show({ message: problemText(error, "Vizionarea nu a putut fi salvată") }));
   };
 
   const header = (
@@ -59,62 +75,58 @@ export default function TodayScreen() {
         <IconButton icon="person" label="Cont" tint={colors.foreground} onPress={() => router.push("/account")} />
       </View>
 
-      <View className="mt-inset px-margin">
-        {next ? <NextPlate viewing={next} now={now} /> : <EmptyPlate hasData={store.viewings.length > 0} />}
-      </View>
-
-      {today.length > 0 ? <SectionTitle className="mt-group px-margin">Programul de azi</SectionTitle> : null}
+      {store.state === "loading" ? (
+        <View className="mt-inset">
+          <SkeletonBlock className="mx-margin h-[220px]" />
+          <SkeletonRows className="mt-group" count={3} />
+        </View>
+      ) : store.state !== "ready" ? (
+        <LoadError message={store.problem ?? "Datele agenției nu au putut fi încărcate."} onRetry={store.state === "error" ? store.reload : undefined} />
+      ) : (
+        <>
+          <View className="mt-inset px-margin">{next ? <NextPlate viewing={next} now={now} /> : <EmptyPlate hasData={today.length > 0} />}</View>
+          {today.length > 0 ? <SectionTitle className="mt-group px-margin">Programul de azi</SectionTitle> : null}
+        </>
+      )}
     </View>
   );
 
-  const footer = (
-    <View>
-      {tomorrow.length > 0 ? (
-        <View className="mt-group px-margin">
-          <SectionTitle>Mâine</SectionTitle>
-          <View className="overflow-hidden rounded-card bg-card">
-            {tomorrow.map((v, i) => (
-              <View key={v.id}>
-                {i > 0 ? <View className="ml-[76px] h-hairline bg-border" /> : null}
-                <AgendaRow viewing={v} />
-              </View>
-            ))}
+  const footer =
+    store.state === "ready" ? (
+      <View>
+        {days.map((day) => (
+          <View key={day.time} className="mt-group px-margin">
+            <SectionTitle>{dayTitle(new Date(day.time), now)}</SectionTitle>
+            <View className="overflow-hidden rounded-card bg-card">
+              {day.viewings.map((v, i) => (
+                <View key={v.id}>
+                  {i > 0 ? <View className="ml-[76px] h-hairline bg-border" /> : null}
+                  <AgendaRow viewing={v} />
+                </View>
+              ))}
+            </View>
           </View>
-        </View>
-      ) : null}
+        ))}
 
-      {newLeads.length > 0 ? (
-        <View className="mt-group">
-          <SectionTitle className="px-margin">Lead-uri noi</SectionTitle>
-          <Shelf
-            data={newLeads}
-            keyExtractor={(l) => l.id}
-            itemWidth={264}
-            accessibilityLabel="Lead-uri noi"
-            renderItem={(lead) => <LeadCard lead={lead} now={now} />}
-          />
-        </View>
-      ) : null}
-
-      {!store.cleared ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push("/account")}
-          className="mx-margin mt-group min-h-[44px] flex-row items-center justify-between rounded-control px-inset active:bg-secondary"
-        >
-          <Text variant="caption" className="flex-1">
-            Vezi date de exemplu
-          </Text>
-          <SymbolView {...symbolProps("chevron.right")} size={14} tintColor={colors.mutedForeground} />
-        </Pressable>
-      ) : null}
-    </View>
-  );
+        {newLeads.length > 0 ? (
+          <View className="mt-group">
+            <SectionTitle className="px-margin">Lead-uri noi</SectionTitle>
+            <Shelf
+              data={newLeads.slice(0, 12)}
+              keyExtractor={(l) => l.id}
+              itemWidth={264}
+              accessibilityLabel="Lead-uri noi"
+              renderItem={(lead) => <LeadCard lead={lead} now={now} />}
+            />
+          </View>
+        ) : null}
+      </View>
+    ) : undefined;
 
   return (
     <View className="flex-1 bg-background">
       <FlatList
-        data={today}
+        data={store.state === "ready" ? today : []}
         keyExtractor={(v) => v.id}
         contentContainerStyle={[readable, pad]}
         ListHeaderComponent={header}
@@ -135,10 +147,10 @@ export default function TodayScreen() {
 
 /** The agency's door plate: where the agent is due next. */
 function NextPlate({ viewing, now }: { viewing: Viewing; now: Date }) {
-  const store = useStore();
-  const property = store.property(viewing.propertyId);
-  const lead = store.lead(viewing.leadId);
-  if (!property) return null;
+  const { property, person } = viewing;
+  const title = property?.title ?? viewing.title;
+  const address = property?.address ?? "";
+  const phone = person?.phone ?? null;
   return (
     <View
       className="bg-plate p-inset"
@@ -153,8 +165,9 @@ function NextPlate({ viewing, now }: { viewing: Viewing; now: Date }) {
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Următoarea vizionare la ${clock(viewing.at)}, ${property.title}, ${property.address}`}
-        onPress={() => router.push(`/property/${property.id}`)}
+        accessibilityLabel={`Următoarea vizionare la ${clock(viewing.at)}, ${title}${address ? `, ${address}` : ""}`}
+        disabled={!property}
+        onPress={() => property && router.push(`/property/${property.id}`)}
         className="active:opacity-80"
       >
         <View className="flex-row items-center justify-between">
@@ -165,39 +178,40 @@ function NextPlate({ viewing, now }: { viewing: Viewing; now: Date }) {
           <Text className="font-mx text-[64px] leading-[76px] tracking-tighter text-brass" style={TABULAR}>
             {clock(viewing.at)}
           </Text>
-          <Photo
-            photo={property.photo}
-            style={{ flex: 1, height: 76, borderRadius: innerRadius(radius.hero, 16) }}
-          />
+          {property ? <Photo url={property.photoUrl} style={{ flex: 1, height: 76, borderRadius: innerRadius(radius.hero, 16) }} /> : null}
         </View>
-        <Text className="mt-stack font-mb text-[17px] leading-[22px] text-on-plate">{property.title}</Text>
-        <Text className="font-m text-[15px] leading-[20px] text-on-plate-muted">{property.address}</Text>
-        {lead ? <Text className="mt-inline font-m text-[15px] leading-[20px] text-on-plate-muted">cu {lead.name}</Text> : null}
+        <Text className="mt-stack font-mb text-[17px] leading-[22px] text-on-plate">{title}</Text>
+        {address ? <Text className="font-m text-[15px] leading-[20px] text-on-plate-muted">{address}</Text> : null}
+        {person ? <Text className="mt-inline font-m text-[15px] leading-[20px] text-on-plate-muted">cu {person.name}</Text> : null}
       </Pressable>
 
-      <View className="mt-inset flex-row gap-stack">
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => directions(property.address)}
-          style={{ borderRadius: innerRadius(radius.hero, 16) }}
-          className="min-h-[48px] flex-1 flex-row items-center justify-center gap-stack bg-brass active:opacity-80"
-        >
-          <SymbolView {...symbolProps("location.fill")} size={18} tintColor={brand.navy} />
-          <Text className="font-mb text-[17px] leading-[22px] text-[#0e1e2b]">Traseu</Text>
-        </Pressable>
-        {lead ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Sună-l pe ${lead.name}`}
-            onPress={() => call(lead.phone)}
-            style={{ borderRadius: innerRadius(radius.hero, 16) }}
-            className="min-h-[48px] flex-1 flex-row items-center justify-center gap-stack bg-white/10 active:bg-white/20"
-          >
-            <SymbolView {...symbolProps("phone.fill")} size={18} tintColor={brand.onPlate} />
-            <Text className="font-mb text-[17px] leading-[22px] text-on-plate">Sună</Text>
-          </Pressable>
-        ) : null}
-      </View>
+      {address || phone ? (
+        <View className="mt-inset flex-row gap-stack">
+          {address ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => directions(address)}
+              style={{ borderRadius: innerRadius(radius.hero, 16) }}
+              className="min-h-[48px] flex-1 flex-row items-center justify-center gap-stack bg-brass active:opacity-80"
+            >
+              <SymbolView {...symbolProps("location.fill")} size={18} tintColor={brand.navy} />
+              <Text className="font-mb text-[17px] leading-[22px] text-[#0e1e2b]">Traseu</Text>
+            </Pressable>
+          ) : null}
+          {person && phone ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Sună-l pe ${person.name}`}
+              onPress={() => call(phone)}
+              style={{ borderRadius: innerRadius(radius.hero, 16) }}
+              className="min-h-[48px] flex-1 flex-row items-center justify-center gap-stack bg-white/10 active:bg-white/20"
+            >
+              <SymbolView {...symbolProps("phone.fill")} size={18} tintColor={brand.onPlate} />
+              <Text className="font-mb text-[17px] leading-[22px] text-on-plate">Sună</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -205,27 +219,25 @@ function NextPlate({ viewing, now }: { viewing: Viewing; now: Date }) {
 function EmptyPlate({ hasData }: { hasData: boolean }) {
   return (
     <View className="bg-plate p-inset" style={{ borderRadius: radius.hero }}>
-      <Text className="font-mb text-[22px] leading-[28px] text-on-plate">{hasData ? "Ai terminat vizionările" : "Nicio vizionare programată"}</Text>
+      <Text className="font-mb text-[22px] leading-[28px] text-on-plate">{hasData ? "Ai terminat vizionările de azi" : "Nicio vizionare azi"}</Text>
       <Text className="mt-inline font-m text-[15px] leading-[20px] text-on-plate-muted">
-        {hasData ? "Nu mai ai nimic în program." : "Vizionările agenției apar aici după conectarea contului."}
+        {hasData ? "Nu mai ai nimic în programul de azi." : "Vizionările programate în Habitoo apar aici."}
       </Text>
     </View>
   );
 }
 
 function AgendaRow({ viewing, onToggle }: { viewing: Viewing; onToggle?: () => void }) {
-  const store = useStore();
   const colors = useThemeColors();
-  const property = store.property(viewing.propertyId);
-  const lead = store.lead(viewing.leadId);
-  if (!property) return null;
+  const { property, person } = viewing;
   const struck = viewing.done ? { textDecorationLine: "line-through" as const } : undefined;
   return (
     <View className="min-h-[64px] flex-row items-center">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${clock(viewing.at)}, ${property.title}${lead ? `, cu ${lead.name}` : ""}`}
-        onPress={() => router.push(`/property/${property.id}`)}
+        accessibilityLabel={`${clock(viewing.at)}, ${place(viewing)}${person ? `, cu ${person.name}` : ""}`}
+        disabled={!property}
+        onPress={() => property && router.push(`/property/${property.id}`)}
         className="min-h-[64px] flex-1 flex-row items-center py-item pl-inset active:bg-secondary"
       >
         <Text
@@ -234,11 +246,15 @@ function AgendaRow({ viewing, onToggle }: { viewing: Viewing; onToggle?: () => v
         >
           {clock(viewing.at)}
         </Text>
-        <View className="flex-1">
-          <Text className={cn("font-ms text-[17px] leading-[22px]", viewing.done ? "text-muted-foreground" : "text-foreground")} style={struck}>
-            {property.zone}
+        <View className="flex-1 pr-inset">
+          <Text
+            className={cn("font-ms text-[17px] leading-[22px]", viewing.done ? "text-muted-foreground" : "text-foreground")}
+            style={struck}
+            numberOfLines={2}
+          >
+            {place(viewing)}
           </Text>
-          {lead ? <Text variant="caption" className="text-[15px] leading-[20px]">cu {lead.name}</Text> : null}
+          {person ? <Text variant="caption" className="text-[15px] leading-[20px]">cu {person.name}</Text> : null}
         </View>
       </Pressable>
       {onToggle ? (
@@ -264,23 +280,29 @@ function LeadCard({ lead, now }: { lead: Lead; now: Date }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${lead.name}, ${lead.wants}`}
+      accessibilityLabel={`${lead.name}${lead.wants ? `, ${lead.wants}` : ""}`}
       onPress={() => router.push(`/lead/${lead.id}`)}
       className="min-h-[148px] rounded-card bg-card p-inset active:opacity-80"
     >
       <View className="flex-row items-center gap-item">
         <Avatar name={lead.name} size={40} />
         <View className="flex-1">
-          <Text className="font-mb text-[17px] leading-[22px]">{lead.name}</Text>
+          <Text className="font-mb text-[17px] leading-[22px]" numberOfLines={1}>
+            {lead.name}
+          </Text>
           <Text variant="caption">{agoLabel(lead.createdAt, now)}</Text>
         </View>
       </View>
-      <Text className="mt-item font-m text-[15px] leading-[20px] text-foreground" numberOfLines={2}>
-        {lead.wants}
-      </Text>
-      <Text variant="caption" className="mt-stack">
-        {lead.source}
-      </Text>
+      {lead.wants ? (
+        <Text className="mt-item font-m text-[15px] leading-[20px] text-foreground" numberOfLines={2}>
+          {lead.wants}
+        </Text>
+      ) : null}
+      {lead.source ? (
+        <Text variant="caption" className="mt-stack">
+          {lead.source}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }

@@ -15,10 +15,12 @@ import { isEmbeddedWeb, LovablePreviewSafeArea } from "../components/lovable-pre
 import { LovablePreviewTextSelection } from "../components/lovable-preview-text-selection";
 import { LovableSimulatorGuard } from "../components/lovable-simulator-guard";
 import { platformStackOptions } from "../components/native/stackOptions";
+import { LovableApiGate } from "../components/lovable-api-gate";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { StoreProvider } from "../lib/store";
+import { useSession } from "../lib/supabase-auth";
 import { font, navigationThemes, useAppColorScheme, useThemeColors } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 
@@ -60,6 +62,8 @@ export default function RootLayout() {
   const scheme = useAppColorScheme();
   const entranceReady = useEntranceReady();
   const colors = useThemeColors();
+  const { session, loading: sessionLoading } = useSession();
+  const signedIn = Boolean(session);
   const [fontsReady] = useFonts({ Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
 
   useLayoutEffect(() => {
@@ -75,7 +79,7 @@ export default function RootLayout() {
   }, [scheme]);
 
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
-  if (!entranceReady || !fontsReady) return null;
+  if (!entranceReady || !fontsReady || sessionLoading) return null;
 
   return (
     // Native gesture components need this root, and Expo Router does not provide it.
@@ -89,7 +93,8 @@ export default function RootLayout() {
                 <ReduceMotionSync />
                 <OSBridge />
                 <StatusBar style="auto" />
-                <StoreProvider>
+                <StoreProvider userId={session?.user.id ?? null}>
+                  <LovableApiGate>
                   <ExpandHost>
                     <Stack
                       screenOptions={{
@@ -103,22 +108,28 @@ export default function RootLayout() {
                         contentStyle: { backgroundColor: colors.background },
                       }}
                     >
-                      <Stack.Screen name="(tabs)" />
-                      <Stack.Screen name="property/[id]" />
-                      <Stack.Screen name="lead/[id]" options={{ headerShown: true, title: "Lead" }} />
-                      <Stack.Screen name="account" options={{ headerShown: true, title: "Cont" }} />
-                      <Stack.Screen
-                        name="new-lead"
-                        options={{
-                          headerShown: true,
-                          title: "Lead nou",
-                          presentation: "formSheet",
-                          sheetAllowedDetents: "fitToContents",
-                          sheetGrabberVisible: true,
-                        }}
-                      />
+                      <Stack.Protected guard={signedIn}>
+                        <Stack.Screen name="(tabs)" />
+                        <Stack.Screen name="property/[id]" />
+                        <Stack.Screen name="lead/[id]" options={{ headerShown: true, title: "Lead" }} />
+                        <Stack.Screen name="account" options={{ headerShown: true, title: "Cont" }} />
+                        <Stack.Screen
+                          name="new-lead"
+                          options={{
+                            headerShown: true,
+                            title: "Lead nou",
+                            presentation: "formSheet",
+                            sheetAllowedDetents: "fitToContents",
+                            sheetGrabberVisible: true,
+                          }}
+                        />
+                      </Stack.Protected>
+                      <Stack.Protected guard={!signedIn}>
+                        <Stack.Screen name="sign-in" />
+                      </Stack.Protected>
                     </Stack>
                   </ExpandHost>
+                  </LovableApiGate>
                 </StoreProvider>
                 <ToastHost />
               </ThemeProvider>

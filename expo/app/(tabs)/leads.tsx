@@ -1,7 +1,9 @@
 import { router } from "expo-router";
-import { FlatList, Pressable, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
 
 import { Avatar } from "@/components/app/Avatar";
+import { LoadError } from "@/components/app/LoadError";
+import { SkeletonRows } from "@/components/app/Skeleton";
 import { EmptyState, useNow } from "@/components/native";
 import { TabActionFab } from "@/components/tab-action";
 import { Text } from "@/components/ui/Text";
@@ -18,15 +20,18 @@ export default function LeadsScreen() {
   const store = useStore();
   const pad = useTabPadding();
   const now = useNow("minute");
+  const ready = store.state === "ready";
 
-  const rows: Row[] = STAGES.flatMap((stage) => {
-    const leads = store.leads.filter((l) => l.stage === stage.value);
-    if (leads.length === 0) return [];
-    return [
-      { kind: "stage" as const, key: `s-${stage.value}`, label: stage.plural, count: leads.length },
-      ...leads.map((lead, i) => ({ kind: "lead" as const, key: lead.id, lead, first: i === 0 })),
-    ];
-  });
+  const rows: Row[] = ready
+    ? STAGES.flatMap((stage) => {
+        const leads = store.leads.filter((l) => l.stage === stage.value);
+        if (leads.length === 0) return [];
+        return [
+          { kind: "stage" as const, key: `s-${stage.value}`, label: stage.plural, count: leads.length },
+          ...leads.map((lead, i) => ({ kind: "lead" as const, key: lead.id, lead, first: i === 0 })),
+        ];
+      })
+    : [];
 
   return (
     <View className="flex-1 bg-background">
@@ -34,20 +39,31 @@ export default function LeadsScreen() {
         data={rows}
         keyExtractor={(r) => r.key}
         contentContainerStyle={[readable, pad, { flexGrow: 1 }]}
+        onEndReachedThreshold={0.6}
+        onEndReached={store.loadMoreLeads}
         ListHeaderComponent={
-          <View className="px-margin">
-            <Text variant="title" accessibilityRole="header">
-              Lead-uri
-            </Text>
+          <View>
+            <View className="px-margin">
+              <Text variant="title" accessibilityRole="header">
+                Lead-uri
+              </Text>
+            </View>
+            {store.state === "loading" ? <SkeletonRows className="mt-group" count={6} /> : null}
+            {store.state === "error" || store.state === "unavailable" ? (
+              <LoadError message={store.problem ?? "Lead-urile nu au putut fi încărcate."} onRetry={store.state === "error" ? store.reload : undefined} />
+            ) : null}
           </View>
         }
         ListEmptyComponent={
-          <EmptyState
-            title="Niciun lead încă"
-            description="Cererile clienților apar aici. Poți adăuga una chiar acum."
-            action={{ label: "Adaugă un lead", onPress: () => router.push("/new-lead") }}
-          />
+          ready ? (
+            <EmptyState
+              title="Niciun lead încă"
+              description="Lead-urile tale din Habitoo apar aici. Poți adăuga unul chiar acum."
+              action={{ label: "Adaugă un lead", onPress: () => router.push("/new-lead") }}
+            />
+          ) : undefined
         }
+        ListFooterComponent={ready && store.leadsMore ? <ActivityIndicator className="my-inset" /> : undefined}
         renderItem={({ item }) =>
           item.kind === "stage" ? (
             <View className="mt-group flex-row items-baseline justify-between px-margin pb-stack">
@@ -72,22 +88,27 @@ export default function LeadsScreen() {
 }
 
 export function LeadRow({ lead, now }: { lead: Lead; now: Date }) {
+  const detail = lead.wants || lead.source || lead.phone || "";
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${lead.name}, ${lead.wants}`}
+      accessibilityLabel={`${lead.name}${detail ? `, ${detail}` : ""}`}
       onPress={() => router.push(`/lead/${lead.id}`)}
       className="min-h-[72px] flex-row items-center gap-item px-margin py-item active:bg-secondary"
     >
       <Avatar name={lead.name} />
       <View className="flex-1">
         <View className="flex-row items-baseline justify-between gap-stack">
-          <Text className="flex-1 font-mb text-[17px] leading-[22px]">{lead.name}</Text>
+          <Text className="flex-1 font-mb text-[17px] leading-[22px]" numberOfLines={1}>
+            {lead.name}
+          </Text>
           <Text variant="caption">{agoLabel(lead.createdAt, now)}</Text>
         </View>
-        <Text variant="caption" className="text-[15px] leading-[20px]" numberOfLines={2}>
-          {lead.wants}
-        </Text>
+        {detail ? (
+          <Text variant="caption" className="text-[15px] leading-[20px]" numberOfLines={2}>
+            {detail}
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   );

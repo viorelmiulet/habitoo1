@@ -1052,4 +1052,6 @@
 
 ## Aplicație iPhone și Android — preluare Habitoo CRM Mobile
 - [x] Aplicația de telefon adăugată în `expo/` și preluată din Habitoo CRM Mobile (Azi, Proprietăți, Lead-uri, fișe, lead nou, cont); verificată în Quick view, 5/5 teste, typecheck și lint OK.
-- [ ] Conectare la aceleași conturi și date CRM (autentificare, lead-uri, proprietăți, vizionări reale în locul exemplelor): așteaptă piesa de autentificare a telefonului, generată la următoarea rulare; apoi `expo-backend-api` + `supabase-auth-expo`, operații sub `src/routes/api/public/` cu RLS-ul apelantului și regula „doar lead-urile mele”.
+- [x] Conectare la conturile agenților (același email și aceeași parolă ca pe site) și la datele reale: 11 operații sub `src/routes/api/public/mobile/` cu RLS-ul apelantului; exemplele eliminate. Teste: 3 (reguli de citire) + 5 (telefon); build, typecheck și lint OK; Quick view: autentificare obligatorie, parolă greșită refuzată, operațiile răspund 401 fără sesiune.
+- [ ] Verificarea cu un agent autentificat (liste, fișe, lead nou, etapă, notiță, bifă vizionare): nefăcută — nu s-a folosit contul solicitantului și nu s-a creat utilizator de test.
+- [ ] Pe telefoane reale datele apar după publicarea aplicației web (operațiile noi trebuie să existe pe adresa publicată).
