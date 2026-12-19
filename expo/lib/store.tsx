@@ -17,6 +17,13 @@ import {
   startMobilePropertyPhoto,
   updateMobileProperty,
   createMobileActivity,
+  getMobileInboxCounts,
+  getMobileWhatsappInbox,
+  getMobileWhatsappThread,
+  listMobileNotifications,
+  markMobileNotificationsRead,
+  markMobileWhatsappRead,
+  sendMobileWhatsappText,
   createMobileMatchLead,
   listMobileActivities,
   listMobileAgents,
@@ -48,10 +55,11 @@ import {
 import type { Activity, ActivityFields, ActivityStatus, Agent, AlertDraft, AlertStatus, MatchAlert, MatchPair } from "./agenda";
 import type { ClientRequest, Contact, ContactDetail, ContactFields, RequestDetail, RequestFields } from "./clients";
 import type { Deal, Lead, LeadDetail, Profile, Property, PropertyDetail, Stage } from "./data";
+import { type InboxCounts, NO_COUNTS, type Notice, type Thread, type ThreadTarget, type WhatsappInbox } from "./inbox";
 import { emptyFields, type LocalityChoice, type PortalOutcome, type PropertyFields, type PropertyForm, type PropertyPhoto, type PropertyPortals, type StatusChoice } from "./listing";
 import { BackendUnavailableError, isBackendAvailable } from "./lovable-api";
 import { type PickedPhoto, sendPhoto } from "./photo-pick";
-import { isSampleData, sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleViewings } from "./sample-data";
+import { isSampleData, sampleNotices, sampleThread, sampleWhatsapp, sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleViewings } from "./sample-data";
 import { startOfDay, type Viewing } from "./schedule";
 
 /** What the first load is doing. `unavailable`: this copy of the app has no CRM to talk to. */
@@ -143,6 +151,18 @@ type Store = {
   findLocalities: (q: string) => Promise<LocalityChoice[]>;
   /** Contacts by name or phone, for choosing a property's owner. */
   findContacts: (q: string) => Promise<Contact[]>;
+
+  /** Unread notifications and WhatsApp conversations, for the badges; read again when the app comes forward. */
+  inbox: InboxCounts;
+  refreshInbox: () => void;
+  fetchNotifications: (offset: number) => Promise<{ notifications: Notice[]; hasMore: boolean }>;
+  /** Without ids, every unread notification. */
+  markNotificationsRead: (ids?: string[]) => Promise<void>;
+  fetchWhatsappInbox: () => Promise<WhatsappInbox>;
+  fetchWhatsappThread: (target: ThreadTarget) => Promise<Thread>;
+  /** Sends from the agent's own number; the answer is the conversation after the send. */
+  sendWhatsapp: (target: ThreadTarget, text: string) => Promise<Thread>;
+  markWhatsappRead: (target: ThreadTarget) => Promise<void>;
 };
 
 export type ActivityFilter = { from?: string; to?: string; status?: ActivityStatus; mine?: boolean; newestFirst?: boolean; offset?: number };
@@ -190,6 +210,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const [requestDetails, setRequestDetails] = useState<Record<string, RequestDetail>>({});
   const [activityIndex, setActivityIndex] = useState<Record<string, Activity>>({});
   const [agendaVersion, setAgendaVersion] = useState(0);
+  const [inbox, setInbox] = useState<InboxCounts>(NO_COUNTS);
   const agentsCache = useRef<Agent[] | null>(null);
   const contactSearch = useRef(0);
   const contactQueryRef = useRef("");
@@ -770,6 +791,71 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     return (await listMobileContacts({ ...(q.trim() ? { q: q.trim() } : {}) })).contacts;
   }, []);
 
+  const refreshInbox = useCallback(() => {
+    if (isSampleData()) {
+      setInbox({ notifications: sampleNotices().filter((n) => !n.read).length, whatsapp: 1, whatsappConnected: true });
+      return;
+    }
+    if (!isBackendAvailable()) return;
+    const mine = session.current;
+    getMobileInboxCounts()
+      .then((counts) => {
+        if (mine === session.current) setInbox(counts);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  // The badges follow the CRM: on sign-in, when the app comes forward, and every minute while it is open.
+  useEffect(() => {
+    setInbox(NO_COUNTS);
+    if (!userId) return;
+    refreshInbox();
+    const timer = setInterval(() => {
+      if (AppState.currentState === "active") refreshInbox();
+    }, 60_000);
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (next === "active") refreshInbox();
+    });
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [userId, refreshInbox]);
+
+  const fetchNotifications = useCallback(async (offset: number) => {
+    if (isSampleData()) return { notifications: offset === 0 ? sampleNotices() : [], hasMore: false };
+    const mine = session.current;
+    const page = await listMobileNotifications(offset > 0 ? { offset } : {});
+    if (mine === session.current) setInbox((before) => ({ ...before, notifications: page.unread }));
+    return { notifications: page.notifications, hasMore: page.hasMore };
+  }, []);
+
+  const markNotificationsRead = useCallback(async (ids?: string[]) => {
+    if (isSampleData()) return;
+    const mine = session.current;
+    const { unread } = await markMobileNotificationsRead(ids ? { ids } : {});
+    if (mine === session.current) setInbox((before) => ({ ...before, notifications: unread }));
+  }, []);
+
+  const fetchWhatsappInbox = useCallback(async () => {
+    if (isSampleData()) return sampleWhatsapp();
+    const mine = session.current;
+    const list = await getMobileWhatsappInbox();
+    if (mine === session.current) setInbox((before) => ({ ...before, whatsapp: list.conversations.filter((c) => c.unread > 0).length, whatsappConnected: list.connected }));
+    return list;
+  }, []);
+
+  const fetchWhatsappThread = useCallback(async (target: ThreadTarget) => (isSampleData() ? sampleThread() : getMobileWhatsappThread(target)), []);
+  const sendWhatsapp = useCallback((target: ThreadTarget, text: string) => sendMobileWhatsappText({ ...target, text }), []);
+  const markWhatsappRead = useCallback(
+    async (target: ThreadTarget) => {
+      if (isSampleData()) return;
+      const { ok } = await markMobileWhatsappRead(target);
+      if (ok) refreshInbox();
+    },
+    [refreshInbox],
+  );
+
   const value = useMemo<Store>(
     () => ({
       state,
@@ -837,8 +923,16 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       publishProperty,
       findLocalities,
       findContacts,
+      inbox,
+      refreshInbox,
+      fetchNotifications,
+      markNotificationsRead,
+      fetchWhatsappInbox,
+      fetchWhatsappThread,
+      sendWhatsapp,
+      markWhatsappRead,
     }),
-    [fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [inbox, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

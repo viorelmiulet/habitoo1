@@ -2045,6 +2045,36 @@
       }
     },
     {
+      "name": "getMobileInboxCounts",
+      "method": "GET",
+      "path": "/api/public/mobile/inbox-counts",
+      "file": "src/routes/api/public/mobile/inbox-counts.ts",
+      "summary": "Insignele din aplicație: notificări necitite și conversații WhatsApp necitite ale agentului.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "notifications": {
+            "type": "number"
+          },
+          "whatsapp": {
+            "type": "number"
+          },
+          "whatsappConnected": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "notifications",
+          "whatsapp",
+          "whatsappConnected"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileLead",
       "method": "GET",
       "path": "/api/public/mobile/leads/$id",
@@ -3317,6 +3347,275 @@
       }
     },
     {
+      "name": "getMobileWhatsappInbox",
+      "method": "GET",
+      "path": "/api/public/mobile/whatsapp",
+      "file": "src/routes/api/public/mobile/whatsapp.ts",
+      "summary": "Conversațiile WhatsApp ale agentului (doar ale lui), cu numele din CRM și numărul de necitite.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "viaQr": {
+            "type": "boolean"
+          },
+          "conversations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "phone": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "waName": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "contactId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "leadId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lastAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "unread": {
+                  "type": "number"
+                },
+                "lastText": {
+                  "type": "string"
+                },
+                "lastMine": {
+                  "type": "boolean"
+                },
+                "lastStatus": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "sent",
+                    "delivered",
+                    "read",
+                    "failed"
+                  ]
+                }
+              },
+              "required": [
+                "phone",
+                "name",
+                "waName",
+                "contactId",
+                "leadId",
+                "lastAt",
+                "unread",
+                "lastText",
+                "lastMine",
+                "lastStatus"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "connected",
+          "viaQr",
+          "conversations"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileWhatsappThread",
+      "method": "GET",
+      "path": "/api/public/mobile/whatsapp/thread",
+      "file": "src/routes/api/public/mobile/whatsapp.thread.ts",
+      "summary": "Conversația WhatsApp a agentului cu un client: după contact, lead sau număr.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "leadId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 32
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "viaQr": {
+            "type": "boolean"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unread": {
+            "type": "number"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "mine": {
+                  "type": "boolean"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "template": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "fromPhone": {
+                  "type": "boolean"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "sent",
+                    "delivered",
+                    "read",
+                    "failed"
+                  ]
+                },
+                "at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "error": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "mine",
+                "text",
+                "template",
+                "fromPhone",
+                "status",
+                "at",
+                "error"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "connected",
+          "viaQr",
+          "phone",
+          "unread",
+          "canWrite",
+          "notice",
+          "messages"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "listMobileActivities",
       "method": "GET",
       "path": "/api/public/mobile/activities",
@@ -4314,6 +4613,149 @@
       }
     },
     {
+      "name": "listMobileNotifications",
+      "method": "GET",
+      "path": "/api/public/mobile/notifications",
+      "file": "src/routes/api/public/mobile/notifications.ts",
+      "summary": "Notificările agentului, aceleași ca pe site, cele mai noi întâi.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5000
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "notifications": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "lead",
+                    "match",
+                    "activity",
+                    "portal",
+                    "other"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "body": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                },
+                "read": {
+                  "type": "boolean"
+                },
+                "opens": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "screen": {
+                          "type": "string",
+                          "enum": [
+                            "property",
+                            "portals",
+                            "request",
+                            "contact",
+                            "lead",
+                            "leads",
+                            "matches"
+                          ]
+                        },
+                        "id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "screen",
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "webUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "title",
+                "body",
+                "createdAt",
+                "read",
+                "opens",
+                "webUrl"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "unread": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "notifications",
+          "hasMore",
+          "unread"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "listMobileProperties",
       "method": "GET",
       "path": "/api/public/mobile/properties",
@@ -4923,6 +5365,85 @@
       }
     },
     {
+      "name": "markMobileNotificationsRead",
+      "method": "POST",
+      "path": "/api/public/mobile/notifications",
+      "file": "src/routes/api/public/mobile/notifications.ts",
+      "summary": "Marchează citite notificările date sau, fără listă, toate notificările necitite ale agentului.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ids": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "unread": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "unread"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "markMobileWhatsappRead",
+      "method": "PUT",
+      "path": "/api/public/mobile/whatsapp/thread",
+      "file": "src/routes/api/public/mobile/whatsapp.thread.ts",
+      "summary": "Marchează citite mesajele primite din conversația deschisă.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "leadId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 32
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "prepareMobileMatchAlertDraft",
       "method": "POST",
       "path": "/api/public/mobile/match-alerts/$id/draft",
@@ -5324,6 +5845,164 @@
         },
         "required": [
           "localities"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendMobileWhatsappText",
+      "method": "POST",
+      "path": "/api/public/mobile/whatsapp/thread",
+      "file": "src/routes/api/public/mobile/whatsapp.thread.ts",
+      "summary": "Trimite un mesaj text de pe numărul agentului, cu aceleași limite ca pe site; întoarce conversația la zi.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "leadId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 32
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "viaQr": {
+            "type": "boolean"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unread": {
+            "type": "number"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "mine": {
+                  "type": "boolean"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "template": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "fromPhone": {
+                  "type": "boolean"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "sent",
+                    "delivered",
+                    "read",
+                    "failed"
+                  ]
+                },
+                "at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "error": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "mine",
+                "text",
+                "template",
+                "fromPhone",
+                "status",
+                "at",
+                "error"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "connected",
+          "viaQr",
+          "phone",
+          "unread",
+          "canWrite",
+          "notice",
+          "messages"
         ],
         "additionalProperties": false
       }
@@ -7162,7 +7841,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:3d03f56b5f73ed6613451cc371842821d5a2e27831d00edcfdbc16426926b04c",
+    "src/lib/api-schemas/mobile.ts": "sha256:3b38fad8aca583e68575d320549713c766084667a825fe507ecd8be539446f7e",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -7221,6 +7900,7 @@
     "src/lib/meta/reel-finalize.server.ts": "sha256:2152bc4797ce730045d34fab10d942dcae1976b710c7bafd2dfd7894b9e49c8f",
     "src/lib/mobile-api.server.ts": "sha256:892dad89e5638771e0edd132b617a16a2a8a2daf786a4e1ce87e50ac8de06ccf",
     "src/lib/mobile-api.ts": "sha256:51defa8ee6beefe00e7863d6000a8d85b6d25cc00352a002f23693788f0332a3",
+    "src/lib/mobile-inbox.ts": "sha256:002a13c01524620c5c4fd638752295665f45c43daeaba4d822e9bb3642c88d54",
     "src/lib/mobile-property.ts": "sha256:f80c0ef63fa50f7cf3c1ad1122c2c67c2ca3fd150c18d0dda00d890900c868ec",
     "src/lib/neutral-image.ts": "sha256:c7498c97b6bc81c8d1f228bc74dac097d993f21bfd57a63167b648967d760d24",
     "src/lib/org-access.server.ts": "sha256:feea7cf37117c98e8968baaabdf8e8ec7588f46033ed79ae77703c504596a26c",
@@ -7372,6 +8052,9 @@
     "src/lib/watermark.ts": "sha256:8374026be6456ab62be22a0130faf48e5050d198c2ebd040592166a62eb86ef4",
     "src/lib/whatsapp/core.ts": "sha256:2f251ad23dc325f12de10a249eb675bb6b70e1ef1eb1961312b0c55291aacb08",
     "src/lib/whatsapp/gateway-webhook.server.ts": "sha256:068476d177cbe77458165818daa6bfa35d877f847215b5b318f0818cf5feb6b7",
+    "src/lib/whatsapp/inbox.ts": "sha256:351cbc3888b86b55f4954dcb65dfd1429ad4253686a7a2bd2c431f98aea7c0fd",
+    "src/lib/whatsapp/messaging.server.ts": "sha256:5cd58b2114147783c13e5bfdbdf3a8db040c2054b83cafea09ae55e0f5ac7a24",
+    "src/lib/whatsapp/templates.ts": "sha256:66d48b0970ff26fcbf017a7a166f5b65ceb51ad75945f7d7787836d10dcc7004",
     "src/lib/whatsapp/whatsapp.server.ts": "sha256:e7b68ffe9c46af5ac2f87bb9fe07beb67888531671b63ace4f3a75ba9481a969",
     "src/router.tsx": "sha256:30110544250317a73cf3fdfc1b26a52997f875da647962a16d42c003a9fc523d",
     "src/routes/api/public/agent-avatar/$agency.$agent.ts": "sha256:b8dd5fb3925187619d8e20287c3744a42347ca9b4954d3d5c04540ad72f974ee",
@@ -7459,6 +8142,7 @@
     "src/routes/api/public/mobile/agents.ts": "sha256:577ce903fa304ecacd55dd6b71501b3cff6e0bd6322ce1cb5934046e68e52bee",
     "src/routes/api/public/mobile/contacts.$id.ts": "sha256:640283f270605a2cd01fd45772110035d3dd5244cd9a709f1b978192973b0ddc",
     "src/routes/api/public/mobile/contacts.ts": "sha256:0b2f6e89fe2910c3261ef2230291cb995f24197cf6860149dd426308e65485a8",
+    "src/routes/api/public/mobile/inbox-counts.ts": "sha256:b88439e54b91f24d60aff7dd0b839b316a18a7f816ea866397c5bc304445a990",
     "src/routes/api/public/mobile/leads.$id.notes.ts": "sha256:122c0d8bcb735c98c31e5634aca7637285ee5069da69f5fbe0814289f7620912",
     "src/routes/api/public/mobile/leads.$id.stage.ts": "sha256:b36dffaaf673e3bd7dcba672077ab02d8cd19b5a68827d616459d9886bb340ac",
     "src/routes/api/public/mobile/leads.$id.ts": "sha256:aa21348bfedbc83460389ad1b077dded18c952ba220d2400f7b68228a4418ce5",
@@ -7470,6 +8154,7 @@
     "src/routes/api/public/mobile/match-alerts.ts": "sha256:2788019cb4ddb8696f10832a9935ac09f40792639d121b7b5588bddd6e6de4d6",
     "src/routes/api/public/mobile/matches.ts": "sha256:5cdbbd4b5bce598e4a506c63639806816f4e2f5747cb1335ea422abf447bef88",
     "src/routes/api/public/mobile/me.ts": "sha256:6d0006b5909a84092418a58f1844cf8601add49ed39983684253312ffaeaf8f2",
+    "src/routes/api/public/mobile/notifications.ts": "sha256:3c70919a0a77b54154c007230487c3d21caf361a463d86bcf5bc8ff7b169072e",
     "src/routes/api/public/mobile/properties.$id.form.ts": "sha256:3854fcfb7cf84b77db4ea4fc2c0ad96cdfdc987dd358ffdd1667c2c8dfa5620e",
     "src/routes/api/public/mobile/properties.$id.photos.$photoId.ts": "sha256:2fa08ffa88d1f15b3b99b61fd1d5b44d44fb790e0cfe984076a08ac11b2dd1ca",
     "src/routes/api/public/mobile/properties.$id.photos.ts": "sha256:1d88dca6773ac03f0abcdc6d29d51c5bac12da278bb554e3749d61f8e2ee7c76",
@@ -7481,6 +8166,8 @@
     "src/routes/api/public/mobile/requests.ts": "sha256:816b270dc3468efd635dcd91f1e18ef4c227524a4cba8c0ffc36825869092ff8",
     "src/routes/api/public/mobile/viewings.$id.ts": "sha256:2bfd0c6644d67545b5a9cbde0e0f343ae37ca3ff738bfbb4047e44f3de39e51b",
     "src/routes/api/public/mobile/viewings.ts": "sha256:1a2c3e97a26de638d734e61a0bed49e9a1290708a1297957d487ffb4729b6dba",
+    "src/routes/api/public/mobile/whatsapp.thread.ts": "sha256:eca8272934a242e5a93f6a38c146ecc87a391648a520007a7e7f278d48eca0aa",
+    "src/routes/api/public/mobile/whatsapp.ts": "sha256:1da0eb7b59484eb8861c0bcefe6960a721fc21fe7d34fb569b91f2fa23392f61",
     "src/routes/api/public/neutral-offer-media.$code.$index.ts": "sha256:7449d0eaa0e8490e16e95eee0c7e34561f70e8fabeac35b4588ed2bb92b26d2a",
     "src/routes/api/public/outreach/unsubscribe.ts": "sha256:c545c5b06075e4d86f62cedf63368f7c4c215de65b167fb9a8cae36ad1536c5e",
     "src/routes/api/public/partner-logo/$id.ts": "sha256:009ac930942b57a803ac65a5dbcbd3f232f852e9ace2da8bfb4bc61b19a48faf",

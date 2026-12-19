@@ -14,6 +14,7 @@ import { Shelf } from "@/components/ui/Shelf";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import type { Lead } from "@/lib/data";
+import { badgeText, WHATSAPP_SYMBOL } from "@/lib/inbox";
 import { success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { agoLabel, clock, dayTitle, isSameDay, longDate, nextViewing, startOfDay, untilLabel, type Viewing } from "@/lib/schedule";
@@ -72,7 +73,9 @@ export default function TodayScreen() {
             Azi
           </Text>
         </View>
-        <View className="flex-row gap-stack">
+        <View className="flex-row gap-inline">
+          <IconButton icon={WHATSAPP_SYMBOL} label="WhatsApp" badge={badgeText(store.inbox.whatsapp)} tint={colors.foreground} onPress={() => router.push("/whatsapp")} />
+          <IconButton icon="bell" label="Notificări" badge={badgeText(store.inbox.notifications)} tint={colors.foreground} onPress={() => router.push("/notifications")} />
           <IconButton icon="calendar" label="Calendar și activități" tint={colors.foreground} onPress={() => router.push("/calendar")} />
           <IconButton icon="person" label="Cont" tint={colors.foreground} onPress={() => router.push("/account")} />
         </View>

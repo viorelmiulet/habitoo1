@@ -191,15 +191,18 @@ import { Route as ApiPublicMetaDeauthorizeRouteImport } from './routes/api/publi
 import { Route as ApiPublicMobileActivitiesRouteImport } from './routes/api/public/mobile/activities'
 import { Route as ApiPublicMobileAgentsRouteImport } from './routes/api/public/mobile/agents'
 import { Route as ApiPublicMobileContactsRouteImport } from './routes/api/public/mobile/contacts'
+import { Route as ApiPublicMobileInboxCountsRouteImport } from './routes/api/public/mobile/inbox-counts'
 import { Route as ApiPublicMobileLeadsRouteImport } from './routes/api/public/mobile/leads'
 import { Route as ApiPublicMobileLinksRouteImport } from './routes/api/public/mobile/links'
 import { Route as ApiPublicMobileLocalitiesRouteImport } from './routes/api/public/mobile/localities'
 import { Route as ApiPublicMobileMatchAlertsRouteImport } from './routes/api/public/mobile/match-alerts'
 import { Route as ApiPublicMobileMatchesRouteImport } from './routes/api/public/mobile/matches'
 import { Route as ApiPublicMobileMeRouteImport } from './routes/api/public/mobile/me'
+import { Route as ApiPublicMobileNotificationsRouteImport } from './routes/api/public/mobile/notifications'
 import { Route as ApiPublicMobilePropertiesRouteImport } from './routes/api/public/mobile/properties'
 import { Route as ApiPublicMobileRequestsRouteImport } from './routes/api/public/mobile/requests'
 import { Route as ApiPublicMobileViewingsRouteImport } from './routes/api/public/mobile/viewings'
+import { Route as ApiPublicMobileWhatsappRouteImport } from './routes/api/public/mobile/whatsapp'
 import { Route as ApiPublicOutreachUnsubscribeRouteImport } from './routes/api/public/outreach/unsubscribe'
 import { Route as ApiPublicPartnerLogoIdRouteImport } from './routes/api/public/partner-logo/$id'
 import { Route as ApiPublicPortalLogoSlugRouteImport } from './routes/api/public/portal-logo/$slug'
@@ -234,6 +237,7 @@ import { Route as ApiPublicMobileMatchAlertsIdRouteImport } from './routes/api/p
 import { Route as ApiPublicMobilePropertiesIdRouteImport } from './routes/api/public/mobile/properties.$id'
 import { Route as ApiPublicMobileRequestsIdRouteImport } from './routes/api/public/mobile/requests.$id'
 import { Route as ApiPublicMobileViewingsIdRouteImport } from './routes/api/public/mobile/viewings.$id'
+import { Route as ApiPublicMobileWhatsappThreadRouteImport } from './routes/api/public/mobile/whatsapp.thread'
 import { Route as ApiPublicNeutralOfferMediaCodeIndexRouteImport } from './routes/api/public/neutral-offer-media.$code.$index'
 import { Route as ApiPublicPartnerV1SplatRouteImport } from './routes/api/public/partner/v1/$'
 import { Route as ApiPublicPartnerV1AgenciesRouteImport } from './routes/api/public/partner/v1/agencies'
@@ -1330,6 +1334,12 @@ const ApiPublicMobileContactsRoute = ApiPublicMobileContactsRouteImport.update({
   path: '/api/public/mobile/contacts',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileInboxCountsRoute =
+  ApiPublicMobileInboxCountsRouteImport.update({
+    id: '/api/public/mobile/inbox-counts',
+    path: '/api/public/mobile/inbox-counts',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileLeadsRoute = ApiPublicMobileLeadsRouteImport.update({
   id: '/api/public/mobile/leads',
   path: '/api/public/mobile/leads',
@@ -1362,6 +1372,12 @@ const ApiPublicMobileMeRoute = ApiPublicMobileMeRouteImport.update({
   path: '/api/public/mobile/me',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileNotificationsRoute =
+  ApiPublicMobileNotificationsRouteImport.update({
+    id: '/api/public/mobile/notifications',
+    path: '/api/public/mobile/notifications',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobilePropertiesRoute =
   ApiPublicMobilePropertiesRouteImport.update({
     id: '/api/public/mobile/properties',
@@ -1376,6 +1392,11 @@ const ApiPublicMobileRequestsRoute = ApiPublicMobileRequestsRouteImport.update({
 const ApiPublicMobileViewingsRoute = ApiPublicMobileViewingsRouteImport.update({
   id: '/api/public/mobile/viewings',
   path: '/api/public/mobile/viewings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMobileWhatsappRoute = ApiPublicMobileWhatsappRouteImport.update({
+  id: '/api/public/mobile/whatsapp',
+  path: '/api/public/mobile/whatsapp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicOutreachUnsubscribeRoute =
@@ -1573,6 +1594,12 @@ const ApiPublicMobileViewingsIdRoute =
     id: '/$id',
     path: '/$id',
     getParentRoute: () => ApiPublicMobileViewingsRoute,
+  } as any)
+const ApiPublicMobileWhatsappThreadRoute =
+  ApiPublicMobileWhatsappThreadRouteImport.update({
+    id: '/thread',
+    path: '/thread',
+    getParentRoute: () => ApiPublicMobileWhatsappRoute,
   } as any)
 const ApiPublicNeutralOfferMediaCodeIndexRoute =
   ApiPublicNeutralOfferMediaCodeIndexRouteImport.update({
@@ -2228,15 +2255,18 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
+  '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
   '/api/public/mobile/leads': typeof ApiPublicMobileLeadsRouteWithChildren
   '/api/public/mobile/links': typeof ApiPublicMobileLinksRoute
   '/api/public/mobile/localities': typeof ApiPublicMobileLocalitiesRoute
   '/api/public/mobile/match-alerts': typeof ApiPublicMobileMatchAlertsRouteWithChildren
   '/api/public/mobile/matches': typeof ApiPublicMobileMatchesRoute
   '/api/public/mobile/me': typeof ApiPublicMobileMeRoute
+  '/api/public/mobile/notifications': typeof ApiPublicMobileNotificationsRoute
   '/api/public/mobile/properties': typeof ApiPublicMobilePropertiesRouteWithChildren
   '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
   '/api/public/mobile/viewings': typeof ApiPublicMobileViewingsRouteWithChildren
+  '/api/public/mobile/whatsapp': typeof ApiPublicMobileWhatsappRouteWithChildren
   '/api/public/outreach/unsubscribe': typeof ApiPublicOutreachUnsubscribeRoute
   '/api/public/partner-logo/$id': typeof ApiPublicPartnerLogoIdRoute
   '/api/public/portal-logo/$slug': typeof ApiPublicPortalLogoSlugRoute
@@ -2281,6 +2311,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/properties/$id': typeof ApiPublicMobilePropertiesIdRouteWithChildren
   '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
   '/api/public/mobile/viewings/$id': typeof ApiPublicMobileViewingsIdRoute
+  '/api/public/mobile/whatsapp/thread': typeof ApiPublicMobileWhatsappThreadRoute
   '/api/public/neutral-offer-media/$code/$index': typeof ApiPublicNeutralOfferMediaCodeIndexRoute
   '/api/public/partner/v1/$': typeof ApiPublicPartnerV1SplatRoute
   '/api/public/partner/v1/agencies': typeof ApiPublicPartnerV1AgenciesRouteWithChildren
@@ -2532,15 +2563,18 @@ export interface FileRoutesByTo {
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
+  '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
   '/api/public/mobile/leads': typeof ApiPublicMobileLeadsRouteWithChildren
   '/api/public/mobile/links': typeof ApiPublicMobileLinksRoute
   '/api/public/mobile/localities': typeof ApiPublicMobileLocalitiesRoute
   '/api/public/mobile/match-alerts': typeof ApiPublicMobileMatchAlertsRouteWithChildren
   '/api/public/mobile/matches': typeof ApiPublicMobileMatchesRoute
   '/api/public/mobile/me': typeof ApiPublicMobileMeRoute
+  '/api/public/mobile/notifications': typeof ApiPublicMobileNotificationsRoute
   '/api/public/mobile/properties': typeof ApiPublicMobilePropertiesRouteWithChildren
   '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
   '/api/public/mobile/viewings': typeof ApiPublicMobileViewingsRouteWithChildren
+  '/api/public/mobile/whatsapp': typeof ApiPublicMobileWhatsappRouteWithChildren
   '/api/public/outreach/unsubscribe': typeof ApiPublicOutreachUnsubscribeRoute
   '/api/public/partner-logo/$id': typeof ApiPublicPartnerLogoIdRoute
   '/api/public/portal-logo/$slug': typeof ApiPublicPortalLogoSlugRoute
@@ -2585,6 +2619,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/properties/$id': typeof ApiPublicMobilePropertiesIdRouteWithChildren
   '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
   '/api/public/mobile/viewings/$id': typeof ApiPublicMobileViewingsIdRoute
+  '/api/public/mobile/whatsapp/thread': typeof ApiPublicMobileWhatsappThreadRoute
   '/api/public/neutral-offer-media/$code/$index': typeof ApiPublicNeutralOfferMediaCodeIndexRoute
   '/api/public/partner/v1/$': typeof ApiPublicPartnerV1SplatRoute
   '/api/public/partner/v1/agencies': typeof ApiPublicPartnerV1AgenciesRouteWithChildren
@@ -2842,15 +2877,18 @@ export interface FileRoutesById {
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
+  '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
   '/api/public/mobile/leads': typeof ApiPublicMobileLeadsRouteWithChildren
   '/api/public/mobile/links': typeof ApiPublicMobileLinksRoute
   '/api/public/mobile/localities': typeof ApiPublicMobileLocalitiesRoute
   '/api/public/mobile/match-alerts': typeof ApiPublicMobileMatchAlertsRouteWithChildren
   '/api/public/mobile/matches': typeof ApiPublicMobileMatchesRoute
   '/api/public/mobile/me': typeof ApiPublicMobileMeRoute
+  '/api/public/mobile/notifications': typeof ApiPublicMobileNotificationsRoute
   '/api/public/mobile/properties': typeof ApiPublicMobilePropertiesRouteWithChildren
   '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
   '/api/public/mobile/viewings': typeof ApiPublicMobileViewingsRouteWithChildren
+  '/api/public/mobile/whatsapp': typeof ApiPublicMobileWhatsappRouteWithChildren
   '/api/public/outreach/unsubscribe': typeof ApiPublicOutreachUnsubscribeRoute
   '/api/public/partner-logo/$id': typeof ApiPublicPartnerLogoIdRoute
   '/api/public/portal-logo/$slug': typeof ApiPublicPortalLogoSlugRoute
@@ -2895,6 +2933,7 @@ export interface FileRoutesById {
   '/api/public/mobile/properties/$id': typeof ApiPublicMobilePropertiesIdRouteWithChildren
   '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
   '/api/public/mobile/viewings/$id': typeof ApiPublicMobileViewingsIdRoute
+  '/api/public/mobile/whatsapp/thread': typeof ApiPublicMobileWhatsappThreadRoute
   '/api/public/neutral-offer-media/$code/$index': typeof ApiPublicNeutralOfferMediaCodeIndexRoute
   '/api/public/partner/v1/$': typeof ApiPublicPartnerV1SplatRoute
   '/api/public/partner/v1/agencies': typeof ApiPublicPartnerV1AgenciesRouteWithChildren
@@ -3152,15 +3191,18 @@ export interface FileRouteTypes {
     | '/api/public/mobile/activities'
     | '/api/public/mobile/agents'
     | '/api/public/mobile/contacts'
+    | '/api/public/mobile/inbox-counts'
     | '/api/public/mobile/leads'
     | '/api/public/mobile/links'
     | '/api/public/mobile/localities'
     | '/api/public/mobile/match-alerts'
     | '/api/public/mobile/matches'
     | '/api/public/mobile/me'
+    | '/api/public/mobile/notifications'
     | '/api/public/mobile/properties'
     | '/api/public/mobile/requests'
     | '/api/public/mobile/viewings'
+    | '/api/public/mobile/whatsapp'
     | '/api/public/outreach/unsubscribe'
     | '/api/public/partner-logo/$id'
     | '/api/public/portal-logo/$slug'
@@ -3205,6 +3247,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties/$id'
     | '/api/public/mobile/requests/$id'
     | '/api/public/mobile/viewings/$id'
+    | '/api/public/mobile/whatsapp/thread'
     | '/api/public/neutral-offer-media/$code/$index'
     | '/api/public/partner/v1/$'
     | '/api/public/partner/v1/agencies'
@@ -3456,15 +3499,18 @@ export interface FileRouteTypes {
     | '/api/public/mobile/activities'
     | '/api/public/mobile/agents'
     | '/api/public/mobile/contacts'
+    | '/api/public/mobile/inbox-counts'
     | '/api/public/mobile/leads'
     | '/api/public/mobile/links'
     | '/api/public/mobile/localities'
     | '/api/public/mobile/match-alerts'
     | '/api/public/mobile/matches'
     | '/api/public/mobile/me'
+    | '/api/public/mobile/notifications'
     | '/api/public/mobile/properties'
     | '/api/public/mobile/requests'
     | '/api/public/mobile/viewings'
+    | '/api/public/mobile/whatsapp'
     | '/api/public/outreach/unsubscribe'
     | '/api/public/partner-logo/$id'
     | '/api/public/portal-logo/$slug'
@@ -3509,6 +3555,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties/$id'
     | '/api/public/mobile/requests/$id'
     | '/api/public/mobile/viewings/$id'
+    | '/api/public/mobile/whatsapp/thread'
     | '/api/public/neutral-offer-media/$code/$index'
     | '/api/public/partner/v1/$'
     | '/api/public/partner/v1/agencies'
@@ -3765,15 +3812,18 @@ export interface FileRouteTypes {
     | '/api/public/mobile/activities'
     | '/api/public/mobile/agents'
     | '/api/public/mobile/contacts'
+    | '/api/public/mobile/inbox-counts'
     | '/api/public/mobile/leads'
     | '/api/public/mobile/links'
     | '/api/public/mobile/localities'
     | '/api/public/mobile/match-alerts'
     | '/api/public/mobile/matches'
     | '/api/public/mobile/me'
+    | '/api/public/mobile/notifications'
     | '/api/public/mobile/properties'
     | '/api/public/mobile/requests'
     | '/api/public/mobile/viewings'
+    | '/api/public/mobile/whatsapp'
     | '/api/public/outreach/unsubscribe'
     | '/api/public/partner-logo/$id'
     | '/api/public/portal-logo/$slug'
@@ -3818,6 +3868,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties/$id'
     | '/api/public/mobile/requests/$id'
     | '/api/public/mobile/viewings/$id'
+    | '/api/public/mobile/whatsapp/thread'
     | '/api/public/neutral-offer-media/$code/$index'
     | '/api/public/partner/v1/$'
     | '/api/public/partner/v1/agencies'
@@ -4005,15 +4056,18 @@ export interface RootRouteChildren {
   ApiPublicMobileActivitiesRoute: typeof ApiPublicMobileActivitiesRouteWithChildren
   ApiPublicMobileAgentsRoute: typeof ApiPublicMobileAgentsRoute
   ApiPublicMobileContactsRoute: typeof ApiPublicMobileContactsRouteWithChildren
+  ApiPublicMobileInboxCountsRoute: typeof ApiPublicMobileInboxCountsRoute
   ApiPublicMobileLeadsRoute: typeof ApiPublicMobileLeadsRouteWithChildren
   ApiPublicMobileLinksRoute: typeof ApiPublicMobileLinksRoute
   ApiPublicMobileLocalitiesRoute: typeof ApiPublicMobileLocalitiesRoute
   ApiPublicMobileMatchAlertsRoute: typeof ApiPublicMobileMatchAlertsRouteWithChildren
   ApiPublicMobileMatchesRoute: typeof ApiPublicMobileMatchesRoute
   ApiPublicMobileMeRoute: typeof ApiPublicMobileMeRoute
+  ApiPublicMobileNotificationsRoute: typeof ApiPublicMobileNotificationsRoute
   ApiPublicMobilePropertiesRoute: typeof ApiPublicMobilePropertiesRouteWithChildren
   ApiPublicMobileRequestsRoute: typeof ApiPublicMobileRequestsRouteWithChildren
   ApiPublicMobileViewingsRoute: typeof ApiPublicMobileViewingsRouteWithChildren
+  ApiPublicMobileWhatsappRoute: typeof ApiPublicMobileWhatsappRouteWithChildren
   ApiPublicOutreachUnsubscribeRoute: typeof ApiPublicOutreachUnsubscribeRoute
   ApiPublicPartnerLogoIdRoute: typeof ApiPublicPartnerLogoIdRoute
   ApiPublicPortalLogoSlugRoute: typeof ApiPublicPortalLogoSlugRoute
@@ -5374,6 +5428,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileContactsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/inbox-counts': {
+      id: '/api/public/mobile/inbox-counts'
+      path: '/api/public/mobile/inbox-counts'
+      fullPath: '/api/public/mobile/inbox-counts'
+      preLoaderRoute: typeof ApiPublicMobileInboxCountsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/leads': {
       id: '/api/public/mobile/leads'
       path: '/api/public/mobile/leads'
@@ -5416,6 +5477,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileMeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/notifications': {
+      id: '/api/public/mobile/notifications'
+      path: '/api/public/mobile/notifications'
+      fullPath: '/api/public/mobile/notifications'
+      preLoaderRoute: typeof ApiPublicMobileNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/properties': {
       id: '/api/public/mobile/properties'
       path: '/api/public/mobile/properties'
@@ -5435,6 +5503,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/mobile/viewings'
       fullPath: '/api/public/mobile/viewings'
       preLoaderRoute: typeof ApiPublicMobileViewingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/whatsapp': {
+      id: '/api/public/mobile/whatsapp'
+      path: '/api/public/mobile/whatsapp'
+      fullPath: '/api/public/mobile/whatsapp'
+      preLoaderRoute: typeof ApiPublicMobileWhatsappRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/outreach/unsubscribe': {
@@ -5674,6 +5749,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/mobile/viewings/$id'
       preLoaderRoute: typeof ApiPublicMobileViewingsIdRouteImport
       parentRoute: typeof ApiPublicMobileViewingsRoute
+    }
+    '/api/public/mobile/whatsapp/thread': {
+      id: '/api/public/mobile/whatsapp/thread'
+      path: '/thread'
+      fullPath: '/api/public/mobile/whatsapp/thread'
+      preLoaderRoute: typeof ApiPublicMobileWhatsappThreadRouteImport
+      parentRoute: typeof ApiPublicMobileWhatsappRoute
     }
     '/api/public/neutral-offer-media/$code/$index': {
       id: '/api/public/neutral-offer-media/$code/$index'
@@ -6672,6 +6754,20 @@ const ApiPublicMobileViewingsRouteWithChildren =
     ApiPublicMobileViewingsRouteChildren,
   )
 
+interface ApiPublicMobileWhatsappRouteChildren {
+  ApiPublicMobileWhatsappThreadRoute: typeof ApiPublicMobileWhatsappThreadRoute
+}
+
+const ApiPublicMobileWhatsappRouteChildren: ApiPublicMobileWhatsappRouteChildren =
+  {
+    ApiPublicMobileWhatsappThreadRoute: ApiPublicMobileWhatsappThreadRoute,
+  }
+
+const ApiPublicMobileWhatsappRouteWithChildren =
+  ApiPublicMobileWhatsappRoute._addFileChildren(
+    ApiPublicMobileWhatsappRouteChildren,
+  )
+
 interface ApiPublicExtensionV1PropertiesRouteChildren {
   ApiPublicExtensionV1PropertiesCheckSourceRoute: typeof ApiPublicExtensionV1PropertiesCheckSourceRoute
   ApiPublicExtensionV1PropertiesIdImagesCompleteRoute: typeof ApiPublicExtensionV1PropertiesIdImagesCompleteRoute
@@ -6975,15 +7071,18 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileActivitiesRoute: ApiPublicMobileActivitiesRouteWithChildren,
   ApiPublicMobileAgentsRoute: ApiPublicMobileAgentsRoute,
   ApiPublicMobileContactsRoute: ApiPublicMobileContactsRouteWithChildren,
+  ApiPublicMobileInboxCountsRoute: ApiPublicMobileInboxCountsRoute,
   ApiPublicMobileLeadsRoute: ApiPublicMobileLeadsRouteWithChildren,
   ApiPublicMobileLinksRoute: ApiPublicMobileLinksRoute,
   ApiPublicMobileLocalitiesRoute: ApiPublicMobileLocalitiesRoute,
   ApiPublicMobileMatchAlertsRoute: ApiPublicMobileMatchAlertsRouteWithChildren,
   ApiPublicMobileMatchesRoute: ApiPublicMobileMatchesRoute,
   ApiPublicMobileMeRoute: ApiPublicMobileMeRoute,
+  ApiPublicMobileNotificationsRoute: ApiPublicMobileNotificationsRoute,
   ApiPublicMobilePropertiesRoute: ApiPublicMobilePropertiesRouteWithChildren,
   ApiPublicMobileRequestsRoute: ApiPublicMobileRequestsRouteWithChildren,
   ApiPublicMobileViewingsRoute: ApiPublicMobileViewingsRouteWithChildren,
+  ApiPublicMobileWhatsappRoute: ApiPublicMobileWhatsappRouteWithChildren,
   ApiPublicOutreachUnsubscribeRoute: ApiPublicOutreachUnsubscribeRoute,
   ApiPublicPartnerLogoIdRoute: ApiPublicPartnerLogoIdRoute,
   ApiPublicPortalLogoSlugRoute: ApiPublicPortalLogoSlugRoute,

@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { ScrollView, type TextInputInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,8 +15,10 @@ export default function NewLeadScreen() {
   const store = useStore();
   const toast = useToast();
   const insets = useSafeAreaInsets();
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  // Opened from a WhatsApp conversation with an unknown number: the name and number come filled in.
+  const given = useLocalSearchParams<{ name?: string; phone?: string }>();
+  const [name, setName] = useState(given.name ?? "");
+  const [phone, setPhone] = useState(given.phone ?? "");
   const [wants, setWants] = useState("");
   const [missing, setMissing] = useState(false);
   const [saving, setSaving] = useState(false);

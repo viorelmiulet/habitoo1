@@ -6,6 +6,7 @@ import { Asset } from "expo-asset";
 
 import type { ClientRequest, Contact } from "./clients";
 import type { Lead, Profile, Property } from "./data";
+import type { Notice, Thread, WhatsappInbox } from "./inbox";
 import type { Viewing } from "./schedule";
 
 let on = false;
@@ -112,4 +113,42 @@ export function sampleRequests(now = new Date()): ClientRequest[] {
     { id: id(501), title: "Cumpărare apartament, Parcul Teilor", kind: "buy", propertyType: "apartment", budgetMin: 100000, budgetMax: 130000, currency: "EUR", cities: ["București"], areas: ["Parcul Teilor"], roomsMin: 3, roomsMax: 3, status: "active", priority: "high", contact: { id: ioana.id, name: ioana.name, phone: ioana.phone }, createdAt: created },
     { id: id(502), title: "Închiriere garsonieră, Piața Florilor", kind: "rent", propertyType: "studio", budgetMin: null, budgetMax: 450, currency: "EUR", cities: ["București"], areas: ["Piața Florilor"], roomsMin: 1, roomsMax: 1, status: "working", priority: "medium", contact: { id: radu.id, name: radu.name, phone: radu.phone }, createdAt: created },
   ];
+}
+
+export function sampleNotices(now = new Date()): Notice[] {
+  const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
+  return [
+    { id: id(601), kind: "lead", title: "Lead nou: Cristina Mostră", body: "2 camere lângă parc, până la 100.000 €", createdAt: ago(18), read: false, opens: { screen: "lead", id: id(306) }, webUrl: null },
+    { id: id(602), kind: "match", title: "Potrivire nouă pentru Ioana Model", body: "Apartament 3 camere, vedere spre parc", createdAt: ago(140), read: false, opens: { screen: "request", id: id(501) }, webUrl: null },
+    { id: id(603), kind: "portal", title: "Anunț publicat", body: "Garsonieră renovată lângă metrou", createdAt: ago(60 * 27), read: true, opens: { screen: "property", id: id(102) }, webUrl: null },
+  ];
+}
+
+export function sampleWhatsapp(now = new Date()): WhatsappInbox {
+  const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
+  return {
+    connected: true,
+    viaQr: true,
+    conversations: [
+      { phone: "+40755550101", name: "Ioana Model", waName: "Ioana", contactId: id(401), leadId: null, lastAt: ago(12), unread: 1, lastText: "Putem muta vizionarea la ora 17?", lastMine: false, lastStatus: "sent" },
+      { phone: "+40755550102", name: "Radu Test", waName: null, contactId: id(402), leadId: null, lastAt: ago(60 * 5), unread: 0, lastText: "V-am trimis detaliile garsonierei.", lastMine: true, lastStatus: "read" },
+      { phone: "+40755550199", name: "+40755550199", waName: null, contactId: null, leadId: null, lastAt: ago(60 * 30), unread: 0, lastText: "Bună ziua, mai este disponibil apartamentul?", lastMine: false, lastStatus: "sent" },
+    ],
+  };
+}
+
+export function sampleThread(now = new Date()): Thread {
+  const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
+  return {
+    connected: true,
+    viaQr: true,
+    phone: "+40755550101",
+    unread: 0,
+    canWrite: true,
+    notice: null,
+    messages: [
+      { id: "s1", mine: true, text: "Bună ziua! Confirm vizionarea de azi, la 16:00.", template: null, fromPhone: false, status: "read", at: ago(95), error: null },
+      { id: "s2", mine: false, text: "Putem muta vizionarea la ora 17?", template: null, fromPhone: false, status: "sent", at: ago(12), error: null },
+    ],
+  };
 }

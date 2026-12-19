@@ -12,13 +12,16 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { CONSENT_LABEL, CONSENT_METHODS, type ConsentMethod, CONTACT_SOURCES, CONTACT_TYPES, type ContactFields, type ContactType } from "@/lib/clients";
 import { success } from "@/lib/haptics";
+import { splitName } from "@/lib/inbox";
 import { problemText, useStore } from "@/lib/store";
 import { space } from "@/lib/theme";
 
 const SOURCES = CONTACT_SOURCES.map((value) => ({ value, label: value }));
 
 export default function ContactFormScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, phone: givenPhone, name: givenName } = useLocalSearchParams<{ id?: string; phone?: string; name?: string }>();
+  // Opened from a WhatsApp conversation with an unknown number: the name and number come filled in.
+  const given = splitName(givenName);
   const store = useStore();
   const toast = useToast();
   const insets = useSafeAreaInsets();
@@ -26,10 +29,10 @@ export default function ContactFormScreen() {
   const { loadContact } = store;
   const filled = useRef(false);
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
+  const [firstName, setFirstName] = useState(given.first);
+  const [lastName, setLastName] = useState(given.last);
   const [type, setType] = useState<ContactType>("buyer");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(givenPhone ?? "");
   const [email, setEmail] = useState("");
   const [company, setCompany] = useState("");
   const [source, setSource] = useState("");

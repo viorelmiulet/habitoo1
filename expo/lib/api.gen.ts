@@ -380,6 +380,16 @@ export function getMobileContact(input: GetMobileContactInput): Promise<GetMobil
   return api.get<GetMobileContactOutput>(`/api/public/mobile/contacts/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"type":{"enum":["owner","buyer","tenant","investor","agent","partner","developer","company"]},"requests":{"items":{"props":{"kind":{"enum":["buy","rent","invest"]}}}}}}) as GetMobileContactOutput);
 }
 
+export interface GetMobileInboxCountsOutput {
+  notifications: number;
+  whatsapp: number;
+  whatsappConnected: boolean;
+}
+/** Insignele din aplicație: notificări necitite și conversații WhatsApp necitite ale agentului. */
+export function getMobileInboxCounts(): Promise<GetMobileInboxCountsOutput> {
+  return api.get<GetMobileInboxCountsOutput>(`/api/public/mobile/inbox-counts`);
+}
+
 export interface GetMobileLeadInput {
   id: string;
 }
@@ -606,6 +616,55 @@ export function getMobileRequest(input: GetMobileRequestInput): Promise<GetMobil
   return api.get<GetMobileRequestOutput>(`/api/public/mobile/requests/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["buy","rent","invest"]}}}) as GetMobileRequestOutput);
 }
 
+export interface GetMobileWhatsappInboxOutput {
+  connected: boolean;
+  viaQr: boolean;
+  conversations: {
+    phone: string;
+    name: string;
+    waName: string | null;
+    contactId: string | null;
+    leadId: string | null;
+    lastAt: string | null;
+    unread: number;
+    lastText: string;
+    lastMine: boolean;
+    lastStatus: "pending" | "sent" | "delivered" | "read" | "failed" | "__unknown__";
+  }[];
+}
+/** Conversațiile WhatsApp ale agentului (doar ale lui), cu numele din CRM și numărul de necitite. */
+export function getMobileWhatsappInbox(): Promise<GetMobileWhatsappInboxOutput> {
+  return api.get<GetMobileWhatsappInboxOutput>(`/api/public/mobile/whatsapp`).then((data) => _knownEnums(data, {"props":{"conversations":{"items":{"props":{"lastStatus":{"enum":["pending","sent","delivered","read","failed"]}}}}}}) as GetMobileWhatsappInboxOutput);
+}
+
+export interface GetMobileWhatsappThreadInput {
+  contactId?: string;
+  leadId?: string;
+  phone?: string;
+}
+export interface GetMobileWhatsappThreadOutput {
+  connected: boolean;
+  viaQr: boolean;
+  phone: string | null;
+  unread: number;
+  canWrite: boolean;
+  notice: string | null;
+  messages: {
+    id: string;
+    mine: boolean;
+    text: string;
+    template: string | null;
+    fromPhone: boolean;
+    status: "pending" | "sent" | "delivered" | "read" | "failed" | "__unknown__";
+    at: string | null;
+    error: string | null;
+  }[];
+}
+/** Conversația WhatsApp a agentului cu un client: după contact, lead sau număr. */
+export function getMobileWhatsappThread(input: GetMobileWhatsappThreadInput = {}): Promise<GetMobileWhatsappThreadOutput> {
+  return api.get<GetMobileWhatsappThreadOutput>(`/api/public/mobile/whatsapp/thread` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"messages":{"items":{"props":{"status":{"enum":["pending","sent","delivered","read","failed"]}}}}}}) as GetMobileWhatsappThreadOutput);
+}
+
 export interface ListMobileActivitiesInput {
   from?: string;
   to?: string;
@@ -800,6 +859,31 @@ export function listMobileMatches(input: ListMobileMatchesInput = {}): Promise<L
   return api.get<ListMobileMatchesOutput>(`/api/public/mobile/matches` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"matches":{"items":{"props":{"request":{"props":{"kind":{"enum":["buy","rent","invest"]}}},"property":{"props":{"deal":{"enum":["sale","rent"]},"status":{"enum":["draft","active","reserved","negotiation","sold","rented","expired","archived"]}}}}}}}}) as ListMobileMatchesOutput);
 }
 
+export interface ListMobileNotificationsInput {
+  offset?: number;
+}
+export interface ListMobileNotificationsOutput {
+  notifications: {
+    id: string;
+    kind: "lead" | "match" | "activity" | "portal" | "other" | "__unknown__";
+    title: string;
+    body: string | null;
+    createdAt: string;
+    read: boolean;
+    opens: {
+      screen: "property" | "portals" | "request" | "contact" | "lead" | "leads" | "matches" | "__unknown__";
+      id: string | null;
+    } | null;
+    webUrl: string | null;
+  }[];
+  hasMore: boolean;
+  unread: number;
+}
+/** Notificările agentului, aceleași ca pe site, cele mai noi întâi. */
+export function listMobileNotifications(input: ListMobileNotificationsInput = {}): Promise<ListMobileNotificationsOutput> {
+  return api.get<ListMobileNotificationsOutput>(`/api/public/mobile/notifications` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"notifications":{"items":{"props":{"kind":{"enum":["lead","match","activity","portal","other"]},"opens":{"anyOf":{"object":{"props":{"screen":{"enum":["property","portals","request","contact","lead","leads","matches"]}}}}}}}}}}) as ListMobileNotificationsOutput);
+}
+
 export interface ListMobilePropertiesInput {
   q?: string;
   deal?: "sale" | "rent";
@@ -911,6 +995,34 @@ export function listMobileViewings(input: ListMobileViewingsInput): Promise<List
   return api.get<ListMobileViewingsOutput>(`/api/public/mobile/viewings` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"viewings":{"items":{"props":{"property":{"anyOf":{"object":{"props":{"deal":{"enum":["sale","rent"]},"status":{"enum":["draft","active","reserved","negotiation","sold","rented","expired","archived"]}}}}}}}}}}) as ListMobileViewingsOutput);
 }
 
+export interface MarkMobileNotificationsReadInput {
+  /**
+   * @minItems 1
+   * @maxItems 200
+   */
+  ids?: string[];
+}
+export interface MarkMobileNotificationsReadOutput {
+  unread: number;
+}
+/** Marchează citite notificările date sau, fără listă, toate notificările necitite ale agentului. */
+export function markMobileNotificationsRead(input: MarkMobileNotificationsReadInput = {}): Promise<MarkMobileNotificationsReadOutput> {
+  return api.post<MarkMobileNotificationsReadOutput>(`/api/public/mobile/notifications`, input);
+}
+
+export interface MarkMobileWhatsappReadInput {
+  contactId?: string;
+  leadId?: string;
+  phone?: string;
+}
+export interface MarkMobileWhatsappReadOutput {
+  ok: boolean;
+}
+/** Marchează citite mesajele primite din conversația deschisă. */
+export function markMobileWhatsappRead(input: MarkMobileWhatsappReadInput = {}): Promise<MarkMobileWhatsappReadOutput> {
+  return api.put<MarkMobileWhatsappReadOutput>(`/api/public/mobile/whatsapp/thread`, input);
+}
+
 export interface PrepareMobileMatchAlertDraftInput {
   id: string;
   regenerate?: boolean;
@@ -1010,6 +1122,35 @@ export interface SearchMobileLocalitiesOutput {
 /** Localități din nomenclatorul oficial, pentru adresa unei proprietăți. */
 export function searchMobileLocalities(input: SearchMobileLocalitiesInput): Promise<SearchMobileLocalitiesOutput> {
   return api.get<SearchMobileLocalitiesOutput>(`/api/public/mobile/localities` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface SendMobileWhatsappTextInput {
+  contactId?: string;
+  leadId?: string;
+  phone?: string;
+  text: string;
+}
+export interface SendMobileWhatsappTextOutput {
+  connected: boolean;
+  viaQr: boolean;
+  phone: string | null;
+  unread: number;
+  canWrite: boolean;
+  notice: string | null;
+  messages: {
+    id: string;
+    mine: boolean;
+    text: string;
+    template: string | null;
+    fromPhone: boolean;
+    status: "pending" | "sent" | "delivered" | "read" | "failed" | "__unknown__";
+    at: string | null;
+    error: string | null;
+  }[];
+}
+/** Trimite un mesaj text de pe numărul agentului, cu aceleași limite ca pe site; întoarce conversația la zi. */
+export function sendMobileWhatsappText(input: SendMobileWhatsappTextInput): Promise<SendMobileWhatsappTextOutput> {
+  return api.post<SendMobileWhatsappTextOutput>(`/api/public/mobile/whatsapp/thread`, input).then((data) => _knownEnums(data, {"props":{"messages":{"items":{"props":{"status":{"enum":["pending","sent","delivered","read","failed"]}}}}}}) as SendMobileWhatsappTextOutput);
 }
 
 export interface SetMobileLeadStageInput {

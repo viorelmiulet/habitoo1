@@ -131,6 +131,9 @@ export default function RootLayout() {
                         <Stack.Screen name="property-form" options={{ headerShown: true, title: "Proprietate" }} />
                         <Stack.Screen name="property-photos" options={{ headerShown: true, title: "Poze" }} />
                         <Stack.Screen name="property-portals" options={{ headerShown: true, title: "Publicare" }} />
+                        <Stack.Screen name="notifications" options={{ headerShown: true, title: "Notificări" }} />
+                        <Stack.Screen name="whatsapp/index" options={{ headerShown: true, title: "WhatsApp" }} />
+                        <Stack.Screen name="whatsapp/thread" options={{ headerShown: true, title: "" }} />
                         <Stack.Screen name="match-alert/[id]" options={{ headerShown: true, title: "Mesaj către client" }} />
                         <Stack.Screen
                           name="new-lead"

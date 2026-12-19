@@ -15,6 +15,7 @@ import { Text } from "@/components/ui/Text";
 import { CONSENT_METHODS, contactTypeLabel } from "@/lib/clients";
 import { readable } from "@/lib/layout";
 import { longDate } from "@/lib/schedule";
+import { WHATSAPP_SYMBOL } from "@/lib/inbox";
 import { call, whatsapp } from "@/lib/screen";
 import { problemText, useStore } from "@/lib/store";
 import { symbolProps } from "@/lib/symbols";
@@ -97,10 +98,10 @@ export default function ContactScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Scrie-i lui ${contact.name} pe WhatsApp`}
-              onPress={() => whatsapp(phone)}
+              onPress={() => (store.inbox.whatsappConnected ? router.push({ pathname: "/whatsapp/thread", params: { contactId: contact.id, name: contact.name } }) : whatsapp(phone))}
               className="min-h-[52px] flex-1 flex-row items-center justify-center gap-stack rounded-control bg-secondary active:opacity-80"
             >
-              <SymbolView {...symbolProps("message.fill")} size={18} tintColor={colors.foreground} />
+              <SymbolView {...symbolProps(WHATSAPP_SYMBOL)} size={18} tintColor={colors.foreground} />
               <Text className="font-mb">WhatsApp</Text>
             </Pressable>
           </View>

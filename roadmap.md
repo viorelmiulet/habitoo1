@@ -1067,7 +1067,10 @@ Ordinea aleasă (19 dec 2026): Clienți și potriviri → Calendar și activită
   Verificat: 8 teste server noi + 11 pe telefon, typecheck, lint, `gen:api --check`; fără cont: 401; în Quick view cu date de exemplu: formularul (titlu, tranzacție, câmpurile de teren), confirmarea la „Vândut”, ecranele Poze și Publicare se deschid. Cu agent autentificat: neverificat (fără cont de test; nicio salvare, poză sau publicare reală nu a fost făcută).
   Nefăcut față de site: utilități/finisaje/dotări, harta și codul poștal dedus, suprafețele construită/totală, schimbarea agentului, ordonarea pozelor și planurile, promovările, programarea publicării, textele per portal, arhivarea, clonarea, ștergerea.
 - [ ] Proprietăți — restul: dotări și hartă, promovări și programare, Ansambluri.
-- [ ] WhatsApp, chat între agenți, Notificări.
+- [x] WhatsApp și Notificări: butoane cu insigne în Azi; Notificări (aceleași ca pe site, marcare citit una/toate, deschide ecranul din telefon sau pagina de pe site); WhatsApp (conversațiile proprii, căutare, conversație cu reîmprospătare la 10 s, trimitere cu aceleași limite ca pe site, marcare citit la deschidere, „Creează contact/lead” pentru numere necunoscute); butonul WhatsApp din fișa contactului și a lead-ului deschide conversația din aplicație când agentul e conectat. 7 operații noi sub `mobile/`.
+  Verificat: 8 teste server noi + 5 pe telefon, typecheck, lint, `gen:api --check`; fără cont: 401; în Quick view cu date de exemplu: insignele, lista de notificări și „marchează toate”, lista WhatsApp cu căutare, conversația cu butonul de trimitere inactiv pe câmp gol. Cu agent autentificat: neverificat; niciun mesaj WhatsApp real nu a fost trimis.
+  Nefăcut față de site: conectarea numărului cu cod QR / cod de asociere (rămâne pe site), șabloanele Meta, semnalul live (telefonul reîncarcă la 10 s).
+- Chat între agenți: nu se face (răspuns 20 dec 2026) — pe site nu mai există din 17 noiembrie.
 - [ ] Colaborare, Anunțuri particulari, ACP.
 - [ ] Contracte, Comisioane, Rapoarte, Obiective.
 - [ ] Studio AI, Floor Planner, Clipurile mele, Habi.

@@ -334,3 +334,66 @@ export const PropertyPortals = z.object({
 });
 
 export const PortalOutcome = z.object({ portalId: z.string(), name: z.string(), queued: z.boolean(), message: z.string().nullable() });
+
+/** Unde duce o notificare în aplicația de telefon; restul se deschid pe site. */
+export const NotificationOpens = z.object({ screen: z.enum(["property", "portals", "request", "contact", "lead", "leads", "matches"]), id: z.uuid().nullable() });
+
+export const Notification = z.object({
+  id: z.uuid(),
+  kind: z.enum(["lead", "match", "activity", "portal", "other"]),
+  title: z.string(),
+  body: z.string().nullable(),
+  createdAt: z.iso.datetime({ offset: true }),
+  read: z.boolean(),
+  opens: NotificationOpens.nullable(),
+  /** Pagina de pe site a notificării, când telefonul nu are ecranul ei. */
+  webUrl: z.string().nullable(),
+});
+
+export const InboxCounts = z.object({ notifications: z.number(), whatsapp: z.number(), whatsappConnected: z.boolean() });
+
+/** Clientul unei conversații: exact una dintre cele trei chei. */
+const whatsappTargetFields = { contactId: z.uuid().optional(), leadId: z.uuid().optional(), phone: z.string().trim().min(6).max(32).optional() };
+const oneTarget = (t: { contactId?: string | undefined; leadId?: string | undefined; phone?: string | undefined }) => [t.contactId, t.leadId, t.phone].filter(Boolean).length === 1;
+export const WhatsappTarget = z.object(whatsappTargetFields).refine(oneTarget, { message: "Alege un singur client." });
+export const WhatsappSend = z.object({ ...whatsappTargetFields, text: z.string().trim().min(1).max(4096) }).refine(oneTarget, { message: "Alege un singur client." });
+
+export const WhatsappMessageStatus = z.enum(["pending", "sent", "delivered", "read", "failed"]);
+
+export const WhatsappConversation = z.object({
+  phone: z.string(),
+  name: z.string(),
+  waName: z.string().nullable(),
+  contactId: z.uuid().nullable(),
+  leadId: z.uuid().nullable(),
+  lastAt: z.iso.datetime({ offset: true }).nullable(),
+  unread: z.number(),
+  lastText: z.string(),
+  lastMine: z.boolean(),
+  lastStatus: WhatsappMessageStatus,
+});
+
+export const WhatsappInbox = z.object({ connected: z.boolean(), viaQr: z.boolean(), conversations: z.array(WhatsappConversation) });
+
+export const WhatsappMessage = z.object({
+  id: z.string(),
+  mine: z.boolean(),
+  text: z.string(),
+  template: z.string().nullable(),
+  /** Scris din aplicația WhatsApp de pe telefon, nu din Habitoo. */
+  fromPhone: z.boolean(),
+  status: WhatsappMessageStatus,
+  at: z.iso.datetime({ offset: true }).nullable(),
+  error: z.string().nullable(),
+});
+
+export const WhatsappThread = z.object({
+  connected: z.boolean(),
+  viaQr: z.boolean(),
+  phone: z.string().nullable(),
+  unread: z.number(),
+  /** Agentul poate scrie acum; altfel `notice` spune de ce nu. */
+  canWrite: z.boolean(),
+  notice: z.string().nullable(),
+  messages: z.array(WhatsappMessage),
+});

@@ -18,6 +18,7 @@ import { PICKABLE_STAGES, type Stage, stageLabel } from "@/lib/data";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { agoLabel, price } from "@/lib/schedule";
+import { WHATSAPP_SYMBOL } from "@/lib/inbox";
 import { call, whatsapp } from "@/lib/screen";
 import { problemText, useStore } from "@/lib/store";
 import { symbolProps } from "@/lib/symbols";
@@ -139,10 +140,10 @@ export default function LeadScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Scrie-i lui ${lead.name} pe WhatsApp`}
-                onPress={() => whatsapp(phone)}
+                onPress={() => (store.inbox.whatsappConnected ? router.push({ pathname: "/whatsapp/thread", params: { leadId: lead.id, name: lead.name } }) : whatsapp(phone))}
                 className="min-h-[52px] flex-1 flex-row items-center justify-center gap-stack rounded-control bg-secondary active:opacity-80"
               >
-                <SymbolView {...symbolProps("message.fill")} size={18} tintColor={colors.foreground} />
+                <SymbolView {...symbolProps(WHATSAPP_SYMBOL)} size={18} tintColor={colors.foreground} />
                 <Text className="font-mb">WhatsApp</Text>
               </Pressable>
             </View>
