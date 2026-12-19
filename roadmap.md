@@ -1068,3 +1068,6 @@ Ordinea aleasă (19 dec 2026): Clienți și potriviri → Calendar și activită
 - [ ] Contracte, Comisioane, Rapoarte, Obiective.
 - [ ] Studio AI, Floor Planner, Clipurile mele, Habi.
 - [ ] Setări agenție, Agenți, Tichete, abonament.
+
+## Capturi App Store
+- [x] screenshot-1.png (Azi) și screenshot-2.png (Lead-uri), 1290x2796 (capturate în Quick view: linkul aplicației nu se deschide pe simulatorul iPhone), în `expo/assets/app-store/`, cu date de exemplu inventate (`expo/lib/sample-data.ts`, link `lovable-sample-data=1`); copii în Files, colecția „App Store screenshots”.

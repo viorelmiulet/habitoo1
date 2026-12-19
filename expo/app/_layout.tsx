@@ -6,8 +6,8 @@ import Constants from "expo-constants";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colorScheme } from "nativewind";
-import { useLayoutEffect } from "react";
-import { Platform } from "react-native";
+import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
+import { Linking, Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { LovablePreviewErrorReporter } from "../components/lovable-preview-error-reporter";
@@ -19,6 +19,7 @@ import { LovableApiGate } from "../components/lovable-api-gate";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
+import { applySampleDataLink, isSampleData, SAMPLE_USER_ID, subscribeSampleData } from "../lib/sample-data";
 import { StoreProvider } from "../lib/store";
 import { useSession } from "../lib/supabase-auth";
 import { font, navigationThemes, useAppColorScheme, useThemeColors } from "../lib/theme";
@@ -63,7 +64,15 @@ export default function RootLayout() {
   const entranceReady = useEntranceReady();
   const colors = useThemeColors();
   const { session, loading: sessionLoading } = useSession();
-  const signedIn = Boolean(session);
+  // Store screenshots open the app with made-up records, without an account (lib/sample-data.ts).
+  const sample = useSyncExternalStore(subscribeSampleData, isSampleData, isSampleData);
+  const signedIn = Boolean(session) || sample;
+
+  useEffect(() => {
+    Linking.getInitialURL().then(applySampleDataLink).catch(() => undefined);
+    const subscription = Linking.addEventListener("url", ({ url }) => applySampleDataLink(url));
+    return () => subscription.remove();
+  }, []);
   const [fontsReady] = useFonts({ Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
 
   useLayoutEffect(() => {
@@ -93,7 +102,7 @@ export default function RootLayout() {
                 <ReduceMotionSync />
                 <OSBridge />
                 <StatusBar style="auto" />
-                <StoreProvider userId={session?.user.id ?? null}>
+                <StoreProvider userId={sample ? SAMPLE_USER_ID : (session?.user.id ?? null)}>
                   <LovableApiGate>
                   <ExpandHost>
                     <Stack

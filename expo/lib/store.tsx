@@ -26,6 +26,7 @@ import {
 import type { ClientRequest, Contact, ContactDetail, ContactFields, RequestDetail, RequestFields } from "./clients";
 import type { Deal, Lead, LeadDetail, Profile, Property, PropertyDetail, Stage } from "./data";
 import { BackendUnavailableError, isBackendAvailable } from "./lovable-api";
+import { isSampleData, sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleViewings } from "./sample-data";
 import { startOfDay, type Viewing } from "./schedule";
 
 /** What the first load is doing. `unavailable`: this copy of the app has no CRM to talk to. */
@@ -201,6 +202,12 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const fetchClients = useCallback(
     async (quiet: boolean) => {
       const mine = session.current;
+      if (isSampleData()) {
+        setContacts(sampleContacts);
+        setRequests(sampleRequests());
+        setClientsState("ready");
+        return;
+      }
       if (!isBackendAvailable()) {
         setClientsState("unavailable");
         setClientsProblem("Datele agenției nu sunt disponibile în această previzualizare.");
@@ -225,6 +232,18 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const load = useCallback(
     async (quiet: boolean) => {
       const mine = session.current;
+      if (isSampleData()) {
+        // Store screenshots: made-up records in place of the CRM and the signed-in account.
+        const sample = sampleProperties();
+        setProfile(sampleProfile);
+        setProperties(sample);
+        remember(sample);
+        setLeads(sampleLeads());
+        setViewings(sampleViewings());
+        setProblem(null);
+        setState("ready");
+        return;
+      }
       if (!isBackendAvailable()) {
         setState("unavailable");
         setProblem("Datele agenției nu sunt disponibile în această previzualizare.");
@@ -248,7 +267,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
         setState("error");
       }
     },
-    [fetchClients, fetchLeads, fetchProperties, fetchViewings],
+    [fetchClients, fetchLeads, fetchProperties, fetchViewings, remember],
   );
 
   useEffect(() => {
