@@ -1049,3 +1049,7 @@
 - [x] ACP fără citiri/coloană Facebook, potrivire geografică păstrată în demand-place; codul social și testele dedicate eliminate.
 - [x] Job nocturn, trei funcții și trigger de normalizare eliminate; 13/13 teste exclusiv noi/modificate și build OK, fără publicare.
 - [ ] Eliminare tabel social_requests: blocată de permisiunea pentru modificări incompatibile; tabelul gol rămâne cu scrierile blocate pentru cititorul ACP încă publicat.
+
+## Aplicație iPhone și Android — preluare Habitoo CRM Mobile
+- [x] Proiectul sursă verificat: aplicație Expo cu proprietăți, lead-uri și vizionări demonstrative, fără autentificare CRM.
+- [ ] Adăugare și preluare în acest proiect: așteaptă răspunsul privind conturi/date comune sau aplicație separată.
