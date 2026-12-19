@@ -170,3 +170,131 @@ export async function audit(
     /* fără efect asupra operației */
   }
 }
+
+// —— Clienți: contacte și cereri ——
+export const CONTACT_COLUMNS =
+  "id,first_name,last_name,type,phone,email,company,source,notes,gdpr_consent,gdpr_consent_method,gdpr_consent_at,created_at" as const;
+
+export type ContactRow = {
+  id: string;
+  first_name: string;
+  last_name: string;
+  type: Database["public"]["Enums"]["contact_type"];
+  phone: string | null;
+  email: string | null;
+  company: string | null;
+  source: string | null;
+  notes: string | null;
+  gdpr_consent: boolean | null;
+  gdpr_consent_method: string | null;
+  gdpr_consent_at: string | null;
+  created_at: string;
+};
+
+export function contactName(row: { first_name: string | null; last_name: string | null; company?: string | null }): string {
+  return [row.first_name, row.last_name].map((part) => part?.trim()).filter(Boolean).join(" ") || row.company?.trim() || "Fără nume";
+}
+
+export function toContactSummary(row: ContactRow) {
+  return {
+    id: row.id,
+    name: contactName(row),
+    type: row.type,
+    phone: row.phone?.trim() || null,
+    email: row.email?.trim() || null,
+    company: row.company?.trim() || null,
+    consent: row.gdpr_consent === true,
+  };
+}
+
+export function toContactDetail(row: ContactRow, requests: ReturnType<typeof toRequestSummary>[]) {
+  return {
+    ...toContactSummary(row),
+    firstName: row.first_name ?? "",
+    lastName: row.last_name ?? "",
+    source: row.source?.trim() || null,
+    notes: row.notes?.trim() || "",
+    consentMethod: row.gdpr_consent === true ? row.gdpr_consent_method : null,
+    consentAt: row.gdpr_consent === true && row.gdpr_consent_at ? new Date(row.gdpr_consent_at).toISOString() : null,
+    createdAt: new Date(row.created_at).toISOString(),
+    requests,
+  };
+}
+
+export const REQUEST_COLUMNS =
+  "id,title,kind,property_type,budget_min,budget_max,currency,cities,areas,rooms_min,rooms_max,status,priority,contact_id,created_at,surface_min,floor_preference,furnished,wants_parking,wants_balcony,term,source,notes,features" as const;
+
+export type RequestRow = {
+  id: string;
+  title: string;
+  kind: Database["public"]["Enums"]["request_kind"];
+  property_type: string | null;
+  budget_min: number | null;
+  budget_max: number | null;
+  currency: string;
+  cities: string[] | null;
+  areas: string[] | null;
+  rooms_min: number | null;
+  rooms_max: number | null;
+  status: string;
+  priority: string;
+  contact_id: string | null;
+  created_at: string;
+  surface_min: number | null;
+  floor_preference: string | null;
+  furnished: boolean | null;
+  wants_parking: boolean | null;
+  wants_balcony: boolean | null;
+  term: string | null;
+  source: string | null;
+  notes: string | null;
+  features: string[] | null;
+};
+
+type ContactMini = { id: string; name: string; phone: string | null };
+
+export function toRequestSummary(row: RequestRow, contact: ContactMini | null) {
+  return {
+    id: row.id,
+    title: row.title?.trim() || "Cerere",
+    kind: row.kind,
+    propertyType: row.property_type,
+    budgetMin: row.budget_min,
+    budgetMax: row.budget_max,
+    currency: row.currency || "EUR",
+    cities: row.cities ?? [],
+    areas: row.areas ?? [],
+    roomsMin: row.rooms_min,
+    roomsMax: row.rooms_max,
+    status: row.status,
+    priority: row.priority,
+    contact,
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+}
+
+export function toRequestDetail(row: RequestRow, contact: ContactMini | null) {
+  return {
+    ...toRequestSummary(row, contact),
+    surfaceMin: row.surface_min,
+    floorPreference: row.floor_preference?.trim() || null,
+    furnished: row.furnished === true,
+    wantsParking: row.wants_parking === true,
+    wantsBalcony: row.wants_balcony === true,
+    features: row.features ?? [],
+    term: row.term?.trim() || null,
+    source: row.source?.trim() || null,
+    notes: row.notes?.trim() || "",
+  };
+}
+
+/** Numele și telefonul contactelor de care sunt legate cererile (RLS decide ce se vede). */
+export async function contactMinis(supabase: Db, ids: (string | null)[]): Promise<Map<string, ContactMini>> {
+  const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))];
+  const map = new Map<string, ContactMini>();
+  if (unique.length === 0) return map;
+  const { data, error } = await supabase.from("contacts").select("id,first_name,last_name,company,phone").in("id", unique);
+  if (error) throw error;
+  for (const row of data ?? []) map.set(row.id, { id: row.id, name: contactName(row), phone: row.phone?.trim() || null });
+  return map;
+}

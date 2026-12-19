@@ -4,17 +4,26 @@ import { AppState } from "react-native";
 import {
   addMobileLeadNote,
   ApiError,
+  createMobileContact,
   createMobileLead,
+  createMobileRequest,
+  getMobileContact,
   getMobileLead,
   getMobileProfile,
   getMobileProperty,
+  getMobileRequest,
+  listMobileContacts,
   listMobileLeads,
   listMobileProperties,
+  listMobileRequests,
   listMobileViewings,
   removeMobileLead,
   setMobileLeadStage,
   setMobileViewingDone,
+  updateMobileContact,
+  updateMobileRequest,
 } from "./api.gen";
+import type { ClientRequest, Contact, ContactDetail, ContactFields, RequestDetail, RequestFields } from "./clients";
 import type { Deal, Lead, LeadDetail, Profile, Property, PropertyDetail, Stage } from "./data";
 import { BackendUnavailableError, isBackendAvailable } from "./lovable-api";
 import { startOfDay, type Viewing } from "./schedule";
@@ -54,6 +63,27 @@ type Store = {
 
   viewings: Viewing[];
   setViewingDone: (id: string, done: boolean) => Promise<void>;
+
+  /** Contacts and requests load when the Clienți tab first opens. */
+  clientsState: LoadState | "idle";
+  clientsProblem: string | null;
+  loadClients: () => void;
+  contacts: Contact[];
+  contactQuery: string;
+  contactsLoading: boolean;
+  contactsMore: boolean;
+  searchContacts: (q: string) => void;
+  loadMoreContacts: () => void;
+  contactDetail: (id: string) => ContactDetail | undefined;
+  loadContact: (id: string) => Promise<void>;
+  /** `id` null adds a contact; otherwise only the fields given change. */
+  saveContact: (id: string | null, fields: ContactFields & { firstName?: string }) => Promise<ContactDetail>;
+  requests: ClientRequest[];
+  requestsMore: boolean;
+  loadMoreRequests: () => void;
+  requestDetail: (id: string) => RequestDetail | undefined;
+  loadRequest: (id: string) => Promise<void>;
+  saveRequest: (id: string | null, fields: RequestFields) => Promise<RequestDetail>;
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -87,12 +117,25 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const [leadsMore, setLeadsMore] = useState(false);
   const [leadDetails, setLeadDetails] = useState<Record<string, LeadDetail>>({});
   const [viewings, setViewings] = useState<Viewing[]>([]);
+  const [clientsState, setClientsState] = useState<LoadState | "idle">("idle");
+  const [clientsProblem, setClientsProblem] = useState<string | null>(null);
+  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [contactQuery, setContactQuery] = useState("");
+  const [contactsLoading, setContactsLoading] = useState(false);
+  const [contactsMore, setContactsMore] = useState(false);
+  const [contactDetails, setContactDetails] = useState<Record<string, ContactDetail>>({});
+  const [requests, setRequests] = useState<ClientRequest[]>([]);
+  const [requestsMore, setRequestsMore] = useState(false);
+  const [requestDetails, setRequestDetails] = useState<Record<string, RequestDetail>>({});
+  const contactSearch = useRef(0);
+  const contactQueryRef = useRef("");
+  const clientsLoaded = useRef(false);
 
   // Answers that arrive after the agent signed out, or after a newer search, are dropped.
   const session = useRef(0);
   const search = useRef(0);
   const filterRef = useRef(NO_FILTER);
-  const busy = useRef({ properties: false, leads: false });
+  const busy = useRef({ properties: false, leads: false, contacts: false, requests: false });
 
   const remember = useCallback((list: (Property | null)[]) => {
     const found = list.filter((p): p is Property => p !== null);
@@ -133,6 +176,52 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     setLeadsMore(page.hasMore);
   }, []);
 
+  const fetchContacts = useCallback(async (q: string, offset: number) => {
+    const mine = session.current;
+    const turn = offset === 0 ? ++contactSearch.current : contactSearch.current;
+    setContactsLoading(true);
+    try {
+      const page = await listMobileContacts({ offset, ...(q.trim() ? { q: q.trim() } : {}) });
+      if (mine !== session.current || turn !== contactSearch.current) return;
+      setContacts((before) => (offset === 0 ? page.contacts : [...before, ...page.contacts.filter((c) => !before.some((b) => b.id === c.id))]));
+      setContactsMore(page.hasMore);
+    } finally {
+      if (mine === session.current && turn === contactSearch.current) setContactsLoading(false);
+    }
+  }, []);
+
+  const fetchRequests = useCallback(async (offset: number) => {
+    const mine = session.current;
+    const page = await listMobileRequests({ offset });
+    if (mine !== session.current) return;
+    setRequests((before) => (offset === 0 ? page.requests : [...before, ...page.requests.filter((r) => !before.some((b) => b.id === r.id))]));
+    setRequestsMore(page.hasMore);
+  }, []);
+
+  const fetchClients = useCallback(
+    async (quiet: boolean) => {
+      const mine = session.current;
+      if (!isBackendAvailable()) {
+        setClientsState("unavailable");
+        setClientsProblem("Datele agenției nu sunt disponibile în această previzualizare.");
+        return;
+      }
+      if (!quiet) setClientsState("loading");
+      try {
+        await Promise.all([fetchContacts(contactQueryRef.current, 0), fetchRequests(0)]);
+        if (mine !== session.current) return;
+        clientsLoaded.current = true;
+        setClientsProblem(null);
+        setClientsState("ready");
+      } catch (error) {
+        if (mine !== session.current || quiet) return;
+        setClientsProblem(problemText(error, "Nu am putut încărca clienții. Verifică internetul și încearcă din nou."));
+        setClientsState("error");
+      }
+    },
+    [fetchContacts, fetchRequests],
+  );
+
   const load = useCallback(
     async (quiet: boolean) => {
       const mine = session.current;
@@ -147,6 +236,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
         if (mine !== session.current) return;
         setProfile(me);
         await Promise.all([fetchViewings(), fetchLeads(0), fetchProperties(filterRef.current, 0)]);
+        if (clientsLoaded.current) void fetchClients(true);
         if (mine !== session.current) return;
         setProblem(null);
         setState("ready");
@@ -158,7 +248,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
         setState("error");
       }
     },
-    [fetchLeads, fetchProperties, fetchViewings],
+    [fetchClients, fetchLeads, fetchProperties, fetchViewings],
   );
 
   useEffect(() => {
@@ -175,6 +265,18 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     setLeadsMore(false);
     setLeadDetails({});
     setViewings([]);
+    contactSearch.current += 1;
+    contactQueryRef.current = "";
+    clientsLoaded.current = false;
+    setClientsState("idle");
+    setClientsProblem(null);
+    setContacts([]);
+    setContactQuery("");
+    setContactsMore(false);
+    setContactDetails({});
+    setRequests([]);
+    setRequestsMore(false);
+    setRequestDetails({});
     setProblem(null);
     setState("loading");
     if (!userId) return;
@@ -295,6 +397,109 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     }
   }, []);
 
+  const loadClients = useCallback(() => void fetchClients(clientsLoaded.current), [fetchClients]);
+
+  const searchContacts = useCallback(
+    (q: string) => {
+      contactQueryRef.current = q;
+      setContactQuery(q);
+      fetchContacts(q, 0).catch(() => undefined);
+    },
+    [fetchContacts],
+  );
+
+  const loadMoreContacts = useCallback(() => {
+    if (!contactsMore || busy.current.contacts) return;
+    busy.current.contacts = true;
+    fetchContacts(contactQueryRef.current, contacts.length)
+      .catch(() => undefined)
+      .finally(() => {
+        busy.current.contacts = false;
+      });
+  }, [contacts.length, contactsMore, fetchContacts]);
+
+  const loadMoreRequests = useCallback(() => {
+    if (!requestsMore || busy.current.requests) return;
+    busy.current.requests = true;
+    fetchRequests(requests.length)
+      .catch(() => undefined)
+      .finally(() => {
+        busy.current.requests = false;
+      });
+  }, [fetchRequests, requests.length, requestsMore]);
+
+  const keepRequests = useCallback((list: ClientRequest[], prepend: boolean) => {
+    setRequests((before) => {
+      const known = new Set(before.map((r) => r.id));
+      const updated = before.map((r) => list.find((next) => next.id === r.id) ?? r);
+      return prepend ? [...list.filter((r) => !known.has(r.id)), ...updated] : updated;
+    });
+  }, []);
+
+  const keepContact = useCallback(
+    (detail: ContactDetail, prepend: boolean) => {
+      setContactDetails((all) => ({ ...all, [detail.id]: detail }));
+      setContacts((before) => (before.some((c) => c.id === detail.id) ? before.map((c) => (c.id === detail.id ? detail : c)) : prepend ? [detail, ...before] : before));
+      // A renamed contact shows its new name on its requests too.
+      keepRequests(detail.requests, false);
+    },
+    [keepRequests],
+  );
+
+  const loadContact = useCallback(
+    async (id: string) => {
+      const mine = session.current;
+      const detail = await getMobileContact({ id });
+      if (mine === session.current) keepContact(detail, false);
+    },
+    [keepContact],
+  );
+
+  const saveContact = useCallback(
+    async (id: string | null, fields: ContactFields & { firstName?: string }) => {
+      const mine = session.current;
+      const detail = id ? await updateMobileContact({ id, ...fields }) : await createMobileContact({ ...fields, firstName: fields.firstName ?? "" });
+      if (mine === session.current) keepContact(detail, id === null);
+      return detail;
+    },
+    [keepContact],
+  );
+
+  const keepRequest = useCallback(
+    (detail: RequestDetail, prepend: boolean) => {
+      setRequestDetails((all) => ({ ...all, [detail.id]: detail }));
+      keepRequests([detail], prepend);
+      const owner = detail.contact?.id;
+      if (!owner) return;
+      setContactDetails((all) => {
+        const contact = all[owner];
+        if (!contact) return all;
+        const listed = contact.requests.some((r) => r.id === detail.id);
+        return { ...all, [owner]: { ...contact, requests: listed ? contact.requests.map((r) => (r.id === detail.id ? detail : r)) : [detail, ...contact.requests] } };
+      });
+    },
+    [keepRequests],
+  );
+
+  const loadRequest = useCallback(
+    async (id: string) => {
+      const mine = session.current;
+      const detail = await getMobileRequest({ id });
+      if (mine === session.current) keepRequest(detail, false);
+    },
+    [keepRequest],
+  );
+
+  const saveRequest = useCallback(
+    async (id: string | null, fields: RequestFields) => {
+      const mine = session.current;
+      const detail = id ? await updateMobileRequest({ id, ...fields }) : await createMobileRequest({ ...fields, kind: fields.kind ?? "buy" });
+      if (mine === session.current) keepRequest(detail, id === null);
+      return detail;
+    },
+    [keepRequest],
+  );
+
   const value = useMemo<Store>(
     () => ({
       state,
@@ -322,8 +527,26 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       addNote,
       viewings,
       setViewingDone,
+      clientsState,
+      clientsProblem,
+      loadClients,
+      contacts,
+      contactQuery,
+      contactsLoading,
+      contactsMore,
+      searchContacts,
+      loadMoreContacts,
+      contactDetail: (id) => contactDetails[id],
+      loadContact,
+      saveContact,
+      requests,
+      requestsMore,
+      loadMoreRequests,
+      requestDetail: (id) => requestDetails[id],
+      loadRequest,
+      saveRequest,
     }),
-    [state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

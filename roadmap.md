@@ -1058,7 +1058,9 @@
 
 ## Aplicația de telefon — toate opțiunile de pe web
 Cerere: toate secțiunile CRM-ului de pe web și în aplicația de telefon. Se livrează pe etape; ordinea așteaptă alegerea solicitantului.
-- [ ] Clienți: Contacte, Cereri, Potriviri noi, Matching.
+Ordinea aleasă (19 dec 2026): Clienți și potriviri → Calendar și activități → Proprietăți complete (adăugare, editare, publicare pe portaluri) → Mesaje și notificări; funcțiile AI exact ca pe web.
+- [x] Clienți — Contacte și Cereri: fila „Clienți” (listă, căutare, fișă, adăugare, editare, acord cu mod, starea cererii); 8 operații noi sub `mobile/`; teste 6 (reguli server) + 10 (telefon), typecheck, lint, build OK; fără cont: 401 și ecran de autentificare. Cu agent autentificat: neverificat.
+- [ ] Clienți — Potriviri noi și Matching.
 - [ ] Calendar și Activități (adăugare/editare vizionări și sarcini).
 - [ ] Proprietăți: adăugare/editare, poze, Publicare pe portaluri, Ansambluri.
 - [ ] WhatsApp, chat între agenți, Notificări.

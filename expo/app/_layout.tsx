@@ -113,6 +113,10 @@ export default function RootLayout() {
                         <Stack.Screen name="property/[id]" />
                         <Stack.Screen name="lead/[id]" options={{ headerShown: true, title: "Lead" }} />
                         <Stack.Screen name="account" options={{ headerShown: true, title: "Cont" }} />
+                        <Stack.Screen name="contact/[id]" options={{ headerShown: true, title: "" }} />
+                        <Stack.Screen name="request/[id]" options={{ headerShown: true, title: "" }} />
+                        <Stack.Screen name="contact-form" options={{ headerShown: true, title: "Contact" }} />
+                        <Stack.Screen name="request-form" options={{ headerShown: true, title: "Cerere" }} />
                         <Stack.Screen
                           name="new-lead"
                           options={{

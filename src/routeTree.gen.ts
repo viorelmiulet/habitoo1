@@ -188,10 +188,12 @@ import { Route as ApiPublicMailgunInboundRouteImport } from './routes/api/public
 import { Route as ApiPublicMarketListingsUpsertRouteImport } from './routes/api/public/market-listings/upsert'
 import { Route as ApiPublicMetaDataDeletionRouteImport } from './routes/api/public/meta/data-deletion'
 import { Route as ApiPublicMetaDeauthorizeRouteImport } from './routes/api/public/meta/deauthorize'
+import { Route as ApiPublicMobileContactsRouteImport } from './routes/api/public/mobile/contacts'
 import { Route as ApiPublicMobileLeadsRouteImport } from './routes/api/public/mobile/leads'
 import { Route as ApiPublicMobileLinksRouteImport } from './routes/api/public/mobile/links'
 import { Route as ApiPublicMobileMeRouteImport } from './routes/api/public/mobile/me'
 import { Route as ApiPublicMobilePropertiesRouteImport } from './routes/api/public/mobile/properties'
+import { Route as ApiPublicMobileRequestsRouteImport } from './routes/api/public/mobile/requests'
 import { Route as ApiPublicMobileViewingsRouteImport } from './routes/api/public/mobile/viewings'
 import { Route as ApiPublicOutreachUnsubscribeRouteImport } from './routes/api/public/outreach/unsubscribe'
 import { Route as ApiPublicPartnerLogoIdRouteImport } from './routes/api/public/partner-logo/$id'
@@ -220,8 +222,10 @@ import { Route as ApiPublicFeedProperstarAgencyKeyRouteImport } from './routes/a
 import { Route as ApiPublicHomepitchV1PropertiesRouteImport } from './routes/api/public/homepitch/v1/properties'
 import { Route as ApiPublicListingsMediaIdRouteImport } from './routes/api/public/listings/media.$id'
 import { Route as ApiPublicMetaOauthCallbackRouteImport } from './routes/api/public/meta/oauth.callback'
+import { Route as ApiPublicMobileContactsIdRouteImport } from './routes/api/public/mobile/contacts.$id'
 import { Route as ApiPublicMobileLeadsIdRouteImport } from './routes/api/public/mobile/leads.$id'
 import { Route as ApiPublicMobilePropertiesIdRouteImport } from './routes/api/public/mobile/properties.$id'
+import { Route as ApiPublicMobileRequestsIdRouteImport } from './routes/api/public/mobile/requests.$id'
 import { Route as ApiPublicMobileViewingsIdRouteImport } from './routes/api/public/mobile/viewings.$id'
 import { Route as ApiPublicNeutralOfferMediaCodeIndexRouteImport } from './routes/api/public/neutral-offer-media.$code.$index'
 import { Route as ApiPublicPartnerV1SplatRouteImport } from './routes/api/public/partner/v1/$'
@@ -1297,6 +1301,11 @@ const ApiPublicMetaDeauthorizeRoute =
     path: '/api/public/meta/deauthorize',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileContactsRoute = ApiPublicMobileContactsRouteImport.update({
+  id: '/api/public/mobile/contacts',
+  path: '/api/public/mobile/contacts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMobileLeadsRoute = ApiPublicMobileLeadsRouteImport.update({
   id: '/api/public/mobile/leads',
   path: '/api/public/mobile/leads',
@@ -1318,6 +1327,11 @@ const ApiPublicMobilePropertiesRoute =
     path: '/api/public/mobile/properties',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileRequestsRoute = ApiPublicMobileRequestsRouteImport.update({
+  id: '/api/public/mobile/requests',
+  path: '/api/public/mobile/requests',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMobileViewingsRoute = ApiPublicMobileViewingsRouteImport.update({
   id: '/api/public/mobile/viewings',
   path: '/api/public/mobile/viewings',
@@ -1478,6 +1492,12 @@ const ApiPublicMetaOauthCallbackRoute =
     path: '/api/public/meta/oauth/callback',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileContactsIdRoute =
+  ApiPublicMobileContactsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicMobileContactsRoute,
+  } as any)
 const ApiPublicMobileLeadsIdRoute = ApiPublicMobileLeadsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -1488,6 +1508,12 @@ const ApiPublicMobilePropertiesIdRoute =
     id: '/$id',
     path: '/$id',
     getParentRoute: () => ApiPublicMobilePropertiesRoute,
+  } as any)
+const ApiPublicMobileRequestsIdRoute =
+  ApiPublicMobileRequestsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicMobileRequestsRoute,
   } as any)
 const ApiPublicMobileViewingsIdRoute =
   ApiPublicMobileViewingsIdRouteImport.update({
@@ -2110,10 +2136,12 @@ export interface FileRoutesByFullPath {
   '/api/public/market-listings/upsert': typeof ApiPublicMarketListingsUpsertRoute
   '/api/public/meta/data-deletion': typeof ApiPublicMetaDataDeletionRoute
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
+  '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
   '/api/public/mobile/leads': typeof ApiPublicMobileLeadsRouteWithChildren
   '/api/public/mobile/links': typeof ApiPublicMobileLinksRoute
   '/api/public/mobile/me': typeof ApiPublicMobileMeRoute
   '/api/public/mobile/properties': typeof ApiPublicMobilePropertiesRouteWithChildren
+  '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
   '/api/public/mobile/viewings': typeof ApiPublicMobileViewingsRouteWithChildren
   '/api/public/outreach/unsubscribe': typeof ApiPublicOutreachUnsubscribeRoute
   '/api/public/partner-logo/$id': typeof ApiPublicPartnerLogoIdRoute
@@ -2152,8 +2180,10 @@ export interface FileRoutesByFullPath {
   '/api/public/homepitch/v1/properties': typeof ApiPublicHomepitchV1PropertiesRouteWithChildren
   '/api/public/listings/media/$id': typeof ApiPublicListingsMediaIdRoute
   '/api/public/meta/oauth/callback': typeof ApiPublicMetaOauthCallbackRoute
+  '/api/public/mobile/contacts/$id': typeof ApiPublicMobileContactsIdRoute
   '/api/public/mobile/leads/$id': typeof ApiPublicMobileLeadsIdRouteWithChildren
   '/api/public/mobile/properties/$id': typeof ApiPublicMobilePropertiesIdRoute
+  '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
   '/api/public/mobile/viewings/$id': typeof ApiPublicMobileViewingsIdRoute
   '/api/public/neutral-offer-media/$code/$index': typeof ApiPublicNeutralOfferMediaCodeIndexRoute
   '/api/public/partner/v1/$': typeof ApiPublicPartnerV1SplatRoute
@@ -2397,10 +2427,12 @@ export interface FileRoutesByTo {
   '/api/public/market-listings/upsert': typeof ApiPublicMarketListingsUpsertRoute
   '/api/public/meta/data-deletion': typeof ApiPublicMetaDataDeletionRoute
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
+  '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
   '/api/public/mobile/leads': typeof ApiPublicMobileLeadsRouteWithChildren
   '/api/public/mobile/links': typeof ApiPublicMobileLinksRoute
   '/api/public/mobile/me': typeof ApiPublicMobileMeRoute
   '/api/public/mobile/properties': typeof ApiPublicMobilePropertiesRouteWithChildren
+  '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
   '/api/public/mobile/viewings': typeof ApiPublicMobileViewingsRouteWithChildren
   '/api/public/outreach/unsubscribe': typeof ApiPublicOutreachUnsubscribeRoute
   '/api/public/partner-logo/$id': typeof ApiPublicPartnerLogoIdRoute
@@ -2439,8 +2471,10 @@ export interface FileRoutesByTo {
   '/api/public/homepitch/v1/properties': typeof ApiPublicHomepitchV1PropertiesRouteWithChildren
   '/api/public/listings/media/$id': typeof ApiPublicListingsMediaIdRoute
   '/api/public/meta/oauth/callback': typeof ApiPublicMetaOauthCallbackRoute
+  '/api/public/mobile/contacts/$id': typeof ApiPublicMobileContactsIdRoute
   '/api/public/mobile/leads/$id': typeof ApiPublicMobileLeadsIdRouteWithChildren
   '/api/public/mobile/properties/$id': typeof ApiPublicMobilePropertiesIdRoute
+  '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
   '/api/public/mobile/viewings/$id': typeof ApiPublicMobileViewingsIdRoute
   '/api/public/neutral-offer-media/$code/$index': typeof ApiPublicNeutralOfferMediaCodeIndexRoute
   '/api/public/partner/v1/$': typeof ApiPublicPartnerV1SplatRoute
@@ -2690,10 +2724,12 @@ export interface FileRoutesById {
   '/api/public/market-listings/upsert': typeof ApiPublicMarketListingsUpsertRoute
   '/api/public/meta/data-deletion': typeof ApiPublicMetaDataDeletionRoute
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
+  '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
   '/api/public/mobile/leads': typeof ApiPublicMobileLeadsRouteWithChildren
   '/api/public/mobile/links': typeof ApiPublicMobileLinksRoute
   '/api/public/mobile/me': typeof ApiPublicMobileMeRoute
   '/api/public/mobile/properties': typeof ApiPublicMobilePropertiesRouteWithChildren
+  '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
   '/api/public/mobile/viewings': typeof ApiPublicMobileViewingsRouteWithChildren
   '/api/public/outreach/unsubscribe': typeof ApiPublicOutreachUnsubscribeRoute
   '/api/public/partner-logo/$id': typeof ApiPublicPartnerLogoIdRoute
@@ -2732,8 +2768,10 @@ export interface FileRoutesById {
   '/api/public/homepitch/v1/properties': typeof ApiPublicHomepitchV1PropertiesRouteWithChildren
   '/api/public/listings/media/$id': typeof ApiPublicListingsMediaIdRoute
   '/api/public/meta/oauth/callback': typeof ApiPublicMetaOauthCallbackRoute
+  '/api/public/mobile/contacts/$id': typeof ApiPublicMobileContactsIdRoute
   '/api/public/mobile/leads/$id': typeof ApiPublicMobileLeadsIdRouteWithChildren
   '/api/public/mobile/properties/$id': typeof ApiPublicMobilePropertiesIdRoute
+  '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
   '/api/public/mobile/viewings/$id': typeof ApiPublicMobileViewingsIdRoute
   '/api/public/neutral-offer-media/$code/$index': typeof ApiPublicNeutralOfferMediaCodeIndexRoute
   '/api/public/partner/v1/$': typeof ApiPublicPartnerV1SplatRoute
@@ -2983,10 +3021,12 @@ export interface FileRouteTypes {
     | '/api/public/market-listings/upsert'
     | '/api/public/meta/data-deletion'
     | '/api/public/meta/deauthorize'
+    | '/api/public/mobile/contacts'
     | '/api/public/mobile/leads'
     | '/api/public/mobile/links'
     | '/api/public/mobile/me'
     | '/api/public/mobile/properties'
+    | '/api/public/mobile/requests'
     | '/api/public/mobile/viewings'
     | '/api/public/outreach/unsubscribe'
     | '/api/public/partner-logo/$id'
@@ -3025,8 +3065,10 @@ export interface FileRouteTypes {
     | '/api/public/homepitch/v1/properties'
     | '/api/public/listings/media/$id'
     | '/api/public/meta/oauth/callback'
+    | '/api/public/mobile/contacts/$id'
     | '/api/public/mobile/leads/$id'
     | '/api/public/mobile/properties/$id'
+    | '/api/public/mobile/requests/$id'
     | '/api/public/mobile/viewings/$id'
     | '/api/public/neutral-offer-media/$code/$index'
     | '/api/public/partner/v1/$'
@@ -3270,10 +3312,12 @@ export interface FileRouteTypes {
     | '/api/public/market-listings/upsert'
     | '/api/public/meta/data-deletion'
     | '/api/public/meta/deauthorize'
+    | '/api/public/mobile/contacts'
     | '/api/public/mobile/leads'
     | '/api/public/mobile/links'
     | '/api/public/mobile/me'
     | '/api/public/mobile/properties'
+    | '/api/public/mobile/requests'
     | '/api/public/mobile/viewings'
     | '/api/public/outreach/unsubscribe'
     | '/api/public/partner-logo/$id'
@@ -3312,8 +3356,10 @@ export interface FileRouteTypes {
     | '/api/public/homepitch/v1/properties'
     | '/api/public/listings/media/$id'
     | '/api/public/meta/oauth/callback'
+    | '/api/public/mobile/contacts/$id'
     | '/api/public/mobile/leads/$id'
     | '/api/public/mobile/properties/$id'
+    | '/api/public/mobile/requests/$id'
     | '/api/public/mobile/viewings/$id'
     | '/api/public/neutral-offer-media/$code/$index'
     | '/api/public/partner/v1/$'
@@ -3562,10 +3608,12 @@ export interface FileRouteTypes {
     | '/api/public/market-listings/upsert'
     | '/api/public/meta/data-deletion'
     | '/api/public/meta/deauthorize'
+    | '/api/public/mobile/contacts'
     | '/api/public/mobile/leads'
     | '/api/public/mobile/links'
     | '/api/public/mobile/me'
     | '/api/public/mobile/properties'
+    | '/api/public/mobile/requests'
     | '/api/public/mobile/viewings'
     | '/api/public/outreach/unsubscribe'
     | '/api/public/partner-logo/$id'
@@ -3604,8 +3652,10 @@ export interface FileRouteTypes {
     | '/api/public/homepitch/v1/properties'
     | '/api/public/listings/media/$id'
     | '/api/public/meta/oauth/callback'
+    | '/api/public/mobile/contacts/$id'
     | '/api/public/mobile/leads/$id'
     | '/api/public/mobile/properties/$id'
+    | '/api/public/mobile/requests/$id'
     | '/api/public/mobile/viewings/$id'
     | '/api/public/neutral-offer-media/$code/$index'
     | '/api/public/partner/v1/$'
@@ -3785,10 +3835,12 @@ export interface RootRouteChildren {
   ApiPublicMarketListingsUpsertRoute: typeof ApiPublicMarketListingsUpsertRoute
   ApiPublicMetaDataDeletionRoute: typeof ApiPublicMetaDataDeletionRoute
   ApiPublicMetaDeauthorizeRoute: typeof ApiPublicMetaDeauthorizeRoute
+  ApiPublicMobileContactsRoute: typeof ApiPublicMobileContactsRouteWithChildren
   ApiPublicMobileLeadsRoute: typeof ApiPublicMobileLeadsRouteWithChildren
   ApiPublicMobileLinksRoute: typeof ApiPublicMobileLinksRoute
   ApiPublicMobileMeRoute: typeof ApiPublicMobileMeRoute
   ApiPublicMobilePropertiesRoute: typeof ApiPublicMobilePropertiesRouteWithChildren
+  ApiPublicMobileRequestsRoute: typeof ApiPublicMobileRequestsRouteWithChildren
   ApiPublicMobileViewingsRoute: typeof ApiPublicMobileViewingsRouteWithChildren
   ApiPublicOutreachUnsubscribeRoute: typeof ApiPublicOutreachUnsubscribeRoute
   ApiPublicPartnerLogoIdRoute: typeof ApiPublicPartnerLogoIdRoute
@@ -5129,6 +5181,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMetaDeauthorizeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/contacts': {
+      id: '/api/public/mobile/contacts'
+      path: '/api/public/mobile/contacts'
+      fullPath: '/api/public/mobile/contacts'
+      preLoaderRoute: typeof ApiPublicMobileContactsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/leads': {
       id: '/api/public/mobile/leads'
       path: '/api/public/mobile/leads'
@@ -5155,6 +5214,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/mobile/properties'
       fullPath: '/api/public/mobile/properties'
       preLoaderRoute: typeof ApiPublicMobilePropertiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/requests': {
+      id: '/api/public/mobile/requests'
+      path: '/api/public/mobile/requests'
+      fullPath: '/api/public/mobile/requests'
+      preLoaderRoute: typeof ApiPublicMobileRequestsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/mobile/viewings': {
@@ -5353,6 +5419,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMetaOauthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/contacts/$id': {
+      id: '/api/public/mobile/contacts/$id'
+      path: '/$id'
+      fullPath: '/api/public/mobile/contacts/$id'
+      preLoaderRoute: typeof ApiPublicMobileContactsIdRouteImport
+      parentRoute: typeof ApiPublicMobileContactsRoute
+    }
     '/api/public/mobile/leads/$id': {
       id: '/api/public/mobile/leads/$id'
       path: '/$id'
@@ -5366,6 +5439,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/mobile/properties/$id'
       preLoaderRoute: typeof ApiPublicMobilePropertiesIdRouteImport
       parentRoute: typeof ApiPublicMobilePropertiesRoute
+    }
+    '/api/public/mobile/requests/$id': {
+      id: '/api/public/mobile/requests/$id'
+      path: '/$id'
+      fullPath: '/api/public/mobile/requests/$id'
+      preLoaderRoute: typeof ApiPublicMobileRequestsIdRouteImport
+      parentRoute: typeof ApiPublicMobileRequestsRoute
     }
     '/api/public/mobile/viewings/$id': {
       id: '/api/public/mobile/viewings/$id'
@@ -6163,6 +6243,20 @@ const AgentiiRouteChildren: AgentiiRouteChildren = {
 const AgentiiRouteWithChildren =
   AgentiiRoute._addFileChildren(AgentiiRouteChildren)
 
+interface ApiPublicMobileContactsRouteChildren {
+  ApiPublicMobileContactsIdRoute: typeof ApiPublicMobileContactsIdRoute
+}
+
+const ApiPublicMobileContactsRouteChildren: ApiPublicMobileContactsRouteChildren =
+  {
+    ApiPublicMobileContactsIdRoute: ApiPublicMobileContactsIdRoute,
+  }
+
+const ApiPublicMobileContactsRouteWithChildren =
+  ApiPublicMobileContactsRoute._addFileChildren(
+    ApiPublicMobileContactsRouteChildren,
+  )
+
 interface ApiPublicMobileLeadsIdRouteChildren {
   ApiPublicMobileLeadsIdNotesRoute: typeof ApiPublicMobileLeadsIdNotesRoute
   ApiPublicMobileLeadsIdStageRoute: typeof ApiPublicMobileLeadsIdStageRoute
@@ -6202,6 +6296,20 @@ const ApiPublicMobilePropertiesRouteChildren: ApiPublicMobilePropertiesRouteChil
 const ApiPublicMobilePropertiesRouteWithChildren =
   ApiPublicMobilePropertiesRoute._addFileChildren(
     ApiPublicMobilePropertiesRouteChildren,
+  )
+
+interface ApiPublicMobileRequestsRouteChildren {
+  ApiPublicMobileRequestsIdRoute: typeof ApiPublicMobileRequestsIdRoute
+}
+
+const ApiPublicMobileRequestsRouteChildren: ApiPublicMobileRequestsRouteChildren =
+  {
+    ApiPublicMobileRequestsIdRoute: ApiPublicMobileRequestsIdRoute,
+  }
+
+const ApiPublicMobileRequestsRouteWithChildren =
+  ApiPublicMobileRequestsRoute._addFileChildren(
+    ApiPublicMobileRequestsRouteChildren,
   )
 
 interface ApiPublicMobileViewingsRouteChildren {
@@ -6518,10 +6626,12 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMarketListingsUpsertRoute: ApiPublicMarketListingsUpsertRoute,
   ApiPublicMetaDataDeletionRoute: ApiPublicMetaDataDeletionRoute,
   ApiPublicMetaDeauthorizeRoute: ApiPublicMetaDeauthorizeRoute,
+  ApiPublicMobileContactsRoute: ApiPublicMobileContactsRouteWithChildren,
   ApiPublicMobileLeadsRoute: ApiPublicMobileLeadsRouteWithChildren,
   ApiPublicMobileLinksRoute: ApiPublicMobileLinksRoute,
   ApiPublicMobileMeRoute: ApiPublicMobileMeRoute,
   ApiPublicMobilePropertiesRoute: ApiPublicMobilePropertiesRouteWithChildren,
+  ApiPublicMobileRequestsRoute: ApiPublicMobileRequestsRouteWithChildren,
   ApiPublicMobileViewingsRoute: ApiPublicMobileViewingsRouteWithChildren,
   ApiPublicOutreachUnsubscribeRoute: ApiPublicOutreachUnsubscribeRoute,
   ApiPublicPartnerLogoIdRoute: ApiPublicPartnerLogoIdRoute,

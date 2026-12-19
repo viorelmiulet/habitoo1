@@ -67,3 +67,100 @@ export const Viewing = z.object({
   property: PropertySummary.nullable(),
   person: z.object({ name: z.string(), phone: z.string().nullable(), leadId: z.uuid().nullable() }).nullable(),
 });
+
+// —— Clienți: contacte și cereri ——
+export const ContactType = z.enum(["owner", "buyer", "tenant", "investor", "agent", "partner", "developer", "company"]);
+export const ConsentMethod = z.enum(["verbal", "scris", "email", "formular pe site"]);
+export const RequestKind = z.enum(["buy", "rent", "invest"]);
+export const RequestStatus = z.enum(["new", "active", "working", "paused", "solved", "lost"]);
+export const RequestPriority = z.enum(["low", "medium", "high"]);
+
+export const ContactSummary = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  type: ContactType,
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+  company: z.string().nullable(),
+  consent: z.boolean(),
+});
+
+export const RequestSummary = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  kind: RequestKind,
+  propertyType: z.string().nullable(),
+  budgetMin: z.number().nullable(),
+  budgetMax: z.number().nullable(),
+  currency: z.string(),
+  cities: z.array(z.string()),
+  areas: z.array(z.string()),
+  roomsMin: z.number().nullable(),
+  roomsMax: z.number().nullable(),
+  /** Text liber în CRM: valorile cunoscute sunt în RequestStatus / RequestPriority. */
+  status: z.string(),
+  priority: z.string(),
+  contact: z.object({ id: z.uuid(), name: z.string(), phone: z.string().nullable() }).nullable(),
+  createdAt: timestamp,
+});
+
+export const ContactDetail = ContactSummary.extend({
+  firstName: z.string(),
+  lastName: z.string(),
+  source: z.string().nullable(),
+  notes: z.string(),
+  consentMethod: z.string().nullable(),
+  consentAt: timestamp.nullable(),
+  createdAt: timestamp,
+  requests: z.array(RequestSummary),
+});
+
+export const RequestDetail = RequestSummary.extend({
+  surfaceMin: z.number().nullable(),
+  floorPreference: z.string().nullable(),
+  furnished: z.boolean(),
+  wantsParking: z.boolean(),
+  wantsBalcony: z.boolean(),
+  features: z.array(z.string()),
+  term: z.string().nullable(),
+  source: z.string().nullable(),
+  notes: z.string(),
+});
+
+const shortText = z.string().trim().max(200);
+const amount = z.number().min(0).max(1_000_000_000_000).nullable();
+
+/** Câmpurile unui contact, la adăugare și la editare. Acordul se trimite doar când se schimbă. */
+export const ContactFields = z.object({
+  firstName: shortText,
+  lastName: shortText,
+  type: ContactType,
+  phone: z.string().trim().max(40),
+  email: z.string().trim().max(200),
+  company: shortText,
+  source: shortText,
+  notes: z.string().trim().max(5000),
+  consent: z.boolean(),
+  consentMethod: ConsentMethod,
+});
+
+export const RequestFields = z.object({
+  title: shortText,
+  kind: RequestKind,
+  contactId: z.uuid().nullable(),
+  propertyType: z.string().trim().max(40).nullable(),
+  budgetMin: amount,
+  budgetMax: amount,
+  currency: z.enum(["EUR", "RON", "USD"]),
+  cities: z.array(shortText).max(20),
+  areas: z.array(shortText).max(40),
+  roomsMin: z.number().int().min(0).max(50).nullable(),
+  roomsMax: z.number().int().min(0).max(50).nullable(),
+  surfaceMin: amount,
+  furnished: z.boolean(),
+  wantsParking: z.boolean(),
+  wantsBalcony: z.boolean(),
+  priority: RequestPriority,
+  status: RequestStatus,
+  notes: z.string().trim().max(5000),
+});
