@@ -24,9 +24,15 @@ export default {
         destructive: { DEFAULT: semantic("destructive"), foreground: semantic("destructive-foreground") },
         border: semantic("border"),
         input: semantic("input"),
+        plate: semantic("plate"),
+        "brass-text": semantic("brass-text"),
+        brass: "#d6a85a",
+        "on-plate": "#f2f4f6",
+        "on-plate-muted": "#a9b4bf",
       },
       // Spacing steps (Space and rhythm): gap-item, px-margin, mt-group, pt-pause, …; mirrored as `space` in lib/theme.ts.
       spacing: { inline: "4px", stack: "8px", item: "12px", inset: "16px", margin: "20px", group: "32px", pause: "48px", hero: "96px" },
+      fontFamily: { m: ["Manrope_500Medium"], ms: ["Manrope_600SemiBold"], mb: ["Manrope_700Bold"], mx: ["Manrope_800ExtraBold"] },
       borderWidth: { hairline: hairlineWidth() },
       height: { hairline: hairlineWidth() },
       borderRadius: {

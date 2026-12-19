@@ -1,13 +1,17 @@
 {
   "expo": {
-    "name": "Habitoo CRM",
+    "name": "Habitoo",
     "slug": "p0ed0592c57ac4230b7c4f4a2bb5746c5",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "scheme": "p0ed0592c57ac4230b7c4f4a2bb5746c5",
-    "platforms": ["ios", "android", "web"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,
@@ -24,7 +28,8 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-image",
-      "expo-font"
+      "expo-font",
+      "expo-secure-store"
     ],
     "android": {
       "package": "app.habitoocrm.wjwzm5"

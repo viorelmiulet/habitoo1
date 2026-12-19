@@ -11,40 +11,51 @@ export const space = { inline: 4, stack: 8, item: 12, inset: 16, margin: 20, gro
 export const hairline = StyleSheet.hairlineWidth;
 
 // Hex mirror of the RGB channels in global.css — change a token in both places.
+// Idea: the agency's brass door plate. Navy enamel carries the next viewing; brass marks the time. Motion verb: slide.
 export const palette = {
   light: {
-    background: "#f2f2f7",
-    foreground: "#000000",
+    background: "#f2f4f6",
+    foreground: "#0e1e2b",
     card: "#ffffff",
-    cardForeground: "#000000",
-    primary: "#0040dd",
+    cardForeground: "#0e1e2b",
+    primary: "#0e1e2b",
     primaryForeground: "#ffffff",
-    secondary: "#e5e5ea",
-    secondaryForeground: "#000000",
-    muted: "#e5e5ea",
-    mutedForeground: "#5c5c61",
-    destructive: "#d70015",
+    secondary: "#e4e8ec",
+    secondaryForeground: "#0e1e2b",
+    muted: "#e4e8ec",
+    mutedForeground: "#56616d",
+    destructive: "#a12a1f",
     destructiveForeground: "#ffffff",
-    border: "#e7e7e8",
-    input: "#e5e5ea",
+    border: "#dde2e7",
+    input: "#e4e8ec",
+    plate: "#0e1e2b",
+    brassText: "#8a6324",
   },
   dark: {
-    background: "#000000",
-    foreground: "#ffffff",
-    card: "#1c1c1e",
-    cardForeground: "#ffffff",
-    primary: "#409cff",
-    primaryForeground: "#000000",
-    secondary: "#2c2c2e",
-    secondaryForeground: "#ffffff",
-    muted: "#2c2c2e",
-    mutedForeground: "#98989d",
-    destructive: "#ff453a",
-    destructiveForeground: "#000000",
-    border: "#38383a",
-    input: "#2c2c2e",
+    background: "#0b1620",
+    foreground: "#e6eaee",
+    card: "#13212d",
+    cardForeground: "#e6eaee",
+    primary: "#d6a85a",
+    primaryForeground: "#0e1e2b",
+    secondary: "#182a39",
+    secondaryForeground: "#e6eaee",
+    muted: "#182a39",
+    mutedForeground: "#9aa7b4",
+    destructive: "#f08a80",
+    destructiveForeground: "#0b1620",
+    border: "#223545",
+    input: "#182a39",
+    plate: "#13212d",
+    brassText: "#d6a85a",
   },
 } as const;
+
+// Fixed in both appearances: brass and the lettering on the navy plate.
+export const brand = { brass: "#d6a85a", onPlate: "#f2f4f6", onPlateMuted: "#a9b4bf", navy: "#0e1e2b" } as const;
+
+// Manrope, one family name per weight (React Native picks a font file by name).
+export const font = { medium: "Manrope_500Medium", semibold: "Manrope_600SemiBold", bold: "Manrope_700Bold", heavy: "Manrope_800ExtraBold" } as const;
 
 export type ColorScheme = keyof typeof palette;
 export type ThemeColors = (typeof palette)[ColorScheme];

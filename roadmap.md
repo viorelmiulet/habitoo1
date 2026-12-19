@@ -1051,5 +1051,5 @@
 - [ ] Eliminare tabel social_requests: blocată de permisiunea pentru modificări incompatibile; tabelul gol rămâne cu scrierile blocate pentru cititorul ACP încă publicat.
 
 ## Aplicație iPhone și Android — preluare Habitoo CRM Mobile
-- [x] Proiectul sursă verificat: aplicație Expo cu proprietăți, lead-uri și vizionări demonstrative, fără autentificare CRM.
-- [ ] Adăugare și preluare în acest proiect: așteaptă răspunsul privind conturi/date comune sau aplicație separată.
+- [x] Aplicația de telefon adăugată în `expo/` și preluată din Habitoo CRM Mobile (Azi, Proprietăți, Lead-uri, fișe, lead nou, cont); verificată în Quick view, 5/5 teste, typecheck și lint OK.
+- [ ] Conectare la aceleași conturi și date CRM (autentificare, lead-uri, proprietăți, vizionări reale în locul exemplelor): așteaptă piesa de autentificare a telefonului, generată la următoarea rulare; apoi `expo-backend-api` + `supabase-auth-expo`, operații sub `src/routes/api/public/` cu RLS-ul apelantului și regula „doar lead-urile mele”.

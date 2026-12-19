@@ -1,0 +1,35 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Habitoo: CRM imobiliar",
+        "subtitle": "Lead-uri și proprietăți",
+        "description": "Toți clienții și proprietățile tale, într-un singur loc.\n\nHabitoo este un CRM imobiliar creat pentru agenți care lucrează din mers. Deschizi aplicația și vezi imediat ce ai de făcut azi, inclusiv următoarea vizionare.\n\nNu mai pierzi clienți printre mesaje și notițe. Adaugi un lead în câteva secunde: numele clientului, telefonul și ce caută. Apoi îl suni sau îi scrii pe WhatsApp direct din fișa lui.\n\nTe ajută să:\n\n• vezi pe ecranul de start programul zilei și următoarea vizionare\n• păstrezi lista de lead-uri la îndemână\n• ții evidența proprietăților și le găsești rapid\n• ajungi la vizionare cu ajutorul traseului\n• începi cu date de exemplu, pe care le ștergi când ești gata\n\nÎncearcă Habitoo și pune ordine în munca ta de zi cu zi.",
+        "keywords": [
+          "agent",
+          "clienți",
+          "vizionare",
+          "apartamente",
+          "case",
+          "vânzare",
+          "chirie",
+          "contacte",
+          "agenție",
+          "broker",
+          "imobile"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Habitoo: CRM imobiliar",
+        "shortDescription": "Lead-uri, proprietăți și vizionări pentru agenți imobiliari, într-un singur loc.",
+        "fullDescription": "Habitoo este un CRM imobiliar pentru agenți care vor să-și țină clienții și ofertele sub control, direct din telefon.\n\nEcranul de start îți arată ce ai de făcut azi și care este următoarea vizionare. De acolo poți deschide traseul sau poți apela clientul cu o atingere.\n\nGestionezi simplu lead-urile. Adaugi un client nou cu numele, telefonul și ce caută, iar fișa lui îți permite să îl suni sau să îi scrii pe WhatsApp imediat. Lista îți arată clar cine așteaptă un răspuns.\n\nTot ce vinzi sau închiriezi se găsește în secțiunea de proprietăți. Poți căuta rapid în listă și deschide detaliile fiecărui imobil, fără să cauți prin notițe sau mesaje.\n\nAplicația pornește cu date de exemplu, ca să vezi cum funcționează. Când ești gata, le ștergi și rămân doar contactele adăugate de tine.\n\nCe poți face în aplicație:\n- vezi programul zilei și următoarea vizionare\n- adaugi și urmărești clienți potențiali\n- suni sau trimiți mesaje pe WhatsApp din fișa clientului\n- ții evidența proprietăților din portofoliu\n- ajungi la întâlniri folosind traseul\n\nDescarcă aplicația și așază-ți munca de agent într-un flux clar, de la primul contact până la vizionare."
+      }
+    }
+  }
+}
