@@ -32,7 +32,8 @@
       "expo-secure-store"
     ],
     "android": {
-      "package": "app.habitoocrm.wjwzm5"
+      "package": "app.habitoocrm.wjwzm5",
+      "versionCode": 2
     }
   }
 }
