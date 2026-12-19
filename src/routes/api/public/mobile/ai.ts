@@ -16,14 +16,17 @@ export const Route = createFileRoute("/api/public/mobile/ai")({
         handler: async ({ supabase, userId }) => {
           const [usage, costs, profile] = await Promise.all([
             supabase.rpc("ai_credit_usage", {}),
-            supabase.from("ai_credit_costs").select("action,credits").in("action", ["listing_autofill", "text_fast"]),
+            supabase.from("ai_credit_costs").select("action,credits").in("action", ["listing_autofill", "text_fast", "text_standard", "lead_message_analysis"]),
             supabase.from("profiles").select("organization_id").eq("id", userId).maybeSingle(),
           ]);
           const credits = usage.error ? null : (usage.data as unknown as AiCreditUsage | null);
-          const cost = (action: "listing_autofill" | "text_fast") => costs.data?.find((row) => row.action === action)?.credits ?? DEFAULT_AI_CREDIT_COSTS[action];
+          const cost = (action: "listing_autofill" | "text_fast" | "text_standard" | "lead_message_analysis") => costs.data?.find((row) => row.action === action)?.credits ?? DEFAULT_AI_CREDIT_COSTS[action];
           const org = profile.data?.organization_id ?? null;
-          const { isAiFeatureEnabled } = await import("@/lib/ai/features/features.server");
-          const [descriptionEnabled, correctionEnabled] = org ? await Promise.all([isAiFeatureEnabled(org, "ai_description"), isAiFeatureEnabled(org, "ai_marketing")]) : [false, false];
+          const { isAiFeatureEnabled, isOrgAiEnabled } = await import("@/lib/ai/features/features.server");
+          // Fiecare comutator e cel pe care îl verifică funcția respectivă de pe site.
+          const [descriptionEnabled, correctionEnabled, orgAi, leadAssistEnabled, summaryEnabled] = org
+            ? await Promise.all([isAiFeatureEnabled(org, "ai_description"), isAiFeatureEnabled(org, "ai_marketing"), isOrgAiEnabled(org), isAiFeatureEnabled(org, "ai_lead_assist"), isAiFeatureEnabled(org, "ai_crm")])
+            : [false, false, false, false, false];
           return {
             used: Number(credits?.used ?? 0) || 0,
             limit: Number(credits?.limit ?? 0) || 0,
@@ -32,6 +35,12 @@ export const Route = createFileRoute("/api/public/mobile/ai")({
             descriptionCost: cost("listing_autofill"),
             correctionEnabled,
             correctionCost: cost("text_fast"),
+            suggestionsEnabled: orgAi && correctionEnabled,
+            suggestionsCost: cost("text_standard"),
+            leadAssistEnabled,
+            leadAssistCost: cost("lead_message_analysis"),
+            summaryEnabled,
+            summaryCost: cost("text_standard"),
           };
         },
       }),

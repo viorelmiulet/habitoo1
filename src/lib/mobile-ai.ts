@@ -1,4 +1,5 @@
 /** Reguli pure pentru funcțiile AI din aplicația de telefon (testate fără bază de date). */
+import { LEAD_INTENT_LABELS, type LeadIntent } from "@/lib/ai/lead-assist/schema";
 import { DESCRIPTION_KEYS, descriptionFieldOptions, type DescriptionInput } from "@/lib/ai/description/schema";
 import { propertyFormValues } from "@/lib/mobile-property";
 
@@ -40,4 +41,59 @@ export function descriptionSelection(values: Record<string, unknown>, choice: { 
 /** Titlul și descrierea salvate din telefon: titlul rămâne obligatoriu, ca în formular. */
 export function textSaveProblem(title: string): string | null {
   return title.trim() ? null : "Titlul este obligatoriu.";
+}
+
+/** Verificarea anunțului, în forma telefonului: nota și problemele, fără detaliile formularului de pe site. */
+export function toMobileCheck(row: { score: number; issues: { severity: "required" | "recommended" | "optional"; message: string; field: string }[] }) {
+  return { score: row.score, issues: row.issues.map((issue) => ({ severity: issue.severity, message: issue.message, field: issue.field })) };
+}
+
+type InsightRow = {
+  id: string;
+  updated_at: string | null;
+  intent: string | null;
+  score: number | null;
+  score_reason: string | null;
+  draft: string | null;
+  request_id: string | null;
+  request_created: boolean;
+  changes_applied_at: string | null;
+  proposed_changes: unknown;
+};
+
+/** Ultima analiză a unui lead. Se arată doar propunerile neconfirmate care au un fragment din conversație drept dovadă. */
+export function toMobileLeadInsight(row: InsightRow) {
+  const stored = Array.isArray(row.proposed_changes) ? (row.proposed_changes as { field?: unknown; text?: unknown; evidence?: unknown }[]) : [];
+  const changes = row.changes_applied_at
+    ? []
+    : stored.flatMap((change) =>
+        typeof change?.field === "string" && typeof change.text === "string" && typeof change.evidence === "string" && change.evidence.trim()
+          ? [{ field: change.field, text: change.text, evidence: change.evidence }]
+          : [],
+      );
+  const analyzed = row.updated_at ? new Date(row.updated_at) : null;
+  return {
+    id: row.id,
+    analyzedAt: analyzed && !Number.isNaN(analyzed.getTime()) ? analyzed.toISOString() : null,
+    intent: row.intent && row.intent !== "other" && row.intent in LEAD_INTENT_LABELS ? LEAD_INTENT_LABELS[row.intent as LeadIntent] : null,
+    score: row.score,
+    scoreReason: row.score_reason,
+    draft: row.draft?.trim() ? row.draft : null,
+    hasRequest: row.request_id !== null,
+    requestConfirmed: row.request_created,
+    changes,
+  };
+}
+
+/**
+ * Ce lipsește ca propunerile bifate să poată deveni cerere, cu aceleași condiții ca butonul de pe site:
+ * o cerere nouă are nevoie de tip, iar un buget de monedă. Se pot confirma doar propunerile stocate.
+ */
+export function leadRequestProblem(selected: string[], insight: { hasRequest: boolean; changes: { field: string }[] }): string | null {
+  if (selected.length === 0) return "Bifează cel puțin o propunere.";
+  const offered = new Set(insight.changes.map((change) => change.field));
+  if (selected.some((field) => !offered.has(field))) return "Propunerile s-au schimbat. Reîncarcă analiza și încearcă din nou.";
+  if (!insight.hasRequest && !selected.includes("kind")) return "O cerere nouă are nevoie de tip: bifează dacă clientul cumpără sau închiriază.";
+  if ((selected.includes("budget_min") || selected.includes("budget_max")) && !selected.includes("currency")) return "Bugetul are nevoie de monedă: bifează și moneda.";
+  return null;
 }

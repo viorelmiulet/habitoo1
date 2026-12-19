@@ -162,6 +162,7 @@ export default function PropertyScreen() {
         <View className="overflow-hidden rounded-card bg-card">
           <NavRow first label="Editează detaliile" onPress={() => router.push({ pathname: "/property-form", params: { id: property.id } })} />
           <NavRow label="Titlu și descriere" detail="Scrie cu AI" onPress={() => router.push({ pathname: "/property-text", params: { id: property.id } })} />
+          <NavRow label="Verificarea anunțului" detail="Notă și sugestii" onPress={() => router.push({ pathname: "/property-check", params: { id: property.id } })} />
           <NavRow
             label="Poze"
             detail={detail ? (detail.photoUrls.length === 0 ? "Nicio poză" : detail.photoUrls.length === 1 ? "O poză" : `${detail.photoUrls.length} poze`) : null}

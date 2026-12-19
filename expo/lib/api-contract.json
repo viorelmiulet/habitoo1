@@ -138,6 +138,345 @@
       }
     },
     {
+      "name": "analyzeMobileLead",
+      "method": "POST",
+      "path": "/api/public/mobile/leads/$id/ai",
+      "file": "src/routes/api/public/mobile/leads.$id.ai.ts",
+      "summary": "Analizează ultimul mesaj al lead-ului sau nota lui, cu același motor ca pe site; nu trimite nimic clientului și nu schimbă lead-ul.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "lead",
+              "note"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "source"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "insight": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "analyzedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "intent": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "score": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "scoreReason": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "draft": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "hasRequest": {
+                    "type": "boolean"
+                  },
+                  "requestConfirmed": {
+                    "type": "boolean"
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "string"
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "evidence": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "field",
+                        "text",
+                        "evidence"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "analyzedAt",
+                  "intent",
+                  "score",
+                  "scoreReason",
+                  "draft",
+                  "hasRequest",
+                  "requestConfirmed",
+                  "changes"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hasNote": {
+            "type": "boolean"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "insight",
+          "hasNote",
+          "email"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "confirmMobileLeadRequest",
+      "method": "POST",
+      "path": "/api/public/mobile/leads/$id/ai/request",
+      "file": "src/routes/api/public/mobile/leads.$id.ai.request.ts",
+      "summary": "Salvează în cererea lead-ului propunerile bifate de agent din ultima analiză; valorile vin doar din analiza stocată.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "insightId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "fields": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        },
+        "required": [
+          "id",
+          "insightId",
+          "fields"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "insight": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "analyzedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "intent": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "score": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "scoreReason": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "draft": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "hasRequest": {
+                    "type": "boolean"
+                  },
+                  "requestConfirmed": {
+                    "type": "boolean"
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "string"
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "evidence": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "field",
+                        "text",
+                        "evidence"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "analyzedAt",
+                  "intent",
+                  "score",
+                  "scoreReason",
+                  "draft",
+                  "hasRequest",
+                  "requestConfirmed",
+                  "changes"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hasNote": {
+            "type": "boolean"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "insight",
+          "hasNote",
+          "email"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "correctMobileListingText",
       "method": "POST",
       "path": "/api/public/mobile/ai",
@@ -1837,6 +2176,24 @@
           },
           "correctionCost": {
             "type": "number"
+          },
+          "suggestionsEnabled": {
+            "type": "boolean"
+          },
+          "suggestionsCost": {
+            "type": "number"
+          },
+          "leadAssistEnabled": {
+            "type": "boolean"
+          },
+          "leadAssistCost": {
+            "type": "number"
+          },
+          "summaryEnabled": {
+            "type": "boolean"
+          },
+          "summaryCost": {
+            "type": "number"
           }
         },
         "required": [
@@ -1846,7 +2203,13 @@
           "descriptionEnabled",
           "descriptionCost",
           "correctionEnabled",
-          "correctionCost"
+          "correctionCost",
+          "suggestionsEnabled",
+          "suggestionsCost",
+          "leadAssistEnabled",
+          "leadAssistCost",
+          "summaryEnabled",
+          "summaryCost"
         ],
         "additionalProperties": false
       }
@@ -2408,6 +2771,163 @@
       }
     },
     {
+      "name": "getMobileLeadAi",
+      "method": "GET",
+      "path": "/api/public/mobile/leads/$id/ai",
+      "file": "src/routes/api/public/mobile/leads.$id.ai.ts",
+      "summary": "Ultima analiză AI a unui lead: scor, intenție, răspuns propus și cererea extrasă din conversație.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "insight": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "analyzedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "intent": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "score": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "scoreReason": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "draft": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "hasRequest": {
+                    "type": "boolean"
+                  },
+                  "requestConfirmed": {
+                    "type": "boolean"
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "string"
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "evidence": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "field",
+                        "text",
+                        "evidence"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "analyzedAt",
+                  "intent",
+                  "score",
+                  "scoreReason",
+                  "draft",
+                  "hasRequest",
+                  "requestConfirmed",
+                  "changes"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hasNote": {
+            "type": "boolean"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "insight",
+          "hasNote",
+          "email"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileLinks",
       "method": "GET",
       "path": "/api/public/mobile/links",
@@ -2433,6 +2953,70 @@
           "forgotPasswordUrl",
           "webAppUrl",
           "privacyUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileListingCheck",
+      "method": "GET",
+      "path": "/api/public/mobile/properties/$id/check",
+      "file": "src/routes/api/public/mobile/properties.$id.check.ts",
+      "summary": "Verificarea anunțului după regulile fixe de pe site: nota și ce e de îndreptat. Doar citiri.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "score": {
+            "type": "number"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "severity": {
+                  "type": "string",
+                  "enum": [
+                    "required",
+                    "recommended",
+                    "optional"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                },
+                "field": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "severity",
+                "message",
+                "field"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "score",
+          "issues"
         ],
         "additionalProperties": false
       }
@@ -6682,6 +7266,149 @@
       }
     },
     {
+      "name": "suggestMobileListing",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/check",
+      "file": "src/routes/api/public/mobile/properties.$id.check.ts",
+      "summary": "Sugestii AI pentru anunț, cu aceleași verificări ca pe site; doar propuneri, nimic nu se salvează.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number"
+                },
+                "evidence": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value",
+                "evidence"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "note": {
+                    "type": "string"
+                  },
+                  "source": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "note",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "fields",
+          "questions",
+          "price"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "summarizeMobileContact",
+      "method": "POST",
+      "path": "/api/public/mobile/contacts/$id/summary",
+      "file": "src/routes/api/public/mobile/contacts.$id.summary.ts",
+      "summary": "Rezumatul AI al unui contact, alcătuit doar din propoziții existente în istoricul lui; nu schimbă nimic în fișă.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "updateMobileActivity",
       "method": "PATCH",
       "path": "/api/public/mobile/activities/$id",
@@ -8125,12 +8852,15 @@
     "src/lib/after-response.ts": "sha256:7a833ef4f244b51f7b5fed338acbf732e5be7f3bcf3a23967651d42561003de0",
     "src/lib/ai/agents/marketing/facts.ts": "sha256:01dfd1ad1235648143e326af409817ebf97903e98f3add4b9c68f1b3d6f965d9",
     "src/lib/ai/agents/marketing/portal-description.server.ts": "sha256:9f854fee21d888488a799c400a02ccacc70f3e7041353c77d6be54722eda60e9",
+    "src/lib/ai/client-assist/summary.server.ts": "sha256:bd80ffd5f5c0a2237d51a85400c6dce40b367206a73defc8a0d20949c9db3510",
     "src/lib/ai/credits/credits.ts": "sha256:4f248a984842cc844d0ee58662e71260bcbd97d5d137a70169755d78bee14f8e",
     "src/lib/ai/description/generate.server.ts": "sha256:253a0226977b69100fffb7252b3c6110896891fce30186aaad889ffc44983123",
     "src/lib/ai/description/schema.ts": "sha256:198a41ac124b8f57d5c9c7b60ecf6633c6f64f213fe61480015499a45e6eb32c",
     "src/lib/ai/features/features.server.ts": "sha256:6ff23dfc324ddb1355e8aa27aebb66398977f2d75c1a4a830aaa85d97282d142",
     "src/lib/ai/lead-assist/deps.server.ts": "sha256:2d6c559529d3edce6aa3ff79d7409eb9481c5f7f3600facf790d3b3cfcc3e759",
+    "src/lib/ai/lead-assist/manual.server.ts": "sha256:6b49724d2b6ce7f1beb5580836a0b037ea3c32927edd0f0360efcb5ac2ea8e05",
     "src/lib/ai/lead-assist/process.server.ts": "sha256:6a75d033ca9a3c777b9d1c10b6ebb122df62651b71bd974fb02f6d4985add7dd",
+    "src/lib/ai/lead-assist/schema.ts": "sha256:8a443b8bb84cd0b7fc3dd9e1b618afc076f60805c2c856aabcd297bf10d8aece",
     "src/lib/ai/listing-autofill/empty.ts": "sha256:f9e95e7133dcd28dfecae8110a7d60f496d8ca5fbd41bec1b867214420019195",
     "src/lib/ai/listing-autofill/facts.ts": "sha256:1f05d7f44d6359d8f0ceee82a5255a34b43daebb7fb3c3d41f3166a643177c0b",
     "src/lib/ai/listing-autofill/history.ts": "sha256:d09855474ee68b6c662441cbeb99de77628aa8230ad88f6ed9df555b9111fa00",
@@ -8144,7 +8874,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:cda095a41c18059fb5f9fdaa0147edd081c2f6f2ce9d4474db94021556795620",
+    "src/lib/api-schemas/mobile.ts": "sha256:397f2b6a3a6d6c4daa3725d0159ed3d457df8ca124edbdba35e45c3ca998c688",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -8176,6 +8906,8 @@
     "src/lib/gmail/gmail-workspace.server.ts": "sha256:b9c5cfcef9b7bd3ec72e5d08ec2681cc6fc7269793406850d316aa57282d1696",
     "src/lib/host.ts": "sha256:ed0303aa876b944a0ded34442537cca8e3a9cf9cd186ab4a8b20fa14ee3c3ebf",
     "src/lib/labels.ts": "sha256:4df0eb51d2198768e5ee33259438e5ebb48bdd9f41321d301fdc459c31309245",
+    "src/lib/listing-check/ai-suggestions.server.ts": "sha256:0538c3a15bb53fabce10c4aec09d693dac15608420b938e37a66bc97d8a9e754",
+    "src/lib/listing-check/check.server.ts": "sha256:91074acdfcd921aaf221739747d7ba0cb273241cfdbe29c99314d73c12405951",
     "src/lib/listing-images.server.ts": "sha256:4209d42e86269bdc04bc21914aec45f8632a56c7c52b314f0fd6f0c4341b4d9f",
     "src/lib/listing-images.ts": "sha256:8c6f96e1935d01b846df07e01595eee9cfe119858f7406cba7e92e061994b4a7",
     "src/lib/locality-search.server.ts": "sha256:02ca6180d9a3cce98b35275ca1e20fd5f0b836172bbeff7d01b9ac228bdd84f8",
@@ -8201,7 +8933,8 @@
     "src/lib/meta/instagram.server.ts": "sha256:34f6e84c533852597a80eaf7809c418ae27d7386d69f377ac225e9ace906e00d",
     "src/lib/meta/meta.server.ts": "sha256:4b918ade9278268fa70f0357c3568529bccdeed1fa6f08711fd3ae6f7b7a31d2",
     "src/lib/meta/reel-finalize.server.ts": "sha256:2152bc4797ce730045d34fab10d942dcae1976b710c7bafd2dfd7894b9e49c8f",
-    "src/lib/mobile-ai.ts": "sha256:52b7fdbbab1b6cb279fb05e1e792fec24a4bb88152296d50ee54599dc513fe20",
+    "src/lib/mobile-ai.server.ts": "sha256:e2d4a5a7d3e09b71bebd877652784aaddb329017083d7eb12938ed2d6fce6270",
+    "src/lib/mobile-ai.ts": "sha256:2f16dd4961c2c6ee7df9b148413203fc8ad097b0b9ff44e25cd25c3866161354",
     "src/lib/mobile-api.server.ts": "sha256:892dad89e5638771e0edd132b617a16a2a8a2daf786a4e1ce87e50ac8de06ccf",
     "src/lib/mobile-api.ts": "sha256:51defa8ee6beefe00e7863d6000a8d85b6d25cc00352a002f23693788f0332a3",
     "src/lib/mobile-inbox.ts": "sha256:002a13c01524620c5c4fd638752295665f45c43daeaba4d822e9bb3642c88d54",
@@ -8322,6 +9055,7 @@
     "src/lib/property-import/immoflux/api-import.server.ts": "sha256:cac3af9891209c51bc028ba1c31c9e8e35bcdc20f7eaaea69a67e68a7707f4f3",
     "src/lib/property-land-required.ts": "sha256:1951a9bf7d9294ce17c8e954c77e3e0d2ce1958c888e85de2b203163e19914fb",
     "src/lib/property-media/links.ts": "sha256:58f67423f78efa37e629f3dfc5e6ea8c7d58954e7131d23832efbbf8523f99bf",
+    "src/lib/property-naming.ts": "sha256:814c85f3caf2c1b42a439142ac709124047af2dd616588d21d2464e4883ec3b4",
     "src/lib/property-photo-files.ts": "sha256:c399917471d2ca57f77d11c988e58d40083965bb931aa4f96af96922f619227d",
     "src/lib/property-portal-texts.server.ts": "sha256:3bcfad1ed713073e4c15657f0652d56b558e10c20ccbdd481855e24ed3de7cc7",
     "src/lib/property-publish-flow.ts": "sha256:5114926f8fdf2c51d2eb25f481bc1d577d0efb12d629ead981bf2a1efab04b97",
@@ -8446,10 +9180,13 @@
     "src/routes/api/public/mobile/activities.$id.ts": "sha256:ffa58773ff4f9041787bee3ba3357de7a0332d960200545b45ecb95f7ba7e396",
     "src/routes/api/public/mobile/activities.ts": "sha256:da71cdb7168b8563009fd94f53e64bbd52f2ab417a237e435b4cbb5fc6f43bf6",
     "src/routes/api/public/mobile/agents.ts": "sha256:577ce903fa304ecacd55dd6b71501b3cff6e0bd6322ce1cb5934046e68e52bee",
-    "src/routes/api/public/mobile/ai.ts": "sha256:f75c0537fd0ccdba96fd83e8e7b636fc6fbe14c45da2c220b9379ad9a58efa20",
+    "src/routes/api/public/mobile/ai.ts": "sha256:3c0620d2f60f81deb783b5d11122c8bc08854c25a75b3898695e626d6ff98910",
+    "src/routes/api/public/mobile/contacts.$id.summary.ts": "sha256:e37205c9468e2a3b2c01bd1894e8e3e90bcdabddb1ea461cd52f2bad15a5d1aa",
     "src/routes/api/public/mobile/contacts.$id.ts": "sha256:640283f270605a2cd01fd45772110035d3dd5244cd9a709f1b978192973b0ddc",
     "src/routes/api/public/mobile/contacts.ts": "sha256:0b2f6e89fe2910c3261ef2230291cb995f24197cf6860149dd426308e65485a8",
     "src/routes/api/public/mobile/inbox-counts.ts": "sha256:b88439e54b91f24d60aff7dd0b839b316a18a7f816ea866397c5bc304445a990",
+    "src/routes/api/public/mobile/leads.$id.ai.request.ts": "sha256:4b5ff59f5095ffeb2537f2fea79e31ea04d3c658ece2ee8c83459f76204cf09b",
+    "src/routes/api/public/mobile/leads.$id.ai.ts": "sha256:324435c68cc83b5211b8d409e2b6f569c0b00991408f397ed9486ae81f1e7789",
     "src/routes/api/public/mobile/leads.$id.notes.ts": "sha256:122c0d8bcb735c98c31e5634aca7637285ee5069da69f5fbe0814289f7620912",
     "src/routes/api/public/mobile/leads.$id.stage.ts": "sha256:b36dffaaf673e3bd7dcba672077ab02d8cd19b5a68827d616459d9886bb340ac",
     "src/routes/api/public/mobile/leads.$id.ts": "sha256:aa21348bfedbc83460389ad1b077dded18c952ba220d2400f7b68228a4418ce5",
@@ -8462,6 +9199,7 @@
     "src/routes/api/public/mobile/matches.ts": "sha256:5cdbbd4b5bce598e4a506c63639806816f4e2f5747cb1335ea422abf447bef88",
     "src/routes/api/public/mobile/me.ts": "sha256:6d0006b5909a84092418a58f1844cf8601add49ed39983684253312ffaeaf8f2",
     "src/routes/api/public/mobile/notifications.ts": "sha256:3c70919a0a77b54154c007230487c3d21caf361a463d86bcf5bc8ff7b169072e",
+    "src/routes/api/public/mobile/properties.$id.check.ts": "sha256:72d6e9085dbd413b1972cd75e77a2d8954b262de96e495c586c6b39eeed6ddc1",
     "src/routes/api/public/mobile/properties.$id.form.ts": "sha256:3854fcfb7cf84b77db4ea4fc2c0ad96cdfdc987dd358ffdd1667c2c8dfa5620e",
     "src/routes/api/public/mobile/properties.$id.photos.$photoId.ts": "sha256:2fa08ffa88d1f15b3b99b61fd1d5b44d44fb790e0cfe984076a08ac11b2dd1ca",
     "src/routes/api/public/mobile/properties.$id.photos.ts": "sha256:1d88dca6773ac03f0abcdc6d29d51c5bac12da278bb554e3749d61f8e2ee7c76",

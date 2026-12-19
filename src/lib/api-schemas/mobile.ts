@@ -409,6 +409,15 @@ export const AiOverview = z.object({
   descriptionCost: z.number(),
   correctionEnabled: z.boolean(),
   correctionCost: z.number(),
+  /** Sugestiile AI din verificarea anunțului. */
+  suggestionsEnabled: z.boolean(),
+  suggestionsCost: z.number(),
+  /** Analiza și răspunsul propus la un lead. */
+  leadAssistEnabled: z.boolean(),
+  leadAssistCost: z.number(),
+  /** Rezumatul unui contact. */
+  summaryEnabled: z.boolean(),
+  summaryCost: z.number(),
 });
 
 export const DescriptionTone = z.enum(["professional", "warm", "premium"]);
@@ -425,3 +434,37 @@ export const DescriptionProposal = z.object({
 });
 
 export const PropertyTexts = z.object({ id: z.uuid(), title: z.string(), description: z.string() });
+
+/** Verificarea anunțului: nota și ce e de îndreptat, după regulile fixe de pe site. */
+export const ListingCheck = z.object({
+  score: z.number(),
+  issues: z.array(z.object({ severity: z.enum(["required", "recommended", "optional"]), message: z.string(), field: z.string() })),
+});
+
+/** Sugestiile AI pentru un anunț: doar propuneri verificate; nimic nu se salvează. */
+export const ListingSuggestions = z.object({
+  title: z.string().nullable(),
+  description: z.string().nullable(),
+  /** Valori găsite în descriere pentru câmpuri goale, cu fragmentul din care provin. */
+  fields: z.array(z.object({ label: z.string(), value: z.number(), evidence: z.string() })),
+  questions: z.array(z.string()),
+  price: z.object({ note: z.string(), source: z.string() }).nullable(),
+});
+
+/** Ultima analiză AI reușită a unui lead. Ciorna nu pleacă niciodată singură; cererea se scrie doar la confirmare. */
+export const LeadInsight = z.object({
+  id: z.uuid(),
+  analyzedAt: z.iso.datetime({ offset: true }).nullable(),
+  /** Intenția clientului, în cuvinte; null când nu e una clară. */
+  intent: z.string().nullable(),
+  score: z.number().nullable(),
+  scoreReason: z.string().nullable(),
+  draft: z.string().nullable(),
+  /** Lead-ul are deja o cerere: propunerile o actualizează, altfel creează una. */
+  hasRequest: z.boolean(),
+  requestConfirmed: z.boolean(),
+  /** Propuneri neconfirmate, fiecare cu fragmentul din conversație pe care se sprijină. */
+  changes: z.array(z.object({ field: z.string(), text: z.string(), evidence: z.string() })),
+});
+
+export const LeadAi = z.object({ insight: LeadInsight.nullable(), hasNote: z.boolean(), email: z.string().nullable() });

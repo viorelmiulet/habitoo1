@@ -69,6 +69,69 @@ export function addMobilePropertyPhoto(input: AddMobilePropertyPhotoInput): Prom
   return api.put<AddMobilePropertyPhotoOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/photos`, rest);
 }
 
+export interface AnalyzeMobileLeadInput {
+  id: string;
+  source: "lead" | "note";
+}
+export interface AnalyzeMobileLeadOutput {
+  insight: {
+    id: string;
+    analyzedAt: string | null;
+    intent: string | null;
+    score: number | null;
+    scoreReason: string | null;
+    draft: string | null;
+    hasRequest: boolean;
+    requestConfirmed: boolean;
+    changes: {
+      field: string;
+      text: string;
+      evidence: string;
+    }[];
+  } | null;
+  hasNote: boolean;
+  email: string | null;
+}
+/** Analizează ultimul mesaj al lead-ului sau nota lui, cu același motor ca pe site; nu trimite nimic clientului și nu schimbă lead-ul. */
+export function analyzeMobileLead(input: AnalyzeMobileLeadInput): Promise<AnalyzeMobileLeadOutput> {
+  const { id, ...rest } = input;
+  return api.post<AnalyzeMobileLeadOutput>(`/api/public/mobile/leads/${encodeURIComponent(String(id))}/ai`, rest);
+}
+
+export interface ConfirmMobileLeadRequestInput {
+  id: string;
+  insightId: string;
+  /**
+   * @minItems 1
+   * @maxItems 20
+   */
+  fields: string[];
+}
+export interface ConfirmMobileLeadRequestOutput {
+  insight: {
+    id: string;
+    analyzedAt: string | null;
+    intent: string | null;
+    score: number | null;
+    scoreReason: string | null;
+    draft: string | null;
+    hasRequest: boolean;
+    requestConfirmed: boolean;
+    changes: {
+      field: string;
+      text: string;
+      evidence: string;
+    }[];
+  } | null;
+  hasNote: boolean;
+  email: string | null;
+}
+/** Salvează în cererea lead-ului propunerile bifate de agent din ultima analiză; valorile vin doar din analiza stocată. */
+export function confirmMobileLeadRequest(input: ConfirmMobileLeadRequestInput): Promise<ConfirmMobileLeadRequestOutput> {
+  const { id, ...rest } = input;
+  return api.post<ConfirmMobileLeadRequestOutput>(`/api/public/mobile/leads/${encodeURIComponent(String(id))}/ai/request`, rest);
+}
+
 export interface CorrectMobileListingTextInput {
   field: "title" | "description";
   text: string;
@@ -355,6 +418,12 @@ export interface GetMobileAiOverviewOutput {
   descriptionCost: number;
   correctionEnabled: boolean;
   correctionCost: number;
+  suggestionsEnabled: boolean;
+  suggestionsCost: number;
+  leadAssistEnabled: boolean;
+  leadAssistCost: number;
+  summaryEnabled: boolean;
+  summaryCost: number;
 }
 /** Creditele AI ale agenției în luna curentă, costurile și funcțiile AI pornite pentru agenție. */
 export function getMobileAiOverview(): Promise<GetMobileAiOverviewOutput> {
@@ -465,6 +534,34 @@ export function getMobileLead(input: GetMobileLeadInput): Promise<GetMobileLeadO
   return api.get<GetMobileLeadOutput>(`/api/public/mobile/leads/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"stage":{"enum":["new","contacted","qualified","viewing","offer","negotiation","transaction","won","lost"]},"property":{"anyOf":{"object":{"props":{"deal":{"enum":["sale","rent"]},"status":{"enum":["draft","active","reserved","negotiation","sold","rented","expired","archived"]}}}}}}}) as GetMobileLeadOutput);
 }
 
+export interface GetMobileLeadAiInput {
+  id: string;
+}
+export interface GetMobileLeadAiOutput {
+  insight: {
+    id: string;
+    analyzedAt: string | null;
+    intent: string | null;
+    score: number | null;
+    scoreReason: string | null;
+    draft: string | null;
+    hasRequest: boolean;
+    requestConfirmed: boolean;
+    changes: {
+      field: string;
+      text: string;
+      evidence: string;
+    }[];
+  } | null;
+  hasNote: boolean;
+  email: string | null;
+}
+/** Ultima analiză AI a unui lead: scor, intenție, răspuns propus și cererea extrasă din conversație. */
+export function getMobileLeadAi(input: GetMobileLeadAiInput): Promise<GetMobileLeadAiOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobileLeadAiOutput>(`/api/public/mobile/leads/${encodeURIComponent(String(id))}/ai` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface GetMobileLinksOutput {
   forgotPasswordUrl: string;
   webAppUrl: string;
@@ -473,6 +570,23 @@ export interface GetMobileLinksOutput {
 /** Adresele paginilor web deschise din aplicație. Fără date private. */
 export function getMobileLinks(): Promise<GetMobileLinksOutput> {
   return api.get<GetMobileLinksOutput>(`/api/public/mobile/links`);
+}
+
+export interface GetMobileListingCheckInput {
+  id: string;
+}
+export interface GetMobileListingCheckOutput {
+  score: number;
+  issues: {
+    severity: "required" | "recommended" | "optional" | "__unknown__";
+    message: string;
+    field: string;
+  }[];
+}
+/** Verificarea anunțului după regulile fixe de pe site: nota și ce e de îndreptat. Doar citiri. */
+export function getMobileListingCheck(input: GetMobileListingCheckInput): Promise<GetMobileListingCheckOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobileListingCheckOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/check` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"issues":{"items":{"props":{"severity":{"enum":["required","recommended","optional"]}}}}}}) as GetMobileListingCheckOutput);
 }
 
 export interface GetMobileProfileOutput {
@@ -1332,6 +1446,41 @@ export interface StartMobilePropertyPhotoOutput {
 export function startMobilePropertyPhoto(input: StartMobilePropertyPhotoInput): Promise<StartMobilePropertyPhotoOutput> {
   const { id, ...rest } = input;
   return api.post<StartMobilePropertyPhotoOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/photos`, rest);
+}
+
+export interface SuggestMobileListingInput {
+  id: string;
+}
+export interface SuggestMobileListingOutput {
+  title: string | null;
+  description: string | null;
+  fields: {
+    label: string;
+    value: number;
+    evidence: string;
+  }[];
+  questions: string[];
+  price: {
+    note: string;
+    source: string;
+  } | null;
+}
+/** Sugestii AI pentru anunț, cu aceleași verificări ca pe site; doar propuneri, nimic nu se salvează. */
+export function suggestMobileListing(input: SuggestMobileListingInput): Promise<SuggestMobileListingOutput> {
+  const { id, ...rest } = input;
+  return api.post<SuggestMobileListingOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/check`, rest);
+}
+
+export interface SummarizeMobileContactInput {
+  id: string;
+}
+export interface SummarizeMobileContactOutput {
+  summary: string;
+}
+/** Rezumatul AI al unui contact, alcătuit doar din propoziții existente în istoricul lui; nu schimbă nimic în fișă. */
+export function summarizeMobileContact(input: SummarizeMobileContactInput): Promise<SummarizeMobileContactOutput> {
+  const { id, ...rest } = input;
+  return api.post<SummarizeMobileContactOutput>(`/api/public/mobile/contacts/${encodeURIComponent(String(id))}/summary`, rest);
 }
 
 export interface UpdateMobileActivityInput {

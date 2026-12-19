@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { type AiOverview, applyProposal, creditsLine, creditsWord, DEFAULT_CHOICE, type DescriptionChoice, LENGTHS, type Proposal, TONES } from "@/lib/ai";
+import { type AiOverview, applyProposal, creditsLine, creditsWord, DEFAULT_CHOICE, type DescriptionChoice, LENGTHS, type Proposal, takeTexts, TONES } from "@/lib/ai";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { problemText, useStore } from "@/lib/store";
@@ -50,9 +50,11 @@ export default function PropertyTextScreen() {
     setFailed(null);
     fetchPropertyTexts(id)
       .then((texts) => {
+        // A text chosen in the listing check arrives in the form unsaved, over what the listing holds.
+        const handed = takeTexts(id);
         setSaved(texts);
-        setTitle(texts.title);
-        setDescription(texts.description);
+        setTitle(handed?.title ?? texts.title);
+        setDescription(handed?.description ?? texts.description);
       })
       .catch((error: unknown) => setFailed(problemText(error, "Textele anunțului nu au putut fi încărcate. Verifică internetul și încearcă din nou.")));
     loadCredits();

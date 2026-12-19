@@ -10,17 +10,8 @@ export const summarizeContact = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }): Promise<Result<string>> => {
-    const { contactHistory } = await import("./context.server");
-    const { summarizeClient } = await import("./analysis.server");
-    const { paidClientAnalysis } = await import("./paid.server");
-    try {
-      const { scope, history } = await contactHistory(context.supabase, context.userId, data.id);
-      if (!history.length) return { ok: false, message: "Contactul nu are încă un istoric pentru rezumat." };
-      const summary = await paidClientAnalysis(scope.organizationId, context.userId, "client_summary", async provider => {
-        const r = await summarizeClient(provider, history); return { value: r.summary, usage: r.usage };
-      });
-      return summary ? { ok: true, value: summary } : { ok: false, message: "Rezumatul nu a putut fi validat. Datele contactului nu s-au schimbat." };
-    } catch (error) { const { clientAiError } = await import("./paid.server"); return { ok: false, message: clientAiError(error) }; }
+    const { summarizeContactForUser } = await import("./summary.server");
+    return summarizeContactForUser(context.supabase, context.userId, data.id);
   });
 
 export const analyzeDictatedCall = createServerFn({ method: "POST" })

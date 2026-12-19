@@ -5,6 +5,7 @@ import { Linking, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/app/Avatar";
+import { ContactSummary } from "@/components/app/ContactSummary";
 import { Fact } from "@/components/app/Choices";
 import { LoadError } from "@/components/app/LoadError";
 import { SectionTitle } from "@/components/app/SectionTitle";
@@ -133,6 +134,8 @@ export default function ContactScreen() {
           <Text>{contact.notes}</Text>
         </>
       ) : null}
+
+      <ContactSummary contactId={contact.id} />
 
       <SectionTitle className="mt-group">Cereri</SectionTitle>
       {contact.requests.length > 0 ? (

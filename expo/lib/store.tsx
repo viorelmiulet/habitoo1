@@ -18,7 +18,13 @@ import {
   updateMobileProperty,
   createMobileActivity,
   correctMobileListingText,
+  analyzeMobileLead,
+  confirmMobileLeadRequest,
   getMobileAiOverview,
+  getMobileLeadAi,
+  getMobileListingCheck,
+  suggestMobileListing,
+  summarizeMobileContact,
   getMobilePropertyTexts,
   proposeMobilePropertyDescription,
   saveMobilePropertyTexts,
@@ -60,12 +66,12 @@ import {
 import type { Activity, ActivityFields, ActivityStatus, Agent, AlertDraft, AlertStatus, MatchAlert, MatchPair } from "./agenda";
 import type { ClientRequest, Contact, ContactDetail, ContactFields, RequestDetail, RequestFields } from "./clients";
 import type { Deal, Lead, LeadDetail, Profile, Property, PropertyDetail, Stage } from "./data";
-import type { AiOverview, DescriptionChoice, Proposal } from "./ai";
+import type { AiOverview, DescriptionChoice, LeadAi, ListingCheck, Proposal, Suggestions } from "./ai";
 import { type InboxCounts, NO_COUNTS, type Notice, type Thread, type ThreadTarget, type WhatsappInbox } from "./inbox";
 import { emptyFields, type LocalityChoice, type PortalOutcome, type PropertyFields, type PropertyForm, type PropertyPhoto, type PropertyPortals, type StatusChoice } from "./listing";
 import { BackendUnavailableError, isBackendAvailable } from "./lovable-api";
 import { type PickedPhoto, sendPhoto } from "./photo-pick";
-import { isSampleData, sampleNotices, sampleThread, sampleWhatsapp, sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleViewings } from "./sample-data";
+import { isSampleData, sampleAiOverview, sampleCheck, sampleLeadAi, sampleSuggestions, sampleSummary, sampleNotices, sampleThread, sampleWhatsapp, sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleViewings } from "./sample-data";
 import { startOfDay, type Viewing } from "./schedule";
 
 /** What the first load is doing. `unavailable`: this copy of the app has no CRM to talk to. */
@@ -176,6 +182,17 @@ type Store = {
   proposeDescription: (id: string, choice: DescriptionChoice) => Promise<Proposal>;
   correctText: (field: "title" | "description", text: string) => Promise<{ text: string; note: string | null }>;
   savePropertyTexts: (id: string, texts: { title: string; description: string }) => Promise<void>;
+  /** The listing check by the site's fixed rules; reads only. */
+  fetchListingCheck: (id: string) => Promise<ListingCheck>;
+  /** AI suggestions for a listing: proposals only, nothing is saved. */
+  suggestListing: (id: string) => Promise<Suggestions>;
+  /** The last AI analysis of a lead: score, proposed reply and the request found in the conversation. */
+  fetchLeadAi: (id: string) => Promise<LeadAi>;
+  /** Runs the analysis again. Nothing is sent to the client and the lead is not changed. */
+  analyzeLead: (id: string, source: "lead" | "note") => Promise<LeadAi>;
+  /** Saves the ticked proposals into the lead's request. */
+  confirmLeadRequest: (id: string, insightId: string, fields: string[]) => Promise<LeadAi>;
+  summarizeContact: (id: string) => Promise<string>;
 };
 
 export type ActivityFilter = { from?: string; to?: string; status?: ActivityStatus; mine?: boolean; newestFirst?: boolean; offset?: number };
@@ -869,7 +886,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     [refreshInbox],
   );
 
-  const fetchAiOverview = useCallback(async () => (isSampleData() ? { used: 120, limit: 300, resetOn: null, descriptionEnabled: true, descriptionCost: 5, correctionEnabled: true, correctionCost: 1 } : getMobileAiOverview()), []);
+  const fetchAiOverview = useCallback(async () => (isSampleData() ? sampleAiOverview : getMobileAiOverview()), []);
   const fetchPropertyTexts = useCallback(
     async (id: string) => {
       if (isSampleData()) return { title: propertyIndex[id]?.title ?? "", description: "" };
@@ -886,6 +903,25 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     },
     [refreshProperty],
   );
+
+  const fetchListingCheck = useCallback(async (id: string) => (isSampleData() ? sampleCheck : getMobileListingCheck({ id })), []);
+  const suggestListing = useCallback(async (id: string) => (isSampleData() ? sampleSuggestions : suggestMobileListing({ id })), []);
+  const fetchLeadAi = useCallback(async (id: string): Promise<LeadAi> => (isSampleData() ? { insight: null, hasNote: false, email: null } : getMobileLeadAi({ id })), []);
+  const analyzeLead = useCallback(async (id: string, source: "lead" | "note") => (isSampleData() ? sampleLeadAi() : analyzeMobileLead({ id, source })), []);
+  const confirmLeadRequest = useCallback(
+    async (id: string, insightId: string, fields: string[]): Promise<LeadAi> => {
+      if (isSampleData()) {
+        const sample = sampleLeadAi();
+        return { ...sample, insight: sample.insight ? { ...sample.insight, changes: [], hasRequest: true, requestConfirmed: true } : null };
+      }
+      const next = await confirmMobileLeadRequest({ id, insightId, fields });
+      // The lead now has a request: the Clients tab reads it on its next visit.
+      setClientsState("idle");
+      return next;
+    },
+    [],
+  );
+  const summarizeContact = useCallback(async (id: string) => (isSampleData() ? sampleSummary : (await summarizeMobileContact({ id })).summary), []);
 
   const value = useMemo<Store>(
     () => ({
@@ -967,8 +1003,14 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       proposeDescription,
       correctText,
       savePropertyTexts,
+      fetchListingCheck,
+      suggestListing,
+      fetchLeadAi,
+      analyzeLead,
+      confirmLeadRequest,
+      summarizeContact,
     }),
-    [fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

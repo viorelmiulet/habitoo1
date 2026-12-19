@@ -4,6 +4,7 @@
 // and the app opened without the link are left as they are.
 import { Asset } from "expo-asset";
 
+import type { AiOverview, LeadAi, ListingCheck, Suggestions } from "./ai";
 import type { ClientRequest, Contact } from "./clients";
 import type { Lead, Profile, Property } from "./data";
 import type { Notice, Thread, WhatsappInbox } from "./inbox";
@@ -152,3 +153,60 @@ export function sampleThread(now = new Date()): Thread {
     ],
   };
 }
+
+export const sampleAiOverview: AiOverview = {
+  used: 120,
+  limit: 300,
+  resetOn: null,
+  descriptionEnabled: true,
+  descriptionCost: 5,
+  correctionEnabled: true,
+  correctionCost: 1,
+  suggestionsEnabled: true,
+  suggestionsCost: 2,
+  leadAssistEnabled: true,
+  leadAssistCost: 1,
+  summaryEnabled: true,
+  summaryCost: 2,
+};
+
+export const sampleCheck: ListingCheck = {
+  score: 73,
+  issues: [
+    { severity: "required", message: "Anunțul nu are o poză principală.", field: "Poze" },
+    { severity: "recommended", message: "Descrierea are sub 300 de caractere.", field: "Descriere" },
+    { severity: "recommended", message: "Adaugă cel puțin 5 poze.", field: "Poze" },
+    { severity: "optional", message: "Anul construcției nu este completat.", field: "An construcție" },
+  ],
+};
+
+export const sampleSuggestions: Suggestions = {
+  title: "Apartament 3 camere decomandat, Aviatorilor",
+  description: null,
+  fields: [],
+  questions: ["Apartamentul are loc de parcare?", "Ce tip de încălzire are?"],
+  price: null,
+};
+
+export function sampleLeadAi(): LeadAi {
+  return {
+    insight: {
+      id: "00000000-0000-4000-8000-000000000001",
+      analyzedAt: new Date().toISOString(),
+      intent: "vrea vizionare",
+      score: 82,
+      scoreReason: "A cerut o vizionare și a spus bugetul.",
+      draft: "Bună ziua, ne-ați contactat pentru apartamentul cu 3 camere din Aviatorilor. Când v-ar fi potrivit să îl vedeți?",
+      hasRequest: false,
+      requestConfirmed: false,
+      changes: [
+        { field: "kind", text: "Clientul a menționat vrea să cumpere", evidence: "vreau să cumpăr" },
+        { field: "rooms_min", text: "Clientul a menționat minimum 3 camere", evidence: "cel puțin 3 camere" },
+      ],
+    },
+    hasNote: false,
+    email: null,
+  };
+}
+
+export const sampleSummary = "Cerere înregistrată: Cerere de cumpărare. Minimum 3 camere. Următorul pas recomandat: discută cu clientul despre o posibilă vizionare.";
