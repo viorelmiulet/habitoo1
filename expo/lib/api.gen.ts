@@ -50,6 +50,25 @@ export function addMobileLeadNote(input: AddMobileLeadNoteInput): Promise<AddMob
   return api.post<AddMobileLeadNoteOutput>(`/api/public/mobile/leads/${encodeURIComponent(String(id))}/notes`, rest);
 }
 
+export interface AddMobilePropertyPhotoInput {
+  id: string;
+  path: string;
+  width: number;
+  height: number;
+}
+export interface AddMobilePropertyPhotoOutput {
+  photos: {
+    id: string;
+    url: string | null;
+    cover: boolean;
+  }[];
+}
+/** Adaugă în galerie poza deja încărcată; prima poză devine copertă. */
+export function addMobilePropertyPhoto(input: AddMobilePropertyPhotoInput): Promise<AddMobilePropertyPhotoOutput> {
+  const { id, ...rest } = input;
+  return api.put<AddMobilePropertyPhotoOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/photos`, rest);
+}
+
 export interface CreateMobileActivityInput {
   kind: "call" | "meeting" | "viewing" | "task" | "email" | "followup" | "note";
   title: string;
@@ -210,6 +229,48 @@ export interface CreateMobileMatchLeadOutput {
 /** Salvează o potrivire ca lead, legat de cerere și de proprietate, ca butonul „Salvează lead” din Matching. */
 export function createMobileMatchLead(input: CreateMobileMatchLeadInput): Promise<CreateMobileMatchLeadOutput> {
   return api.post<CreateMobileMatchLeadOutput>(`/api/public/mobile/matches`, input).then((data) => _knownEnums(data, {"props":{"stage":{"enum":["new","contacted","qualified","viewing","offer","negotiation","transaction","won","lost"]}}}) as CreateMobileMatchLeadOutput);
+}
+
+export interface CreateMobilePropertyInput {
+  title: string;
+  propertyType: "apartment" | "studio" | "house" | "land" | "commercial" | "office" | "industrial";
+  forSale: boolean;
+  forRent: boolean;
+  salePrice: number | null;
+  saleCurrency: "EUR" | "RON" | "USD";
+  rentPrice: number | null;
+  rentCurrency: "EUR" | "RON" | "USD";
+  rooms: number | null;
+  bathrooms: number | null;
+  usableSurface: number | null;
+  landSurface: number | null;
+  floorLabel: string | null;
+  floor: number | null;
+  buildingFloors: number | null;
+  buildYear: number | null;
+  locality: {
+    name: string;
+    county: string;
+    sirutaCode: number | null;
+    uatSirutaCode: number | null;
+    countySirutaCode: number | null;
+  } | null;
+  district: string;
+  address: string;
+  description: string;
+  internalNotes: string;
+  ownerContactId: string | null;
+  commission: string;
+  landType: string | null;
+  streetFrontage: number | null;
+  streetSurface: string | null;
+}
+export interface CreateMobilePropertyOutput {
+  id: string;
+}
+/** Adaugă o proprietate ca ciornă, cu agentul care o adaugă drept responsabil. */
+export function createMobileProperty(input: CreateMobilePropertyInput): Promise<CreateMobilePropertyOutput> {
+  return api.post<CreateMobilePropertyOutput>(`/api/public/mobile/properties`, input);
 }
 
 export interface CreateMobileRequestInput {
@@ -419,6 +480,91 @@ export interface GetMobilePropertyOutput {
 export function getMobileProperty(input: GetMobilePropertyInput): Promise<GetMobilePropertyOutput> {
   const { id, ...rest } = input;
   return api.get<GetMobilePropertyOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"deal":{"enum":["sale","rent"]},"status":{"enum":["draft","active","reserved","negotiation","sold","rented","expired","archived"]}}}) as GetMobilePropertyOutput);
+}
+
+export interface GetMobilePropertyFormInput {
+  id: string;
+}
+export interface GetMobilePropertyFormOutput {
+  title: string;
+  propertyType: string;
+  forSale: boolean;
+  forRent: boolean;
+  salePrice: number | null;
+  saleCurrency: string;
+  rentPrice: number | null;
+  rentCurrency: string;
+  rooms: number | null;
+  bathrooms: number | null;
+  usableSurface: number | null;
+  landSurface: number | null;
+  floorLabel: string | null;
+  floor: number | null;
+  buildingFloors: number | null;
+  buildYear: number | null;
+  locality: {
+    name: string;
+    county: string;
+    sirutaCode: number | null;
+    uatSirutaCode: number | null;
+    countySirutaCode: number | null;
+  } | null;
+  district: string;
+  address: string;
+  description: string;
+  internalNotes: string;
+  ownerContactId: string | null;
+  commission: string;
+  landType: string | null;
+  streetFrontage: number | null;
+  streetSurface: string | null;
+  id: string;
+  status: "draft" | "active" | "reserved" | "negotiation" | "sold" | "rented" | "expired" | "archived" | "__unknown__";
+  reference: string | null;
+  ownerName: string | null;
+  missing: string | null;
+}
+/** Valorile curente ale formularului unei proprietăți și ce mai lipsește pentru publicare. */
+export function getMobilePropertyForm(input: GetMobilePropertyFormInput): Promise<GetMobilePropertyFormOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobilePropertyFormOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/form` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"status":{"enum":["draft","active","reserved","negotiation","sold","rented","expired","archived"]}}}) as GetMobilePropertyFormOutput);
+}
+
+export interface GetMobilePropertyPortalsInput {
+  id: string;
+}
+export interface GetMobilePropertyPortalsOutput {
+  portals: {
+    id: string;
+    name: string;
+    selected: boolean;
+    state:
+      | "not_configured"
+      | "coming_soon"
+      | "not_selected"
+      | "selected"
+      | "syncing"
+      | "needs_packet"
+      | "published"
+      | "in_feed"
+      | "error"
+      | "expired"
+      | "withdrawn"
+      | "__unknown__";
+    configured: boolean;
+    error: string | null;
+    warning: string | null;
+    publicUrl: string | null;
+    missing: string[];
+    scheduled: boolean;
+  }[];
+  blocked: string | null;
+  missing: string | null;
+}
+/** Portalurile activate ale agenției, cu starea anunțului pe fiecare și ce lipsește pentru publicare. */
+export function getMobilePropertyPortals(input: GetMobilePropertyPortalsInput): Promise<GetMobilePropertyPortalsOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobilePropertyPortalsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/portals` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"portals":{"items":{"props":{"state":{"enum":["not_configured","coming_soon","not_selected","selected","syncing","needs_packet","published","in_feed","error","expired","withdrawn"]}}}}}}) as GetMobilePropertyPortalsOutput);
 }
 
 export interface GetMobileRequestInput {
@@ -681,6 +827,22 @@ export function listMobileProperties(input: ListMobilePropertiesInput = {}): Pro
   return api.get<ListMobilePropertiesOutput>(`/api/public/mobile/properties` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"properties":{"items":{"props":{"deal":{"enum":["sale","rent"]},"status":{"enum":["draft","active","reserved","negotiation","sold","rented","expired","archived"]}}}}}}) as ListMobilePropertiesOutput);
 }
 
+export interface ListMobilePropertyPhotosInput {
+  id: string;
+}
+export interface ListMobilePropertyPhotosOutput {
+  photos: {
+    id: string;
+    url: string | null;
+    cover: boolean;
+  }[];
+}
+/** Galeria unei proprietăți, în ordinea de pe site, cu coperta prima. */
+export function listMobilePropertyPhotos(input: ListMobilePropertyPhotosInput): Promise<ListMobilePropertyPhotosOutput> {
+  const { id, ...rest } = input;
+  return api.get<ListMobilePropertyPhotosOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/photos` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface ListMobileRequestsInput {
   q?: string;
   offset?: number;
@@ -767,6 +929,30 @@ export function prepareMobileMatchAlertDraft(input: PrepareMobileMatchAlertDraft
   return api.post<PrepareMobileMatchAlertDraftOutput>(`/api/public/mobile/match-alerts/${encodeURIComponent(String(id))}/draft`, rest);
 }
 
+export interface PublishMobilePropertyInput {
+  id: string;
+  /**
+   * @maxItems 100
+   */
+  selections: {
+    portalId: string;
+    enabled: boolean;
+  }[];
+}
+export interface PublishMobilePropertyOutput {
+  results: {
+    portalId: string;
+    name: string;
+    queued: boolean;
+    message: string | null;
+  }[];
+}
+/** Publică anunțul pe site și trimite bifele de portaluri în coada de publicare, ca butonul „Publică” de pe site. */
+export function publishMobileProperty(input: PublishMobilePropertyInput): Promise<PublishMobilePropertyOutput> {
+  const { id, ...rest } = input;
+  return api.post<PublishMobilePropertyOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/portals`, rest);
+}
+
 export interface RemoveMobileActivityInput {
   id: string;
 }
@@ -789,6 +975,41 @@ export interface RemoveMobileLeadOutput {
 export function removeMobileLead(input: RemoveMobileLeadInput): Promise<RemoveMobileLeadOutput> {
   const { id, ...rest } = input;
   return api.delete<RemoveMobileLeadOutput>(`/api/public/mobile/leads/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface RemoveMobilePropertyPhotoInput {
+  id: string;
+  photoId: string;
+}
+export interface RemoveMobilePropertyPhotoOutput {
+  photos: {
+    id: string;
+    url: string | null;
+    cover: boolean;
+  }[];
+}
+/** Șterge o poză din galerie și renumerotează restul. */
+export function removeMobilePropertyPhoto(input: RemoveMobilePropertyPhotoInput): Promise<RemoveMobilePropertyPhotoOutput> {
+  const { id, photoId, ...rest } = input;
+  return api.delete<RemoveMobilePropertyPhotoOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/photos/${encodeURIComponent(String(photoId))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface SearchMobileLocalitiesInput {
+  q: string;
+}
+export interface SearchMobileLocalitiesOutput {
+  localities: {
+    name: string;
+    county: string;
+    sirutaCode: number | null;
+    uatSirutaCode: number | null;
+    countySirutaCode: number | null;
+    label: string;
+  }[];
+}
+/** Localități din nomenclatorul oficial, pentru adresa unei proprietăți. */
+export function searchMobileLocalities(input: SearchMobileLocalitiesInput): Promise<SearchMobileLocalitiesOutput> {
+  return api.get<SearchMobileLocalitiesOutput>(`/api/public/mobile/localities` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface SetMobileLeadStageInput {
@@ -836,6 +1057,37 @@ export function setMobileMatchAlertStatus(input: SetMobileMatchAlertStatusInput)
   return api.post<SetMobileMatchAlertStatusOutput>(`/api/public/mobile/match-alerts/${encodeURIComponent(String(id))}`, rest).then((data) => _knownEnums(data, {"props":{"status":{"enum":["new","sent","ignored"]}}}) as SetMobileMatchAlertStatusOutput);
 }
 
+export interface SetMobilePropertyCoverInput {
+  id: string;
+  photoId: string;
+}
+export interface SetMobilePropertyCoverOutput {
+  photos: {
+    id: string;
+    url: string | null;
+    cover: boolean;
+  }[];
+}
+/** Face dintr-o poză coperta anunțului: o mută prima în galerie. */
+export function setMobilePropertyCover(input: SetMobilePropertyCoverInput): Promise<SetMobilePropertyCoverOutput> {
+  const { id, photoId, ...rest } = input;
+  return api.post<SetMobilePropertyCoverOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/photos/${encodeURIComponent(String(photoId))}`, rest);
+}
+
+export interface SetMobilePropertyStatusInput {
+  id: string;
+  status: "draft" | "active" | "reserved" | "negotiation" | "sold" | "rented";
+}
+export interface SetMobilePropertyStatusOutput {
+  status: "draft" | "active" | "reserved" | "negotiation" | "sold" | "rented" | "expired" | "archived" | "__unknown__";
+  withdrawals: number;
+}
+/** Schimbă statusul unei proprietăți; „Vândut” și „Închiriat” pun retragerile de pe portaluri în coadă. */
+export function setMobilePropertyStatus(input: SetMobilePropertyStatusInput): Promise<SetMobilePropertyStatusOutput> {
+  const { id, ...rest } = input;
+  return api.post<SetMobilePropertyStatusOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/status`, rest).then((data) => _knownEnums(data, {"props":{"status":{"enum":["draft","active","reserved","negotiation","sold","rented","expired","archived"]}}}) as SetMobilePropertyStatusOutput);
+}
+
 export interface SetMobileViewingDoneInput {
   id: string;
   done: boolean;
@@ -848,6 +1100,19 @@ export interface SetMobileViewingDoneOutput {
 export function setMobileViewingDone(input: SetMobileViewingDoneInput): Promise<SetMobileViewingDoneOutput> {
   const { id, ...rest } = input;
   return api.post<SetMobileViewingDoneOutput>(`/api/public/mobile/viewings/${encodeURIComponent(String(id))}`, rest);
+}
+
+export interface StartMobilePropertyPhotoInput {
+  id: string;
+}
+export interface StartMobilePropertyPhotoOutput {
+  path: string;
+  uploadUrl: string;
+}
+/** Pregătește încărcarea unei poze: întoarce adresa la care telefonul trimite fișierul JPEG. */
+export function startMobilePropertyPhoto(input: StartMobilePropertyPhotoInput): Promise<StartMobilePropertyPhotoOutput> {
+  const { id, ...rest } = input;
+  return api.post<StartMobilePropertyPhotoOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/photos`, rest);
 }
 
 export interface UpdateMobileActivityInput {
@@ -955,6 +1220,50 @@ export interface UpdateMobileContactOutput {
 export function updateMobileContact(input: UpdateMobileContactInput): Promise<UpdateMobileContactOutput> {
   const { id, ...rest } = input;
   return api.patch<UpdateMobileContactOutput>(`/api/public/mobile/contacts/${encodeURIComponent(String(id))}`, rest).then((data) => _knownEnums(data, {"props":{"type":{"enum":["owner","buyer","tenant","investor","agent","partner","developer","company"]},"requests":{"items":{"props":{"kind":{"enum":["buy","rent","invest"]}}}}}}) as UpdateMobileContactOutput);
+}
+
+export interface UpdateMobilePropertyInput {
+  title: string;
+  propertyType: "apartment" | "studio" | "house" | "land" | "commercial" | "office" | "industrial";
+  forSale: boolean;
+  forRent: boolean;
+  salePrice: number | null;
+  saleCurrency: "EUR" | "RON" | "USD";
+  rentPrice: number | null;
+  rentCurrency: "EUR" | "RON" | "USD";
+  rooms: number | null;
+  bathrooms: number | null;
+  usableSurface: number | null;
+  landSurface: number | null;
+  floorLabel: string | null;
+  floor: number | null;
+  buildingFloors: number | null;
+  buildYear: number | null;
+  locality: {
+    name: string;
+    county: string;
+    sirutaCode: number | null;
+    uatSirutaCode: number | null;
+    countySirutaCode: number | null;
+  } | null;
+  district: string;
+  address: string;
+  description: string;
+  internalNotes: string;
+  ownerContactId: string | null;
+  commission: string;
+  landType: string | null;
+  streetFrontage: number | null;
+  streetSurface: string | null;
+  id: string;
+}
+export interface UpdateMobilePropertyOutput {
+  id: string;
+}
+/** Salvează formularul unei proprietăți; agentul responsabil și statusul nu se schimbă de aici. */
+export function updateMobileProperty(input: UpdateMobilePropertyInput): Promise<UpdateMobilePropertyOutput> {
+  const { id, ...rest } = input;
+  return api.patch<UpdateMobilePropertyOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}`, rest);
 }
 
 export interface UpdateMobileRequestInput {

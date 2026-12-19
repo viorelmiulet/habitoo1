@@ -29,7 +29,15 @@
       "expo-web-browser",
       "expo-image",
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Habitoo are nevoie de acces la fotografiile tale ca să alegi pozele pe care le adaugi la un anunț.",
+          "cameraPermission": "Habitoo folosește camera ca să fotografiezi proprietatea și să adaugi pozele direct la anunț.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "android": {
       "package": "app.habitoocrm.wjwzm5",

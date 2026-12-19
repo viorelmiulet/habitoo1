@@ -128,6 +128,9 @@ export default function RootLayout() {
                         <Stack.Screen name="request-form" options={{ headerShown: true, title: "Cerere" }} />
                         <Stack.Screen name="calendar" options={{ headerShown: true, title: "Calendar" }} />
                         <Stack.Screen name="activity-form" options={{ headerShown: true, title: "Activitate" }} />
+                        <Stack.Screen name="property-form" options={{ headerShown: true, title: "Proprietate" }} />
+                        <Stack.Screen name="property-photos" options={{ headerShown: true, title: "Poze" }} />
+                        <Stack.Screen name="property-portals" options={{ headerShown: true, title: "Publicare" }} />
                         <Stack.Screen name="match-alert/[id]" options={{ headerShown: true, title: "Mesaj către client" }} />
                         <Stack.Screen
                           name="new-lead"

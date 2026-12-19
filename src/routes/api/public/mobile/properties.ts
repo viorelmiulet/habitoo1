@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
-import { Deal, MOBILE_PAGE_SIZE, PropertySummary } from "@/lib/api-schemas/mobile";
-import { apiGet, apiHandlers } from "@/lib/api-route";
+import { Deal, MOBILE_PAGE_SIZE, PropertyFields, PropertySummary } from "@/lib/api-schemas/mobile";
+import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { searchTerm } from "@/lib/mobile-api";
-import { coverPhotos, currentOrg, PROPERTY_COLUMNS, type PropertyRow, toPropertySummary } from "@/lib/mobile-api.server";
+import { propertyColumns, propertySaveProblem } from "@/lib/mobile-property";
+import { assertMobileOrgActive, audit, coverPhotos, currentOrg, PROPERTY_COLUMNS, type PropertyRow, toPropertySummary } from "@/lib/mobile-api.server";
 
 export const Route = createFileRoute("/api/public/mobile/properties")({
   server: {
@@ -47,6 +48,37 @@ export const Route = createFileRoute("/api/public/mobile/properties")({
             properties: rows.map((row) => toPropertySummary(row, covers.get(row.id) ?? null)),
             hasMore: (data ?? []).length > MOBILE_PAGE_SIZE,
           };
+        },
+      }),
+      apiPost({
+        name: "createMobileProperty",
+        summary: "Adaugă o proprietate ca ciornă, cu agentul care o adaugă drept responsabil.",
+        input: PropertyFields,
+        output: z.object({ id: z.uuid() }),
+        handler: async ({ input, supabase, userId }) => {
+          await assertMobileOrgActive(userId);
+          const org = await currentOrg(supabase);
+          if (!org) throw apiError(403, "Contul nu este asociat unei agenții.");
+          const problem = propertySaveProblem(input);
+          if (problem) throw apiError(400, problem);
+          // Referință unică pe toată platforma, din aceeași secvență ca pe site.
+          const { data: reference, error: referenceError } = await supabase.rpc("next_property_reference");
+          if (referenceError) throw referenceError;
+          const { data, error } = await supabase
+            .from("properties")
+            .insert({
+              ...propertyColumns(input, null),
+              organization_id: org,
+              assigned_to: userId,
+              created_by: userId,
+              reference,
+              status: "draft",
+            } as never)
+            .select("id")
+            .single();
+          if (error) throw error;
+          await audit(supabase, { organizationId: org, actorId: userId, action: "property_created", entity: "property", entityId: data.id, newValues: { source: "mobile" } });
+          return { id: data.id };
         },
       }),
     ),

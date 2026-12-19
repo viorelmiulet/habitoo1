@@ -2642,23 +2642,22 @@ export const getImobiliareAccountStatus = createServerFn({ method: "POST" })
     };
   });
 
-export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
-  .middleware([requireActiveOrgAuth])
-  .inputValidator((input: unknown) =>
-    z
-      .object({
-        organizationId: z.string().uuid().optional(),
-        propertyIds: z.array(z.string().uuid()).max(100),
-      })
-      .parse(input),
-  )
-  .handler(async ({ data, context }): Promise<PropertyPortalMatrix> => {
-    const ctxAuth = context as unknown as AuthContext;
-    const { organizationId, superadmin } = await resolvePublishingOrg(ctxAuth, data.organizationId);
+/**
+ * Starea portalurilor pentru câteva proprietăți ale unei agenții, fără verificări
+ * de permisiuni (apelantul le-a făcut deja). Folosită de site și de aplicația de telefon.
+ */
+export async function loadPropertiesPortalMatrix(input: {
+  organizationId: string;
+  superadmin: boolean;
+  /** Clientul apelantului: stările portalurilor API se citesc prin RLS-ul lui. */
+  supabase: import("@supabase/supabase-js").SupabaseClient<import("@/integrations/supabase/types").Database>;
+  propertyIds: string[];
+}): Promise<PropertyPortalMatrix> {
+  const { organizationId, superadmin } = input;
     const canManage = true;
     // Agenția vede DOAR portalurile activate pentru ea de Superadmin.
     const visiblePortals = superadmin ? null : await activatedPortalIds(organizationId);
-    if (data.propertyIds.length === 0) return { canManage, properties: {}, contactBlocks: {} };
+    if (input.propertyIds.length === 0) return { canManage, properties: {}, contactBlocks: {} };
 
     const admin = await loadAdmin();
     const [
@@ -2674,12 +2673,12 @@ export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
           "property_id, portal_key, enabled, status, last_synced_at, last_error, last_warning, external_ref, promoted, imobiliare_mode, alert_message, alert_last_at, alert_operation",
         )
         .eq("organization_id", organizationId)
-        .in("property_id", data.propertyIds),
+        .in("property_id", input.propertyIds),
       admin
         .from("portal_listings")
         .select("property_id, portal, status, last_sync_at, last_error, last_warning, external_id, public_url, portal_offers, imobiliare_mode, valid_to, storia_advert_states, withdraw_reason")
         .eq("organization_id", organizationId)
-        .in("property_id", data.propertyIds),
+        .in("property_id", input.propertyIds),
       admin
         .from("portal_connections")
         .select("portal, status, activated")
@@ -2688,7 +2687,7 @@ export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
         .from("properties")
         .select("id, publish_status, status, deleted_at, assigned_to")
         .eq("organization_id", organizationId)
-        .in("id", data.propertyIds),
+        .in("id", input.propertyIds),
       admin
         .from("portal_api_keys")
         .select("portal")
@@ -2698,7 +2697,7 @@ export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
     // Portalurile de tip feed nu au conexiune cu credențiale: sunt „configurate”
     // când există o cheie Habitoo activă cu care pot citi feedul.
     const keyedPortals = new Set((activeKeys ?? []).map((k) => k.portal));
-    const feedbackResult = await context.supabase.from("partner_api_publications").select("portal,property_id,status,url,reasons,occurred_at").in("property_id", data.propertyIds);
+    const feedbackResult = await input.supabase.from("partner_api_publications").select("portal,property_id,status,url,reasons,occurred_at").in("property_id", input.propertyIds);
     if (feedbackResult.error) throw new Error("Stările portalurilor API nu au putut fi citite.");
     const feedbackRows = feedbackResult.data ?? [];
 
@@ -2718,7 +2717,7 @@ export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
     const requirementSubjects = await loadRequirementSubjects(
       admin,
       organizationId,
-      data.propertyIds,
+      input.propertyIds,
     );
 
     // HC2: ansamblul de care e legat fiecare anunț pe Housera (codul trimis ultima oară, din oferta mediului activ).
@@ -2736,7 +2735,7 @@ export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
     const feedPickups = await loadIndexFeedPickups(admin as never, PORTALS, pickupNow);
 
     const properties: Record<string, PropertyPortalCell[]> = {};
-    for (const propertyId of data.propertyIds) {
+    for (const propertyId of input.propertyIds) {
       const feedEligible = eligibleById.get(propertyId) === true;
       properties[propertyId] = PORTALS.filter(
         (portal) =>
@@ -2858,6 +2857,22 @@ export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
       contactBlocks[row.id] = result.ok ? null : result.message;
     }
     return { canManage, properties, contactBlocks };
+}
+
+export const getPropertiesPortalMatrix = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        organizationId: z.string().uuid().optional(),
+        propertyIds: z.array(z.string().uuid()).max(100),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }): Promise<PropertyPortalMatrix> => {
+    const ctxAuth = context as unknown as AuthContext;
+    const { organizationId, superadmin } = await resolvePublishingOrg(ctxAuth, data.organizationId);
+    return loadPropertiesPortalMatrix({ organizationId, superadmin, supabase: context.supabase, propertyIds: data.propertyIds });
   });
 
 /** Activează/dezactivează publicarea unei proprietăți pe un portal. */

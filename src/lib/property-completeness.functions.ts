@@ -13,15 +13,7 @@ export const publishPropertyChecked = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ propertyId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const ctx = context as unknown as Ctx;
-    const { loadPropertyCompleteness } = await import("@/lib/property-completeness.server");
-    const { property, message } = await loadPropertyCompleteness(ctx.supabase, data.propertyId);
-    if (message) throw new Error(message);
-    const { withDeadlockRetry } = await import("@/lib/db-deadlock");
-    const { error } = await withDeadlockRetry(() => ctx.supabase.from("properties").update({
-      publish_status: "published",
-      published_at: new Date().toISOString(),
-      ...(property.status === "draft" ? { status: "active" } : {}),
-    } as never).eq("id", data.propertyId));
-    if (error) throw new Error(error.message);
+    const { publishPropertyCheckedCore } = await import("@/lib/property-completeness.server");
+    await publishPropertyCheckedCore(ctx.supabase, data.propertyId);
     return { ok: true as const };
   });

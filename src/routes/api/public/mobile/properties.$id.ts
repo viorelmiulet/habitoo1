@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
-import { PropertyDetail } from "@/lib/api-schemas/mobile";
-import { apiError, apiGet, apiHandlers } from "@/lib/api-route";
+import { PropertyDetail, PropertyFields } from "@/lib/api-schemas/mobile";
+import { apiError, apiGet, apiHandlers, apiPatch } from "@/lib/api-route";
 import { floorLabel } from "@/lib/mobile-api";
-import { PROPERTY_COLUMNS, type PropertyRow, signPhotoPaths, toPropertySummary } from "@/lib/mobile-api.server";
+import { propertyColumns, propertySaveProblem } from "@/lib/mobile-property";
+import { assertMobileOrgActive, audit, PROPERTY_COLUMNS, type PropertyRow, signPhotoPaths, toPropertySummary } from "@/lib/mobile-api.server";
+import { commissionChangeAudit } from "@/lib/property-commission";
 import { portalDisplayName, type PortalId } from "@/lib/portals/registry";
 
 const MAX_PHOTOS = 30;
@@ -57,6 +59,37 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id")({
             owner: owner ? { name: ownerName || "Proprietar", phone: owner.phone?.trim() || null } : null,
             portals,
           };
+        },
+      }),
+      apiPatch({
+        name: "updateMobileProperty",
+        summary: "Salvează formularul unei proprietăți; agentul responsabil și statusul nu se schimbă de aici.",
+        input: PropertyFields.extend({ id: z.uuid() }),
+        output: z.object({ id: z.uuid() }),
+        handler: async ({ input, supabase, userId }) => {
+          await assertMobileOrgActive(userId);
+          const { id, ...fields } = input;
+          const { data: before, error: readError } = await supabase
+            .from("properties")
+            .select("id,organization_id,commission,street_arrangement")
+            .eq("id", id)
+            .is("deleted_at", null)
+            .maybeSingle();
+          if (readError) throw readError;
+          if (!before) throw apiError(404, "Proprietatea nu a fost găsită.");
+          const problem = propertySaveProblem(fields, before.street_arrangement);
+          if (problem) throw apiError(400, problem);
+          const patch = propertyColumns(fields, before.street_arrangement);
+          const { withDeadlockRetry } = await import("@/lib/db-deadlock");
+          const { data: saved, error } = await withDeadlockRetry(() =>
+            supabase.from("properties").update({ ...patch, updated_by: userId } as never).eq("id", id).select("id"),
+          );
+          if (error) throw error;
+          // RLS: fără rând întors, agentul nu are voie să modifice anunțul.
+          if (!saved || saved.length === 0) throw apiError(403, "Nu poți modifica această proprietate.");
+          const commission = commissionChangeAudit(before.commission, patch["commission"] as string | null);
+          if (commission) await audit(supabase, { organizationId: before.organization_id, actorId: userId, entity: "property", entityId: id, ...commission });
+          return { id };
         },
       }),
     ),

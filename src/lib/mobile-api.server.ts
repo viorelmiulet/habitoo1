@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
+import { apiError } from "@/lib/api-route";
 import { MEDIA_BUCKET_NAME } from "@/lib/mobile-api";
 
 type Db = SupabaseClient<Database>;
@@ -360,4 +361,40 @@ export async function toActivities(supabase: Db, rows: ActivityRow[]) {
       request: request ? { id: request.id, title: request.title?.trim() || "Cerere" } : null,
     };
   });
+}
+
+/** Agenția suspendată sau fără date publice nu poate scrie nici din telefon; mesajul ajunge la agent fără cod intern. */
+export async function assertMobileOrgActive(userId: string): Promise<void> {
+  const { assertOrgActive } = await import("@/lib/org-access.server");
+  try {
+    await assertOrgActive(userId);
+  } catch (problem) {
+    throw apiError(403, userMessage(problem, "Contul agenției nu are acces."));
+  }
+}
+
+/** Mesajul în română al unei erori din regulile CRM-ului, fără prefixul de cod (`COD:motiv: text`). */
+export function userMessage(problem: unknown, fallback: string): string {
+  if (problem instanceof Error && "status" in problem) throw problem;
+  const raw = problem instanceof Error ? problem.message : "";
+  const text = raw.replace(/^[A-Z_]+(?::[a-z_]+)?:\s*/, "").trim();
+  return text || fallback;
+}
+
+/** Galeria unei proprietăți, în ordinea de pe site (coperta prima), cu adrese semnate. */
+export async function propertyPhotos(supabase: Db, propertyId: string): Promise<{ id: string; url: string | null; cover: boolean }[]> {
+  const { data, error } = await supabase
+    .from("property_images")
+    .select("id,storage_path,url,is_primary,position")
+    .eq("property_id", propertyId)
+    .eq("is_floor_plan", false)
+    .order("is_primary", { ascending: false })
+    .order("position", { ascending: true })
+    .order("id", { ascending: true })
+    .limit(100);
+  if (error) throw error;
+  const rows = data ?? [];
+  const paths = rows.map((row) => row.storage_path || row.url).filter((path): path is string => Boolean(path));
+  const signed = await signPhotoPaths(supabase, paths);
+  return rows.map((row, index) => ({ id: row.id, url: signed.get(row.storage_path || row.url || "") ?? null, cover: index === 0 }));
 }

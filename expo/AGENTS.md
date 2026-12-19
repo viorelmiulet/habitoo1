@@ -5,3 +5,5 @@
 - Sign-in is Supabase Auth email + password (`lib/supabase-auth.ts`), required at launch via `Stack.Protected`; no sign-up in the app. Why: agents use the accounts created on the site.
 - Links to web pages come from `getMobileLinks`, never a hardcoded host. Why: store builds must open the published site.
 - Copy is Romanian; brand tokens (navy, brass, Manrope) live in `global.css`, `lib/theme.ts` and `tailwind.config.ts`. Why: match the Habitoo CRM identity.
+- Property photos reach storage through an upload address an operation returns (`startMobilePropertyPhoto`), then `addMobilePropertyPhoto` registers the file; the picker and resizer load only when their native modules exist (`lib/photo-pick.ts`). Why: files exceed the API body limit, and a build made before those modules were added must not crash.
+- Property status, publishing and portal state on the phone call the CRM's shared cores (`property-status.server.ts`, `publishPropertyCheckedCore`, `loadPropertiesPortalMatrix`, `enqueuePublishJobsForOrg`), after `assertMobileOrgActive`. Why: one rule set for withdrawals, required fields and the publication queue.

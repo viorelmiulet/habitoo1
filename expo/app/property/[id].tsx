@@ -4,17 +4,21 @@ import { FlatList, Platform, Pressable, ScrollView, Share, useWindowDimensions, 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/app/Avatar";
+import { Choices } from "@/components/app/Choices";
 import { IconButton } from "@/components/app/IconButton";
 import { LoadError } from "@/components/app/LoadError";
+import { NavRow } from "@/components/app/NavRow";
 import { Photo } from "@/components/app/Photo";
 import { SectionTitle } from "@/components/app/SectionTitle";
 import { SkeletonBlock } from "@/components/app/Skeleton";
 import { EmptyState } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
+import { useToast } from "@/components/ui/Toast";
 import { ZoomTarget } from "@/components/ui/ZoomLink";
 import { roomsLabel, statusNote } from "@/lib/data";
 import { readable } from "@/lib/layout";
+import { STATUS_CHOICES, type StatusChoice, statusName, statusWithdraws } from "@/lib/listing";
 import { price } from "@/lib/schedule";
 import { call } from "@/lib/screen";
 import { problemText, useStore } from "@/lib/store";
@@ -28,6 +32,11 @@ export default function PropertyScreen() {
   const { width } = useWindowDimensions();
   const [failed, setFailed] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [pickStatus, setPickStatus] = useState(false);
+  const [pendingStatus, setPendingStatus] = useState<StatusChoice | null>(null);
+  const [statusBusy, setStatusBusy] = useState(false);
+  const [statusProblem, setStatusProblem] = useState<string | null>(null);
+  const toast = useToast();
   const property = store.property(id);
   const detail = store.propertyDetail(id);
   const { loadProperty } = store;
@@ -65,6 +74,31 @@ export default function PropertyScreen() {
   ].filter((fact): fact is { value: string; label: string } => fact !== null);
   const photoUrls = detail && detail.photoUrls.length > 0 ? detail.photoUrls : [property.photoUrl];
   const photoStyle = { width, aspectRatio: Platform.OS === "web" ? 4 / 3 : 1.1 };
+
+  const applyStatus = (status: StatusChoice) => {
+    if (statusBusy) return;
+    setStatusBusy(true);
+    setStatusProblem(null);
+    store
+      .setPropertyStatus(property.id, status)
+      .then((withdrawals) => {
+        setPendingStatus(null);
+        setPickStatus(false);
+        toast.show({ message: withdrawals > 0 ? "Status schimbat. Retragerea de pe portaluri rulează în fundal." : "Status schimbat" });
+      })
+      .catch((error: unknown) => setStatusProblem(problemText(error, "Statusul nu a putut fi schimbat.")))
+      .finally(() => setStatusBusy(false));
+  };
+
+  const chooseStatus = (status: StatusChoice) => {
+    setStatusProblem(null);
+    // Sold or rented takes the listing off the portals: a rare step that is confirmed first.
+    if (statusWithdraws(status)) setPendingStatus(status);
+    else {
+      setPendingStatus(null);
+      applyStatus(status);
+    }
+  };
 
   const share = () => {
     const lines = [
@@ -123,6 +157,41 @@ export default function PropertyScreen() {
         <Button className="mt-margin min-h-[52px]" onPress={share}>
           Distribuie detaliile
         </Button>
+
+        <SectionTitle className="mt-group">Anunț</SectionTitle>
+        <View className="overflow-hidden rounded-card bg-card">
+          <NavRow first label="Editează detaliile" onPress={() => router.push({ pathname: "/property-form", params: { id: property.id } })} />
+          <NavRow
+            label="Poze"
+            detail={detail ? (detail.photoUrls.length === 0 ? "Nicio poză" : detail.photoUrls.length === 1 ? "O poză" : `${detail.photoUrls.length} poze`) : null}
+            onPress={() => router.push({ pathname: "/property-photos", params: { id: property.id } })}
+          />
+          <NavRow
+            label="Publicare pe portaluri"
+            detail={detail ? (detail.portals.length === 0 ? "Nepublicat" : detail.portals.length === 1 ? "Un portal" : `${detail.portals.length} portaluri`) : null}
+            onPress={() => router.push({ pathname: "/property-portals", params: { id: property.id } })}
+          />
+          <NavRow label="Status" detail={statusName(property.status)} onPress={() => setPickStatus((open) => !open)} />
+        </View>
+        {pickStatus ? (
+          <View className="mt-item gap-item">
+            <Choices label="Status" options={STATUS_CHOICES} value={property.status === "__unknown__" || property.status === "expired" || property.status === "archived" ? null : property.status} onChange={chooseStatus} />
+            {pendingStatus ? (
+              <View className="rounded-card bg-card p-inset">
+                <Text className="font-ms">Cu statusul „{statusName(pendingStatus)}”, anunțul se retrage de pe portalurile unde e publicat.</Text>
+                <View className="mt-item flex-row gap-stack">
+                  <Button className="min-h-[48px] flex-1" disabled={statusBusy} onPress={() => applyStatus(pendingStatus)}>
+                    Confirmă
+                  </Button>
+                  <Button variant="ghost" className="min-h-[48px] flex-1" onPress={() => setPendingStatus(null)}>
+                    Renunță
+                  </Button>
+                </View>
+              </View>
+            ) : null}
+            {statusProblem ? <Text className="font-m text-[15px] leading-[20px] text-destructive">{statusProblem}</Text> : null}
+          </View>
+        ) : null}
 
         {detail?.owner ? (
           <>

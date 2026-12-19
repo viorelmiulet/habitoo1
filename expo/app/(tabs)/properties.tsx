@@ -1,6 +1,8 @@
+import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, View } from "react-native";
 
+import { IconButton } from "@/components/app/IconButton";
 import { LoadError } from "@/components/app/LoadError";
 import { Photo } from "@/components/app/Photo";
 import { SkeletonRows } from "@/components/app/Skeleton";
@@ -13,7 +15,7 @@ import { readable } from "@/lib/layout";
 import { price } from "@/lib/schedule";
 import { useTabPadding } from "@/lib/screen";
 import { useStore } from "@/lib/store";
-import { radius } from "@/lib/theme";
+import { radius, useThemeColors } from "@/lib/theme";
 
 type Filter = "toate" | "sale" | "rent";
 
@@ -26,6 +28,7 @@ const FILTERS: { label: string; value: Filter }[] = [
 export default function PropertiesScreen() {
   const store = useStore();
   const pad = useTabPadding();
+  const colors = useThemeColors();
   const [query, setQuery] = useState(store.propertyFilter.q);
   const filter: Filter = store.propertyFilter.deal === "sale" || store.propertyFilter.deal === "rent" ? store.propertyFilter.deal : "toate";
   const { searchProperties, propertyFilter } = store;
@@ -54,9 +57,12 @@ export default function PropertiesScreen() {
         ListHeaderComponent={
           <View className="pb-inset">
             <View className="px-margin">
-              <Text variant="title" accessibilityRole="header">
-                Proprietăți
-              </Text>
+              <View className="flex-row items-end justify-between">
+                <Text variant="title" accessibilityRole="header" className="flex-1">
+                  Proprietăți
+                </Text>
+                {ready ? <IconButton icon="plus" label="Proprietate nouă" tint={colors.foreground} onPress={() => router.push("/property-form")} /> : null}
+              </View>
               {ready ? (
                 <View className="mt-item gap-item">
                   <Input
@@ -89,7 +95,7 @@ export default function PropertiesScreen() {
           ) : searching ? (
             <EmptyState title="Nimic găsit" description="Încearcă altă zonă sau alt filtru." />
           ) : (
-            <EmptyState title="Nicio proprietate" description="Proprietățile tale din Habitoo apar aici." />
+            <EmptyState title="Nicio proprietate" description="Proprietățile tale din Habitoo apar aici." action={{ label: "Adaugă o proprietate", onPress: () => router.push("/property-form") }} />
           )
         }
         ListFooterComponent={ready && store.propertiesLoading && store.properties.length > 0 ? <ActivityIndicator className="my-inset" /> : undefined}

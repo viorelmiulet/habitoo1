@@ -3,7 +3,19 @@ import { AppState } from "react-native";
 
 import {
   addMobileLeadNote,
+  addMobilePropertyPhoto,
   ApiError,
+  createMobileProperty,
+  getMobilePropertyForm,
+  getMobilePropertyPortals,
+  listMobilePropertyPhotos,
+  publishMobileProperty,
+  removeMobilePropertyPhoto,
+  searchMobileLocalities,
+  setMobilePropertyCover,
+  setMobilePropertyStatus,
+  startMobilePropertyPhoto,
+  updateMobileProperty,
   createMobileActivity,
   createMobileMatchLead,
   listMobileActivities,
@@ -36,7 +48,9 @@ import {
 import type { Activity, ActivityFields, ActivityStatus, Agent, AlertDraft, AlertStatus, MatchAlert, MatchPair } from "./agenda";
 import type { ClientRequest, Contact, ContactDetail, ContactFields, RequestDetail, RequestFields } from "./clients";
 import type { Deal, Lead, LeadDetail, Profile, Property, PropertyDetail, Stage } from "./data";
+import { emptyFields, type LocalityChoice, type PortalOutcome, type PropertyFields, type PropertyForm, type PropertyPhoto, type PropertyPortals, type StatusChoice } from "./listing";
 import { BackendUnavailableError, isBackendAvailable } from "./lovable-api";
+import { type PickedPhoto, sendPhoto } from "./photo-pick";
 import { isSampleData, sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleViewings } from "./sample-data";
 import { startOfDay, type Viewing } from "./schedule";
 
@@ -113,6 +127,22 @@ type Store = {
   saveActivity: (id: string | null, fields: ActivityFields) => Promise<Activity>;
   removeActivity: (id: string) => Promise<void>;
   fetchAgents: () => Promise<Agent[]>;
+
+  /** Adding, editing, photographing and publishing a property, with the site's own rules. */
+  fetchPropertyForm: (id: string) => Promise<PropertyForm>;
+  /** `id` null adds a property as a draft; the answer is its id. */
+  saveProperty: (id: string | null, fields: PropertyFields) => Promise<string>;
+  /** The answer is how many portals the property is being taken off. */
+  setPropertyStatus: (id: string, status: StatusChoice) => Promise<number>;
+  fetchPropertyPhotos: (id: string) => Promise<PropertyPhoto[]>;
+  addPropertyPhoto: (id: string, photo: PickedPhoto) => Promise<PropertyPhoto[]>;
+  setPropertyCover: (id: string, photoId: string) => Promise<PropertyPhoto[]>;
+  removePropertyPhoto: (id: string, photoId: string) => Promise<PropertyPhoto[]>;
+  fetchPropertyPortals: (id: string) => Promise<PropertyPortals>;
+  publishProperty: (id: string, checks: { portalId: string; enabled: boolean }[]) => Promise<PortalOutcome[]>;
+  findLocalities: (q: string) => Promise<LocalityChoice[]>;
+  /** Contacts by name or phone, for choosing a property's owner. */
+  findContacts: (q: string) => Promise<Contact[]>;
 };
 
 export type ActivityFilter = { from?: string; to?: string; status?: ActivityStatus; mine?: boolean; newestFirst?: boolean; offset?: number };
@@ -628,6 +658,118 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     return agents;
   }, []);
 
+  /** After a change made on the phone, the list and the open record read the CRM again. */
+  const refreshProperty = useCallback(
+    (id: string) => {
+      loadProperty(id).catch(() => undefined);
+      fetchProperties(filterRef.current, 0).catch(() => undefined);
+    },
+    [loadProperty, fetchProperties],
+  );
+
+  const fetchPropertyForm = useCallback(
+    async (id: string): Promise<PropertyForm> => {
+      if (isSampleData()) {
+        const sample = propertyIndex[id];
+        return {
+          ...emptyFields(),
+          id,
+          title: sample?.title ?? "",
+          forSale: sample?.deal !== "rent",
+          forRent: sample?.deal === "rent",
+          salePrice: sample?.deal === "rent" ? null : (sample?.price ?? null),
+          rentPrice: sample?.deal === "rent" ? (sample?.price ?? null) : null,
+          rooms: sample?.rooms ?? null,
+          usableSurface: sample?.area ?? null,
+          district: sample?.zone ?? "",
+          address: sample?.address ?? "",
+          status: sample?.status ?? "active",
+          reference: null,
+          ownerName: null,
+          missing: null,
+        };
+      }
+      return getMobilePropertyForm({ id });
+    },
+    [propertyIndex],
+  );
+
+  const saveProperty = useCallback(
+    async (id: string | null, fields: PropertyFields) => {
+      const saved = id ? await updateMobileProperty({ id, ...fields }) : await createMobileProperty(fields);
+      refreshProperty(saved.id);
+      return saved.id;
+    },
+    [refreshProperty],
+  );
+
+  const setPropertyStatus = useCallback(
+    async (id: string, status: StatusChoice) => {
+      const out = await setMobilePropertyStatus({ id, status });
+      refreshProperty(id);
+      return out.withdrawals;
+    },
+    [refreshProperty],
+  );
+
+  const fetchPropertyPhotos = useCallback(async (id: string) => {
+    if (isSampleData()) return [];
+    return (await listMobilePropertyPhotos({ id })).photos;
+  }, []);
+
+  const addPropertyPhoto = useCallback(
+    async (id: string, photo: PickedPhoto) => {
+      const { path, uploadUrl } = await startMobilePropertyPhoto({ id });
+      await sendPhoto(uploadUrl, photo);
+      const { photos } = await addMobilePropertyPhoto({ id, path, width: Math.round(photo.width), height: Math.round(photo.height) });
+      refreshProperty(id);
+      return photos;
+    },
+    [refreshProperty],
+  );
+
+  const setPropertyCover = useCallback(
+    async (id: string, photoId: string) => {
+      const { photos } = await setMobilePropertyCover({ id, photoId });
+      refreshProperty(id);
+      return photos;
+    },
+    [refreshProperty],
+  );
+
+  const removePropertyPhoto = useCallback(
+    async (id: string, photoId: string) => {
+      const { photos } = await removeMobilePropertyPhoto({ id, photoId });
+      refreshProperty(id);
+      return photos;
+    },
+    [refreshProperty],
+  );
+
+  const fetchPropertyPortals = useCallback(async (id: string): Promise<PropertyPortals> => {
+    if (isSampleData()) return { portals: [], blocked: null, missing: null };
+    return getMobilePropertyPortals({ id });
+  }, []);
+
+  const publishProperty = useCallback(
+    async (id: string, checks: { portalId: string; enabled: boolean }[]) => {
+      const { results } = await publishMobileProperty({ id, selections: checks });
+      refreshProperty(id);
+      return results;
+    },
+    [refreshProperty],
+  );
+
+  const findLocalities = useCallback(async (q: string) => {
+    if (isSampleData()) return [];
+    return (await searchMobileLocalities({ q })).localities;
+  }, []);
+
+  const findContacts = useCallback(async (q: string) => {
+    if (isSampleData()) return sampleContacts;
+    return (await listMobileContacts({ ...(q.trim() ? { q: q.trim() } : {}) })).contacts;
+  }, []);
+
   const value = useMemo<Store>(
     () => ({
       state,
@@ -684,8 +826,19 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       saveActivity,
       removeActivity,
       fetchAgents,
+      fetchPropertyForm,
+      saveProperty,
+      setPropertyStatus,
+      fetchPropertyPhotos,
+      addPropertyPhoto,
+      setPropertyCover,
+      removePropertyPhoto,
+      fetchPropertyPortals,
+      publishProperty,
+      findLocalities,
+      findContacts,
     }),
-    [fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

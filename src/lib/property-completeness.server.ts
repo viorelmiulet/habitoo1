@@ -15,3 +15,16 @@ export async function loadPropertyCompleteness(client: SupabaseClient, propertyI
   }));
   return { property: property as Record<string, unknown>, result, message: missingRequiredMessage(result) };
 }
+
+/** Publică anunțul pe site după verificarea câmpurilor obligatorii; ciorna devine „Activ”. */
+export async function publishPropertyCheckedCore(client: SupabaseClient, propertyId: string): Promise<void> {
+  const { property, message } = await loadPropertyCompleteness(client, propertyId);
+  if (message) throw new Error(message);
+  const { withDeadlockRetry } = await import("@/lib/db-deadlock");
+  const { error } = await withDeadlockRetry(() => client.from("properties").update({
+    publish_status: "published",
+    published_at: new Date().toISOString(),
+    ...(property["status"] === "draft" ? { status: "active" } : {}),
+  } as never).eq("id", propertyId));
+  if (error) throw new Error(error.message);
+}

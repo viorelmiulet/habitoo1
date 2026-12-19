@@ -28,7 +28,7 @@ describe("cablarea cerințelor pre-publicare", () => {
     const source = read("src/lib/portals.functions.ts");
     expect(source).toContain("missingRequirements: string[]");
     expect(source).toContain("loadRequirementSubjects");
-    const matrix = source.slice(source.indexOf("export const getPropertiesPortalMatrix"));
+    const matrix = source.slice(source.indexOf("export async function loadPropertiesPortalMatrix"));
     expect(matrix).toContain("validatePortalRequirements(portal.id, subject)");
   });
 

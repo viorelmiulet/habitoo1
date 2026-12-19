@@ -237,3 +237,100 @@ export const ActivityFields = z.object({
 });
 
 export const Agent = z.object({ id: z.uuid(), name: z.string() });
+
+// —— Proprietăți: adăugare, editare, poze și publicare ——
+export const PropertyType = z.enum(["apartment", "studio", "house", "land", "commercial", "office", "industrial"]);
+export const Currency = z.enum(["EUR", "RON", "USD"]);
+/** Statusurile pe care agentul le poate alege din telefon; „Expirat” și „Arhivat” rămân pe site. */
+export const PropertyStatusChoice = z.enum(["draft", "active", "reserved", "negotiation", "sold", "rented"]);
+
+/** Localitatea din nomenclator; codurile lipsesc doar la anunțurile vechi sau importate. */
+export const Locality = z.object({
+  name: z.string().trim().min(1).max(120),
+  county: z.string().trim().max(120),
+  sirutaCode: z.number().int().nullable(),
+  uatSirutaCode: z.number().int().nullable(),
+  countySirutaCode: z.number().int().nullable(),
+});
+
+const price = z.number().positive().max(1_000_000_000_000).nullable();
+const count = z.number().int().min(0).max(1000).nullable();
+const surface = z.number().positive().max(100_000_000).nullable();
+
+/** Câmpurile unei proprietăți, la adăugare și la editare (aceleași coloane ca pe site). */
+export const PropertyFields = z.object({
+  title: z.string().trim().min(1).max(200),
+  propertyType: PropertyType,
+  forSale: z.boolean(),
+  forRent: z.boolean(),
+  salePrice: price,
+  saleCurrency: Currency,
+  rentPrice: price,
+  rentCurrency: Currency,
+  rooms: count,
+  bathrooms: count,
+  usableSurface: surface,
+  landSurface: surface,
+  floorLabel: z.string().trim().max(40).nullable(),
+  floor: z.number().int().min(-5).max(200).nullable(),
+  buildingFloors: count,
+  buildYear: z.number().int().min(1500).max(2200).nullable(),
+  locality: Locality.nullable(),
+  district: z.string().trim().max(200),
+  address: z.string().trim().max(300),
+  description: z.string().trim().max(10_000),
+  internalNotes: z.string().trim().max(5000),
+  ownerContactId: z.uuid().nullable(),
+  commission: z.string().trim().max(200),
+  landType: z.string().trim().max(40).nullable(),
+  streetFrontage: z.number().min(0).max(1_000_000).nullable(),
+  streetSurface: z.string().trim().max(40).nullable(),
+});
+
+/** Valorile curente ale formularului, plus ce nu se schimbă din el. */
+export const PropertyForm = PropertyFields.extend({
+  id: z.uuid(),
+  // Titlul unui import poate lipsi; la salvare devine obligatoriu.
+  title: z.string(),
+  propertyType: z.string(),
+  saleCurrency: z.string(),
+  rentCurrency: z.string(),
+  status: PropertyStatus,
+  reference: z.string().nullable(),
+  ownerName: z.string().nullable(),
+  /** Ce mai lipsește ca anunțul să poată fi publicat; null când e complet. */
+  missing: z.string().nullable(),
+});
+
+export const LocalityChoice = Locality.extend({ label: z.string() });
+
+export const PropertyPhoto = z.object({ id: z.uuid(), url: z.string().nullable(), cover: z.boolean() });
+
+export const PortalState = z.enum(["not_configured", "coming_soon", "not_selected", "selected", "syncing", "needs_packet", "published", "in_feed", "error", "expired", "withdrawn"]);
+
+export const PropertyPortal = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** Bifa salvată: agentul a cerut publicarea pe acest portal. */
+  selected: z.boolean(),
+  state: PortalState,
+  /** Conexiunea agenției cu portalul există; fără ea portalul nu se poate bifa. */
+  configured: z.boolean(),
+  error: z.string().nullable(),
+  warning: z.string().nullable(),
+  publicUrl: z.string().nullable(),
+  /** Câmpurile cerute de portal care lipsesc din anunț. */
+  missing: z.array(z.string()),
+  /** Publicarea e programată pe site; telefonul nu o atinge. */
+  scheduled: z.boolean(),
+});
+
+export const PropertyPortals = z.object({
+  portals: z.array(PropertyPortal),
+  /** Motivul pentru care anunțul nu poate pleca deloc (ex. agentul nu are telefon). */
+  blocked: z.string().nullable(),
+  /** Câmpurile obligatorii lipsă ale anunțului; null când e complet. */
+  missing: z.string().nullable(),
+});
+
+export const PortalOutcome = z.object({ portalId: z.string(), name: z.string(), queued: z.boolean(), message: z.string().nullable() });
