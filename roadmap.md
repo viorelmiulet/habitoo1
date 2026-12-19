@@ -1055,3 +1055,14 @@
 - [x] Conectare la conturile agenților (același email și aceeași parolă ca pe site) și la datele reale: 11 operații sub `src/routes/api/public/mobile/` cu RLS-ul apelantului; exemplele eliminate. Teste: 3 (reguli de citire) + 5 (telefon); build, typecheck și lint OK; Quick view: autentificare obligatorie, parolă greșită refuzată, operațiile răspund 401 fără sesiune.
 - [ ] Verificarea cu un agent autentificat (liste, fișe, lead nou, etapă, notiță, bifă vizionare): nefăcută — nu s-a folosit contul solicitantului și nu s-a creat utilizator de test.
 - [ ] Pe telefoane reale datele apar după publicarea aplicației web (operațiile noi trebuie să existe pe adresa publicată).
+
+## Aplicația de telefon — toate opțiunile de pe web
+Cerere: toate secțiunile CRM-ului de pe web și în aplicația de telefon. Se livrează pe etape; ordinea așteaptă alegerea solicitantului.
+- [ ] Clienți: Contacte, Cereri, Potriviri noi, Matching.
+- [ ] Calendar și Activități (adăugare/editare vizionări și sarcini).
+- [ ] Proprietăți: adăugare/editare, poze, Publicare pe portaluri, Ansambluri.
+- [ ] WhatsApp, chat între agenți, Notificări.
+- [ ] Colaborare, Anunțuri particulari, ACP.
+- [ ] Contracte, Comisioane, Rapoarte, Obiective.
+- [ ] Studio AI, Floor Planner, Clipurile mele, Habi.
+- [ ] Setări agenție, Agenți, Tichete, abonament.
