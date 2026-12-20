@@ -6,7 +6,7 @@ import { Asset } from "expo-asset";
 
 import type { HabiStart, HabiTurn } from "./habi";
 import type { AiOverview, Autofill, CallNote, LeadAi, ListingCheck, Suggestions } from "./ai";
-import type { ClientRequest, Contact } from "./clients";
+import type { ClientRequest, Contact, ContactDetail } from "./clients";
 import type { Lead, Profile, Property } from "./data";
 import type { Notice, Thread, WhatsappInbox } from "./inbox";
 import type { Viewing } from "./schedule";
@@ -115,6 +115,25 @@ export function sampleRequests(now = new Date()): ClientRequest[] {
     { id: id(501), title: "Cumpărare apartament, Parcul Teilor", kind: "buy", propertyType: "apartment", budgetMin: 100000, budgetMax: 130000, currency: "EUR", cities: ["București"], areas: ["Parcul Teilor"], roomsMin: 3, roomsMax: 3, status: "active", priority: "high", contact: { id: ioana.id, name: ioana.name, phone: ioana.phone }, createdAt: created },
     { id: id(502), title: "Închiriere garsonieră, Piața Florilor", kind: "rent", propertyType: "studio", budgetMin: null, budgetMax: 450, currency: "EUR", cities: ["București"], areas: ["Piața Florilor"], roomsMin: 1, roomsMax: 1, status: "working", priority: "medium", contact: { id: radu.id, name: radu.name, phone: radu.phone }, createdAt: created },
   ];
+}
+
+/** The contact file behind a sample row, with the requests that belong to that contact. */
+export function sampleContactDetail(contactId: string, now = new Date()): ContactDetail | null {
+  const contact = sampleContacts.find((c) => c.id === contactId);
+  if (!contact) return null;
+  const [firstName = "", lastName = ""] = contact.name.split(" ");
+  const added = new Date(now.getTime() - 9 * 86_400_000).toISOString();
+  return {
+    ...contact,
+    firstName,
+    lastName,
+    source: "Recomandare",
+    notes: "Preferă vizionările după ora 17. Caută un apartament luminos, aproape de parc.",
+    consentMethod: contact.consent ? "verbal" : null,
+    consentAt: contact.consent ? added : null,
+    createdAt: added,
+    requests: sampleRequests(now).filter((r) => r.contact?.id === contactId),
+  };
 }
 
 export function sampleNotices(now = new Date()): Notice[] {

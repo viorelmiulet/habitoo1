@@ -82,7 +82,8 @@ import { type InboxCounts, NO_COUNTS, type Notice, type Thread, type ThreadTarge
 import { emptyFields, type LocalityChoice, type PortalOutcome, type PropertyFields, type PropertyForm, type PropertyPhoto, type PropertyPortals, type StatusChoice } from "./listing";
 import { BackendUnavailableError, isBackendAvailable } from "./lovable-api";
 import { type PickedPhoto, sendPhoto } from "./photo-pick";
-import { isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleSuggestions, sampleSummary, sampleNotices, sampleThread, sampleWhatsapp, sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleViewings } from "./sample-data";
+import { isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleSuggestions, sampleSummary, sampleNotices, sampleThread, sampleWhatsapp, sampleContactDetail,
+  sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleViewings } from "./sample-data";
 import { startOfDay, type Viewing } from "./schedule";
 
 /** What the first load is doing. `unavailable`: this copy of the app has no CRM to talk to. */
@@ -611,6 +612,11 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const loadContact = useCallback(
     async (id: string) => {
       const mine = session.current;
+      if (isSampleData()) {
+        const sample = sampleContactDetail(id);
+        if (sample) setContactDetails((all) => ({ ...all, [sample.id]: sample }));
+        return;
+      }
       const detail = await getMobileContact({ id });
       if (mine === session.current) keepContact(detail, false);
     },
