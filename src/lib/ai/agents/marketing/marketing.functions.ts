@@ -80,25 +80,8 @@ export const generateMarketing = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => generateSchema.parse(data))
   .handler(async ({ data, context }): Promise<MarketingTurn> => {
     const { userId } = context as AuthContext;
-    const actor = await resolveActor(userId);
-    if (!actor) {
-      return {
-        status: "failed",
-        run: null,
-        message: "Marketing Agent este disponibil doar utilizatorilor unei agenții.",
-      };
-    }
-    const blocked = await aiFeatureBlocked(actor.organizationId);
-    if (blocked) return { status: "failed", run: null, message: blocked };
-    const { runMarketingTurn } = await import("./runtime.server");
-    return runMarketingTurn(actor, {
-      propertyIds: data.propertyIds,
-      channel: data.channel,
-      contentType: data.contentType,
-      tone: data.tone,
-      length: data.length,
-      notes: data.notes ?? null,
-    });
+    const { marketingTurnForUser } = await import("@/lib/ai/assistant/cores.server");
+    return marketingTurnForUser(userId, data);
   });
 
 /** Propune o scriere (ciornă sau aplicare) și suspendă fluxul pentru aprobare. */

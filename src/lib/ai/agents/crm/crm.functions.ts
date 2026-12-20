@@ -63,40 +63,8 @@ export const askCrmAgent = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => askSchema.parse(data))
   .handler(async ({ data, context }): Promise<CrmAgentTurn> => {
     const { userId } = context as AuthContext;
-    const actor = await resolveActor(userId);
-    if (!actor) {
-      return {
-        status: "failed",
-        answer: "",
-        toolCalls: [],
-        sources: [],
-        warnings: [],
-        contextUsed: [],
-        intent: "search",
-        run: null,
-        message: "Habi – asistentul AI este disponibil doar utilizatorilor unei agenții.",
-      };
-    }
-    const blocked = await aiFeatureBlocked(actor.organizationId);
-    if (blocked) {
-      return {
-        status: "failed",
-        answer: "",
-        toolCalls: [],
-        sources: [],
-        warnings: [],
-        contextUsed: [],
-        intent: "search",
-        run: null,
-        message: blocked,
-      };
-    }
-    const { runCrmTurn } = await import("./runtime.server");
-    return runCrmTurn(actor, {
-      question: data.question,
-      leadId: data.leadId ?? null,
-      contactId: data.contactId ?? null,
-    });
+    const { crmTurnForUser } = await import("@/lib/ai/assistant/cores.server");
+    return crmTurnForUser(userId, data);
   });
 
 export type CrmAgentDecision = { ok: true; run: CrmAgentRun } | { ok: false; message: string };
@@ -109,14 +77,8 @@ export const decideCrmAction = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }): Promise<CrmAgentDecision> => {
     const { userId } = context as AuthContext;
-    const actor = await resolveActor(userId);
-    if (!actor) {
-      return { ok: false, message: "Habi – asistentul AI este disponibil doar utilizatorilor unei agenții." };
-    }
-    const blocked = await aiFeatureBlocked(actor.organizationId);
-    if (blocked) return { ok: false, message: blocked };
-    const { resumeCrmWorkflow } = await import("./runtime.server");
-    return resumeCrmWorkflow(actor, data.runId, data.approved);
+    const { crmDecisionForUser } = await import("@/lib/ai/assistant/cores.server");
+    return crmDecisionForUser(userId, data.runId, data.approved);
   });
 
 /** Rulările proprii ale CRM Agent, cu starea persistată. */
@@ -124,9 +86,6 @@ export const listCrmAgentRuns = createServerFn({ method: "GET" })
   .middleware([requireActiveOrgAuth])
   .handler(async ({ context }): Promise<CrmAgentRun[]> => {
     const { userId } = context as AuthContext;
-    const actor = await resolveActor(userId);
-    if (!actor) return [];
-    if (await aiFeatureBlocked(actor.organizationId)) return [];
-    const { listCrmRuns } = await import("./runtime.server");
-    return listCrmRuns(actor);
+    const { crmRunsForUser } = await import("@/lib/ai/assistant/cores.server");
+    return crmRunsForUser(userId);
   });

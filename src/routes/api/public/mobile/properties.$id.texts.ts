@@ -5,9 +5,6 @@ import { DescriptionLength, DescriptionProposal, DescriptionTone, PropertyTexts 
 import { apiError, apiGet, apiHandlers, apiPatch, apiPost } from "@/lib/api-route";
 import { descriptionSelection, descriptionValuesFromRow, MOBILE_DESCRIPTION_PHOTOS, textSaveProblem } from "@/lib/mobile-ai";
 import { assertMobileOrgActive } from "@/lib/mobile-api.server";
-import { MEDIA_BUCKET_NAME } from "@/lib/mobile-api";
-
-const MAX_PHOTO_BYTES = 1_000_000;
 
 export const Route = createFileRoute("/api/public/mobile/properties/$id/texts")({
   server: {
@@ -34,34 +31,8 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id/texts")(
           const { data: row, error } = await supabase.from("properties").select("*").eq("id", input.id).is("deleted_at", null).maybeSingle();
           if (error) throw error;
           if (!row) throw apiError(404, "Proprietatea nu a fost găsită.");
-          const images: { mimeType: "image/jpeg" | "image/png" | "image/webp"; base64: string }[] = [];
-          if (input.withPhotos) {
-            const { data: photos } = await supabase
-              .from("property_images")
-              .select("storage_path")
-              .eq("property_id", input.id)
-              .eq("is_confidential", false)
-              .eq("is_floor_plan", false)
-              .not("storage_path", "is", null)
-              .order("position", { ascending: true })
-              .limit(MOBILE_DESCRIPTION_PHOTOS);
-            // Pe rând, ca memoria serverului să țină o singură poză nemicșorată o dată; o poză care lipsește e sărită.
-            for (const photo of photos ?? []) {
-              if (!photo.storage_path) continue;
-              try {
-                const signed = await supabase.storage.from(MEDIA_BUCKET_NAME).createSignedUrl(photo.storage_path, 60, { transform: { width: 1024, height: 1024, resize: "contain", quality: 75 } });
-                if (!signed.data?.signedUrl) continue;
-                const response = await fetch(signed.data.signedUrl, { signal: AbortSignal.timeout(8000) });
-                const type = (response.headers.get("content-type") ?? "").split(";")[0];
-                if (!response.ok || (type !== "image/jpeg" && type !== "image/png" && type !== "image/webp")) continue;
-                const bytes = await response.arrayBuffer();
-                if (bytes.byteLength > MAX_PHOTO_BYTES) continue;
-                images.push({ mimeType: type, base64: Buffer.from(bytes).toString("base64") });
-              } catch {
-                continue;
-              }
-            }
-          }
+          const { loadMobileListingPhotos } = await import("@/lib/mobile-ai.server");
+          const images = input.withPhotos ? await loadMobileListingPhotos(supabase, input.id, MOBILE_DESCRIPTION_PHOTOS) : [];
           const { fields, selected } = descriptionSelection(descriptionValuesFromRow(row as Record<string, unknown>), input);
           const { generateDescriptionForUser } = await import("@/lib/ai/description/generate.server");
           const result = await generateDescriptionForUser(supabase, userId, { fields, selected, images, tone: input.tone, length: input.length });

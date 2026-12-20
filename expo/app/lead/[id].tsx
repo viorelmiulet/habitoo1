@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "rea
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/app/Avatar";
+import { AiShortcuts } from "@/components/app/AiShortcuts";
 import { LeadAiSection } from "@/components/app/LeadAiSection";
 import { LoadError } from "@/components/app/LoadError";
 import { Photo } from "@/components/app/Photo";
@@ -209,6 +210,7 @@ export default function LeadScreen() {
         ) : null}
 
         <LeadAiSection leadId={lead.id} name={lead.name} phone={phone} />
+        <AiShortcuts kind="lead" id={lead.id} name={lead.name} />
 
         <SectionTitle className="mt-group">Notițe</SectionTitle>
         <View className="flex-row items-end gap-stack">

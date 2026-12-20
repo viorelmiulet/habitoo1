@@ -74,6 +74,7 @@ export default function TodayScreen() {
           </Text>
         </View>
         <View className="flex-row gap-inline">
+          <IconButton icon="sparkles" label="Habi – asistentul AI" tint={colors.foreground} onPress={() => router.push({ pathname: "/habi", params: { home: "1" } })} />
           <IconButton icon={WHATSAPP_SYMBOL} label="WhatsApp" badge={badgeText(store.inbox.whatsapp)} tint={colors.foreground} onPress={() => router.push("/whatsapp")} />
           <IconButton icon="bell" label="Notificări" badge={badgeText(store.inbox.notifications)} tint={colors.foreground} onPress={() => router.push("/notifications")} />
           <IconButton icon="calendar" label="Calendar și activități" tint={colors.foreground} onPress={() => router.push("/calendar")} />

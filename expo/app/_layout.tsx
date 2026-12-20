@@ -133,6 +133,9 @@ export default function RootLayout() {
                         <Stack.Screen name="property-portals" options={{ headerShown: true, title: "Publicare" }} />
                         <Stack.Screen name="property-text" options={{ headerShown: true, title: "Titlu și descriere" }} />
                         <Stack.Screen name="property-check" options={{ headerShown: true, title: "Verificarea anunțului" }} />
+                        <Stack.Screen name="property-autofill" options={{ headerShown: true, title: "Anunț din poze și voce" }} />
+                        <Stack.Screen name="habi" options={{ headerShown: true, title: "Habi – asistentul AI" }} />
+                        <Stack.Screen name="call-note" options={{ headerShown: true, title: "Notiță de apel" }} />
                         <Stack.Screen name="notifications" options={{ headerShown: true, title: "Notificări" }} />
                         <Stack.Screen name="whatsapp/index" options={{ headerShown: true, title: "WhatsApp" }} />
                         <Stack.Screen name="whatsapp/thread" options={{ headerShown: true, title: "" }} />

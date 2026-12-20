@@ -73,25 +73,8 @@ export const runManagerPlan = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => runSchema.parse(data))
   .handler(async ({ data, context }): Promise<ManagerTurn> => {
     const { userId } = context as AuthContext;
-    const actor = await resolveActor(userId);
-    if (!actor) {
-      return {
-        status: "failed",
-        run: null,
-        message: "Habitoo Manager este disponibil doar utilizatorilor unei agenții.",
-      };
-    }
-    const blocked = await aiFeatureBlocked(actor.organizationId);
-    if (blocked) return { status: "failed", run: null, message: blocked };
-    const { runManagerTurn } = await import("./runtime.server");
-    return runManagerTurn(actor, {
-      request: data.request,
-      propertyIds: data.propertyIds ?? [],
-      channel: data.channel,
-      contentType: data.contentType,
-      tone: data.tone,
-      length: data.length,
-    });
+    const { managerTurnForUser } = await import("@/lib/ai/assistant/cores.server");
+    return managerTurnForUser(userId, data);
   });
 
 /** Aprobă sau respinge acțiunea propusă. Execuția are loc doar la aprobare. */
@@ -102,12 +85,8 @@ export const decideManagerPlan = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }): Promise<ManagerDecisionResult> => {
     const { userId } = context as AuthContext;
-    const actor = await resolveActor(userId);
-    if (!actor) return { ok: false, message: "Habitoo Manager este disponibil doar unei agenții." };
-    const blocked = await aiFeatureBlocked(actor.organizationId);
-    if (blocked) return { ok: false, message: blocked };
-    const { decideManagerAction } = await import("./runtime.server");
-    return decideManagerAction(actor, data.runId, data.approved);
+    const { managerDecisionForUser } = await import("@/lib/ai/assistant/cores.server");
+    return managerDecisionForUser(userId, data.runId, data.approved);
   });
 
 /** Planurile proprii, cu starea persistată (supraviețuiesc reîncărcării). */
@@ -115,11 +94,8 @@ export const listManagerPlans = createServerFn({ method: "GET" })
   .middleware([requireActiveOrgAuth])
   .handler(async ({ context }): Promise<ManagerRun[]> => {
     const { userId } = context as AuthContext;
-    const actor = await resolveActor(userId);
-    if (!actor) return [];
-    if (await aiFeatureBlocked(actor.organizationId)) return [];
-    const { listManagerRuns } = await import("./runtime.server");
-    return listManagerRuns(actor);
+    const { managerRunsForUser } = await import("@/lib/ai/assistant/cores.server");
+    return managerRunsForUser(userId);
   });
 
 /** Un plan anume, pentru reluare după reîncărcarea paginii. */

@@ -4,7 +4,8 @@
 // and the app opened without the link are left as they are.
 import { Asset } from "expo-asset";
 
-import type { AiOverview, LeadAi, ListingCheck, Suggestions } from "./ai";
+import type { HabiStart, HabiTurn } from "./habi";
+import type { AiOverview, Autofill, CallNote, LeadAi, ListingCheck, Suggestions } from "./ai";
 import type { ClientRequest, Contact } from "./clients";
 import type { Lead, Profile, Property } from "./data";
 import type { Notice, Thread, WhatsappInbox } from "./inbox";
@@ -168,6 +169,49 @@ export const sampleAiOverview: AiOverview = {
   leadAssistCost: 1,
   summaryEnabled: true,
   summaryCost: 2,
+  assistantEnabled: true,
+  autofillEnabled: true,
+  autofillCost: 5,
+  callNoteEnabled: true,
+  callNoteCost: 2,
+};
+
+export const sampleHabiStart: HabiStart = {
+  enabled: true,
+  message: null,
+  suggestions: [
+    { label: "Ce am de făcut azi?", message: "Ce am de făcut azi?" },
+    { label: "Lead-uri fără follow-up", message: "Care lead-uri nu au follow-up programat?" },
+  ],
+};
+
+export const sampleHabiTurn: HabiTurn = {
+  entries: [{ content: "Azi ai 2 vizionări și un lead nou fără răspuns. Începe cu vizionarea de la 16:00 din Aviatorilor.", warnings: [], note: null, copyable: false }],
+  conversationId: null,
+  approval: null,
+  approvalTouched: false,
+  error: null,
+  opens: null,
+};
+
+export const sampleAutofill: Autofill = {
+  fields: [
+    { key: "bedrooms", label: "Dormitoare", value: 2, valueText: "2", source: "din text", review: false, formOnly: false },
+    { key: "balcony", label: "Balcon", value: true, valueText: "Da", source: "din poze", review: true, formOnly: false },
+    { key: "price", label: "Preț", value: 185000, valueText: "185000", source: "din text", review: false, formOnly: true },
+  ],
+  corrections: [],
+  description: null,
+  photosUsed: 6,
+};
+
+export const sampleCallNote: CallNote = {
+  activity: "Am vorbit despre un apartament cu 3 camere în Aviatorilor.",
+  followup: { excerpt: "Revin cu oferte săptămâna viitoare", date: null },
+  changes: [
+    { field: "kind", text: "Clientul a menționat vrea să cumpere", evidence: "vrea să cumpere", value: "buy" },
+    { field: "rooms_min", text: "Clientul a menționat minimum 3 camere", evidence: "3 camere", value: 3 },
+  ],
 };
 
 export const sampleCheck: ListingCheck = {

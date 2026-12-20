@@ -15,7 +15,7 @@ import { readable } from "@/lib/layout";
 import { problemText, useStore } from "@/lib/store";
 import { space } from "@/lib/theme";
 
-type Params = { id?: string; kind?: string; at?: string; title?: string; about?: string; leadId?: string; contactId?: string; propertyId?: string; requestId?: string };
+type Params = { id?: string; kind?: string; at?: string; title?: string; note?: string; done?: string; about?: string; leadId?: string; contactId?: string; propertyId?: string; requestId?: string };
 
 const isKind = (value: string | undefined): value is ActivityKind => ACTIVITY_KINDS.some((k) => k.value === value);
 
@@ -37,10 +37,10 @@ export default function ActivityFormScreen() {
 
   const [kind, setKind] = useState<ActivityKind>(isKind(params.kind) ? params.kind : "call");
   const [title, setTitle] = useState(params.title ?? "");
-  const [description, setDescription] = useState("");
+  const [description, setDescription] = useState(params.note ?? "");
   const [at, setAt] = useState(start);
   const [duration, setDuration] = useState(30);
-  const [status, setStatus] = useState<ActivityStatus>("planned");
+  const [status, setStatus] = useState<ActivityStatus>(params.done === "1" ? "done" : "planned");
   const [assignedTo, setAssignedTo] = useState<string | null>(store.profile?.userId ?? null);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [pickAgent, setPickAgent] = useState(false);

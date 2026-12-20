@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { applyProposal, creditsLine, creditsWord, handTexts, issueGroups, leadRequestProblem, scoreTone, takeTexts, toggled } from "./ai";
+import { applyProposal, autofillChoice, autofillDefaults, callRequestValues, creditsLine, creditsWord, handTexts, issueGroups, leadRequestProblem, scoreTone, takeTexts, toggled } from "./ai";
 
 describe("AI pe textele anunțului", () => {
   it("numără creditele cu „de” la 20–99 și 00", () => {
@@ -60,5 +60,33 @@ describe("verificarea anunțului și analiza lead-ului", () => {
     expect(takeTexts("b")).toBeNull();
     expect(takeTexts("a")).toEqual({ title: "Titlu nou" });
     expect(takeTexts("a")).toBeNull();
+  });
+});
+
+
+describe("Anunț din poze și voce", () => {
+  const proposal = {
+    fields: [
+      { key: "bedrooms", label: "Dormitoare", value: 2, valueText: "2", source: "din text", review: false, formOnly: false },
+      { key: "balcony", label: "Balcon", value: true, valueText: "Da", source: "din poze", review: true, formOnly: false },
+      { key: "price", label: "Preț", value: 85000, valueText: "85000", source: "din text", review: false, formOnly: true },
+    ],
+    corrections: [{ key: "rooms", label: "Camere", currentText: "3", value: 4, valueText: "4", reason: "Agentul a spus 4 camere.", formOnly: false }],
+  };
+
+  it("bifat de la început e doar ce a spus agentul", () => {
+    expect(autofillDefaults(proposal)).toEqual(["bedrooms"]);
+  });
+
+  it("se trimite doar ce e bifat, iar o înlocuire e numită ca înlocuire", () => {
+    expect(autofillChoice(proposal, ["bedrooms", "price"])).toEqual({ values: { bedrooms: 2 }, overrides: [] });
+    expect(autofillChoice(proposal, ["balcony", "rooms"])).toEqual({ values: { balcony: true, rooms: 4 }, overrides: ["rooms"] });
+  });
+});
+
+describe("Notița de apel", () => {
+  it("în cerere pleacă doar propunerile bifate", () => {
+    const note = { changes: [{ field: "kind", text: "vrea să cumpere", evidence: "cumpere", value: "buy" }, { field: "rooms_min", text: "minimum 3 camere", evidence: "3 camere", value: 3 }] };
+    expect(callRequestValues(note, ["rooms_min"])).toEqual({ rooms_min: 3 });
   });
 });

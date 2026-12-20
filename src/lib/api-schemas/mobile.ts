@@ -418,6 +418,14 @@ export const AiOverview = z.object({
   /** Rezumatul unui contact. */
   summaryEnabled: z.boolean(),
   summaryCost: z.number(),
+  /** Habi – asistentul AI, ca asistent de conversație. */
+  assistantEnabled: z.boolean(),
+  /** „Anunț din poze și voce”. */
+  autofillEnabled: z.boolean(),
+  autofillCost: z.number(),
+  /** Notița de apel. */
+  callNoteEnabled: z.boolean(),
+  callNoteCost: z.number(),
 });
 
 export const DescriptionTone = z.enum(["professional", "warm", "premium"]);
@@ -468,3 +476,99 @@ export const LeadInsight = z.object({
 });
 
 export const LeadAi = z.object({ insight: LeadInsight.nullable(), hasNote: z.boolean(), email: z.string().nullable() });
+
+
+/** Ecranul din care e deschis Habi: decide sugestiile și datele cu care lucrează. */
+export const HabiContext = z.object({
+  propertyId: z.uuid().nullable().optional(),
+  leadId: z.uuid().nullable().optional(),
+  contactId: z.uuid().nullable().optional(),
+  home: z.boolean().optional(),
+});
+
+export const HabiStart = z.object({
+  enabled: z.boolean(),
+  /** De ce nu este disponibil, când `enabled` e fals. */
+  message: z.string().nullable(),
+  suggestions: z.array(z.object({ label: z.string(), message: z.string() })),
+});
+
+export const HabiEntry = z.object({
+  content: z.string(),
+  warnings: z.array(z.string()),
+  /** Mențiune sub mesaj, de exemplu că o propunere nu a fost salvată. */
+  note: z.string().nullable(),
+  copyable: z.boolean(),
+});
+
+/** O acțiune propusă de Habi; se execută doar după aprobarea agentului. */
+export const HabiApproval = z.object({
+  source: z.enum(["crm", "manager"]),
+  runId: z.uuid(),
+  badge: z.string(),
+  title: z.string(),
+  entity: z.string().nullable(),
+  precondition: z.string().nullable(),
+  changes: z.array(z.object({ label: z.string(), from: z.string().nullable(), to: z.string() })),
+  assignee: z.string().nullable(),
+  dueAt: z.string().nullable(),
+  reason: z.string().nullable(),
+  warnings: z.array(z.string()),
+});
+
+export const HabiTurn = z.object({
+  entries: z.array(HabiEntry),
+  conversationId: z.uuid().nullable(),
+  approval: HabiApproval.nullable(),
+  /** Fals când pasul nu a atins aprobările: cea afișată rămâne. */
+  approvalTouched: z.boolean(),
+  error: z.string().nullable(),
+  /** Un ecran al aplicației pe care îl deschide cererea, în loc de un răspuns. */
+  opens: z.enum(["property_check"]).nullable(),
+});
+
+export const HabiDecision = z.object({ entries: z.array(HabiEntry), approval: HabiApproval.nullable(), error: z.string().nullable() });
+
+export const HabiHistory = z.object({
+  conversations: z.array(z.object({ id: z.uuid(), title: z.string(), updatedAt: timestamp })),
+  waiting: z.array(HabiApproval),
+});
+
+export const HabiConversation = z.object({ messages: z.array(z.object({ id: z.string(), mine: z.boolean(), content: z.string() })) });
+
+/** O valoare propusă de AI pentru un câmp al anunțului sau al unei cereri. */
+export const AiValue = z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]);
+
+/** „Anunț din poze și voce”: doar propuneri; în anunț ajunge numai ce bifează și salvează agentul. */
+export const AutofillProposal = z.object({
+  /** Propuneri pentru câmpuri goale. */
+  fields: z.array(
+    z.object({
+      key: z.string(),
+      label: z.string(),
+      value: AiValue,
+      valueText: z.string(),
+      /** De unde vine propunerea, în cuvinte. */
+      source: z.string(),
+      /** De verificat de agent înainte de salvare. */
+      review: z.boolean(),
+      /** Se completează din formularul proprietății, nu de aici. */
+      formOnly: z.boolean(),
+    }),
+  ),
+  /** Valori deja completate pe care textul sau pozele le contrazic. */
+  corrections: z.array(z.object({ key: z.string(), label: z.string(), currentText: z.string(), value: AiValue, valueText: z.string(), reason: z.string(), formOnly: z.boolean() })),
+  description: z.string().nullable(),
+  photosUsed: z.number(),
+});
+
+export const AutofillSaved = z.object({ saved: z.array(z.string()), refused: z.array(z.string()) });
+
+export const CallEntity = z.object({ kind: z.enum(["contact", "lead"]), id: z.uuid() });
+
+/** Propunerile dintr-o notiță de apel; fiecare are fragmentul din notiță pe care se sprijină. */
+export const CallNote = z.object({
+  activity: z.string().nullable(),
+  followup: z.object({ excerpt: z.string(), date: z.string().nullable() }).nullable(),
+  changes: z.array(z.object({ field: z.string(), text: z.string(), evidence: z.string(), value: AiValue })),
+});

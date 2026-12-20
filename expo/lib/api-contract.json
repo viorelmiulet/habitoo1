@@ -138,6 +138,137 @@
       }
     },
     {
+      "name": "analyzeMobileCallNote",
+      "method": "POST",
+      "path": "/api/public/mobile/call-note",
+      "file": "src/routes/api/public/mobile/call-note.ts",
+      "summary": "Analizează notița unui apel, scrisă sau dictată de agent: activitatea, pasul următor și propunerile de cerere, fiecare cu fragmentul din notiță. Nu salvează nimic.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "lead"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "text"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "activity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "followup": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "excerpt": {
+                    "type": "string"
+                  },
+                  "date": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "excerpt",
+                  "date"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "evidence": {
+                  "type": "string"
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "field",
+                "text",
+                "evidence",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "activity",
+          "followup",
+          "changes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "analyzeMobileLead",
       "method": "POST",
       "path": "/api/public/mobile/leads/$id/ai",
@@ -298,6 +429,107 @@
           "insight",
           "hasNote",
           "email"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "confirmMobileCallRequest",
+      "method": "POST",
+      "path": "/api/public/mobile/call-note/request",
+      "file": "src/routes/api/public/mobile/call-note.request.ts",
+      "summary": "Salvează în cerere doar propunerile bifate de agent, fiecare reverificată pe textul notiței. Fără bife nu se scrie nimic.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "lead"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000
+          },
+          "values": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          "fields": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "requestId",
+          "text",
+          "values",
+          "fields"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
         ],
         "additionalProperties": false
       }
@@ -2138,6 +2370,229 @@
       }
     },
     {
+      "name": "decideMobileHabiAction",
+      "method": "POST",
+      "path": "/api/public/mobile/habi/decision",
+      "file": "src/routes/api/public/mobile/habi.decision.ts",
+      "summary": "Aprobă sau respinge acțiunea propusă de Habi. Se execută exact acțiunea aprobată, o singură dată; la respingere nu se schimbă nimic.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "crm",
+              "manager"
+            ]
+          },
+          "runId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "approved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source",
+          "runId",
+          "approved"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "content": {
+                  "type": "string"
+                },
+                "warnings": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "note": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "copyable": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "content",
+                "warnings",
+                "note",
+                "copyable"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "approval": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "crm",
+                      "manager"
+                    ]
+                  },
+                  "runId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "badge": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "entity": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "precondition": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "to": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "assignee": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "dueAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "source",
+                  "runId",
+                  "badge",
+                  "title",
+                  "entity",
+                  "precondition",
+                  "changes",
+                  "assignee",
+                  "dueAt",
+                  "reason",
+                  "warnings"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "entries",
+          "approval",
+          "error"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileAiOverview",
       "method": "GET",
       "path": "/api/public/mobile/ai",
@@ -2194,6 +2649,21 @@
           },
           "summaryCost": {
             "type": "number"
+          },
+          "assistantEnabled": {
+            "type": "boolean"
+          },
+          "autofillEnabled": {
+            "type": "boolean"
+          },
+          "autofillCost": {
+            "type": "number"
+          },
+          "callNoteEnabled": {
+            "type": "boolean"
+          },
+          "callNoteCost": {
+            "type": "number"
           }
         },
         "required": [
@@ -2209,7 +2679,12 @@
           "leadAssistEnabled",
           "leadAssistCost",
           "summaryEnabled",
-          "summaryCost"
+          "summaryCost",
+          "assistantEnabled",
+          "autofillEnabled",
+          "autofillCost",
+          "callNoteEnabled",
+          "callNoteCost"
         ],
         "additionalProperties": false
       }
@@ -2510,6 +2985,331 @@
           "consentAt",
           "createdAt",
           "requests"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileHabi",
+      "method": "GET",
+      "path": "/api/public/mobile/habi",
+      "file": "src/routes/api/public/mobile/habi.ts",
+      "summary": "Habi – asistentul AI: dacă este pornit pentru agenție și sugestiile pentru ecranul din care a fost deschis.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "propertyId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "leadId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contactId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "home": {
+            "type": "boolean"
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "message"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "message",
+          "suggestions"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileHabiConversation",
+      "method": "GET",
+      "path": "/api/public/mobile/habi/conversation",
+      "file": "src/routes/api/public/mobile/habi.conversation.ts",
+      "summary": "Mesajele unei conversații proprii cu Habi. O conversație a altcuiva nu întoarce nimic.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "mine": {
+                  "type": "boolean"
+                },
+                "content": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "mine",
+                "content"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "messages"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileHabiHistory",
+      "method": "GET",
+      "path": "/api/public/mobile/habi/history",
+      "file": "src/routes/api/public/mobile/habi.history.ts",
+      "summary": "Conversațiile agentului cu Habi și propunerile care încă îi așteaptă aprobarea.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "conversations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "updatedAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "waiting": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "crm",
+                    "manager"
+                  ]
+                },
+                "runId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "badge": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "entity": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "precondition": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "changes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "from": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "to": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "assignee": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dueAt": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "warnings": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "source",
+                "runId",
+                "badge",
+                "title",
+                "entity",
+                "precondition",
+                "changes",
+                "assignee",
+                "dueAt",
+                "reason",
+                "warnings"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "conversations",
+          "waiting"
         ],
         "additionalProperties": false
       }
@@ -4674,6 +5474,67 @@
       }
     },
     {
+      "name": "listMobileCallRequests",
+      "method": "GET",
+      "path": "/api/public/mobile/call-note/request",
+      "file": "src/routes/api/public/mobile/call-note.request.ts",
+      "summary": "Cererile contactului sau ale lead-ului pe care agentul le poate completa dintr-o notiță de apel.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "lead"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "requests"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "listMobileContacts",
       "method": "GET",
       "path": "/api/public/mobile/contacts",
@@ -6259,6 +7120,173 @@
       }
     },
     {
+      "name": "proposeMobileAutofill",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/autofill",
+      "file": "src/routes/api/public/mobile/properties.$id.autofill.ts",
+      "summary": "„Anunț din poze și voce”: propune valori pentru câmpurile anunțului din pozele salvate și din ce a spus sau scris agentul, cu regulile de pe site. Nu salvează nimic.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "withPhotos": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "withPhotos"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                },
+                "valueText": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "review": {
+                  "type": "boolean"
+                },
+                "formOnly": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "value",
+                "valueText",
+                "source",
+                "review",
+                "formOnly"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "corrections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "currentText": {
+                  "type": "string"
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                },
+                "valueText": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "formOnly": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "currentText",
+                "value",
+                "valueText",
+                "reason",
+                "formOnly"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "photosUsed": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "fields",
+          "corrections",
+          "description",
+          "photosUsed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "proposeMobilePropertyDescription",
       "method": "POST",
       "path": "/api/public/mobile/properties/$id/texts",
@@ -6573,6 +7601,87 @@
       }
     },
     {
+      "name": "saveMobileAutofill",
+      "method": "PATCH",
+      "path": "/api/public/mobile/properties/$id/autofill",
+      "file": "src/routes/api/public/mobile/properties.$id.autofill.ts",
+      "summary": "Scrie în anunț valorile bifate de agent dintr-o propunere. Fiecare este verificată din nou după nomenclator; un câmp completat între timp rămâne neatins dacă nu a fost confirmat ca înlocuire.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "values": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          "overrides": {
+            "maxItems": 80,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 60
+            }
+          }
+        },
+        "required": [
+          "id",
+          "values",
+          "overrides"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "saved": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "refused": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "saved",
+          "refused"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "saveMobilePropertyTexts",
       "method": "PATCH",
       "path": "/api/public/mobile/properties/$id/texts",
@@ -6720,6 +7829,299 @@
         },
         "required": [
           "localities"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendMobileHabiMessage",
+      "method": "POST",
+      "path": "/api/public/mobile/habi",
+      "file": "src/routes/api/public/mobile/habi.ts",
+      "summary": "Un mesaj către Habi, rutat ca pe site (conversație, agent CRM, plan sau text de marketing). O acțiune propusă se execută doar după aprobare.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "propertyId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "leadId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contactId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "home": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "conversationId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "content": {
+                  "type": "string"
+                },
+                "warnings": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "note": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "copyable": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "content",
+                "warnings",
+                "note",
+                "copyable"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "conversationId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approval": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "crm",
+                      "manager"
+                    ]
+                  },
+                  "runId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "badge": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "entity": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "precondition": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "from": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "to": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "assignee": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "dueAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "source",
+                  "runId",
+                  "badge",
+                  "title",
+                  "entity",
+                  "precondition",
+                  "changes",
+                  "assignee",
+                  "dueAt",
+                  "reason",
+                  "warnings"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approvalTouched": {
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "opens": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "property_check"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "entries",
+          "conversationId",
+          "approval",
+          "approvalTouched",
+          "error",
+          "opens"
         ],
         "additionalProperties": false
       }
@@ -8850,8 +10252,14 @@
     "src/lib/active-matching/alerts.server.ts": "sha256:40a4f9cce17b260d9aa227cfb26ed77e1dc6aff9bcd77444de3889574dd43c6f",
     "src/lib/active-matching/process.server.ts": "sha256:c118dec662044f4d1132bbf58739ac73df08b04dbaa905a25133cadbc84a509d",
     "src/lib/after-response.ts": "sha256:7a833ef4f244b51f7b5fed338acbf732e5be7f3bcf3a23967651d42561003de0",
+    "src/lib/ai/agents/manager/agency-insights.ts": "sha256:c9ae2bddf6572b490cc972920220ee0843a8736ef139a68b63bd0fc61c9bdba9",
+    "src/lib/ai/agents/manager/intent.ts": "sha256:ea79052d776f015e3aa316ce0751a3fc5b7dd89030fa9550e93b9eb5637cbafe",
     "src/lib/ai/agents/marketing/facts.ts": "sha256:01dfd1ad1235648143e326af409817ebf97903e98f3add4b9c68f1b3d6f965d9",
     "src/lib/ai/agents/marketing/portal-description.server.ts": "sha256:9f854fee21d888488a799c400a02ccacc70f3e7041353c77d6be54722eda60e9",
+    "src/lib/ai/assistant/approval.ts": "sha256:f7f3aea1e33ef42a4769f472e37335ec7218004c9bc0cdfbb50f48d6fd6621b0",
+    "src/lib/ai/assistant/assistant.ts": "sha256:0360fc0700fc1e5697d344ed95c228c14817515a151fab9401ca3788f977c129",
+    "src/lib/ai/assistant/cores.server.ts": "sha256:e505b2fa55ec12085de880c4a7255daf1c29753a54d3abcd0205ee30e259a97d",
+    "src/lib/ai/client-assist/call.server.ts": "sha256:05d27ff8ed274665cc37e98ad2ddad670ce6c5d82e2a7a2fb63795c85782ab45",
     "src/lib/ai/client-assist/summary.server.ts": "sha256:bd80ffd5f5c0a2237d51a85400c6dce40b367206a73defc8a0d20949c9db3510",
     "src/lib/ai/credits/credits.ts": "sha256:4f248a984842cc844d0ee58662e71260bcbd97d5d137a70169755d78bee14f8e",
     "src/lib/ai/description/generate.server.ts": "sha256:253a0226977b69100fffb7252b3c6110896891fce30186aaad889ffc44983123",
@@ -8863,6 +10271,7 @@
     "src/lib/ai/lead-assist/schema.ts": "sha256:8a443b8bb84cd0b7fc3dd9e1b618afc076f60805c2c856aabcd297bf10d8aece",
     "src/lib/ai/listing-autofill/empty.ts": "sha256:f9e95e7133dcd28dfecae8110a7d60f496d8ca5fbd41bec1b867214420019195",
     "src/lib/ai/listing-autofill/facts.ts": "sha256:1f05d7f44d6359d8f0ceee82a5255a34b43daebb7fb3c3d41f3166a643177c0b",
+    "src/lib/ai/listing-autofill/for-user.server.ts": "sha256:9d74f97f013f2bae3c69f9bcb60e1d13ae2ff7ba08c8cacf301aabde4ed03421",
     "src/lib/ai/listing-autofill/history.ts": "sha256:d09855474ee68b6c662441cbeb99de77628aa8230ad88f6ed9df555b9111fa00",
     "src/lib/ai/listing-autofill/photo-order.ts": "sha256:a2e6b0fab04aed0f3ba9d9dad4da14088a68d0df837a8c35692b1b442d9268f4",
     "src/lib/ai/listing-autofill/review.ts": "sha256:28301f8f59eb1cdad1a07f863421276d5e0c7a3ef816cd75c858ccf1c0aa6317",
@@ -8874,7 +10283,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:397f2b6a3a6d6c4daa3725d0159ed3d457df8ca124edbdba35e45c3ca998c688",
+    "src/lib/api-schemas/mobile.ts": "sha256:0e96c60068907e58f69cdff00eb0fe7d3ba2fc31285fa2c2b225179086f32c4f",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -8933,10 +10342,13 @@
     "src/lib/meta/instagram.server.ts": "sha256:34f6e84c533852597a80eaf7809c418ae27d7386d69f377ac225e9ace906e00d",
     "src/lib/meta/meta.server.ts": "sha256:4b918ade9278268fa70f0357c3568529bccdeed1fa6f08711fd3ae6f7b7a31d2",
     "src/lib/meta/reel-finalize.server.ts": "sha256:2152bc4797ce730045d34fab10d942dcae1976b710c7bafd2dfd7894b9e49c8f",
-    "src/lib/mobile-ai.server.ts": "sha256:e2d4a5a7d3e09b71bebd877652784aaddb329017083d7eb12938ed2d6fce6270",
+    "src/lib/mobile-ai.server.ts": "sha256:77c4b798c909e31dde3fbf09b429bb8083f7caa16af803ffd6b51e2c2981eb76",
     "src/lib/mobile-ai.ts": "sha256:2f16dd4961c2c6ee7df9b148413203fc8ad097b0b9ff44e25cd25c3866161354",
     "src/lib/mobile-api.server.ts": "sha256:892dad89e5638771e0edd132b617a16a2a8a2daf786a4e1ce87e50ac8de06ccf",
     "src/lib/mobile-api.ts": "sha256:51defa8ee6beefe00e7863d6000a8d85b6d25cc00352a002f23693788f0332a3",
+    "src/lib/mobile-autofill.ts": "sha256:e5f775d14cf61c91320d445babc19baeb1a675e7dc446df0dfd8df10f2ef993a",
+    "src/lib/mobile-habi.server.ts": "sha256:f6299df83903c49455e9850686042f31d51a8c14fdf1d418f7d951a3df74cd68",
+    "src/lib/mobile-habi.ts": "sha256:b0342bc06fc6d1cb88638b26907191254028e963cee92debf91055c80fe275e5",
     "src/lib/mobile-inbox.ts": "sha256:002a13c01524620c5c4fd638752295665f45c43daeaba4d822e9bb3642c88d54",
     "src/lib/mobile-property.ts": "sha256:f80c0ef63fa50f7cf3c1ad1122c2c67c2ca3fd150c18d0dda00d890900c868ec",
     "src/lib/neutral-image.ts": "sha256:c7498c97b6bc81c8d1f228bc74dac097d993f21bfd57a63167b648967d760d24",
@@ -9180,10 +10592,16 @@
     "src/routes/api/public/mobile/activities.$id.ts": "sha256:ffa58773ff4f9041787bee3ba3357de7a0332d960200545b45ecb95f7ba7e396",
     "src/routes/api/public/mobile/activities.ts": "sha256:da71cdb7168b8563009fd94f53e64bbd52f2ab417a237e435b4cbb5fc6f43bf6",
     "src/routes/api/public/mobile/agents.ts": "sha256:577ce903fa304ecacd55dd6b71501b3cff6e0bd6322ce1cb5934046e68e52bee",
-    "src/routes/api/public/mobile/ai.ts": "sha256:3c0620d2f60f81deb783b5d11122c8bc08854c25a75b3898695e626d6ff98910",
+    "src/routes/api/public/mobile/ai.ts": "sha256:dd92743ddec7a2ea9de963a14d7112f5953849aaf0081e7edbe49450512aafd5",
+    "src/routes/api/public/mobile/call-note.request.ts": "sha256:c66adae94a2055ad9af5007c1baa22a3a048ddf0958c315b5f1de70cb5c7161e",
+    "src/routes/api/public/mobile/call-note.ts": "sha256:d79fa56cf5108baa1a83ca08f4e27615314188412055b2c5c7f65753e4d70aab",
     "src/routes/api/public/mobile/contacts.$id.summary.ts": "sha256:e37205c9468e2a3b2c01bd1894e8e3e90bcdabddb1ea461cd52f2bad15a5d1aa",
     "src/routes/api/public/mobile/contacts.$id.ts": "sha256:640283f270605a2cd01fd45772110035d3dd5244cd9a709f1b978192973b0ddc",
     "src/routes/api/public/mobile/contacts.ts": "sha256:0b2f6e89fe2910c3261ef2230291cb995f24197cf6860149dd426308e65485a8",
+    "src/routes/api/public/mobile/habi.conversation.ts": "sha256:267c4d402c8c614826bcb7fa8ead138095f3632b66d0df3e593a151226a11aaf",
+    "src/routes/api/public/mobile/habi.decision.ts": "sha256:fa3c7e4b56b56b410613e87bb9d68fd6934cbd13b1430f8ca6f4438d72caa925",
+    "src/routes/api/public/mobile/habi.history.ts": "sha256:78c56f957701c4fde1866f843d6e05695e9937a06f442a76ac82546e774abc22",
+    "src/routes/api/public/mobile/habi.ts": "sha256:0c1b8bd2451a927b4385402357619f1c6a4ae82333d7971e73c58d2b07577313",
     "src/routes/api/public/mobile/inbox-counts.ts": "sha256:b88439e54b91f24d60aff7dd0b839b316a18a7f816ea866397c5bc304445a990",
     "src/routes/api/public/mobile/leads.$id.ai.request.ts": "sha256:4b5ff59f5095ffeb2537f2fea79e31ea04d3c658ece2ee8c83459f76204cf09b",
     "src/routes/api/public/mobile/leads.$id.ai.ts": "sha256:324435c68cc83b5211b8d409e2b6f569c0b00991408f397ed9486ae81f1e7789",
@@ -9199,13 +10617,14 @@
     "src/routes/api/public/mobile/matches.ts": "sha256:5cdbbd4b5bce598e4a506c63639806816f4e2f5747cb1335ea422abf447bef88",
     "src/routes/api/public/mobile/me.ts": "sha256:6d0006b5909a84092418a58f1844cf8601add49ed39983684253312ffaeaf8f2",
     "src/routes/api/public/mobile/notifications.ts": "sha256:3c70919a0a77b54154c007230487c3d21caf361a463d86bcf5bc8ff7b169072e",
+    "src/routes/api/public/mobile/properties.$id.autofill.ts": "sha256:8f2973328d32409e37a15d78e37bb45ecb5d49f0b2b05dfcd47c5dc8fa508ebf",
     "src/routes/api/public/mobile/properties.$id.check.ts": "sha256:72d6e9085dbd413b1972cd75e77a2d8954b262de96e495c586c6b39eeed6ddc1",
     "src/routes/api/public/mobile/properties.$id.form.ts": "sha256:3854fcfb7cf84b77db4ea4fc2c0ad96cdfdc987dd358ffdd1667c2c8dfa5620e",
     "src/routes/api/public/mobile/properties.$id.photos.$photoId.ts": "sha256:2fa08ffa88d1f15b3b99b61fd1d5b44d44fb790e0cfe984076a08ac11b2dd1ca",
     "src/routes/api/public/mobile/properties.$id.photos.ts": "sha256:1d88dca6773ac03f0abcdc6d29d51c5bac12da278bb554e3749d61f8e2ee7c76",
     "src/routes/api/public/mobile/properties.$id.portals.ts": "sha256:45ef028d3b46f9d60cbb8ddae8ac6a46d7381f4cee383139e2c2b807f0760929",
     "src/routes/api/public/mobile/properties.$id.status.ts": "sha256:540f248b5016ae07ab2e35aa2900aa6a4e6d5883f571dfd36242ca8af48c2303",
-    "src/routes/api/public/mobile/properties.$id.texts.ts": "sha256:357f6537cea4b5a0e64c9dc359410f21a4bc7674823f654e3344e093c3a75e27",
+    "src/routes/api/public/mobile/properties.$id.texts.ts": "sha256:73f6f223cc6f4f1cd38fa1b21db0a742031ff3414e13b7b4e45d7bfaa122798c",
     "src/routes/api/public/mobile/properties.$id.ts": "sha256:2b2adf9378687d24dca4f6589f2a441cd419c808aafdea1009f7f4cd78fb511c",
     "src/routes/api/public/mobile/properties.ts": "sha256:83d1de92c506291cc638e9f1e724946a2684dbc5b0dd00f1644c6bc92af22760",
     "src/routes/api/public/mobile/requests.$id.ts": "sha256:89294af269d1fe9101b31f4ab6b99fb5800b9a31964e07d3ad107470d6f8c2c9",

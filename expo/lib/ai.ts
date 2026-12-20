@@ -1,5 +1,5 @@
 // AI on a listing's texts: the choices offered and the words shown around credits.
-import type { GetMobileAiOverviewOutput, GetMobileLeadAiOutput, GetMobileListingCheckOutput, ProposeMobilePropertyDescriptionOutput, SuggestMobileListingOutput } from "./api.gen";
+import type { AnalyzeMobileCallNoteOutput, GetMobileAiOverviewOutput, GetMobileLeadAiOutput, GetMobileListingCheckOutput, ProposeMobileAutofillOutput, ProposeMobilePropertyDescriptionOutput, SuggestMobileListingOutput } from "./api.gen";
 
 export type AiOverview = GetMobileAiOverviewOutput;
 export type Proposal = ProposeMobilePropertyDescriptionOutput;
@@ -103,4 +103,35 @@ export function takeTexts(id: string): HandedTexts | null {
   const { texts } = handed;
   handed = null;
   return texts;
+}
+
+/** „Anunț din poze și voce”: proposals for the listing's empty fields, from its photos and the agent's words. */
+export type Autofill = ProposeMobileAutofillOutput;
+
+/** Ticked from the start: what the agent said outright. What Habi only read from photos or deduced waits for a tick. */
+export function autofillDefaults(proposal: Pick<Autofill, "fields">): string[] {
+  return proposal.fields.filter((field) => !field.formOnly && !field.review).map((field) => field.key);
+}
+
+/** The ticked values as the save sends them; a ticked difference from what is saved is named as a replacement. */
+export function autofillChoice(proposal: Pick<Autofill, "fields" | "corrections">, selected: readonly string[]) {
+  const values: Record<string, Autofill["fields"][number]["value"]> = {};
+  const overrides: string[] = [];
+  for (const field of proposal.fields) if (!field.formOnly && selected.includes(field.key)) values[field.key] = field.value;
+  for (const item of proposal.corrections) {
+    if (item.formOnly || !selected.includes(item.key)) continue;
+    values[item.key] = item.value;
+    overrides.push(item.key);
+  }
+  return { values, overrides };
+}
+
+/** A call note: the activity, the next step and the request found in what the agent wrote. */
+export type CallNote = AnalyzeMobileCallNoteOutput;
+
+export const CALL_NOTE_MIN = 10;
+
+/** The ticked proposals of a call note as the confirmation sends them. */
+export function callRequestValues(note: Pick<CallNote, "changes">, selected: readonly string[]) {
+  return Object.fromEntries(note.changes.filter((change) => selected.includes(change.field)).map((change) => [change.field, change.value]));
 }

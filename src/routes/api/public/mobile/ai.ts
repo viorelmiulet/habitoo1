@@ -24,9 +24,9 @@ export const Route = createFileRoute("/api/public/mobile/ai")({
           const org = profile.data?.organization_id ?? null;
           const { isAiFeatureEnabled, isOrgAiEnabled } = await import("@/lib/ai/features/features.server");
           // Fiecare comutator e cel pe care îl verifică funcția respectivă de pe site.
-          const [descriptionEnabled, correctionEnabled, orgAi, leadAssistEnabled, summaryEnabled] = org
-            ? await Promise.all([isAiFeatureEnabled(org, "ai_description"), isAiFeatureEnabled(org, "ai_marketing"), isOrgAiEnabled(org), isAiFeatureEnabled(org, "ai_lead_assist"), isAiFeatureEnabled(org, "ai_crm")])
-            : [false, false, false, false, false];
+          const [descriptionEnabled, correctionEnabled, orgAi, leadAssistEnabled, summaryEnabled, assistantEnabled, autofillEnabled] = org
+            ? await Promise.all([isAiFeatureEnabled(org, "ai_description"), isAiFeatureEnabled(org, "ai_marketing"), isOrgAiEnabled(org), isAiFeatureEnabled(org, "ai_lead_assist"), isAiFeatureEnabled(org, "ai_crm"), isAiFeatureEnabled(org, "ai_assistant"), isAiFeatureEnabled(org, "ai_listing_autofill")])
+            : [false, false, false, false, false, false, false];
           return {
             used: Number(credits?.used ?? 0) || 0,
             limit: Number(credits?.limit ?? 0) || 0,
@@ -41,6 +41,12 @@ export const Route = createFileRoute("/api/public/mobile/ai")({
             leadAssistCost: cost("lead_message_analysis"),
             summaryEnabled,
             summaryCost: cost("text_standard"),
+            assistantEnabled,
+            autofillEnabled,
+            autofillCost: cost("listing_autofill"),
+            // Notița de apel trece prin aceeași poartă și același cost ca rezumatul clientului.
+            callNoteEnabled: summaryEnabled,
+            callNoteCost: cost("text_standard"),
           };
         },
       }),

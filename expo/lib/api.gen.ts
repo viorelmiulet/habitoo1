@@ -69,6 +69,29 @@ export function addMobilePropertyPhoto(input: AddMobilePropertyPhotoInput): Prom
   return api.put<AddMobilePropertyPhotoOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/photos`, rest);
 }
 
+export interface AnalyzeMobileCallNoteInput {
+  kind: "contact" | "lead";
+  id: string;
+  text: string;
+}
+export interface AnalyzeMobileCallNoteOutput {
+  activity: string | null;
+  followup: {
+    excerpt: string;
+    date: string | null;
+  } | null;
+  changes: {
+    field: string;
+    text: string;
+    evidence: string;
+    value: string | number | boolean | string[];
+  }[];
+}
+/** Analizează notița unui apel, scrisă sau dictată de agent: activitatea, pasul următor și propunerile de cerere, fiecare cu fragmentul din notiță. Nu salvează nimic. */
+export function analyzeMobileCallNote(input: AnalyzeMobileCallNoteInput): Promise<AnalyzeMobileCallNoteOutput> {
+  return api.post<AnalyzeMobileCallNoteOutput>(`/api/public/mobile/call-note`, input);
+}
+
 export interface AnalyzeMobileLeadInput {
   id: string;
   source: "lead" | "note";
@@ -96,6 +119,28 @@ export interface AnalyzeMobileLeadOutput {
 export function analyzeMobileLead(input: AnalyzeMobileLeadInput): Promise<AnalyzeMobileLeadOutput> {
   const { id, ...rest } = input;
   return api.post<AnalyzeMobileLeadOutput>(`/api/public/mobile/leads/${encodeURIComponent(String(id))}/ai`, rest);
+}
+
+export interface ConfirmMobileCallRequestInput {
+  kind: "contact" | "lead";
+  id: string;
+  requestId: string | null;
+  text: string;
+  values: {
+    [k: string]: string | number | boolean | string[] | undefined;
+  };
+  /**
+   * @minItems 1
+   * @maxItems 20
+   */
+  fields: string[];
+}
+export interface ConfirmMobileCallRequestOutput {
+  id: string;
+}
+/** Salvează în cerere doar propunerile bifate de agent, fiecare reverificată pe textul notiței. Fără bife nu se scrie nimic. */
+export function confirmMobileCallRequest(input: ConfirmMobileCallRequestInput): Promise<ConfirmMobileCallRequestOutput> {
+  return api.post<ConfirmMobileCallRequestOutput>(`/api/public/mobile/call-note/request`, input);
 }
 
 export interface ConfirmMobileLeadRequestInput {
@@ -410,6 +455,42 @@ export function createMobileRequest(input: CreateMobileRequestInput): Promise<Cr
   return api.post<CreateMobileRequestOutput>(`/api/public/mobile/requests`, input).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["buy","rent","invest"]}}}) as CreateMobileRequestOutput);
 }
 
+export interface DecideMobileHabiActionInput {
+  source: "crm" | "manager";
+  runId: string;
+  approved: boolean;
+}
+export interface DecideMobileHabiActionOutput {
+  entries: {
+    content: string;
+    warnings: string[];
+    note: string | null;
+    copyable: boolean;
+  }[];
+  approval: {
+    source: "crm" | "manager" | "__unknown__";
+    runId: string;
+    badge: string;
+    title: string;
+    entity: string | null;
+    precondition: string | null;
+    changes: {
+      label: string;
+      from: string | null;
+      to: string;
+    }[];
+    assignee: string | null;
+    dueAt: string | null;
+    reason: string | null;
+    warnings: string[];
+  } | null;
+  error: string | null;
+}
+/** Aprobă sau respinge acțiunea propusă de Habi. Se execută exact acțiunea aprobată, o singură dată; la respingere nu se schimbă nimic. */
+export function decideMobileHabiAction(input: DecideMobileHabiActionInput): Promise<DecideMobileHabiActionOutput> {
+  return api.post<DecideMobileHabiActionOutput>(`/api/public/mobile/habi/decision`, input).then((data) => _knownEnums(data, {"props":{"approval":{"anyOf":{"object":{"props":{"source":{"enum":["crm","manager"]}}}}}}}) as DecideMobileHabiActionOutput);
+}
+
 export interface GetMobileAiOverviewOutput {
   used: number;
   limit: number;
@@ -424,6 +505,11 @@ export interface GetMobileAiOverviewOutput {
   leadAssistCost: number;
   summaryEnabled: boolean;
   summaryCost: number;
+  assistantEnabled: boolean;
+  autofillEnabled: boolean;
+  autofillCost: number;
+  callNoteEnabled: boolean;
+  callNoteCost: number;
 }
 /** Creditele AI ale agenției în luna curentă, costurile și funcțiile AI pornite pentru agenție. */
 export function getMobileAiOverview(): Promise<GetMobileAiOverviewOutput> {
@@ -474,6 +560,69 @@ export interface GetMobileContactOutput {
 export function getMobileContact(input: GetMobileContactInput): Promise<GetMobileContactOutput> {
   const { id, ...rest } = input;
   return api.get<GetMobileContactOutput>(`/api/public/mobile/contacts/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"type":{"enum":["owner","buyer","tenant","investor","agent","partner","developer","company"]},"requests":{"items":{"props":{"kind":{"enum":["buy","rent","invest"]}}}}}}) as GetMobileContactOutput);
+}
+
+export interface GetMobileHabiInput {
+  propertyId?: string | null;
+  leadId?: string | null;
+  contactId?: string | null;
+  home?: boolean;
+}
+export interface GetMobileHabiOutput {
+  enabled: boolean;
+  message: string | null;
+  suggestions: {
+    label: string;
+    message: string;
+  }[];
+}
+/** Habi – asistentul AI: dacă este pornit pentru agenție și sugestiile pentru ecranul din care a fost deschis. */
+export function getMobileHabi(input: GetMobileHabiInput = {}): Promise<GetMobileHabiOutput> {
+  return api.get<GetMobileHabiOutput>(`/api/public/mobile/habi` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface GetMobileHabiConversationInput {
+  id: string;
+}
+export interface GetMobileHabiConversationOutput {
+  messages: {
+    id: string;
+    mine: boolean;
+    content: string;
+  }[];
+}
+/** Mesajele unei conversații proprii cu Habi. O conversație a altcuiva nu întoarce nimic. */
+export function getMobileHabiConversation(input: GetMobileHabiConversationInput): Promise<GetMobileHabiConversationOutput> {
+  return api.get<GetMobileHabiConversationOutput>(`/api/public/mobile/habi/conversation` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface GetMobileHabiHistoryOutput {
+  conversations: {
+    id: string;
+    title: string;
+    updatedAt: string;
+  }[];
+  waiting: {
+    source: "crm" | "manager" | "__unknown__";
+    runId: string;
+    badge: string;
+    title: string;
+    entity: string | null;
+    precondition: string | null;
+    changes: {
+      label: string;
+      from: string | null;
+      to: string;
+    }[];
+    assignee: string | null;
+    dueAt: string | null;
+    reason: string | null;
+    warnings: string[];
+  }[];
+}
+/** Conversațiile agentului cu Habi și propunerile care încă îi așteaptă aprobarea. */
+export function getMobileHabiHistory(): Promise<GetMobileHabiHistoryOutput> {
+  return api.get<GetMobileHabiHistoryOutput>(`/api/public/mobile/habi/history`).then((data) => _knownEnums(data, {"props":{"waiting":{"items":{"props":{"source":{"enum":["crm","manager"]}}}}}}) as GetMobileHabiHistoryOutput);
 }
 
 export interface GetMobileInboxCountsOutput {
@@ -880,6 +1029,21 @@ export function listMobileAgents(): Promise<ListMobileAgentsOutput> {
   return api.get<ListMobileAgentsOutput>(`/api/public/mobile/agents`);
 }
 
+export interface ListMobileCallRequestsInput {
+  kind: "contact" | "lead";
+  id: string;
+}
+export interface ListMobileCallRequestsOutput {
+  requests: {
+    id: string;
+    title: string;
+  }[];
+}
+/** Cererile contactului sau ale lead-ului pe care agentul le poate completa dintr-o notiță de apel. */
+export function listMobileCallRequests(input: ListMobileCallRequestsInput): Promise<ListMobileCallRequestsOutput> {
+  return api.get<ListMobileCallRequestsOutput>(`/api/public/mobile/call-note/request` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
 export interface ListMobileContactsInput {
   q?: string;
   offset?: number;
@@ -1196,6 +1360,39 @@ export function prepareMobileMatchAlertDraft(input: PrepareMobileMatchAlertDraft
   return api.post<PrepareMobileMatchAlertDraftOutput>(`/api/public/mobile/match-alerts/${encodeURIComponent(String(id))}/draft`, rest);
 }
 
+export interface ProposeMobileAutofillInput {
+  id: string;
+  text: string;
+  withPhotos: boolean;
+}
+export interface ProposeMobileAutofillOutput {
+  fields: {
+    key: string;
+    label: string;
+    value: string | number | boolean | string[];
+    valueText: string;
+    source: string;
+    review: boolean;
+    formOnly: boolean;
+  }[];
+  corrections: {
+    key: string;
+    label: string;
+    currentText: string;
+    value: string | number | boolean | string[];
+    valueText: string;
+    reason: string;
+    formOnly: boolean;
+  }[];
+  description: string | null;
+  photosUsed: number;
+}
+/** „Anunț din poze și voce”: propune valori pentru câmpurile anunțului din pozele salvate și din ce a spus sau scris agentul, cu regulile de pe site. Nu salvează nimic. */
+export function proposeMobileAutofill(input: ProposeMobileAutofillInput): Promise<ProposeMobileAutofillOutput> {
+  const { id, ...rest } = input;
+  return api.post<ProposeMobileAutofillOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/autofill`, rest);
+}
+
 export interface ProposeMobilePropertyDescriptionInput {
   id: string;
   tone: "professional" | "warm" | "premium";
@@ -1282,6 +1479,26 @@ export function removeMobilePropertyPhoto(input: RemoveMobilePropertyPhotoInput)
   return api.delete<RemoveMobilePropertyPhotoOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/photos/${encodeURIComponent(String(photoId))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
+export interface SaveMobileAutofillInput {
+  id: string;
+  values: {
+    [k: string]: string | number | boolean | string[] | undefined;
+  };
+  /**
+   * @maxItems 80
+   */
+  overrides: string[];
+}
+export interface SaveMobileAutofillOutput {
+  saved: string[];
+  refused: string[];
+}
+/** Scrie în anunț valorile bifate de agent dintr-o propunere. Fiecare este verificată din nou după nomenclator; un câmp completat între timp rămâne neatins dacă nu a fost confirmat ca înlocuire. */
+export function saveMobileAutofill(input: SaveMobileAutofillInput): Promise<SaveMobileAutofillOutput> {
+  const { id, ...rest } = input;
+  return api.patch<SaveMobileAutofillOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/autofill`, rest);
+}
+
 export interface SaveMobilePropertyTextsInput {
   id: string;
   title: string;
@@ -1314,6 +1531,48 @@ export interface SearchMobileLocalitiesOutput {
 /** Localități din nomenclatorul oficial, pentru adresa unei proprietăți. */
 export function searchMobileLocalities(input: SearchMobileLocalitiesInput): Promise<SearchMobileLocalitiesOutput> {
   return api.get<SearchMobileLocalitiesOutput>(`/api/public/mobile/localities` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface SendMobileHabiMessageInput {
+  propertyId?: string | null;
+  leadId?: string | null;
+  contactId?: string | null;
+  home?: boolean;
+  message: string;
+  conversationId?: string | null;
+}
+export interface SendMobileHabiMessageOutput {
+  entries: {
+    content: string;
+    warnings: string[];
+    note: string | null;
+    copyable: boolean;
+  }[];
+  conversationId: string | null;
+  approval: {
+    source: "crm" | "manager" | "__unknown__";
+    runId: string;
+    badge: string;
+    title: string;
+    entity: string | null;
+    precondition: string | null;
+    changes: {
+      label: string;
+      from: string | null;
+      to: string;
+    }[];
+    assignee: string | null;
+    dueAt: string | null;
+    reason: string | null;
+    warnings: string[];
+  } | null;
+  approvalTouched: boolean;
+  error: string | null;
+  opens: ("property_check" | "__unknown__") | null;
+}
+/** Un mesaj către Habi, rutat ca pe site (conversație, agent CRM, plan sau text de marketing). O acțiune propusă se execută doar după aprobare. */
+export function sendMobileHabiMessage(input: SendMobileHabiMessageInput): Promise<SendMobileHabiMessageOutput> {
+  return api.post<SendMobileHabiMessageOutput>(`/api/public/mobile/habi`, input).then((data) => _knownEnums(data, {"props":{"approval":{"anyOf":{"object":{"props":{"source":{"enum":["crm","manager"]}}}}},"opens":{"anyOf":{"string":{"enum":["property_check"]}}}}}) as SendMobileHabiMessageOutput);
 }
 
 export interface SendMobileWhatsappTextInput {

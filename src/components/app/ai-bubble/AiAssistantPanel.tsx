@@ -51,6 +51,7 @@ import {
   type AssistantPage,
   type AssistantRoute,
 } from "@/lib/ai/assistant/assistant";
+import { CHAT_ERROR, crmDecisionText, managerDecisionText, managerText, marketingText, NOT_SAVED } from "@/lib/ai/assistant/turn-text";
 
 type Entry = {
   role: "user" | "assistant";
@@ -71,42 +72,6 @@ type Outcome = {
   pending?: Pending | null;
   error?: string;
 };
-
-const CHAT_ERROR = "Habi nu a putut răspunde. Încearcă din nou.";
-const NOT_SAVED = "Propunere. Nu a fost salvată pe proprietate.";
-
-const STEP_LABELS: Record<string, string> = {
-  pending: "în așteptare",
-  running: "în lucru",
-  completed: "finalizat",
-  failed: "eșuat",
-  blocked: "blocat",
-  awaiting_approval: "așteaptă aprobare",
-  skipped: "sărit",
-};
-
-function managerText(run: ManagerRun): string {
-  return [
-    run.intentLabel,
-    run.summary ?? run.message ?? "",
-    ...run.steps.map((step) => `• ${step.title} — ${STEP_LABELS[step.status] ?? step.status}`),
-    ...run.notes,
-    run.sources.length > 0 ? `Surse folosite: ${run.sources.join(" · ")}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
-}
-
-function marketingText(content: {
-  title: string | null;
-  body: string;
-  cta: string | null;
-  hashtags: string[];
-}): string {
-  return [content.title, content.body, content.cta, content.hashtags.join(" ")]
-    .filter(Boolean)
-    .join("\n\n");
-}
 
 /** Un răspuns nou se scrie o singură dată; la reafișare (panou redeschis) apare întreg. */
 function AssistantAnswer({ entry, seen, onStep }: { entry: Entry; seen: WeakSet<Entry>; onStep: () => void }) {
@@ -246,31 +211,11 @@ export function AiAssistantPanel({
           | { ok: true; run: CrmAgentRun }
           | { ok: false; message: string };
         if (!result.ok) return { entries: [], pending: null, error: result.message };
-        const rejected = result.run.approved === false;
-        const execution = result.run.execution;
-        const prefix = rejected
-          ? "Acțiune respinsă"
-          : execution?.ok === true
-            ? "Acțiune aprobată"
-            : execution?.code === "denied" || execution?.code === "invalid_input"
-              ? "Acțiune blocată"
-              : execution
-                ? "Acțiune eșuată"
-                : "Acțiune procesată";
-        const detail =
-          execution?.message ??
-          (rejected ? "nicio dată nu a fost modificată." : "acțiunea a fost procesată.");
-        return { entries: [{ role: "assistant", content: `${prefix}: ${detail}` }], pending: null };
+        return { entries: [{ role: "assistant", content: crmDecisionText(result.run) }], pending: null };
       }
       const result = (await decidePlan({ data })) as ManagerDecisionResult;
       if (!result.ok) return { entries: [], pending: null, error: result.message };
-      const rejected = result.run.approved === false;
-      const execution = result.run.execution;
-      const content = rejected
-        ? "Acțiune respinsă: nicio dată nu a fost modificată."
-        : execution
-          ? `${execution.ok ? "Acțiune aprobată" : "Acțiune eșuată"}: ${execution.message}`
-          : "Acțiune procesată.";
+      const content = managerDecisionText(result.run);
       return {
         entries: [{ role: "assistant", content }],
         pending: managerApprovalView(result.run) ? { source: "manager", run: result.run } : null,

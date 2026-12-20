@@ -172,56 +172,8 @@ export const sendAiMessage = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => sendSchema.parse(data))
   .handler(async ({ data, context }): Promise<AIResponse> => {
     const { userId } = context as AuthContext;
-    const actor = await resolveActor(userId);
-    if (!actor) {
-      return emptyAiResponse(
-        "failed",
-        "Habi – asistentul AI este disponibil doar utilizatorilor unei agenții.",
-      );
-    }
-
-    const blocked = await aiFeatureBlocked(actor.organizationId);
-    if (blocked) return emptyAiResponse("failed", blocked);
-
-    const {agencyQueryFor}=await import('./agents/manager/agency-insights');
-    const agencyQuery=agencyQueryFor(data.message);
-    if(agencyQuery){
-      const {data:allowed,error}=await context.supabase.rpc('has_role',{_user_id:userId,_role:'agency_admin'});
-      if(error || allowed!==true)return emptyAiResponse('failed','Aceste întrebări sunt disponibile doar administratorului agenției.');
-      const {isAiFeatureEnabled}=await import('./features/features.server');
-      if(!await isAiFeatureEnabled(actor.organizationId,'ai_assistant'))return emptyAiResponse('failed','Funcția AI este dezactivată.');
-      const {readAgencyInsight}=await import('./agents/manager/agency-insights.server');
-      try{
-        const result=await readAgencyInsight(context.supabase,actor.organizationId,agencyQuery);
-        return {...emptyAiResponse('ok'),answer:[result.title,`Perioada: ${result.period}`,...result.items.map(i=>`- [${i.label}](${i.href})`),result.items.length?'':'Niciun rezultat.'].filter(Boolean).join('\n'),contextUsed:['lead','property'],confidence:'high'};
-      }catch{return emptyAiResponse('failed','Datele agenției nu au putut fi încărcate.');}
-    }
-
-    if (/ce\s+am\s+de\s+f[aă]cut\s+(?:azi|ast[aă]zi)/i.test(data.message)) {
-      const { dailyActions } = await import("@/lib/daily-brief/service.server");
-      const result = await dailyActions(context.supabase, userId);
-      return {
-        ...emptyAiResponse("ok"),
-        answer: [result.sentence, ...result.data.actions.map((a, i) => `${i + 1}. ${a.title} — ${a.reason}`)].filter(Boolean).join("\n") || "Nimic de rezolvat acum.",
-        contextUsed: ["lead", "activity", "property"],
-        confidence: "high",
-      };
-    }
-
-    const { isAiConfigured } = await import("./providers/registry.server");
-    if (!isAiConfigured()) {
-      return {
-        ...emptyAiResponse("not_configured", AI_NOT_CONFIGURED_MESSAGE),
-        warnings: [AI_NOT_CONFIGURED],
-      };
-    }
-
-    const { runAiChat } = await import("./gateway/gateway.server");
-    return runAiChat(actor, {
-      message: data.message,
-      conversationId: data.conversationId ?? null,
-      propertyId: data.propertyId ?? null,
-    });
+    const { chatTurnForUser } = await import("./assistant/cores.server");
+    return chatTurnForUser(context.supabase, userId, data);
   });
 
 export type AiConversationSummary = {
@@ -235,22 +187,8 @@ export const listAiConversations = createServerFn({ method: "GET" })
   .middleware([requireActiveOrgAuth])
   .handler(async ({ context }): Promise<AiConversationSummary[]> => {
     const { userId } = context as AuthContext;
-    const actor = await resolveActor(userId);
-    if (!actor) return [];
-    if (await aiFeatureBlocked(actor.organizationId)) return [];
-    const admin = await loadAdmin();
-    const { data } = await admin
-      .from("ai_conversations")
-      .select("id,title,updated_at")
-      .eq("organization_id", actor.organizationId)
-      .eq("user_id", actor.userId)
-      .order("updated_at", { ascending: false })
-      .limit(20);
-    return (data ?? []).map((row) => ({
-      id: row.id,
-      title: row.title,
-      updatedAt: row.updated_at,
-    }));
+    const { chatConversationsForUser } = await import("./assistant/cores.server");
+    return chatConversationsForUser(userId);
   });
 
 export type AiConversationMessage = {
@@ -267,36 +205,8 @@ export const getAiConversation = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => z.object({ conversationId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }): Promise<AiConversationMessage[]> => {
     const { userId } = context as AuthContext;
-    const actor = await resolveActor(userId);
-    if (!actor) return [];
-    if (await aiFeatureBlocked(actor.organizationId)) return [];
-    const admin = await loadAdmin();
-    const { data: conversation } = await admin
-      .from("ai_conversations")
-      .select("id")
-      .eq("id", data.conversationId)
-      .eq("organization_id", actor.organizationId)
-      .eq("user_id", actor.userId)
-      .maybeSingle();
-    if (!conversation) return [];
-
-    const { data: rows } = await admin
-      .from("ai_messages")
-      .select("id,role,content,created_at,sources")
-      .eq("conversation_id", conversation.id)
-      .eq("organization_id", actor.organizationId)
-      .order("created_at", { ascending: true })
-      .limit(100);
-
-    return (rows ?? []).map((row) => ({
-      id: row.id,
-      role: row.role === "assistant" ? "assistant" : "user",
-      content: row.content,
-      createdAt: row.created_at,
-      sources: Array.isArray(row.sources)
-        ? (row.sources as { type: string; id: string; label: string }[])
-        : [],
-    }));
+    const { chatConversationForUser } = await import("./assistant/cores.server");
+    return chatConversationForUser(userId, data.conversationId);
   });
 
 /* ------------------------------------------------------------------ *

@@ -6,66 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import type { CrmAgentRun } from "@/lib/ai/agents/crm/crm-client";
-import type { ManagerRun } from "@/lib/ai/agents/manager/manager-client";
+import { crmApprovalView, managerApprovalView, type ApprovalView } from "@/lib/ai/assistant/approval";
 
-export type ApprovalView = {
-  badge: string;
-  title: string;
-  entity: string | null;
-  precondition: string | null;
-  changes: { key: string; label: string; from: string | null; to: string }[];
-  assignee: string | null;
-  dueAt: string | null;
-  reason: string | null;
-  warnings: string[];
-};
-
-/** Propunerea agentului CRM, în forma afișată de card. */
-export function crmApprovalView(run: CrmAgentRun): ApprovalView | null {
-  const proposal = run.proposal;
-  if (!proposal) return null;
-  return {
-    badge: proposal.risk === "draft" ? "Ciornă propusă" : "Propunere de acțiune",
-    title: run.proposalLabel ?? "Acțiune propusă",
-    entity: proposal.entity.label,
-    precondition: proposal.precondition
-      ? `${proposal.precondition.label}: ${proposal.precondition.value ?? "—"}`
-      : null,
-    changes: proposal.changes.map((change) => ({
-      key: change.field,
-      label: change.label,
-      from: change.from,
-      to: change.to,
-    })),
-    assignee: proposal.assigneeLabel,
-    dueAt: proposal.dueAt,
-    reason: proposal.reason,
-    warnings: proposal.warnings ?? [],
-  };
-}
-
-/** Acțiunea în așteptare dintr-un plan al managerului. */
-export function managerApprovalView(run: ManagerRun): ApprovalView | null {
-  const approval = run.status === "suspended" ? run.approval : null;
-  if (!approval) return null;
-  return {
-    badge: "Propunere de acțiune",
-    title: approval.label,
-    entity: null,
-    precondition: null,
-    changes: approval.changes.map((change) => ({
-      key: change.label,
-      label: change.label,
-      from: change.from,
-      to: change.to,
-    })),
-    assignee: null,
-    dueAt: null,
-    reason: null,
-    warnings: approval.warnings,
-  };
-}
+export { crmApprovalView, managerApprovalView, type ApprovalView };
 
 export function AssistantApprovalCard({
   view,
