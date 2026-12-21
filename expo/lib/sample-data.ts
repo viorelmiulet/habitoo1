@@ -38,8 +38,8 @@ export function applySampleDataLink(url: string | null | undefined): void {
 /** The account id the store runs under while the mode is on. */
 export const SAMPLE_USER_ID = "sample-data";
 
-/** A generated room, bundled with the app: no real listing appears in a store screenshot. */
-const samplePhoto = (): string | null => Asset.fromModule(require("../assets/sample-living-room.jpg")).uri || null;
+/** Generated pictures, bundled with the app: no real listing appears in a store screenshot. */
+const cover = (file: number): string | null => Asset.fromModule(file).uri || null;
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
@@ -52,12 +52,15 @@ export const sampleProfile: Profile = {
 };
 
 export function sampleProperties(): Property[] {
-  const SAMPLE_PHOTO_URL = samplePhoto();
+  const park = cover(require("../assets/sample-living-room.jpg"));
+  const studio = cover(require("../assets/sample-studio.jpg"));
+  const house = cover(require("../assets/sample-house.jpg"));
+  const flat = cover(require("../assets/sample-new-flat.jpg"));
   return [
-    { id: id(101), title: "Apartament 3 camere, vedere spre parc", zone: "Parcul Teilor", address: "Strada Teilor 14, București", deal: "sale", price: 128500, currency: "EUR", rooms: 3, area: 78, status: "active", photoUrl: SAMPLE_PHOTO_URL },
-    { id: id(102), title: "Garsonieră renovată lângă metrou", zone: "Piața Florilor", address: "Bulevardul Florilor 7, București", deal: "rent", price: 420, currency: "EUR", rooms: 1, area: 34, status: "active", photoUrl: null },
-    { id: id(103), title: "Casă cu grădină, 4 camere", zone: "Cartierul Verde", address: "Aleea Castanilor 3, Ilfov", deal: "sale", price: 215000, currency: "EUR", rooms: 4, area: 142, status: "reserved", photoUrl: null },
-    { id: id(104), title: "Apartament 2 camere, bloc nou", zone: "Parcul Teilor", address: "Strada Salcâmilor 21, București", deal: "sale", price: 94500, currency: "EUR", rooms: 2, area: 56, status: "active", photoUrl: null },
+    { id: id(101), title: "Apartament 3 camere, vedere spre parc", zone: "Parcul Teilor", address: "Strada Teilor 14, București", deal: "sale", price: 128500, currency: "EUR", rooms: 3, area: 78, status: "active", photoUrl: park },
+    { id: id(102), title: "Garsonieră renovată lângă metrou", zone: "Piața Florilor", address: "Bulevardul Florilor 7, București", deal: "rent", price: 420, currency: "EUR", rooms: 1, area: 34, status: "active", photoUrl: studio },
+    { id: id(103), title: "Casă cu grădină, 4 camere", zone: "Cartierul Verde", address: "Aleea Castanilor 3, Ilfov", deal: "sale", price: 215000, currency: "EUR", rooms: 4, area: 142, status: "reserved", photoUrl: house },
+    { id: id(104), title: "Apartament 2 camere, bloc nou", zone: "Parcul Teilor", address: "Strada Salcâmilor 21, București", deal: "sale", price: 94500, currency: "EUR", rooms: 2, area: 56, status: "active", photoUrl: flat },
   ];
 }
 
