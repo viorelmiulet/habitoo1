@@ -18,6 +18,7 @@ export const footerColumns = [
       { to: "/colaborare-intre-agentii", label: "Colaborare între agenții" },
       { to: "/integrari", label: "Integrări" },
       { to: "/extensie-chrome", label: "Extensia Chrome" },
+      { to: "/aplicatie-mobila", label: "Aplicația mobilă" },
       { to: "/dezvoltatori", label: "Documentație API" },
       { to: "/preturi", label: "Prețuri" },
       { to: "/comparatie", label: "Cum alegi un CRM" },

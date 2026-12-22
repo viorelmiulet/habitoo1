@@ -9,14 +9,15 @@ describe("secțiunea „Aplicația Habitoo pentru Android” de pe prima pagină
   const host = document.createElement("div");
   host.innerHTML = renderToString(<HomeMobileApp />);
 
-  it("are un singur buton, „Descarcă din Google Play”, spre Google Play, în filă nouă", () => {
+  it("are două butoane: „Descarcă din Google Play”, în filă nouă, și „Află mai multe”, spre pagina aplicației", () => {
     const links = [...host.querySelectorAll("a")];
-    expect(links).toHaveLength(1);
-    const link = links[0];
-    expect(link?.textContent?.trim()).toBe("Descarcă din Google Play");
-    expect(link?.getAttribute("href")).toBe(ANDROID_APP_URL);
-    expect(link?.getAttribute("target")).toBe("_blank");
-    expect(link?.getAttribute("rel")).toContain("noopener");
+    expect(links.map((link) => link.textContent?.trim())).toEqual(["Descarcă din Google Play", "Află mai multe"]);
+    const [store, more] = links;
+    expect(store?.getAttribute("href")).toBe(ANDROID_APP_URL);
+    expect(store?.getAttribute("target")).toBe("_blank");
+    expect(store?.getAttribute("rel")).toContain("noopener");
+    expect(more?.getAttribute("href")).toBe("/aplicatie-mobila");
+    expect(more?.hasAttribute("target")).toBe(false);
   });
 
   it("afișează eticheta, titlul, textul și cele trei puncte", () => {

@@ -1,6 +1,6 @@
 import { ArrowRight, Check } from "lucide-react";
 import markDark from "@/assets/brand/habitoo-mark-dark.png.asset.json";
-import { ANDROID_APP_NAME, ANDROID_APP_URL, HOME_MOBILE_APP } from "@/components/marketing/mobile-app-content";
+import { ANDROID_APP_NAME, ANDROID_APP_URL, HOME_MOBILE_APP, MOBILE_APP_PATH } from "@/components/marketing/mobile-app-content";
 import { Container, Eyebrow } from "@/components/marketing/Section";
 import { Reveal } from "@/components/motion";
 
@@ -19,6 +19,7 @@ export function HomeMobileApp() {
                 <a href={ANDROID_APP_URL} target="_blank" rel="noopener noreferrer" className="ds-btn ds-btn-primary btn-lift">
                   {HOME_MOBILE_APP.cta} <ArrowRight className="size-4" aria-hidden />
                 </a>
+                <a href={MOBILE_APP_PATH} className="ds-btn ds-btn-ghost border-[color:rgba(224,178,92,0.4)]">{HOME_MOBILE_APP.more}</a>
               </div>
             </div>
             <div className="ds-card lift p-5">

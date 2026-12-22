@@ -5,7 +5,7 @@ import { contentModified } from "@/lib/marketing/content-revisions";
 import { FEATURE_PAGES } from "@/lib/marketing/feature-pages";
 import { INTEGRATION_PAGES, DYNAMIC_INTEGRATION_PAGES } from "@/lib/portals/integration-pages";
 
-const coverPaths = new Set(["/", "/functionalitati", "/anunturi-proprietari", "/analiza-comparativa-de-piata", "/colaborare-intre-agentii", "/comisioane-agenti-imobiliari", "/import-proprietati", "/preturi", "/despre", "/contact", "/integrari", "/dezvoltatori", "/extensie-chrome", "/intrebari-frecvente", "/blog", "/agentii", "/termeni", "/politica-de-confidentialitate", ...FEATURE_PAGES.map(p=>`/functionalitati/${p.slug}`), ...INTEGRATION_PAGES.map(p=>`/integrari/${p.slug}`), ...DYNAMIC_INTEGRATION_PAGES.map(p=>`/integrari/${p.slug}`)]);
+const coverPaths = new Set(["/", "/functionalitati", "/anunturi-proprietari", "/analiza-comparativa-de-piata", "/colaborare-intre-agentii", "/comisioane-agenti-imobiliari", "/import-proprietati", "/preturi", "/despre", "/contact", "/integrari", "/dezvoltatori", "/extensie-chrome", "/aplicatie-mobila", "/intrebari-frecvente", "/blog", "/agentii", "/termeni", "/politica-de-confidentialitate", ...FEATURE_PAGES.map(p=>`/functionalitati/${p.slug}`), ...INTEGRATION_PAGES.map(p=>`/integrari/${p.slug}`), ...DYNAMIC_INTEGRATION_PAGES.map(p=>`/integrari/${p.slug}`)]);
 
 export { SITE_URL, SITE_NAME } from "./public-identity";
 export const OG_IMAGE_URL = `${SITE_URL}/assets/og-cover.jpg`;

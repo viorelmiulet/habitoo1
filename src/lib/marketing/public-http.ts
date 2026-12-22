@@ -1,7 +1,7 @@
 export const PUBLIC_PAGE_CACHE = "public, max-age=0, s-maxage=600, stale-while-revalidate=86400";
 /** Live agency summaries must reflect offer edits on the next page read. */
 export const publicPageCache = (path: string) => /^\/agentii\/[^/]+\/?$/.test(path) ? "no-store" : PUBLIC_PAGE_CACHE;
-const PUBLIC_ROOTS = new Set(["", "preturi", "despre", "contact", "functionalitati", "integrari", "dezvoltatori", "agentii", "blog", "intrebari-frecvente", "anunturi-proprietari", "analiza-comparativa-de-piata", "colaborare-intre-agentii", "comisioane-agenti-imobiliari", "import-proprietati", "extensie-chrome", "termeni", "politica-de-confidentialitate"]);
+const PUBLIC_ROOTS = new Set(["", "preturi", "despre", "contact", "functionalitati", "integrari", "dezvoltatori", "agentii", "blog", "intrebari-frecvente", "anunturi-proprietari", "analiza-comparativa-de-piata", "colaborare-intre-agentii", "comisioane-agenti-imobiliari", "import-proprietati", "extensie-chrome", "aplicatie-mobila", "termeni", "politica-de-confidentialitate"]);
 
 export function isMarketingPath(path: string): boolean {
   return PUBLIC_ROOTS.has(path.split("/")[1] ?? "") && !path.includes(".");

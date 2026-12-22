@@ -16,6 +16,7 @@ import { Route as AgentiiRouteImport } from './routes/agentii'
 import { Route as AlternativeRouteImport } from './routes/alternative'
 import { Route as AnalizaComparativaDePiataRouteImport } from './routes/analiza-comparativa-de-piata'
 import { Route as AnunturiProprietariRouteImport } from './routes/anunturi-proprietari'
+import { Route as AplicatieMobilaRouteImport } from './routes/aplicatie-mobila'
 import { Route as ColaborareIntreAgentiiRouteImport } from './routes/colaborare-intre-agentii'
 import { Route as ComisioaneAgentiImobiliariRouteImport } from './routes/comisioane-agenti-imobiliari'
 import { Route as ConfidentialitateRouteImport } from './routes/confidentialitate'
@@ -367,6 +368,11 @@ const AnalizaComparativaDePiataRoute =
 const AnunturiProprietariRoute = AnunturiProprietariRouteImport.update({
   id: '/anunturi-proprietari',
   path: '/anunturi-proprietari',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AplicatieMobilaRoute = AplicatieMobilaRouteImport.update({
+  id: '/aplicatie-mobila',
+  path: '/aplicatie-mobila',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ColaborareIntreAgentiiRoute = ColaborareIntreAgentiiRouteImport.update({
@@ -2179,6 +2185,7 @@ export interface FileRoutesByFullPath {
   '/alternative': typeof AlternativeRoute
   '/analiza-comparativa-de-piata': typeof AnalizaComparativaDePiataRoute
   '/anunturi-proprietari': typeof AnunturiProprietariRoute
+  '/aplicatie-mobila': typeof AplicatieMobilaRoute
   '/colaborare-intre-agentii': typeof ColaborareIntreAgentiiRoute
   '/comisioane-agenti-imobiliari': typeof ComisioaneAgentiImobiliariRoute
   '/confidentialitate': typeof ConfidentialitateRoute
@@ -2503,6 +2510,7 @@ export interface FileRoutesByTo {
   '/alternative': typeof AlternativeRoute
   '/analiza-comparativa-de-piata': typeof AnalizaComparativaDePiataRoute
   '/anunturi-proprietari': typeof AnunturiProprietariRoute
+  '/aplicatie-mobila': typeof AplicatieMobilaRoute
   '/colaborare-intre-agentii': typeof ColaborareIntreAgentiiRoute
   '/comisioane-agenti-imobiliari': typeof ComisioaneAgentiImobiliariRoute
   '/confidentialitate': typeof ConfidentialitateRoute
@@ -2827,6 +2835,7 @@ export interface FileRoutesById {
   '/alternative': typeof AlternativeRoute
   '/analiza-comparativa-de-piata': typeof AnalizaComparativaDePiataRoute
   '/anunturi-proprietari': typeof AnunturiProprietariRoute
+  '/aplicatie-mobila': typeof AplicatieMobilaRoute
   '/colaborare-intre-agentii': typeof ColaborareIntreAgentiiRoute
   '/comisioane-agenti-imobiliari': typeof ComisioaneAgentiImobiliariRoute
   '/confidentialitate': typeof ConfidentialitateRoute
@@ -3154,6 +3163,7 @@ export interface FileRouteTypes {
     | '/alternative'
     | '/analiza-comparativa-de-piata'
     | '/anunturi-proprietari'
+    | '/aplicatie-mobila'
     | '/colaborare-intre-agentii'
     | '/comisioane-agenti-imobiliari'
     | '/confidentialitate'
@@ -3478,6 +3488,7 @@ export interface FileRouteTypes {
     | '/alternative'
     | '/analiza-comparativa-de-piata'
     | '/anunturi-proprietari'
+    | '/aplicatie-mobila'
     | '/colaborare-intre-agentii'
     | '/comisioane-agenti-imobiliari'
     | '/confidentialitate'
@@ -3801,6 +3812,7 @@ export interface FileRouteTypes {
     | '/alternative'
     | '/analiza-comparativa-de-piata'
     | '/anunturi-proprietari'
+    | '/aplicatie-mobila'
     | '/colaborare-intre-agentii'
     | '/comisioane-agenti-imobiliari'
     | '/confidentialitate'
@@ -4128,6 +4140,7 @@ export interface RootRouteChildren {
   AlternativeRoute: typeof AlternativeRoute
   AnalizaComparativaDePiataRoute: typeof AnalizaComparativaDePiataRoute
   AnunturiProprietariRoute: typeof AnunturiProprietariRoute
+  AplicatieMobilaRoute: typeof AplicatieMobilaRoute
   ColaborareIntreAgentiiRoute: typeof ColaborareIntreAgentiiRoute
   ComisioaneAgentiImobiliariRoute: typeof ComisioaneAgentiImobiliariRoute
   ConfidentialitateRoute: typeof ConfidentialitateRoute
@@ -4370,6 +4383,13 @@ declare module '@tanstack/react-router' {
       path: '/anunturi-proprietari'
       fullPath: '/anunturi-proprietari'
       preLoaderRoute: typeof AnunturiProprietariRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/aplicatie-mobila': {
+      id: '/aplicatie-mobila'
+      path: '/aplicatie-mobila'
+      fullPath: '/aplicatie-mobila'
+      preLoaderRoute: typeof AplicatieMobilaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/colaborare-intre-agentii': {
@@ -7302,6 +7322,7 @@ const rootRouteChildren: RootRouteChildren = {
   AlternativeRoute: AlternativeRoute,
   AnalizaComparativaDePiataRoute: AnalizaComparativaDePiataRoute,
   AnunturiProprietariRoute: AnunturiProprietariRoute,
+  AplicatieMobilaRoute: AplicatieMobilaRoute,
   ColaborareIntreAgentiiRoute: ColaborareIntreAgentiiRoute,
   ComisioaneAgentiImobiliariRoute: ComisioaneAgentiImobiliariRoute,
   ConfidentialitateRoute: ConfidentialitateRoute,
