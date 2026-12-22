@@ -141,6 +141,16 @@ export default function RootLayout() {
                         <Stack.Screen name="whatsapp/thread" options={{ headerShown: true, title: "" }} />
                         <Stack.Screen name="match-alert/[id]" options={{ headerShown: true, title: "Mesaj către client" }} />
                         <Stack.Screen
+                          name="quick-add"
+                          options={{
+                            headerShown: true,
+                            title: "Adăugare rapidă",
+                            presentation: "formSheet",
+                            sheetAllowedDetents: "fitToContents",
+                            sheetGrabberVisible: true,
+                          }}
+                        />
+                        <Stack.Screen
                           name="new-lead"
                           options={{
                             headerShown: true,

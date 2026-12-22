@@ -1,5 +1,7 @@
 import type { TabAction } from "@/components/tab-action-shared";
 
+import { QUICK_ADD_TITLE } from "./quick-add";
+
 // The tabs, defined once for the phones' native bar and the web bar.
 export const TABS = [
   { name: "index", title: "Azi", sf: { default: "calendar", selected: "calendar" }, md: "today", web: "today" },
@@ -8,4 +10,5 @@ export const TABS = [
   { name: "clients", title: "Clienți", sf: { default: "person.crop.rectangle.stack", selected: "person.crop.rectangle.stack.fill" }, md: "contacts", web: "contacts" },
 ] as const;
 
-export const tabAction: TabAction = { title: "Lead nou", sf: "plus", md: "add", web: "add", href: "/new-lead" };
+/** The bottom "+": opens the „Adăugare rapidă” menu (`app/quick-add.tsx`). */
+export const tabAction: TabAction = { title: QUICK_ADD_TITLE, sf: "plus", md: "add", web: "add", href: "/quick-add" };

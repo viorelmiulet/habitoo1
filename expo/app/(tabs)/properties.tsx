@@ -2,11 +2,11 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, View } from "react-native";
 
-import { IconButton } from "@/components/app/IconButton";
 import { LoadError } from "@/components/app/LoadError";
 import { Photo } from "@/components/app/Photo";
 import { SkeletonRows } from "@/components/app/Skeleton";
 import { EmptyState, SegmentedControl } from "@/components/native";
+import { TabActionFab } from "@/components/tab-action";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { ZoomLink } from "@/components/ui/ZoomLink";
@@ -15,6 +15,7 @@ import { readable } from "@/lib/layout";
 import { price } from "@/lib/schedule";
 import { useTabPadding } from "@/lib/screen";
 import { useStore } from "@/lib/store";
+import { tabAction } from "@/lib/tabs";
 import { radius, useThemeColors } from "@/lib/theme";
 
 type Filter = "toate" | "sale" | "rent";
@@ -61,7 +62,6 @@ export default function PropertiesScreen() {
                 <Text variant="title" accessibilityRole="header" className="flex-1">
                   Proprietăți
                 </Text>
-                {ready ? <IconButton icon="plus" label="Proprietate nouă" tint={colors.foreground} onPress={() => router.push("/property-form")} /> : null}
               </View>
               {ready ? (
                 <View className="mt-item gap-item">
@@ -101,6 +101,7 @@ export default function PropertiesScreen() {
         ListFooterComponent={ready && store.propertiesLoading && store.properties.length > 0 ? <ActivityIndicator className="my-inset" /> : undefined}
         renderItem={({ item }) => <PropertyRow property={item} />}
       />
+      <TabActionFab action={tabAction} />
     </KeyboardAvoidingView>
   );
 }

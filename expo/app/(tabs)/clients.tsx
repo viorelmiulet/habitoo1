@@ -3,17 +3,18 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 
 import { Avatar } from "@/components/app/Avatar";
-import { IconButton } from "@/components/app/IconButton";
 import { LoadError } from "@/components/app/LoadError";
 import { MatchesPanel } from "@/components/app/MatchesPanel";
 import { SkeletonRows } from "@/components/app/Skeleton";
 import { EmptyState, SegmentedControl } from "@/components/native";
+import { TabActionFab } from "@/components/tab-action";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { type ClientRequest, type Contact, contactTypeLabel, requestLine, requestStatusLabel } from "@/lib/clients";
 import { readable } from "@/lib/layout";
 import { useTabPadding } from "@/lib/screen";
 import { useStore } from "@/lib/store";
+import { tabAction } from "@/lib/tabs";
 import { useThemeColors } from "@/lib/theme";
 
 type View_ = "contacts" | "requests" | "matches";
@@ -88,7 +89,6 @@ export default function ClientsScreen() {
                 <Text variant="title" accessibilityRole="header" className="flex-1">
                   Clienți
                 </Text>
-                {ready ? <IconButton icon="plus" label={view === "contacts" ? "Contact nou" : "Cerere nouă"} tint={colors.foreground} onPress={add} /> : null}
               </View>
               {ready ? (
                 <View className="mt-item gap-item">
@@ -128,6 +128,7 @@ export default function ClientsScreen() {
         ListFooterComponent={ready && more ? <ActivityIndicator className="my-inset" /> : undefined}
         renderItem={({ item }) => (item.kind === "contact" ? <ContactRow contact={item.contact} /> : <RequestRow request={item.request} />)}
       />
+      <TabActionFab action={tabAction} />
     </KeyboardAvoidingView>
   );
 }
