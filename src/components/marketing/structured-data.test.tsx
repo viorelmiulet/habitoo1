@@ -16,6 +16,7 @@ const SAME_AS = [
   "https://www.facebook.com/profile.php?id=61594347749722",
   "https://share.google/iZtYGwvM9YTQjM0VT",
   "https://chromewebstore.google.com/detail/habitoo-catch/halmjojklfjnnmjojpeboeaopkabmlee",
+  "https://play.google.com/store/apps/details?id=com.rork.habitoocrm",
 ];
 type Node = Record<string, unknown>;
 function requiredNode(nodes: Node[], type: string): Node {

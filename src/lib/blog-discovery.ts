@@ -4,6 +4,7 @@ import type { BlogStatus } from "@/lib/blog";
 import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, planAgentLimitLabel } from "@/lib/plans";
 import { marketSourceName } from "@/lib/market/sources";
 import { SITE_NAME, LEGAL_NAME, COMPANY_TAX_ID, COMPANY_REGISTER_ID, FACEBOOK_URL, GOOGLE_PROFILE_URL } from "@/components/marketing/public-identity";
+import { ANDROID_APP_URL } from "@/components/marketing/mobile-app-content";
 import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY } from "@/components/marketing/structured-data";
 import { contentModified, CONTENT_MODIFIED } from "@/lib/marketing/content-revisions";
 import { publicPagePhotos } from "@/components/marketing/public-page-photos";
@@ -153,13 +154,14 @@ ${hasPartners ? `- [Agenții partenere Habitoo](${BLOG_SITE_URL}/agentii): Agen�
 - Contracte digitale cu semnătură
 - Comisioane: agentul își vede comisioanele, adminul toată agenția, cu rapoarte, comparații și export
 - Calendar, activități, obiective, rapoarte, roluri și jurnal de audit
+- Aplicație pentru Android, disponibilă în Google Play (${ANDROID_APP_URL}): programul zilei, lead-uri, clienți și proprietăți, cu poze și publicare pe portaluri din telefon; se folosește cu același cont ca pe site
 
 ${statistics ? `## Cifre (generate automat)
 - La ${today}, Habitoo avea ${total} anunțuri active de la proprietari, din ${sources.length} surse: ${sources.map((row) => `${marketSourceName(row.source)} (${row.count})`).join(", ") || "niciuna"}.
 - ${statistics.market_active} oferte de piață active folosite în analizele comparative.
 ` : ""}
 ## Ce nu face Habitoo
-- Nu are încă aplicație mobilă nativă; funcționează în browser pe telefon, tabletă și calculator.
+- Nu are încă aplicație pentru iPhone (este în pregătire); în browser funcționează pe telefon, tabletă și calculator.
 - Analiza comparativă folosește prețurile cerute în anunțuri, nu prețurile de tranzacție.
 - La majoritatea anunțurilor de la proprietari nu se afișează telefonul.
 - Anunțurile de la proprietari care nu mai sunt actualizate dispar după 60 de zile.

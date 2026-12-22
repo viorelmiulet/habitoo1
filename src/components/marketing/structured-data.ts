@@ -1,6 +1,7 @@
 import { PLAN_AGENT_LIMITS, PLAN_LABELS, PLAN_PRICES, type PlanKey } from "@/lib/plans";
 import { SITE_NAME, SITE_URL, LEGAL_NAME, COMPANY_TAX_ID, COMPANY_REGISTER_ID, FACEBOOK_URL, GOOGLE_PROFILE_URL } from "./public-identity";
 import { CHROME_EXTENSION_URL } from "./chrome-extension-content";
+import { ANDROID_APP_URL } from "./mobile-app-content";
 export { FACEBOOK_URL, GOOGLE_PROFILE_URL } from "./public-identity";
 
 /** Identități comune cu aceleași @id pe toate paginile publice. */
@@ -31,7 +32,7 @@ export function homeIdentityJsonLd(description: string): Ld[] {
       url: `${SITE_URL}/`,
       logo: { "@type": "ImageObject", url: `${SITE_URL}/assets/habitoo-logo.png` },
       areaServed: { "@type": "Country", name: "România" },
-      sameAs: [FACEBOOK_URL, GOOGLE_PROFILE_URL, CHROME_EXTENSION_URL],
+      sameAs: [FACEBOOK_URL, GOOGLE_PROFILE_URL, CHROME_EXTENSION_URL, ANDROID_APP_URL],
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer support",

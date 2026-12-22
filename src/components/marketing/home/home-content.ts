@@ -3,6 +3,7 @@ import {
   BarChart3, Bot, ImageIcon, ListChecks, PenLine, Building2, FileSignature, Handshake, Home, IdCard, Kanban, LineChart, Link2, Megaphone, Mic, Puzzle, Sparkles, Users, Wand2,
 } from "lucide-react";
 import type { FaqItem } from "@/components/marketing/FaqSection";
+import { MOBILE_APP_FAQ_ANSWER } from "@/components/marketing/mobile-app-content";
 
 /** Conținutul paginii principale (browser-safe), folosit de pagină și de head/JSON-LD. */
 export const HOME_TITLE = "Habitoo — CRM imobiliar cu AI pentru agențiile din România";
@@ -48,7 +49,7 @@ export const HOME_FAQ: FaqItem[] = [
   },
   {
     q: "Există aplicație mobilă pentru Habitoo?",
-    a: "Aplicația mobilă Habitoo pentru iOS și Android va fi disponibilă în curând. Până atunci, Habitoo funcționează în browser pe telefon, tabletă și calculator, fără instalare.",
+    a: MOBILE_APP_FAQ_ANSWER,
   },
   {
     q: "Ce poate face Habi – asistentul AI?",

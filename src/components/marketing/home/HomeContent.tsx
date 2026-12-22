@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { HomeHero } from "./HomeHero";
 import { PhoneTour } from "./PhoneTour";
 import { HabiChat } from "./HabiChat";
+import { HomeMobileApp } from "./HomeMobileApp";
 import { DesktopTour } from "./DesktopTour";
 import { Container, Eyebrow, Section } from "@/components/marketing/Section";
 import { AI_CARDS, HOME_EXTENSION, HOME_FAQ, HOME_FEATURES, HOME_STEPS } from "./home-content";
@@ -134,6 +135,8 @@ export function HomeContent({ dynamic }: { dynamic: PortalDefinition[] }) {
         </Section>
 
         <IntegratedPortalsSection dynamic={dynamic} />
+
+        <HomeMobileApp />
 
         <section id="habitoo-catch" className="py-12 sm:py-16">
           <Container>

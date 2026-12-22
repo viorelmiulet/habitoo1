@@ -135,6 +135,18 @@ Introduci proprietatea o dată și ajunge pe toate portalurile alese, cu actuali
 
 Numele și logo-urile portalurilor aparțin deținătorilor lor.
 
+Aplicație Android
+
+## Aplicația Habitoo pentru Android
+
+Aplicația Habitoo pentru Android este disponibilă în Google Play. Intri cu același email și aceeași parolă ca pe site și ai la tine programul zilei, lead-urile, clienții și proprietățile agenției. Versiunea pentru iPhone este în pregătire.
+
+* Programul zilei și următoarea vizionare
+* Suni sau scrii pe WhatsApp din fișa clientului
+* Poze și publicare pe portaluri, direct din telefon
+
+[Descarcă din Google Play](https://play.google.com/store/apps/details?id=com.rork.habitoocrm)
+
 Extensie Chrome
 
 ## Habitoo Catch: anunțuri preluate dintr-un click
@@ -257,7 +269,7 @@ Da. Habitoo are un modul de colaborare de tip MLS: o agenție marchează proprie
 
 ### Există aplicație mobilă pentru Habitoo?
 
-Aplicația mobilă Habitoo pentru iOS și Android va fi disponibilă în curând. Până atunci, Habitoo funcționează în browser pe telefon, tabletă și calculator, fără instalare.
+Da. Aplicația Habitoo pentru Android este disponibilă în Google Play și se folosește cu același cont ca pe site. Versiunea pentru iPhone este în pregătire. Habitoo funcționează și în browser, pe telefon, tabletă și calculator, fără instalare.
 
 ### Ce poate face Habi – asistentul AI?
 
