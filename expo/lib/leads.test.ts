@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 
 import type { Lead } from "./data";
-import { leadFilters, leadMeta, placeInStage, shiftCounts, stageCount } from "./leads";
+import { leadFilters, leadMeta, nextStage, placeInStage, shiftCounts, stageCount } from "./leads";
 
 const lead = (over: Partial<Lead>): Lead => ({ id: "a", name: "Client Exemplu", phone: null, wants: "", source: "", stage: "new", createdAt: "2026-12-23T08:00:00.000Z", propertyId: null, propertyTitle: null, ...over });
 
@@ -50,4 +50,17 @@ test("a stage list drops a lead that left and takes one that arrived, newest fir
   expect(placeInStage([older], "new", newer).map((l) => l.id)).toEqual(["b", "a"]);
   expect(placeInStage([newer, older], "new", null, "b").map((l) => l.id)).toEqual(["a"]);
   expect(placeInStage([older], "new", { ...older, name: "Alt nume" })[0]?.name).toBe("Alt nume");
+});
+
+test("the next stage: one step along the pipeline, none at the end or outside it", () => {
+  expect(nextStage("new")).toBe("contacted");
+  expect(nextStage("contacted")).toBe("qualified");
+  expect(nextStage("qualified")).toBe("viewing");
+  expect(nextStage("viewing")).toBe("offer");
+  expect(nextStage("offer")).toBe("negotiation");
+  expect(nextStage("negotiation")).toBe("transaction");
+  expect(nextStage("transaction")).toBe("won");
+  expect(nextStage("won")).toBeNull();
+  expect(nextStage("lost")).toBeNull();
+  expect(nextStage("__unknown__")).toBeNull();
 });

@@ -1,5 +1,5 @@
 // Rules of the Lead-uri screen without interface. No React Native imports: they run under `bun test`.
-import { type Lead, type Stage, type StageCounts, STAGES } from "./data";
+import { type Lead, PICKABLE_STAGES, type Stage, type StageCounts, STAGES } from "./data";
 
 export interface LeadFilter {
   /** "all" for „Toate”, otherwise the stage. */
@@ -55,4 +55,10 @@ export function placeInStage(list: readonly Lead[], stage: Stage, lead: Lead | n
   const rest = list.filter((l) => l.id !== lead.id);
   if (lead.stage !== stage) return rest;
   return [...rest, lead].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
+}
+
+/** The stage after `stage` among those an agent can pick; null at the last one or from a stage that cannot be picked. */
+export function nextStage(stage: Stage): Stage | null {
+  const index = PICKABLE_STAGES.indexOf(stage);
+  return index < 0 ? null : (PICKABLE_STAGES[index + 1] ?? null);
 }
