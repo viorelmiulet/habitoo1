@@ -1,7 +1,8 @@
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BLOG_ARTICLES_2026_12 as ARTICLES, BLOG_ARTICLES_2026_12_COVER, BLOG_ARTICLES_2026_12_REVISION } from "./blog-articles-2026-12";
+import { BLOG_ARTICLES_2026_12 as ARTICLES, BLOG_ARTICLES_2026_12_REVISION } from "./blog-articles-2026-12";
 import { BLOG_SUMMARY_POINTS } from "./blog-summary-points";
 import { staticContentRevisions } from "./indexnow";
 import { buildLlmsFullTxt } from "./llms-full";
@@ -28,8 +29,8 @@ const coverMigrationFile = readdirSync("drizzle/migrations").find((f) => f.inclu
 const coverSql = readFileSync(join("drizzle/migrations", coverMigrationFile), "utf8");
 
 describe("articolul de blog din 23 decembrie 2026", () => {
-  it("registrul are un singur articol, cu datele aprobate", () => {
-    expect(ARTICLES).toHaveLength(1);
+  it("este primul din cele două articole ale registrului, cu datele aprobate", () => {
+    expect(ARTICLES).toHaveLength(2);
     expect(article.slug).toBe(SLUG);
     expect(article.title).toBe("CRM imobiliar pe telefon: o zi de lucru cu aplicația Habitoo pentru Android");
     expect(article.excerpt).toBe("Habitoo are aplicație pentru Android. Vezi cum arată o zi de lucru din telefon: programul zilei, lead-uri, poze, publicare pe portaluri și ce rămâne de făcut pe site.");
@@ -37,6 +38,7 @@ describe("articolul de blog din 23 decembrie 2026", () => {
     expect(article.seo_description).toBe("Cum lucrezi de pe teren cu un CRM imobiliar pe telefon: programul zilei, lead-uri, poze și publicare pe portaluri, din aplicația Habitoo pentru Android.");
     expect(article.category).toBe("CRM");
     expect(article.legalNote).toBe(false);
+    expect(article.readingMinutes).toBe(6);
     expect(BLOG_ARTICLES_2026_12_REVISION).toBe("2026-12-23");
   });
 
@@ -87,7 +89,7 @@ describe("articolul de blog din 23 decembrie 2026", () => {
   });
 
   it("coperta fără pictogramă de persoană are adresă nouă, schimbată doar la acest articol", () => {
-    expect(BLOG_ARTICLES_2026_12_COVER).toBe(NEW_COVER);
+    expect(article.cover).toBe(NEW_COVER);
     const statements = coverSql.replace(/^\s*--.*$/gm, "").split(";").map((part) => part.trim()).filter(Boolean);
     expect(statements).toHaveLength(1);
     expect(statements[0]!.replace(/\s+/g, " ")).toBe(
@@ -103,5 +105,101 @@ describe("articolul de blog din 23 decembrie 2026", () => {
     expect(section).toContain(`Source: ${URL}\n\nActualizat: 2026-12-23`);
     for (const point of POINTS) expect(section).toContain(`- ${point}`);
     expect(staticContentRevisions()).toContainEqual({ url: URL, revision: "2026-12-23" });
+  });
+});
+
+const SLUG2 = "crm-imobiliar-pe-iphone-raspuns-rapid-la-lead-uri";
+const URL2 = `https://www.habitoo.ro/blog/${SLUG2}`;
+const COVER2 = `covers/${SLUG2}.webp`;
+const POINTS2 = [
+  "Cererile de pe portalurile conectate intră singure ca lead-uri, iar agentul responsabil primește o notificare.",
+  "Înainte să suni, citești mesajul clientului și vezi proprietatea despre care a întrebat.",
+  "Primul apel confirmă cererea, clarifică zona, bugetul și termenul și propune un pas următor.",
+  "După apel notezi ce ai aflat, muți lead-ul în etapa potrivită și programezi pasul următor.",
+  "Pe iPhone, Habitoo funcționează azi în browser, iar aplicația pentru iPhone urmează să apară în App Store.",
+];
+const second = ARTICLES[1]!;
+const publishFile = readdirSync("drizzle/migrations").find((f) => f.includes("blg2_blog_december_articles"))!;
+const publishSql = readFileSync(join("drizzle/migrations", publishFile), "utf8");
+const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+
+describe("articolul de blog despre răspunsul rapid la lead-uri de pe iPhone", () => {
+  it("este al doilea articol din registru, cu datele aprobate", () => {
+    expect(second.slug).toBe(SLUG2);
+    expect(second.title).toBe("CRM imobiliar pe iPhone: cum răspunzi la un lead în primele minute");
+    expect(second.excerpt).toBe("Un lead primește răspuns în primele minute doar dacă îl vezi, îl citești și îl poți suna de pe telefon. Pașii, pe iPhone: azi în browser, în curând în aplicația Habitoo.");
+    expect(second.seo_title).toBe("CRM imobiliar pe iPhone: răspuns rapid la lead-uri");
+    expect(second.seo_description).toBe("Cum răspunzi la un lead imobiliar în primele minute, de pe iPhone: notificare, mesajul clientului, primul apel, etapa potrivită și pasul următor, în Habitoo.");
+    expect(second.category).toBe("Vânzări");
+    expect(second.legalNote).toBe(false);
+    expect(second.cover).toBe(COVER2);
+    expect(second.readingMinutes).toBe(6);
+  });
+
+  it("respectă lungimile SEO, numărul de întrebări și de cuvinte", () => {
+    expect(second.seo_title.length).toBeLessThan(60);
+    expect(second.seo_description.length).toBeGreaterThanOrEqual(140);
+    expect(second.seo_description.length).toBeLessThanOrEqual(160);
+    expect(second.faq).toHaveLength(5);
+    const count = words(second.content + " " + second.faq.map((f) => `${f.q} ${f.a}`).join(" "));
+    expect(count).toBeGreaterThanOrEqual(1200);
+    expect(count).toBeLessThanOrEqual(1800);
+  });
+
+  it("nu are titlu de nivel 1, prețuri, link către App Store sau nume de alte CRM-uri", () => {
+    expect(second.content).not.toMatch(/^#\s/m);
+    expect(second.content).not.toContain("€");
+    expect(second.content).not.toContain("EUR");
+    expect(second.content).not.toMatch(/(?<![\p{L}\p{N}])lei(?![\p{L}\p{N}])/iu);
+    const text = JSON.stringify(second).toLowerCase();
+    expect(text).not.toContain("apps.apple.com");
+    for (const name of BANNED) expect(text, name).not.toContain(name);
+  });
+
+  it("linkurile spre blog duc la articole existente", () => {
+    const slugs = [...second.content.matchAll(/\]\(\/blog\/([^)#?]+)\)/g)].map((m) => m[1]!);
+    expect(slugs.length).toBeGreaterThanOrEqual(1);
+    for (const slug of slugs) expect(BLOG_SUMMARY_POINTS[slug], slug).toBeDefined();
+  });
+
+  it("are cele cinci puncte „Pe scurt”", () => {
+    expect(BLOG_SUMMARY_POINTS[SLUG2]).toEqual(POINTS2);
+  });
+
+  it("migrarea inserează articolul publicat și publică doar ciorna de Android", () => {
+    expect(publishSql).toContain(quoted(second.content));
+    expect(publishSql).toContain(quoted(second.excerpt));
+    expect(publishSql).toContain(quoted(second.title));
+    expect(publishSql).toContain(quoted(second.seo_title));
+    expect(publishSql).toContain(quoted(second.seo_description));
+    expect(publishSql).toContain(`${quoted(JSON.stringify(second.faq))}::jsonb`);
+    expect(publishSql).toContain(`ARRAY[${POINTS2.map(quoted).join(",")}]::text[],${quoted(COVER2)}`);
+    expect(publishSql).toContain(`${quoted("Vânzări")},${quoted("Echipa Habitoo")},${quoted("published")},now() - interval '1 minute',6,`);
+    expect(publishSql).toContain(`WHERE NOT EXISTS (SELECT 1 FROM public.blog_posts WHERE slug = ${quoted(SLUG2)})`);
+    // Textul articolului conține „;”, așa că instrucțiunile se despart la sfârșitul inserării.
+    const insertEnd = `WHERE NOT EXISTS (SELECT 1 FROM public.blog_posts WHERE slug = ${quoted(SLUG2)});`;
+    const [insert, rest, ...extra] = publishSql.replace(/^--.*$/m, "").split(insertEnd);
+    expect(extra).toHaveLength(0);
+    expect(insert!.trim()).toMatch(/^INSERT INTO public\.blog_posts \(/);
+    expect(insert!.match(/\bINSERT\b/g)).toHaveLength(1);
+    expect(rest!.trim().replace(/\s+/g, " ")).toBe(
+      `UPDATE public.blog_posts SET status = 'published', published_at = now() WHERE slug = ${quoted(SLUG)} AND status = 'draft';`,
+    );
+    expect(publishSql.match(/\bUPDATE\b/g)).toHaveLength(1);
+    expect(publishSql).not.toMatch(/\bDELETE\b/);
+    expect(publishSql).not.toContain("draft$hb$");
+  });
+
+  it("migrările anterioare ale primului articol au rămas neschimbate", () => {
+    expect(sha(sql)).toBe("02cdf8fb37a0a895edd875a5a4c9eb6781e8f5a3cca7ceb13011729aad35674a");
+    expect(sha(coverSql)).toBe("8d14257c9157f18ddf88d391d6bf6e0ef22f514e3f25e902e72beb2f70e306aa");
+  });
+
+  it("apare în textul pentru asistenți și în lista IndexNow", () => {
+    const text = buildLlmsFullTxt();
+    const section = text.slice(text.indexOf(`## ${second.title}`));
+    expect(section).toContain(`Source: ${URL2}\n\nActualizat: 2026-12-23`);
+    for (const point of POINTS2) expect(section).toContain(`- ${point}`);
+    expect(staticContentRevisions()).toContainEqual({ url: URL2, revision: "2026-12-23" });
   });
 });

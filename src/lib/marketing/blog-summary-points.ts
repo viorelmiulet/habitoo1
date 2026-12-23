@@ -94,4 +94,11 @@ export const BLOG_SUMMARY_POINTS: Readonly<Record<string, readonly string[]>> = 
     "Adaugi poze din telefon, bifezi portalurile și apeși „Publică”.",
     "Setările agenției, echipa, activarea portalurilor, contractele și rapoartele se fac pe site.",
   ],
+  "crm-imobiliar-pe-iphone-raspuns-rapid-la-lead-uri": [
+    "Cererile de pe portalurile conectate intră singure ca lead-uri, iar agentul responsabil primește o notificare.",
+    "Înainte să suni, citești mesajul clientului și vezi proprietatea despre care a întrebat.",
+    "Primul apel confirmă cererea, clarifică zona, bugetul și termenul și propune un pas următor.",
+    "După apel notezi ce ai aflat, muți lead-ul în etapa potrivită și programezi pasul următor.",
+    "Pe iPhone, Habitoo funcționează azi în browser, iar aplicația pentru iPhone urmează să apară în App Store.",
+  ],
 };
