@@ -1,6 +1,6 @@
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
-import { Linking, Pressable, ScrollView, View } from "react-native";
+import { Linking, Platform, Pressable, ScrollView, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/app/Avatar";
@@ -14,6 +14,8 @@ import { getMobileLinks } from "@/lib/api.gen";
 import { APPEARANCE_HINT, APPEARANCE_OPTIONS } from "@/lib/appearance";
 import { setAppearance, useAppearance } from "@/lib/appearance-store";
 import { readable } from "@/lib/layout";
+import { REMINDERS_DETAIL, REMINDERS_LABEL, REMINDERS_OPEN_SETTINGS, REMINDERS_SECTION, remindersView } from "@/lib/reminders";
+import { reportReminderPermission, setRemindersWanted, useReminderPermission, useRemindersWanted } from "@/lib/reminders-store";
 import { useStore } from "@/lib/store";
 import { signOut } from "@/lib/supabase-auth";
 import { symbolProps } from "@/lib/symbols";
@@ -27,6 +29,30 @@ export default function AccountScreen() {
   const [leaving, setLeaving] = useState(false);
   const appearance = useAppearance();
   const profile = store.profile;
+  const native = Platform.OS === "ios" || Platform.OS === "android";
+  const [asking, setAsking] = useState(false);
+  const reminders = remindersView({ wanted: useRemindersWanted(), native, permission: useReminderPermission() });
+
+  const switchReminders = (on: boolean) => {
+    if (!native) return setRemindersWanted(on);
+    if (!on) {
+      setRemindersWanted(false);
+      // The switch was on, so the notifications module is already loaded.
+      import("@/lib/reminders-os").then((os) => os.cancelViewingReminders()).catch(() => undefined);
+      return;
+    }
+    // The only place the phone is asked for permission; the notifications module loads here for the first time.
+    setAsking(true);
+    import("@/lib/reminders-os")
+      .then((os) => os.askForReminders())
+      .then((allowed) => {
+        reportReminderPermission(allowed ? "granted" : "denied");
+        // Kept also after a refusal: allowing notifications later from the phone's settings turns the reminders on.
+        setRemindersWanted(true);
+      })
+      .catch(() => toast.show({ message: "Mementourile nu au putut fi pornite" }))
+      .finally(() => setAsking(false));
+  };
 
   const open = (pick: "webAppUrl" | "privacyUrl") => {
     getMobileLinks()
@@ -66,6 +92,23 @@ export default function AccountScreen() {
       <SectionTitle className="mt-group">Aspect</SectionTitle>
       <SegmentedControl options={APPEARANCE_OPTIONS} value={appearance} onChange={setAppearance} />
       <Text className="mt-stack font-m text-[13px] leading-[18px] text-muted-foreground">{APPEARANCE_HINT}</Text>
+
+      <SectionTitle className="mt-group">{REMINDERS_SECTION}</SectionTitle>
+      <View className="rounded-card bg-card px-inset py-item">
+        <View className="min-h-[44px] flex-row items-center gap-item">
+          <View className="flex-1">
+            <Text className="font-ms text-[17px] leading-[22px]">{REMINDERS_LABEL}</Text>
+            <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{REMINDERS_DETAIL}</Text>
+          </View>
+          <Switch accessibilityLabel={`${REMINDERS_LABEL}, ${REMINDERS_DETAIL}`} value={reminders.on} disabled={asking} trackColor={{ true: colors.primary }} onValueChange={switchReminders} />
+        </View>
+      </View>
+      {reminders.note ? <Text className="mt-stack font-m text-[13px] leading-[18px] text-muted-foreground">{reminders.note}</Text> : null}
+      {reminders.settings ? (
+        <Button variant="tinted" className="mt-stack min-h-[48px]" onPress={() => Linking.openSettings().catch(() => toast.show({ message: "Setările nu au putut fi deschise" }))}>
+          {REMINDERS_OPEN_SETTINGS}
+        </Button>
+      ) : null}
 
       <SectionTitle className="mt-group">Habitoo pe web</SectionTitle>
       <View className="overflow-hidden rounded-card bg-card">

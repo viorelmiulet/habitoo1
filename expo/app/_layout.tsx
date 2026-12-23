@@ -14,6 +14,7 @@ import { LovablePreviewTextSelection } from "../components/lovable-preview-text-
 import { LovableSimulatorGuard } from "../components/lovable-simulator-guard";
 import { platformStackOptions } from "../components/native/stackOptions";
 import { LovableApiGate } from "../components/lovable-api-gate";
+import { ViewingReminders } from "../components/app/ViewingReminders";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { useAppearanceReady } from "../lib/appearance-store";
@@ -98,6 +99,8 @@ export default function RootLayout() {
                 <OSBridge />
                 <StatusBar style={scheme === "dark" ? "light" : "dark"} />
                 <StoreProvider userId={sample ? SAMPLE_USER_ID : (session?.user.id ?? null)}>
+                  {/* Real viewings only: the made-up records of the store screenshots never schedule anything. */}
+                  <ViewingReminders signedIn={Boolean(session) && !sample} />
                   <LovableApiGate>
                   <ExpandHost>
                     <Stack
