@@ -10436,7 +10436,7 @@
     "src/lib/portals/publish-enqueue.server.ts": "sha256:d4f49b3699febde0927d9747b51eb3d391608586e4bd19a4e1cec3a5eb32bd7a",
     "src/lib/portals/publish-jobs.server.ts": "sha256:105999e91043209f33d37f51419c801e9279f721695396cc9dcf645ab5e18723",
     "src/lib/portals/publish-schedule.server.ts": "sha256:3500ea69e078fc7d85028dbe97b1db3b890d9a686913433df62efb56f4652246",
-    "src/lib/portals/registry.ts": "sha256:e74548cf02dd0bed7d2b83986717978cab6957d19f391cc81475302dd30e13b4",
+    "src/lib/portals/registry.ts": "sha256:c9832aff9f23d49396b71f5eae2a8b5fef69646e99fa652511a98017526853cc",
     "src/lib/portals/relay-health.server.ts": "sha256:2dc63188cb6c8f112775dea35dda182d721be61e0a97a2c457c2f0ac60d63ae8",
     "src/lib/portals/republish.server.ts": "sha256:3d446242ccf3368bb74b5c325a5d888c608b981d21c8a4e39337db59b88d3522",
     "src/lib/portals/slot-withdraw.server.ts": "sha256:c23689b72ac075da6b8575318e0456f9ed3bb67571de53de6ca1ee43404d16c5",
