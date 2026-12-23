@@ -2,10 +2,8 @@
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "../global.css";
 import { Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold, useFonts } from "@expo-google-fonts/manrope";
-import Constants from "expo-constants";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { colorScheme } from "nativewind";
 import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import { Linking, Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -18,6 +16,7 @@ import { platformStackOptions } from "../components/native/stackOptions";
 import { LovableApiGate } from "../components/lovable-api-gate";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
+import { useAppearanceReady } from "../lib/appearance-store";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { applySampleDataLink, isSampleData, SAMPLE_USER_ID, subscribeSampleData } from "../lib/sample-data";
 import { StoreProvider } from "../lib/store";
@@ -29,8 +28,6 @@ import { ToastHost } from "../components/ui/Toast";
 declare const document: {
   documentElement: { classList: { toggle(token: string, force?: boolean): void } };
 };
-
-const userInterfaceStyle = Constants.expoConfig?.userInterfaceStyle ?? "light";
 
 // A screen opened directly by a reload gets the home screen under it, so back works.
 // Resolved from existing routes: an anchor naming a missing route throws on launch.
@@ -75,11 +72,9 @@ export default function RootLayout() {
   }, []);
   const [fontsReady] = useFonts({ Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
 
-  useLayoutEffect(() => {
-    // Native applies app.json's userInterfaceStyle itself; on web nothing reads it, so seed NativeWind's store.
-    if (Platform.OS !== "web") return;
-    colorScheme.set(userInterfaceStyle === "automatic" ? "system" : userInterfaceStyle);
-  }, []);
+  // The saved choice of light, dark or the phone's setting (lib/appearance-store.ts) seeds NativeWind's store,
+  // on web too, where nothing reads app.json's userInterfaceStyle.
+  const appearanceReady = useAppearanceReady();
 
   useLayoutEffect(() => {
     // NativeWind's web store follows the OS while unpinned but only toggles <html>'s `dark` class from set().
@@ -88,7 +83,7 @@ export default function RootLayout() {
   }, [scheme]);
 
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
-  if (!entranceReady || !fontsReady || sessionLoading) return null;
+  if (!entranceReady || !appearanceReady || !fontsReady || sessionLoading) return null;
 
   return (
     // Native gesture components need this root, and Expo Router does not provide it.
@@ -101,7 +96,7 @@ export default function RootLayout() {
                 <LovablePreviewTextSelection />
                 <ReduceMotionSync />
                 <OSBridge />
-                <StatusBar style="auto" />
+                <StatusBar style={scheme === "dark" ? "light" : "dark"} />
                 <StoreProvider userId={sample ? SAMPLE_USER_ID : (session?.user.id ?? null)}>
                   <LovableApiGate>
                   <ExpandHost>

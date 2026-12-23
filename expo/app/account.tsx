@@ -6,10 +6,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Avatar } from "@/components/app/Avatar";
 import { LoadError } from "@/components/app/LoadError";
 import { SectionTitle } from "@/components/app/SectionTitle";
+import { SegmentedControl } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { getMobileLinks } from "@/lib/api.gen";
+import { APPEARANCE_HINT, APPEARANCE_OPTIONS } from "@/lib/appearance";
+import { setAppearance, useAppearance } from "@/lib/appearance-store";
 import { readable } from "@/lib/layout";
 import { useStore } from "@/lib/store";
 import { signOut } from "@/lib/supabase-auth";
@@ -22,6 +25,7 @@ export default function AccountScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const [leaving, setLeaving] = useState(false);
+  const appearance = useAppearance();
   const profile = store.profile;
 
   const open = (pick: "webAppUrl" | "privacyUrl") => {
@@ -58,6 +62,10 @@ export default function AccountScreen() {
           <LoadError message={store.problem} onRetry={store.state === "error" ? store.reload : undefined} />
         </View>
       ) : null}
+
+      <SectionTitle className="mt-group">Aspect</SectionTitle>
+      <SegmentedControl options={APPEARANCE_OPTIONS} value={appearance} onChange={setAppearance} />
+      <Text className="mt-stack font-m text-[13px] leading-[18px] text-muted-foreground">{APPEARANCE_HINT}</Text>
 
       <SectionTitle className="mt-group">Habitoo pe web</SectionTitle>
       <View className="overflow-hidden rounded-card bg-card">
