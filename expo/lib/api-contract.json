@@ -10290,7 +10290,7 @@
     "src/lib/collaboration-import.server.ts": "sha256:655ec803f6a845275a313363a071b3b9d0968bb71892fd56675f27173228db78",
     "src/lib/collector/engine.server.ts": "sha256:f63ca9024b0d08bc7f4375ef987b5f9d2847e38696ce0d809863f08738ad3063",
     "src/lib/commissions-rates.server.ts": "sha256:19562a6fe5e5225b88e6c84639c5854b1ccb4c6faabe59b9e368ec4187c81b3d",
-    "src/lib/company-lookup.ts": "sha256:06589197d21e664792ebf92dae4d03d7597be5d6e4c04ca4e321ce3326746b16",
+    "src/lib/company-lookup.ts": "sha256:c73f54f1c8983b1bc4e58f7a3ecb20c4f1ac4772cd5fc210959073cfd73a9719",
     "src/lib/db-deadlock.ts": "sha256:097850b20455adf13f081c736c4a3ae3cb8dcd6f22f249df653addabec96d245",
     "src/lib/developments/clone-jobs.server.ts": "sha256:dc1ec520d67b29307732abf58c9fa1c4f9bcf9fb287dff9bd68694af2e0d994f",
     "src/lib/developments/clone.ts": "sha256:9674238923fa32b72c86b1055f6065749a4af507e395b416649c3f2ac1d3908b",
