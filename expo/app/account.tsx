@@ -31,23 +31,27 @@ export default function AccountScreen() {
   const profile = store.profile;
   const native = Platform.OS === "ios" || Platform.OS === "android";
   const [asking, setAsking] = useState(false);
-  const reminders = remindersView({ wanted: useRemindersWanted(), native, permission: useReminderPermission() });
+  // Only while this screen stays open: the agent has just declined the phone's prompt.
+  const [refused, setRefused] = useState(false);
+  const reminders = remindersView({ wanted: useRemindersWanted(), native, permission: useReminderPermission(), refused });
 
   const switchReminders = (on: boolean) => {
     if (!native) return setRemindersWanted(on);
+    setRefused(false);
     if (!on) {
       setRemindersWanted(false);
-      // The switch was on, so the notifications module is already loaded.
+      // The switch was on, so the reminders module is already loaded.
       import("@/lib/reminders-os").then((os) => os.cancelViewingReminders()).catch(() => undefined);
       return;
     }
-    // The only place the phone is asked for permission; the notifications module loads here for the first time.
+    // The only place the phone is asked for permission. Asking alone declares nothing: the reminders module
+    // (`reminders-os`) loads only once the choice is saved as on.
     setAsking(true);
-    import("@/lib/reminders-os")
-      .then((os) => os.askForReminders())
+    import("@/lib/os/notifications")
+      .then((os) => os.askNotificationPermission())
       .then((allowed) => {
-        reportReminderPermission(allowed ? "granted" : "denied");
-        // Kept also after a refusal: allowing notifications later from the phone's settings turns the reminders on.
+        if (!allowed) return setRefused(true);
+        reportReminderPermission("granted");
         setRemindersWanted(true);
       })
       .catch(() => toast.show({ message: "Mementourile nu au putut fi pornite" }))

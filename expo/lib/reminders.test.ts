@@ -60,12 +60,33 @@ test("apăsarea deschide lead-ul, altfel proprietatea, altfel calendarul", () =>
   expect(reminderRoute(viewingReminders([viewing("v")], NOW)[0].data)).toBe("/calendar");
 });
 
-test("secțiunea din Cont: oprit la început, blocat fără permisiune, doar text în Quick view", () => {
-  expect(parseRemindersWanted(null)).toBe(false);
-  expect(parseRemindersWanted("on")).toBe(true);
-  expect(remindersView({ wanted: false, native: true, permission: "denied" })).toEqual({ on: false, note: null, settings: false });
-  expect(remindersView({ wanted: true, native: true, permission: "granted" })).toEqual({ on: true, note: null, settings: false });
-  expect(remindersView({ wanted: true, native: true, permission: "denied" })).toEqual({ on: false, note: REMINDERS_BLOCKED, settings: true });
-  expect(remindersView({ wanted: true, native: false, permission: "unknown" })).toEqual({ on: true, note: REMINDERS_WEB_ONLY, settings: false });
-  expect(remindersView({ wanted: false, native: false, permission: "unknown" }).note).toBe(REMINDERS_WEB_ONLY);
+describe("secțiunea din Cont", () => {
+  const blocked = { note: REMINDERS_BLOCKED, settings: true };
+  test("alegerea salvată: oprită la început", () => {
+    expect(parseRemindersWanted(null)).toBe(false);
+    expect(parseRemindersWanted("off")).toBe(false);
+    expect(parseRemindersWanted("on")).toBe(true);
+  });
+  test("alegere oprită: comutator oprit, fără mesaj", () => {
+    for (const permission of ["unknown", "undetermined", "granted", "denied"] as const) {
+      expect(remindersView({ wanted: false, native: true, permission })).toEqual({ on: false, note: null, settings: false });
+    }
+  });
+  test("alegere oprită, imediat după un refuz: comutator oprit, cu mesaj și buton", () => {
+    expect(remindersView({ wanted: false, native: true, permission: "unknown", refused: true })).toEqual({ on: false, ...blocked });
+  });
+  test("alegere pornită și permisiune existentă: comutator pornit, fără mesaj", () => {
+    expect(remindersView({ wanted: true, native: true, permission: "granted" })).toEqual({ on: true, note: null, settings: false });
+    expect(remindersView({ wanted: true, native: true, permission: "provisional" })).toEqual({ on: true, note: null, settings: false });
+    // Not read yet: no message flashes at launch.
+    expect(remindersView({ wanted: true, native: true, permission: "unknown" })).toEqual({ on: true, note: null, settings: false });
+  });
+  test("alegere pornită și permisiune lipsă: comutator pornit, cu mesaj și buton", () => {
+    expect(remindersView({ wanted: true, native: true, permission: "denied" })).toEqual({ on: true, ...blocked });
+    expect(remindersView({ wanted: true, native: true, permission: "undetermined" })).toEqual({ on: true, ...blocked });
+  });
+  test("Quick view: textul lui, fără buton", () => {
+    expect(remindersView({ wanted: true, native: false, permission: "unknown" })).toEqual({ on: true, note: REMINDERS_WEB_ONLY, settings: false });
+    expect(remindersView({ wanted: false, native: false, permission: "unknown", refused: true })).toEqual({ on: false, note: REMINDERS_WEB_ONLY, settings: false });
+  });
 });

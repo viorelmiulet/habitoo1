@@ -79,13 +79,13 @@ export function remindersAllowed(permission: ReminderPermission): boolean {
 }
 
 /**
- * What the Cont section shows. On the phone the switch is on only while the agent wants reminders and the phone
- * allows them; wanted but not allowed shows it off, with the way to the phone's settings. Quick view schedules nothing.
+ * What the Cont section shows. The switch shows what the agent wants, not whether the phone allows it. Wanted but not
+ * allowed keeps it on, with the way to the phone's settings; turning it off clears that. `refused` is true only right
+ * after the agent declined the phone's prompt, while the screen stays open: nothing was saved, the switch stays off.
+ * Quick view schedules nothing.
  */
-export function remindersView(input: { wanted: boolean; native: boolean; permission: ReminderPermission }): { on: boolean; note: string | null; settings: boolean } {
+export function remindersView(input: { wanted: boolean; native: boolean; permission: ReminderPermission; refused?: boolean }): { on: boolean; note: string | null; settings: boolean } {
   if (!input.native) return { on: input.wanted, note: REMINDERS_WEB_ONLY, settings: false };
-  if (!input.wanted) return { on: false, note: null, settings: false };
-  if (remindersAllowed(input.permission)) return { on: true, note: null, settings: false };
-  if (input.permission === "unknown") return { on: false, note: null, settings: false };
-  return { on: false, note: REMINDERS_BLOCKED, settings: true };
+  const blocked = input.wanted ? input.permission !== "unknown" && !remindersAllowed(input.permission) : input.refused === true;
+  return { on: input.wanted, note: blocked ? REMINDERS_BLOCKED : null, settings: blocked };
 }

@@ -3,7 +3,7 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
-import { askNotificationPermission, defineNotifications } from "./os/notifications";
+import { defineNotifications } from "./os/notifications";
 import { REMINDER_HIDDEN_PREVIEW, REMINDER_KIND, REMINDER_SCOPE, REMINDERS_LABEL } from "./reminders";
 
 export { useNotificationPermission } from "./os/notifications";
@@ -11,9 +11,6 @@ export { useNotificationPermission } from "./os/notifications";
 export const reminders = defineNotifications({
   [REMINDER_KIND]: { label: REMINDERS_LABEL, interruption: "active", hiddenPreview: REMINDER_HIDDEN_PREVIEW },
 });
-
-/** Shows the phone's prompt; only ever called from the switch being turned on. */
-export const askForReminders = askNotificationPermission;
 
 /** Cancels every pending viewing reminder, also when the phone no longer allows notifications. */
 export async function cancelViewingReminders(): Promise<void> {
