@@ -70,6 +70,14 @@ export const waitingTones: Record<keyof typeof palette, Record<WaitingTone, { ci
   },
 };
 
+// The small labels on a property card: the same tints as the „Te așteaptă” circles, per appearance. Defined only here.
+export type TagTone = "green" | "copper";
+const tagTone = (scheme: keyof typeof palette, tone: TagTone) => ({ background: waitingTones[scheme][tone].circle, text: waitingTones[scheme][tone].icon });
+export const tagTones: Record<keyof typeof palette, Record<TagTone, { background: string; text: string }>> = {
+  light: { green: tagTone("light", "green"), copper: tagTone("light", "copper") },
+  dark: { green: tagTone("dark", "green"), copper: tagTone("dark", "copper") },
+};
+
 // Manrope, one family name per weight (React Native picks a font file by name).
 export const font = { medium: "Manrope_500Medium", semibold: "Manrope_600SemiBold", bold: "Manrope_700Bold", heavy: "Manrope_800ExtraBold" } as const;
 
@@ -83,6 +91,10 @@ export function useAppColorScheme(): ColorScheme {
 
 export function useThemeColors(): ThemeColors {
   return palette[useAppColorScheme()];
+}
+
+export function useTagTones() {
+  return tagTones[useAppColorScheme()];
 }
 
 export function useWaitingTones() {

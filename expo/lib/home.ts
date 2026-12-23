@@ -33,11 +33,11 @@ export const HOME_SHORTCUTS: HomeShortcut[] = [
 ];
 
 /** A count that may be missing (an older server) or broken: a whole number, never below zero. */
-function whole(value: unknown): number {
+export function whole(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
 }
 
-interface CountedNoun {
+export interface CountedNoun {
   /** „un lead nou” */
   one: string;
   /** „lead-uri noi”, after the number */
@@ -45,7 +45,7 @@ interface CountedNoun {
 }
 
 /** Romanian counting: 1 has its own form; „de” follows a number whose last two digits are 00 or 20–99. */
-function counted(count: number, noun: CountedNoun): string {
+export function counted(count: number, noun: CountedNoun): string {
   if (count === 1) return noun.one;
   const tail = count % 100;
   const de = count > 0 && (tail === 0 || tail >= 20);

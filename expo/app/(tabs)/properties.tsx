@@ -4,19 +4,19 @@ import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, View } fro
 
 import { LoadError } from "@/components/app/LoadError";
 import { Photo } from "@/components/app/Photo";
-import { SkeletonRows } from "@/components/app/Skeleton";
 import { EmptyState, SegmentedControl } from "@/components/native";
 import { TabActionFab } from "@/components/tab-action";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { ZoomLink } from "@/components/ui/ZoomLink";
-import { type Property, statusNote } from "@/lib/data";
+import type { PropertyListItem } from "@/lib/data";
 import { readable } from "@/lib/layout";
+import { propertyCardLabel, propertyFacts, propertyTags } from "@/lib/properties";
 import { price } from "@/lib/schedule";
 import { useTabPadding } from "@/lib/screen";
 import { useStore } from "@/lib/store";
 import { tabAction } from "@/lib/tabs";
-import { radius, useThemeColors } from "@/lib/theme";
+import { useTagTones } from "@/lib/theme";
 
 type Filter = "toate" | "sale" | "rent";
 
@@ -29,7 +29,6 @@ const FILTERS: { label: string; value: Filter }[] = [
 export default function PropertiesScreen() {
   const store = useStore();
   const pad = useTabPadding();
-  const colors = useThemeColors();
   const [query, setQuery] = useState(store.propertyFilter.q);
   const filter: Filter = store.propertyFilter.deal === "sale" || store.propertyFilter.deal === "rent" ? store.propertyFilter.deal : "toate";
   const { searchProperties, propertyFilter } = store;
@@ -82,7 +81,7 @@ export default function PropertiesScreen() {
                 </View>
               ) : null}
             </View>
-            {store.state === "loading" ? <SkeletonRows className="mt-inset" photo count={5} /> : null}
+            {store.state === "loading" ? <PropertyCardSkeletons className="mt-inset" /> : null}
             {store.state === "error" || store.state === "unavailable" ? (
               <LoadError message={store.problem ?? "Proprietățile nu au putut fi încărcate."} onRetry={store.state === "error" ? store.reload : undefined} />
             ) : null}
@@ -91,7 +90,7 @@ export default function PropertiesScreen() {
         ItemSeparatorComponent={Separator}
         ListEmptyComponent={
           !ready ? undefined : store.propertiesLoading ? (
-            <SkeletonRows photo count={5} />
+            <PropertyCardSkeletons />
           ) : searching ? (
             <EmptyState title="Nimic găsit" description="Încearcă altă zonă sau alt filtru." />
           ) : (
@@ -107,30 +106,75 @@ export default function PropertiesScreen() {
 }
 
 function Separator() {
-  return <View className="ml-[148px] mr-margin h-hairline bg-border" />;
+  return <View className="h-item" />;
 }
 
-export function PropertyRow({ property }: { property: Property }) {
-  const note = statusNote(property.status);
-  const cost = price(property.price, property.deal, property.currency);
+/** The shape of the cards that are on their way. */
+function PropertyCardSkeletons({ className }: { className?: string }) {
   return (
-    <ZoomLink href={`/property/${property.id}`} accessibilityLabel={`${property.title}, ${property.zone}, ${cost}`}>
-      <View className="min-h-[108px] flex-row items-center gap-inset px-margin py-item">
-        <Photo url={property.photoUrl} style={{ width: 112, height: 84, borderRadius: radius.control }} />
-        <View className="flex-1">
-          <Text className="font-mx text-[17px] leading-[22px]" style={{ fontVariant: ["tabular-nums"] }}>
-            {cost}
-          </Text>
-          <Text className="font-ms text-[15px] leading-[20px]" numberOfLines={2}>
-            {property.title}
-          </Text>
-          {property.zone || note ? (
-            <Text variant="caption" className="mt-inline">
-              {[property.zone, note].filter(Boolean).join(", ")}
-            </Text>
-          ) : null}
+    <View accessibilityLabel="Se încarcă" className={`gap-item px-margin ${className ?? ""}`}>
+      {[0, 1, 2].map((i) => (
+        <View key={i} className="overflow-hidden rounded-card bg-card">
+          <View className="w-full bg-muted" style={{ aspectRatio: 16 / 10 }} />
+          <View className="gap-stack p-inset">
+            <View className="h-[20px] w-2/5 rounded-full bg-muted" />
+            <View className="h-[16px] w-4/5 rounded-full bg-muted" />
+            <View className="h-[14px] w-3/5 rounded-full bg-muted" />
+            <View className="mt-inline h-[24px] w-1/3 rounded-full bg-muted" />
+          </View>
         </View>
-      </View>
-    </ZoomLink>
+      ))}
+    </View>
+  );
+}
+
+export function PropertyRow({ property }: { property: PropertyListItem }) {
+  const tones = useTagTones();
+  const cost = price(property.price, property.deal, property.currency);
+  const facts = propertyFacts(property);
+  const tags = propertyTags(property);
+  const reference = property.reference?.trim();
+  return (
+    <View className="px-margin">
+      <ZoomLink href={`/property/${property.id}`} accessibilityLabel={propertyCardLabel(property, cost)}>
+        <View className="overflow-hidden rounded-card bg-card">
+          <Photo url={property.photoUrl} style={{ width: "100%", aspectRatio: 16 / 10 }} />
+          <View className="p-inset">
+            <View className="flex-row items-baseline gap-item">
+              <Text className="flex-1 font-mx text-[20px] leading-[26px]" style={{ fontVariant: ["tabular-nums"] }}>
+                {cost}
+              </Text>
+              {reference ? (
+                <Text variant="caption" numberOfLines={1} className="max-w-[45%]">
+                  {reference}
+                </Text>
+              ) : null}
+            </View>
+            <Text className="mt-inline font-ms text-[15px] leading-[20px]" numberOfLines={2}>
+              {property.title}
+            </Text>
+            {facts ? (
+              <Text variant="caption" className="mt-inline">
+                {facts}
+              </Text>
+            ) : null}
+            {tags.length > 0 ? (
+              <View className="mt-item flex-row flex-wrap gap-stack">
+                {tags.map((tag) => {
+                  const tone = tag.tone === "neutral" ? null : tones[tag.tone];
+                  return (
+                    <View key={tag.key} className={`rounded-full px-item py-inline ${tone ? "" : "bg-secondary"}`} style={tone ? { backgroundColor: tone.background } : undefined}>
+                      <Text className={`font-ms text-[12px] leading-[16px] ${tone ? "" : "text-foreground"}`} style={tone ? { color: tone.text } : undefined}>
+                        {tag.label}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </ZoomLink>
+    </View>
   );
 }
