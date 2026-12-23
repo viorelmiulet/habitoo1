@@ -16,6 +16,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
+import {
+  FISCALLY_INACTIVE_LABEL,
+  isFiscallyInactive,
+  registrationAnafLine,
+} from "@/lib/registration-request-anaf";
 import { PLAN_LABELS, normalizePlan } from "@/lib/plans";
 import { isOperationalAgency, orgStatusBadge } from "@/lib/superadmin-status";
 import { isPartnerApiSandboxAgency } from "@/lib/partner-api/sandbox-identity";
@@ -49,6 +54,9 @@ type RegistrationRequestRow = {
   email: string | null;
   phone: string | null;
   created_at: string;
+  anaf_status?: string | null;
+  anaf_inactive_since?: string | null;
+  anaf_verified_at?: string | null;
 };
 
 /** Rând extensibil pentru o cerere de înscriere: detaliile se încarcă la extindere. */
@@ -74,6 +82,7 @@ function RegistrationRequestListItem({
   rejectPending: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const anafLine = registrationAnafLine(r);
   const fetchDetails = useServerFn(getRegistrationRequestDetails);
   const details = useQuery({
     queryKey: ["superadmin", "registration-request", r.id],
@@ -101,10 +110,14 @@ function RegistrationRequestListItem({
             <p className="flex items-center gap-2 font-medium">
               <span className="truncate">{r.agency_name}</span>
               <StatusBadge tone="warning">În așteptare</StatusBadge>
+              {isFiscallyInactive(r) ? (
+                <StatusBadge tone="warning">{FISCALLY_INACTIVE_LABEL}</StatusBadge>
+              ) : null}
             </p>
             <p className="text-xs text-muted-foreground">
               {r.legal_name} · CUI {r.cui} · Reg. Com. {r.trade_registry_number}
             </p>
+            {anafLine ? <p className="text-xs text-muted-foreground">{anafLine}</p> : null}
             <p className="text-xs text-muted-foreground">
               {r.full_name} · {r.phone ?? "fără telefon"} · {r.email ?? "fără email"}
             </p>

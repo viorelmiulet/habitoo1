@@ -6,6 +6,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { cacheKeyForCui, companyDetailsValues } from "@/lib/registration-request-anaf";
 
 type AuthContext = {
   supabase: {
@@ -118,6 +119,18 @@ export const getRegistrationRequestDetails = createServerFn({ method: "POST" })
       propertyCount = p.count ?? 0;
     }
 
+    // Fără organizație, sediul vine din căutarea ANAF deja salvată (doar citire).
+    let cache: { found: boolean; result: unknown } | null = null;
+    const cacheKey = org ? null : cacheKeyForCui(req.cui);
+    if (cacheKey) {
+      const { data: cached } = await admin
+        .from("company_lookup_cache")
+        .select("found,result")
+        .eq("cui", cacheKey)
+        .maybeSingle();
+      cache = cached ?? null;
+    }
+
     const authUser = userRes.data?.user ?? null;
     const provider = (authUser?.app_metadata?.provider as string | undefined) ?? null;
 
@@ -140,13 +153,7 @@ export const getRegistrationRequestDetails = createServerFn({ method: "POST" })
         legalName: org?.legal_name ?? req.legal_name,
         cui: org?.cui ?? req.cui,
         tradeRegistryNumber: org?.trade_registry_number ?? req.trade_registry_number,
-        registeredAddress: org?.registered_address ?? null,
-        city: org?.city ?? null,
-        county: org?.county ?? null,
-        postalCode: org?.postal_code ?? null,
-        companyStatus: org?.company_status ?? null,
-        companyStatusSince: org?.company_inactive_since ?? null,
-        companyVerifiedAt: org?.company_verified_at ?? null,
+        ...companyDetailsValues({ organization: org ?? null, request: req, cache }),
       },
       organization: org
         ? {
