@@ -5,7 +5,10 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", async (orig) => {
   const actual = await orig<typeof import("@tanstack/react-router")>();
-  const Link = ({ children, to, params: _p, search: _s, hash: _h, ...rest }: Record<string, unknown>) => <a href={String(to)} {...rest}>{children as never}</a>;
+  const Link = ({ children, to, params, search: _s, hash: _h, ...rest }: Record<string, unknown>) => {
+    const href = Object.entries((params ?? {}) as Record<string, string>).reduce((path, [key, value]) => path.replace(`$${key}`, value), String(to));
+    return <a href={href} {...rest}>{children as never}</a>;
+  };
   return { ...actual, Link, useLocation: () => ({ pathname: "/aplicatie-mobila" }) };
 });
 vi.mock("@/components/marketing/CrmLink", () => ({ CrmLink: ({ children, to }: { children: unknown; to: string }) => <a href={to}>{children as never}</a> }));
@@ -13,7 +16,9 @@ vi.mock("@/components/marketing/PublicLayout", () => ({ PublicLayout: ({ childre
 
 import { buildLlmsTxt, buildSitemapXml } from "@/lib/blog-discovery";
 import { MAIN_ANSWERS } from "@/lib/marketing/answer-content";
+import { COMPARISON_HUB } from "@/lib/marketing/comparison-content";
 import { contentModified } from "@/lib/marketing/content-revisions";
+import { featureEntryByKey, featurePageBySlug } from "@/lib/marketing/feature-pages";
 import { isMarketingPath } from "@/lib/marketing/public-http";
 import { Route } from "@/routes/aplicatie-mobila";
 import { MobileAppPage } from "./MobileAppPage";
@@ -110,5 +115,39 @@ describe("pagina publică /aplicatie-mobila", () => {
     expect(host.textContent).toContain("Capturi din aplicație, cu date demonstrative.");
     expect(host.querySelectorAll("ol > li")).toHaveLength(3);
     expect(host.querySelector("[data-public-answer]")?.textContent).toContain(MAIN_ANSWERS["/aplicatie-mobila"]);
+  });
+
+  it("pagina trimite la „Habitoo în browserul telefonului”", () => {
+    const host = document.createElement("div");
+    host.innerHTML = renderToString(<MobileAppPage />);
+    const link = [...host.querySelectorAll("a")].find((a) => a.textContent?.trim() === "Habitoo în browserul telefonului");
+    expect(link?.getAttribute("href")).toBe("/functionalitati/aplicatie-mobil");
+    expect(md).toContain("[Habitoo în browserul telefonului](/functionalitati/aplicatie-mobil)");
+  });
+});
+
+describe("paginile existente despre telefon anunță aplicația de Android", () => {
+  const page = featurePageBySlug("aplicatie-mobil");
+
+  it("„Habitoo pe telefon” spune că există aplicația din Google Play", () => {
+    const answer = page?.faq.find((item) => item.q === "Trebuie să instalez o aplicație?")?.a;
+    expect(answer).toBe("Nu este nevoie. Habitoo funcționează în browserul telefonului, cu același cont ca pe calculator. Dacă ai telefon cu Android, poți instala și aplicația Habitoo din Google Play. Versiunea pentru iPhone este în pregătire.");
+    expect(answer).not.toContain("magazinele de aplicații");
+    expect(contentModified("/functionalitati/aplicatie-mobil")).toBe("2026-12-23");
+  });
+
+  it("cuprinsul are „Aplicația pentru Android”, prima la „Vezi și”", () => {
+    expect(featureEntryByKey("aplicatie-mobila")).toMatchObject({ name: "Aplicația pentru Android", to: "/aplicatie-mobila", kind: "external", category: "Echipă și organizare" });
+    expect(page?.related[0]).toBe("aplicatie-mobila");
+    const list = readFileSync("src/lib/marketing/content/functionalitati.md", "utf8");
+    expect(list).toContain("* ### Aplicația pentru Android\n\n  Instalezi aplicația Habitoo din Google Play și ai pe telefon programul zilei, lead-urile, clienții și proprietățile, cu același cont ca pe site.\n\n  [Află mai multe](/aplicatie-mobila)");
+    expect(contentModified("/functionalitati")).toBe("2026-12-23");
+  });
+
+  it("comparația trimite la pagina aplicației", () => {
+    const item = COMPARISON_HUB.checklist.find((entry) => entry.title === "Aplicația pe telefon");
+    expect(item).toMatchObject({ to: "/aplicatie-mobila", linkLabel: "Aplicația pentru Android", habitoo: "ai aplicație pentru Android în Google Play, iar în browser Habitoo funcționează pe orice telefon." });
+    expect(COMPARISON_HUB.faq.find((entry) => entry.q === "Habitoo funcționează pe telefon?")?.a).toBe("Da. Habitoo funcționează în browserul telefonului, iar pentru Android există și aplicația din Google Play.");
+    expect(contentModified("/comparatie")).toBe("2026-12-23");
   });
 });

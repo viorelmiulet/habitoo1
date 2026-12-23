@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import shotToday from "@/assets/mobile-app/aplicatie-habitoo-azi.webp.asset.json";
@@ -8,8 +9,8 @@ import { FaqSection } from "@/components/marketing/FaqSection";
 import { Container, Section, SectionHeading } from "@/components/marketing/Section";
 import { CtaBand } from "@/components/marketing/CtaBand";
 import {
-  ANDROID_APP_URL, MOBILE_APP_CTA, MOBILE_APP_DESCRIPTION, MOBILE_APP_EYEBROW, MOBILE_APP_FEATURES_TITLE, MOBILE_APP_HERO_NOTE,
-  MOBILE_APP_SHOTS_NOTE, MOBILE_APP_SHOTS_TITLE, MOBILE_APP_SITE_TEXT, MOBILE_APP_SITE_TITLE, MOBILE_APP_STEPS_TITLE, MOBILE_APP_TITLE,
+  ANDROID_APP_URL, MOBILE_APP_BROWSER_LINK, MOBILE_APP_CTA, MOBILE_APP_DESCRIPTION, MOBILE_APP_EYEBROW, MOBILE_APP_FEATURES_TITLE, MOBILE_APP_HERO_NOTE,
+  MOBILE_APP_SHOTS_NOTE, MOBILE_APP_SHOTS_TITLE, MOBILE_APP_SITE_TEXT, MOBILE_APP_SITE_TITLE, MOBILE_APP_STEPS_TITLE, MOBILE_APP_TITLE, MOBILE_BROWSER_SLUG,
   mobileAppFaq, mobileAppFeatureNotes, mobileAppFeatures, mobileAppShotAlts, mobileAppSteps,
 } from "@/components/marketing/mobile-app-content";
 
@@ -79,6 +80,9 @@ export function MobileAppPage() {
       <Section tone="muted" className="py-12 sm:py-16 lg:py-16">
         <Container className="max-w-3xl">
           <SectionHeading align="left" title={MOBILE_APP_SITE_TITLE} text={MOBILE_APP_SITE_TEXT} />
+          <Button asChild variant="link" className="mt-4 h-auto whitespace-normal px-0 text-left">
+            <Link to="/functionalitati/$slug" params={{ slug: MOBILE_BROWSER_SLUG }}>{MOBILE_APP_BROWSER_LINK}<ArrowRight className="shrink-0" /></Link>
+          </Button>
         </Container>
       </Section>
       <FaqSection title="Întrebări frecvente" items={mobileAppFaq} />

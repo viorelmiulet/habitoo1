@@ -66,6 +66,11 @@ Habitoo reunește într-un singur loc toate modulele de care are nevoie agenția
   Ții evidența comisioanelor pe agent și pe tranzacție, cu rapoarte și exporturi pentru agenție.
 
   [Află mai multe](/comisioane-agenti-imobiliari)
+* ### Aplicația pentru Android
+
+  Instalezi aplicația Habitoo din Google Play și ai pe telefon programul zilei, lead-urile, clienții și proprietățile, cu același cont ca pe site.
+
+  [Află mai multe](/aplicatie-mobila)
 * ### Activități
 
   Activități agenție imobiliară: apeluri, întâlniri, vizionări, sarcini și reveniri legate de client și proprietate, cu termen, responsabil și stare.

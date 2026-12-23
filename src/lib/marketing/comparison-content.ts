@@ -27,7 +27,7 @@ export function compareCost(agents: number, pricePerAgent: number): CostComparis
 
 export const CALCULATOR_EXAMPLE = { agents: 8, pricePerAgent: 20 } as const;
 
-export type ComparisonLinkPath = "/integrari" | "/preturi" | "/import-proprietati" | "/comisioane-agenti-imobiliari" | "/colaborare-intre-agentii" | "/functionalitati/contracte" | "/functionalitati/ansambluri-rezidentiale" | "/functionalitati/aplicatie-mobil" | "/functionalitati" | "/dezvoltatori" | "/functionalitati/echipa-si-roluri";
+export type ComparisonLinkPath = "/integrari" | "/preturi" | "/import-proprietati" | "/comisioane-agenti-imobiliari" | "/colaborare-intre-agentii" | "/functionalitati/contracte" | "/functionalitati/ansambluri-rezidentiale" | "/functionalitati/aplicatie-mobil" | "/aplicatie-mobila" | "/functionalitati" | "/dezvoltatori" | "/functionalitati/echipa-si-roluri";
 export type ChecklistItem = { title: string; text: string; habitoo: string; to: ComparisonLinkPath; linkLabel: string };
 
 export const COMPARISON_HUB = {
@@ -45,7 +45,7 @@ export const COMPARISON_HUB = {
     { title: "Colaborarea între agenții", text: "Verifică dacă poți oferi proprietăți altor agenții fără să expui proprietarul.", habitoo: "oferi proprietăți partenerilor cu comisionul stabilit de agenție și discuți în conversații private.", to: "/colaborare-intre-agentii", linkLabel: "Colaborare între agenții" },
     { title: "Contractele", text: "Contractele generate din CRM economisesc timp și păstrează numerotarea în ordine.", habitoo: "generezi contracte din datele clientului și ale proprietății, cu seria și numărul de start alese de agenție pentru contractele de comision, vizionare și reprezentare exclusivă.", to: "/functionalitati/contracte", linkLabel: "Contracte" },
     { title: "Ansamblurile rezidențiale", text: "Dacă lucrezi cu dezvoltatori, ai nevoie de unități grupate pe ansamblu și publicate separat.", habitoo: "aloci unități în ansambluri, alegi portalurile pentru fiecare ansamblu și publici investiții pe Storia.", to: "/functionalitati/ansambluri-rezidentiale", linkLabel: "Ansambluri rezidențiale" },
-    { title: "Aplicația pe telefon", text: "Agenții lucrează pe teren, deci CRM-ul trebuie să meargă bine pe telefon.", habitoo: "folosești aplicația pe telefon pentru proprietăți, clienți și activități.", to: "/functionalitati/aplicatie-mobil", linkLabel: "Aplicație pe mobil" },
+    { title: "Aplicația pe telefon", text: "Agenții lucrează pe teren, deci CRM-ul trebuie să meargă bine pe telefon.", habitoo: "ai aplicație pentru Android în Google Play, iar în browser Habitoo funcționează pe orice telefon.", to: "/aplicatie-mobila", linkLabel: "Aplicația pentru Android" },
     { title: "Funcțiile AI", text: "Verifică ce face concret AI-ul și cât costă folosirea lui.", habitoo: "creezi anunțuri din poze și voce și ai credite AI lunare incluse în fiecare plan.", to: "/functionalitati", linkLabel: "Funcționalități" },
     { title: "Accesul portalurilor partenere", text: "Un acces documentat pentru portaluri și site-ul agenției evită exporturile manuale.", habitoo: "portalurile partenere și site-ul agenției primesc anunțurile prin Partner API și feed documentate public.", to: "/dezvoltatori", linkLabel: "Documentație API" },
     { title: "Drepturile agenților", text: "Fiecare agent ar trebui să vadă și să modifice doar ce îi permite rolul.", habitoo: "stabilești roluri pentru administratori, manageri și agenți, iar mutarea proprietăților o fac doar administratorii.", to: "/functionalitati/echipa-si-roluri", linkLabel: "Echipă și roluri" },
@@ -55,7 +55,7 @@ export const COMPARISON_HUB = {
     { q: "E mai bun prețul pe agenție sau prețul pe agent?", a: "Prețul pe agent e simplu pentru echipe foarte mici, dar crește cu fiecare agent nou. Prețul pe agenție rămâne fix în limita planului. Calculatorul nostru îți arată diferența pentru echipa ta." },
     { q: "Pot testa Habitoo înainte să plătesc?", a: "Da. Orice agenție nouă primește 90 de zile de acces gratuit, fără card bancar, cu toată echipa." },
     { q: "Îmi pot muta proprietățile în Habitoo?", a: "Da. Proprietățile se importă cu fotografii, caracteristici și locație, ca ciorne, fără dubluri și fără publicare automată pe portaluri." },
-    { q: "Habitoo funcționează pe telefon?", a: "Da. Aplicația funcționează pe telefon pentru proprietăți, clienți, cereri și activități." },
+    { q: "Habitoo funcționează pe telefon?", a: "Da. Habitoo funcționează în browserul telefonului, iar pentru Android există și aplicația din Google Play." },
     { q: "Pot alege pe ce portaluri public fiecare anunț?", a: "Da. Bifezi portalurile pe fiecare proprietate, iar debifarea retrage anunțul de pe portalul respectiv." },
   ] satisfies ComparisonFaq[],
 };

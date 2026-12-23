@@ -487,12 +487,12 @@ export const FEATURE_PAGES: FeaturePage[] = [
       { title: "Actualizezi lead-ul", text: "Alegi etapa nouă și adaugi o notă. Totul e salvat înainte să pleci de la întâlnire. Colegii văd imediat unde ai ajuns cu clientul." }
     ],
     faq: [
-      { q: "Trebuie să instalez o aplicație?", a: "Nu. Habitoo funcționează în browserul telefonului, cu același cont ca pe calculator. Nu există, deocamdată, o aplicație separată în magazinele de aplicații." },
+      { q: "Trebuie să instalez o aplicație?", a: "Nu este nevoie. Habitoo funcționează în browserul telefonului, cu același cont ca pe calculator. Dacă ai telefon cu Android, poți instala și aplicația Habitoo din Google Play. Versiunea pentru iPhone este în pregătire." },
       { q: "Ce pot face de pe telefon?", a: "Adaugi contacte, lead-uri, cereri, contracte, activități și vizionări. Schimbi etapa lead-urilor, îți vezi agenda și cauți orice client sau proprietate. Ai la tine tot ce îți trebuie între două întâlniri." },
       { q: "Pot fotografia actul de identitate cu telefonul?", a: "Da. La contract alegi fotografierea actului, iar camera telefonului se deschide. Datele se completează automat și le verifici înainte de a merge mai departe. Poți și încărca o poză făcută mai devreme, dacă preferi." },
       { q: "Colegii văd imediat ce adaug?", a: "Da. Tot ce salvezi pe telefon ajunge în aceeași agenție. Colegii văd lead-ul actualizat sau vizionarea nouă fără să le mai spui tu. Administratorul vede și el situația la zi, pe ecranul de start, fără telefoane în plus. Nu mai trimiți mesaje separate ca să anunți ce s-a schimbat." }
     ],
-    related: ["dashboard", "lead-uri", "contracte", "calendar", "activitati"]
+    related: ["aplicatie-mobila", "dashboard", "lead-uri", "contracte", "calendar", "activitati"]
   }
 
 ];
@@ -518,6 +518,7 @@ const EXTERNAL: FeatureEntry[] = [
   { key: "anunturi-proprietari", name: "Anunțuri de la proprietari", summary: "Vezi anunțurile noi ale proprietarilor, le filtrezi și le aduci în portofoliu cu acordul lor.", category: "Portofoliu și publicare", to: "/anunturi-proprietari", kind: "external" },
   { key: "colaborare-intre-agentii", name: "Colaborare între agenții", summary: "Împarți proprietăți cu alte agenții și stabiliți comisionul înainte de a lucra împreună.", category: "Clienți și vânzări", to: "/colaborare-intre-agentii", kind: "external" },
   { key: "comisioane-agenti-imobiliari", name: "Comisioane", summary: "Ții evidența comisioanelor pe agent și pe tranzacție, cu rapoarte și exporturi pentru agenție.", category: "Echipă și organizare", to: "/comisioane-agenti-imobiliari", kind: "external" },
+  { key: "aplicatie-mobila", name: "Aplicația pentru Android", summary: "Instalezi aplicația Habitoo din Google Play și ai pe telefon programul zilei, lead-urile, clienții și proprietățile, cu același cont ca pe site.", category: "Echipă și organizare", to: "/aplicatie-mobila", kind: "external" },
   { key: "analiza-comparativa-de-piata", name: "Analiză comparativă de piață", summary: "Calculezi prețul corect al unei proprietăți din oferte comparabile și trimiți clientului un raport clar.", category: "Analize și documente", to: "/analiza-comparativa-de-piata", kind: "external" },
 ];
 

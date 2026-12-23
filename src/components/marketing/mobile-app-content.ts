@@ -101,3 +101,7 @@ export function mobileAppJsonLd(siteUrl: string, orgId: string) {
     offers: { "@type": "Offer", price: 0, priceCurrency: "EUR" },
   };
 }
+
+/** Legătura spre pagina care descrie lucrul din browserul telefonului (/functionalitati/aplicatie-mobil). */
+export const MOBILE_BROWSER_SLUG = "aplicatie-mobil";
+export const MOBILE_APP_BROWSER_LINK = "Habitoo în browserul telefonului";

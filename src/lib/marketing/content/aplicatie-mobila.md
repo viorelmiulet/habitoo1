@@ -72,6 +72,8 @@ Capturi din aplicație, cu date demonstrative.
 
 Setările agenției, echipa, activarea portalurilor, contractele și rapoartele se fac pe site. Site-ul funcționează și în browserul telefonului, fără instalare.
 
+[Habitoo în browserul telefonului](/functionalitati/aplicatie-mobil)
+
 Întrebări frecvente
 
 ## Întrebări frecvente
