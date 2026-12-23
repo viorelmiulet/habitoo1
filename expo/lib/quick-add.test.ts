@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { ACTIVITY_KINDS } from "./agenda";
-import { QUICK_ADD, QUICK_ADD_CANCEL, QUICK_ADD_TITLE, VIEWING_KIND } from "./quick-add";
+import { QUICK_ADD, QUICK_ADD_CANCEL, QUICK_ADD_HEADING, QUICK_ADD_TITLE, VIEWING_KIND, quickAddLabel } from "./quick-add";
 import { tabAction } from "./tabs";
 
 describe("meniul „Adăugare rapidă”", () => {
@@ -29,6 +29,19 @@ describe("meniul „Adăugare rapidă”", () => {
   it("fiecare opțiune are o iconiță", () => {
     for (const o of QUICK_ADD) expect(o.icon.length).toBeGreaterThan(0);
     expect(new Set(QUICK_ADD.map((o) => o.icon)).size).toBe(QUICK_ADD.length);
+  });
+
+  it("fiecare opțiune are explicația ei", () => {
+    expect(QUICK_ADD.map((o) => [o.label, o.hint])).toEqual([
+      ["Proprietate", "apartament, casă, teren"],
+      ["Contact", "proprietar sau client"],
+      ["Lead", "nume și telefon"],
+      ["Cerere", "ce caută un client"],
+      ["Activitate", "apel, întâlnire, task"],
+      ["Vizionare", "zi, oră, client"],
+    ]);
+    expect(QUICK_ADD_HEADING).toBe("Ce vrei să adaugi?");
+    expect(quickAddLabel(QUICK_ADD[0]!)).toBe("Proprietate, apartament, casă, teren");
   });
 
   it("butonul „+” de jos deschide meniul, nu lead-ul nou", () => {
