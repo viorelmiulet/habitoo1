@@ -87,4 +87,11 @@ export const BLOG_SUMMARY_POINTS: Readonly<Record<string, readonly string[]>> = 
     "Modificările se fac în fișă și ajung pe portalurile bifate.",
     "Când proprietatea se vinde sau se închiriază, anunțurile se retrag de pe portaluri.",
   ],
+  "crm-imobiliar-pe-telefon-aplicatia-habitoo-android": [
+    "Aplicația Habitoo pentru Android este disponibilă în Google Play și se folosește cu același cont ca pe site.",
+    "Ecranul „Azi” arată următoarea vizionare și programul zilei, cu traseu și apel dintr-o atingere.",
+    "Lead-urile sunt grupate pe etape, iar din fișa clientului suni sau scrii pe WhatsApp.",
+    "Adaugi poze din telefon, bifezi portalurile și apeși „Publică”.",
+    "Setările agenției, echipa, activarea portalurilor, contractele și rapoartele se fac pe site.",
+  ],
 };
