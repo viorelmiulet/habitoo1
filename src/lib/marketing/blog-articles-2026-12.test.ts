@@ -22,6 +22,10 @@ const article = ARTICLES[0]!;
 const migrationFile = readdirSync("drizzle/migrations").find((f) => f.includes("blg1_blog_article"))!;
 const sql = readFileSync(join("drizzle/migrations", migrationFile), "utf8");
 const quoted = (value: string) => `$hb$${value}$hb$`;
+const OLD_COVER = `covers/${SLUG}.webp`;
+const NEW_COVER = `covers/${SLUG}-v2.webp`;
+const coverMigrationFile = readdirSync("drizzle/migrations").find((f) => f.includes("cov1_blog_android_cover"))!;
+const coverSql = readFileSync(join("drizzle/migrations", coverMigrationFile), "utf8");
 
 describe("articolul de blog din 23 decembrie 2026", () => {
   it("registrul are un singur articol, cu datele aprobate", () => {
@@ -74,12 +78,23 @@ describe("articolul de blog din 23 decembrie 2026", () => {
     expect(sql).toContain(quoted(article.seo_description));
     expect(sql).toContain(`${quoted(JSON.stringify(article.faq))}::jsonb`);
     expect(sql).toContain(`ARRAY[${POINTS.map(quoted).join(",")}]::text[]`);
-    expect(sql).toContain(quoted(BLOG_ARTICLES_2026_12_COVER));
-    expect(BLOG_ARTICLES_2026_12_COVER).toBe(`covers/${SLUG}.webp`);
+    expect(sql).toContain(quoted(OLD_COVER));
+    expect(sql).not.toContain(NEW_COVER);
     expect(sql).toContain(`${quoted("Echipa Habitoo")},${quoted("draft")},NULL,6,`);
     expect(sql).not.toMatch(/published(?!_at)/);
     expect(sql).toContain(`WHERE NOT EXISTS (SELECT 1 FROM public.blog_posts WHERE slug = ${quoted(SLUG)})`);
     expect(sql).not.toMatch(/\b(UPDATE|DELETE)\b/);
+  });
+
+  it("coperta fără pictogramă de persoană are adresă nouă, schimbată doar la acest articol", () => {
+    expect(BLOG_ARTICLES_2026_12_COVER).toBe(NEW_COVER);
+    const statements = coverSql.replace(/^\s*--.*$/gm, "").split(";").map((part) => part.trim()).filter(Boolean);
+    expect(statements).toHaveLength(1);
+    expect(statements[0]!.replace(/\s+/g, " ")).toBe(
+      `UPDATE public.blog_posts SET cover_image_url = ${quoted(NEW_COVER)} WHERE slug = ${quoted(SLUG)} AND cover_image_url = ${quoted(OLD_COVER)}`,
+    );
+    expect(coverSql.match(/\bUPDATE\b/g)).toHaveLength(1);
+    expect(coverSql).not.toMatch(/\b(INSERT|DELETE|status|published_at|content)\b/);
   });
 
   it("apare în textul pentru asistenți și în lista IndexNow", () => {

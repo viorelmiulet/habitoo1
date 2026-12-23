@@ -3,7 +3,7 @@ import { BLOG_ARTICLES_AUTHOR, type SeedBlogArticle } from "./blog-articles-2026
 /** Articolul din 23 decembrie 2026 despre lucrul din telefon; inserat prin migrare în blog_posts ca ciornă, se publică din SuperAdmin → Blog. */
 export const BLOG_ARTICLES_2026_12_REVISION = "2026-12-23";
 export const BLOG_ARTICLES_2026_12_AUTHOR = BLOG_ARTICLES_AUTHOR;
-export const BLOG_ARTICLES_2026_12_COVER = "covers/crm-imobiliar-pe-telefon-aplicatia-habitoo-android.webp";
+export const BLOG_ARTICLES_2026_12_COVER = "covers/crm-imobiliar-pe-telefon-aplicatia-habitoo-android-v2.webp";
 export const BLOG_ARTICLES_2026_12_READING_MINUTES = 6;
 
 export const BLOG_ARTICLES_2026_12: SeedBlogArticle[] = [

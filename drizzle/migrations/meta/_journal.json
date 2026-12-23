@@ -2927,6 +2927,13 @@
       "when": 1798015539216,
       "tag": "0417_blg1_blog_article_android_app_draft",
       "breakpoints": true
+    },
+    {
+      "idx": 418,
+      "version": "7",
+      "when": 1798017620603,
+      "tag": "0418_cov1_blog_android_cover_v2",
+      "breakpoints": true
     }
   ]
 }
