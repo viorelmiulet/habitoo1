@@ -13,6 +13,7 @@ import { authErrorMessage } from "@/lib/auth-errors";
 import { authUrl } from "@/lib/host";
 import { CuiLookupField, type CuiLookupState } from "@/components/auth/CuiLookupField";
 import { DUPLICATE_CUI_MESSAGE, normalizeCui } from "@/lib/company-lookup";
+import { ACCOUNT_NEEDS_ANAF_HINT, canCreateAccount } from "@/lib/registration-gate";
 
 export const Route = createFileRoute("/register")({
   head: () => ({
@@ -59,6 +60,11 @@ function RegisterPage() {
     e.preventDefault();
     if (cuiState.kind === "duplicate") {
       toast.error(DUPLICATE_CUI_MESSAGE);
+      return;
+    }
+    // Când ANAF nu răspunde, contul se poate crea; firma se verifică la /onboarding.
+    if (!canCreateAccount(cuiState)) {
+      toast.error(ACCOUNT_NEEDS_ANAF_HINT);
       return;
     }
     setLoading(true);
@@ -171,9 +177,12 @@ function RegisterPage() {
           />
           <p className="text-xs text-muted-foreground">Minim 8 caractere.</p>
         </div>
-        <Button type="submit" className="w-full" disabled={loading || cuiState.kind === "duplicate"}>
+        <Button type="submit" className="w-full" disabled={loading || !canCreateAccount(cuiState)}>
           {loading ? "Se creează contul…" : "Creează cont"}
         </Button>
+        {!canCreateAccount(cuiState) && cuiState.kind !== "duplicate" ? (
+          <p className="text-center text-xs text-muted-foreground">{ACCOUNT_NEEDS_ANAF_HINT}</p>
+        ) : null}
       </form>
 
       <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">

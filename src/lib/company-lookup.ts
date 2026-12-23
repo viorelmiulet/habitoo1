@@ -24,8 +24,9 @@ export type LookupResult =
 
 export const LOOKUP_MESSAGES = {
   invalid: "CUI invalid. Verifică cifrele.",
-  not_found: "Nu am găsit firma. Verifică CUI-ul sau completează manual",
-  unavailable: "Registrul ANAF nu răspunde acum. Poți continua completând manual.",
+  not_found: "Nu am găsit firma la ANAF. Verifică CUI-ul.",
+  unavailable:
+    "Registrul ANAF nu răspunde acum. Cererea se poate trimite doar după verificarea firmei. Încearcă din nou peste câteva minute.",
   rate_limited: "Prea multe căutări într-un minut. Încearcă din nou puțin mai târziu.",
 } as const;
 

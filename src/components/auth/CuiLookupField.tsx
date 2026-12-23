@@ -95,7 +95,7 @@ export function CuiLookupField({ value, onChange, onState, lookup }: Props) {
               <AlertTriangle className="size-4 shrink-0" />
               {state.company.status === "inactiva"
                 ? `${inactiveWarning(state.company.inactiveSince)}. Poți continua înregistrarea.`
-                : `Firma apare ca ${COMPANY_STATUS_LABEL[state.company.status].toLowerCase()} la ANAF. Poți continua înregistrarea.`}
+                : "Firma apare ca radiată la ANAF. Nu putem primi o cerere pentru o firmă radiată."}
             </p>
           ) : null}
         </div>

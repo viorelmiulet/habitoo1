@@ -25,7 +25,7 @@ vi.mock("@tanstack/react-start", () => ({ useServerFn: (f: unknown) => f, create
 vi.mock("@/lib/company-lookup.functions", () => ({ lookupCompanyByCui: vi.fn() }));
 
 import { CuiLookupField, type CuiLookupState } from "./CuiLookupField";
-import type { LookupResult } from "@/lib/company-lookup";
+import { inactiveWarning, type LookupResult } from "@/lib/company-lookup";
 
 function Harness({ lookup }: { lookup: (c: string) => Promise<LookupResult> }) {
   const [cui, setCui] = useState("");
@@ -54,16 +54,32 @@ describe("CuiLookupField (Google /onboarding și /register)", () => {
     expect(q<HTMLInputElement>("[aria-label='Numele agenției']").value).toBe("EXEMPLU SRL");
     vi.useRealTimers();
   });
-  it("ANAF indisponibil → mesaj, se poate continua manual", async () => {
+  it("ANAF indisponibil → mesaj fără completare manuală", async () => {
     render(<Harness lookup={async () => { throw new Error("down"); }} />);
     type(q("#cui"), "1");
     await act(async () => { byText("Caută firma").click(); });
-    expect(q("[role=status]").textContent).toContain("continua");
+    expect(q("[role=status]").textContent).toBe(
+      "Registrul ANAF nu răspunde acum. Cererea se poate trimite doar după verificarea firmei. Încearcă din nou peste câteva minute.",
+    );
     expect(q<HTMLInputElement>("[aria-label='Numele agenției']").disabled).toBe(false);
   });
   it("CUI duplicat → mesajul fără detalii", async () => {
     render(<Harness lookup={async () => ({ ok: true, company, alreadyRegistered: true })} />);
     await act(async () => { byText("Caută firma").click(); });
     expect(q("[role=alert]").textContent).toContain("Există deja o agenție");
+  });
+  it("firmă radiată → textul nou, fără „Poți continua înregistrarea”", async () => {
+    const radiata = { ...company, status: "radiata" as const };
+    render(<Harness lookup={async () => ({ ok: true, company: radiata, alreadyRegistered: false })} />);
+    await act(async () => { byText("Caută firma").click(); });
+    const alert = q("[role=alert]").textContent ?? "";
+    expect(alert).toBe("Firma apare ca radiată la ANAF. Nu putem primi o cerere pentru o firmă radiată.");
+    expect(host.textContent).not.toContain("Poți continua înregistrarea");
+  });
+  it("firmă inactivă → textul de acum rămâne", async () => {
+    const inactiva = { ...company, status: "inactiva" as const, inactiveSince: "2026-01-15" };
+    render(<Harness lookup={async () => ({ ok: true, company: inactiva, alreadyRegistered: false })} />);
+    await act(async () => { byText("Caută firma").click(); });
+    expect(q("[role=alert]").textContent).toBe(`${inactiveWarning("2026-01-15")}. Poți continua înregistrarea.`);
   });
 });

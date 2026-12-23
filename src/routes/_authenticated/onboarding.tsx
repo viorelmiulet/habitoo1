@@ -17,6 +17,11 @@ import { cn } from "@/lib/utils";
 import { CuiLookupField, type CuiLookupState } from "@/components/auth/CuiLookupField";
 import { DUPLICATE_CUI_MESSAGE } from "@/lib/company-lookup";
 import {
+  SUBMIT_NEEDS_ANAF_HINT,
+  canSubmitRegistration,
+  needsManualTradeRegistry,
+} from "@/lib/registration-gate";
+import {
   PLAN_KEYS,
   PLAN_LABELS,
   PLAN_PRICES,
@@ -41,7 +46,6 @@ function OnboardingPage() {
   const { data: me, isLoading: loadingMe } = useCurrentUser();
   const [form, setForm] = useState({
     agency: "",
-    legalName: "",
     cui: "",
     tradeRegistry: "",
     fullName: "",
@@ -60,12 +64,12 @@ function OnboardingPage() {
       setForm((f) => ({
         ...f,
         agency: f.agency || st.company.legalName,
-        legalName: st.company.legalName,
         tradeRegistry: st.company.tradeRegistryNumber ?? f.tradeRegistry,
       }));
   };
-  // Datele firmei se tastează doar dacă ANAF nu le-a găsit sau nu răspunde.
-  const manualCompany = cuiState.kind === "error" || (cuiState.kind === "found" && !cuiState.company.tradeRegistryNumber);
+  // Firma vine doar din ANAF; se tastează cel mult numărul de la Registrul Comerțului, când ANAF nu îl are.
+  const canSubmit = canSubmitRegistration(cuiState);
+  const manualTradeRegistry = needsManualTradeRegistry(cuiState);
 
   // Precompletează datele din metadata contului (completate la înscriere).
   useEffect(() => {
@@ -89,7 +93,6 @@ function OnboardingPage() {
     if (!request) return;
     setForm((f) => ({
       agency: f.agency || request.agency_name,
-      legalName: f.legalName || request.legal_name,
       cui: f.cui || request.cui,
       tradeRegistry: f.tradeRegistry || request.trade_registry_number,
       fullName: f.fullName || request.full_name,
@@ -108,12 +111,17 @@ function OnboardingPage() {
       toast.error(DUPLICATE_CUI_MESSAGE);
       return;
     }
+    if (cuiState.kind !== "found" || !canSubmitRegistration(cuiState)) {
+      toast.error(SUBMIT_NEEDS_ANAF_HINT);
+      return;
+    }
     setLoading(true);
     // Se înregistrează DOAR cererea de înscriere. Organizația, profilul și rolul
     // de agency_admin se creează abia la aprobarea superadminului.
     const { error } = await supabase.rpc("submit_agency_registration_request", {
       _agency_name: form.agency,
-      _legal_name: form.legalName,
+      // Baza de date scrie denumirea din ANAF; argumentul rămâne pentru semnătura funcției.
+      _legal_name: cuiState.company.legalName,
       _cui: form.cui,
       _trade_registry_number: form.tradeRegistry,
       _full_name: form.fullName,
@@ -301,22 +309,16 @@ function OnboardingPage() {
               Poți folosi numele comercial — apare în aplicație și pe anunțuri.
             </p>
           </div>
-          {manualCompany || (cuiState.kind === "idle" && form.cui && !form.legalName) ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="legalName">Denumire legală</Label>
-                <Input id="legalName" required value={form.legalName} onChange={set("legalName")} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="tradeRegistry">Nr. Registrul Comerțului</Label>
-                <Input
-                  id="tradeRegistry"
-                  required
-                  value={form.tradeRegistry}
-                  onChange={set("tradeRegistry")}
-                  placeholder="ex. J40/1234/2020"
-                />
-              </div>
+          {manualTradeRegistry ? (
+            <div className="space-y-2">
+              <Label htmlFor="tradeRegistry">Nr. Registrul Comerțului</Label>
+              <Input
+                id="tradeRegistry"
+                required
+                value={form.tradeRegistry}
+                onChange={set("tradeRegistry")}
+                placeholder="ex. J40/1234/2020"
+              />
             </div>
           ) : null}
         </fieldset>
@@ -406,12 +408,14 @@ function OnboardingPage() {
         <Button
           type="submit"
           className="h-11 w-full"
-          disabled={loading || cuiState.kind === "duplicate" || cuiState.kind === "loading"}
+          disabled={loading || !canSubmit}
         >
           {loading ? "Se trimite…" : "Trimite spre aprobare"}
         </Button>
         <p className="text-center text-xs text-muted-foreground">
-          Verificarea durează de regulă una-două zile lucrătoare.
+          {canSubmit || cuiState.kind === "duplicate"
+            ? "Verificarea durează de regulă una-două zile lucrătoare."
+            : SUBMIT_NEEDS_ANAF_HINT}
         </p>
       </form>
     </AuthShell>

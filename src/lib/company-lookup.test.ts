@@ -3,6 +3,7 @@ import {
   buildOrgSyncPatch,
   diffOrgWithCompany,
   isValidCuiChecksum,
+  LOOKUP_MESSAGES,
   lookupCompany,
   normalizeCui,
   parseAnafResponse,
@@ -74,6 +75,20 @@ describe("parser", () => {
     const b = structuredClone(NESTED);
     b.found[0]!.stare_inactiv.dataRadiere = "2020-01-01";
     expect(parseAnafResponse(b, "1")!.status).toBe("radiata");
+  });
+});
+
+describe("LOOKUP_MESSAGES", () => {
+  it("mesajele pentru firmă negăsită și ANAF indisponibil", () => {
+    expect(LOOKUP_MESSAGES.not_found).toBe("Nu am găsit firma la ANAF. Verifică CUI-ul.");
+    expect(LOOKUP_MESSAGES.unavailable).toBe(
+      "Registrul ANAF nu răspunde acum. Cererea se poate trimite doar după verificarea firmei. Încearcă din nou peste câteva minute.",
+    );
+    expect(LOOKUP_MESSAGES.invalid).toBe("CUI invalid. Verifică cifrele.");
+    expect(LOOKUP_MESSAGES.rate_limited).toBe("Prea multe căutări într-un minut. Încearcă din nou puțin mai târziu.");
+  });
+  it("niciun mesaj nu trimite la completare manuală", () => {
+    for (const m of Object.values(LOOKUP_MESSAGES)) expect(m.toLowerCase()).not.toContain("manual");
   });
 });
 
