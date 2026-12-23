@@ -856,7 +856,9 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
 
   const refreshInbox = useCallback(() => {
     if (isSampleData()) {
-      setInbox({ notifications: sampleNotices().filter((n) => !n.read).length, whatsapp: 1, whatsappConnected: true });
+      const fresh = sampleLeads().filter((lead) => lead.stage === "new");
+      const oldest = fresh.map((lead) => lead.createdAt).sort()[0] ?? null;
+      setInbox({ notifications: sampleNotices().filter((n) => !n.read).length, whatsapp: 1, whatsappConnected: true, newLeads: fresh.length, oldestNewLeadAt: oldest, newMatches: 3 });
       return;
     }
     if (!isBackendAvailable()) return;

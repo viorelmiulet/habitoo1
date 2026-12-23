@@ -1,11 +1,18 @@
 import { describe, expect, it } from "bun:test";
 
-import { badgeText, type Conversation, findConversations, inboxTime, messageTime, noticeRoute, sentLabel, splitName, threadTarget } from "./inbox";
+import { badgeText, type Conversation, NO_COUNTS, findConversations, inboxTime, messageTime, noticeRoute, sentLabel, splitName, threadTarget } from "./inbox";
 
 const conv = (over: Partial<Conversation>): Conversation => ({ phone: "+40722123456", name: "Ștefan Țăranu", waName: null, contactId: null, leadId: null, lastAt: null, unread: 0, lastText: "", lastMine: false, lastStatus: "sent", ...over });
 const NOW = new Date(2026, 11, 20, 10, 0);
 
 describe("inbox", () => {
+  it("fără date, nimic nu așteaptă", () => {
+    expect(NO_COUNTS.newLeads).toBe(0);
+    expect(NO_COUNTS.oldestNewLeadAt).toBeNull();
+    expect(NO_COUNTS.newMatches).toBe(0);
+    expect(NO_COUNTS).toMatchObject({ notifications: 0, whatsapp: 0, whatsappConnected: false });
+  });
+
   it("caută după nume fără diacritice sau după cifrele numărului", () => {
     const list = [conv({}), conv({ phone: "+40755550101", name: "+40755550101", waName: "Ioana" })];
     expect(findConversations(list, "stefan tar")).toHaveLength(1);

@@ -3319,7 +3319,7 @@
       "method": "GET",
       "path": "/api/public/mobile/inbox-counts",
       "file": "src/routes/api/public/mobile/inbox-counts.ts",
-      "summary": "Insignele din aplicație: notificări necitite și conversații WhatsApp necitite ale agentului.",
+      "summary": "Insignele din aplicație: notificări necitite, conversații WhatsApp necitite, lead-uri noi și potriviri noi ale agentului.",
       "public": false,
       "input": null,
       "output": {
@@ -3334,12 +3334,33 @@
           },
           "whatsappConnected": {
             "type": "boolean"
+          },
+          "newLeads": {
+            "type": "number"
+          },
+          "oldestNewLeadAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "newMatches": {
+            "type": "number"
           }
         },
         "required": [
           "notifications",
           "whatsapp",
-          "whatsappConnected"
+          "whatsappConnected",
+          "newLeads",
+          "oldestNewLeadAt",
+          "newMatches"
         ],
         "additionalProperties": false
       }
@@ -10283,7 +10304,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:0e96c60068907e58f69cdff00eb0fe7d3ba2fc31285fa2c2b225179086f32c4f",
+    "src/lib/api-schemas/mobile.ts": "sha256:5f3c2a7b8361c563e72a0d569bdf052699ad326acf287b5f163acce6f1f5eff1",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -10602,7 +10623,7 @@
     "src/routes/api/public/mobile/habi.decision.ts": "sha256:fa3c7e4b56b56b410613e87bb9d68fd6934cbd13b1430f8ca6f4438d72caa925",
     "src/routes/api/public/mobile/habi.history.ts": "sha256:78c56f957701c4fde1866f843d6e05695e9937a06f442a76ac82546e774abc22",
     "src/routes/api/public/mobile/habi.ts": "sha256:0c1b8bd2451a927b4385402357619f1c6a4ae82333d7971e73c58d2b07577313",
-    "src/routes/api/public/mobile/inbox-counts.ts": "sha256:b88439e54b91f24d60aff7dd0b839b316a18a7f816ea866397c5bc304445a990",
+    "src/routes/api/public/mobile/inbox-counts.ts": "sha256:43606e142708ad71fc849c7ec1233782daeead8718b37401d273a623a2ed2965",
     "src/routes/api/public/mobile/leads.$id.ai.request.ts": "sha256:4b5ff59f5095ffeb2537f2fea79e31ea04d3c658ece2ee8c83459f76204cf09b",
     "src/routes/api/public/mobile/leads.$id.ai.ts": "sha256:324435c68cc83b5211b8d409e2b6f569c0b00991408f397ed9486ae81f1e7789",
     "src/routes/api/public/mobile/leads.$id.notes.ts": "sha256:122c0d8bcb735c98c31e5634aca7637285ee5069da69f5fbe0814289f7620912",

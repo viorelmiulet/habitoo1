@@ -12,7 +12,7 @@ export type ThreadMessage = Thread["messages"][number];
 /** Who a conversation is with: a contact, a lead, or just a number. */
 export type ThreadTarget = { contactId: string } | { leadId: string } | { phone: string };
 
-export const NO_COUNTS: InboxCounts = { notifications: 0, whatsapp: 0, whatsappConnected: false };
+export const NO_COUNTS: InboxCounts = { notifications: 0, whatsapp: 0, whatsappConnected: false, newLeads: 0, oldestNewLeadAt: null, newMatches: 0 };
 
 /** WhatsApp's own receiver-in-a-bubble shape, in the app's ink like every other symbol. */
 export const WHATSAPP_SYMBOL: SFSymbol = "phone.bubble";

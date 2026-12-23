@@ -350,7 +350,18 @@ export const Notification = z.object({
   webUrl: z.string().nullable(),
 });
 
-export const InboxCounts = z.object({ notifications: z.number(), whatsapp: z.number(), whatsappConnected: z.boolean() });
+/** Insignele și numărătorile pentru „Te așteaptă”. Câmpurile noi se adaugă, cele vechi nu se schimbă. */
+export const InboxCounts = z.object({
+  notifications: z.number(),
+  whatsapp: z.number(),
+  whatsappConnected: z.boolean(),
+  /** Lead-urile agentului în etapa „Nou”, cu regulile listei de lead-uri. */
+  newLeads: z.number(),
+  /** Crearea celui mai vechi dintre ele; `null` când nu există niciunul. */
+  oldestNewLeadAt: timestamp.nullable(),
+  /** Potrivirile cu starea `new` pe care le vede agentul. */
+  newMatches: z.number(),
+});
 
 /** Clientul unei conversații: exact una dintre cele trei chei. */
 const whatsappTargetFields = { contactId: z.uuid().optional(), leadId: z.uuid().optional(), phone: z.string().trim().min(6).max(32).optional() };

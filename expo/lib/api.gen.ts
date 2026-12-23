@@ -629,8 +629,11 @@ export interface GetMobileInboxCountsOutput {
   notifications: number;
   whatsapp: number;
   whatsappConnected: boolean;
+  newLeads: number;
+  oldestNewLeadAt: string | null;
+  newMatches: number;
 }
-/** Insignele din aplicație: notificări necitite și conversații WhatsApp necitite ale agentului. */
+/** Insignele din aplicație: notificări necitite, conversații WhatsApp necitite, lead-uri noi și potriviri noi ale agentului. */
 export function getMobileInboxCounts(): Promise<GetMobileInboxCountsOutput> {
   return api.get<GetMobileInboxCountsOutput>(`/api/public/mobile/inbox-counts`);
 }
