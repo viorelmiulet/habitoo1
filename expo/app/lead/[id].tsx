@@ -212,9 +212,10 @@ export default function LeadScreen() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => changeStage(next)}
-                className="min-h-[44px] items-center justify-center rounded-control bg-primary px-inset active:opacity-80"
+                className="min-h-[44px] flex-row items-center justify-center gap-inline rounded-control bg-secondary px-inset active:opacity-80"
               >
-                <Text className="font-mb text-[15px] leading-[20px] text-primary-foreground">Mută la {stageLabel(next)}</Text>
+                <Text className="font-mb text-[15px] leading-[20px] text-foreground">Mută la {stageLabel(next)}</Text>
+                <SymbolView {...symbolProps("chevron.right")} size={14} tintColor={colors.foreground} />
               </Pressable>
             ) : null}
           </View>
