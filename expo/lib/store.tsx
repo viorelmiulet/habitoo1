@@ -75,7 +75,8 @@ import {
 } from "./api.gen";
 import type { Activity, ActivityFields, ActivityStatus, Agent, AlertDraft, AlertStatus, MatchAlert, MatchPair } from "./agenda";
 import type { ClientRequest, Contact, ContactDetail, ContactFields, RequestDetail, RequestFields } from "./clients";
-import type { Deal, Lead, LeadDetail, Profile, Property, PropertyDetail, Stage } from "./data";
+import type { Deal, Lead, LeadDetail, Profile, Property, PropertyDetail, Stage, StageCounts } from "./data";
+import { placeInStage, shiftCounts } from "./leads";
 import type { HabiApproval, HabiContext, HabiDecision, HabiHistory, HabiStart, HabiTurn } from "./habi";
 import type { AiOverview, Autofill, CallNote, DescriptionChoice, LeadAi, ListingCheck, Proposal, Suggestions } from "./ai";
 import { type InboxCounts, NO_COUNTS, type Notice, type Thread, type ThreadTarget, type WhatsappInbox } from "./inbox";
@@ -83,7 +84,7 @@ import { emptyFields, type LocalityChoice, type PortalOutcome, type PropertyFiel
 import { BackendUnavailableError, isBackendAvailable } from "./lovable-api";
 import { type PickedPhoto, sendPhoto } from "./photo-pick";
 import { isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleSuggestions, sampleSummary, sampleNotices, sampleThread, sampleWhatsapp, sampleContactDetail,
-  sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleViewings } from "./sample-data";
+  sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleStageCounts, sampleViewings } from "./sample-data";
 import { startOfDay, type Viewing } from "./schedule";
 
 /** What the first load is doing. `unavailable`: this copy of the app has no CRM to talk to. */
@@ -111,6 +112,16 @@ type Store = {
   leads: Lead[];
   leadsMore: boolean;
   loadMoreLeads: () => void;
+  /** Leads per stage, from the first page; null until the server sends them. */
+  leadCounts: StageCounts | null;
+  /** The stage chosen on the Lead-uri screen; null is „Toate”. Kept while the app is open. */
+  leadStage: Stage | null;
+  chooseLeadStage: (stage: Stage | null) => void;
+  /** The leads of the chosen stage, held apart from `leads`. */
+  stageLeads: Lead[];
+  stageLeadsState: "loading" | "ready" | "error";
+  stageLeadsMore: boolean;
+  loadMoreStageLeads: () => void;
   lead: (id: string) => Lead | undefined;
   leadDetail: (id: string) => LeadDetail | undefined;
   loadLead: (id: string) => Promise<void>;
@@ -255,6 +266,13 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const [leads, setLeads] = useState<Lead[]>([]);
   const [leadsMore, setLeadsMore] = useState(false);
   const [leadDetails, setLeadDetails] = useState<Record<string, LeadDetail>>({});
+  const [leadCounts, setLeadCounts] = useState<StageCounts | null>(null);
+  const [leadStage, setLeadStage] = useState<Stage | null>(null);
+  const [stageLeads, setStageLeads] = useState<Lead[]>([]);
+  const [stageLeadsMore, setStageLeadsMore] = useState(false);
+  const [stageLeadsState, setStageLeadsState] = useState<"loading" | "ready" | "error">("ready");
+  const leadStageRef = useRef<Stage | null>(null);
+  const stageTurn = useRef(0);
   const [viewings, setViewings] = useState<Viewing[]>([]);
   const [clientsState, setClientsState] = useState<LoadState | "idle">("idle");
   const [clientsProblem, setClientsProblem] = useState<string | null>(null);
@@ -278,7 +296,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const session = useRef(0);
   const search = useRef(0);
   const filterRef = useRef(NO_FILTER);
-  const busy = useRef({ properties: false, leads: false, contacts: false, requests: false });
+  const busy = useRef({ properties: false, leads: false, stageLeads: false, contacts: false, requests: false });
 
   const remember = useCallback((list: (Property | null)[]) => {
     const found = list.filter((p): p is Property => p !== null);
@@ -317,7 +335,79 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     if (mine !== session.current) return;
     setLeads((before) => (offset === 0 ? page.leads : [...before, ...page.leads.filter((l) => !before.some((b) => b.id === l.id))]));
     setLeadsMore(page.hasMore);
+    if (offset === 0 && page.stageCounts) setLeadCounts(page.stageCounts);
   }, []);
+
+  // The list of one stage, read from the server and held apart from the general list.
+  const fetchStageLeads = useCallback(async (stage: Stage, offset: number, quiet: boolean) => {
+    if (stage === "__unknown__") return;
+    const mine = session.current;
+    const turn = offset === 0 ? ++stageTurn.current : stageTurn.current;
+    const stale = () => mine !== session.current || turn !== stageTurn.current;
+    if (offset === 0 && !quiet) {
+      setStageLeads([]);
+      setStageLeadsMore(false);
+      setStageLeadsState("loading");
+    }
+    try {
+      const page = await listMobileLeads({ offset, stage });
+      if (stale()) return;
+      setStageLeads((before) => (offset === 0 ? page.leads : [...before, ...page.leads.filter((l) => !before.some((b) => b.id === l.id))]));
+      setStageLeadsMore(page.hasMore);
+      if (page.stageCounts) setLeadCounts(page.stageCounts);
+      setStageLeadsState("ready");
+    } catch {
+      if (!stale() && offset === 0 && !quiet) setStageLeadsState("error");
+    }
+  }, []);
+
+  const chooseLeadStage = useCallback(
+    (stage: Stage | null) => {
+      leadStageRef.current = stage;
+      stageTurn.current += 1;
+      setLeadStage(stage);
+      setStageLeadsMore(false);
+      if (!stage || isSampleData() || !isBackendAvailable()) {
+        setStageLeads(stage ? leads.filter((l) => l.stage === stage) : []);
+        setStageLeadsState("ready");
+        return;
+      }
+      void fetchStageLeads(stage, 0, false);
+    },
+    [fetchStageLeads, leads],
+  );
+
+  const loadMoreStageLeads = useCallback(() => {
+    const stage = leadStageRef.current;
+    if (!stage || !stageLeadsMore || busy.current.stageLeads) return;
+    busy.current.stageLeads = true;
+    fetchStageLeads(stage, stageLeads.length, true).finally(() => {
+      busy.current.stageLeads = false;
+    });
+  }, [fetchStageLeads, stageLeads.length, stageLeadsMore]);
+
+  /** A lead moved, arrived (`from` null) or left (`lead` null): the numbers and the stage list follow at once. */
+  const leadChanged = useCallback((lead: Lead | null, from: Stage | null, removedId?: string) => {
+    setLeadCounts((counts) => shiftCounts(counts, from, lead?.stage ?? null));
+    const stage = leadStageRef.current;
+    if (stage) setStageLeads((list) => placeInStage(list, stage, lead, removedId));
+  }, []);
+
+  /** When a change cannot be followed locally, the numbers (and the stage list) are read again. */
+  const refreshLeadCounts = useCallback(() => {
+    if (isSampleData() || !isBackendAvailable()) return;
+    const stage = leadStageRef.current;
+    if (stage) {
+      void fetchStageLeads(stage, 0, true);
+      return;
+    }
+    const mine = session.current;
+    listMobileLeads({ offset: 0, stage: "new" })
+      .then((page) => {
+        if (mine === session.current && page.stageCounts) setLeadCounts(page.stageCounts);
+      })
+      .catch(() => undefined);
+  }, [fetchStageLeads]);
 
   const fetchContacts = useCallback(async (q: string, offset: number) => {
     const mine = session.current;
@@ -381,6 +471,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
         setProperties(sample);
         remember(sample);
         setLeads(sampleLeads());
+        setLeadCounts(sampleStageCounts());
         setViewings(sampleViewings());
         setProblem(null);
         setState("ready");
@@ -397,6 +488,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
         if (mine !== session.current) return;
         setProfile(me);
         await Promise.all([fetchViewings(), fetchLeads(0), fetchProperties(filterRef.current, 0)]);
+        if (leadStageRef.current) void fetchStageLeads(leadStageRef.current, 0, true);
         if (clientsLoaded.current) void fetchClients(true);
         if (mine !== session.current) return;
         setProblem(null);
@@ -409,7 +501,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
         setState("error");
       }
     },
-    [fetchClients, fetchLeads, fetchProperties, fetchViewings, remember],
+    [fetchClients, fetchLeads, fetchProperties, fetchStageLeads, fetchViewings, remember],
   );
 
   useEffect(() => {
@@ -425,6 +517,13 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     setLeads([]);
     setLeadsMore(false);
     setLeadDetails({});
+    setLeadCounts(null);
+    leadStageRef.current = null;
+    stageTurn.current += 1;
+    setLeadStage(null);
+    setStageLeads([]);
+    setStageLeadsMore(false);
+    setStageLeadsState("ready");
     setViewings([]);
     contactSearch.current += 1;
     contactQueryRef.current = "";
@@ -515,31 +614,47 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       ...(input.phone.trim() ? { phone: input.phone.trim() } : {}),
       ...(input.wants.trim() ? { wants: input.wants.trim() } : {}),
     });
-    if (mine === session.current) setLeads((list) => [lead, ...list.filter((l) => l.id !== lead.id)]);
+    if (mine === session.current) {
+      setLeads((list) => [lead, ...list.filter((l) => l.id !== lead.id)]);
+      leadChanged(lead, null);
+    }
     return lead;
-  }, []);
+  }, [leadChanged]);
 
-  const removeLead = useCallback(async (id: string) => {
-    const mine = session.current;
-    await removeMobileLead({ id });
-    if (mine !== session.current) return;
-    setLeads((list) => list.filter((l) => l.id !== id));
-    setLeadDetails(({ [id]: _gone, ...rest }) => rest);
-  }, []);
+  const removeLead = useCallback(
+    async (id: string) => {
+      const mine = session.current;
+      const known = leads.find((l) => l.id === id) ?? stageLeads.find((l) => l.id === id) ?? leadDetails[id];
+      await removeMobileLead({ id });
+      if (mine !== session.current) return;
+      setLeads((list) => list.filter((l) => l.id !== id));
+      setLeadDetails(({ [id]: _gone, ...rest }) => rest);
+      if (known) leadChanged(null, known.stage, id);
+      else {
+        setStageLeads((list) => list.filter((l) => l.id !== id));
+        refreshLeadCounts();
+      }
+    },
+    [leadChanged, leadDetails, leads, refreshLeadCounts, stageLeads],
+  );
 
   const setStage = useCallback(
     async (leadId: string, stage: Stage) => {
       if (stage === "__unknown__") return;
-      const before = leads.find((l) => l.id === leadId)?.stage ?? leadDetails[leadId]?.stage;
+      const known = leads.find((l) => l.id === leadId) ?? stageLeads.find((l) => l.id === leadId) ?? leadDetails[leadId];
+      const before = known?.stage;
       patchLead(leadId, { stage });
+      if (known && before) leadChanged({ ...known, stage }, before);
       try {
         await setMobileLeadStage({ id: leadId, stage });
+        if (!known) refreshLeadCounts();
       } catch (error) {
         if (before) patchLead(leadId, { stage: before });
+        if (known && before) leadChanged({ ...known, stage: before }, stage);
         throw error;
       }
     },
-    [leadDetails, leads, patchLead],
+    [leadChanged, leadDetails, leads, patchLead, refreshLeadCounts, stageLeads],
   );
 
   const addNote = useCallback(async (leadId: string, text: string) => {
@@ -691,9 +806,15 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const saveMatchLead = useCallback(async (requestId: string, propertyId: string) => {
     const mine = session.current;
     const lead = await createMobileMatchLead({ requestId, propertyId });
-    if (mine === session.current) setLeads((list) => [lead, ...list.filter((l) => l.id !== lead.id)]);
+    if (mine === session.current) {
+      setLeads((list) => [lead, ...list.filter((l) => l.id !== lead.id)]);
+      // The CRM may answer with a lead that already existed, so the numbers are read again rather than guessed.
+      const stage = leadStageRef.current;
+      if (stage) setStageLeads((list) => placeInStage(list, stage, lead));
+      refreshLeadCounts();
+    }
     return lead;
-  }, []);
+  }, [refreshLeadCounts]);
 
   const fetchActivities = useCallback(async (filter: ActivityFilter) => {
     if (isSampleData()) return { activities: [], hasMore: false };
@@ -1011,7 +1132,14 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       leads,
       leadsMore,
       loadMoreLeads,
-      lead: (id) => leads.find((l) => l.id === id) ?? leadDetails[id],
+      leadCounts,
+      leadStage,
+      chooseLeadStage,
+      stageLeads,
+      stageLeadsState,
+      stageLeadsMore,
+      loadMoreStageLeads,
+      lead: (id) => leads.find((l) => l.id === id) ?? stageLeads.find((l) => l.id === id) ?? leadDetails[id],
       leadDetail: (id) => leadDetails[id],
       loadLead,
       addLead,
@@ -1090,7 +1218,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       fetchCallRequests,
       confirmCallRequest,
     }),
-    [fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
