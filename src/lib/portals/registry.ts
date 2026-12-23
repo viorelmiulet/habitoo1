@@ -656,6 +656,7 @@ export const STATIC_PORTALS: PortalDefinition[] = [
     directions: ["habitoo_to_portal"],
     authentication: ["oauth"],
     capabilities: ["test_connection", "publish_listing", "update_listing", "withdraw_listing", "manage_media"],
+    receives_leads: true,
     configuration_schema: { fields: [] },
     website: "https://housera.ro",
     docs: "https://api.housera.ro",

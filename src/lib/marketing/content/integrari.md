@@ -264,6 +264,7 @@ Cererile clienților de pe portalurile care le trimit intră direct în CRM, la 
 
   + Publicare directă
   + Retragere automată
+  + Lead-uri în CRM
   + Activezi singur[Vezi detalii](/integrari/housera)
 * ### HomeZZ.ro + Lajumate.ro
 

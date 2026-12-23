@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { INTEGRATION_OVERVIEW, integrationBadges, integrationItemListJsonLd } from "./integration-overview";
-import { INTEGRATION_PAGES, integrationPageBySlug } from "./integration-pages";
+import { INTEGRATION_PAGES, integrationFeatures, integrationPageBySlug } from "./integration-pages";
 import { getPortalDefinition, type PortalDefinition } from "./registry";
 import { buildStaticSitemapXml } from "@/lib/blog-discovery";
 
@@ -43,7 +44,28 @@ describe("public integrations overview", () => {
     expect(def?.configuration_schema.fields).toEqual([]);
   });
   it("only implemented lead integrations advertise lead intake", () => {
-    expect(INTEGRATION_OVERVIEW.filter((p) => p.badges.includes("Lead-uri în CRM")).map((p) => p.id).sort()).toEqual(["homezz", "mvaimobiliare", "properstar", "storia", "vdi"]);
+    expect(INTEGRATION_OVERVIEW.filter((p) => p.badges.includes("Lead-uri în CRM")).map((p) => p.id).sort()).toEqual(["homezz", "housera", "mvaimobiliare", "properstar", "storia", "vdi"]);
+  });
+  it("Housera card shows lead intake between withdrawal and self-activation", () => {
+    const def = getPortalDefinition("housera");
+    if (!def) throw new Error("missing Housera registry entry");
+    expect(integrationBadges(def)).toEqual(["Publicare directă", "Retragere automată", "Lead-uri în CRM", "Activezi singur"]);
+  });
+  it("the feature table and the card badge agree on lead intake for every integration", () => {
+    const mismatched = INTEGRATION_PAGES
+      .filter((p) => integrationFeatures(p).leads !== integrationBadges(p.definition).includes("Lead-uri în CRM"))
+      .map((p) => p.portalId);
+    expect(mismatched).toEqual([]);
+  });
+  it("integrari.md lists the same four Housera badges in order", () => {
+    const md = readFileSync("src/lib/marketing/content/integrari.md", "utf8");
+    const start = md.indexOf("* ### Housera.ro\n");
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(md.indexOf("* ### Housera.ro\n", start + 1)).toBe(-1);
+    const next = md.indexOf("\n* ### ", start + 1);
+    const card = md.slice(start, next === -1 ? undefined : next);
+    const badges = card.split("\n").filter((l) => l.startsWith("  + ")).map((l) => l.slice(4).replace(/\[Vezi detalii\]\(\/integrari\/housera\)$/, ""));
+    expect(badges).toEqual(["Publicare directă", "Retragere automată", "Lead-uri în CRM", "Activezi singur"]);
   });
   it("derives labels from changed capabilities rather than portal names", () => {
     const def = getPortalDefinition("storia");
