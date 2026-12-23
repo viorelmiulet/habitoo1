@@ -14,6 +14,7 @@ const EXCEPTIONS: Record<string, string> = {
   "semnare.tsx": "semnătura contractului rămâne fără animații de intrare",
   "o.$code.tsx": "oferta neutră pentru colaborator nu poartă identitatea și meniul Habitoo",
   "dezabonare.$token.tsx": "un singur card de confirmare, fără secțiuni sub primul ecran",
+  "dezabonare-noutati.$token.tsx": "dezabonare de la noutăți: un singur card de confirmare, fără meniul public și fără secțiuni sub primul ecran",
 };
 
 /** Sursa paginii împreună cu componentele de pagină pe care le importă (un nivel). */

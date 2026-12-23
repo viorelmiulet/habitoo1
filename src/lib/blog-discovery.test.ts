@@ -1,26 +1,36 @@
 import { describe, expect, it } from "vitest";
-import { buildLlmsTxt, buildSitemapXml, type DiscoverableBlogPost } from "@/lib/blog-discovery";
+import { BLOG_SITE_URL, buildLlmsTxt, buildSitemapXml, type DiscoverableBlogPost } from "@/lib/blog-discovery";
+import { contentModified } from "@/lib/marketing/content-revisions";
 import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, planAgentLimitLabel } from "@/lib/plans";
 import { INTEGRATION_PAGES } from "@/lib/portals/integration-pages";
 
 const base = { title: "Articol", excerpt: "Rezumat", updated_at: "2026-10-04T12:00:00.000Z" };
 
 describe("sitemap blog", () => {
+  // Data din sitemap este revizia editorială a paginii (`contentModified`), nu o dată
+  // scrisă de mână în test și nu momentul generării: rămâne aceeași la două generări diferite.
+  const lastmodOf = (xml: string, path: string) => {
+    const block = xml.split("<url>").find((part) => part.includes(`<loc>${BLOG_SITE_URL}${path}</loc>`));
+    expect(block, path).toBeDefined();
+    return /<lastmod>([^<]+)<\/lastmod>/.exec(block ?? "")?.[1];
+  };
+  const expectEditorialDate = (path: string) => {
+    const revision = contentModified(path);
+    expect(revision, path).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const first = lastmodOf(buildSitemapXml([], new Date("2026-11-01T12:00:00Z")), path);
+    const later = lastmodOf(buildSitemapXml([], new Date("2027-03-15T08:30:00Z")), path);
+    expect(first, path).toBe(revision);
+    expect(later, path).toBe(revision);
+  };
   it("keeps the collaboration page creation date on later sitemap requests", () => {
-    const xml = buildSitemapXml([], new Date("2026-11-01T12:00:00Z"));
-    const entries = [...xml.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*(?:<lastmod>([^<]+)<\/lastmod>)?\s*<\/url>/g)];
-    expect(entries.find((row) => row[1] === "https://www.habitoo.ro/colaborare-intre-agentii")?.[2]).toBe("2026-10-26");
+    expectEditorialDate("/colaborare-intre-agentii");
   });
   it("keeps the public ACP creation date when the sitemap regenerates", () => {
-    const xml = buildSitemapXml([], new Date("2026-11-01T12:00:00Z"));
-    const entries = [...xml.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*(?:<lastmod>([^<]+)<\/lastmod>)?\s*<\/url>/g)];
-    expect(entries.find((row) => row[1] === "https://www.habitoo.ro/analiza-comparativa-de-piata")?.[2]).toBe("2026-10-25");
+    expectEditorialDate("/analiza-comparativa-de-piata");
   });
   it("dates the new public owner page by its content change, never regeneration time", () => {
-    const xml = buildSitemapXml([], new Date("2026-11-01T12:00:00Z"));
-    const entries = [...xml.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*(?:<lastmod>([^<]+)<\/lastmod>)?\s*<\/url>/g)];
-    expect(entries.find((row) => row[1] === "https://www.habitoo.ro/anunturi-proprietari")?.[2]).toBe("2026-10-25");
-    expect(entries.find((row) => row[1] === "https://www.habitoo.ro/preturi")?.[2]).toBe("2026-10-04");
+    expectEditorialDate("/anunturi-proprietari");
+    expectEditorialDate("/preturi");
   });
   it("include numai articole publicate, fără ciorne sau publicări viitoare", () => {
     const posts: DiscoverableBlogPost[] = [

@@ -17,7 +17,11 @@ vi.mock("@tanstack/react-router", async () => {
   };
 });
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: () => ({ data: undefined, isLoading: true, isError: false, refetch: vi.fn() }),
+  // Interogarea extensiei răspunde „niciun dispozitiv conectat”; toate celelalte rămân în încărcare.
+  useQuery: (options: { queryKey?: readonly unknown[] }) =>
+    options?.queryKey?.[0] === "extension-tokens" && options.queryKey.length === 1
+      ? { data: [], isLoading: false, isError: false, refetch: vi.fn() }
+      : { data: undefined, isLoading: true, isError: false, refetch: vi.fn() },
   useMutation: () => ({ mutate: vi.fn(), isPending: false }),
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
@@ -51,6 +55,7 @@ import { AgentDashboard } from "./AgentDashboard";
 import { ManagerDashboard } from "./ManagerDashboard";
 import { HomeDashboard } from "./HomeDashboard";
 import { CHROME_EXTENSION_URL } from "@/components/marketing/chrome-extension-content";
+import { ANDROID_APP_URL } from "@/components/marketing/mobile-app-content";
 
 let root: ReturnType<typeof createRoot> | null = null;
 
@@ -83,8 +88,18 @@ describe("pagina Acasă", () => {
     const h1 = document.querySelector("h1");
     expect(card).not.toBeNull();
     expect(h1).not.toBeNull();
-    // Încărcare: datele lipseau (useHomeDashboard mockuit cu isLoading: true) și cardul tot apare.
+    // Cardul Habitoo Catch este chiar primul copil al paginii, în starea „niciun dispozitiv conectat”.
+    expect(page?.firstElementChild).toBe(card);
+    expect(card?.getAttribute("data-extension-state")).toBe("disconnected");
+    // Restul datelor lipsesc (useHomeDashboard mockuit cu isLoading: true) și cardul tot apare.
     expect(card!.compareDocumentPosition(h1!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Cardul aplicației pentru Android vine după Habitoo Catch și tot înaintea salutului.
+    const mobile = page?.querySelector("section[data-mobile-app-promo]");
+    expect(mobile).not.toBeNull();
+    expect(mobile?.querySelector(`a[href="${ANDROID_APP_URL}"]`)).not.toBeNull();
+    expect(mobile?.parentElement).toBe(page);
+    expect(card!.compareDocumentPosition(mobile!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(mobile!.compareDocumentPosition(h1!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("extrasele pe rol nu adaugă alte titluri de pagină", () => {
