@@ -32,6 +32,7 @@ import { CountUp, DrawLine, Stagger, rowIn } from "@/components/motion";
 import { DailyNoteCard } from "./DailyNoteCard";
 import { ExtensionPromoCard } from "./ExtensionPromoCard";
 import { WhatsappConnectPrompt } from "./WhatsappConnectPrompt";
+import { MobileAppPromoCard } from "./MobileAppPromoCard";
 import { HabitooNewsCard } from "./HabitooNewsCard";
 import { dashboardDateLabel, greetingFor } from "./greeting";
 import { tipOfTheDay } from "./daily-tips";
@@ -172,6 +173,7 @@ export function HomeDashboard({ organizationId, firstName }: { organizationId?: 
       {/* Extensia Chrome Habitoo Catch – primul element, vizibil și în starea de încărcare */}
       <ExtensionPromoCard />
       <WhatsappConnectPrompt />
+      <MobileAppPromoCard />
 
       {/* 1. Antet: dată, salut, recomandări */}
       <header className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:items-start">
