@@ -7,7 +7,7 @@ import { Asset } from "expo-asset";
 import type { HabiStart, HabiTurn } from "./habi";
 import type { AiOverview, Autofill, CallNote, LeadAi, ListingCheck, Suggestions } from "./ai";
 import type { ClientRequest, Contact, ContactDetail } from "./clients";
-import type { Lead, Profile, Property } from "./data";
+import type { Lead, Profile, Property, StageCounts } from "./data";
 import type { Notice, Thread, WhatsappInbox } from "./inbox";
 import type { Viewing } from "./schedule";
 
@@ -91,7 +91,8 @@ export function sampleViewings(now = new Date()): Viewing[] {
 
 export function sampleLeads(now = new Date()): Lead[] {
   const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
-  return [
+  const titles = new Map(sampleProperties().map((property) => [property.id, property.title]));
+  const leads: Omit<Lead, "propertyTitle">[] = [
     { id: id(306), name: "Cristina Mostră", phone: "0755 550 106", wants: "2 camere lângă parc, până la 100.000 €", source: "Site-ul agenției", stage: "new", createdAt: ago(18), propertyId: id(104) },
     { id: id(307), name: "Vlad Exemplu", phone: "0755 550 107", wants: "Garsonieră de închiriat, aproape de metrou", source: "Recomandare", stage: "new", createdAt: ago(95), propertyId: id(102) },
     { id: id(301), name: "Ioana Model", phone: "0755 550 101", wants: "3 camere cu vedere spre parc", source: "Telefon", stage: "viewing", createdAt: ago(60 * 26), propertyId: id(101) },
@@ -102,6 +103,14 @@ export function sampleLeads(now = new Date()): Lead[] {
     { id: id(304), name: "Mihai Demo", phone: "0755 550 104", wants: "A făcut o ofertă de 92.000 €", source: "Site-ul agenției", stage: "offer", createdAt: ago(60 * 120), propertyId: id(104) },
     { id: id(305), name: "Andrei Schiță", phone: "0755 550 105", wants: "Negociază termenul de plată", source: "Recomandare", stage: "negotiation", createdAt: ago(60 * 170), propertyId: id(101) },
   ];
+  return leads.map((lead) => ({ ...lead, propertyTitle: (lead.propertyId && titles.get(lead.propertyId)) || null }));
+}
+
+/** Example stage counts for the first page of leads: the sample leads, counted by stage. */
+export function sampleStageCounts(): StageCounts {
+  const counts: Record<string, number> = {};
+  for (const lead of sampleLeads()) counts[lead.stage] = (counts[lead.stage] ?? 0) + 1;
+  return counts;
 }
 
 export const sampleContacts: Contact[] = [

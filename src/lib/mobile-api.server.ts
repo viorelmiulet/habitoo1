@@ -120,7 +120,8 @@ export async function propertySummaries(supabase: Db, ids: string[]) {
   return map;
 }
 
-export const LEAD_COLUMNS = "id,name,phone,notes,source,stage,created_at,property_id" as const;
+/** Proprietatea vine prin RLS-ul apelantului: una care nu se vede întoarce `null`. */
+export const LEAD_COLUMNS = "id,name,phone,notes,source,stage,created_at,property_id,property:properties(title,deleted_at)" as const;
 
 export type LeadRow = {
   id: string;
@@ -131,6 +132,7 @@ export type LeadRow = {
   stage: Database["public"]["Enums"]["lead_stage"];
   created_at: string;
   property_id: string | null;
+  property?: { title: string | null; deleted_at: string | null } | null;
 };
 
 export function toLeadSummary(row: LeadRow) {
@@ -143,6 +145,7 @@ export function toLeadSummary(row: LeadRow) {
     stage: row.stage,
     createdAt: new Date(row.created_at).toISOString(),
     propertyId: row.property_id,
+    propertyTitle: (row.property && !row.property.deleted_at ? row.property.title?.trim() : "") || null,
   };
 }
 

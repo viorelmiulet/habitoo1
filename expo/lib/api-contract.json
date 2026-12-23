@@ -1522,6 +1522,16 @@
                 "type": "null"
               }
             ]
+          },
+          "propertyTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1532,7 +1542,8 @@
           "source",
           "stage",
           "createdAt",
-          "propertyId"
+          "propertyId",
+          "propertyTitle"
         ],
         "additionalProperties": false
       }
@@ -1622,6 +1633,16 @@
                 "type": "null"
               }
             ]
+          },
+          "propertyTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1632,7 +1653,8 @@
           "source",
           "stage",
           "createdAt",
-          "propertyId"
+          "propertyId",
+          "propertyTitle"
         ],
         "additionalProperties": false
       }
@@ -3445,6 +3467,16 @@
               }
             ]
           },
+          "propertyTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "notes": {
             "type": "array",
             "items": {
@@ -3585,6 +3617,7 @@
           "stage",
           "createdAt",
           "propertyId",
+          "propertyTitle",
           "notes",
           "property"
         ],
@@ -5669,7 +5702,7 @@
       "method": "GET",
       "path": "/api/public/mobile/leads",
       "file": "src/routes/api/public/mobile/leads.ts",
-      "summary": "Lead-urile agentului (asignate lui sau neasignate), cele mai noi întâi.",
+      "summary": "Lead-urile agentului (asignate lui sau neasignate), cele mai noi întâi, opțional dintr-o singură etapă; prima pagină aduce și numărătorile pe etape.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -5679,6 +5712,20 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 100000
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "new",
+              "contacted",
+              "qualified",
+              "viewing",
+              "offer",
+              "negotiation",
+              "transaction",
+              "won",
+              "lost"
+            ]
           }
         }
       },
@@ -5745,6 +5792,16 @@
                       "type": "null"
                     }
                   ]
+                },
+                "propertyTitle": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -5755,18 +5812,60 @@
                 "source",
                 "stage",
                 "createdAt",
-                "propertyId"
+                "propertyId",
+                "propertyTitle"
               ],
               "additionalProperties": false
             }
           },
           "hasMore": {
             "type": "boolean"
+          },
+          "stageCounts": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "new": {
+                    "type": "number"
+                  },
+                  "contacted": {
+                    "type": "number"
+                  },
+                  "qualified": {
+                    "type": "number"
+                  },
+                  "viewing": {
+                    "type": "number"
+                  },
+                  "offer": {
+                    "type": "number"
+                  },
+                  "negotiation": {
+                    "type": "number"
+                  },
+                  "transaction": {
+                    "type": "number"
+                  },
+                  "won": {
+                    "type": "number"
+                  },
+                  "lost": {
+                    "type": "number"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "leads",
-          "hasMore"
+          "hasMore",
+          "stageCounts"
         ],
         "additionalProperties": false
       }
@@ -8403,6 +8502,16 @@
                 "type": "null"
               }
             ]
+          },
+          "propertyTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -8413,7 +8522,8 @@
           "source",
           "stage",
           "createdAt",
-          "propertyId"
+          "propertyId",
+          "propertyTitle"
         ],
         "additionalProperties": false
       }
@@ -10304,7 +10414,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:5f3c2a7b8361c563e72a0d569bdf052699ad326acf287b5f163acce6f1f5eff1",
+    "src/lib/api-schemas/mobile.ts": "sha256:15dc8d5bd90a711398af39201345e73029d7119a3782f897baed3a38f0b6aa48",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -10365,7 +10475,7 @@
     "src/lib/meta/reel-finalize.server.ts": "sha256:2152bc4797ce730045d34fab10d942dcae1976b710c7bafd2dfd7894b9e49c8f",
     "src/lib/mobile-ai.server.ts": "sha256:77c4b798c909e31dde3fbf09b429bb8083f7caa16af803ffd6b51e2c2981eb76",
     "src/lib/mobile-ai.ts": "sha256:2f16dd4961c2c6ee7df9b148413203fc8ad097b0b9ff44e25cd25c3866161354",
-    "src/lib/mobile-api.server.ts": "sha256:892dad89e5638771e0edd132b617a16a2a8a2daf786a4e1ce87e50ac8de06ccf",
+    "src/lib/mobile-api.server.ts": "sha256:e1f9920ed2b34c3f4eaa2516a87914167dbd009767a0b03b2d67a3b5bb06657f",
     "src/lib/mobile-api.ts": "sha256:51defa8ee6beefe00e7863d6000a8d85b6d25cc00352a002f23693788f0332a3",
     "src/lib/mobile-autofill.ts": "sha256:e5f775d14cf61c91320d445babc19baeb1a675e7dc446df0dfd8df10f2ef993a",
     "src/lib/mobile-habi.server.ts": "sha256:f6299df83903c49455e9850686042f31d51a8c14fdf1d418f7d951a3df74cd68",
@@ -10629,7 +10739,7 @@
     "src/routes/api/public/mobile/leads.$id.notes.ts": "sha256:122c0d8bcb735c98c31e5634aca7637285ee5069da69f5fbe0814289f7620912",
     "src/routes/api/public/mobile/leads.$id.stage.ts": "sha256:b36dffaaf673e3bd7dcba672077ab02d8cd19b5a68827d616459d9886bb340ac",
     "src/routes/api/public/mobile/leads.$id.ts": "sha256:aa21348bfedbc83460389ad1b077dded18c952ba220d2400f7b68228a4418ce5",
-    "src/routes/api/public/mobile/leads.ts": "sha256:44dd038518f964526660c5b4de2d329ee355ef4afe917307ed1d7977f95765bd",
+    "src/routes/api/public/mobile/leads.ts": "sha256:4de2742291534cbda18439ced3b3cc2f9cfa385dc160e8635135c0ad70d83e3e",
     "src/routes/api/public/mobile/links.ts": "sha256:2344b1919e3605fdd18e79ccc77072fc8aa11710eb6a3529a90de08e279a3df0",
     "src/routes/api/public/mobile/localities.ts": "sha256:7cea34d84bf7a1531993b0b4890783e00917c54b9142031c6df0849b06431c47",
     "src/routes/api/public/mobile/match-alerts.$id.draft.ts": "sha256:f2db96408e93c3ca032c83e0cb0a2392f9874e96336e33557f4b53306785f237",

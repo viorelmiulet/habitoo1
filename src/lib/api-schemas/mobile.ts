@@ -50,7 +50,26 @@ export const LeadSummary = z.object({
   stage: LeadStage,
   createdAt: timestamp,
   propertyId: z.uuid().nullable(),
+  /** Titlul proprietății legate; `null` fără proprietate sau când apelantul nu o vede. */
+  propertyTitle: z.string().nullable(),
 });
+
+/** Câte lead-uri are agentul în fiecare etapă; o etapă fără lead-uri poate lipsi. */
+export const LeadStageCounts = z.object({
+  new: z.number().optional(),
+  contacted: z.number().optional(),
+  qualified: z.number().optional(),
+  viewing: z.number().optional(),
+  offer: z.number().optional(),
+  negotiation: z.number().optional(),
+  transaction: z.number().optional(),
+  won: z.number().optional(),
+  lost: z.number().optional(),
+});
+
+export const ListLeadsInput = z.object({ offset: z.number().int().min(0).max(100_000).optional(), stage: LeadStage.optional() });
+/** `stageCounts` vine doar la prima pagină; altfel, sau la o eroare de numărare, este `null`. */
+export const ListLeadsOutput = z.object({ leads: z.array(LeadSummary), hasMore: z.boolean(), stageCounts: LeadStageCounts.nullable() });
 
 export const LeadNote = z.object({ id: z.uuid(), text: z.string(), at: timestamp });
 

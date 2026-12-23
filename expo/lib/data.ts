@@ -4,6 +4,8 @@ import type { GetMobileLeadOutput, GetMobileProfileOutput, GetMobilePropertyOutp
 export type Property = ListMobilePropertiesOutput["properties"][number];
 export type PropertyDetail = GetMobilePropertyOutput;
 export type Lead = ListMobileLeadsOutput["leads"][number];
+/** Leads per stage, sent with the first page; a stage without leads may be missing. */
+export type StageCounts = NonNullable<ListMobileLeadsOutput["stageCounts"]>;
 export type LeadDetail = GetMobileLeadOutput;
 export type Note = LeadDetail["notes"][number];
 export type Profile = GetMobileProfileOutput;

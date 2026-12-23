@@ -317,6 +317,7 @@ export interface CreateMobileLeadOutput {
     | "__unknown__";
   createdAt: string;
   propertyId: string | null;
+  propertyTitle: string | null;
 }
 /** Adaugă un lead asignat agentului care îl creează. */
 export function createMobileLead(input: CreateMobileLeadInput): Promise<CreateMobileLeadOutput> {
@@ -346,6 +347,7 @@ export interface CreateMobileMatchLeadOutput {
     | "__unknown__";
   createdAt: string;
   propertyId: string | null;
+  propertyTitle: string | null;
 }
 /** Salvează o potrivire ca lead, legat de cerere și de proprietate, ca butonul „Salvează lead” din Matching. */
 export function createMobileMatchLead(input: CreateMobileMatchLeadInput): Promise<CreateMobileMatchLeadOutput> {
@@ -660,6 +662,7 @@ export interface GetMobileLeadOutput {
     | "__unknown__";
   createdAt: string;
   propertyId: string | null;
+  propertyTitle: string | null;
   notes: {
     id: string;
     text: string;
@@ -1070,6 +1073,7 @@ export function listMobileContacts(input: ListMobileContactsInput = {}): Promise
 
 export interface ListMobileLeadsInput {
   offset?: number;
+  stage?: "new" | "contacted" | "qualified" | "viewing" | "offer" | "negotiation" | "transaction" | "won" | "lost";
 }
 export interface ListMobileLeadsOutput {
   leads: {
@@ -1091,10 +1095,22 @@ export interface ListMobileLeadsOutput {
       | "__unknown__";
     createdAt: string;
     propertyId: string | null;
+    propertyTitle: string | null;
   }[];
   hasMore: boolean;
+  stageCounts: {
+    new?: number;
+    contacted?: number;
+    qualified?: number;
+    viewing?: number;
+    offer?: number;
+    negotiation?: number;
+    transaction?: number;
+    won?: number;
+    lost?: number;
+  } | null;
 }
-/** Lead-urile agentului (asignate lui sau neasignate), cele mai noi întâi. */
+/** Lead-urile agentului (asignate lui sau neasignate), cele mai noi întâi, opțional dintr-o singură etapă; prima pagină aduce și numărătorile pe etape. */
 export function listMobileLeads(input: ListMobileLeadsInput = {}): Promise<ListMobileLeadsOutput> {
   return api.get<ListMobileLeadsOutput>(`/api/public/mobile/leads` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"leads":{"items":{"props":{"stage":{"enum":["new","contacted","qualified","viewing","offer","negotiation","transaction","won","lost"]}}}}}}) as ListMobileLeadsOutput);
 }
@@ -1631,6 +1647,7 @@ export interface SetMobileLeadStageOutput {
     | "__unknown__";
   createdAt: string;
   propertyId: string | null;
+  propertyTitle: string | null;
 }
 /** Mută lead-ul în altă etapă și scrie schimbarea în istoricul lui, ca în CRM. */
 export function setMobileLeadStage(input: SetMobileLeadStageInput): Promise<SetMobileLeadStageOutput> {

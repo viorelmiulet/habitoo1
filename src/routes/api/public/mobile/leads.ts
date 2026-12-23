@@ -1,37 +1,60 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
-import { LeadSummary, MOBILE_PAGE_SIZE } from "@/lib/api-schemas/mobile";
+import { LeadStage, LeadSummary, ListLeadsInput, ListLeadsOutput, MOBILE_PAGE_SIZE } from "@/lib/api-schemas/mobile";
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { ownLeadsFilter } from "@/lib/mobile-api";
 import { audit, currentOrg, LEAD_COLUMNS, type LeadRow, toLeadSummary } from "@/lib/mobile-api.server";
 
 const LEADS_PAGE = MOBILE_PAGE_SIZE * 2;
+const offsetOf = (offset: number | undefined) => offset ?? 0;
+
+type Db = Parameters<typeof currentOrg>[0];
+type StageCounts = z.infer<typeof ListLeadsOutput>["stageCounts"];
+
+/** Numărătorile pe etape, cu vizibilitatea listei și fără filtrul de etapă; le numără baza de date. O eroare dă `null`. */
+async function leadStageCounts(supabase: Db, org: string, userId: string): Promise<StageCounts> {
+  try {
+    const counts = await Promise.all(
+      LeadStage.options.map(async (stage) => {
+        const { count, error } = await supabase
+          .from("leads")
+          .select("id", { count: "exact", head: true })
+          .eq("organization_id", org)
+          .is("deleted_at", null)
+          .or(ownLeadsFilter(userId))
+          .eq("stage", stage);
+        if (error) throw error;
+        return [stage, count ?? 0] as const;
+      }),
+    );
+    return Object.fromEntries(counts);
+  } catch {
+    return null;
+  }
+}
 
 export const Route = createFileRoute("/api/public/mobile/leads")({
   server: {
     handlers: apiHandlers(
       apiGet({
         name: "listMobileLeads",
-        summary: "Lead-urile agentului (asignate lui sau neasignate), cele mai noi întâi.",
-        input: z.object({ offset: z.number().int().min(0).max(100_000).optional() }),
-        output: z.object({ leads: z.array(LeadSummary), hasMore: z.boolean() }),
+        summary: "Lead-urile agentului (asignate lui sau neasignate), cele mai noi întâi, opțional dintr-o singură etapă; prima pagină aduce și numărătorile pe etape.",
+        input: ListLeadsInput,
+        output: ListLeadsOutput,
         handler: async ({ input, supabase, userId }) => {
           const org = await currentOrg(supabase);
-          if (!org) return { leads: [], hasMore: false };
-          const offset = input.offset ?? 0;
-          const { data, error } = await supabase
-            .from("leads")
-            .select(LEAD_COLUMNS)
-            .eq("organization_id", org)
-            .is("deleted_at", null)
-            .or(ownLeadsFilter(userId))
-            .order("created_at", { ascending: false })
-            .order("id", { ascending: false })
-            .range(offset, offset + LEADS_PAGE);
+          if (!org) return { leads: [], hasMore: false, stageCounts: offsetOf(input.offset) === 0 ? {} : null };
+          const offset = offsetOf(input.offset);
+          let query = supabase.from("leads").select(LEAD_COLUMNS).eq("organization_id", org).is("deleted_at", null).or(ownLeadsFilter(userId));
+          if (input.stage) query = query.eq("stage", input.stage);
+          const [{ data, error }, stageCounts] = await Promise.all([
+            query.order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + LEADS_PAGE),
+            offset === 0 ? leadStageCounts(supabase, org, userId) : Promise.resolve(null),
+          ]);
           if (error) throw error;
-          const rows = (data ?? []) as LeadRow[];
-          return { leads: rows.slice(0, LEADS_PAGE).map(toLeadSummary), hasMore: rows.length > LEADS_PAGE };
+          const rows = (data ?? []) as unknown as LeadRow[];
+          return { leads: rows.slice(0, LEADS_PAGE).map(toLeadSummary), hasMore: rows.length > LEADS_PAGE, stageCounts };
         },
       }),
       apiPost({
