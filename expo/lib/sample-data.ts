@@ -149,16 +149,24 @@ export function sampleContactDetail(contactId: string, now = new Date()): Contac
   };
 }
 
-/** The portal notifications the „Toate” and „Necitite” lists fold into one row: how many there are, and how many unread. */
-export const SAMPLE_PORTAL_NOTICES: NonNullable<ListMobileNotificationsOutput["portal"]> = { total: 14, unread: 3 };
-
 export function sampleNotices(now = new Date()): Notice[] {
   const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
   return [
     { id: id(601), kind: "lead", title: "Lead nou: Cristina Mostră", body: "2 camere lângă parc, până la 100.000 €", createdAt: ago(18), read: false, opens: { screen: "lead", id: id(306) }, webUrl: null },
     { id: id(602), kind: "match", title: "Potrivire nouă pentru Ioana Model", body: "Apartament 3 camere, vedere spre parc", createdAt: ago(140), read: false, opens: { screen: "request", id: id(501) }, webUrl: null },
     { id: id(603), kind: "portal", title: "Anunț publicat", body: "Garsonieră renovată lângă metrou", createdAt: ago(60 * 27), read: true, opens: { screen: "property", id: id(102) }, webUrl: null },
+    { id: id(604), kind: "activity", title: "Vizionare mâine la 11:00", body: "Apartament 2 camere, bloc nou", createdAt: ago(60 * 29), read: true, opens: null, webUrl: null },
+    { id: id(605), kind: "portal", title: "Anunț actualizat", body: "Apartament 3 camere, vedere spre parc", createdAt: ago(60 * 52), read: true, opens: { screen: "portals", id: id(101) }, webUrl: null },
+    { id: id(606), kind: "portal", title: "Anunț publicat", body: "Apartament 2 camere, bloc nou", createdAt: ago(60 * 75), read: true, opens: { screen: "portals", id: id(104) }, webUrl: null },
   ];
+}
+
+/** One page of sample notifications, as the CRM would answer for a filter. */
+export function sampleNoticePage(filter: "main" | "unread" | "portal", now = new Date()): Pick<ListMobileNotificationsOutput, "notifications" | "hasMore" | "portal"> {
+  const all = sampleNotices(now);
+  const portal = all.filter((n) => n.kind === "portal");
+  const notifications = filter === "portal" ? portal : all.filter((n) => n.kind !== "portal" && (filter === "main" || !n.read));
+  return { notifications, hasMore: false, portal: filter === "portal" ? null : { total: portal.length, unread: portal.filter((n) => !n.read).length } };
 }
 
 export function sampleWhatsapp(now = new Date()): WhatsappInbox {

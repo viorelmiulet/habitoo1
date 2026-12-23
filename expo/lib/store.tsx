@@ -80,10 +80,11 @@ import { placeInStage, shiftCounts } from "./leads";
 import type { HabiApproval, HabiContext, HabiDecision, HabiHistory, HabiStart, HabiTurn } from "./habi";
 import type { AiOverview, Autofill, CallNote, DescriptionChoice, LeadAi, ListingCheck, Proposal, Suggestions } from "./ai";
 import { type InboxCounts, NO_COUNTS, type Notice, type Thread, type ThreadTarget, type WhatsappInbox } from "./inbox";
+import type { NoticeTab, PortalNotices } from "./notices";
 import { emptyFields, type LocalityChoice, type PortalOutcome, type PropertyFields, type PropertyForm, type PropertyPhoto, type PropertyPortals, type StatusChoice } from "./listing";
 import { BackendUnavailableError, isBackendAvailable } from "./lovable-api";
 import { type PickedPhoto, sendPhoto } from "./photo-pick";
-import { isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleSuggestions, sampleSummary, sampleNotices, sampleThread, sampleWhatsapp, sampleContactDetail,
+import { isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleSuggestions, sampleSummary, sampleNotices, sampleNoticePage, sampleThread, sampleWhatsapp, sampleContactDetail,
   sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleStageCounts, sampleViewings } from "./sample-data";
 import { startOfDay, type Viewing } from "./schedule";
 
@@ -190,7 +191,8 @@ type Store = {
   /** Unread notifications and WhatsApp conversations, for the badges; read again when the app comes forward. */
   inbox: InboxCounts;
   refreshInbox: () => void;
-  fetchNotifications: (offset: number) => Promise<{ notifications: Notice[]; hasMore: boolean }>;
+  /** One page of a list of the Notificări screen. `portal` is null on an older server, past the first page and on the portal list. */
+  fetchNotifications: (offset: number, filter: NoticeTab) => Promise<{ notifications: Notice[]; hasMore: boolean; portal: PortalNotices | null }>;
   /** Without ids, every unread notification. */
   markNotificationsRead: (ids?: string[]) => Promise<void>;
   fetchWhatsappInbox: () => Promise<WhatsappInbox>;
@@ -1008,12 +1010,12 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     };
   }, [userId, refreshInbox]);
 
-  const fetchNotifications = useCallback(async (offset: number) => {
-    if (isSampleData()) return { notifications: offset === 0 ? sampleNotices() : [], hasMore: false };
+  const fetchNotifications = useCallback(async (offset: number, filter: NoticeTab) => {
+    if (isSampleData()) return offset === 0 ? sampleNoticePage(filter) : { notifications: [], hasMore: false, portal: null };
     const mine = session.current;
-    const page = await listMobileNotifications(offset > 0 ? { offset } : {});
+    const page = await listMobileNotifications(offset > 0 ? { offset, filter } : { filter });
     if (mine === session.current) setInbox((before) => ({ ...before, notifications: page.unread }));
-    return { notifications: page.notifications, hasMore: page.hasMore };
+    return { notifications: page.notifications, hasMore: page.hasMore, portal: page.portal ?? null };
   }, []);
 
   const markNotificationsRead = useCallback(async (ids?: string[]) => {
