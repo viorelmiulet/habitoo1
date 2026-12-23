@@ -14,8 +14,9 @@ import { Shelf } from "@/components/ui/Shelf";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import type { Lead } from "@/lib/data";
-import { badgeText, WHATSAPP_SYMBOL } from "@/lib/inbox";
+import { badgeText } from "@/lib/inbox";
 import { success, tick } from "@/lib/haptics";
+import { greeting, HOME_SHORTCUTS, type HomeShortcut } from "@/lib/home";
 import { readable } from "@/lib/layout";
 import { agoLabel, clock, dayTitle, isSameDay, longDate, nextViewing, startOfDay, untilLabel, type Viewing } from "@/lib/schedule";
 import { call, directions, useTabPadding } from "@/lib/screen";
@@ -45,6 +46,7 @@ export default function TodayScreen() {
     viewings: later.filter((v) => startOfDay(v.at).getTime() === time),
   }));
   const newLeads = store.leads.filter((l) => l.stage === "new");
+  const profileName = store.profile?.name?.trim() || null;
 
   const setDone = (viewing: Viewing, done: boolean) => {
     if (done) success();
@@ -64,23 +66,29 @@ export default function TodayScreen() {
 
   const header = (
     <View>
-      <View className="flex-row items-end justify-between px-margin">
-        <View className="flex-1">
-          <Text variant="caption" className="font-ms">
-            {longDate(now)}
-          </Text>
-          <Text variant="title" accessibilityRole="header">
-            Azi
-          </Text>
-        </View>
-        <View className="flex-row gap-inline">
-          <IconButton icon="sparkles" label="Habi – asistentul AI" tint={colors.foreground} onPress={() => router.push({ pathname: "/habi", params: { home: "1" } })} />
-          <IconButton icon={WHATSAPP_SYMBOL} label="WhatsApp" badge={badgeText(store.inbox.whatsapp)} tint={colors.foreground} onPress={() => router.push("/whatsapp")} />
+      <View className="flex-row items-center justify-between px-margin">
+        <Text variant="caption" className="flex-1 font-ms">
+          {longDate(now)}
+        </Text>
+        <View className="flex-row gap-stack">
           <IconButton icon="bell" label="Notificări" badge={badgeText(store.inbox.notifications)} tint={colors.foreground} onPress={() => router.push("/notifications")} />
-          <IconButton icon="calendar" label="Calendar și activități" tint={colors.foreground} onPress={() => router.push("/calendar")} />
-          <IconButton icon="person" label="Cont" tint={colors.foreground} onPress={() => router.push("/account")} />
+          {profileName ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Cont"
+              onPress={() => router.push("/account")}
+              className="h-[44px] w-[44px] items-center justify-center rounded-full active:opacity-70"
+            >
+              <Avatar name={profileName} size={44} />
+            </Pressable>
+          ) : (
+            <IconButton icon="person" label="Cont" tint={colors.foreground} onPress={() => router.push("/account")} />
+          )}
         </View>
       </View>
+      <Text variant="title" accessibilityRole="header" className="mt-stack px-margin">
+        {greeting(now, profileName)}
+      </Text>
 
       {store.state === "loading" ? (
         <View className="mt-inset">
@@ -92,6 +100,11 @@ export default function TodayScreen() {
       ) : (
         <>
           <View className="mt-inset px-margin">{next ? <NextPlate viewing={next} now={now} /> : <EmptyPlate hasData={today.length > 0} />}</View>
+          <View className="mt-item flex-row gap-item px-margin">
+            {HOME_SHORTCUTS.map((shortcut) => (
+              <ShortcutCard key={shortcut.pathname} shortcut={shortcut} badge={shortcut.badge ? badgeText(store.inbox[shortcut.badge]) : null} />
+            ))}
+          </View>
           {today.length > 0 ? <SectionTitle className="mt-group px-margin">Programul de azi</SectionTitle> : null}
         </>
       )}
@@ -220,6 +233,29 @@ function NextPlate({ viewing, now }: { viewing: Viewing; now: Date }) {
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** One of the three shortcuts under the plate: a symbol with its name below. */
+function ShortcutCard({ shortcut, badge }: { shortcut: HomeShortcut; badge: string | null }) {
+  const colors = useThemeColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={badge ? `${shortcut.accessibilityLabel}, ${badge} necitite` : shortcut.accessibilityLabel}
+      onPress={() => router.push(shortcut.params ? { pathname: shortcut.pathname, params: shortcut.params } : shortcut.pathname)}
+      className="min-h-[72px] flex-1 items-center justify-center gap-inline rounded-card bg-card px-stack py-item active:opacity-70"
+    >
+      <View>
+        <SymbolView {...symbolProps(shortcut.icon)} size={24} tintColor={colors.foreground} />
+        {badge ? (
+          <View className="absolute right-[-12px] top-[-6px] min-h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brass px-[4px]">
+            <Text className="font-mb text-[11px] leading-[14px] text-[#0e1e2b]">{badge}</Text>
+          </View>
+        ) : null}
+      </View>
+      <Text className="font-ms text-[13px] leading-[18px] text-foreground">{shortcut.label}</Text>
+    </Pressable>
   );
 }
 

@@ -4,8 +4,8 @@ import { QUICK_ADD_TITLE } from "./quick-add";
 
 // The tabs, defined once for the phones' native bar and the web bar.
 export const TABS = [
-  { name: "index", title: "Azi", sf: { default: "calendar", selected: "calendar" }, md: "today", web: "today" },
-  { name: "properties", title: "Proprietăți", sf: { default: "house", selected: "house.fill" }, md: "home_work", web: "home_work" },
+  { name: "index", title: "Acasă", sf: { default: "house", selected: "house.fill" }, md: "home", web: "home" },
+  { name: "properties", title: "Proprietăți", sf: { default: "building.2", selected: "building.2.fill" }, md: "apartment", web: "apartment" },
   { name: "leads", title: "Lead-uri", sf: { default: "person.2", selected: "person.2.fill" }, md: "group", web: "group" },
   { name: "clients", title: "Clienți", sf: { default: "person.crop.rectangle.stack", selected: "person.crop.rectangle.stack.fill" }, md: "contacts", web: "contacts" },
 ] as const;
