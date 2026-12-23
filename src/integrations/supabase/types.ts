@@ -1105,6 +1105,9 @@ export type Database = {
       agency_registration_requests: {
         Row: {
           agency_name: string
+          anaf_inactive_since: string | null
+          anaf_status: string | null
+          anaf_verified_at: string | null
           created_at: string
           cui: string
           email: string | null
@@ -1126,6 +1129,9 @@ export type Database = {
         ComputedFields: never
         Insert: {
           agency_name: string
+          anaf_inactive_since?: string | null
+          anaf_status?: string | null
+          anaf_verified_at?: string | null
           created_at?: string
           cui: string
           email?: string | null
@@ -1146,6 +1152,9 @@ export type Database = {
         }
         Update: {
           agency_name?: string
+          anaf_inactive_since?: string | null
+          anaf_status?: string | null
+          anaf_verified_at?: string | null
           created_at?: string
           cui?: string
           email?: string | null
@@ -17592,6 +17601,19 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      registration_company_check: {
+        Args: { _cui: string; _user_id: string }
+        Returns: {
+          company_status: string
+          cui_digits: string
+          inactive_since: string
+          legal_name: string
+          message: string
+          ok: boolean
+          trade_registry_number: string
+          verified_at: string
+        }[]
+      }
       reject_registration_request: {
         Args: { _reason?: string; _request_id: string }
         Returns: undefined
@@ -18056,31 +18078,19 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
-      submit_agency_registration_request:
-        | {
-            Args: {
-              _agency_name: string
-              _cui: string
-              _full_name: string
-              _legal_name: string
-              _phone?: string
-              _trade_registry_number: string
-            }
-            Returns: string
-          }
-        | {
-            Args: {
-              _agency_name: string
-              _cui: string
-              _full_name: string
-              _legal_name: string
-              _phone?: string
-              _requested_plan?: string
-              _requested_term?: string
-              _trade_registry_number: string
-            }
-            Returns: string
-          }
+      submit_agency_registration_request: {
+        Args: {
+          _agency_name: string
+          _cui: string
+          _full_name: string
+          _legal_name: string
+          _phone?: string
+          _requested_plan?: string
+          _requested_term?: string
+          _trade_registry_number: string
+        }
+        Returns: string
+      }
       submit_subscription_request: {
         Args: {
           _note?: string

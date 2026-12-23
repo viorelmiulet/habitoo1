@@ -2941,6 +2941,13 @@
       "when": 1798022012126,
       "tag": "0419_blg2_blog_december_articles_published",
       "breakpoints": true
+    },
+    {
+      "idx": 420,
+      "version": "7",
+      "when": 1798023478912,
+      "tag": "0420_enr1_registration_requires_anaf_company",
+      "breakpoints": true
     }
   ]
 }
