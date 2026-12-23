@@ -2,6 +2,8 @@ import { DarkTheme, DefaultTheme, type Theme } from "expo-router";
 import { colorScheme, useColorScheme } from "nativewind";
 import { type ColorValue, DynamicColorIOS, Platform, StyleSheet } from "react-native";
 
+import type { WaitingTone } from "./home";
+
 export { innerRadius, radius } from "./radius";
 
 // Spacing steps in pt; the same names as the Tailwind spacing tokens.
@@ -54,6 +56,20 @@ export const palette = {
 // Fixed in both appearances: brass and the lettering on the navy plate.
 export const brand = { brass: "#d6a85a", onPlate: "#f2f4f6", onPlateMuted: "#a9b4bf", navy: "#0e1e2b" } as const;
 
+// The circles of the „Te așteaptă” rows on Acasă: a quiet tint behind the symbol, per appearance. Defined only here.
+export const waitingTones: Record<keyof typeof palette, Record<WaitingTone, { circle: string; icon: string }>> = {
+  light: {
+    copper: { circle: "#f3e6d8", icon: "#8a4b1f" },
+    green: { circle: "#dcf0e3", icon: "#1f6b3f" },
+    teal: { circle: "#d8eeee", icon: "#17666b" },
+  },
+  dark: {
+    copper: { circle: "#3a2a1c", icon: "#e0a877" },
+    green: { circle: "#173526", icon: "#7fd3a0" },
+    teal: { circle: "#14343a", icon: "#7ccfd4" },
+  },
+};
+
 // Manrope, one family name per weight (React Native picks a font file by name).
 export const font = { medium: "Manrope_500Medium", semibold: "Manrope_600SemiBold", bold: "Manrope_700Bold", heavy: "Manrope_800ExtraBold" } as const;
 
@@ -67,6 +83,10 @@ export function useAppColorScheme(): ColorScheme {
 
 export function useThemeColors(): ThemeColors {
   return palette[useAppColorScheme()];
+}
+
+export function useWaitingTones() {
+  return waitingTones[useAppColorScheme()];
 }
 
 /**

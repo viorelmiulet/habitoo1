@@ -10,20 +10,18 @@ import { SectionTitle } from "@/components/app/SectionTitle";
 import { SkeletonBlock, SkeletonRows } from "@/components/app/Skeleton";
 import { useNow } from "@/components/native";
 import { TabActionFab } from "@/components/tab-action";
-import { Shelf } from "@/components/ui/Shelf";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import type { Lead } from "@/lib/data";
 import { badgeText } from "@/lib/inbox";
 import { success, tick } from "@/lib/haptics";
-import { greeting, HOME_SHORTCUTS, type HomeShortcut } from "@/lib/home";
+import { daySummary, greeting, HOME_SHORTCUTS, type HomeShortcut, type WaitingRow, waitingRows } from "@/lib/home";
 import { readable } from "@/lib/layout";
-import { agoLabel, clock, dayTitle, isSameDay, longDate, nextViewing, startOfDay, untilLabel, type Viewing } from "@/lib/schedule";
+import { clock, dayTitle, isSameDay, longDate, nextViewing, startOfDay, untilLabel, type Viewing } from "@/lib/schedule";
 import { call, directions, useTabPadding } from "@/lib/screen";
 import { problemText, useStore } from "@/lib/store";
 import { symbolProps } from "@/lib/symbols";
 import { tabAction } from "@/lib/tabs";
-import { brand, innerRadius, radius, useThemeColors } from "@/lib/theme";
+import { brand, innerRadius, radius, useThemeColors, useWaitingTones } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const TABULAR = { fontVariant: ["tabular-nums" as const] };
@@ -45,7 +43,8 @@ export default function TodayScreen() {
     time,
     viewings: later.filter((v) => startOfDay(v.at).getTime() === time),
   }));
-  const newLeads = store.leads.filter((l) => l.stage === "new");
+  const waiting = waitingRows(store.inbox, now);
+  const summary = daySummary(store.inbox.newLeads, next && isSameDay(next.at, now) ? clock(next.at) : null);
   const profileName = store.profile?.name?.trim() || null;
 
   const setDone = (viewing: Viewing, done: boolean) => {
@@ -89,6 +88,7 @@ export default function TodayScreen() {
       <Text variant="title" accessibilityRole="header" className="mt-stack px-margin">
         {greeting(now, profileName)}
       </Text>
+      {store.state === "ready" ? <Text className="mt-inline px-margin font-m text-[17px] leading-[22px] text-muted-foreground">{summary}</Text> : null}
 
       {store.state === "loading" ? (
         <View className="mt-inset">
@@ -100,6 +100,19 @@ export default function TodayScreen() {
       ) : (
         <>
           <View className="mt-inset px-margin">{next ? <NextPlate viewing={next} now={now} /> : <EmptyPlate hasData={today.length > 0} />}</View>
+          {waiting.length > 0 ? (
+            <View className="mt-group px-margin">
+              <SectionTitle>Te așteaptă</SectionTitle>
+              <View className="overflow-hidden rounded-card bg-card">
+                {waiting.map((row, i) => (
+                  <View key={row.key}>
+                    {i > 0 ? <View className="ml-[68px] h-hairline bg-border" /> : null}
+                    <WaitingRowView row={row} />
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : null}
           <View className="mt-item flex-row gap-item px-margin">
             {HOME_SHORTCUTS.map((shortcut) => (
               <ShortcutCard key={shortcut.pathname} shortcut={shortcut} badge={shortcut.badge ? badgeText(store.inbox[shortcut.badge]) : null} />
@@ -128,18 +141,6 @@ export default function TodayScreen() {
           </View>
         ))}
 
-        {newLeads.length > 0 ? (
-          <View className="mt-group">
-            <SectionTitle className="px-margin">Lead-uri noi</SectionTitle>
-            <Shelf
-              data={newLeads.slice(0, 12)}
-              keyExtractor={(l) => l.id}
-              itemWidth={264}
-              accessibilityLabel="Lead-uri noi"
-              renderItem={(lead) => <LeadCard lead={lead} now={now} />}
-            />
-          </View>
-        ) : null}
       </View>
     ) : undefined;
 
@@ -319,33 +320,31 @@ function AgendaRow({ viewing, onToggle }: { viewing: Viewing; onToggle?: () => v
   );
 }
 
-function LeadCard({ lead, now }: { lead: Lead; now: Date }) {
+/** One thing waiting for the agent: a tinted circle, up to two lines and a chevron; the whole row opens it. */
+function WaitingRowView({ row }: { row: WaitingRow }) {
+  const colors = useThemeColors();
+  const tone = useWaitingTones()[row.tone];
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${lead.name}${lead.wants ? `, ${lead.wants}` : ""}`}
-      onPress={() => router.push(`/lead/${lead.id}`)}
-      className="min-h-[148px] rounded-card bg-card p-inset active:opacity-80"
+      accessibilityLabel={row.subtitle ? `${row.title}, ${row.subtitle}` : row.title}
+      onPress={() => router.push(row.pathname)}
+      className="min-h-[60px] flex-row items-center gap-item px-inset py-stack active:bg-secondary"
     >
-      <View className="flex-row items-center gap-item">
-        <Avatar name={lead.name} size={40} />
-        <View className="flex-1">
-          <Text className="font-mb text-[17px] leading-[22px]" numberOfLines={1}>
-            {lead.name}
-          </Text>
-          <Text variant="caption">{agoLabel(lead.createdAt, now)}</Text>
-        </View>
+      <View className="h-[40px] w-[40px] items-center justify-center rounded-full" style={{ backgroundColor: tone.circle }}>
+        <SymbolView {...symbolProps(row.icon)} size={20} tintColor={tone.icon} />
       </View>
-      {lead.wants ? (
-        <Text className="mt-item font-m text-[15px] leading-[20px] text-foreground" numberOfLines={2}>
-          {lead.wants}
+      <View className="flex-1">
+        <Text className="font-ms text-[17px] leading-[22px] text-foreground" numberOfLines={1}>
+          {row.title}
         </Text>
-      ) : null}
-      {lead.source ? (
-        <Text variant="caption" className="mt-stack">
-          {lead.source}
-        </Text>
-      ) : null}
+        {row.subtitle ? (
+          <Text variant="caption" numberOfLines={1}>
+            {row.subtitle}
+          </Text>
+        ) : null}
+      </View>
+      <SymbolView {...symbolProps("chevron.right")} size={14} tintColor={colors.mutedForeground} />
     </Pressable>
   );
 }
