@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { Notice } from "./inbox";
-import { noticeDayTitle, noticeRows, noticesFor, noticeTone, portalAfterRead, portalSummary, unreadNoticesLabel } from "./notices";
+import { nextNoticeOffset, noticeDayTitle, noticeRows, noticesFor, noticeTone, portalAfterRead, portalSummary, unreadNoticesLabel } from "./notices";
 
 const NOW = new Date(2026, 11, 23, 22, 30);
 const at = (day: number, hour = 10) => new Date(2026, 11, day, hour, 0).toISOString();
@@ -86,4 +86,19 @@ test("nuanța cercului: lead arămiu, potrivire turcoaz, restul ca înainte", ()
   expect(noticeTone("lead")).toBe("copper");
   expect(noticeTone("match")).toBe("teal");
   for (const kind of ["activity", "portal", "other"] as const) expect(noticeTone(kind)).toBeNull();
+});
+
+describe("poziția paginii următoare", () => {
+  const loaded = Array.from({ length: 50 }, (_, i) => notice(`n${i}`, { read: i < 3 }));
+  test("pe „Necitite”, doar cele încă necitite", () => {
+    expect(nextNoticeOffset("unread", loaded)).toBe(47);
+  });
+  test("pe „Toate” și pe „Portaluri”, toate cele încărcate, oricâte ar fi citite", () => {
+    expect(nextNoticeOffset("main", loaded)).toBe(50);
+    expect(nextNoticeOffset("portal", loaded)).toBe(50);
+    expect(nextNoticeOffset("main", loaded.map((n) => ({ ...n, read: true })))).toBe(50);
+  });
+  test("lista goală dă 0", () => {
+    for (const tab of ["main", "unread", "portal"] as const) expect(nextNoticeOffset(tab, [])).toBe(0);
+  });
 });

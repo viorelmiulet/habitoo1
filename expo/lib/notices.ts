@@ -23,6 +23,11 @@ export function noticesFor(tab: NoticeTab, list: readonly Notice[]): Notice[] {
   return list.filter((n) => n.kind !== "portal");
 }
 
+/** Where the next page starts in the server's list: what is loaded, but on „Necitite” only what is still unread, since an opened notification leaves that list. */
+export function nextNoticeOffset(tab: NoticeTab, items: readonly Pick<Notice, "read">[]): number {
+  return tab === "unread" ? items.filter((n) => !n.read).length : items.length;
+}
+
 const DAYS = ["duminică", "luni", "marți", "miercuri", "joi", "vineri", "sâmbătă"];
 const MONTHS = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"];
 

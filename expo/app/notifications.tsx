@@ -11,7 +11,7 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { type Notice, noticeRoute, noticeSymbol } from "@/lib/inbox";
 import { readable } from "@/lib/layout";
-import { NOTICE_EMPTY, NOTICE_TABS, type NoticeTab, noticeRows, noticesFor, noticeTone, portalAfterRead, type PortalNotices, portalSummary } from "@/lib/notices";
+import { NOTICE_EMPTY, NOTICE_TABS, nextNoticeOffset, type NoticeTab, noticeRows, noticesFor, noticeTone, portalAfterRead, type PortalNotices, portalSummary } from "@/lib/notices";
 import { agoLabel } from "@/lib/schedule";
 import { problemText, useStore } from "@/lib/store";
 import { symbolProps } from "@/lib/symbols";
@@ -27,7 +27,7 @@ export default function NotificationsScreen() {
   const toast = useToast();
   const now = useNow("minute");
   const [tab, setTab] = useState<NoticeTab>("main");
-  // What the CRM sent for the current list, unfiltered: its length is the offset of the next page.
+  // What the CRM sent for the current list, unfiltered; `nextNoticeOffset` turns it into the offset of the next page.
   const [items, setItems] = useState<Notice[] | null>(null);
   // Portal notifications, folded into one row; kept across lists so opening one on „Portaluri” shows on the row.
   const [portal, setPortal] = useState<PortalNotices | null>(null);
@@ -62,7 +62,7 @@ export default function NotificationsScreen() {
     if (!items || !more || loadingMore) return;
     const mine = request.current;
     setLoadingMore(true);
-    fetchNotifications(items.length, tab)
+    fetchNotifications(nextNoticeOffset(tab, items), tab)
       .then((page) => {
         if (mine !== request.current) return;
         setItems((before) => [...(before ?? []), ...page.notifications.filter((n) => !(before ?? []).some((b) => b.id === n.id))]);
