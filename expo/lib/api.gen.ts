@@ -1241,6 +1241,10 @@ export interface ListMobilePropertiesOutput {
     status:
       "draft" | "active" | "reserved" | "negotiation" | "sold" | "rented" | "expired" | "archived" | "__unknown__";
     photoUrl: string | null;
+    reference: string | null;
+    floor: string | null;
+    portalCount: number;
+    newLeads: number;
   }[];
   hasMore: boolean;
 }

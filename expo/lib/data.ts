@@ -1,7 +1,10 @@
 // The shapes screens work with. They mirror the CRM operations in lib/api.gen.ts; no React Native imports.
 import type { GetMobileLeadOutput, GetMobileProfileOutput, GetMobilePropertyOutput, ListMobileLeadsOutput, ListMobilePropertiesOutput } from "./api.gen";
 
-export type Property = ListMobilePropertiesOutput["properties"][number];
+/** A property as every operation sends it: the summary. */
+export type Property = NonNullable<GetMobileLeadOutput["property"]>;
+/** A property in the Proprietăți list: the summary plus what its card shows (reference, floor, portals, new leads). */
+export type PropertyListItem = ListMobilePropertiesOutput["properties"][number];
 export type PropertyDetail = GetMobilePropertyOutput;
 export type Lead = ListMobileLeadsOutput["leads"][number];
 /** Leads per stage, sent with the first page; a stage without leads may be missing. */

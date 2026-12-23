@@ -31,6 +31,17 @@ export const PropertySummary = z.object({
   photoUrl: z.string().nullable(),
 });
 
+/** O proprietate din lista telefonului: rezumatul, plus ce arată cardul din listă. Doar `listMobileProperties` o întoarce. */
+export const PropertyListItem = PropertySummary.extend({
+  reference: z.string().nullable(),
+  /** Eticheta etajului, ca în fișa proprietății. */
+  floor: z.string().nullable(),
+  /** Pe câte portaluri este publicată (bifate și sincronizate). */
+  portalCount: z.number(),
+  /** Lead-urile agentului în etapa „Nou” pentru această proprietate. */
+  newLeads: z.number(),
+});
+
 export const PropertyDetail = PropertySummary.extend({
   reference: z.string().nullable(),
   floor: z.string().nullable(),

@@ -7,7 +7,7 @@ import { Asset } from "expo-asset";
 import type { HabiStart, HabiTurn } from "./habi";
 import type { AiOverview, Autofill, CallNote, LeadAi, ListingCheck, Suggestions } from "./ai";
 import type { ClientRequest, Contact, ContactDetail } from "./clients";
-import type { Lead, Profile, Property, StageCounts } from "./data";
+import type { Lead, Profile, Property, PropertyListItem, StageCounts } from "./data";
 import type { Notice, Thread, WhatsappInbox } from "./inbox";
 import type { Viewing } from "./schedule";
 
@@ -51,16 +51,16 @@ export const sampleProfile: Profile = {
   isAdmin: false,
 };
 
-export function sampleProperties(): Property[] {
+export function sampleProperties(): PropertyListItem[] {
   const park = cover(require("../assets/sample-living-room.jpg"));
   const studio = cover(require("../assets/sample-studio.jpg"));
   const house = cover(require("../assets/sample-house.jpg"));
   const flat = cover(require("../assets/sample-new-flat.jpg"));
   return [
-    { id: id(101), title: "Apartament 3 camere, vedere spre parc", zone: "Parcul Teilor", address: "Strada Teilor 14, București", deal: "sale", price: 128500, currency: "EUR", rooms: 3, area: 78, status: "active", photoUrl: park },
-    { id: id(102), title: "Garsonieră renovată lângă metrou", zone: "Piața Florilor", address: "Bulevardul Florilor 7, București", deal: "rent", price: 420, currency: "EUR", rooms: 1, area: 34, status: "active", photoUrl: studio },
-    { id: id(103), title: "Casă cu grădină, 4 camere", zone: "Cartierul Verde", address: "Aleea Castanilor 3, Ilfov", deal: "sale", price: 215000, currency: "EUR", rooms: 4, area: 142, status: "reserved", photoUrl: house },
-    { id: id(104), title: "Apartament 2 camere, bloc nou", zone: "Parcul Teilor", address: "Strada Salcâmilor 21, București", deal: "sale", price: 94500, currency: "EUR", rooms: 2, area: 56, status: "active", photoUrl: flat },
+    { id: id(101), title: "Apartament 3 camere, vedere spre parc", zone: "Parcul Teilor", address: "Strada Teilor 14, București", deal: "sale", price: 128500, currency: "EUR", rooms: 3, area: 78, status: "active", photoUrl: park, reference: "HB-10101", floor: "4 din 8", portalCount: 6, newLeads: 0 },
+    { id: id(102), title: "Garsonieră renovată lângă metrou", zone: "Piața Florilor", address: "Bulevardul Florilor 7, București", deal: "rent", price: 420, currency: "EUR", rooms: 1, area: 34, status: "active", photoUrl: studio, reference: "HB-10102", floor: "Parter", portalCount: 4, newLeads: 1 },
+    { id: id(103), title: "Casă cu grădină, 4 camere", zone: "Cartierul Verde", address: "Aleea Castanilor 3, Ilfov", deal: "sale", price: 215000, currency: "EUR", rooms: 4, area: 142, status: "reserved", photoUrl: house, reference: "HB-10103", floor: null, portalCount: 0, newLeads: 0 },
+    { id: id(104), title: "Apartament 2 camere, bloc nou", zone: "Parcul Teilor", address: "Strada Salcâmilor 21, București", deal: "sale", price: 94500, currency: "EUR", rooms: 2, area: 56, status: "active", photoUrl: flat, reference: "HB-10104", floor: "2 din 6", portalCount: 5, newLeads: 1 },
   ];
 }
 

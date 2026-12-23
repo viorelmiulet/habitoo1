@@ -75,7 +75,7 @@ import {
 } from "./api.gen";
 import type { Activity, ActivityFields, ActivityStatus, Agent, AlertDraft, AlertStatus, MatchAlert, MatchPair } from "./agenda";
 import type { ClientRequest, Contact, ContactDetail, ContactFields, RequestDetail, RequestFields } from "./clients";
-import type { Deal, Lead, LeadDetail, Profile, Property, PropertyDetail, Stage, StageCounts } from "./data";
+import type { Deal, Lead, LeadDetail, Profile, Property, PropertyDetail, PropertyListItem, Stage, StageCounts } from "./data";
 import { placeInStage, shiftCounts } from "./leads";
 import type { HabiApproval, HabiContext, HabiDecision, HabiHistory, HabiStart, HabiTurn } from "./habi";
 import type { AiOverview, Autofill, CallNote, DescriptionChoice, LeadAi, ListingCheck, Proposal, Suggestions } from "./ai";
@@ -99,7 +99,7 @@ type Store = {
   profile: Profile | null;
   reload: () => void;
 
-  properties: Property[];
+  properties: PropertyListItem[];
   propertyFilter: PropertyFilter;
   propertiesLoading: boolean;
   propertiesMore: boolean;
@@ -257,7 +257,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const [state, setState] = useState<LoadState>("loading");
   const [problem, setProblem] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [properties, setProperties] = useState<Property[]>([]);
+  const [properties, setProperties] = useState<PropertyListItem[]>([]);
   const [propertyFilter, setPropertyFilter] = useState<PropertyFilter>(NO_FILTER);
   const [propertiesLoading, setPropertiesLoading] = useState(false);
   const [propertiesMore, setPropertiesMore] = useState(false);
