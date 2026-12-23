@@ -1,6 +1,8 @@
 // Contractul aplicației de telefon Habitoo. Fără importuri de server: schemele sunt citite și de generator.
 import { z } from "zod/v4";
 
+import { NOTIFICATION_FILTERS } from "@/lib/mobile-inbox";
+
 export const MOBILE_PAGE_SIZE = 30;
 
 export const LeadStage = z.enum(["new", "contacted", "qualified", "viewing", "offer", "negotiation", "transaction", "won", "lost"]);
@@ -378,6 +380,21 @@ export const Notification = z.object({
   opens: NotificationOpens.nullable(),
   /** Pagina de pe site a notificării, când telefonul nu are ecranul ei. */
   webUrl: z.string().nullable(),
+});
+
+export const ListNotificationsInput = z.object({
+  offset: z.number().int().min(0).max(5000).optional(),
+  /** `main`: tot ce nu e de portal; `unread`: necititele care nu sunt de portal; `portal`: doar cele de portal. Fără filtru: toate. */
+  filter: z.enum(NOTIFICATION_FILTERS).optional(),
+});
+
+export const ListNotificationsOutput = z.object({
+  notifications: z.array(Notification),
+  hasMore: z.boolean(),
+  /** Toate notificările necitite, de orice fel. */
+  unread: z.number(),
+  /** Câte notificări de portal are agentul; doar la prima pagină a filtrelor `main` și `unread`, altfel `null`. */
+  portal: z.object({ total: z.number(), unread: z.number() }).nullable(),
 });
 
 /** Insignele și numărătorile pentru „Te așteaptă”. Câmpurile noi se adaugă, cele vechi nu se schimbă. */

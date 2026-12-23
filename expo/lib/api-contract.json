@@ -6344,6 +6344,14 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 5000
+          },
+          "filter": {
+            "type": "string",
+            "enum": [
+              "main",
+              "unread",
+              "portal"
+            ]
           }
         }
       },
@@ -6462,12 +6470,36 @@
           },
           "unread": {
             "type": "number"
+          },
+          "portal": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "total": {
+                    "type": "number"
+                  },
+                  "unread": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "total",
+                  "unread"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "notifications",
           "hasMore",
-          "unread"
+          "unread",
+          "portal"
         ],
         "additionalProperties": false
       }
@@ -10444,7 +10476,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:e7401c4bff258ac0585e632fa10a7781c94f5acb592687c7edda8e49639efaf0",
+    "src/lib/api-schemas/mobile.ts": "sha256:9b3863a041a5a748b0487cca25cadca768cef4345e435d4624324991d64d1a72",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -10510,7 +10542,7 @@
     "src/lib/mobile-autofill.ts": "sha256:e5f775d14cf61c91320d445babc19baeb1a675e7dc446df0dfd8df10f2ef993a",
     "src/lib/mobile-habi.server.ts": "sha256:f6299df83903c49455e9850686042f31d51a8c14fdf1d418f7d951a3df74cd68",
     "src/lib/mobile-habi.ts": "sha256:b0342bc06fc6d1cb88638b26907191254028e963cee92debf91055c80fe275e5",
-    "src/lib/mobile-inbox.ts": "sha256:002a13c01524620c5c4fd638752295665f45c43daeaba4d822e9bb3642c88d54",
+    "src/lib/mobile-inbox.ts": "sha256:fffe134bf6090eef4f0718943f753fa1bffa7940aa80d59174b55012c4ac792c",
     "src/lib/mobile-property.ts": "sha256:f80c0ef63fa50f7cf3c1ad1122c2c67c2ca3fd150c18d0dda00d890900c868ec",
     "src/lib/neutral-image.ts": "sha256:c7498c97b6bc81c8d1f228bc74dac097d993f21bfd57a63167b648967d760d24",
     "src/lib/org-access.server.ts": "sha256:feea7cf37117c98e8968baaabdf8e8ec7588f46033ed79ae77703c504596a26c",
@@ -10777,7 +10809,7 @@
     "src/routes/api/public/mobile/match-alerts.ts": "sha256:2788019cb4ddb8696f10832a9935ac09f40792639d121b7b5588bddd6e6de4d6",
     "src/routes/api/public/mobile/matches.ts": "sha256:5cdbbd4b5bce598e4a506c63639806816f4e2f5747cb1335ea422abf447bef88",
     "src/routes/api/public/mobile/me.ts": "sha256:6d0006b5909a84092418a58f1844cf8601add49ed39983684253312ffaeaf8f2",
-    "src/routes/api/public/mobile/notifications.ts": "sha256:3c70919a0a77b54154c007230487c3d21caf361a463d86bcf5bc8ff7b169072e",
+    "src/routes/api/public/mobile/notifications.ts": "sha256:cf0f97b6b88639504eea276bd927c7bc249729073174afb4e740488ca80c6f9f",
     "src/routes/api/public/mobile/properties.$id.autofill.ts": "sha256:8f2973328d32409e37a15d78e37bb45ecb5d49f0b2b05dfcd47c5dc8fa508ebf",
     "src/routes/api/public/mobile/properties.$id.check.ts": "sha256:72d6e9085dbd413b1972cd75e77a2d8954b262de96e495c586c6b39eeed6ddc1",
     "src/routes/api/public/mobile/properties.$id.form.ts": "sha256:3854fcfb7cf84b77db4ea4fc2c0ad96cdfdc987dd358ffdd1667c2c8dfa5620e",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MOBILE_WHATSAPP_NOT_CONNECTED, notificationKind, notificationOpens, notificationWebUrl, toMobileThread, whatsappStatus, whatsappTarget } from "./mobile-inbox";
+import { isPortalNotificationType, MOBILE_WHATSAPP_NOT_CONNECTED, NON_PORTAL_NOTIFICATION_FILTER, notificationKind, PORTAL_NOTIFICATION_PATTERN, notificationOpens, notificationWebUrl, toMobileThread, whatsappStatus, whatsappTarget } from "./mobile-inbox";
 
 const ID = "3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
 const NOW = Date.parse("2026-12-20T10:00:00Z");
@@ -71,5 +71,31 @@ describe("WhatsApp pe telefon", () => {
     expect(whatsappStatus("failed")).toBe("failed");
     expect(whatsappTarget({ leadId: ID })).toEqual({ leadId: ID });
     expect(whatsappTarget({ phone: "0722 123 456" })).toEqual({ phone: "0722 123 456" });
+  });
+});
+
+describe("ce înseamnă „de portal”", () => {
+  const types = ["lead", "active_match", "portal", "portal_failure", "portal_republish_done", "support_ticket", null, undefined, ""];
+
+  it("regula folosită de filtru dă același rezultat ca notificationKind", () => {
+    // Filtrul din baza de date aplică tiparul cu `~`; aici îl aplicăm la fel, ca expresie regulată.
+    const pattern = new RegExp(PORTAL_NOTIFICATION_PATTERN);
+    for (const type of types) {
+      const byKind = notificationKind(type) === "portal";
+      expect(isPortalNotificationType(type)).toBe(byKind);
+      expect(typeof type === "string" && pattern.test(type)).toBe(byKind);
+    }
+    expect(types.filter((type) => isPortalNotificationType(type))).toEqual(["portal", "portal_failure", "portal_republish_done"]);
+  });
+
+  it("un tip care doar seamănă nu este de portal", () => {
+    for (const type of ["portals", "portalx_done", "my_portal", "Portal", " portal"]) {
+      expect(isPortalNotificationType(type)).toBe(false);
+      expect(notificationKind(type)).not.toBe("portal");
+    }
+  });
+
+  it("filtrul celor care nu sunt de portal păstrează notificările fără tip și folosește același tipar", () => {
+    expect(NON_PORTAL_NOTIFICATION_FILTER).toBe(`type.is.null,type.not.match."${PORTAL_NOTIFICATION_PATTERN}"`);
   });
 });

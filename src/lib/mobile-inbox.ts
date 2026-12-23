@@ -8,12 +8,31 @@ export const NOTIFICATIONS_PAGE = 50;
 
 export type NotificationKind = "lead" | "match" | "activity" | "portal" | "other";
 
+/**
+ * Ce înseamnă „de portal”, scris o singură dată: tipul `portal` sau orice tip care începe cu `portal_`.
+ * Același tipar îl citesc `notificationKind` și filtrele din baza de date (operatorul `match`, adică `~`).
+ */
+export const PORTAL_NOTIFICATION_PATTERN = "^portal(_|$)";
+
+const PORTAL_NOTIFICATION = new RegExp(PORTAL_NOTIFICATION_PATTERN);
+
+export function isPortalNotificationType(type: string | null | undefined): boolean {
+  return typeof type === "string" && PORTAL_NOTIFICATION.test(type);
+}
+
+/** Filtrul `.or(...)` pentru notificările care nu sunt de portal (cele fără tip rămân). */
+export const NON_PORTAL_NOTIFICATION_FILTER = `type.is.null,type.not.match."${PORTAL_NOTIFICATION_PATTERN}"`;
+
+/** Filele listei de pe telefon: tot ce nu e de portal, necititele care nu sunt de portal, doar cele de portal. */
+export const NOTIFICATION_FILTERS = ["main", "unread", "portal"] as const;
+export type NotificationFilter = (typeof NOTIFICATION_FILTERS)[number];
+
 export function notificationKind(type: string | null | undefined): NotificationKind {
   if (!type) return "other";
   if (type === "lead") return "lead";
   if (type === "match" || type === "active_match") return "match";
   if (type === "activity" || type === "calendar" || type === "followup") return "activity";
-  if (type === "portal" || type.startsWith("portal_")) return "portal";
+  if (isPortalNotificationType(type)) return "portal";
   return "other";
 }
 

@@ -1199,6 +1199,7 @@ export function listMobileMatches(input: ListMobileMatchesInput = {}): Promise<L
 
 export interface ListMobileNotificationsInput {
   offset?: number;
+  filter?: "main" | "unread" | "portal";
 }
 export interface ListMobileNotificationsOutput {
   notifications: {
@@ -1216,6 +1217,10 @@ export interface ListMobileNotificationsOutput {
   }[];
   hasMore: boolean;
   unread: number;
+  portal: {
+    total: number;
+    unread: number;
+  } | null;
 }
 /** Notificările agentului, aceleași ca pe site, cele mai noi întâi. */
 export function listMobileNotifications(input: ListMobileNotificationsInput = {}): Promise<ListMobileNotificationsOutput> {

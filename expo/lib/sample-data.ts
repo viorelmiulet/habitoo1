@@ -8,6 +8,7 @@ import type { HabiStart, HabiTurn } from "./habi";
 import type { AiOverview, Autofill, CallNote, LeadAi, ListingCheck, Suggestions } from "./ai";
 import type { ClientRequest, Contact, ContactDetail } from "./clients";
 import type { Lead, Profile, Property, PropertyListItem, StageCounts } from "./data";
+import type { ListMobileNotificationsOutput } from "./api.gen";
 import type { Notice, Thread, WhatsappInbox } from "./inbox";
 import type { Viewing } from "./schedule";
 
@@ -147,6 +148,9 @@ export function sampleContactDetail(contactId: string, now = new Date()): Contac
     requests: sampleRequests(now).filter((r) => r.contact?.id === contactId),
   };
 }
+
+/** The portal notifications the „Toate” and „Necitite” lists fold into one row: how many there are, and how many unread. */
+export const SAMPLE_PORTAL_NOTICES: NonNullable<ListMobileNotificationsOutput["portal"]> = { total: 14, unread: 3 };
 
 export function sampleNotices(now = new Date()): Notice[] {
   const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
