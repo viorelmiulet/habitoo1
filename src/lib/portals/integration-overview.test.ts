@@ -43,7 +43,7 @@ describe("public integrations overview", () => {
     expect(def?.configuration_schema.fields).toEqual([]);
   });
   it("only implemented lead integrations advertise lead intake", () => {
-    expect(INTEGRATION_OVERVIEW.filter((p) => p.badges.includes("Lead-uri în CRM")).map((p) => p.id).sort()).toEqual(["homezz", "properstar", "storia", "vdi"]);
+    expect(INTEGRATION_OVERVIEW.filter((p) => p.badges.includes("Lead-uri în CRM")).map((p) => p.id).sort()).toEqual(["homezz", "mvaimobiliare", "properstar", "storia", "vdi"]);
   });
   it("derives labels from changed capabilities rather than portal names", () => {
     const def = getPortalDefinition("storia");
