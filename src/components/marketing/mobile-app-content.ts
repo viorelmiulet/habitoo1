@@ -4,6 +4,8 @@ import type { FaqItem } from "@/components/marketing/FaqSection";
 /** Adresa aplicației din Google Play. */
 export const ANDROID_APP_URL = "https://play.google.com/store/apps/details?id=com.rork.habitoocrm";
 export const ANDROID_APP_NAME = "Habitoo: CRM imobiliar";
+/** Aplicația pentru iPhone nu este publicată: buton inactiv, fără link către App Store. */
+export const IOS_APP_SOON_LABEL = "App Store · în curând";
 
 export const HOME_MOBILE_APP = {
   id: "aplicatie-android",

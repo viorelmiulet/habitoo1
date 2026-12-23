@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
-import { ANDROID_APP_URL, HOME_MOBILE_APP } from "@/components/marketing/mobile-app-content";
+import { ANDROID_APP_URL, HOME_MOBILE_APP, IOS_APP_SOON_LABEL } from "@/components/marketing/mobile-app-content";
 import { HomeMobileApp } from "./HomeMobileApp";
 
 describe("secțiunea „Aplicația Habitoo pentru Android” de pe prima pagină", () => {
@@ -18,6 +18,25 @@ describe("secțiunea „Aplicația Habitoo pentru Android” de pe prima pagină
     expect(store?.getAttribute("rel")).toContain("noopener");
     expect(more?.getAttribute("href")).toBe("/aplicatie-mobila");
     expect(more?.hasAttribute("target")).toBe(false);
+  });
+
+  it("„App Store · în curând” este un buton inactiv, fără link, între cele două linkuri", () => {
+    const soon = [...host.querySelectorAll("button")].filter((b) => b.textContent?.trim() === IOS_APP_SOON_LABEL);
+    expect(IOS_APP_SOON_LABEL).toBe("App Store · în curând");
+    expect(soon).toHaveLength(1);
+    expect(soon[0]!.disabled).toBe(true);
+    expect(soon[0]!.getAttribute("aria-disabled")).toBe("true");
+    expect(soon[0]!.closest("a")).toBeNull();
+    expect([...soon[0]!.parentElement!.children].map((el) => el.tagName)).toEqual(["A", "BUTTON", "A"]);
+    expect(host.innerHTML).not.toContain("apps.apple.com");
+    expect([...host.querySelectorAll("a")].some((a) => /apple\.com/.test(a.getAttribute("href") ?? ""))).toBe(false);
+  });
+
+  it("home.md are textul „App Store · în curând” după linkul Google Play, fără link", () => {
+    const md = readFileSync("src/lib/marketing/content/home.md", "utf8");
+    expect(md).toContain(`[Descarcă din Google Play](${ANDROID_APP_URL}) App Store · în curând`);
+    expect(md).not.toContain("[App Store");
+    expect(md).not.toContain("apps.apple.com");
   });
 
   it("afișează eticheta, titlul, textul și cele trei puncte", () => {

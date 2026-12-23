@@ -145,7 +145,7 @@ Aplicația Habitoo pentru Android este disponibilă în Google Play. Intri cu ac
 * Suni sau scrii pe WhatsApp din fișa clientului
 * Poze și publicare pe portaluri, direct din telefon
 
-[Descarcă din Google Play](https://play.google.com/store/apps/details?id=com.rork.habitoocrm) [Află mai multe](/aplicatie-mobila)
+[Descarcă din Google Play](https://play.google.com/store/apps/details?id=com.rork.habitoocrm) App Store · în curând [Află mai multe](/aplicatie-mobila)
 
 Extensie Chrome
 

@@ -4,7 +4,7 @@ Aplicație mobilă
 
 CRM-ul imobiliar Habitoo, pe telefon: programul zilei, lead-uri, clienți și proprietăți, cu același cont ca pe site. Descarcă aplicația din Google Play.
 
-[Descarcă din Google Play](https://play.google.com/store/apps/details?id=com.rork.habitoocrm)
+[Descarcă din Google Play](https://play.google.com/store/apps/details?id=com.rork.habitoocrm) App Store · în curând
 
 Pentru telefoane cu Android 8.0 sau mai nou. Versiunea pentru iPhone este în pregătire.
 

@@ -117,6 +117,21 @@ describe("pagina publică /aplicatie-mobila", () => {
     expect(host.querySelector("[data-public-answer]")?.textContent).toContain(MAIN_ANSWERS["/aplicatie-mobila"]);
   });
 
+  it("„App Store · în curând” este un buton inactiv lângă butonul Google Play, fără link către App Store", () => {
+    const host = document.createElement("div");
+    host.innerHTML = renderToString(<MobileAppPage />);
+    const soon = [...host.querySelectorAll("button")].filter((b) => b.textContent?.trim() === "App Store · în curând");
+    expect(soon).toHaveLength(1);
+    expect(soon[0]!.disabled).toBe(true);
+    expect(soon[0]!.getAttribute("aria-disabled")).toBe("true");
+    expect(soon[0]!.closest("a")).toBeNull();
+    expect(soon[0]!.previousElementSibling?.textContent?.trim()).toBe("Descarcă din Google Play");
+    expect(host.innerHTML).not.toContain("apps.apple.com");
+    expect(md).toContain(`[Descarcă din Google Play](${ANDROID_APP_URL}) App Store · în curând`);
+    expect(md).not.toContain("[App Store");
+    expect(md).not.toContain("apps.apple.com");
+  });
+
   it("pagina trimite la „Habitoo în browserul telefonului”", () => {
     const host = document.createElement("div");
     host.innerHTML = renderToString(<MobileAppPage />);

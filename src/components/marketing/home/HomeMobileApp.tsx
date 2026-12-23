@@ -1,6 +1,6 @@
 import { ArrowRight, Check } from "lucide-react";
 import markDark from "@/assets/brand/habitoo-mark-dark.png.asset.json";
-import { ANDROID_APP_NAME, ANDROID_APP_URL, HOME_MOBILE_APP, MOBILE_APP_PATH } from "@/components/marketing/mobile-app-content";
+import { ANDROID_APP_NAME, ANDROID_APP_URL, HOME_MOBILE_APP, IOS_APP_SOON_LABEL, MOBILE_APP_PATH } from "@/components/marketing/mobile-app-content";
 import { Container, Eyebrow } from "@/components/marketing/Section";
 import { Reveal } from "@/components/motion";
 
@@ -15,10 +15,13 @@ export function HomeMobileApp() {
               <Eyebrow className="text-gold">{HOME_MOBILE_APP.eyebrow}</Eyebrow>
               <h2 className="mt-4 text-3xl text-balance sm:text-4xl">{HOME_MOBILE_APP.title}</h2>
               <p className="mt-4 text-base leading-relaxed ds-text-2">{HOME_MOBILE_APP.description}</p>
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:[&>*]:whitespace-nowrap">
                 <a href={ANDROID_APP_URL} target="_blank" rel="noopener noreferrer" className="ds-btn ds-btn-primary btn-lift">
                   {HOME_MOBILE_APP.cta} <ArrowRight className="size-4" aria-hidden />
                 </a>
+                <button type="button" disabled aria-disabled="true" className="ds-btn ds-btn-ghost cursor-not-allowed border-[color:rgba(224,178,92,0.4)] opacity-60">
+                  {IOS_APP_SOON_LABEL}
+                </button>
                 <a href={MOBILE_APP_PATH} className="ds-btn ds-btn-ghost border-[color:rgba(224,178,92,0.4)]">{HOME_MOBILE_APP.more}</a>
               </div>
             </div>

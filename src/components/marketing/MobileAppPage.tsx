@@ -9,7 +9,7 @@ import { FaqSection } from "@/components/marketing/FaqSection";
 import { Container, Section, SectionHeading } from "@/components/marketing/Section";
 import { CtaBand } from "@/components/marketing/CtaBand";
 import {
-  ANDROID_APP_URL, MOBILE_APP_BROWSER_LINK, MOBILE_APP_CTA, MOBILE_APP_DESCRIPTION, MOBILE_APP_EYEBROW, MOBILE_APP_FEATURES_TITLE, MOBILE_APP_HERO_NOTE,
+  ANDROID_APP_URL, IOS_APP_SOON_LABEL, MOBILE_APP_BROWSER_LINK, MOBILE_APP_CTA, MOBILE_APP_DESCRIPTION, MOBILE_APP_EYEBROW, MOBILE_APP_FEATURES_TITLE, MOBILE_APP_HERO_NOTE,
   MOBILE_APP_SHOTS_NOTE, MOBILE_APP_SHOTS_TITLE, MOBILE_APP_SITE_TEXT, MOBILE_APP_SITE_TITLE, MOBILE_APP_STEPS_TITLE, MOBILE_APP_TITLE, MOBILE_BROWSER_SLUG,
   mobileAppFaq, mobileAppFeatureNotes, mobileAppFeatures, mobileAppShotAlts, mobileAppSteps,
 } from "@/components/marketing/mobile-app-content";
@@ -26,10 +26,11 @@ export function MobileAppPage() {
       <section className="mk-page-hero border-b">
         <Container className="py-14 sm:py-20">
           <SectionHeading as="h1" eyebrow={MOBILE_APP_EYEBROW} title={MOBILE_APP_TITLE} text={MOBILE_APP_DESCRIPTION} />
-          <div className="mt-8 flex justify-center">
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button size="lg" asChild className="btn-lift">
               <a href={ANDROID_APP_URL} target="_blank" rel="noopener noreferrer">{MOBILE_APP_CTA}<ArrowRight aria-hidden /></a>
             </Button>
+            <Button type="button" size="lg" variant="outline" disabled aria-disabled="true" className="cursor-not-allowed opacity-60 disabled:opacity-60">{IOS_APP_SOON_LABEL}</Button>
           </div>
           <p className="mt-4 text-center text-sm text-muted-foreground">{MOBILE_APP_HERO_NOTE}</p>
         </Container>
