@@ -48,7 +48,7 @@ Funcțiile AI apar în aplicație când sunt pornite pentru agenția ta.
 
    ### Instalează
 
-   Deschizi Google Play și instalezi „Habitoo: CRM imobiliar”.
+   Deschizi Google Play și instalezi „Habitoo CRM imobiliar AI”.
 2. 2
 
    ### Autentifică-te

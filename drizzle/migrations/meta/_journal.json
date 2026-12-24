@@ -2948,6 +2948,13 @@
       "when": 1798023478912,
       "tag": "0420_enr1_registration_requires_anaf_company",
       "breakpoints": true
+    },
+    {
+      "idx": 421,
+      "version": "7",
+      "when": 1798136735973,
+      "tag": "0421_nm1_blog_android_app_name",
+      "breakpoints": true
     }
   ]
 }

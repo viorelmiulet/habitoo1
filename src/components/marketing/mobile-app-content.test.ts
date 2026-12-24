@@ -11,7 +11,7 @@ const homeMd = readFileSync("src/lib/marketing/content/home.md", "utf8");
 describe("aplicația de Android pe site-ul public", () => {
   it("linkul și numele din Google Play sunt cele publicate", () => {
     expect(ANDROID_APP_URL).toBe("https://play.google.com/store/apps/details?id=com.rork.habitoocrm");
-    expect(ANDROID_APP_NAME).toBe("Habitoo: CRM imobiliar");
+    expect(ANDROID_APP_NAME).toBe("Habitoo CRM imobiliar AI");
   });
 
   it("răspunsul din întrebări frecvente spune că aplicația există, nu că urmează", () => {

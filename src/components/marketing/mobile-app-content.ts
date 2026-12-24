@@ -3,7 +3,7 @@ import type { FaqItem } from "@/components/marketing/FaqSection";
 
 /** Adresa aplicației din Google Play. */
 export const ANDROID_APP_URL = "https://play.google.com/store/apps/details?id=com.rork.habitoocrm";
-export const ANDROID_APP_NAME = "Habitoo: CRM imobiliar";
+export const ANDROID_APP_NAME = "Habitoo CRM imobiliar AI";
 /** Aplicația pentru iPhone nu este publicată: buton inactiv, fără link către App Store. */
 export const IOS_APP_SOON_LABEL = "App Store · în curând";
 
@@ -56,7 +56,7 @@ export const mobileAppFeatureNotes = [
 
 export const MOBILE_APP_STEPS_TITLE = "Trei pași";
 export const mobileAppSteps = [
-  { title: "Instalează", text: "Deschizi Google Play și instalezi „Habitoo: CRM imobiliar”." },
+  { title: "Instalează", text: "Deschizi Google Play și instalezi „Habitoo CRM imobiliar AI”." },
   { title: "Autentifică-te", text: "Intri cu același email și aceeași parolă ca pe site. Nu ai nevoie de un cont nou." },
   { title: "Lucrează din telefon", text: "Găsești proprietățile, lead-urile, clienții și vizionările agenției. Ce adaugi în aplicație apare și pe site." },
 ] as const;

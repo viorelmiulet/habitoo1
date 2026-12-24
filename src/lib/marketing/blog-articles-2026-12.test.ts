@@ -27,6 +27,12 @@ const OLD_COVER = `covers/${SLUG}.webp`;
 const NEW_COVER = `covers/${SLUG}-v2.webp`;
 const coverMigrationFile = readdirSync("drizzle/migrations").find((f) => f.includes("cov1_blog_android_cover"))!;
 const coverSql = readFileSync(join("drizzle/migrations", coverMigrationFile), "utf8");
+// NM1 (24 decembrie 2026): numele din Google Play s-a schimbat; migrarea inițială păstrează numele de atunci.
+const OLD_APP_NAME = "„Habitoo: CRM imobiliar”";
+const NEW_APP_NAME = "„Habitoo CRM imobiliar AI”";
+const asFirstInserted = (value: string) => value.replaceAll(NEW_APP_NAME, OLD_APP_NAME);
+const nameMigrationFile = readdirSync("drizzle/migrations").find((f) => f.includes("nm1_blog_android_app_name"))!;
+const nameSql = readFileSync(join("drizzle/migrations", nameMigrationFile), "utf8");
 
 describe("articolul de blog din 23 decembrie 2026", () => {
   it("este primul din cele două articole ale registrului, cu datele aprobate", () => {
@@ -73,12 +79,12 @@ describe("articolul de blog din 23 decembrie 2026", () => {
   });
 
   it("migrarea inserează exact textele din registru, ca ciornă", () => {
-    expect(sql).toContain(quoted(article.content));
+    expect(sql).toContain(quoted(asFirstInserted(article.content)));
     expect(sql).toContain(quoted(article.excerpt));
     expect(sql).toContain(quoted(article.title));
     expect(sql).toContain(quoted(article.seo_title));
     expect(sql).toContain(quoted(article.seo_description));
-    expect(sql).toContain(`${quoted(JSON.stringify(article.faq))}::jsonb`);
+    expect(sql).toContain(`${quoted(asFirstInserted(JSON.stringify(article.faq)))}::jsonb`);
     expect(sql).toContain(`ARRAY[${POINTS.map(quoted).join(",")}]::text[]`);
     expect(sql).toContain(quoted(OLD_COVER));
     expect(sql).not.toContain(NEW_COVER);
@@ -86,6 +92,20 @@ describe("articolul de blog din 23 decembrie 2026", () => {
     expect(sql).not.toMatch(/published(?!_at)/);
     expect(sql).toContain(`WHERE NOT EXISTS (SELECT 1 FROM public.blog_posts WHERE slug = ${quoted(SLUG)})`);
     expect(sql).not.toMatch(/\b(UPDATE|DELETE)\b/);
+  });
+
+  it("numele nou al aplicației: o dată în text, o dată în întrebări, schimbat doar la acest articol", () => {
+    const faq = JSON.stringify(article.faq);
+    expect(article.content.split(NEW_APP_NAME)).toHaveLength(2);
+    expect(faq.split(NEW_APP_NAME)).toHaveLength(2);
+    expect(article.content + faq).not.toContain("Habitoo: CRM imobiliar");
+    expect(article.content).toContain(`[${NEW_APP_NAME}](https://play.google.com/store/apps/details?id=com.rork.habitoocrm)`);
+    const statements = nameSql.replace(/^\s*--.*$/gm, "").split(";").map((part) => part.trim()).filter(Boolean);
+    expect(statements).toHaveLength(1);
+    expect(statements[0]!).toContain(`replace(content, '${OLD_APP_NAME}', '${NEW_APP_NAME}')`);
+    expect(statements[0]!).toContain(`replace(faq::text, '${OLD_APP_NAME}', '${NEW_APP_NAME}')::jsonb`);
+    expect(statements[0]!).toContain(`WHERE slug = '${SLUG}'`);
+    expect(nameSql).not.toMatch(/\b(INSERT|DELETE|status|published_at|title|excerpt)\b/);
   });
 
   it("coperta fără pictogramă de persoană are adresă nouă, schimbată doar la acest articol", () => {

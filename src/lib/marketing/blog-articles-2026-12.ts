@@ -109,7 +109,7 @@ Pe site faci restul: setările agenției, echipa, activarea portalurilor, contra
 
 ## Cum instalezi aplicația
 
-1. Deschizi Google Play și instalezi [„Habitoo: CRM imobiliar”](https://play.google.com/store/apps/details?id=com.rork.habitoocrm).
+1. Deschizi Google Play și instalezi [„Habitoo CRM imobiliar AI”](https://play.google.com/store/apps/details?id=com.rork.habitoocrm).
 2. Intri cu același email și aceeași parolă ca pe site. Nu ai nevoie de un cont nou.
 3. Găsești aceleași proprietăți, lead-uri, clienți și vizionări ca pe site.
 
@@ -125,7 +125,7 @@ Aplicația se descarcă gratuit din Google Play și se folosește cu contul tău
 
 Dacă abia alegi un CRM, citește și [CRM imobiliar: ghid practic pentru agenții](/blog/crm-imobiliar-ghid-practic-pentru-agentii).`,
   faq: [
-    { q: "Habitoo are aplicație pentru Android?", a: "Da. Aplicația se numește „Habitoo: CRM imobiliar”, este disponibilă în Google Play și funcționează pe telefoane cu Android 8.0 sau mai nou." },
+    { q: "Habitoo are aplicație pentru Android?", a: "Da. Aplicația se numește „Habitoo CRM imobiliar AI”, este disponibilă în Google Play și funcționează pe telefoane cu Android 8.0 sau mai nou." },
     { q: "Am nevoie de un cont nou ca să folosesc aplicația?", a: "Nu. Intri cu același email și aceeași parolă ca pe site, iar ce adaugi pe telefon apare și pe calculator." },
     { q: "Pot adăuga poze și publica anunțuri din telefon?", a: "Da. Fotografiezi proprietatea sau alegi poze din galerie, stabilești coperta, apoi bifezi portalurile și apeși „Publică”. Portalurile se activează și se conectează din Setări, pe site." },
     { q: "Ce nu pot face din aplicație?", a: "Setările agenției, echipa, activarea portalurilor, contractele și rapoartele se fac pe site, care funcționează și în browserul telefonului." },
