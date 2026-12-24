@@ -60,3 +60,15 @@ describe("emailul „cerere către platformă”", () => {
     for (const bad of [null, undefined, "", "fără-adresă", "a@b", "a b@example.test", "a@example.test, b@example.test"]) expect(replyAddress(bad)).toBeNull();
   });
 });
+
+describe("propoziția de sub buton", () => {
+  const note = "Răspunsul trimis prin email ajunge direct la utilizator și nu apare în tichet.";
+  it("apare după buton, în email și în textul simplu; fără ea, emailul rămâne ca înainte", async () => {
+    const entry = TEMPLATES["platform-request"]!;
+    const html = await render(createElement(entry.component, { ...data, actionNote: note }));
+    expect(html).toContain(note);
+    expect(html.indexOf(note)).toBeGreaterThan(html.indexOf("Vezi cererea"));
+    expect(platformRequestText({ ...data, actionNote: note }).endsWith(`Vezi cererea: https://crm.habitoo.ro/superadmin/agencies\n\n${note}`)).toBe(true);
+    expect(await render(createElement(entry.component, data))).not.toContain(note);
+  });
+});

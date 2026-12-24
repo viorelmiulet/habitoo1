@@ -267,6 +267,10 @@ export const createSupportTicket = createServerFn({ method: "POST" })
       );
     }
 
+    // Email în căsuța platformei; nu aruncă și nu schimbă rezultatul: tichetul e deja salvat.
+    const { notifySupportTicketCreated } = await import("@/lib/support-ticket-email.server");
+    await notifySupportTicketCreated(ticketId);
+
     return { ok: true as const, ticketId };
   });
 
@@ -347,14 +351,14 @@ async function appendMessage(
   admin: Awaited<ReturnType<typeof loadAdmin>>,
   ticket: TicketDbRow,
   input: { senderId: string; body: string; isStaff: boolean; isInternalNote: boolean },
-) {
-  const { error } = await admin.from("support_ticket_messages").insert({
+): Promise<string | null> {
+  const { data: message, error } = await admin.from("support_ticket_messages").insert({
     ticket_id: ticket.id,
     sender_id: input.senderId,
     is_staff: input.isStaff,
     is_internal_note: input.isInternalNote,
     body: input.body,
-  } as never);
+  } as never).select("id").maybeSingle();
   if (error) throw new Error(error.message);
 
   if (!input.isInternalNote) {
@@ -367,6 +371,7 @@ async function appendMessage(
       } as never)
       .eq("id", ticket.id);
   }
+  return (message as { id: string } | null)?.id ?? null;
 }
 
 /** Răspuns al utilizatorului pe un tichet propriu / al agenției. */
@@ -384,13 +389,18 @@ export const replyToSupportTicket = createServerFn({ method: "POST" })
     if (ticket.status === "closed")
       throw new Error("Tichetul este închis. Deschide un tichet nou.");
 
-    await appendMessage(admin, ticket, {
+    const messageId = await appendMessage(admin, ticket, {
       senderId: actor.userId,
       body: data.body,
       // Un răspuns al Superadminului pe firul unui tichet este tratat ca răspuns de suport.
       isStaff: actor.isSuperadmin,
       isInternalNote: false,
     });
+    // Email în căsuța platformei doar la răspunsul utilizatorului; nu aruncă: răspunsul e deja salvat.
+    if (!actor.isSuperadmin && messageId) {
+      const { notifySupportTicketReply } = await import("@/lib/support-ticket-email.server");
+      await notifySupportTicketReply(messageId);
+    }
     return { ok: true as const };
   });
 

@@ -14,6 +14,8 @@ export interface PlatformRequestEmailData {
   note?: string;
   actionLabel: string;
   actionUrl: string;
+  /** O propoziție afișată sub buton. */
+  actionNote?: string;
 }
 export interface PlatformEmailDelivery {
   to: string;
@@ -30,7 +32,7 @@ export interface PlatformEmailEvidence {
 
 export function platformRequestText(data: PlatformRequestEmailData) {
   const rows = data.rows.map((row) => `${row.label}: ${row.value}`).join("\n");
-  return `${data.subject}\n\n${rows}\n${data.note ? `\n${data.note}\n` : ""}\n${data.actionLabel}: ${data.actionUrl}`;
+  return `${data.subject}\n\n${rows}\n${data.note ? `\n${data.note}\n` : ""}\n${data.actionLabel}: ${data.actionUrl}${data.actionNote ? `\n\n${data.actionNote}` : ""}`;
 }
 
 /** O adresă la care se poate răspunde; altfel emailul pleacă fără `replyTo`. */

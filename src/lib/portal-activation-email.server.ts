@@ -14,13 +14,13 @@ async function loadAdmin() {
 }
 type Admin = Awaited<ReturnType<typeof loadAdmin>>;
 
-async function agencyName(db: Admin, organizationId: string) {
+export async function agencyName(db: Admin, organizationId: string) {
   const { data } = await db.from("organizations").select("name").eq("id", organizationId).maybeSingle();
   return data?.name?.trim() || "Agenție";
 }
 
 /** Numele din profil; emailul din profil sau, când lipsește, din contul de autentificare. */
-async function person(db: Admin, userId: string | null): Promise<PortalEmailPerson> {
+export async function person(db: Admin, userId: string | null): Promise<PortalEmailPerson> {
   if (!userId) return { name: null, email: null };
   const { data: profile } = await db.from("profiles").select("full_name, email").eq("id", userId).maybeSingle();
   let email = profile?.email ?? null;
