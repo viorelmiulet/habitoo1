@@ -40,6 +40,11 @@ export function leadMeta(lead: Pick<Lead, "source"> & { propertyTitle?: string |
   return [lead.source, lead.propertyTitle].map((part) => (part ?? "").trim()).filter(Boolean).join(" · ");
 }
 
+/** The line under the name on a lead's page: where the lead came from and how long ago, whichever exist. */
+export function leadByline(source: string | null | undefined, ago: string): string {
+  return [(source ?? "").trim(), ago ? `primit ${ago}` : ""].filter(Boolean).join(" · ");
+}
+
 /** Counts after a lead leaves `from` and enters `to`; either may be null (added or removed). */
 export function shiftCounts(counts: StageCounts | null, from: Stage | null | undefined, to: Stage | null | undefined): StageCounts | null {
   if (!counts || from === to) return counts;

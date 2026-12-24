@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
-import { Pressable, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Keyboard, Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/app/Icon";
@@ -16,8 +17,23 @@ import { useToastClearance } from "@/lib/toast-clearance";
 const BAR = 62;
 
 /** How far the bar's ground runs under the row: the home indicator sits in it, 22 pt on an iPhone. */
-function useBarFoot(): number {
-  return Math.max(useSafeAreaInsets().bottom - 12, 10);
+function barFoot(bottomInset: number): number {
+  return Math.max(bottomInset - 12, 10);
+}
+
+/** Android resizes the window for the keyboard, which would lift the bar above it: the bar steps aside while the keyboard is up. */
+function useKeyboardUp(): boolean {
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const shown = Keyboard.addListener("keyboardDidShow", () => setUp(true));
+    const hidden = Keyboard.addListener("keyboardDidHide", () => setUp(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+  return up;
 }
 
 /**
@@ -28,9 +44,13 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
   const colors = useThemeColors();
   const chrome = useChrome();
   const store = useStore();
-  const foot = useBarFoot();
-  useToastClearance(BAR + foot);
+  const insets = useSafeAreaInsets();
+  const foot = barFoot(insets.bottom);
+  const keyboardUp = useKeyboardUp();
+  // A toast counts from the bottom safe-area edge, and part of the bar's foot lies inside that margin.
+  useToastClearance(keyboardUp ? 0 : BAR + foot - insets.bottom);
   const newLeads = badgeText(whole(store.inbox.newLeads));
+  if (keyboardUp) return null;
 
   const tab = (name: (typeof TABS)[number]["name"]) => {
     const route = state.routes.find((r) => r.name === name);
@@ -49,6 +69,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
         key={name}
         accessibilityRole="tab"
         accessibilityState={{ selected: focused }}
+        aria-selected={focused}
         accessibilityLabel={options.tabBarAccessibilityLabel ?? (badge ? `${spec.title}, ${badge} noi` : spec.title)}
         onPress={onPress}
         className="flex-1 items-center justify-center gap-[2px] active:opacity-70"

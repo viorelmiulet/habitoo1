@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 
 import type { Lead } from "./data";
-import { leadFilters, leadMeta, nextStage, placeInStage, shiftCounts, stageCount } from "./leads";
+import { leadByline, leadFilters, leadMeta, nextStage, placeInStage, shiftCounts, stageCount } from "./leads";
 
 const lead = (over: Partial<Lead>): Lead => ({ id: "a", name: "Client Exemplu", phone: null, wants: "", source: "", stage: "new", createdAt: "2026-12-23T08:00:00.000Z", propertyId: null, propertyTitle: null, ...over });
 
@@ -63,4 +63,10 @@ test("the next stage: one step along the pipeline, none at the end or outside it
   expect(nextStage("won")).toBeNull();
   expect(nextStage("lost")).toBeNull();
   expect(nextStage("__unknown__")).toBeNull();
+});
+
+test("the line under the name on a lead's page", () => {
+  expect(leadByline("Storia", "acum 12 minute")).toBe("Storia · primit acum 12 minute");
+  expect(leadByline("  ", "ieri")).toBe("primit ieri");
+  expect(leadByline(null, "")).toBe("");
 });

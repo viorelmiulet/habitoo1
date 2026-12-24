@@ -118,7 +118,7 @@ export default function RootLayout() {
                       <Stack.Protected guard={signedIn}>
                         <Stack.Screen name="(tabs)" />
                         <Stack.Screen name="property/[id]" />
-                        <Stack.Screen name="lead/[id]" options={{ headerShown: true, title: "Lead" }} />
+                        <Stack.Screen name="lead/[id]" options={{ title: "Lead" }} />
                         <Stack.Screen name="account" options={{ headerShown: true, title: "Cont" }} />
                         <Stack.Screen name="contact/[id]" options={{ headerShown: true, title: "" }} />
                         <Stack.Screen name="request/[id]" options={{ headerShown: true, title: "" }} />

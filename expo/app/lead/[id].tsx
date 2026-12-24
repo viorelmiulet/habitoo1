@@ -1,37 +1,45 @@
-import { router, Stack, useLocalSearchParams } from "expo-router";
-import { SymbolView } from "expo-symbols";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Avatar } from "@/components/app/Avatar";
 import { AiShortcuts } from "@/components/app/AiShortcuts";
+import { Avatar } from "@/components/app/Avatar";
+import { Icon } from "@/components/app/Icon";
 import { LeadAiSection } from "@/components/app/LeadAiSection";
 import { LoadError } from "@/components/app/LoadError";
 import { Photo } from "@/components/app/Photo";
-import { SectionTitle } from "@/components/app/SectionTitle";
 import { SkeletonRows } from "@/components/app/Skeleton";
+import { TopBar } from "@/components/app/TopBar";
 import { EmptyState, useNow } from "@/components/native";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { PICKABLE_STAGES, type Stage, stageLabel } from "@/lib/data";
 import { tick } from "@/lib/haptics";
+import { agoWords } from "@/lib/home";
 import { readable } from "@/lib/layout";
-import { nextStage } from "@/lib/leads";
+import { leadByline, nextStage } from "@/lib/leads";
 import { agoLabel, price } from "@/lib/schedule";
-import { WHATSAPP_SYMBOL } from "@/lib/inbox";
 import { call, whatsapp } from "@/lib/screen";
 import { problemText, useStore } from "@/lib/store";
-import { symbolProps } from "@/lib/symbols";
-import { radius, space, useThemeColors } from "@/lib/theme";
+import { useChrome, useTagTones, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+
+/** A small name above a card's content, as the model writes them. */
+function CardLabel({ children }: { children: string }) {
+  return (
+    <Text accessibilityRole="header" className="font-mb text-[13px] leading-[18px] text-muted-foreground">
+      {children}
+    </Text>
+  );
+}
 
 export default function LeadScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const store = useStore();
   const colors = useThemeColors();
+  const chrome = useChrome();
+  const tags = useTagTones();
   const insets = useSafeAreaInsets();
   const now = useNow("minute");
   const toast = useToast();
@@ -56,7 +64,9 @@ export default function LeadScreen() {
   if (!lead) {
     return (
       <View className="flex-1 bg-background">
-        <Stack.Screen options={{ title: "" }} />
+        <TopBar backLabel="Înapoi la lead-uri">
+          <Text className="flex-1 font-ms text-[15px] leading-[20.5px] text-muted-foreground">Lead-uri</Text>
+        </TopBar>
         {!loaded ? (
           <SkeletonRows className="mt-group" count={3} />
         ) : (
@@ -107,48 +117,56 @@ export default function LeadScreen() {
       .finally(() => setSaving(false));
   };
 
+  const chip = lead.stage === "new" ? tags.copper : lead.stage === "won" ? tags.green : { background: colors.secondary, text: colors.foreground };
+
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0} className="bg-background">
-      <Stack.Screen options={{ title: "" }} />
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
+      <TopBar backLabel="Înapoi la lead-uri">
+        <Text className="flex-1 font-ms text-[15px] leading-[20.5px] text-muted-foreground">Lead-uri</Text>
+        <View className="h-[30px] justify-center rounded-full px-[12px]" style={{ backgroundColor: chip.background }}>
+          <Text className="font-mb text-[13px] leading-[18px]" style={{ color: chip.text }}>
+            {stageLabel(lead.stage)}
+          </Text>
+        </View>
+      </TopBar>
       <ScrollView
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[readable, { paddingHorizontal: space.margin, paddingTop: space.stack, paddingBottom: space.group }]}
+        contentInsetAdjustmentBehavior="never"
+        contentContainerStyle={[readable, { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, gap: 12 }]}
       >
-        <View className="flex-row items-center gap-inset">
-          <Avatar name={lead.name} size={64} />
-          <View className="flex-1">
-            <View className="mb-inline self-start rounded-full bg-secondary px-stack py-[2px]">
-              <Text className="font-ms text-[13px] leading-[18px] text-foreground">{stageLabel(lead.stage)}</Text>
-            </View>
-            <Text className="font-mx text-[28px] leading-[34px] tracking-tight">{lead.name}</Text>
-            <Text variant="caption" className="text-[15px] leading-[20px]">
-              {[lead.source, agoLabel(lead.createdAt, now)].filter(Boolean).join(", ")}
+        <View className="flex-row items-center gap-[14px]">
+          <Avatar name={lead.name} size={56} tone="accent" />
+          <View className="min-w-0 flex-1">
+            <Text accessibilityRole="header" className="font-mx text-[24px] leading-[30px] tracking-[-0.48px] text-foreground" numberOfLines={2}>
+              {lead.name}
+            </Text>
+            <Text className="font-m text-[14px] leading-[20px] text-muted-foreground" numberOfLines={1}>
+              {leadByline(lead.source, agoWords(lead.createdAt, now))}
             </Text>
           </View>
         </View>
 
-        <View className="mt-margin flex-row gap-stack">
+        <View className="flex-row gap-[8px]">
           {phone ? (
             <>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Sună-l pe ${lead.name}`}
                 onPress={() => call(phone)}
-                className="min-h-[56px] flex-1 items-center justify-center gap-inline rounded-control bg-primary py-stack active:opacity-80"
+                className="h-[64px] flex-1 items-center justify-center gap-[4px] rounded-[16px] bg-primary active:opacity-80"
               >
-                <SymbolView {...symbolProps("phone.fill")} size={20} tintColor={colors.primaryForeground} />
-                <Text className="font-mb text-[13px] leading-[18px] text-primary-foreground">Sună</Text>
+                <Icon name="phone" size={20} color={chrome.onAccent} weight={2} />
+                <Text className="font-mb text-[14px] leading-[19px] text-primary-foreground">Sună</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Scrie-i lui ${lead.name} pe WhatsApp`}
                 onPress={() => (store.inbox.whatsappConnected ? router.push({ pathname: "/whatsapp/thread", params: { leadId: lead.id, name: lead.name } }) : whatsapp(phone))}
-                className="min-h-[56px] flex-1 items-center justify-center gap-inline rounded-control bg-card py-stack active:opacity-80"
+                className="h-[64px] flex-1 items-center justify-center gap-[4px] rounded-[16px] bg-card active:opacity-80"
               >
-                <SymbolView {...symbolProps(WHATSAPP_SYMBOL)} size={20} tintColor={colors.foreground} />
-                <Text className="font-mb text-[13px] leading-[18px] text-foreground">WhatsApp</Text>
+                <Icon name="chat" size={20} color={colors.foreground} weight={2} />
+                <Text className="font-mb text-[14px] leading-[19px] text-foreground">WhatsApp</Text>
               </Pressable>
             </>
           ) : null}
@@ -156,95 +174,82 @@ export default function LeadScreen() {
             accessibilityRole="button"
             accessibilityLabel="Programează o vizionare"
             onPress={planViewing}
-            className="min-h-[56px] flex-1 items-center justify-center gap-inline rounded-control bg-card py-stack active:opacity-80"
+            className="h-[64px] flex-1 items-center justify-center gap-[4px] rounded-[16px] bg-card active:opacity-80"
           >
-            <SymbolView {...symbolProps("calendar.badge.plus", { android: "event" })} size={20} tintColor={colors.foreground} />
-            <Text className="font-mb text-[13px] leading-[18px] text-foreground">Vizionare</Text>
+            <Icon name="calendar" size={20} color={colors.foreground} weight={2} />
+            <Text className="font-mb text-[14px] leading-[19px] text-foreground">Vizionare</Text>
           </Pressable>
         </View>
-        {phone ? (
-          <Text variant="caption" className="mt-stack text-center text-[15px] leading-[20px]">
-            {phone}
-          </Text>
-        ) : (
-          <Text variant="caption" className="mt-stack text-[15px] leading-[20px]">
-            Lead-ul nu are un număr de telefon.
-          </Text>
-        )}
+        {phone ? null : <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">Lead-ul nu are un număr de telefon.</Text>}
 
         {lead.wants ? (
-          <>
-            <SectionTitle className="mt-group">Ce caută</SectionTitle>
-            <View className="rounded-card bg-card p-inset">
-              <Text>{lead.wants}</Text>
-            </View>
-          </>
+          <View className="gap-[6px] rounded-[20px] bg-card p-[14px]">
+            <CardLabel>Ce caută</CardLabel>
+            <Text className="font-m text-[15px] leading-[22px] text-foreground">{lead.wants}</Text>
+          </View>
         ) : null}
 
         {property ? (
-          <>
-            <SectionTitle className="mt-group">Proprietatea cerută</SectionTitle>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${property.title}, ${price(property.price, property.deal, property.currency)}`}
-              onPress={() => router.push(`/property/${property.id}`)}
-              className="min-h-[84px] flex-row items-center gap-item rounded-card bg-card p-item active:bg-secondary"
-            >
-              <Photo url={property.photoUrl} style={{ width: 80, height: 60, borderRadius: radius.control - 4 }} />
-              <View className="flex-1">
-                <Text className="font-mb text-[17px] leading-[22px]">{price(property.price, property.deal, property.currency)}</Text>
-                <Text variant="caption" className="text-[15px] leading-[20px]" numberOfLines={2}>
-                  {[property.title, property.zone].filter(Boolean).join(", ")}
-                </Text>
-              </View>
-            </Pressable>
-          </>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Întreabă de ${property.title}, ${price(property.price, property.deal, property.currency)}`}
+            onPress={() => router.push(`/property/${property.id}`)}
+            className="flex-row items-center gap-[12px] rounded-[20px] bg-card p-[12px] active:opacity-80"
+          >
+            <Photo url={property.photoUrl} style={{ width: 84, height: 64, borderRadius: 12 }} />
+            <View className="min-w-0 flex-1">
+              <CardLabel>Întreabă de</CardLabel>
+              <Text className="font-mb text-[15px] leading-[20px] text-foreground" numberOfLines={1}>
+                {property.title}
+              </Text>
+              <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+                {[property.zone, price(property.price, property.deal, property.currency)].filter(Boolean).join(" · ")}
+              </Text>
+            </View>
+            <Icon name="right" size={16} color={colors.mutedForeground} weight={2} />
+          </Pressable>
         ) : null}
 
         <LeadAiSection leadId={lead.id} name={lead.name} phone={phone} />
-        <AiShortcuts kind="lead" id={lead.id} name={lead.name} />
 
-        <SectionTitle className="mt-group">Etapă</SectionTitle>
-        <View className="overflow-hidden rounded-card bg-card">
-          <View className="min-h-[60px] flex-row items-center justify-between gap-stack px-inset py-stack">
-            <Text className="flex-1 font-mb text-[17px] leading-[22px]">{stageLabel(lead.stage)}</Text>
+        <View className="overflow-hidden rounded-[20px] bg-card">
+          <View className="min-h-[56px] flex-row items-center gap-[10px] pl-[14px] pr-[6px]">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Etapă: ${stageLabel(lead.stage)}. Alege altă etapă`}
+              aria-expanded={stagesOpen}
+              onPress={() => setStagesOpen((open) => !open)}
+              className="min-h-[44px] flex-1 flex-row items-center gap-[10px] active:opacity-70"
+            >
+              <Text className="font-ms text-[14px] leading-[19px] text-muted-foreground">Etapă</Text>
+              <Text className="font-mb text-[15px] leading-[20px] text-foreground">{stageLabel(lead.stage)}</Text>
+              <Icon name={stagesOpen ? "up" : "down"} size={14} color={colors.mutedForeground} weight={2.4} />
+            </Pressable>
             {next ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => changeStage(next)}
-                className="min-h-[44px] flex-row items-center justify-center gap-inline rounded-control bg-secondary px-inset active:opacity-80"
-              >
-                <Text className="font-mb text-[15px] leading-[20px] text-foreground">Mută la {stageLabel(next)}</Text>
-                <SymbolView {...symbolProps("chevron.right")} size={14} tintColor={colors.foreground} />
+              <Pressable accessibilityRole="button" onPress={() => changeStage(next)} className="h-[44px] flex-row items-center gap-[4px] rounded-[14px] px-[12px] active:bg-secondary">
+                <Text className="font-mb text-[14px] leading-[19px]" style={{ color: tags.copper.text }}>
+                  Mută la {stageLabel(next)}
+                </Text>
+                <Icon name="right" size={14} color={tags.copper.text} weight={2.4} />
               </Pressable>
             ) : null}
           </View>
-          <View className="ml-inset h-hairline bg-border" />
-          <Pressable
-            accessibilityRole="button"
-            aria-expanded={stagesOpen}
-            onPress={() => setStagesOpen((open) => !open)}
-            className="min-h-[48px] flex-row items-center justify-between px-inset active:bg-secondary"
-          >
-            <Text className="font-m">Altă etapă</Text>
-            <SymbolView {...symbolProps(stagesOpen ? "chevron.up" : "chevron.down")} size={14} tintColor={colors.mutedForeground} />
-          </Pressable>
           {stagesOpen
             ? stages.map((stage) => {
                 const selected = stage === lead.stage;
                 const pickable = PICKABLE_STAGES.includes(stage);
                 return (
                   <View key={stage}>
-                    <View className="ml-inset h-hairline bg-border" />
+                    <View className="ml-[14px] h-[1px] bg-border" />
                     <Pressable
                       accessibilityRole="radio"
                       accessibilityState={{ selected, disabled: !pickable }}
                       disabled={!pickable}
                       onPress={() => changeStage(stage)}
-                      className="min-h-[48px] flex-row items-center justify-between px-inset active:bg-secondary"
+                      className="min-h-[48px] flex-row items-center justify-between px-[14px] active:bg-secondary"
                     >
-                      <Text className={selected ? "font-mb" : "font-m"}>{stageLabel(stage)}</Text>
-                      {selected ? <SymbolView {...symbolProps("checkmark")} size={18} tintColor={colors.brassText} /> : null}
+                      <Text className={cn("text-[15px] leading-[20px] text-foreground", selected ? "font-mb" : "font-m")}>{stageLabel(stage)}</Text>
+                      {selected ? <Icon name="check" size={18} color={colors.brassText} weight={2.2} /> : null}
                     </Pressable>
                   </View>
                 );
@@ -252,37 +257,48 @@ export default function LeadScreen() {
             : null}
         </View>
 
-        {notesLoading || notes.length > 0 ? <SectionTitle className="mt-group">Notițe</SectionTitle> : null}
+        <AiShortcuts kind="lead" id={lead.id} name={lead.name} />
+
+        {notesLoading || notes.length > 0 ? (
+          <Text accessibilityRole="header" className="mt-[4px] font-mb text-[15px] leading-[20px] text-foreground">
+            Notițe
+          </Text>
+        ) : null}
         {failed && !detail ? (
-          <View className="-mx-margin mt-stack">
+          <View className="mx-[-20px]">
             <LoadError message={failed} onRetry={load} />
           </View>
         ) : null}
-        {notesLoading ? <View className="h-[64px] rounded-card bg-muted" accessibilityLabel="Se încarcă notițele" /> : null}
-        {notes.map((n, i) => (
-          <View key={n.id} className={cn("rounded-card bg-card p-inset", i > 0 && "mt-item")}>
-            <Text>{n.text}</Text>
-            <Text variant="caption" className="mt-inline">
-              {agoLabel(n.at, now)}
-            </Text>
+        {notesLoading ? <View className="h-[64px] rounded-[20px] bg-muted" accessibilityLabel="Se încarcă notițele" /> : null}
+        {notes.map((n) => (
+          <View key={n.id} className="gap-[4px] rounded-[20px] bg-card p-[14px]">
+            <Text className="font-m text-[15px] leading-[22px] text-foreground">{n.text}</Text>
+            <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{agoLabel(n.at, now)}</Text>
           </View>
         ))}
       </ScrollView>
 
-      <View className="border-t-hairline border-border bg-card px-margin pt-stack" style={{ paddingBottom: insets.bottom + space.stack }}>
-        <View style={readable} className="flex-row items-end gap-stack">
-          <Input
-            className="max-h-[132px] flex-1"
+      <View className="border-t border-border px-[20px] pt-[10px]" style={{ paddingBottom: Math.max(insets.bottom - 8, 10), backgroundColor: chrome.bar }}>
+        <View style={readable} className="flex-row items-end gap-[8px]">
+          <TextInput
+            className="max-h-[132px] min-h-[48px] flex-1 rounded-[14px] bg-background px-[14px] py-[13px] font-m text-[15px] leading-[20px] text-foreground placeholder:text-muted-foreground"
             value={note}
             onChangeText={setNote}
-            placeholder="Scrie o notiță"
+            placeholder="Scrie o notiță despre client"
             placeholderTextColor={colors.mutedForeground}
             accessibilityLabel="Notiță nouă"
             multiline
+            rows={1}
           />
-          <Button onPress={saveNote} disabled={!canSave} className={cn("min-h-[48px]", !canSave && "opacity-40")}>
-            {saving ? "Se salvează…" : "Salvează"}
-          </Button>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canSave }}
+            disabled={!canSave}
+            onPress={saveNote}
+            className={cn("h-[48px] items-center justify-center rounded-[14px] bg-secondary px-[16px] active:opacity-80", saving && "opacity-40")}
+          >
+            <Text className="font-mb text-[15px] leading-[20px] text-foreground">{saving ? "Se salvează…" : "Salvează"}</Text>
+          </Pressable>
         </View>
       </View>
     </KeyboardAvoidingView>

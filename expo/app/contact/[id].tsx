@@ -137,7 +137,7 @@ export default function ContactScreen() {
       ) : null}
 
       <ContactSummary contactId={contact.id} />
-      <AiShortcuts kind="contact" id={contact.id} name={contact.name} />
+      <AiShortcuts kind="contact" id={contact.id} name={contact.name} className="mt-group" />
 
       <SectionTitle className="mt-group">Cereri</SectionTitle>
       {contact.requests.length > 0 ? (
