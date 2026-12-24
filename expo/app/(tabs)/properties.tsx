@@ -2,21 +2,23 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, View } from "react-native";
 
+import { Icon } from "@/components/app/Icon";
 import { LoadError } from "@/components/app/LoadError";
 import { Photo } from "@/components/app/Photo";
-import { EmptyState, SegmentedControl } from "@/components/native";
+import { SearchField } from "@/components/app/SearchField";
+import { Segments } from "@/components/app/Segments";
+import { EmptyState } from "@/components/native";
 import { TabActionFab } from "@/components/tab-action";
-import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { ZoomLink } from "@/components/ui/ZoomLink";
 import type { PropertyListItem } from "@/lib/data";
 import { readable } from "@/lib/layout";
-import { propertyCardLabel, propertyFacts, propertyTags } from "@/lib/properties";
+import { cardPrice, propertyCardLabel, propertyFacts, propertyTags } from "@/lib/properties";
 import { price } from "@/lib/schedule";
 import { useTabPadding } from "@/lib/screen";
 import { useStore } from "@/lib/store";
 import { tabAction } from "@/lib/tabs";
-import { useTagTones } from "@/lib/theme";
+import { useTagTones, useThemeColors } from "@/lib/theme";
 
 type Filter = "toate" | "sale" | "rent";
 
@@ -55,33 +57,24 @@ export default function PropertiesScreen() {
         onEndReachedThreshold={0.6}
         onEndReached={store.loadMoreProperties}
         ListHeaderComponent={
-          <View className="pb-inset">
-            <View className="px-margin">
-              <View className="flex-row items-end justify-between">
-                <Text variant="title" accessibilityRole="header" className="flex-1">
-                  Proprietăți
-                </Text>
-              </View>
+          <View className="pb-[12px]">
+            <View className="gap-[12px] px-[20px]">
+              <Text accessibilityRole="header" className="font-mx text-[28px] leading-[34px] tracking-[-0.56px] text-foreground">
+                Proprietăți
+              </Text>
               {ready ? (
-                <View className="mt-item gap-item">
-                  <Input
-                    value={query}
-                    onChangeText={setQuery}
-                    placeholder="Caută după zonă, adresă sau referință"
-                    accessibilityLabel="Caută proprietăți"
-                    autoCorrect={false}
-                    returnKeyType="search"
-                    clearButtonMode="while-editing"
-                  />
-                  <SegmentedControl
+                <>
+                  <SearchField value={query} onChangeText={setQuery} placeholder="Caută după zonă, adresă sau referință" accessibilityLabel="Caută proprietăți" />
+                  <Segments
+                    label="Tip tranzacție"
                     options={FILTERS}
                     value={filter}
                     onChange={(value: Filter) => searchProperties({ q: query, deal: value === "toate" ? null : value })}
                   />
-                </View>
+                </>
               ) : null}
             </View>
-            {store.state === "loading" ? <PropertyCardSkeletons className="mt-inset" /> : null}
+            {store.state === "loading" ? <PropertyCardSkeletons className="mt-[12px]" /> : null}
             {store.state === "error" || store.state === "unavailable" ? (
               <LoadError message={store.problem ?? "Proprietățile nu au putut fi încărcate."} onRetry={store.state === "error" ? store.reload : undefined} />
             ) : null}
@@ -106,21 +99,21 @@ export default function PropertiesScreen() {
 }
 
 function Separator() {
-  return <View className="h-item" />;
+  return <View className="h-[12px]" />;
 }
 
 /** The shape of the cards that are on their way. */
 function PropertyCardSkeletons({ className }: { className?: string }) {
   return (
-    <View accessibilityLabel="Se încarcă" className={`gap-item px-margin ${className ?? ""}`}>
+    <View accessibilityLabel="Se încarcă" className={`gap-[12px] px-[20px] ${className ?? ""}`}>
       {[0, 1, 2].map((i) => (
-        <View key={i} className="overflow-hidden rounded-card bg-card">
-          <View className="w-full bg-muted" style={{ aspectRatio: 16 / 10 }} />
-          <View className="gap-stack p-inset">
+        <View key={i} className="overflow-hidden rounded-[20px] bg-card">
+          <View className="h-[124px] w-full bg-muted" />
+          <View className="gap-[8px] px-[14px] pb-[14px] pt-[12px]">
             <View className="h-[20px] w-2/5 rounded-full bg-muted" />
             <View className="h-[16px] w-4/5 rounded-full bg-muted" />
             <View className="h-[14px] w-3/5 rounded-full bg-muted" />
-            <View className="mt-inline h-[24px] w-1/3 rounded-full bg-muted" />
+            <View className="mt-[4px] h-[26px] w-1/3 rounded-full bg-muted" />
           </View>
         </View>
       ))}
@@ -130,41 +123,47 @@ function PropertyCardSkeletons({ className }: { className?: string }) {
 
 export function PropertyRow({ property }: { property: PropertyListItem }) {
   const tones = useTagTones();
+  const colors = useThemeColors();
   const cost = price(property.price, property.deal, property.currency);
   const facts = propertyFacts(property);
   const tags = propertyTags(property);
   const reference = property.reference?.trim();
   return (
-    <View className="px-margin">
+    <View className="px-[20px]">
       <ZoomLink href={`/property/${property.id}`} accessibilityLabel={propertyCardLabel(property, cost)}>
-        <View className="overflow-hidden rounded-card bg-card">
-          <Photo url={property.photoUrl} style={{ width: "100%", aspectRatio: 16 / 10 }} />
-          <View className="p-inset">
-            <View className="flex-row items-baseline gap-item">
-              <Text className="flex-1 font-mx text-[20px] leading-[26px]" style={{ fontVariant: ["tabular-nums"] }}>
-                {cost}
+        <View className="overflow-hidden rounded-[20px] bg-card">
+          <Photo url={property.photoUrl} style={{ width: "100%", height: 124 }} />
+          <View className="gap-[2px] px-[14px] pb-[14px] pt-[12px]">
+            <View className="flex-row items-baseline gap-[8px]">
+              <Text className="flex-1 font-mx text-[19px] leading-[26px] text-foreground" style={{ fontVariant: ["tabular-nums"] }} numberOfLines={1}>
+                {cardPrice(cost)}
               </Text>
               {reference ? (
-                <Text variant="caption" numberOfLines={1} className="max-w-[45%]">
+                <Text className="max-w-[45%] font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
                   {reference}
                 </Text>
               ) : null}
             </View>
-            <Text className="mt-inline font-ms text-[15px] leading-[20px]" numberOfLines={2}>
+            <Text className="font-ms text-[15px] leading-[21px] text-foreground" numberOfLines={2}>
               {property.title}
             </Text>
             {facts ? (
-              <Text variant="caption" className="mt-inline">
+              <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
                 {facts}
               </Text>
             ) : null}
             {tags.length > 0 ? (
-              <View className="mt-item flex-row flex-wrap gap-stack">
+              <View className="mt-[8px] flex-row flex-wrap gap-[6px]">
                 {tags.map((tag) => {
-                  const tone = tag.tone === "neutral" ? null : tones[tag.tone];
+                  const ink = tag.tone === "neutral" ? colors.foreground : tones[tag.tone].text;
                   return (
-                    <View key={tag.key} className={`rounded-full px-item py-inline ${tone ? "" : "bg-secondary"}`} style={tone ? { backgroundColor: tone.background } : undefined}>
-                      <Text className={`font-ms text-[12px] leading-[16px] ${tone ? "" : "text-foreground"}`} style={tone ? { color: tone.text } : undefined}>
+                    <View
+                      key={tag.key}
+                      className="h-[26px] flex-row items-center gap-[5px] rounded-full px-[10px]"
+                      style={{ backgroundColor: tag.tone === "neutral" ? colors.secondary : tones[tag.tone].background }}
+                    >
+                      <Icon name={tag.icon} size={14} color={ink} weight={2} />
+                      <Text className="font-mb text-[12.5px] leading-[17px]" style={{ color: ink }}>
                         {tag.label}
                       </Text>
                     </View>
