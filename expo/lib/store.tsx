@@ -81,7 +81,7 @@ import type { HabiApproval, HabiContext, HabiDecision, HabiHistory, HabiStart, H
 import type { AiOverview, Autofill, CallNote, DescriptionChoice, LeadAi, ListingCheck, Proposal, Suggestions } from "./ai";
 import { matchWaiting, type MatchWaiting, type WhatsappWaiting, whatsappWaiting } from "./home";
 import { type InboxCounts, NO_COUNTS, type Notice, type Thread, type ThreadTarget, type WhatsappInbox } from "./inbox";
-import type { NoticeTab, PortalNotices } from "./notices";
+import type { NoticeTab, PortalDay, PortalNotices } from "./notices";
 import { emptyFields, type LocalityChoice, type PortalOutcome, type PropertyFields, type PropertyForm, type PropertyPhoto, type PropertyPortals, type StatusChoice } from "./listing";
 import { BackendUnavailableError, isBackendAvailable } from "./lovable-api";
 import { type PickedPhoto, sendPhoto } from "./photo-pick";
@@ -197,7 +197,7 @@ type Store = {
   waiting: WaitingState;
   refreshInbox: () => void;
   /** One page of a list of the Notificări screen. `portal` is null on an older server, past the first page and on the portal list. */
-  fetchNotifications: (offset: number, filter: NoticeTab) => Promise<{ notifications: Notice[]; hasMore: boolean; portal: PortalNotices | null }>;
+  fetchNotifications: (offset: number, filter: NoticeTab) => Promise<{ notifications: Notice[]; hasMore: boolean; portal: PortalNotices | null; portalDays: PortalDay[] | null }>;
   /** Without ids, every unread notification. */
   markNotificationsRead: (ids?: string[]) => Promise<void>;
   fetchWhatsappInbox: () => Promise<WhatsappInbox>;
@@ -1076,11 +1076,11 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   }, [userId, loadInbox]);
 
   const fetchNotifications = useCallback(async (offset: number, filter: NoticeTab) => {
-    if (isSampleData()) return offset === 0 ? sampleNoticePage(filter) : { notifications: [], hasMore: false, portal: null };
+    if (isSampleData()) return offset === 0 ? sampleNoticePage(filter) : { notifications: [], hasMore: false, portal: null, portalDays: null };
     const mine = session.current;
     const page = await listMobileNotifications(offset > 0 ? { offset, filter } : { filter });
     if (mine === session.current) setInbox((before) => ({ ...before, notifications: page.unread }));
-    return { notifications: page.notifications, hasMore: page.hasMore, portal: page.portal ?? null };
+    return { notifications: page.notifications, hasMore: page.hasMore, portal: page.portal ?? null, portalDays: page.portalDays ?? null };
   }, []);
 
   const markNotificationsRead = useCallback(async (ids?: string[]) => {

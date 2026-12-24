@@ -28,6 +28,8 @@ import {
   noticeTime,
   noticeTone,
   portalAfterRead,
+  type PortalDay,
+  portalNotices,
   type PortalNotices,
   portalSummary,
   unreadTabCount,
@@ -51,6 +53,8 @@ export default function NotificationsScreen() {
   const [items, setItems] = useState<Notice[] | null>(null);
   // Portal notifications, folded into one row; kept across lists so opening one on „Portaluri” shows on the row.
   const [portal, setPortal] = useState<PortalNotices | null>(null);
+  // The days' portal news, counted by the CRM; null from an older server, which leaves the one summary row.
+  const [days, setDays] = useState<PortalDay[] | null>(null);
   const [more, setMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -87,7 +91,10 @@ export default function NotificationsScreen() {
         if (mine !== request.current) return;
         setItems(page.notifications);
         setMore(page.hasMore);
-        if (tab !== "portal") setPortal(page.portal);
+        if (tab !== "portal") {
+          setPortal(page.portal);
+          setDays(page.portalDays);
+        }
       })
       .catch((error: unknown) => {
         if (mine === request.current) setFailed(problemText(error, "Notificările nu au putut fi încărcate. Verifică internetul și încearcă din nou."));
@@ -115,12 +122,15 @@ export default function NotificationsScreen() {
   const markRead = (opened: Notice | undefined) => {
     const before = items;
     const portalBefore = portal;
+    const daysBefore = days;
     // Shown as read at once; put back if the CRM refuses.
     setItems((list) => (list ? list.map((n) => (!opened || n.id === opened.id ? { ...n, read: true } : n)) : list));
     setPortal((counts) => portalAfterRead(counts, opened));
+    if (!opened) setDays((list) => (list ? list.map((day) => ({ ...day, unread: false })) : list));
     markNotificationsRead(opened ? [opened.id] : undefined).catch((error: unknown) => {
       setItems(before);
       setPortal(portalBefore);
+      setDays(daysBefore);
       toast.show({ message: problemText(error, "Notificarea nu a putut fi marcată ca citită") });
     });
   };
@@ -134,7 +144,8 @@ export default function NotificationsScreen() {
 
   // The app filters too, so the lists are right with a server that does not know `filter` yet.
   const shown = useMemo(() => (items ? noticesFor(tab, items) : []), [items, tab]);
-  const rows = useMemo(() => entryRows(noticeEntries(tab, shown, items ? chats : []), now), [tab, shown, items, chats, now]);
+  const portals = useMemo(() => portalNotices(days), [days]);
+  const rows = useMemo(() => entryRows(noticeEntries(tab, shown, items ? chats : [], items ? portals : []), now), [tab, shown, items, chats, portals, now]);
   // A new lead's notification carries Sună and WhatsApp; the phone number comes from the lead, asked for when not at hand.
   const leadOf = (id: string) => store.leads.find((lead) => lead.id === id) ?? store.leadDetail(id) ?? null;
   const asked = useRef(new Set<string>());
@@ -143,13 +154,14 @@ export default function NotificationsScreen() {
     for (const id of waitingLeads.slice(0, 3)) {
       if (asked.current.has(id) || store.leads.some((lead) => lead.id === id) || store.leadDetail(id)) continue;
       asked.current.add(id);
-      loadLead(id).catch(() => undefined);
+      // A lead that could not be read is asked for again the next time the list is drawn.
+      loadLead(id).catch(() => asked.current.delete(id));
     }
   }, [shown, store, loadLead]);
-  const summary = items ? portalSummary(tab, portal) : null;
+  const summary = items ? portalSummary(tab, portal, days) : null;
   const unread = (items ?? []).some((n) => !n.read) || (portal?.unread ?? 0) > 0;
   const empty = NOTICE_EMPTY[tab];
-  const tabs = NOTICE_TABS.map((option) => (option.value === "unread" ? { ...option, count: unreadTabCount(store.inbox.notifications, portal, chats.length) } : option));
+  const tabs = NOTICE_TABS.map((option) => (option.value === "unread" ? { ...option, count: unreadTabCount(store.inbox.notifications, portal, chats.length + portals.filter((row) => row.unread).length) } : option));
 
   return (
     <View className="flex-1 bg-background">
@@ -259,6 +271,32 @@ export default function NotificationsScreen() {
               </Pressable>
             );
           }
+          if (row.type === "portal") {
+            const news = row.portal;
+            return (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${news.unread ? "Necitită. " : ""}${news.title}. ${news.body}`}
+                accessibilityHint="Arată notificările despre portaluri"
+                onPress={() => setTab("portal")}
+                className={cn("flex-row gap-[12px] rounded-[18px] bg-card px-[14px] py-[12px] active:opacity-80", news.failed && "items-center", !row.first && "mt-[8px]")}
+              >
+                <View className="h-[40px] w-[40px] items-center justify-center rounded-full" style={{ backgroundColor: news.failed ? chrome.danger : colors.secondary }}>
+                  <Icon name="globe" size={20} color={news.failed ? colors.destructive : colors.mutedForeground} weight={1.9} />
+                </View>
+                <View className="min-w-0 flex-1">
+                  <Text className={cn("text-[15.5px] leading-[21px] text-foreground", news.unread ? "font-mb" : "font-ms")}>{news.title}</Text>
+                  <Text className="font-m text-[13.5px] leading-[18px] text-muted-foreground">{news.body}</Text>
+                  <Text className="font-ms text-[12.5px] leading-[18px] text-muted-foreground">{noticeTime(news.at, now)}</Text>
+                </View>
+                {news.failed ? (
+                  <Icon name="right" size={16} color={colors.mutedForeground} weight={2} />
+                ) : news.unread ? (
+                  <View accessible={false} className="mt-[6px] h-[10px] w-[10px] rounded-full bg-brass-text" />
+                ) : null}
+              </Pressable>
+            );
+          }
           const item = row.notice;
           const route = noticeRoute(item.opens);
           const toneName = item.read ? null : (noticeTone(item.kind) ?? "copper");
@@ -309,10 +347,7 @@ export default function NotificationsScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Sună-l pe ${lead.name}`}
-                  onPress={() => {
-                    markRead(item);
-                    call(phone);
-                  }}
+                  onPress={() => call(phone)}
                   className="h-[44px] flex-1 flex-row items-center justify-center gap-[8px] rounded-[14px] bg-primary active:opacity-80"
                 >
                   <Icon name="phone" size={18} color={colors.primaryForeground} weight={2} />
@@ -321,11 +356,7 @@ export default function NotificationsScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Scrie-i lui ${lead.name} pe WhatsApp`}
-                  onPress={() => {
-                    markRead(item);
-                    if (connected) router.push({ pathname: "/whatsapp/thread", params: { leadId: lead.id, name: lead.name } });
-                    else whatsapp(phone);
-                  }}
+                  onPress={() => (connected ? router.push({ pathname: "/whatsapp/thread", params: { leadId: lead.id, name: lead.name } }) : whatsapp(phone))}
                   className="h-[44px] flex-1 flex-row items-center justify-center gap-[8px] rounded-[14px] bg-secondary active:opacity-80"
                 >
                   <Icon name="chat" size={18} color={colors.foreground} weight={2} />

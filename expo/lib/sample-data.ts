@@ -162,11 +162,24 @@ export function sampleNotices(now = new Date()): Notice[] {
 }
 
 /** One page of sample notifications, as the CRM would answer for a filter. */
-export function sampleNoticePage(filter: "main" | "unread" | "portal", now = new Date()): Pick<ListMobileNotificationsOutput, "notifications" | "hasMore" | "portal"> {
+export function sampleNoticePage(
+  filter: "main" | "unread" | "portal",
+  now = new Date(),
+): Pick<ListMobileNotificationsOutput, "notifications" | "hasMore" | "portal"> & { portalDays: NonNullable<ListMobileNotificationsOutput["portalDays"]> | null } {
   const all = sampleNotices(now);
   const portal = all.filter((n) => n.kind === "portal");
   const notifications = filter === "portal" ? portal : all.filter((n) => n.kind !== "portal" && (filter === "main" || !n.read));
-  return { notifications, hasMore: false, portal: filter === "portal" ? null : { total: portal.length, unread: portal.filter((n) => !n.read).length } };
+  // The published listings, one group a day, as the CRM sums them up.
+  const days = portal
+    .filter((n) => n.title === "Anunț publicat")
+    .map((n) => ({ day: n.createdAt.slice(0, 10), kind: "published" as const, listings: 1, portals: 1, errors: 0, at: n.createdAt, unread: !n.read }))
+    .filter((group) => filter === "main" || group.unread);
+  return {
+    notifications,
+    hasMore: false,
+    portal: filter === "portal" ? null : { total: portal.length, unread: portal.filter((n) => !n.read).length },
+    portalDays: filter === "portal" ? null : days,
+  };
 }
 
 export function sampleWhatsapp(now = new Date()): WhatsappInbox {
