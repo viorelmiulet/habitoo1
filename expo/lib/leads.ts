@@ -67,3 +67,44 @@ export function nextStage(stage: Stage): Stage | null {
   const index = PICKABLE_STAGES.indexOf(stage);
   return index < 0 ? null : (PICKABLE_STAGES[index + 1] ?? null);
 }
+
+const fold = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+/** The text as the server searches for it: the signs it drops become spaces, and runs of spaces become one. */
+const plain = (text: string) =>
+  fold(text)
+    .replace(/[,()"'%*\\:_]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const digitsOf = (text: string) => text.replace(/\D/g, "");
+
+/** A phone number as dialled inside the country: only digits, without the 0, 40 or 0040 in front. */
+const national = (text: string) => digitsOf(text).replace(/^(0040|40|0)/, "");
+
+/** The shortest text worth searching for; the server has the same threshold. */
+export const LEAD_SEARCH_MIN = 2;
+
+/** What a search looks for, or null when the text is too short to search. */
+export const leadSearchText = (query: string) => (plain(query).length >= LEAD_SEARCH_MIN ? query.trim() : null);
+
+/**
+ * Whether a lead answers a search, by the server's rule (`leadSearchFilter` on the site) and a little wider: the text
+ * in its name, in what it wants or in its property's title, without diacritics or capitals; or, for a text that is a
+ * phone number, its digits in the lead's phone however the number is written.
+ * The server searches; the app checks again so that an older server, which ignores the search, never shows the wrong leads.
+ */
+export function leadMatches(lead: Pick<Lead, "name" | "phone" | "wants" | "propertyTitle">, query: string): boolean {
+  if (leadSearchText(query) === null) return true;
+  const q = plain(query);
+  if ([lead.name, lead.wants, lead.propertyTitle ?? ""].some((field) => plain(field).includes(q))) return true;
+  if (!/^[+\d\s.\-/]+$/.test(query.trim())) return false;
+  const typed = digitsOf(query);
+  const phone = digitsOf(lead.phone ?? "");
+  const core = national(query).length >= LEAD_SEARCH_MIN ? national(query) : typed;
+  return core.length >= LEAD_SEARCH_MIN && (phone.includes(core) || phone.includes(typed));
+}

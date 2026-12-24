@@ -14,7 +14,7 @@ export function Empty({ title, description, action }: { title: string; descripti
       </Text>
       {description ? <Text className="text-center font-m text-[14px] leading-[20px] text-muted-foreground">{description}</Text> : null}
       {action ? (
-        <Pressable accessibilityRole="button" onPress={action.onPress} className="mt-[12px] h-[46px] items-center justify-center rounded-[14px] bg-primary px-[18px] active:opacity-80">
+        <Pressable accessibilityRole="button" onPress={action.onPress} className="mt-[12px] min-h-[46px] items-center justify-center rounded-[14px] bg-primary px-[18px] py-[8px] active:opacity-80">
           <Text className="font-mb text-[15px] leading-[21px] text-primary-foreground">{action.label}</Text>
         </Pressable>
       ) : null}

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 
 import type { Lead } from "./data";
-import { leadByline, leadFilters, leadMeta, nextStage, placeInStage, shiftCounts, stageCount } from "./leads";
+import { leadByline, leadFilters, leadMatches, leadMeta, leadSearchText, nextStage, placeInStage, shiftCounts, stageCount } from "./leads";
 
 const lead = (over: Partial<Lead>): Lead => ({ id: "a", name: "Client Exemplu", phone: null, wants: "", source: "", stage: "new", createdAt: "2026-12-23T08:00:00.000Z", propertyId: null, propertyTitle: null, ...over });
 
@@ -69,4 +69,41 @@ test("the line under the name on a lead's page", () => {
   expect(leadByline("Storia", "acum 12 minute")).toBe("Storia · primit acum 12 minute");
   expect(leadByline("  ", "ieri")).toBe("primit ieri");
   expect(leadByline(null, "")).toBe("");
+});
+
+test("a search needs two characters; shorter text, or only signs, searches for nothing", () => {
+  expect(leadSearchText(" a ")).toBeNull();
+  expect(leadSearchText("")).toBeNull();
+  expect(leadSearchText("%,_")).toBeNull();
+  expect(leadSearchText(" st ")).toBe("st");
+  expect(leadMatches(lead({ name: "Mihai Stan" }), "x")).toBe(true);
+});
+
+test("a lead answers a search by name, by what it wants or by its property, without diacritics or capitals", () => {
+  const mihai = lead({ name: "Mihai Stănescu", wants: "2 camere lângă parc", propertyTitle: "Garsonieră, Titan" });
+  expect(leadMatches(mihai, "stanes")).toBe(true);
+  expect(leadMatches(mihai, "LANGA PARC")).toBe(true);
+  expect(leadMatches(mihai, "titan")).toBe(true);
+  expect(leadMatches(mihai, "popescu")).toBe(false);
+});
+
+test("the signs the server drops from a search are dropped here too", () => {
+  const ana = lead({ name: "Pop Ana", wants: "buget 100 000" });
+  expect(leadMatches(ana, "Pop, Ana")).toBe(true);
+  expect(leadMatches(ana, "pop_ana")).toBe(true);
+  expect(leadMatches(ana, "(pop)  ana")).toBe(true);
+  expect(leadMatches(ana, "ana pop")).toBe(false);
+});
+
+test("a lead answers a search by phone however the number is written", () => {
+  const withPhone = lead({ name: "Client Exemplu", phone: "+40 755 550 106" });
+  expect(leadMatches(withPhone, "0755 550 106")).toBe(true);
+  expect(leadMatches(withPhone, "0755550106")).toBe(true);
+  expect(leadMatches(withPhone, "+40755550")).toBe(true);
+  expect(leadMatches(withPhone, "0040 755 550 106")).toBe(true);
+  expect(leadMatches(withPhone, "550 106")).toBe(true);
+  expect(leadMatches(withPhone, "07")).toBe(true);
+  expect(leadMatches(withPhone, "0722")).toBe(false);
+  expect(leadMatches(withPhone, "tel 0755")).toBe(false);
+  expect(leadMatches(lead({ name: "Fără număr", phone: null }), "0755")).toBe(false);
 });

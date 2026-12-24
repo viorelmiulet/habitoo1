@@ -1,10 +1,12 @@
 import { router } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, View } from "react-native";
 
 import { Avatar, type AvatarTone } from "@/components/app/Avatar";
 import { Empty } from "@/components/app/Empty";
 import { Icon } from "@/components/app/Icon";
 import { LoadError } from "@/components/app/LoadError";
+import { SearchField } from "@/components/app/SearchField";
 import { SkeletonRows } from "@/components/app/Skeleton";
 import { useNow } from "@/components/native";
 import { TabActionFab } from "@/components/tab-action";
@@ -12,7 +14,7 @@ import { Text } from "@/components/ui/Text";
 import { type Lead, STAGES } from "@/lib/data";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
-import { type LeadFilter, leadFilters, leadMeta, stageCount } from "@/lib/leads";
+import { type LeadFilter, leadFilters, leadMeta, leadSearchText, stageCount } from "@/lib/leads";
 import { agoLabel } from "@/lib/schedule";
 import { call, useTabPadding, whatsapp } from "@/lib/screen";
 import { useStore } from "@/lib/store";
@@ -48,28 +50,63 @@ export default function LeadsScreen() {
   const filtering = ready && chosen !== null;
   const waiting = filtering && store.stageLeadsState === "loading";
   const failed = filtering && store.stageLeadsState === "error";
+  const colors = useThemeColors();
+
+  // The model's search: the button beside the title opens a field in place of the filters; the CRM does the searching.
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState("");
+  const [found, setFound] = useState<{ leads: Lead[]; hasMore: boolean } | null>(null);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const [again, setAgain] = useState(0);
+  const turn = useRef(0);
+  const { findLeads } = store;
+  const text = searching ? leadSearchText(query) : null;
+  useEffect(() => {
+    const mine = ++turn.current;
+    setFound(null);
+    setSearchFailed(false);
+    if (text === null) return;
+    // A moment after the agent stops typing.
+    const timer = setTimeout(() => {
+      findLeads(text)
+        .then((answer) => {
+          if (mine === turn.current) setFound(answer);
+        })
+        .catch(() => {
+          if (mine === turn.current) setSearchFailed(true);
+        });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [text, findLeads, again]);
+  const toggleSearch = () => {
+    tick();
+    setSearching((on) => !on);
+    setQuery("");
+  };
 
   const rows: Row[] = !ready
     ? []
-    : filtering
-      ? store.stageLeadsState === "ready"
-        ? leadRows(store.stageLeads)
-        : []
-      : STAGES.flatMap((stage) => {
-          const leads = store.leads.filter((l) => l.stage === stage.value);
-          if (leads.length === 0) return [];
-          return [
-            {
-              kind: "stage" as const,
-              key: `s-${stage.value}`,
-              label: stage.plural,
-              note: stage.value === "new" ? "așteaptă primul răspuns" : String(stageCount(store.leadCounts, stage.value) || leads.length),
-            },
-            ...leadRows(leads),
-          ];
-        });
+    : searching
+      ? leadRows(found?.leads ?? [])
+      : filtering
+        ? store.stageLeadsState === "ready"
+          ? leadRows(store.stageLeads)
+          : []
+        : STAGES.flatMap((stage) => {
+            const leads = store.leads.filter((l) => l.stage === stage.value);
+            if (leads.length === 0) return [];
+            return [
+              {
+                kind: "stage" as const,
+                key: `s-${stage.value}`,
+                label: stage.plural,
+                note: stage.value === "new" ? "așteaptă primul răspuns" : String(stageCount(store.leadCounts, stage.value) || leads.length),
+              },
+              ...leadRows(leads),
+            ];
+          });
 
-  const more = filtering ? store.stageLeadsMore : store.leadsMore;
+  const more = searching ? false : filtering ? store.stageLeadsMore : store.leadsMore;
   const choose = (filter: LeadFilter) => {
     if (filter.stage === chosen) return;
     tick();
@@ -81,17 +118,37 @@ export default function LeadsScreen() {
       <FlatList
         data={rows}
         keyExtractor={(r) => r.key}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[readable, pad, { flexGrow: 1 }]}
         onEndReachedThreshold={0.6}
-        onEndReached={filtering ? store.loadMoreStageLeads : store.loadMoreLeads}
+        onEndReached={searching ? undefined : filtering ? store.loadMoreStageLeads : store.loadMoreLeads}
         ListHeaderComponent={
           <View>
-            <View className="h-[44px] justify-center px-[20px]">
-              <Text accessibilityRole="header" className="font-mx text-[28px] leading-[34px] tracking-[-0.56px] text-foreground">
+            <View className="h-[44px] flex-row items-center px-[20px]">
+              <Text accessibilityRole="header" className="flex-1 font-mx text-[28px] leading-[34px] tracking-[-0.56px] text-foreground">
                 Lead-uri
               </Text>
+              {ready ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={searching ? "Închide căutarea" : "Caută un lead"}
+                  onPress={toggleSearch}
+                  className="h-[44px] w-[44px] items-center justify-center rounded-full bg-card active:opacity-70"
+                >
+                  <Icon name={searching ? "x" : "search"} size={20} color={colors.foreground} weight={2} />
+                </Pressable>
+              ) : null}
             </View>
-            {ready && (store.leads.length > 0 || chosen !== null || filters.length > 1) ? (
+            {ready && searching ? (
+              <View className="mt-[14px] px-[20px]">
+                <SearchField autoFocus value={query} onChangeText={setQuery} placeholder="Caută după nume, telefon sau ce caută" accessibilityLabel="Caută lead-uri" />
+                {text === null ? <Text className="mt-[10px] font-m text-[14px] leading-[20px] text-muted-foreground">Scrie cel puțin două litere sau cifre.</Text> : null}
+              </View>
+            ) : null}
+            {ready && searching && text !== null && found === null && !searchFailed ? <SkeletonRows className="mt-group" count={4} /> : null}
+            {ready && searching && searchFailed ? <LoadError message="Căutarea nu a reușit. Verifică internetul și încearcă din nou." onRetry={() => setAgain((n) => n + 1)} /> : null}
+            {ready && searching && rows.length > 0 ? <View className="h-[14px]" /> : null}
+            {ready && !searching && (store.leads.length > 0 || chosen !== null || filters.length > 1) ? (
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -104,16 +161,20 @@ export default function LeadsScreen() {
                 ))}
               </ScrollView>
             ) : null}
-            {store.state === "loading" || waiting ? <SkeletonRows className="mt-group" count={6} /> : null}
+            {store.state === "loading" || (waiting && !searching) ? <SkeletonRows className="mt-group" count={6} /> : null}
             {store.state === "error" || store.state === "unavailable" ? (
               <LoadError message={store.problem ?? "Lead-urile nu au putut fi încărcate."} onRetry={store.state === "error" ? store.reload : undefined} />
             ) : null}
-            {failed ? <LoadError message="Lead-urile nu au putut fi încărcate." onRetry={() => store.chooseLeadStage(chosen)} /> : null}
-            {filtering && rows.length > 0 ? <View className="h-[14px]" /> : null}
+            {failed && !searching ? <LoadError message="Lead-urile nu au putut fi încărcate." onRetry={() => store.chooseLeadStage(chosen)} /> : null}
+            {filtering && !searching && rows.length > 0 ? <View className="h-[14px]" /> : null}
           </View>
         }
         ListEmptyComponent={
-          !ready || waiting || failed ? undefined : filtering ? (
+          !ready ? undefined : searching ? (
+            found && found.leads.length === 0 ? (
+              <Empty title="Niciun lead găsit" description="Încearcă alt nume sau alt număr de telefon." />
+            ) : undefined
+          ) : waiting || failed ? undefined : filtering ? (
             <Empty title="Niciun lead în această etapă" action={{ label: "Adaugă un lead", onPress: () => router.push("/new-lead") }} />
           ) : (
             <Empty
@@ -123,7 +184,15 @@ export default function LeadsScreen() {
             />
           )
         }
-        ListFooterComponent={ready && more && !waiting && !failed ? <ActivityIndicator className="my-inset" /> : undefined}
+        ListFooterComponent={
+          searching ? (
+            found?.hasMore ? (
+              <Text className="mx-[20px] mt-[12px] font-m text-[13px] leading-[18px] text-muted-foreground">Sunt și alte rezultate. Scrie mai mult ca să le restrângi.</Text>
+            ) : undefined
+          ) : ready && more && !waiting && !failed ? (
+            <ActivityIndicator className="my-inset" />
+          ) : undefined
+        }
         renderItem={({ item }) =>
           item.kind === "stage" ? (
             <Text accessibilityRole="header" className="mt-[14px] px-[20px] pb-[10px] font-mb text-[15px] leading-[20px] text-foreground" numberOfLines={1}>

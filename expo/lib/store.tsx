@@ -76,7 +76,7 @@ import {
 import type { Activity, ActivityFields, ActivityStatus, Agent, AlertDraft, AlertStatus, MatchAlert, MatchPair } from "./agenda";
 import type { ClientRequest, Contact, ContactDetail, ContactFields, RequestDetail, RequestFields } from "./clients";
 import type { Deal, Lead, LeadDetail, Profile, Property, PropertyDetail, PropertyListItem, Stage, StageCounts } from "./data";
-import { placeInStage, shiftCounts } from "./leads";
+import { leadMatches, placeInStage, shiftCounts } from "./leads";
 import type { HabiApproval, HabiContext, HabiDecision, HabiHistory, HabiStart, HabiTurn } from "./habi";
 import type { AiOverview, Autofill, CallNote, DescriptionChoice, LeadAi, ListingCheck, Proposal, Suggestions } from "./ai";
 import { matchWaiting, type MatchWaiting, type WhatsappWaiting, whatsappWaiting } from "./home";
@@ -188,6 +188,8 @@ type Store = {
   findLocalities: (q: string) => Promise<LocalityChoice[]>;
   /** Contacts by name or phone, for choosing a property's owner. */
   findContacts: (q: string) => Promise<Contact[]>;
+  /** The leads that answer a search, the newest first, and whether the server has more of them. */
+  findLeads: (q: string) => Promise<{ leads: Lead[]; hasMore: boolean }>;
 
   /** Unread notifications and WhatsApp conversations, for the badges; read again when the app comes forward. */
   inbox: InboxCounts;
@@ -995,6 +997,13 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     return (await listMobileContacts({ ...(q.trim() ? { q: q.trim() } : {}) })).contacts;
   }, []);
 
+  const findLeads = useCallback(async (q: string) => {
+    if (isSampleData()) return { leads: sampleLeads().filter((lead) => leadMatches(lead, q)), hasMore: false };
+    const page = await listMobileLeads({ q: q.trim() });
+    // An older server ignores the search and sends its first page; checked again here, the answer is never wrong.
+    return { leads: page.leads.filter((lead) => leadMatches(lead, q)), hasMore: page.hasMore };
+  }, []);
+
   // The counts say how many wait; this says who. Asked again only when a count changes or the app comes forward.
   const loadWaiting = useCallback((counts: InboxCounts, force: boolean) => {
     const key = `${counts.whatsappConnected ? counts.whatsapp : 0}:${counts.newMatches}`;
@@ -1249,6 +1258,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       publishProperty,
       findLocalities,
       findContacts,
+      findLeads,
       inbox,
       waiting,
       refreshInbox,
