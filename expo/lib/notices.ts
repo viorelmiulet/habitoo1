@@ -3,8 +3,8 @@ import type { IconName } from "@/components/app/Icon";
 
 import type { ListMobileNotificationsOutput } from "./api.gen";
 import { counted, type WaitingTone, whole } from "./home";
-import type { Notice } from "./inbox";
-import { startOfDay } from "./schedule";
+import type { Conversation, Notice } from "./inbox";
+import { clock, startOfDay } from "./schedule";
 
 /** The three lists of the screen; the value is the `filter` the CRM takes. */
 export type NoticeTab = "main" | "unread" | "portal";
@@ -43,22 +43,97 @@ export function noticeDayTitle(iso: string, now: Date): string {
   return `${DAYS[at.getDay()]}, ${at.getDate()} ${MONTHS[at.getMonth()]}`;
 }
 
-export type NoticeRow = { type: "day"; key: string; title: string } | { type: "notice"; key: string; notice: Notice; first: boolean };
+/** An unread WhatsApp conversation, shown among the notifications as in the model: who wrote, the last message, when. */
+export interface ChatNotice extends Pick<Conversation, "phone" | "contactId" | "leadId" | "waName"> {
+  id: string;
+  name: string;
+  text: string;
+  at: string;
+}
 
-/** The list as rows: a small title before each run of notifications from the same day. The order stays as it came. */
-export function noticeRows(list: readonly Notice[], now: Date): NoticeRow[] {
+const validTime = (iso: string | null | undefined): iso is string => typeof iso === "string" && !Number.isNaN(new Date(iso).getTime());
+
+/** The conversations whose last word is the client's and is still unread, the most recent first. */
+export function chatNotices(conversations: readonly Conversation[]): ChatNotice[] {
+  return conversations
+    .filter((c) => whole(c.unread) > 0 && !c.lastMine && validTime(c.lastAt))
+    .map((c) => ({
+      id: `chat-${c.contactId ?? c.leadId ?? c.phone}`,
+      name: c.name.trim() || c.phone,
+      text: c.lastText.trim(),
+      at: c.lastAt as string,
+      phone: c.phone,
+      contactId: c.contactId,
+      leadId: c.leadId,
+      waName: c.waName,
+    }))
+    .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+}
+
+export type NoticeEntry = { type: "notice"; notice: Notice } | { type: "chat"; chat: ChatNotice };
+
+/**
+ * Notifications and unread conversations as one list. The notifications keep the order they came in; each conversation
+ * goes before the first notification older than it. „Portaluri” holds no conversations.
+ */
+export function noticeEntries(tab: NoticeTab, notices: readonly Notice[], chats: readonly ChatNotice[]): NoticeEntry[] {
+  const entries: NoticeEntry[] = [];
+  const waiting = tab === "portal" ? [] : [...chats];
+  for (const notice of notices) {
+    const at = new Date(notice.createdAt).getTime();
+    while (waiting[0] && !(new Date(waiting[0].at).getTime() < at)) entries.push({ type: "chat", chat: waiting.shift() as ChatNotice });
+    entries.push({ type: "notice", notice });
+  }
+  for (const chat of waiting) entries.push({ type: "chat", chat });
+  return entries;
+}
+
+export type NoticeRow =
+  | { type: "day"; key: string; title: string }
+  | { type: "notice"; key: string; notice: Notice; first: boolean }
+  | { type: "chat"; key: string; chat: ChatNotice; first: boolean };
+
+/** The list as rows: a small title before each run of entries from the same day. The order stays as it came. */
+export function entryRows(list: readonly NoticeEntry[], now: Date): NoticeRow[] {
   const rows: NoticeRow[] = [];
   let current: string | null = null;
-  for (const notice of list) {
-    const title = noticeDayTitle(notice.createdAt, now);
+  for (const entry of list) {
+    const id = entry.type === "notice" ? entry.notice.id : entry.chat.id;
+    const title = noticeDayTitle(entry.type === "notice" ? entry.notice.createdAt : entry.chat.at, now);
     const first = title !== current;
     if (first) {
-      rows.push({ type: "day", key: `day-${notice.id}`, title });
+      rows.push({ type: "day", key: `day-${id}`, title });
       current = title;
     }
-    rows.push({ type: "notice", key: notice.id, notice, first });
+    rows.push(entry.type === "notice" ? { type: "notice", key: id, notice: entry.notice, first } : { type: "chat", key: id, chat: entry.chat, first });
   }
   return rows;
+}
+
+/** The same for notifications alone. */
+export function noticeRows(list: readonly Notice[], now: Date): NoticeRow[] {
+  return entryRows(
+    list.map((notice) => ({ type: "notice", notice })),
+    now,
+  );
+}
+
+/** When something came, as the model writes it: „acum 12 min”, „acum o oră”, then the hour; yesterday „ieri, 21:10”. */
+export function noticeTime(iso: string, now: Date): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return "";
+  const days = Math.round((startOfDay(now).getTime() - startOfDay(at).getTime()) / 86_400_000);
+  if (days === 1) return `ieri, ${clock(at)}`;
+  if (days > 1) return clock(at);
+  const minutes = Math.round((now.getTime() - at.getTime()) / 60_000);
+  if (minutes < 1) return "acum";
+  if (minutes < 60) return `acum ${minutes} min`;
+  return minutes < 120 ? "acum o oră" : clock(at);
+}
+
+/** The lead behind a notification that still waits for an answer: an unread „lead nou” that opens a lead. Null otherwise. */
+export function noticeLeadId(notice: Pick<Notice, "kind" | "read" | "opens">): string | null {
+  return !notice.read && notice.kind === "lead" && notice.opens?.screen === "lead" && notice.opens.id ? notice.opens.id : null;
 }
 
 /** „o notificare necitită”, „2 notificări necitite”, „20 de notificări necitite”; at zero, „nicio notificare nouă”. */
@@ -107,12 +182,13 @@ export function noticeIcon(kind: Notice["kind"]): IconName {
 }
 
 /**
- * The number beside „Necitite”: the unread notifications that list holds, which leaves the portal ones out.
+ * The number beside „Necitite”: the unread notifications that list holds, which leaves the portal ones out, plus the
+ * unread conversations shown among them.
  * Null at zero, and without the server's portal counts, when the share of portal ones is unknown.
  */
-export function unreadTabCount(unread: number | null | undefined, portal: PortalNotices | null | undefined): string | null {
+export function unreadTabCount(unread: number | null | undefined, portal: PortalNotices | null | undefined, chats = 0): string | null {
   if (!portal) return null;
-  const count = Math.max(0, whole(unread) - whole(portal.unread));
+  const count = Math.max(0, whole(unread) - whole(portal.unread)) + whole(chats);
   return count === 0 ? null : count > 999 ? "999+" : String(count);
 }
 

@@ -39,7 +39,8 @@ export default function TodayScreen() {
   const waiting = waitingRows(store.inbox, now, store.waiting);
   const viewingTime = next && isSameDay(next.at, now) ? clock(next.at) : null;
   const profileName = store.profile?.name?.trim() || null;
-  const unread = badgeText(store.inbox.notifications);
+  // The bell counts what the Notificări screen lists as unread: notifications and unread WhatsApp conversations.
+  const unread = badgeText(store.inbox.notifications + (store.inbox.whatsappConnected ? store.inbox.whatsapp : 0));
 
   const setDone = (viewing: Viewing, done: boolean) => {
     if (done) success();

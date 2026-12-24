@@ -1,4 +1,4 @@
-import { type Href, router } from "expo-router";
+import { type Href, router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Linking, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,20 +14,25 @@ import { useToast } from "@/components/ui/Toast";
 import { type Notice, noticeRoute } from "@/lib/inbox";
 import { readable } from "@/lib/layout";
 import {
+  type ChatNotice,
+  chatNotices,
+  entryRows,
   NOTICE_EMPTY,
   NOTICE_TABS,
   nextNoticeOffset,
   type NoticeTab,
+  noticeEntries,
   noticeIcon,
-  noticeRows,
+  noticeLeadId,
   noticesFor,
+  noticeTime,
   noticeTone,
   portalAfterRead,
   type PortalNotices,
   portalSummary,
   unreadTabCount,
 } from "@/lib/notices";
-import { agoLabel } from "@/lib/schedule";
+import { call, whatsapp } from "@/lib/screen";
 import { problemText, useStore } from "@/lib/store";
 import { useChrome, useThemeColors, useWaitingTones } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -49,9 +54,27 @@ export default function NotificationsScreen() {
   const [more, setMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
-  const { fetchNotifications, markNotificationsRead } = store;
+  const { fetchNotifications, markNotificationsRead, fetchWhatsappInbox, loadLead } = store;
   // Only the answer to the latest request for the current list is shown.
   const request = useRef(0);
+  // Unread WhatsApp conversations sit among the notifications, as in the model; read again whenever the screen comes back.
+  const [chats, setChats] = useState<ChatNotice[]>([]);
+  const connected = store.inbox.whatsappConnected;
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      if (connected) {
+        fetchWhatsappInbox()
+          .then((list) => {
+            if (live) setChats(chatNotices(list.conversations));
+          })
+          .catch(() => undefined);
+      } else setChats([]);
+      return () => {
+        live = false;
+      };
+    }, [connected, fetchWhatsappInbox]),
+  );
 
   const load = useCallback(() => {
     const mine = ++request.current;
@@ -111,11 +134,22 @@ export default function NotificationsScreen() {
 
   // The app filters too, so the lists are right with a server that does not know `filter` yet.
   const shown = useMemo(() => (items ? noticesFor(tab, items) : []), [items, tab]);
-  const rows = useMemo(() => noticeRows(shown, now), [shown, now]);
+  const rows = useMemo(() => entryRows(noticeEntries(tab, shown, items ? chats : []), now), [tab, shown, items, chats, now]);
+  // A new lead's notification carries Sună and WhatsApp; the phone number comes from the lead, asked for when not at hand.
+  const leadOf = (id: string) => store.leads.find((lead) => lead.id === id) ?? store.leadDetail(id) ?? null;
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    const waitingLeads = shown.map(noticeLeadId).filter((id): id is string => id !== null);
+    for (const id of waitingLeads.slice(0, 3)) {
+      if (asked.current.has(id) || store.leads.some((lead) => lead.id === id) || store.leadDetail(id)) continue;
+      asked.current.add(id);
+      loadLead(id).catch(() => undefined);
+    }
+  }, [shown, store, loadLead]);
   const summary = items ? portalSummary(tab, portal) : null;
   const unread = (items ?? []).some((n) => !n.read) || (portal?.unread ?? 0) > 0;
   const empty = NOTICE_EMPTY[tab];
-  const tabs = NOTICE_TABS.map((option) => (option.value === "unread" ? { ...option, count: unreadTabCount(store.inbox.notifications, portal) } : option));
+  const tabs = NOTICE_TABS.map((option) => (option.value === "unread" ? { ...option, count: unreadTabCount(store.inbox.notifications, portal, chats.length) } : option));
 
   return (
     <View className="flex-1 bg-background">
@@ -195,17 +229,46 @@ export default function NotificationsScreen() {
               </Text>
             );
           }
+          if (row.type === "chat") {
+            const chat = row.chat;
+            return (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Necitit. ${chat.name} ți-a scris${chat.text ? `. ${chat.text}` : ""}`}
+                onPress={() =>
+                  router.push({
+                    pathname: "/whatsapp/thread",
+                    params: { phone: chat.phone, name: chat.name, ...(chat.contactId ? { openContact: chat.contactId } : {}), ...(chat.leadId ? { openLead: chat.leadId } : {}), ...(chat.waName ? { waName: chat.waName } : {}) },
+                  })
+                }
+                className={cn("flex-row gap-[12px] rounded-[18px] bg-card px-[14px] py-[12px] active:opacity-80", !row.first && "mt-[8px]")}
+              >
+                <View className="h-[40px] w-[40px] items-center justify-center rounded-full" style={{ backgroundColor: tones.green.circle }}>
+                  <Icon name="chat" size={20} color={tones.green.icon} weight={1.9} />
+                </View>
+                <View className="min-w-0 flex-1">
+                  <Text className="font-mb text-[15.5px] leading-[21px] text-foreground">{chat.name} ți-a scris</Text>
+                  {chat.text ? (
+                    <Text className="font-m text-[13.5px] leading-[18px] text-muted-foreground" numberOfLines={2}>
+                      „{chat.text}”
+                    </Text>
+                  ) : null}
+                  <Text className="font-ms text-[12.5px] leading-[18px] text-muted-foreground">{noticeTime(chat.at, now)} · WhatsApp</Text>
+                </View>
+                <View accessible={false} className="mt-[6px] h-[10px] w-[10px] rounded-full bg-brass-text" />
+              </Pressable>
+            );
+          }
           const item = row.notice;
           const route = noticeRoute(item.opens);
           const toneName = item.read ? null : (noticeTone(item.kind) ?? "copper");
           const tone = toneName ? tones[toneName] : null;
-          return (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${item.read ? "" : "Necitită. "}${item.title}${item.body ? `. ${item.body}` : ""}`}
-              onPress={() => open(item)}
-              className={cn("flex-row gap-[12px] rounded-[18px] bg-card px-[14px] py-[12px] active:opacity-80", !row.first && "mt-[8px]")}
-            >
+          const leadId = noticeLeadId(item);
+          const lead = leadId ? leadOf(leadId) : null;
+          const phone = lead?.phone?.trim() || null;
+          const label = `${item.read ? "" : "Necitită. "}${item.title}${item.body ? `. ${item.body}` : ""}`;
+          const body = (
+            <>
               <View className="h-[40px] w-[40px] items-center justify-center rounded-full" style={{ backgroundColor: tone ? tone.circle : colors.secondary }}>
                 <Icon name={noticeIcon(item.kind)} size={20} color={tone ? tone.icon : colors.mutedForeground} weight={1.9} />
               </View>
@@ -217,12 +280,59 @@ export default function NotificationsScreen() {
                   </Text>
                 ) : null}
                 <Text className="font-ms text-[12.5px] leading-[18px] text-muted-foreground">
-                  {agoLabel(item.createdAt, now)}
+                  {noticeTime(item.createdAt, now)}
                   {!route && item.webUrl ? " · se deschide pe site" : ""}
                 </Text>
               </View>
               {item.read ? null : <View accessible={false} className="mt-[6px] h-[10px] w-[10px] rounded-full bg-brass-text" />}
-            </Pressable>
+            </>
+          );
+          if (!lead || !phone) {
+            return (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                onPress={() => open(item)}
+                className={cn("flex-row gap-[12px] rounded-[18px] bg-card px-[14px] py-[12px] active:opacity-80", !row.first && "mt-[8px]")}
+              >
+                {body}
+              </Pressable>
+            );
+          }
+          // A new lead with a phone number: the card also answers on the spot, as in the model.
+          return (
+            <View className={cn("gap-[10px] rounded-[18px] bg-card px-[14px] py-[12px]", !row.first && "mt-[8px]")}>
+              <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => open(item)} className="flex-row gap-[12px] active:opacity-80">
+                {body}
+              </Pressable>
+              <View className="flex-row gap-[8px]">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Sună-l pe ${lead.name}`}
+                  onPress={() => {
+                    markRead(item);
+                    call(phone);
+                  }}
+                  className="h-[44px] flex-1 flex-row items-center justify-center gap-[8px] rounded-[14px] bg-primary active:opacity-80"
+                >
+                  <Icon name="phone" size={18} color={colors.primaryForeground} weight={2} />
+                  <Text className="font-mb text-[15px] leading-[21px] text-primary-foreground">Sună</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Scrie-i lui ${lead.name} pe WhatsApp`}
+                  onPress={() => {
+                    markRead(item);
+                    if (connected) router.push({ pathname: "/whatsapp/thread", params: { leadId: lead.id, name: lead.name } });
+                    else whatsapp(phone);
+                  }}
+                  className="h-[44px] flex-1 flex-row items-center justify-center gap-[8px] rounded-[14px] bg-secondary active:opacity-80"
+                >
+                  <Icon name="chat" size={18} color={colors.foreground} weight={2} />
+                  <Text className="font-mb text-[15px] leading-[21px] text-foreground">WhatsApp</Text>
+                </Pressable>
+              </View>
+            </View>
           );
         }}
       />
