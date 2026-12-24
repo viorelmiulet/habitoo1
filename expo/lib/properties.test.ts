@@ -56,6 +56,12 @@ describe("etichetele", () => {
     expect(propertyTags({ ...base, status: "reserved" })).toEqual([{ key: "status", label: "rezervat", tone: "neutral", icon: "note" }]);
     expect(propertyTags({ ...base, status: "active" })).toEqual([]);
   });
+  test("ciorna spune ce îi lipsește, când serverul o știe", () => {
+    expect(propertyTags({ ...base, status: "draft", hasDescription: false })).toEqual([{ key: "status", label: "ciornă · lipsește descrierea", tone: "neutral", icon: "note" }]);
+    expect(propertyTags({ ...base, status: "draft", hasDescription: true })).toEqual([{ key: "status", label: "ciornă", tone: "neutral", icon: "note" }]);
+    expect(propertyTags({ ...base, status: "draft" })).toEqual([{ key: "status", label: "ciornă", tone: "neutral", icon: "note" }]);
+    expect(propertyTags({ ...base, status: "reserved", hasDescription: false })).toEqual([{ key: "status", label: "rezervat", tone: "neutral", icon: "note" }]);
+  });
   test("eticheta pentru cititorul de ecran", () => {
     expect(propertyCardLabel({ ...base, title: "Garsonieră", portalCount: 1, newLeads: 1 }, "450 € / lună")).toBe(
       "Garsonieră, Parcul Teilor, 450 € / lună, pe un portal, un lead nou",

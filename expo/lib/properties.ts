@@ -7,7 +7,7 @@ import { counted, whole } from "./home";
 // Rules of the Proprietăți list without interface. No React Native imports: they run under `bun test`.
 
 /** What a card needs. The four list fields may be missing while the server is an older version. */
-export type PropertyCardData = Pick<Property, "zone" | "area" | "status"> & Partial<Pick<Property, "title" | "deal">> & Partial<Pick<PropertyListItem, "floor" | "portalCount" | "newLeads">>;
+export type PropertyCardData = Pick<Property, "zone" | "area" | "status"> & Partial<Pick<Property, "title" | "deal">> & Partial<Pick<PropertyListItem, "floor" | "portalCount" | "newLeads" | "hasDescription">>;
 
 /** „etajul 4 din 8” when the label starts with a digit; a word („Parter”, „Mansardă”) stays as it comes. */
 export function floorText(floor: string | null | undefined): string | null {
@@ -53,7 +53,9 @@ export function propertyTags(property: PropertyCardData): PropertyTag[] {
   const note = statusNote(property.status);
   if (portals > 0) tags.push({ key: "portals", label: portalsLabel(portals), tone: "green", icon: "globe" });
   if (leads > 0) tags.push({ key: "leads", label: newLeadsTagLabel(leads), tone: "copper", icon: "userplus" });
-  if (note) tags.push({ key: "status", label: note, tone: "neutral", icon: "note" });
+  // A draft says what it still lacks, as in the model; an older server does not say, and then the label stays short.
+  const lacks = property.status === "draft" && property.hasDescription === false ? " · lipsește descrierea" : "";
+  if (note) tags.push({ key: "status", label: `${note}${lacks}`, tone: "neutral", icon: "note" });
   return tags;
 }
 
