@@ -121,8 +121,57 @@ export interface WaitingCounts {
   newMatches?: number | null;
 }
 
+/** A short list of names: „Ana”, „Ana și Dan”, „Ana, Dan și încă 2”. */
+export function nameList(names: string[]): string {
+  const all = names.map((name) => name.trim()).filter(Boolean);
+  const rest = all.length - 2;
+  if (rest > 0) return `${all[0]}, ${all[1]} și încă ${rest === 1 ? "unul" : rest}`;
+  return all.join(" și ");
+}
+
+/** What the unread WhatsApp conversations hold: how many messages, and who wrote, the most recent first. */
+export interface WhatsappWaiting {
+  messages: number;
+  names: string[];
+}
+
+export function whatsappWaiting(conversations: { name: string; unread: number; lastAt: string | null }[]): WhatsappWaiting | null {
+  const unread = conversations.filter((c) => whole(c.unread) > 0).sort((a, b) => (b.lastAt ?? "").localeCompare(a.lastAt ?? ""));
+  const names = unread.map((c) => c.name.trim()).filter(Boolean);
+  return unread.length > 0 && names.length > 0 ? { messages: unread.reduce((sum, c) => sum + whole(c.unread), 0), names } : null;
+}
+
+/** Whom the new matches are for: how many requests, and the name of the first: its title, or else the client's name. */
+export interface MatchWaiting {
+  requests: number;
+  title: string | null;
+  client: string | null;
+}
+
+export function matchWaiting(alerts: { requestId: string; clientName: string }[] | null | undefined, requests: { id: string; title: string }[]): MatchWaiting | null {
+  const first = alerts?.[0];
+  if (!alerts || !first) return null;
+  const title = requests.find((request) => request.id === first.requestId)?.title.trim() || null;
+  return { requests: new Set(alerts.map((alert) => alert.requestId)).size, title, client: first.clientName.trim() || null };
+}
+
+/** What the phone knows beyond the counts, once it has asked; without it the rows keep their general wording. */
+export interface WaitingDetails {
+  whatsapp?: WhatsappWaiting | null;
+  matches?: MatchWaiting | null;
+}
+
+const MATCHES_FOR_ALL = "pentru cererile clienților tăi";
+
+function matchesFor(matches: MatchWaiting | null | undefined): string {
+  if (!matches || matches.requests < 1) return MATCHES_FOR_ALL;
+  if (matches.requests > 1) return `pentru ${counted(matches.requests, { one: "o cerere", many: "cereri" })}`;
+  if (matches.title) return `pentru cererea „${matches.title}”`;
+  return matches.client ? `pentru ${matches.client}` : MATCHES_FOR_ALL;
+}
+
 /** The rows of „Te așteaptă”, in order: new leads, unread WhatsApp, new matches. Empty when nothing waits. */
-export function waitingRows(counts: WaitingCounts, now: Date): WaitingRow[] {
+export function waitingRows(counts: WaitingCounts, now: Date, details: WaitingDetails = {}): WaitingRow[] {
   const rows: WaitingRow[] = [];
   const leads = whole(counts.newLeads);
   if (leads > 0) {
@@ -138,11 +187,19 @@ export function waitingRows(counts: WaitingCounts, now: Date): WaitingRow[] {
   }
   const chats = whole(counts.whatsapp);
   if (counts.whatsappConnected === true && chats > 0) {
-    rows.push({ key: "whatsapp", title: tally(chats, "conversație necitită", "conversații necitite"), subtitle: "pe WhatsApp", icon: "chat", tone: "green", pathname: "/whatsapp" });
+    const wrote = details.whatsapp && details.whatsapp.messages > 0 && details.whatsapp.names.length > 0 ? details.whatsapp : null;
+    rows.push({
+      key: "whatsapp",
+      title: wrote ? tally(wrote.messages, "mesaj pe WhatsApp", "mesaje pe WhatsApp") : tally(chats, "conversație necitită", "conversații necitite"),
+      subtitle: wrote ? `de la ${nameList(wrote.names)}` : "pe WhatsApp",
+      icon: "chat",
+      tone: "green",
+      pathname: "/whatsapp",
+    });
   }
   const matches = whole(counts.newMatches);
   if (matches > 0) {
-    rows.push({ key: "matches", title: tally(matches, "potrivire nouă", "potriviri noi"), subtitle: "pentru cererile clienților tăi", icon: "sparkles", tone: "teal", pathname: "/clients" });
+    rows.push({ key: "matches", title: tally(matches, "potrivire nouă", "potriviri noi"), subtitle: matchesFor(details.matches), icon: "sparkles", tone: "teal", pathname: "/clients" });
   }
   return rows;
 }

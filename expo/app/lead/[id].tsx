@@ -5,13 +5,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AiShortcuts } from "@/components/app/AiShortcuts";
 import { Avatar } from "@/components/app/Avatar";
+import { Empty } from "@/components/app/Empty";
 import { Icon } from "@/components/app/Icon";
 import { LeadAiSection } from "@/components/app/LeadAiSection";
 import { LoadError } from "@/components/app/LoadError";
 import { Photo } from "@/components/app/Photo";
 import { SkeletonRows } from "@/components/app/Skeleton";
 import { TopBar } from "@/components/app/TopBar";
-import { EmptyState, useNow } from "@/components/native";
+import { useNow } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { PICKABLE_STAGES, type Stage, stageLabel } from "@/lib/data";
@@ -86,7 +87,7 @@ export default function LeadScreen() {
         {!loaded ? (
           <SkeletonRows className="mt-group" count={3} />
         ) : (
-          <EmptyState title="Lead-ul nu mai este aici" description={failed ?? undefined} action={{ label: "Înapoi", onPress: () => router.back() }} />
+          <Empty title="Lead-ul nu mai este aici" description={failed ?? undefined} action={{ label: "Înapoi", onPress: () => router.back() }} />
         )}
       </View>
     );

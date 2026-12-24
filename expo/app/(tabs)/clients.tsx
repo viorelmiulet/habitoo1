@@ -3,13 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 
 import { Avatar } from "@/components/app/Avatar";
+import { Empty } from "@/components/app/Empty";
 import { Icon } from "@/components/app/Icon";
 import { LoadError } from "@/components/app/LoadError";
 import { MatchesPanel } from "@/components/app/MatchesPanel";
 import { SearchField } from "@/components/app/SearchField";
 import { Segments } from "@/components/app/Segments";
 import { SkeletonRows } from "@/components/app/Skeleton";
-import { EmptyState } from "@/components/native";
 import { TabActionFab } from "@/components/tab-action";
 import { Text } from "@/components/ui/Text";
 import { type ClientRequest, type Contact, contactTypeLabel, requestLine, requestStatusLabel } from "@/lib/clients";
@@ -33,7 +33,6 @@ type Row = { kind: "contact"; key: string; contact: Contact } | { kind: "request
 export default function ClientsScreen() {
   const store = useStore();
   const pad = useTabPadding();
-  const colors = useThemeColors();
   const [view, setView] = useState<View_>("contacts");
   const [query, setQuery] = useState(store.contactQuery);
   const { loadClients, searchContacts, contactQuery } = store;
@@ -104,13 +103,13 @@ export default function ClientsScreen() {
         }
         ListEmptyComponent={
           !ready ? undefined : view === "requests" ? (
-            <EmptyState title="Nicio cerere încă" description="Cererile clienților tăi din Habitoo apar aici." action={{ label: "Adaugă o cerere", onPress: add }} />
+            <Empty title="Nicio cerere încă" description="Cererile clienților tăi din Habitoo apar aici." action={{ label: "Adaugă o cerere", onPress: add }} />
           ) : store.contactsLoading ? (
             <SkeletonRows count={6} />
           ) : contactQuery.trim() ? (
-            <EmptyState title="Nimic găsit" description="Încearcă alt nume sau alt număr de telefon." />
+            <Empty title="Nimic găsit" description="Încearcă alt nume sau alt număr de telefon." />
           ) : (
-            <EmptyState title="Niciun contact încă" description="Contactele agenției din Habitoo apar aici." action={{ label: "Adaugă un contact", onPress: add }} />
+            <Empty title="Niciun contact încă" description="Contactele agenției din Habitoo apar aici." action={{ label: "Adaugă un contact", onPress: add }} />
           )
         }
         ListFooterComponent={ready && more ? <ActivityIndicator className="my-inset" /> : undefined}

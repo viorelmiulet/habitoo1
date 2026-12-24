@@ -3,11 +3,11 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { FlatList, Pressable, View } from "react-native";
 
 import { Choices } from "@/components/app/Choices";
+import { Empty } from "@/components/app/Empty";
 import { LoadError } from "@/components/app/LoadError";
 import { Segments } from "@/components/app/Segments";
 import { SkeletonRows } from "@/components/app/Skeleton";
 import { SwitchPill } from "@/components/app/SwitchPill";
-import { EmptyState } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
@@ -130,9 +130,9 @@ export function MatchesPanel({ header, padding }: { header: ReactNode; padding: 
       }
       ListEmptyComponent={
         rows === null ? undefined : mode === "alerts" ? (
-          <EmptyState title="Nicio potrivire aici" description="Potrivirile apar când se publică o proprietate sau se adaugă o cerere care i se potrivește." />
+          <Empty title="Nicio potrivire aici" description="Potrivirile apar când se publică o proprietate sau se adaugă o cerere care i se potrivește." />
         ) : (
-          <EmptyState title="Nicio potrivire la acest scor" description="Încearcă un scor minim mai mic sau adaugă o cerere." action={{ label: "Adaugă o cerere", onPress: () => router.push("/request-form") }} />
+          <Empty title="Nicio potrivire la acest scor" description="Încearcă un scor minim mai mic sau adaugă o cerere." action={{ label: "Adaugă o cerere", onPress: () => router.push("/request-form") }} />
         )
       }
       renderItem={({ item }) =>

@@ -2,10 +2,11 @@ import { router } from "expo-router";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, View } from "react-native";
 
 import { Avatar, type AvatarTone } from "@/components/app/Avatar";
+import { Empty } from "@/components/app/Empty";
 import { Icon } from "@/components/app/Icon";
 import { LoadError } from "@/components/app/LoadError";
 import { SkeletonRows } from "@/components/app/Skeleton";
-import { EmptyState, useNow } from "@/components/native";
+import { useNow } from "@/components/native";
 import { TabActionFab } from "@/components/tab-action";
 import { Text } from "@/components/ui/Text";
 import { type Lead, STAGES } from "@/lib/data";
@@ -113,9 +114,9 @@ export default function LeadsScreen() {
         }
         ListEmptyComponent={
           !ready || waiting || failed ? undefined : filtering ? (
-            <EmptyState title="Niciun lead în această etapă" action={{ label: "Adaugă un lead", onPress: () => router.push("/new-lead") }} />
+            <Empty title="Niciun lead în această etapă" action={{ label: "Adaugă un lead", onPress: () => router.push("/new-lead") }} />
           ) : (
-            <EmptyState
+            <Empty
               title="Niciun lead încă"
               description="Lead-urile tale din Habitoo apar aici. Poți adăuga unul chiar acum."
               action={{ label: "Adaugă un lead", onPress: () => router.push("/new-lead") }}

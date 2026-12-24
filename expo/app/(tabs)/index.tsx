@@ -36,7 +36,7 @@ export default function TodayScreen() {
   // The plate carries the next viewing; the list under it holds the rest of the day.
   const today = store.viewings.filter((v) => isSameDay(v.at, now) && v.id !== next?.id);
   const allAhead = today.every((v) => !v.done && v.at.getTime() >= now.getTime());
-  const waiting = waitingRows(store.inbox, now);
+  const waiting = waitingRows(store.inbox, now, store.waiting);
   const viewingTime = next && isSameDay(next.at, now) ? clock(next.at) : null;
   const profileName = store.profile?.name?.trim() || null;
   const unread = badgeText(store.inbox.notifications);

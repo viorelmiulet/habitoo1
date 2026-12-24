@@ -79,6 +79,7 @@ import type { Deal, Lead, LeadDetail, Profile, Property, PropertyDetail, Propert
 import { placeInStage, shiftCounts } from "./leads";
 import type { HabiApproval, HabiContext, HabiDecision, HabiHistory, HabiStart, HabiTurn } from "./habi";
 import type { AiOverview, Autofill, CallNote, DescriptionChoice, LeadAi, ListingCheck, Proposal, Suggestions } from "./ai";
+import { matchWaiting, type MatchWaiting, type WhatsappWaiting, whatsappWaiting } from "./home";
 import { type InboxCounts, NO_COUNTS, type Notice, type Thread, type ThreadTarget, type WhatsappInbox } from "./inbox";
 import type { NoticeTab, PortalNotices } from "./notices";
 import { emptyFields, type LocalityChoice, type PortalOutcome, type PropertyFields, type PropertyForm, type PropertyPhoto, type PropertyPortals, type StatusChoice } from "./listing";
@@ -190,6 +191,8 @@ type Store = {
 
   /** Unread notifications and WhatsApp conversations, for the badges; read again when the app comes forward. */
   inbox: InboxCounts;
+  /** What „Te așteaptă” says beyond the counts. */
+  waiting: WaitingState;
   refreshInbox: () => void;
   /** One page of a list of the Notificări screen. `portal` is null on an older server, past the first page and on the portal list. */
   fetchNotifications: (offset: number, filter: NoticeTab) => Promise<{ notifications: Notice[]; hasMore: boolean; portal: PortalNotices | null }>;
@@ -242,6 +245,13 @@ const StoreContext = createContext<Store | null>(null);
 
 const NO_FILTER: PropertyFilter = { q: "", deal: null };
 
+/** What „Te așteaptă” says beyond the counts: who wrote on WhatsApp and whom the new matches are for. Null until asked. */
+export interface WaitingState {
+  whatsapp: WhatsappWaiting | null;
+  matches: MatchWaiting | null;
+}
+const NO_WAITING: WaitingState = { whatsapp: null, matches: null };
+
 /** A sentence the agent can act on; never a status code or a server message meant for developers. */
 export function problemText(error: unknown, fallback: string): string {
   if (error instanceof BackendUnavailableError) return "Datele agenției nu sunt disponibile în această previzualizare.";
@@ -289,6 +299,8 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const [activityIndex, setActivityIndex] = useState<Record<string, Activity>>({});
   const [agendaVersion, setAgendaVersion] = useState(0);
   const [inbox, setInbox] = useState<InboxCounts>(NO_COUNTS);
+  const [waiting, setWaiting] = useState<WaitingState>(NO_WAITING);
+  const waitingKey = useRef("");
   const agentsCache = useRef<Agent[] | null>(null);
   const contactSearch = useRef(0);
   const contactQueryRef = useRef("");
@@ -983,38 +995,76 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     return (await listMobileContacts({ ...(q.trim() ? { q: q.trim() } : {}) })).contacts;
   }, []);
 
-  const refreshInbox = useCallback(() => {
-    if (isSampleData()) {
-      const fresh = sampleLeads().filter((lead) => lead.stage === "new");
-      const oldest = fresh.map((lead) => lead.createdAt).sort()[0] ?? null;
-      setInbox({ notifications: sampleNotices().filter((n) => !n.read).length, whatsapp: 1, whatsappConnected: true, newLeads: fresh.length, oldestNewLeadAt: oldest, newMatches: 3 });
-      return;
-    }
-    if (!isBackendAvailable()) return;
+  // The counts say how many wait; this says who. Asked again only when a count changes or the app comes forward.
+  const loadWaiting = useCallback((counts: InboxCounts, force: boolean) => {
+    const key = `${counts.whatsappConnected ? counts.whatsapp : 0}:${counts.newMatches}`;
+    if (!force && key === waitingKey.current) return;
+    waitingKey.current = key;
     const mine = session.current;
-    getMobileInboxCounts()
-      .then((counts) => {
-        if (mine === session.current) setInbox(counts);
-      })
-      .catch(() => undefined);
+    if (counts.whatsappConnected && counts.whatsapp > 0) {
+      getMobileWhatsappInbox()
+        .then((list) => {
+          if (mine === session.current) setWaiting((before) => ({ ...before, whatsapp: whatsappWaiting(list.conversations) }));
+        })
+        .catch(() => undefined);
+    } else setWaiting((before) => (before.whatsapp ? { ...before, whatsapp: null } : before));
+    if (counts.newMatches > 0) {
+      listMobileMatchAlerts({ status: "new" })
+        .then(async ({ alerts }) => {
+          if (mine !== session.current) return;
+          const matches = matchWaiting(alerts, []);
+          setWaiting((before) => ({ ...before, matches }));
+          // One request: the row names it, so its title is asked for too.
+          const only = matches?.requests === 1 ? alerts[0]?.requestId : null;
+          if (!only) return;
+          const { title } = await getMobileRequest({ id: only });
+          if (mine === session.current && title.trim()) setWaiting((before) => (before.matches?.requests === 1 ? { ...before, matches: { ...before.matches, title: title.trim() } } : before));
+        })
+        .catch(() => undefined);
+    } else setWaiting((before) => (before.matches ? { ...before, matches: null } : before));
   }, []);
+
+  const loadInbox = useCallback(
+    (force: boolean) => {
+      if (isSampleData()) {
+        const fresh = sampleLeads().filter((lead) => lead.stage === "new");
+        const oldest = fresh.map((lead) => lead.createdAt).sort()[0] ?? null;
+        setInbox({ notifications: sampleNotices().filter((n) => !n.read).length, whatsapp: 1, whatsappConnected: true, newLeads: fresh.length, oldestNewLeadAt: oldest, newMatches: 3 });
+        setWaiting({ whatsapp: whatsappWaiting(sampleWhatsapp().conversations), matches: null });
+        return;
+      }
+      if (!isBackendAvailable()) return;
+      const mine = session.current;
+      getMobileInboxCounts()
+        .then((counts) => {
+          if (mine !== session.current) return;
+          setInbox(counts);
+          loadWaiting(counts, force);
+        })
+        .catch(() => undefined);
+    },
+    [loadWaiting],
+  );
+  const refreshInbox = useCallback(() => loadInbox(false), [loadInbox]);
 
   // The badges follow the CRM: on sign-in, when the app comes forward, and every minute while it is open.
   useEffect(() => {
     setInbox(NO_COUNTS);
+    setWaiting(NO_WAITING);
+    waitingKey.current = "";
     if (!userId) return;
-    refreshInbox();
+    loadInbox(true);
     const timer = setInterval(() => {
-      if (AppState.currentState === "active") refreshInbox();
+      if (AppState.currentState === "active") loadInbox(false);
     }, 60_000);
     const subscription = AppState.addEventListener("change", (next) => {
-      if (next === "active") refreshInbox();
+      if (next === "active") loadInbox(true);
     });
     return () => {
       clearInterval(timer);
       subscription.remove();
     };
-  }, [userId, refreshInbox]);
+  }, [userId, loadInbox]);
 
   const fetchNotifications = useCallback(async (offset: number, filter: NoticeTab) => {
     if (isSampleData()) return offset === 0 ? sampleNoticePage(filter) : { notifications: [], hasMore: false, portal: null };
@@ -1035,7 +1085,10 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     if (isSampleData()) return sampleWhatsapp();
     const mine = session.current;
     const list = await getMobileWhatsappInbox();
-    if (mine === session.current) setInbox((before) => ({ ...before, whatsapp: list.conversations.filter((c) => c.unread > 0).length, whatsappConnected: list.connected }));
+    if (mine === session.current) {
+      setInbox((before) => ({ ...before, whatsapp: list.conversations.filter((c) => c.unread > 0).length, whatsappConnected: list.connected }));
+      setWaiting((before) => ({ ...before, whatsapp: whatsappWaiting(list.conversations) }));
+    }
     return list;
   }, []);
 
@@ -1197,6 +1250,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       findLocalities,
       findContacts,
       inbox,
+      waiting,
       refreshInbox,
       fetchNotifications,
       markNotificationsRead,
@@ -1226,7 +1280,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       fetchCallRequests,
       confirmCallRequest,
     }),
-    [fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

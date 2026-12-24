@@ -2,12 +2,12 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, View } from "react-native";
 
+import { Empty } from "@/components/app/Empty";
 import { Icon } from "@/components/app/Icon";
 import { LoadError } from "@/components/app/LoadError";
 import { Photo } from "@/components/app/Photo";
 import { SearchField } from "@/components/app/SearchField";
 import { Segments } from "@/components/app/Segments";
-import { EmptyState } from "@/components/native";
 import { TabActionFab } from "@/components/tab-action";
 import { Text } from "@/components/ui/Text";
 import { ZoomLink } from "@/components/ui/ZoomLink";
@@ -85,9 +85,9 @@ export default function PropertiesScreen() {
           !ready ? undefined : store.propertiesLoading ? (
             <PropertyCardSkeletons />
           ) : searching ? (
-            <EmptyState title="Nimic găsit" description="Încearcă altă zonă sau alt filtru." />
+            <Empty title="Nimic găsit" description="Încearcă altă zonă sau alt filtru." />
           ) : (
-            <EmptyState title="Nicio proprietate" description="Proprietățile tale din Habitoo apar aici." action={{ label: "Adaugă o proprietate", onPress: () => router.push("/property-form") }} />
+            <Empty title="Nicio proprietate" description="Proprietățile tale din Habitoo apar aici." action={{ label: "Adaugă o proprietate", onPress: () => router.push("/property-form") }} />
           )
         }
         ListFooterComponent={ready && store.propertiesLoading && store.properties.length > 0 ? <ActivityIndicator className="my-inset" /> : undefined}
