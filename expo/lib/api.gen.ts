@@ -1074,6 +1074,7 @@ export function listMobileContacts(input: ListMobileContactsInput = {}): Promise
 export interface ListMobileLeadsInput {
   offset?: number;
   stage?: "new" | "contacted" | "qualified" | "viewing" | "offer" | "negotiation" | "transaction" | "won" | "lost";
+  q?: string;
 }
 export interface ListMobileLeadsOutput {
   leads: {
@@ -1110,7 +1111,7 @@ export interface ListMobileLeadsOutput {
     lost?: number;
   } | null;
 }
-/** Lead-urile agentului (asignate lui sau neasignate), cele mai noi întâi, opțional dintr-o singură etapă; prima pagină aduce și numărătorile pe etape. */
+/** Lead-urile agentului (asignate lui sau neasignate), cele mai noi întâi, opțional dintr-o singură etapă și cu căutare după nume, telefon sau ce caută; prima pagină aduce și numărătorile pe etape. */
 export function listMobileLeads(input: ListMobileLeadsInput = {}): Promise<ListMobileLeadsOutput> {
   return api.get<ListMobileLeadsOutput>(`/api/public/mobile/leads` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"leads":{"items":{"props":{"stage":{"enum":["new","contacted","qualified","viewing","offer","negotiation","transaction","won","lost"]}}}}}}) as ListMobileLeadsOutput);
 }

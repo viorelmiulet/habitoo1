@@ -12,6 +12,31 @@ export function searchTerm(raw: string | undefined): string {
     .slice(0, 60);
 }
 
+/** Cifrele unui telefon căutat, fără prefixul de țară al României (`+40`, `0040`) și fără `0` din față; `null` când textul nu e un telefon. */
+function phoneCore(term: string): string | null {
+  if (!/^[+\d\s.\-/]+$/.test(term)) return null;
+  const digits = term.replace(/\D/g, "");
+  const core = digits.startsWith("0040") ? digits.slice(4) : digits.startsWith("40") ? digits.slice(2) : digits.startsWith("0") ? digits.slice(1) : digits;
+  const kept = core.length >= 2 ? core : digits;
+  return kept.length >= 2 ? kept : null;
+}
+
+/**
+ * Filtrul `or(...)` al căutării de lead-uri: nume, ce caută lead-ul (`notes`) și telefon. `null` sub 2 caractere.
+ * Textul trece prin `searchTerm`; `_` devine spațiu, ca să nu țină loc de „orice caracter” în `ilike`.
+ * Un telefon se caută și după cifre: fără `+40`/`0040`/`0` din față, iar un număr întreg (9 cifre sau mai multe)
+ * și cu orice despărțitori între cifrele din bază.
+ */
+export function leadSearchFilter(raw: string | undefined): string | null {
+  const term = searchTerm(raw).replace(/_/g, " ").replace(/\s+/g, " ").trim();
+  if (term.length < 2) return null;
+  const like = `%${term}%`;
+  const clauses = [`name.ilike.${like}`, `notes.ilike.${like}`, `phone.ilike.${like}`];
+  const core = phoneCore(term);
+  if (core) clauses.push(`phone.ilike.%${core.length >= 9 ? core.split("").join("%") : core}%`);
+  return clauses.join(",");
+}
+
 /** Aceeași regulă ca în CRM (LV1): implicit doar lead-urile asignate apelantului și cele neasignate. */
 export function ownLeadsFilter(userId: string): string {
   return `assigned_to.eq.${userId},assigned_to.is.null`;

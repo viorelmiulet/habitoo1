@@ -5702,7 +5702,7 @@
       "method": "GET",
       "path": "/api/public/mobile/leads",
       "file": "src/routes/api/public/mobile/leads.ts",
-      "summary": "Lead-urile agentului (asignate lui sau neasignate), cele mai noi întâi, opțional dintr-o singură etapă; prima pagină aduce și numărătorile pe etape.",
+      "summary": "Lead-urile agentului (asignate lui sau neasignate), cele mai noi întâi, opțional dintr-o singură etapă și cu căutare după nume, telefon sau ce caută; prima pagină aduce și numărătorile pe etape.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -5726,6 +5726,10 @@
               "won",
               "lost"
             ]
+          },
+          "q": {
+            "type": "string",
+            "maxLength": 100
           }
         }
       },
@@ -10476,7 +10480,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:9b3863a041a5a748b0487cca25cadca768cef4345e435d4624324991d64d1a72",
+    "src/lib/api-schemas/mobile.ts": "sha256:2c099793df0b81a9e5361add97fe85b0f6641fb9a2cc5dbcf71be4c111540f57",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -10538,7 +10542,7 @@
     "src/lib/mobile-ai.server.ts": "sha256:77c4b798c909e31dde3fbf09b429bb8083f7caa16af803ffd6b51e2c2981eb76",
     "src/lib/mobile-ai.ts": "sha256:2f16dd4961c2c6ee7df9b148413203fc8ad097b0b9ff44e25cd25c3866161354",
     "src/lib/mobile-api.server.ts": "sha256:e1f9920ed2b34c3f4eaa2516a87914167dbd009767a0b03b2d67a3b5bb06657f",
-    "src/lib/mobile-api.ts": "sha256:51defa8ee6beefe00e7863d6000a8d85b6d25cc00352a002f23693788f0332a3",
+    "src/lib/mobile-api.ts": "sha256:8ea4c1ba6099965d85c7f8473a4431cfcd7d6e75749cc32ad493acfeb465df4c",
     "src/lib/mobile-autofill.ts": "sha256:e5f775d14cf61c91320d445babc19baeb1a675e7dc446df0dfd8df10f2ef993a",
     "src/lib/mobile-habi.server.ts": "sha256:f6299df83903c49455e9850686042f31d51a8c14fdf1d418f7d951a3df74cd68",
     "src/lib/mobile-habi.ts": "sha256:b0342bc06fc6d1cb88638b26907191254028e963cee92debf91055c80fe275e5",
@@ -10801,7 +10805,7 @@
     "src/routes/api/public/mobile/leads.$id.notes.ts": "sha256:122c0d8bcb735c98c31e5634aca7637285ee5069da69f5fbe0814289f7620912",
     "src/routes/api/public/mobile/leads.$id.stage.ts": "sha256:b36dffaaf673e3bd7dcba672077ab02d8cd19b5a68827d616459d9886bb340ac",
     "src/routes/api/public/mobile/leads.$id.ts": "sha256:aa21348bfedbc83460389ad1b077dded18c952ba220d2400f7b68228a4418ce5",
-    "src/routes/api/public/mobile/leads.ts": "sha256:4de2742291534cbda18439ced3b3cc2f9cfa385dc160e8635135c0ad70d83e3e",
+    "src/routes/api/public/mobile/leads.ts": "sha256:48e154aba12f59f7f82a94a2680e1fb35de57ba572741442352746879ec10ced",
     "src/routes/api/public/mobile/links.ts": "sha256:2344b1919e3605fdd18e79ccc77072fc8aa11710eb6a3529a90de08e279a3df0",
     "src/routes/api/public/mobile/localities.ts": "sha256:7cea34d84bf7a1531993b0b4890783e00917c54b9142031c6df0849b06431c47",
     "src/routes/api/public/mobile/match-alerts.$id.draft.ts": "sha256:f2db96408e93c3ca032c83e0cb0a2392f9874e96336e33557f4b53306785f237",

@@ -23,6 +23,15 @@ describe("listMobileLeads", () => {
     expect(ListLeadsInput.safeParse({ stage: "" }).success).toBe(false);
   });
 
+  it("textul căutat e opțional, tăiat de spații și de cel mult 100 de caractere", () => {
+    expect(ListLeadsInput.parse({})).not.toHaveProperty("q");
+    expect(ListLeadsInput.parse({ q: "  Popescu  " })).toEqual({ q: "Popescu" });
+    expect(ListLeadsInput.parse({ q: "   " })).toEqual({ q: "" });
+    expect(ListLeadsInput.parse({ q: "a".repeat(100), stage: "new", offset: 60 })).toEqual({ q: "a".repeat(100), stage: "new", offset: 60 });
+    expect(ListLeadsInput.safeParse({ q: "a".repeat(101) }).success).toBe(false);
+    expect(ListLeadsInput.safeParse({ q: 42 }).success).toBe(false);
+  });
+
   it("numărătorile pe etape pot lipsi, pot fi goale sau parțiale", () => {
     expect(ListLeadsOutput.parse({ leads: [], hasMore: false, stageCounts: null }).stageCounts).toBeNull();
     expect(ListLeadsOutput.parse({ leads: [], hasMore: false, stageCounts: {} }).stageCounts).toEqual({});

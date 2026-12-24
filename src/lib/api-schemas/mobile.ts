@@ -80,7 +80,8 @@ export const LeadStageCounts = z.object({
   lost: z.number().optional(),
 });
 
-export const ListLeadsInput = z.object({ offset: z.number().int().min(0).max(100_000).optional(), stage: LeadStage.optional() });
+/** `q` caută în nume, telefon și în ce caută lead-ul; sub 2 caractere nu filtrează (regula: `leadSearchFilter`). */
+export const ListLeadsInput = z.object({ offset: z.number().int().min(0).max(100_000).optional(), stage: LeadStage.optional(), q: z.string().trim().max(100).optional() });
 /** `stageCounts` vine doar la prima pagină; altfel, sau la o eroare de numărare, este `null`. */
 export const ListLeadsOutput = z.object({ leads: z.array(LeadSummary), hasMore: z.boolean(), stageCounts: LeadStageCounts.nullable() });
 

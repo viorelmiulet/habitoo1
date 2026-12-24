@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { scoreMatch } from "./matching";
-import { activityEnd, cleanList, consentProblem, floorLabel, ownLeadsFilter, rankMatches, requestTitle, searchTerm } from "./mobile-api";
+import { activityEnd, cleanList, consentProblem, floorLabel, leadSearchFilter, ownLeadsFilter, rankMatches, requestTitle, searchTerm } from "./mobile-api";
 
 describe("aplicația de telefon — reguli de citire", () => {
   it("lead-urile și vizionările sunt implicit doar ale agentului sau neasignate (aceeași regulă ca în CRM)", () => {
@@ -15,6 +15,47 @@ describe("aplicația de telefon — reguli de citire", () => {
     expect(searchTerm("%%(*)")).toBe("");
     expect(searchTerm(undefined)).toBe("");
     expect(searchTerm("a".repeat(200))).toHaveLength(60);
+  });
+
+  it("căutarea de lead-uri: nume, ce caută și telefon, fără deosebire de litere (ilike)", () => {
+    expect(leadSearchFilter("  Popescu ")).toBe("name.ilike.%Popescu%,notes.ilike.%Popescu%,phone.ilike.%Popescu%");
+    expect(leadSearchFilter("2 camere Titan")).toBe("name.ilike.%2 camere Titan%,notes.ilike.%2 camere Titan%,phone.ilike.%2 camere Titan%");
+  });
+
+  it("căutarea de lead-uri: sub 2 caractere nu filtrează", () => {
+    expect(leadSearchFilter(undefined)).toBeNull();
+    expect(leadSearchFilter("")).toBeNull();
+    expect(leadSearchFilter(" a ")).toBeNull();
+    expect(leadSearchFilter("%,_")).toBeNull();
+    expect(leadSearchFilter("+")).toBeNull();
+    expect(leadSearchFilter("ab")).not.toBeNull();
+  });
+
+  it("căutarea de lead-uri: virgula, parantezele, ghilimelele, %, _ și \\ nu schimbă filtrul", () => {
+    const filter = leadSearchFilter(`Ana,assigned_to.is.null) or (stage.eq."won" 100%_\\x'`);
+    expect(filter).toBe(
+      ["name", "notes", "phone"].map((column) => `${column}.ilike.%Ana assigned to.is.null or stage.eq. won 100 x%`).join(","),
+    );
+    for (const text of ["a,b", "a(b", "a)b", 'a"b', "a%b", "a_b", "a\\b", "a'b", "a*b", "a:b"]) {
+      const clauses = (leadSearchFilter(text) ?? "").split(",");
+      expect(clauses).toEqual(["name.ilike.%a b%", "notes.ilike.%a b%", "phone.ilike.%a b%"]);
+    }
+  });
+
+  it("căutarea de lead-uri: telefonul se caută după cifre, fără +40, 0040 sau 0 din față", () => {
+    const whole = "phone.ilike.%7%1%2%3%4%5%6%7%8%";
+    for (const typed of ["0712 345 678", "+40 712 345 678", "+40712345678", "0040712345678", "0712.345.678", "0712-345-678", "712345678", "40712345678"]) {
+      expect(leadSearchFilter(typed)?.split(",").at(-1)).toBe(whole);
+    }
+    expect(leadSearchFilter("+40 712 345 678")).toBe(
+      `name.ilike.%+40 712 345 678%,notes.ilike.%+40 712 345 678%,phone.ilike.%+40 712 345 678%,${whole}`,
+    );
+    // Un număr parțial se caută ca șir de cifre alăturate.
+    expect(leadSearchFilter("0712 34")?.split(",").at(-1)).toBe("phone.ilike.%71234%");
+    expect(leadSearchFilter("+40 71")?.split(",").at(-1)).toBe("phone.ilike.%71%");
+    expect(leadSearchFilter("07")?.split(",").at(-1)).toBe("phone.ilike.%07%");
+    // Un text cu litere nu primește filtrul de cifre.
+    expect(leadSearchFilter("Titan 2")?.split(",")).toHaveLength(3);
   });
 
   it("etajul se citește ca în fișa proprietății", () => {
