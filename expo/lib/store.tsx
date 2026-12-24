@@ -596,6 +596,12 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const loadLead = useCallback(
     async (id: string) => {
       const mine = session.current;
+      if (isSampleData()) {
+        // Made-up records have no server behind them: the page gets the sample lead, its property and no notes.
+        const lead = sampleLeads().find((l) => l.id === id);
+        if (lead) setLeadDetails((all) => ({ ...all, [id]: { ...lead, notes: [], property: sampleProperties().find((p) => p.id === lead.propertyId) ?? null } }));
+        return;
+      }
       const detail = await getMobileLead({ id });
       if (mine !== session.current) return;
       setLeadDetails((all) => ({ ...all, [id]: detail }));

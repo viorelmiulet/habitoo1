@@ -89,3 +89,13 @@ export function remindersView(input: { wanted: boolean; native: boolean; permiss
   const blocked = input.wanted ? input.permission !== "unknown" && !remindersAllowed(input.permission) : input.refused === true;
   return { on: input.wanted, note: blocked ? REMINDERS_BLOCKED : null, settings: blocked };
 }
+
+/**
+ * What the plate of „Setări notificări” and the row in Cont say. On only when the reminders really reach the agent:
+ * the choice is on, the phone allows them and this is the installed app. The switch itself keeps showing the choice.
+ */
+export function remindersPlate(view: { on: boolean; settings: boolean }, native: boolean): { active: boolean; title: string; detail: string } {
+  if (native && view.on && !view.settings) return { active: true, title: "Notificările sunt pornite", detail: "Le primești și când aplicația e închisă." };
+  const detail = !native ? "Merg doar în aplicația instalată pe telefon." : view.settings ? "Le permiți din setările telefonului." : "Le pornești de mai jos.";
+  return { active: false, title: "Notificările sunt oprite", detail };
+}

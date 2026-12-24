@@ -14,7 +14,7 @@ import { getMobileLinks } from "@/lib/api.gen";
 import { APPEARANCE_HINT, APPEARANCE_OPTIONS } from "@/lib/appearance";
 import { setAppearance, useAppearance } from "@/lib/appearance-store";
 import { readable } from "@/lib/layout";
-import { REMINDERS_SECTION, remindersView } from "@/lib/reminders";
+import { REMINDERS_SECTION, remindersPlate, remindersView } from "@/lib/reminders";
 import { useReminderPermission, useRemindersWanted } from "@/lib/reminders-store";
 import { useStore } from "@/lib/store";
 import { signOut } from "@/lib/supabase-auth";
@@ -37,7 +37,7 @@ export default function AccountScreen() {
   const appearance = useAppearance();
   const profile = store.profile;
   const native = Platform.OS === "ios" || Platform.OS === "android";
-  const reminders = remindersView({ wanted: useRemindersWanted(), native, permission: useReminderPermission() });
+  const reminders = remindersPlate(remindersView({ wanted: useRemindersWanted(), native, permission: useReminderPermission() }), native);
 
   const open = (pick: "webAppUrl" | "privacyUrl") => {
     getMobileLinks()
@@ -95,7 +95,7 @@ export default function AccountScreen() {
         <View className="gap-[8px]">
           <GroupLabel>Setări</GroupLabel>
           <View className="overflow-hidden rounded-[20px] bg-card pl-[14px] pr-[12px]">
-            <SettingRow icon="bell" label={REMINDERS_SECTION} value={reminders.on ? "Pornite" : "Oprite"} onPress={() => router.push("/notification-settings")} />
+            <SettingRow icon="bell" label={REMINDERS_SECTION} value={reminders.active ? "Pornite" : "Oprite"} onPress={() => router.push("/notification-settings")} />
             <View className="ml-[48px] h-[1px] bg-border" />
             <SettingRow icon="globe" label="Deschide Habitoo în browser" link onPress={() => open("webAppUrl")} />
             <View className="ml-[48px] h-[1px] bg-border" />

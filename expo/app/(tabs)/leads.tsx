@@ -19,8 +19,6 @@ import { tabAction } from "@/lib/tabs";
 import { brand, useAppColorScheme, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
-const TABULAR = { fontVariant: ["tabular-nums" as const] };
-
 // The circles of the new leads' cards take the model's three tints in turn.
 const CARD_TONES: AvatarTone[] = ["copper", "teal", "plain"];
 
@@ -223,7 +221,7 @@ function NewLeadCard({ lead, now, tone }: { lead: Lead; now: Date; tone: AvatarT
             className="h-[44px] flex-1 flex-row items-center justify-center gap-[8px] rounded-[14px] bg-primary active:opacity-80"
           >
             <Icon name="phone" size={18} color={colors.primaryForeground} weight={2} />
-            <Text className="font-mb text-[15px] leading-[20px] text-primary-foreground">Sună</Text>
+            <Text className="font-mb text-[15px] leading-[21px] text-primary-foreground">Sună</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -232,7 +230,7 @@ function NewLeadCard({ lead, now, tone }: { lead: Lead; now: Date; tone: AvatarT
             className="h-[44px] flex-1 flex-row items-center justify-center gap-[8px] rounded-[14px] bg-secondary active:opacity-80"
           >
             <Icon name="chat" size={18} color={colors.foreground} weight={2} />
-            <Text className="font-mb text-[15px] leading-[20px] text-foreground">WhatsApp</Text>
+            <Text className="font-mb text-[15px] leading-[21px] text-foreground">WhatsApp</Text>
           </Pressable>
         </View>
       ) : null}

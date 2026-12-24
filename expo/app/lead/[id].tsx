@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AiShortcuts } from "@/components/app/AiShortcuts";
@@ -25,6 +25,21 @@ import { problemText, useStore } from "@/lib/store";
 import { useChrome, useTagTones, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
+/** True while the keyboard is up: the note bar then drops the room it keeps for the home indicator. */
+function useKeyboardUp(): boolean {
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    const ios = Platform.OS === "ios";
+    const shown = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", () => setUp(true));
+    const hidden = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", () => setUp(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+  return up;
+}
+
 /** A small name above a card's content, as the model writes them. */
 function CardLabel({ children }: { children: string }) {
   return (
@@ -41,6 +56,7 @@ export default function LeadScreen() {
   const chrome = useChrome();
   const tags = useTagTones();
   const insets = useSafeAreaInsets();
+  const keyboardUp = useKeyboardUp();
   const now = useNow("minute");
   const toast = useToast();
   const [note, setNote] = useState("");
@@ -65,7 +81,7 @@ export default function LeadScreen() {
     return (
       <View className="flex-1 bg-background">
         <TopBar backLabel="Înapoi la lead-uri">
-          <Text className="flex-1 font-ms text-[15px] leading-[20.5px] text-muted-foreground">Lead-uri</Text>
+          <Text className="flex-1 font-ms text-[15px] leading-[21px] text-muted-foreground">Lead-uri</Text>
         </TopBar>
         {!loaded ? (
           <SkeletonRows className="mt-group" count={3} />
@@ -122,7 +138,7 @@ export default function LeadScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
       <TopBar backLabel="Înapoi la lead-uri">
-        <Text className="flex-1 font-ms text-[15px] leading-[20.5px] text-muted-foreground">Lead-uri</Text>
+        <Text className="flex-1 font-ms text-[15px] leading-[21px] text-muted-foreground">Lead-uri</Text>
         <View className="h-[30px] justify-center rounded-full px-[12px]" style={{ backgroundColor: chip.background }}>
           <Text className="font-mb text-[13px] leading-[18px]" style={{ color: chip.text }}>
             {stageLabel(lead.stage)}
@@ -196,7 +212,7 @@ export default function LeadScreen() {
             onPress={() => router.push(`/property/${property.id}`)}
             className="flex-row items-center gap-[12px] rounded-[20px] bg-card p-[12px] active:opacity-80"
           >
-            <Photo url={property.photoUrl} style={{ width: 84, height: 64, borderRadius: 12 }} />
+            <Photo flat url={property.photoUrl} style={{ width: 84, height: 64, borderRadius: 12 }} />
             <View className="min-w-0 flex-1">
               <CardLabel>Întreabă de</CardLabel>
               <Text className="font-mb text-[15px] leading-[20px] text-foreground" numberOfLines={1}>
@@ -222,7 +238,7 @@ export default function LeadScreen() {
               className="min-h-[44px] flex-1 flex-row items-center gap-[10px] active:opacity-70"
             >
               <Text className="font-ms text-[14px] leading-[19px] text-muted-foreground">Etapă</Text>
-              <Text className="font-mb text-[15px] leading-[20px] text-foreground">{stageLabel(lead.stage)}</Text>
+              <Text className="font-mb text-[15px] leading-[21px] text-foreground">{stageLabel(lead.stage)}</Text>
               <Icon name={stagesOpen ? "up" : "down"} size={14} color={colors.mutedForeground} weight={2.4} />
             </Pressable>
             {next ? (
@@ -278,14 +294,14 @@ export default function LeadScreen() {
         ))}
       </ScrollView>
 
-      <View className="border-t border-border px-[20px] pt-[10px]" style={{ paddingBottom: Math.max(insets.bottom - 8, 10), backgroundColor: chrome.bar }}>
+      <View className="border-t border-border px-[20px] pt-[10px]" style={{ paddingBottom: keyboardUp ? 10 : Math.max(insets.bottom - 8, 10), backgroundColor: chrome.bar }}>
         <View style={readable} className="flex-row items-end gap-[8px]">
           <TextInput
-            className="max-h-[132px] min-h-[48px] flex-1 rounded-[14px] bg-background px-[14px] py-[13px] font-m text-[15px] leading-[20px] text-foreground placeholder:text-muted-foreground"
+            className="max-h-[132px] min-h-[48px] flex-1 rounded-[14px] bg-background px-[14px] py-[13.5px] font-m text-[15px] leading-[21px] text-foreground"
             value={note}
             onChangeText={setNote}
             placeholder="Scrie o notiță despre client"
-            placeholderTextColor={colors.mutedForeground}
+            placeholderTextColor={chrome.placeholder}
             accessibilityLabel="Notiță nouă"
             multiline
             rows={1}
@@ -297,7 +313,7 @@ export default function LeadScreen() {
             onPress={saveNote}
             className={cn("h-[48px] items-center justify-center rounded-[14px] bg-secondary px-[16px] active:opacity-80", saving && "opacity-40")}
           >
-            <Text className="font-mb text-[15px] leading-[20px] text-foreground">{saving ? "Se salvează…" : "Salvează"}</Text>
+            <Text className="font-mb text-[15px] leading-[21px] text-foreground">{saving ? "Se salvează…" : "Salvează"}</Text>
           </Pressable>
         </View>
       </View>

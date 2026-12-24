@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { Property } from "./data";
-import { reminderAt, reminderBody, reminderRoute, REMINDER_TITLE, remindersView, REMINDERS_BLOCKED, REMINDERS_WEB_ONLY, parseRemindersWanted, viewingReminders } from "./reminders";
+import { reminderAt, reminderBody, reminderRoute, REMINDER_TITLE, remindersPlate, remindersView, REMINDERS_BLOCKED, REMINDERS_WEB_ONLY, parseRemindersWanted, viewingReminders } from "./reminders";
 import type { Viewing } from "./schedule";
 
 const NOW = new Date(2026, 11, 24, 10, 0);
@@ -88,5 +88,24 @@ describe("secțiunea din Cont", () => {
   test("Quick view: textul lui, fără buton", () => {
     expect(remindersView({ wanted: true, native: false, permission: "unknown" })).toEqual({ on: true, note: REMINDERS_WEB_ONLY, settings: false });
     expect(remindersView({ wanted: false, native: false, permission: "unknown", refused: true })).toEqual({ on: false, note: REMINDERS_WEB_ONLY, settings: false });
+  });
+});
+
+describe("placa din „Setări notificări” și rândul din Cont", () => {
+  const plate = (input: Parameters<typeof remindersView>[0]) => remindersPlate(remindersView(input), input.native);
+  test("pornite doar când mementourile chiar ajung la agent", () => {
+    expect(plate({ wanted: true, native: true, permission: "granted" })).toEqual({ active: true, title: "Notificările sunt pornite", detail: "Le primești și când aplicația e închisă." });
+    expect(plate({ wanted: true, native: true, permission: "unknown" }).active).toBe(true);
+  });
+  test("alegere oprită: oprite, cu îndemnul de mai jos", () => {
+    expect(plate({ wanted: false, native: true, permission: "granted" })).toEqual({ active: false, title: "Notificările sunt oprite", detail: "Le pornești de mai jos." });
+  });
+  test("alegere pornită, dar telefonul nu le permite: oprite, fără contradicție cu mesajul de sub comutator", () => {
+    expect(plate({ wanted: true, native: true, permission: "denied" })).toEqual({ active: false, title: "Notificările sunt oprite", detail: "Le permiți din setările telefonului." });
+    expect(plate({ wanted: false, native: true, permission: "unknown", refused: true }).detail).toBe("Le permiți din setările telefonului.");
+  });
+  test("Quick view: oprite, oricum ar sta comutatorul", () => {
+    expect(plate({ wanted: true, native: false, permission: "unknown" })).toEqual({ active: false, title: "Notificările sunt oprite", detail: "Merg doar în aplicația instalată pe telefon." });
+    expect(plate({ wanted: false, native: false, permission: "unknown" }).active).toBe(false);
   });
 });

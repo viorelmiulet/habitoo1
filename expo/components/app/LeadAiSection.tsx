@@ -4,7 +4,7 @@ import { Linking, Pressable, Share, TextInput, View } from "react-native";
 
 import { Choices } from "@/components/app/Choices";
 import { Icon } from "@/components/app/Icon";
-import { Toggle } from "@/components/native";
+import { SwitchPill } from "@/components/app/SwitchPill";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { mailLink, whatsappLink } from "@/lib/agenda";
@@ -164,24 +164,24 @@ export function LeadAiSection({ leadId, name, phone }: { leadId: string; name: s
               onPress={send.run}
               className={cn("h-[44px] flex-1 items-center justify-center rounded-[14px] bg-primary px-[12px] active:opacity-80", !body && "opacity-40")}
             >
-              <Text className="font-mb text-[15px] leading-[20px] text-primary-foreground" numberOfLines={1}>
+              <Text className="font-mb text-[15px] leading-[21px] text-primary-foreground" numberOfLines={1}>
                 {send.label}
               </Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => setEditing((on) => !on)} className="h-[44px] items-center justify-center rounded-[14px] bg-secondary px-[16px] active:opacity-80">
-              <Text className="font-mb text-[15px] leading-[20px] text-foreground">{editing ? "Gata" : "Schimbă"}</Text>
+              <Text className="font-mb text-[15px] leading-[21px] text-foreground">{editing ? "Gata" : "Schimbă"}</Text>
             </Pressable>
           </View>
           {editing ? (
             <>
               <View className="flex-row gap-[8px]">
                 {phone && mail ? (
-                  <Pressable accessibilityRole="button" disabled={!body} onPress={sendMail} className="h-[44px] flex-1 items-center justify-center rounded-[14px] bg-secondary active:opacity-80">
+                  <Pressable accessibilityRole="button" accessibilityState={{ disabled: !body }} disabled={!body} onPress={sendMail} className={cn("h-[44px] flex-1 items-center justify-center rounded-[14px] bg-secondary active:opacity-80", !body && "opacity-40")}>
                     <Text className="font-mb text-[15px] leading-[20px] text-foreground">Email</Text>
                   </Pressable>
                 ) : null}
                 {phone || mail ? (
-                  <Pressable accessibilityRole="button" disabled={!body} onPress={share} className="h-[44px] flex-1 items-center justify-center rounded-[14px] bg-secondary active:opacity-80">
+                  <Pressable accessibilityRole="button" accessibilityState={{ disabled: !body }} disabled={!body} onPress={share} className={cn("h-[44px] flex-1 items-center justify-center rounded-[14px] bg-secondary active:opacity-80", !body && "opacity-40")}>
                     <Text className="font-mb text-[15px] leading-[20px] text-foreground">Distribuie</Text>
                   </Pressable>
                 ) : null}
@@ -209,14 +209,18 @@ export function LeadAiSection({ leadId, name, phone }: { leadId: string; name: s
             {insight.hasRequest ? "Actualizează cererea" : "Cerere din conversație"}
           </Text>
           <View>
-            {insight.changes.map((change) => (
-              <Toggle
-                key={change.field}
-                label={change.text}
-                detail={`„${change.evidence}”`}
-                value={selected.includes(change.field)}
-                onChange={(on) => setSelected((before) => toggled(before, change.field, on))}
-              />
+            {insight.changes.map((change, index) => (
+              <View key={change.field} className={cn("min-h-[56px] flex-row items-center gap-[12px] py-[8px]", index > 0 && "border-t border-border")}>
+                <View className="min-w-0 flex-1">
+                  <Text className="font-ms text-[15px] leading-[21px] text-foreground">{change.text}</Text>
+                  <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{`„${change.evidence}”`}</Text>
+                </View>
+                <SwitchPill
+                  label={`${change.text}, „${change.evidence}”`}
+                  value={selected.includes(change.field)}
+                  onChange={(on) => setSelected((before) => toggled(before, change.field, on))}
+                />
+              </View>
             ))}
           </View>
           {selected.length > 0 && requestProblem ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{requestProblem}</Text> : null}

@@ -8,7 +8,7 @@ import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { readable } from "@/lib/layout";
-import { REMINDERS_DETAIL, REMINDERS_LABEL, REMINDERS_OPEN_SETTINGS, remindersView } from "@/lib/reminders";
+import { REMINDERS_DETAIL, REMINDERS_LABEL, REMINDERS_OPEN_SETTINGS, remindersPlate, remindersView } from "@/lib/reminders";
 import { reportReminderPermission, setRemindersWanted, useReminderPermission, useRemindersWanted } from "@/lib/reminders-store";
 import { brand, useThemeColors } from "@/lib/theme";
 
@@ -22,6 +22,7 @@ export default function NotificationSettingsScreen() {
   // Only while this screen stays open: the agent has just declined the phone's prompt.
   const [refused, setRefused] = useState(false);
   const reminders = remindersView({ wanted: useRemindersWanted(), native, permission: useReminderPermission(), refused });
+  const plate = remindersPlate(reminders, native);
 
   const switchReminders = (on: boolean) => {
     if (!native) return setRemindersWanted(on);
@@ -52,13 +53,14 @@ export default function NotificationSettingsScreen() {
         <TopBarTitle>Setări notificări</TopBarTitle>
       </TopBar>
       <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={[readable, { paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24, gap: 12 }]}>
-        <View className="flex-row items-center gap-[12px] rounded-[20px] bg-plate px-[16px] py-[14px] dark:border dark:border-border">
-          <View className="h-[40px] w-[40px] items-center justify-center rounded-full" style={{ backgroundColor: reminders.on ? brand.brass : "rgba(255, 255, 255, 0.12)" }}>
-            <Icon name={reminders.on ? "check" : "bell"} size={22} color={reminders.on ? brand.navy : brand.onPlate} weight={reminders.on ? 2.6 : 1.9} />
+        {/* In the dark appearance the plate has an edge; its padding gives the point back, so nothing below moves. */}
+        <View className="flex-row items-center gap-[12px] rounded-[20px] bg-plate px-[16px] py-[14px] dark:border dark:border-border dark:px-[15px] dark:py-[13px]">
+          <View className="h-[40px] w-[40px] items-center justify-center rounded-full" style={{ backgroundColor: plate.active ? brand.brass : "rgba(255, 255, 255, 0.12)" }}>
+            <Icon name={plate.active ? "check" : "bell"} size={22} color={plate.active ? brand.navy : brand.onPlate} weight={plate.active ? 2.6 : 1.9} />
           </View>
           <View className="min-w-0 flex-1">
-            <Text className="font-mb text-[16px] leading-[22px] text-on-plate">{reminders.on ? "Notificările sunt pornite" : "Notificările sunt oprite"}</Text>
-            <Text className="font-m text-[13px] leading-[18px] text-on-plate-muted">{reminders.on ? "Le primești și când aplicația e închisă." : "Le pornești de mai jos."}</Text>
+            <Text className="font-mb text-[16px] leading-[22px] text-on-plate">{plate.title}</Text>
+            <Text className="font-m text-[13px] leading-[18px] text-on-plate-muted">{plate.detail}</Text>
           </View>
         </View>
 

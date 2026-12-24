@@ -1,11 +1,12 @@
 import { TextInput, type TextInputProps, View } from "react-native";
 
 import { Icon } from "@/components/app/Icon";
-import { useThemeColors } from "@/lib/theme";
+import { useChrome, useThemeColors } from "@/lib/theme";
 
 /** The model's search field: a white field with the magnifier inside, on the left. */
 export function SearchField(props: Omit<TextInputProps, "style" | "className">) {
   const colors = useThemeColors();
+  const chrome = useChrome();
   return (
     <View className="h-[48px] justify-center rounded-[14px] bg-card">
       <View pointerEvents="none" className="absolute left-[14px]">
@@ -15,7 +16,7 @@ export function SearchField(props: Omit<TextInputProps, "style" | "className">) 
         autoCorrect={false}
         returnKeyType="search"
         clearButtonMode="while-editing"
-        placeholderTextColor={colors.mutedForeground}
+        placeholderTextColor={chrome.placeholder}
         className="h-[48px] rounded-[14px] pl-[44px] pr-[14px] font-m text-[15px] text-foreground"
         {...props}
       />

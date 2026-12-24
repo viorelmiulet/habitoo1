@@ -4,8 +4,10 @@ import { FlatList, Pressable, View } from "react-native";
 
 import { Choices } from "@/components/app/Choices";
 import { LoadError } from "@/components/app/LoadError";
+import { Segments } from "@/components/app/Segments";
 import { SkeletonRows } from "@/components/app/Skeleton";
-import { EmptyState, SegmentedControl, Toggle } from "@/components/native";
+import { SwitchPill } from "@/components/app/SwitchPill";
+import { EmptyState } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
@@ -100,11 +102,11 @@ export function MatchesPanel({ header, padding }: { header: ReactNode; padding: 
       ListHeaderComponent={
         <View className="pb-stack">
           {header}
-          <View className="mt-item gap-item px-margin">
-            <SegmentedControl options={MODES} value={mode} onChange={setMode} />
+          <View className="mt-[12px] gap-[12px] px-[20px]">
+            <Segments label="Fel de potriviri" options={MODES} value={mode} onChange={setMode} />
             {mode === "alerts" ? (
               <>
-                <Text variant="caption" className="text-[15px] leading-[20px]">
+                <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">
                   Te anunțăm când o proprietate nouă sau mai ieftină se potrivește cu o cerere. Tu decizi ce trimiți clientului.
                 </Text>
                 <Choices label="Filtrează după stare" options={ALERT_FILTERS} value={status} onChange={setStatus} />
@@ -112,8 +114,12 @@ export function MatchesPanel({ header, padding }: { header: ReactNode; padding: 
             ) : (
               <>
                 <Choices label="Scor minim" options={SCORES} value={minScore} onChange={setMinScore} />
-                <View className="rounded-card bg-card px-inset py-stack">
-                  <Toggle label="Doar ale mele" detail="Cererile și proprietățile de care răspund eu" value={mine} onChange={setMine} />
+                <View className="min-h-[62px] flex-row items-center gap-[12px] rounded-[20px] bg-card py-[8px] pl-[14px] pr-[12px]">
+                  <View className="min-w-0 flex-1">
+                    <Text className="font-mb text-[16px] leading-[21px] text-foreground">Doar ale mele</Text>
+                    <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">Cererile și proprietățile de care răspund eu</Text>
+                  </View>
+                  <SwitchPill label="Doar ale mele, Cererile și proprietățile de care răspund eu" value={mine} onChange={setMine} />
                 </View>
               </>
             )}

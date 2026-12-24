@@ -82,8 +82,8 @@ export const tagTones: Record<keyof typeof palette, Record<TagTone, { background
 // Values of the approved model that no token carries: the bottom bar's ground, the pill under the selected tab, and
 // the navy-and-brass pair of the „+” and of the account circle, which swaps in the dark appearance. Defined only here.
 export const chrome = {
-  light: { bar: "#ffffff", tabPill: "#f6ecd9", accent: "#0e1e2b", onAccent: "#d6a85a", ring: "#8b95a0", grabber: "#c3cbd3", danger: "#f7e1de" },
-  dark: { bar: "#0f1c27", tabPill: "#3b3220", accent: "#d6a85a", onAccent: "#0e1e2b", ring: "#8b95a0", grabber: "#3a4d5e", danger: "#3d2220" },
+  light: { bar: "#ffffff", tabPill: "#f6ecd9", accent: "#0e1e2b", onAccent: "#d6a85a", ring: "#8b95a0", grabber: "#c3cbd3", danger: "#f7e1de", raised: "#ffffff", placeholder: "#757575" },
+  dark: { bar: "#0f1c27", tabPill: "#3b3220", accent: "#d6a85a", onAccent: "#0e1e2b", ring: "#8b95a0", grabber: "#3a4d5e", danger: "#3d2220", raised: "#2b3e4e", placeholder: "#9aa7b4" },
 } as const;
 
 // Manrope, one family name per weight (React Native picks a font file by name).

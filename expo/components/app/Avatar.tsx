@@ -18,7 +18,7 @@ export function Avatar({ name, size = 44, tone = "plain" }: { name: string; size
   const fontSize = Math.round(size * 0.34);
   return (
     <View accessible={false} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: ground }} className="items-center justify-center">
-      <Text className="font-mx" style={{ fontSize, lineHeight: Math.round(fontSize * 1.366 * 2) / 2, color: ink }}>
+      <Text className="font-mx" style={{ fontSize, lineHeight: Math.round(fontSize * 1.38), color: ink }}>
         {initials(name)}
       </Text>
     </View>

@@ -3,12 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 
 import { Avatar } from "@/components/app/Avatar";
+import { Icon } from "@/components/app/Icon";
 import { LoadError } from "@/components/app/LoadError";
 import { MatchesPanel } from "@/components/app/MatchesPanel";
+import { SearchField } from "@/components/app/SearchField";
+import { Segments } from "@/components/app/Segments";
 import { SkeletonRows } from "@/components/app/Skeleton";
-import { EmptyState, SegmentedControl } from "@/components/native";
+import { EmptyState } from "@/components/native";
 import { TabActionFab } from "@/components/tab-action";
-import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { type ClientRequest, type Contact, contactTypeLabel, requestLine, requestStatusLabel } from "@/lib/clients";
 import { readable } from "@/lib/layout";
@@ -16,6 +18,7 @@ import { useTabPadding } from "@/lib/screen";
 import { useStore } from "@/lib/store";
 import { tabAction } from "@/lib/tabs";
 import { useThemeColors } from "@/lib/theme";
+import { cn } from "@/lib/utils";
 
 type View_ = "contacts" | "requests" | "matches";
 
@@ -60,13 +63,11 @@ export default function ClientsScreen() {
       <MatchesPanel
         padding={pad}
         header={
-          <View className="px-margin">
-            <Text variant="title" accessibilityRole="header">
+          <View className="gap-[12px] px-[20px]">
+            <Text accessibilityRole="header" className="font-mx text-[28px] leading-[34px] tracking-[-0.56px] text-foreground">
               Clienți
             </Text>
-            <View className="mt-item">
-              <SegmentedControl options={VIEWS} value={view} onChange={setView} />
-            </View>
+            <Segments label="Ce arată lista" options={VIEWS} value={view} onChange={setView} />
           </View>
         }
       />
@@ -83,28 +84,16 @@ export default function ClientsScreen() {
         onEndReachedThreshold={0.6}
         onEndReached={view === "contacts" ? store.loadMoreContacts : store.loadMoreRequests}
         ListHeaderComponent={
-          <View className="pb-stack">
-            <View className="px-margin">
-              <View className="flex-row items-end justify-between">
-                <Text variant="title" accessibilityRole="header" className="flex-1">
-                  Clienți
-                </Text>
-              </View>
+          <View className="pb-[12px]">
+            <View className="gap-[12px] px-[20px]">
+              <Text accessibilityRole="header" className="font-mx text-[28px] leading-[34px] tracking-[-0.56px] text-foreground">
+                Clienți
+              </Text>
               {ready ? (
-                <View className="mt-item gap-item">
-                  <SegmentedControl options={VIEWS} value={view} onChange={setView} />
-                  {view === "contacts" ? (
-                    <Input
-                      value={query}
-                      onChangeText={setQuery}
-                      placeholder="Caută după nume, telefon sau email"
-                      accessibilityLabel="Caută contacte"
-                      autoCorrect={false}
-                      returnKeyType="search"
-                      clearButtonMode="while-editing"
-                    />
-                  ) : null}
-                </View>
+                <>
+                  <Segments label="Ce arată lista" options={VIEWS} value={view} onChange={setView} />
+                  {view === "contacts" ? <SearchField value={query} onChangeText={setQuery} placeholder="Caută după nume, telefon sau email" accessibilityLabel="Caută contacte" /> : null}
+                </>
               ) : null}
             </View>
             {store.clientsState === "loading" || store.clientsState === "idle" ? <SkeletonRows className="mt-inset" count={6} /> : null}
@@ -113,7 +102,6 @@ export default function ClientsScreen() {
             ) : null}
           </View>
         }
-        ItemSeparatorComponent={Separator}
         ListEmptyComponent={
           !ready ? undefined : view === "requests" ? (
             <EmptyState title="Nicio cerere încă" description="Cererile clienților tăi din Habitoo apar aici." action={{ label: "Adaugă o cerere", onPress: add }} />
@@ -126,18 +114,21 @@ export default function ClientsScreen() {
           )
         }
         ListFooterComponent={ready && more ? <ActivityIndicator className="my-inset" /> : undefined}
-        renderItem={({ item }) => (item.kind === "contact" ? <ContactRow contact={item.contact} /> : <RequestRow request={item.request} />)}
+        renderItem={({ item, index }) => (
+          // One white card for the whole list: the first and the last row round its corners.
+          <View className={cn("mx-[20px] overflow-hidden bg-card", index === 0 && "rounded-t-[20px]", index === rows.length - 1 && "rounded-b-[20px]")}>
+            {index > 0 ? <View className="ml-[70px] h-[1px] bg-border" /> : null}
+            {item.kind === "contact" ? <ContactRow contact={item.contact} /> : <RequestRow request={item.request} card />}
+          </View>
+        )}
       />
       <TabActionFab action={tabAction} />
     </KeyboardAvoidingView>
   );
 }
 
-function Separator() {
-  return <View className="ml-[76px] mr-margin h-hairline bg-border" />;
-}
-
 function ContactRow({ contact }: { contact: Contact }) {
+  const colors = useThemeColors();
   const type = contact.type === "__unknown__" ? "" : contactTypeLabel(contact.type);
   const detail = [type, contact.phone ?? contact.email ?? contact.company].filter(Boolean).join(", ");
   return (
@@ -145,24 +136,29 @@ function ContactRow({ contact }: { contact: Contact }) {
       accessibilityRole="button"
       accessibilityLabel={`${contact.name}${detail ? `, ${detail}` : ""}`}
       onPress={() => router.push(`/contact/${contact.id}`)}
-      className="min-h-[68px] flex-row items-center gap-item px-margin py-item active:bg-secondary"
+      className="min-h-[64px] flex-row items-center gap-[12px] px-[14px] py-[10px] active:bg-secondary"
     >
       <Avatar name={contact.name} />
-      <View className="flex-1">
-        <Text className="font-mb text-[17px] leading-[22px]" numberOfLines={1}>
+      <View className="min-w-0 flex-1">
+        <Text className="font-mb text-[16px] leading-[22px] text-foreground" numberOfLines={1}>
           {contact.name}
         </Text>
         {detail ? (
-          <Text variant="caption" className="text-[15px] leading-[20px]" numberOfLines={1}>
+          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
             {detail}
           </Text>
         ) : null}
       </View>
+      <Icon name="right" size={16} color={colors.mutedForeground} weight={2} />
     </Pressable>
   );
 }
 
-export function RequestRow({ request, inset }: { request: ClientRequest; inset?: boolean }) {
+/**
+ * A client's request. `card` is the row inside the list's card (its 14 pt margins); `inset` is the row on the
+ * contact's own page: the same margins, without the circle and the name the page already shows.
+ */
+export function RequestRow({ request, inset, card }: { request: ClientRequest; inset?: boolean; card?: boolean }) {
   const line = requestLine(request);
   const who = request.contact?.name ?? "Fără contact";
   return (
@@ -170,17 +166,17 @@ export function RequestRow({ request, inset }: { request: ClientRequest; inset?:
       accessibilityRole="button"
       accessibilityLabel={`${request.title}, ${requestStatusLabel(request.status)}${line ? `, ${line}` : ""}`}
       onPress={() => router.push(`/request/${request.id}`)}
-      className={`min-h-[68px] flex-row items-center gap-item py-item active:bg-secondary ${inset ? "px-inset" : "px-margin"}`}
+      className={`min-h-[64px] flex-row items-center gap-[12px] py-[10px] active:bg-secondary ${inset || card ? "px-[14px]" : "px-[20px]"}`}
     >
       {inset ? null : <Avatar name={who} />}
-      <View className="flex-1">
-        <View className="flex-row items-baseline justify-between gap-stack">
-          <Text className="flex-1 font-mb text-[17px] leading-[22px]" numberOfLines={1}>
+      <View className="min-w-0 flex-1">
+        <View className="flex-row items-baseline justify-between gap-[8px]">
+          <Text className="flex-1 font-mb text-[16px] leading-[22px] text-foreground" numberOfLines={1}>
             {request.title}
           </Text>
-          <Text variant="caption">{requestStatusLabel(request.status)}</Text>
+          <Text className="font-ms text-[13px] leading-[18px] text-muted-foreground">{requestStatusLabel(request.status)}</Text>
         </View>
-        <Text variant="caption" className="text-[15px] leading-[20px]" numberOfLines={2}>
+        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={2}>
           {[inset ? null : request.contact?.name, line].filter(Boolean).join(", ") || "Fără criterii"}
         </Text>
       </View>

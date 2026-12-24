@@ -132,7 +132,7 @@ export function PropertyRow({ property }: { property: PropertyListItem }) {
     <View className="px-[20px]">
       <ZoomLink href={`/property/${property.id}`} accessibilityLabel={propertyCardLabel(property, cost)}>
         <View className="overflow-hidden rounded-[20px] bg-card">
-          <Photo url={property.photoUrl} style={{ width: "100%", height: 124 }} />
+          <Photo flat url={property.photoUrl} style={{ width: "100%", height: 124 }} />
           <View className="gap-[2px] px-[14px] pb-[14px] pt-[12px]">
             <View className="flex-row items-baseline gap-[8px]">
               <Text className="flex-1 font-mx text-[19px] leading-[26px] text-foreground" style={{ fontVariant: ["tabular-nums"] }} numberOfLines={1}>

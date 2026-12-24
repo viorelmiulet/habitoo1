@@ -84,7 +84,7 @@ export default function TodayScreen() {
               style={{ backgroundColor: chrome.accent }}
             >
               {profileName ? (
-                <Text className="font-mx text-[15px] leading-[20.5px]" style={{ color: chrome.onAccent }}>
+                <Text className="font-mx text-[15px] leading-[21px]" style={{ color: chrome.onAccent }}>
                   {initials(profileName)}
                 </Text>
               ) : (

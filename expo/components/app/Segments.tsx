@@ -2,7 +2,7 @@ import { Pressable, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/app/Icon";
 import { Text } from "@/components/ui/Text";
-import { brand, useAppColorScheme, useThemeColors } from "@/lib/theme";
+import { brand, useAppColorScheme, useChrome, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 export interface Segment<T extends string> {
@@ -38,7 +38,7 @@ export function Segments<T extends string>({
   const dark = useAppColorScheme() === "dark";
   const colors = useThemeColors();
   const track = dark ? (ground === "card" ? colors.background : colors.secondary) : colors.secondary;
-  const raised = dark ? "#2b3e4e" : colors.card;
+  const raised = useChrome().raised;
   return (
     <View accessibilityRole={radio ? "radiogroup" : "tablist"} accessibilityLabel={label} className="flex-row gap-[2px] rounded-[14px] p-[3px]" style={{ backgroundColor: track }}>
       {options.map((option) => {
