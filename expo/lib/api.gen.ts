@@ -1222,10 +1222,21 @@ export interface ListMobileNotificationsOutput {
     total: number;
     unread: number;
   } | null;
+  portalDays:
+    | {
+        day: string;
+        kind: "failed" | "republished" | "published" | "__unknown__";
+        listings: number;
+        portals: number | null;
+        errors: number;
+        at: string;
+        unread: boolean;
+      }[]
+    | null;
 }
 /** Notificările agentului, aceleași ca pe site, cele mai noi întâi. */
 export function listMobileNotifications(input: ListMobileNotificationsInput = {}): Promise<ListMobileNotificationsOutput> {
-  return api.get<ListMobileNotificationsOutput>(`/api/public/mobile/notifications` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"notifications":{"items":{"props":{"kind":{"enum":["lead","match","activity","portal","other"]},"opens":{"anyOf":{"object":{"props":{"screen":{"enum":["property","portals","request","contact","lead","leads","matches"]}}}}}}}}}}) as ListMobileNotificationsOutput);
+  return api.get<ListMobileNotificationsOutput>(`/api/public/mobile/notifications` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"notifications":{"items":{"props":{"kind":{"enum":["lead","match","activity","portal","other"]},"opens":{"anyOf":{"object":{"props":{"screen":{"enum":["property","portals","request","contact","lead","leads","matches"]}}}}}}}},"portalDays":{"anyOf":{"array":{"items":{"props":{"kind":{"enum":["failed","republished","published"]}}}}}}}}) as ListMobileNotificationsOutput);
 }
 
 export interface ListMobilePropertiesInput {

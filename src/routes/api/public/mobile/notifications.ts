@@ -10,8 +10,18 @@ import {
   notificationKind,
   notificationOpens,
   notificationWebUrl,
+  PORTAL_DAY_TYPES,
+  PORTAL_DAYS_READ_LIMIT,
+  PORTAL_DAYS_WINDOW,
   PORTAL_NOTIFICATION_PATTERN,
+  bucharestDay,
+  portalDayGroups,
+  republishBatchId,
+  type PortalDayRow,
+  type RepublishReport,
 } from "@/lib/mobile-inbox";
+
+const PORTAL_DAYS_PAGE = 1000;
 
 export const Route = createFileRoute("/api/public/mobile/notifications")({
   server: {
@@ -53,13 +63,58 @@ export const Route = createFileRoute("/api/public/mobile/notifications")({
               return null;
             }
           };
-          const [list, count, portal] = await Promise.all([
+          // Rezumatul pe zile: aceleași notificări ca lista „Portaluri” (ale agentului, nerezolvate), doar tipurile grupate.
+          // Rapoartele republicărilor se citesc cu drepturile agentului. Orice eroare dă `null`, fără să strice lista.
+          const portalDays = async () => {
+            if (!wantsPortal) return null;
+            try {
+              const now = Date.now();
+              const since = new Date(now - (PORTAL_DAYS_WINDOW + 1) * 86_400_000).toISOString();
+              const found: PortalDayRow[] = [];
+              let truncated = false;
+              for (let from = 0; ; from += PORTAL_DAYS_PAGE) {
+                const { data, error } = await supabase
+                  .from("notifications")
+                  .select("id,type,link,read_at,created_at,portal_property_id,portal_key")
+                  .eq("user_id", userId)
+                  .is("resolved_at", null)
+                  .in("type", [...PORTAL_DAY_TYPES])
+                  .gte("created_at", since)
+                  .order("created_at", { ascending: false })
+                  .order("id", { ascending: false })
+                  .range(from, from + PORTAL_DAYS_PAGE - 1);
+                if (error) return null;
+                found.push(...(data ?? []));
+                if ((data ?? []).length < PORTAL_DAYS_PAGE) break;
+                if (found.length >= PORTAL_DAYS_READ_LIMIT) {
+                  truncated = true;
+                  break;
+                }
+              }
+              const batchIds = [...new Set(found.map((row) => (row.type === "portal_republish_done" ? republishBatchId(row.link) : null)).filter((id): id is string => id !== null))];
+              const reports = new Map<string, RepublishReport>();
+              for (let i = 0; i < batchIds.length; i += 100) {
+                const { data, error } = await supabase
+                  .from("portal_republish_batches")
+                  .select("id,succeeded,failed")
+                  .in("id", batchIds.slice(i, i + 100));
+                if (error) continue;
+                for (const batch of data ?? []) reports.set(batch.id.toLowerCase(), { succeeded: batch.succeeded ?? 0, failed: batch.failed ?? 0 });
+              }
+              const last = found[found.length - 1];
+              return portalDayGroups(found, reports, now, { unreadOnly: filter === "unread", incompleteDay: truncated && last ? bucharestDay(last.created_at) : null });
+            } catch {
+              return null;
+            }
+          };
+          const [list, count, portal, days] = await Promise.all([
             page
               .order("created_at", { ascending: false })
               .order("id", { ascending: false })
               .range(offset, offset + NOTIFICATIONS_PAGE),
             supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", userId).is("resolved_at", null).is("read_at", null).or(NOTIFICATION_TYPE_FILTER),
             portalSummary(),
+            portalDays(),
           ]);
           if (list.error) throw list.error;
           const base = process.env["LOVABLE_SITE_URL"] || new URL(request.url).origin;
@@ -81,6 +136,7 @@ export const Route = createFileRoute("/api/public/mobile/notifications")({
             hasMore: rows.length > NOTIFICATIONS_PAGE,
             unread: count.count ?? 0,
             portal,
+            portalDays: days,
           };
         },
       }),

@@ -118,3 +118,143 @@ export function toMobileThread(view: WhatsappConversationView, now: number = Dat
     })),
   };
 }
+
+/* ── Notificările de portal, rezumate pe zile (PT1a) ─────────────────────────────────────────── */
+
+export const PORTAL_DAY_KINDS = ["failed", "republished", "published"] as const;
+export type PortalDayKind = (typeof PORTAL_DAY_KINDS)[number];
+
+/** Tipurile care intră într-un grup; `portal`, `portal_info`, `portal_schedule_executed` și restul rămân în afară. */
+export const PORTAL_DAY_TYPES = ["portal_failure", "portal_publish_error", "portal_schedule_failed", "portal_republish_done", "portal_published"] as const;
+
+export function portalDayKind(type: string | null | undefined): PortalDayKind | null {
+  if (type === "portal_failure" || type === "portal_publish_error" || type === "portal_schedule_failed") return "failed";
+  if (type === "portal_republish_done") return "republished";
+  if (type === "portal_published") return "published";
+  return null;
+}
+
+export const PORTAL_DAYS_MAX = 14;
+/** Zile calendaristice (Europe/Bucharest), cu cea de azi. */
+export const PORTAL_DAYS_WINDOW = 7;
+/** Câte notificări citește serverul cel mult pentru rezumat; peste, ziua tăiată și cele mai vechi lipsesc. */
+export const PORTAL_DAYS_READ_LIMIT = 2000;
+
+const BUCHAREST_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Bucharest", year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** Ziua din România a unui moment, `YYYY-MM-DD`; `null` pentru o dată necitibilă. */
+export function bucharestDay(at: number | string): string | null {
+  const ms = typeof at === "number" ? at : Date.parse(at);
+  return Number.isFinite(ms) ? BUCHAREST_DAY.format(new Date(ms)) : null;
+}
+
+/** Prima zi din fereastră: azi minus șase zile. */
+export function portalDaysFirstDay(now: number): string {
+  const today = bucharestDay(now) ?? new Date(now).toISOString().slice(0, 10);
+  return new Date(Date.parse(`${today}T00:00:00Z`) - (PORTAL_DAYS_WINDOW - 1) * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Republicarea la care duce notificarea (`/app/properties?republicare=<id>`). */
+export function republishBatchId(link: string | null | undefined): string | null {
+  const path = safeInternalPath(link);
+  if (!path) return null;
+  const [route = "", query = ""] = path.split("?");
+  if (route !== "/app/properties") return null;
+  const id = new URLSearchParams(query).get("republicare");
+  return id && new RegExp(`^${UUID}$`, "i").test(id) ? id.toLowerCase() : null;
+}
+
+export type PortalDayRow = {
+  id: string;
+  type: string | null;
+  link: string | null;
+  read_at: string | null;
+  created_at: string;
+  portal_property_id: string | null;
+  portal_key: string | null;
+};
+export type RepublishReport = { succeeded: number; failed: number };
+export type PortalDayGroup = { day: string; kind: PortalDayKind; listings: number; portals: number | null; errors: number; at: string; unread: boolean };
+
+function notificationProperty(row: PortalDayRow): string | null {
+  if (row.portal_property_id) return row.portal_property_id.toLowerCase();
+  const opens = notificationOpens(row.link);
+  return opens && (opens.screen === "property" || opens.screen === "portals") ? opens.id : null;
+}
+
+/**
+ * Grupurile „zi + fel” din notificările de portal ale agentului. Regulă pură:
+ * - `failed` / `published`: anunțuri distincte (coloana `portal_property_id`, altfel linkul); `portal_failure`
+ *   fără anunț (cele despre cont) nu intră; `portals` = câte `portal_key` distincte, `null` dacă lipsește la vreuna;
+ * - `republished`: suma reușitelor și a erorilor din rapoartele republicărilor zilei; o republicare fără raport
+ *   citit nu intră, iar fără niciun raport grupul lipsește;
+ * - doar ultimele 7 zile din România, cele mai noi întâi, cel mult 14 grupuri.
+ * `incompleteDay`: ziua la care s-a oprit citirea; ea și cele mai vechi nu se arată, ca să nu numere mai puțin.
+ */
+export function portalDayGroups(
+  rows: readonly PortalDayRow[],
+  reports: ReadonlyMap<string, RepublishReport>,
+  now: number,
+  options: { unreadOnly?: boolean; incompleteDay?: string | null } = {},
+): PortalDayGroup[] {
+  const today = bucharestDay(now);
+  if (!today) return [];
+  const first = portalDaysFirstDay(now);
+  type Acc = { day: string; kind: PortalDayKind; listings: Set<string>; portals: Set<string>; portalMissing: boolean; batches: Set<string>; sum: number; errors: number; at: number; unread: boolean };
+  const groups = new Map<string, Acc>();
+  for (const row of rows) {
+    const kind = portalDayKind(row.type);
+    if (!kind) continue;
+    const at = Date.parse(row.created_at);
+    const day = bucharestDay(at);
+    if (!day || day < first || day > today) continue;
+    if (options.incompleteDay && day <= options.incompleteDay) continue;
+    let listing: string | null = null;
+    let batch: string | null = null;
+    let report: RepublishReport | undefined;
+    if (kind === "republished") {
+      batch = republishBatchId(row.link);
+      report = batch ? reports.get(batch) : undefined;
+      if (!batch || !report) continue;
+    } else {
+      listing = notificationProperty(row);
+      if (!listing) {
+        if (row.type === "portal_failure") continue;
+        listing = `notification:${row.id}`;
+      }
+    }
+    const key = `${day}|${kind}`;
+    let acc = groups.get(key);
+    if (!acc) {
+      acc = { day, kind, listings: new Set(), portals: new Set(), portalMissing: false, batches: new Set(), sum: 0, errors: 0, at, unread: false };
+      groups.set(key, acc);
+    }
+    if (at > acc.at) acc.at = at;
+    if (!row.read_at) acc.unread = true;
+    if (batch && report) {
+      if (!acc.batches.has(batch)) {
+        acc.batches.add(batch);
+        acc.sum += Math.max(0, report.succeeded);
+        acc.errors += Math.max(0, report.failed);
+      }
+      continue;
+    }
+    if (listing) acc.listings.add(listing);
+    const portal = row.portal_key?.trim();
+    if (portal) acc.portals.add(portal);
+    else acc.portalMissing = true;
+  }
+  return [...groups.values()]
+    .filter((g) => !options.unreadOnly || g.unread)
+    .sort((a, b) => (a.day === b.day ? b.at - a.at : a.day < b.day ? 1 : -1))
+    .slice(0, PORTAL_DAYS_MAX)
+    .map((g) => ({
+      day: g.day,
+      kind: g.kind,
+      listings: g.kind === "republished" ? g.sum : g.listings.size,
+      portals: g.kind === "republished" || g.portalMissing ? null : g.portals.size,
+      errors: g.errors,
+      at: new Date(g.at).toISOString(),
+      unread: g.unread,
+    }));
+}

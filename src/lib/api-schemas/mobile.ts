@@ -1,7 +1,7 @@
 // Contractul aplicației de telefon Habitoo. Fără importuri de server: schemele sunt citite și de generator.
 import { z } from "zod/v4";
 
-import { NOTIFICATION_FILTERS } from "@/lib/mobile-inbox";
+import { NOTIFICATION_FILTERS, PORTAL_DAY_KINDS } from "@/lib/mobile-inbox";
 
 export const MOBILE_PAGE_SIZE = 30;
 
@@ -389,6 +389,21 @@ export const ListNotificationsInput = z.object({
   filter: z.enum(NOTIFICATION_FILTERS).optional(),
 });
 
+/** Un grup „zi + fel” din notificările de portal. `day` e ziua din România, `YYYY-MM-DD`. */
+export const PortalDay = z.object({
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  kind: z.enum(PORTAL_DAY_KINDS),
+  /** Anunțuri distincte; la `republished`, suma reușitelor din rapoartele republicărilor zilei. */
+  listings: z.number(),
+  /** Portaluri distincte; `null` când portalul nu e cunoscut pentru toate notificările grupului și la `republished`. */
+  portals: z.number().nullable(),
+  /** Erorile din rapoartele republicărilor; 0 la `failed` și `published`. */
+  errors: z.number(),
+  /** Cea mai nouă notificare din grup. */
+  at: z.iso.datetime({ offset: true }),
+  unread: z.boolean(),
+});
+
 export const ListNotificationsOutput = z.object({
   notifications: z.array(Notification),
   hasMore: z.boolean(),
@@ -396,6 +411,8 @@ export const ListNotificationsOutput = z.object({
   unread: z.number(),
   /** Câte notificări de portal are agentul; doar la prima pagină a filtrelor `main` și `unread`, altfel `null`. */
   portal: z.object({ total: z.number(), unread: z.number() }).nullable(),
+  /** Notificările de portal din ultimele 7 zile, pe zile și feluri (cel mult 14); doar la prima pagină a filtrelor `main` și `unread`, altfel `null`. */
+  portalDays: z.array(PortalDay).nullable(),
 });
 
 /** Insignele și numărătorile pentru „Te așteaptă”. Câmpurile noi se adaugă, cele vechi nu se schimbă. */
