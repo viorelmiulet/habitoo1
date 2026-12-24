@@ -1,27 +1,22 @@
 import { router } from "expo-router";
-import { SymbolView } from "expo-symbols";
-import { FlatList, Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
-import { Avatar } from "@/components/app/Avatar";
-import { IconButton } from "@/components/app/IconButton";
+import { Icon } from "@/components/app/Icon";
 import { LoadError } from "@/components/app/LoadError";
-import { Photo } from "@/components/app/Photo";
-import { SectionTitle } from "@/components/app/SectionTitle";
 import { SkeletonBlock, SkeletonRows } from "@/components/app/Skeleton";
 import { useNow } from "@/components/native";
 import { TabActionFab } from "@/components/tab-action";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { badgeText } from "@/lib/inbox";
 import { success, tick } from "@/lib/haptics";
-import { daySummary, greeting, HOME_SHORTCUTS, type HomeShortcut, type WaitingRow, waitingRows } from "@/lib/home";
+import { daySummary, daySummaryParts, greeting, HOME_SHORTCUTS, type HomeShortcut, soonLabel, type WaitingRow, waitingRows } from "@/lib/home";
+import { badgeText } from "@/lib/inbox";
 import { readable } from "@/lib/layout";
-import { clock, dayTitle, isSameDay, longDate, nextViewing, startOfDay, untilLabel, type Viewing } from "@/lib/schedule";
+import { clock, initials, isSameDay, longDate, nextViewing, type Viewing } from "@/lib/schedule";
 import { call, directions, useTabPadding } from "@/lib/screen";
 import { problemText, useStore } from "@/lib/store";
-import { symbolProps } from "@/lib/symbols";
 import { tabAction } from "@/lib/tabs";
-import { brand, innerRadius, radius, useThemeColors, useWaitingTones } from "@/lib/theme";
+import { brand, useChrome, useThemeColors, useWaitingTones } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const TABULAR = { fontVariant: ["tabular-nums" as const] };
@@ -32,20 +27,19 @@ const place = (viewing: Viewing) => viewing.property?.zone || viewing.property?.
 export default function TodayScreen() {
   const store = useStore();
   const colors = useThemeColors();
+  const chrome = useChrome();
   const pad = useTabPadding();
   const now = useNow("minute");
   const toast = useToast();
 
   const next = nextViewing(store.viewings, now);
-  const today = store.viewings.filter((v) => isSameDay(v.at, now));
-  const later = store.viewings.filter((v) => !isSameDay(v.at, now));
-  const days = [...new Set(later.map((v) => startOfDay(v.at).getTime()))].map((time) => ({
-    time,
-    viewings: later.filter((v) => startOfDay(v.at).getTime() === time),
-  }));
+  // The plate carries the next viewing; the list under it holds the rest of the day.
+  const today = store.viewings.filter((v) => isSameDay(v.at, now) && v.id !== next?.id);
+  const allAhead = today.every((v) => !v.done && v.at.getTime() >= now.getTime());
   const waiting = waitingRows(store.inbox, now);
-  const summary = daySummary(store.inbox.newLeads, next && isSameDay(next.at, now) ? clock(next.at) : null);
+  const viewingTime = next && isSameDay(next.at, now) ? clock(next.at) : null;
   const profileName = store.profile?.name?.trim() || null;
+  const unread = badgeText(store.inbox.notifications);
 
   const setDone = (viewing: Viewing, done: boolean) => {
     if (done) success();
@@ -63,106 +57,119 @@ export default function TodayScreen() {
       .catch((error: unknown) => toast.show({ message: problemText(error, "Vizionarea nu a putut fi salvată") }));
   };
 
-  const header = (
-    <View>
-      <View className="flex-row items-center justify-between px-margin">
-        <Text variant="caption" className="flex-1 font-ms">
-          {longDate(now)}
-        </Text>
-        <View className="flex-row gap-stack">
-          <IconButton icon="bell" label="Notificări" badge={badgeText(store.inbox.notifications)} tint={colors.foreground} onPress={() => router.push("/notifications")} />
-          {profileName ? (
+  return (
+    <View className="flex-1 bg-background">
+      <ScrollView contentContainerStyle={[readable, pad, { paddingHorizontal: 20, gap: 16 }]}>
+        <View className="gap-[6px]">
+          <View className="flex-row items-center gap-[10px]">
+            <Text className="flex-1 font-ms text-[13px] leading-[18px] text-muted-foreground">{longDate(now).toLowerCase()}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={unread ? `Notificări, ${unread} necitite` : "Notificări"}
+              onPress={() => router.push("/notifications")}
+              className="h-[44px] w-[44px] items-center justify-center rounded-full bg-card active:opacity-70"
+            >
+              <Icon name="bell" size={22} color={colors.foreground} />
+              {unread ? (
+                <View className="absolute right-[-3px] top-[-3px] h-[20px] min-w-[24px] items-center justify-center rounded-full border-2 border-background bg-destructive px-[2px]">
+                  <Text className="font-mx text-[11px] leading-[16px] text-destructive-foreground">{unread}</Text>
+                </View>
+              ) : null}
+            </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Cont"
               onPress={() => router.push("/account")}
               className="h-[44px] w-[44px] items-center justify-center rounded-full active:opacity-70"
+              style={{ backgroundColor: chrome.accent }}
             >
-              <Avatar name={profileName} size={44} />
+              {profileName ? (
+                <Text className="font-mx text-[15px] leading-[20.5px]" style={{ color: chrome.onAccent }}>
+                  {initials(profileName)}
+                </Text>
+              ) : (
+                <Icon name="user" size={22} color={chrome.onAccent} />
+              )}
             </Pressable>
-          ) : (
-            <IconButton icon="person" label="Cont" tint={colors.foreground} onPress={() => router.push("/account")} />
-          )}
-        </View>
-      </View>
-      <Text variant="title" accessibilityRole="header" className="mt-stack px-margin">
-        {greeting(now, profileName)}
-      </Text>
-      {store.state === "ready" ? <Text className="mt-inline px-margin font-m text-[17px] leading-[22px] text-muted-foreground">{summary}</Text> : null}
-
-      {store.state === "loading" ? (
-        <View className="mt-inset">
-          <SkeletonBlock className="mx-margin h-[220px]" />
-          <SkeletonRows className="mt-group" count={3} />
-        </View>
-      ) : store.state !== "ready" ? (
-        <LoadError message={store.problem ?? "Datele agenției nu au putut fi încărcate."} onRetry={store.state === "error" ? store.reload : undefined} />
-      ) : (
-        <>
-          <View className="mt-inset px-margin">{next ? <NextPlate viewing={next} now={now} /> : <EmptyPlate hasData={today.length > 0} />}</View>
-          {waiting.length > 0 ? (
-            <View className="mt-group px-margin">
-              <SectionTitle>Te așteaptă</SectionTitle>
-              <View className="overflow-hidden rounded-card bg-card">
-                {waiting.map((row, i) => (
-                  <View key={row.key}>
-                    {i > 0 ? <View className="ml-[68px] h-hairline bg-border" /> : null}
-                    <WaitingRowView row={row} />
-                  </View>
-                ))}
-              </View>
-            </View>
-          ) : null}
-          <View className="mt-item flex-row gap-item px-margin">
-            {HOME_SHORTCUTS.map((shortcut) => (
-              <ShortcutCard key={shortcut.pathname} shortcut={shortcut} badge={shortcut.badge ? badgeText(store.inbox[shortcut.badge]) : null} />
-            ))}
           </View>
-          {today.length > 0 ? <SectionTitle className="mt-group px-margin">Programul de azi</SectionTitle> : null}
-        </>
-      )}
-    </View>
-  );
+          <Text accessibilityRole="header" className="font-mx text-[25px] leading-[32px] tracking-[-0.5px] text-foreground">
+            {greeting(now, profileName)}
+          </Text>
+          {store.state === "ready" ? (
+            <Text accessibilityLabel={daySummary(store.inbox.newLeads, viewingTime)} className="font-m text-[15px] leading-[22px] text-muted-foreground">
+              {daySummaryParts(store.inbox.newLeads, viewingTime).map((part, i) =>
+                part.strong ? (
+                  <Text key={i} className="font-mb text-[15px] leading-[22px] text-foreground">
+                    {part.text}
+                  </Text>
+                ) : (
+                  part.text
+                ),
+              )}
+            </Text>
+          ) : null}
+        </View>
 
-  const footer =
-    store.state === "ready" ? (
-      <View>
-        {days.map((day) => (
-          <View key={day.time} className="mt-group px-margin">
-            <SectionTitle>{dayTitle(new Date(day.time), now)}</SectionTitle>
-            <View className="overflow-hidden rounded-card bg-card">
-              {day.viewings.map((v, i) => (
-                <View key={v.id}>
-                  {i > 0 ? <View className="ml-[76px] h-hairline bg-border" /> : null}
-                  <AgendaRow viewing={v} />
+        {store.state === "loading" ? (
+          <View className="mx-[-20px]">
+            <SkeletonBlock className="mx-margin h-[170px]" />
+            <SkeletonRows className="mt-inset" count={3} />
+          </View>
+        ) : store.state !== "ready" ? (
+          <View className="mx-[-20px]">
+            <LoadError message={store.problem ?? "Datele agenției nu au putut fi încărcate."} onRetry={store.state === "error" ? store.reload : undefined} />
+          </View>
+        ) : (
+          <>
+            {next ? <NextPlate viewing={next} now={now} /> : <EmptyPlate hasData={store.viewings.some((v) => isSameDay(v.at, now))} />}
+
+            {waiting.length > 0 ? (
+              <View className="gap-[8px]">
+                <SectionLabel>Te așteaptă</SectionLabel>
+                <View className="overflow-hidden rounded-[20px] bg-card">
+                  {waiting.map((row, i) => (
+                    <View key={row.key}>
+                      {i > 0 ? <View className="ml-[66px] h-[1px] bg-border" /> : null}
+                      <WaitingRowView row={row} />
+                    </View>
+                  ))}
                 </View>
+              </View>
+            ) : null}
+
+            <View className="flex-row gap-[10px]">
+              {HOME_SHORTCUTS.map((shortcut) => (
+                <ShortcutCard key={shortcut.pathname} shortcut={shortcut} />
               ))}
             </View>
-          </View>
-        ))}
 
-      </View>
-    ) : undefined;
-
-  return (
-    <View className="flex-1 bg-background">
-      <FlatList
-        data={store.state === "ready" ? today : []}
-        keyExtractor={(v) => v.id}
-        contentContainerStyle={[readable, pad]}
-        ListHeaderComponent={header}
-        ListFooterComponent={footer}
-        renderItem={({ item, index }) => (
-          <View
-            className={cn("mx-margin overflow-hidden bg-card", index === 0 && "rounded-t-card", index === today.length - 1 && "rounded-b-card")}
-          >
-            {index > 0 ? <View className="ml-[76px] h-hairline bg-border" /> : null}
-            <AgendaRow viewing={item} onToggle={() => setDone(item, !item.done)} />
-          </View>
+            {today.length > 0 ? (
+              <View className="gap-[8px]">
+                <SectionLabel>{allAhead ? "Mai târziu azi" : "Programul de azi"}</SectionLabel>
+                <View className="overflow-hidden rounded-[20px] bg-card">
+                  {today.map((viewing, i) => (
+                    <View key={viewing.id}>
+                      {i > 0 ? <View className="ml-[76px] h-[1px] bg-border" /> : null}
+                      <AgendaRow viewing={viewing} onToggle={() => setDone(viewing, !viewing.done)} />
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+          </>
         )}
-      />
+      </ScrollView>
       <TabActionFab action={tabAction} />
     </View>
+  );
+}
+
+/** The name of a group on this screen. */
+function SectionLabel({ children }: { children: string }) {
+  return (
+    <Text accessibilityRole="header" className="font-mb text-[15px] leading-[20px] text-foreground">
+      {children}
+    </Text>
   );
 }
 
@@ -174,49 +181,52 @@ function NextPlate({ viewing, now }: { viewing: Viewing; now: Date }) {
   const phone = person?.phone ?? null;
   return (
     <View
-      className="bg-plate p-inset"
-      style={{
-        borderRadius: radius.hero,
-        shadowColor: brand.navy,
-        shadowOpacity: 0.18,
-        shadowRadius: 16,
-        shadowOffset: { width: 0, height: 8 },
-        elevation: 4,
-      }}
+      className="gap-[12px] rounded-[24px] bg-plate p-[16px] dark:border dark:border-border"
+      style={{ shadowColor: brand.navy, shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 4 }}
     >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Următoarea vizionare la ${clock(viewing.at)}, ${title}${address ? `, ${address}` : ""}`}
         disabled={!property}
         onPress={() => property && router.push(`/property/${property.id}`)}
-        className="active:opacity-80"
+        className="gap-[12px] active:opacity-80"
       >
         <View className="flex-row items-center justify-between">
           <Text className="font-ms text-[13px] leading-[18px] text-on-plate-muted">Următoarea vizionare</Text>
-          <Text className="font-ms text-[13px] leading-[18px] text-brass">{untilLabel(viewing.at, now)}</Text>
+          <Text className="font-ms text-[13px] leading-[18px] text-brass">{soonLabel(viewing.at, now)}</Text>
         </View>
-        <View className="mt-stack flex-row items-center gap-inset">
-          <Text className="font-mx text-[64px] leading-[76px] tracking-tighter text-brass" style={TABULAR}>
+        <View className="flex-row items-center gap-[14px]">
+          <Text className="font-mx text-[42px] leading-[46px] tracking-[-1.26px] text-brass" style={TABULAR}>
             {clock(viewing.at)}
           </Text>
-          {property ? <Photo url={property.photoUrl} style={{ flex: 1, height: 76, borderRadius: innerRadius(radius.hero, 16) }} /> : null}
+          <View className="min-w-0 flex-1">
+            <Text className="font-mb text-[16px] leading-[22px] text-on-plate" numberOfLines={2}>
+              {title}
+            </Text>
+            {address ? (
+              <Text className="font-m text-[14px] leading-[19px] text-on-plate-muted" numberOfLines={1}>
+                {address}
+              </Text>
+            ) : null}
+            {person ? (
+              <Text className="font-m text-[14px] leading-[19px] text-on-plate-muted" numberOfLines={1}>
+                cu {person.name}
+              </Text>
+            ) : null}
+          </View>
         </View>
-        <Text className="mt-stack font-mb text-[17px] leading-[22px] text-on-plate">{title}</Text>
-        {address ? <Text className="font-m text-[15px] leading-[20px] text-on-plate-muted">{address}</Text> : null}
-        {person ? <Text className="mt-inline font-m text-[15px] leading-[20px] text-on-plate-muted">cu {person.name}</Text> : null}
       </Pressable>
 
       {address || phone ? (
-        <View className="mt-inset flex-row gap-stack">
+        <View className="flex-row gap-[8px]">
           {address ? (
             <Pressable
               accessibilityRole="button"
               onPress={() => directions(address)}
-              style={{ borderRadius: innerRadius(radius.hero, 16) }}
-              className="min-h-[48px] flex-1 flex-row items-center justify-center gap-stack bg-brass active:opacity-80"
+              className="h-[46px] flex-1 flex-row items-center justify-center gap-[8px] rounded-[14px] bg-brass active:opacity-80"
             >
-              <SymbolView {...symbolProps("location.fill")} size={18} tintColor={brand.navy} />
-              <Text className="font-mb text-[17px] leading-[22px] text-[#0e1e2b]">Traseu</Text>
+              <Icon name="pin" size={18} color={brand.navy} weight={2} />
+              <Text className="font-mb text-[16px] leading-[22px] text-[#0e1e2b]">Traseu</Text>
             </Pressable>
           ) : null}
           {person && phone ? (
@@ -224,11 +234,10 @@ function NextPlate({ viewing, now }: { viewing: Viewing; now: Date }) {
               accessibilityRole="button"
               accessibilityLabel={`Sună-l pe ${person.name}`}
               onPress={() => call(phone)}
-              style={{ borderRadius: innerRadius(radius.hero, 16) }}
-              className="min-h-[48px] flex-1 flex-row items-center justify-center gap-stack bg-white/10 active:bg-white/20"
+              className="h-[46px] flex-1 flex-row items-center justify-center gap-[8px] rounded-[14px] bg-white/[0.12] active:bg-white/20"
             >
-              <SymbolView {...symbolProps("phone.fill")} size={18} tintColor={brand.onPlate} />
-              <Text className="font-mb text-[17px] leading-[22px] text-on-plate">Sună</Text>
+              <Icon name="phone" size={18} color={brand.onPlate} weight={2} />
+              <Text className="font-mb text-[16px] leading-[22px] text-on-plate">Sună</Text>
             </Pressable>
           ) : null}
         </View>
@@ -237,85 +246,74 @@ function NextPlate({ viewing, now }: { viewing: Viewing; now: Date }) {
   );
 }
 
-/** One of the three shortcuts under the plate: a symbol with its name below. */
-function ShortcutCard({ shortcut, badge }: { shortcut: HomeShortcut; badge: string | null }) {
+/** One of the three shortcuts under „Te așteaptă”: an icon with its name below. */
+function ShortcutCard({ shortcut }: { shortcut: HomeShortcut }) {
   const colors = useThemeColors();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={badge ? `${shortcut.accessibilityLabel}, ${badge} necitite` : shortcut.accessibilityLabel}
+      accessibilityLabel={shortcut.accessibilityLabel}
       onPress={() => router.push(shortcut.params ? { pathname: shortcut.pathname, params: shortcut.params } : shortcut.pathname)}
-      className="min-h-[72px] flex-1 items-center justify-center gap-inline rounded-card bg-card px-stack py-item active:opacity-70"
+      className="h-[72px] flex-1 items-center justify-center gap-[4px] rounded-[16px] bg-card active:opacity-70"
     >
-      <View>
-        <SymbolView {...symbolProps(shortcut.icon)} size={24} tintColor={colors.foreground} />
-        {badge ? (
-          <View className="absolute right-[-12px] top-[-6px] min-h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brass px-[4px]">
-            <Text className="font-mb text-[11px] leading-[14px] text-[#0e1e2b]">{badge}</Text>
-          </View>
-        ) : null}
-      </View>
-      <Text className="font-ms text-[13px] leading-[18px] text-foreground">{shortcut.label}</Text>
+      <Icon name={shortcut.icon} size={22} color={colors.foreground} />
+      <Text className="font-ms text-[12px] leading-[15px] text-foreground">{shortcut.label}</Text>
     </Pressable>
   );
 }
 
 function EmptyPlate({ hasData }: { hasData: boolean }) {
   return (
-    <View className="bg-plate p-inset" style={{ borderRadius: radius.hero }}>
-      <Text className="font-mb text-[22px] leading-[28px] text-on-plate">{hasData ? "Ai terminat vizionările de azi" : "Nicio vizionare azi"}</Text>
-      <Text className="mt-inline font-m text-[15px] leading-[20px] text-on-plate-muted">
+    <View className="rounded-[24px] bg-plate p-[16px] dark:border dark:border-border">
+      <Text className="font-mb text-[16px] leading-[22px] text-on-plate">{hasData ? "Ai terminat vizionările de azi" : "Nicio vizionare azi"}</Text>
+      <Text className="font-m text-[14px] leading-[19px] text-on-plate-muted">
         {hasData ? "Nu mai ai nimic în programul de azi." : "Vizionările programate în Habitoo apar aici."}
       </Text>
     </View>
   );
 }
 
-function AgendaRow({ viewing, onToggle }: { viewing: Viewing; onToggle?: () => void }) {
+function AgendaRow({ viewing, onToggle }: { viewing: Viewing; onToggle: () => void }) {
   const colors = useThemeColors();
+  const chrome = useChrome();
   const { property, person } = viewing;
   const struck = viewing.done ? { textDecorationLine: "line-through" as const } : undefined;
   return (
-    <View className="min-h-[64px] flex-row items-center">
+    <View className="min-h-[60px] flex-row items-center gap-[12px] pl-[16px] pr-[8px]">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${clock(viewing.at)}, ${place(viewing)}${person ? `, cu ${person.name}` : ""}`}
         disabled={!property}
         onPress={() => property && router.push(`/property/${property.id}`)}
-        className="min-h-[64px] flex-1 flex-row items-center py-item pl-inset active:bg-secondary"
+        className="min-h-[60px] flex-1 flex-row items-center gap-[12px] py-[10px] active:opacity-70"
       >
-        <Text
-          className={cn("w-[60px] font-mb text-[17px] leading-[22px]", viewing.done ? "text-muted-foreground" : "text-brass-text")}
-          style={TABULAR}
-        >
+        <Text className={cn("w-[48px] font-mb text-[16px] leading-[21px]", viewing.done ? "text-muted-foreground" : "text-brass-text")} style={TABULAR}>
           {clock(viewing.at)}
         </Text>
-        <View className="flex-1 pr-inset">
-          <Text
-            className={cn("font-ms text-[17px] leading-[22px]", viewing.done ? "text-muted-foreground" : "text-foreground")}
-            style={struck}
-            numberOfLines={2}
-          >
+        <View className="min-w-0 flex-1">
+          <Text className={cn("font-ms text-[15px] leading-[20px]", viewing.done ? "text-muted-foreground" : "text-foreground")} style={struck} numberOfLines={2}>
             {place(viewing)}
           </Text>
-          {person ? <Text variant="caption" className="text-[15px] leading-[20px]">cu {person.name}</Text> : null}
+          {person ? (
+            <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+              vizionare cu {person.name}
+            </Text>
+          ) : null}
         </View>
       </Pressable>
-      {onToggle ? (
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: viewing.done }}
-          accessibilityLabel={viewing.done ? "Vizionare făcută" : "Bifează vizionarea"}
-          onPress={onToggle}
-          className="h-[64px] w-[60px] items-center justify-center active:opacity-60"
-        >
-          {viewing.done ? (
-            <SymbolView {...symbolProps("checkmark.circle.fill")} size={28} tintColor={colors.brassText} />
-          ) : (
-            <View className="h-[26px] w-[26px] rounded-full border-2 border-muted-foreground/50" />
-          )}
-        </Pressable>
-      ) : null}
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: viewing.done }}
+        accessibilityLabel={viewing.done ? "Vizionare făcută" : "Bifează vizionarea"}
+        onPress={onToggle}
+        className="h-[44px] w-[44px] items-center justify-center active:opacity-60"
+      >
+        {viewing.done ? (
+          <Icon name="checkcircle" size={26} color={colors.brassText} weight={2} />
+        ) : (
+          <View className="h-[24px] w-[24px] rounded-full border-2" style={{ borderColor: chrome.ring }} />
+        )}
+      </Pressable>
     </View>
   );
 }
@@ -329,22 +327,22 @@ function WaitingRowView({ row }: { row: WaitingRow }) {
       accessibilityRole="button"
       accessibilityLabel={row.subtitle ? `${row.title}, ${row.subtitle}` : row.title}
       onPress={() => router.push(row.pathname)}
-      className="min-h-[60px] flex-row items-center gap-item px-inset py-stack active:bg-secondary"
+      className="min-h-[60px] flex-row items-center gap-[12px] px-[14px] active:bg-secondary"
     >
       <View className="h-[40px] w-[40px] items-center justify-center rounded-full" style={{ backgroundColor: tone.circle }}>
-        <SymbolView {...symbolProps(row.icon)} size={20} tintColor={tone.icon} />
+        <Icon name={row.icon} size={20} color={tone.icon} weight={1.9} />
       </View>
-      <View className="flex-1">
-        <Text className="font-ms text-[17px] leading-[22px] text-foreground" numberOfLines={1}>
+      <View className="min-w-0 flex-1">
+        <Text className="font-mb text-[16px] leading-[21px] text-foreground" numberOfLines={1}>
           {row.title}
         </Text>
         {row.subtitle ? (
-          <Text variant="caption" numberOfLines={1}>
+          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
             {row.subtitle}
           </Text>
         ) : null}
       </View>
-      <SymbolView {...symbolProps("chevron.right")} size={14} tintColor={colors.mutedForeground} />
+      <Icon name="right" size={16} color={colors.mutedForeground} weight={2} />
     </Pressable>
   );
 }

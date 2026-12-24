@@ -1,22 +1,17 @@
-import { NativeTabs } from "expo-router/native-tabs";
+import { Tabs } from "expo-router/js-tabs";
 
-import { usePlatformTabsOptions } from "@/components/native";
-import { tabActionTrigger } from "@/components/tab-action-trigger";
-import { tabAction, TABS } from "@/lib/tabs";
-import { useThemeColors } from "@/lib/theme";
+import { TabBar } from "@/components/app/TabBar";
+import { TAB_ACTION_ROUTE } from "@/components/tab-action-shared";
+import { TABS } from "@/lib/tabs";
 
+// One bottom bar on iPhone, Android and Quick view: the app's own (components/app/TabBar.tsx), as in the approved model.
 export default function TabsLayout() {
-  const tabs = usePlatformTabsOptions();
-  const colors = useThemeColors();
   return (
-    <NativeTabs {...tabs} tintColor={colors.primary} indicatorColor={colors.secondary} labelVisibilityMode="labeled">
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}>
       {TABS.map((tab) => (
-        <NativeTabs.Trigger key={tab.name} name={tab.name}>
-          <NativeTabs.Trigger.Icon sf={tab.sf} md={tab.md} />
-          <NativeTabs.Trigger.Label>{tab.title}</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
+        <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title }} />
       ))}
-      {tabActionTrigger(tabAction)}
-    </NativeTabs>
+      <Tabs.Screen name={TAB_ACTION_ROUTE} options={{ href: null }} />
+    </Tabs>
   );
 }

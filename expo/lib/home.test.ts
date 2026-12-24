@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { daySummary, greeting, HOME_SHORTCUTS, newLeadsLabel, newMatchesLabel, unreadChatsLabel, waitingRows } from "./home";
+import { agoWords, daySummary, daySummaryParts, greeting, HOME_SHORTCUTS, newLeadsLabel, newMatchesLabel, soonLabel, tally, unreadChatsLabel, waitingRows } from "./home";
 import { TABS } from "./tabs";
 
 const at = (hour: number, minute: number) => new Date(2026, 11, 23, hour, minute);
@@ -46,6 +46,31 @@ test("the first tab is Acasă, with a house; Proprietăți has a building", () =
   expect(TABS[1].web).toBe("apartment");
 });
 
+test("each tab has its own line icon for the bottom bar", () => {
+  expect(TABS.map((tab) => tab.icon)).toEqual(["house", "building", "users", "card"]);
+});
+
+test("a row's title carries the digit; ages and waits under an hour are in full words", () => {
+  const now = new Date(2026, 11, 23, 10, 50);
+  expect(tally(1, "potrivire nouă", "potriviri noi")).toBe("1 potrivire nouă");
+  expect(tally(3, "lead nou", "lead-uri noi")).toBe("3 lead-uri noi");
+  expect(tally(20, "lead nou", "lead-uri noi")).toBe("20 de lead-uri noi");
+  expect(agoWords(new Date(2026, 11, 23, 10, 38).toISOString(), now)).toBe("acum 12 minute");
+  expect(agoWords(new Date(2026, 11, 23, 10, 49).toISOString(), now)).toBe("acum un minut");
+  expect(agoWords(new Date(2026, 11, 23, 10, 10).toISOString(), now)).toBe("acum 40 de minute");
+  expect(agoWords(new Date(2026, 11, 23, 7, 50).toISOString(), now)).toBe("acum 3 ore");
+  expect(soonLabel(new Date(2026, 11, 23, 11, 30), now)).toBe("peste 40 de minute");
+  expect(soonLabel(new Date(2026, 11, 23, 11, 2), now)).toBe("peste 12 minute");
+  expect(soonLabel(new Date(2026, 11, 23, 13, 0), now)).toBe("peste 2 h 10 min");
+  expect(soonLabel(new Date(2026, 11, 24, 9, 0), now)).toBe("mâine");
+});
+
+test("the sentence about the day marks its counts and its hour", () => {
+  expect(daySummaryParts(3, "11:30").filter((part) => part.strong).map((part) => part.text)).toEqual(["3 lead-uri noi", "11:30"]);
+  expect(daySummaryParts(0, null)).toEqual([{ text: "Nu ai nimic urgent acum." }]);
+  expect(daySummaryParts(2, "09:15").map((part) => part.text).join("")).toBe(daySummary(2, "09:15"));
+});
+
 test("the sentence about the day, in its four cases", () => {
   expect(daySummary(3, "11:30")).toBe("Ai 3 lead-uri noi și o vizionare la 11:30.");
   expect(daySummary(3, null)).toBe("Ai 3 lead-uri noi.");
@@ -76,16 +101,16 @@ test("the waiting rows: all three, in order", () => {
   const rows = waitingRows({ newLeads: 3, oldestNewLeadAt: at(9, 48).toISOString(), whatsapp: 2, whatsappConnected: true, newMatches: 3 }, now);
   expect(rows.map((r) => r.key)).toEqual(["leads", "whatsapp", "matches"]);
   expect(rows.map((r) => r.title)).toEqual(["3 lead-uri noi", "2 conversații necitite", "3 potriviri noi"]);
-  expect(rows.map((r) => r.subtitle)).toEqual(["cel mai vechi a venit acum 12 min", "pe WhatsApp", "pentru cererile clienților tăi"]);
+  expect(rows.map((r) => r.subtitle)).toEqual(["cel mai vechi a venit acum 12 minute", "pe WhatsApp", "pentru cererile clienților tăi"]);
   expect(rows.map((r) => r.pathname)).toEqual(["/leads", "/whatsapp", "/clients"]);
-  expect(rows.map((r) => r.icon)).toEqual(["person.badge.plus", "message", "sparkles"]);
+  expect(rows.map((r) => r.icon)).toEqual(["userplus", "chat", "sparkles"]);
   expect(rows.map((r) => r.tone)).toEqual(["copper", "green", "teal"]);
 });
 
 test("the waiting rows: only one, or none", () => {
   const now = at(10, 0);
-  expect(waitingRows({ newLeads: 0, oldestNewLeadAt: null, whatsapp: 0, whatsappConnected: true, newMatches: 1 }, now).map((r) => r.title)).toEqual(["o potrivire nouă"]);
-  expect(waitingRows({ newLeads: 1, oldestNewLeadAt: null, whatsapp: 0, whatsappConnected: false, newMatches: 0 }, now)).toMatchObject([{ key: "leads", title: "un lead nou", subtitle: null }]);
+  expect(waitingRows({ newLeads: 0, oldestNewLeadAt: null, whatsapp: 0, whatsappConnected: true, newMatches: 1 }, now).map((r) => r.title)).toEqual(["1 potrivire nouă"]);
+  expect(waitingRows({ newLeads: 1, oldestNewLeadAt: null, whatsapp: 0, whatsappConnected: false, newMatches: 0 }, now)).toMatchObject([{ key: "leads", title: "1 lead nou", subtitle: null }]);
   expect(waitingRows({ newLeads: 0, oldestNewLeadAt: null, whatsapp: 0, whatsappConnected: true, newMatches: 0 }, now)).toEqual([]);
 });
 

@@ -56,27 +56,35 @@ export const palette = {
 // Fixed in both appearances: brass and the lettering on the navy plate.
 export const brand = { brass: "#d6a85a", onPlate: "#f2f4f6", onPlateMuted: "#a9b4bf", navy: "#0e1e2b" } as const;
 
-// The circles of the „Te așteaptă” rows on Acasă: a quiet tint behind the symbol, per appearance. Defined only here.
+// The tinted circles of the approved model (the „Te așteaptă” rows, tiles, notifications): a quiet ground and its symbol,
+// per appearance. Defined only here.
 export const waitingTones: Record<keyof typeof palette, Record<WaitingTone, { circle: string; icon: string }>> = {
   light: {
-    copper: { circle: "#f3e6d8", icon: "#8a4b1f" },
-    green: { circle: "#dcf0e3", icon: "#1f6b3f" },
-    teal: { circle: "#d8eeee", icon: "#17666b" },
+    copper: { circle: "#f6ecd9", icon: "#8a6324" },
+    green: { circle: "#dff3e6", icon: "#1c6b3c" },
+    teal: { circle: "#d9f1f0", icon: "#0f5e5c" },
   },
   dark: {
-    copper: { circle: "#3a2a1c", icon: "#e0a877" },
-    green: { circle: "#173526", icon: "#7fd3a0" },
-    teal: { circle: "#14343a", icon: "#7ccfd4" },
+    copper: { circle: "#3b3220", icon: "#d6a85a" },
+    green: { circle: "#173626", icon: "#7fd3a0" },
+    teal: { circle: "#14373a", icon: "#7ad6d1" },
   },
 };
 
-// The small labels on a property card: the same tints as the „Te așteaptă” circles, per appearance. Defined only here.
+// The small labels on a property card and the stage chip of a lead: the same grounds, with lettering a step darker
+// in the light appearance. Defined only here.
 export type TagTone = "green" | "copper";
-const tagTone = (scheme: keyof typeof palette, tone: TagTone) => ({ background: waitingTones[scheme][tone].circle, text: waitingTones[scheme][tone].icon });
 export const tagTones: Record<keyof typeof palette, Record<TagTone, { background: string; text: string }>> = {
-  light: { green: tagTone("light", "green"), copper: tagTone("light", "copper") },
-  dark: { green: tagTone("dark", "green"), copper: tagTone("dark", "copper") },
+  light: { green: { background: "#dff3e6", text: "#17532f" }, copper: { background: "#f6ecd9", text: "#6f4e19" } },
+  dark: { green: { background: "#173626", text: "#7fd3a0" }, copper: { background: "#3b3220", text: "#d6a85a" } },
 };
+
+// Values of the approved model that no token carries: the bottom bar's ground, the pill under the selected tab, and
+// the navy-and-brass pair of the „+” and of the account circle, which swaps in the dark appearance. Defined only here.
+export const chrome = {
+  light: { bar: "#ffffff", tabPill: "#f6ecd9", accent: "#0e1e2b", onAccent: "#d6a85a", ring: "#8b95a0", grabber: "#c3cbd3", danger: "#f7e1de" },
+  dark: { bar: "#0f1c27", tabPill: "#3b3220", accent: "#d6a85a", onAccent: "#0e1e2b", ring: "#8b95a0", grabber: "#3a4d5e", danger: "#3d2220" },
+} as const;
 
 // Manrope, one family name per weight (React Native picks a font file by name).
 export const font = { medium: "Manrope_500Medium", semibold: "Manrope_600SemiBold", bold: "Manrope_700Bold", heavy: "Manrope_800ExtraBold" } as const;
@@ -99,6 +107,10 @@ export function useTagTones() {
 
 export function useWaitingTones() {
   return waitingTones[useAppColorScheme()];
+}
+
+export function useChrome() {
+  return chrome[useAppColorScheme()];
 }
 
 /**
