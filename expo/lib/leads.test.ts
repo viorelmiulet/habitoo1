@@ -107,3 +107,17 @@ test("a lead answers a search by phone however the number is written", () => {
   expect(leadMatches(withPhone, "tel 0755")).toBe(false);
   expect(leadMatches(lead({ name: "Fără număr", phone: null }), "0755")).toBe(false);
 });
+
+test("what the server finds, the app does not turn away", () => {
+  const withPhone = lead({ name: "Client Exemplu", phone: "+40755550106" });
+  // a number typed with signs the server drops is still a number
+  expect(leadMatches(withPhone, "(0755) 550 106")).toBe(true);
+  expect(leadMatches(withPhone, "0755,550,106")).toBe(true);
+  // a short text is looked for in the phone as written
+  expect(leadMatches(withPhone, "+4")).toBe(true);
+  // words kept in the phone field
+  expect(leadMatches(lead({ name: "Client Exemplu", phone: "0755 550 106 soția" }), "soția")).toBe(true);
+  // only the first 60 characters count
+  const long = "a".repeat(60);
+  expect(leadMatches(lead({ name: long }), `${long} și restul textului`)).toBe(true);
+});

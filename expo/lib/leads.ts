@@ -93,18 +93,19 @@ export const LEAD_SEARCH_MIN = 2;
 export const leadSearchText = (query: string) => (plain(query).length >= LEAD_SEARCH_MIN ? query.trim() : null);
 
 /**
- * Whether a lead answers a search, by the server's rule (`leadSearchFilter` on the site) and a little wider: the text
- * in its name, in what it wants or in its property's title, without diacritics or capitals; or, for a text that is a
- * phone number, its digits in the lead's phone however the number is written.
+ * Whether a lead answers a search, by the server's rule (`leadSearchFilter` on the site) and never narrower: the first
+ * 60 characters of the text, in the lead's name, in what it wants, in its property's title or in its phone as written,
+ * without diacritics or capitals; or, for a text that is a phone number once the signs are dropped, its digits in the
+ * lead's phone however the number is written.
  * The server searches; the app checks again so that an older server, which ignores the search, never shows the wrong leads.
  */
 export function leadMatches(lead: Pick<Lead, "name" | "phone" | "wants" | "propertyTitle">, query: string): boolean {
   if (leadSearchText(query) === null) return true;
-  const q = plain(query);
-  if ([lead.name, lead.wants, lead.propertyTitle ?? ""].some((field) => plain(field).includes(q))) return true;
-  if (!/^[+\d\s.\-/]+$/.test(query.trim())) return false;
-  const typed = digitsOf(query);
+  const q = plain(query.trim().slice(0, 60));
+  if ([lead.name, lead.wants, lead.propertyTitle ?? "", lead.phone ?? ""].some((field) => plain(field).includes(q))) return true;
+  if (!/^[+\d\s.\-/]+$/.test(q)) return false;
+  const typed = digitsOf(q);
+  const core = national(q).length >= LEAD_SEARCH_MIN ? national(q) : typed;
   const phone = digitsOf(lead.phone ?? "");
-  const core = national(query).length >= LEAD_SEARCH_MIN ? national(query) : typed;
   return core.length >= LEAD_SEARCH_MIN && (phone.includes(core) || phone.includes(typed));
 }

@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 
 import { Avatar, type AvatarTone } from "@/components/app/Avatar";
 import { Empty } from "@/components/app/Empty";
@@ -113,8 +113,9 @@ export default function LeadsScreen() {
     store.chooseLeadStage(filter.stage);
   };
 
+  // The search field brings the keyboard up: the list shrinks above it, as on Proprietăți.
   return (
-    <View className="flex-1 bg-background">
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
       <FlatList
         data={rows}
         keyExtractor={(r) => r.key}
@@ -215,7 +216,7 @@ export default function LeadsScreen() {
         }
       />
       <TabActionFab action={tabAction} />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
