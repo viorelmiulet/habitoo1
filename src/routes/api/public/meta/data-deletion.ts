@@ -21,6 +21,9 @@ export const Route = createFileRoute("/api/public/meta/data-deletion")({
           .from("meta_data_deletion_requests")
           .update({ status: "completed", completed_at: new Date().toISOString() })
           .eq("confirmation_code", code);
+        // Email în căsuța platformei, fără identificatorul Meta; nu aruncă și nu schimbă răspunsul.
+        const { notifyMetaDataDeletion } = await import("@/lib/meta/data-deletion-email.server");
+        await notifyMetaDataDeletion({ code, organizationIds: (conns ?? []).map((c) => c.organization_id) });
         return Response.json({ url: `https://www.habitoo.ro/stergere-date?cod=${code}`, confirmation_code: code });
       },
     },
