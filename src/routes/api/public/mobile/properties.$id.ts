@@ -22,7 +22,7 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id")({
         handler: async ({ input, supabase }) => {
           const { data, error } = await supabase
             .from("properties")
-            .select(`${PROPERTY_COLUMNS},reference,description,floor,floor_label,building_floors,build_year,owner_contact_id`)
+            .select(`${PROPERTY_COLUMNS},reference,floor,floor_label,building_floors,build_year,owner_contact_id`)
             .eq("id", input.id)
             .is("deleted_at", null)
             .maybeSingle();

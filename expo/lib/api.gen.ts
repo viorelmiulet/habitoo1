@@ -681,6 +681,7 @@ export interface GetMobileLeadOutput {
     status:
       "draft" | "active" | "reserved" | "negotiation" | "sold" | "rented" | "expired" | "archived" | "__unknown__";
     photoUrl: string | null;
+    hasDescription: boolean;
   } | null;
 }
 /** Fișa unui lead: notițe și proprietatea de care e legat. */
@@ -771,6 +772,7 @@ export interface GetMobilePropertyOutput {
   area: number | null;
   status: "draft" | "active" | "reserved" | "negotiation" | "sold" | "rented" | "expired" | "archived" | "__unknown__";
   photoUrl: string | null;
+  hasDescription: boolean;
   reference: string | null;
   floor: string | null;
   year: number | null;
@@ -1190,6 +1192,7 @@ export interface ListMobileMatchesOutput {
       status:
         "draft" | "active" | "reserved" | "negotiation" | "sold" | "rented" | "expired" | "archived" | "__unknown__";
       photoUrl: string | null;
+      hasDescription: boolean;
     };
   }[];
 }
@@ -1258,6 +1261,7 @@ export interface ListMobilePropertiesOutput {
     status:
       "draft" | "active" | "reserved" | "negotiation" | "sold" | "rented" | "expired" | "archived" | "__unknown__";
     photoUrl: string | null;
+    hasDescription: boolean;
     reference: string | null;
     floor: string | null;
     portalCount: number;
@@ -1341,6 +1345,7 @@ export interface ListMobileViewingsOutput {
       status:
         "draft" | "active" | "reserved" | "negotiation" | "sold" | "rented" | "expired" | "archived" | "__unknown__";
       photoUrl: string | null;
+      hasDescription: boolean;
     } | null;
     person: {
       name: string;

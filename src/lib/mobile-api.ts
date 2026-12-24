@@ -3,6 +3,14 @@ import { matchLabel, scoreMatch, type MatchScore } from "@/lib/matching";
 
 export const MEDIA_BUCKET_NAME = "property-media";
 
+/**
+ * Anunțul are descriere: `properties.description` are text după tăierea spațiilor. Aceeași coloană și aceeași tăiere
+ * ca verificarea anunțului (`listing-check/rules.ts`, unde descrierea goală e „obligatorie”) și ca cerințele portalurilor.
+ */
+export function hasListingDescription(description: string | null | undefined): boolean {
+  return typeof description === "string" && description.trim().length > 0;
+}
+
 /** Textul de căutare ajunge într-un filtru `or(...)`: scoatem caracterele cu rol de sintaxă. */
 export function searchTerm(raw: string | undefined): string {
   return (raw ?? "")

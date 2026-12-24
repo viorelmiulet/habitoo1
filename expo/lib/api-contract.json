@@ -3585,6 +3585,9 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "hasDescription": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -3598,7 +3601,8 @@
                   "rooms",
                   "area",
                   "status",
-                  "photoUrl"
+                  "photoUrl",
+                  "hasDescription"
                 ],
                 "additionalProperties": false
               },
@@ -4031,6 +4035,9 @@
               }
             ]
           },
+          "hasDescription": {
+            "type": "boolean"
+          },
           "reference": {
             "anyOf": [
               {
@@ -4119,6 +4126,7 @@
           "area",
           "status",
           "photoUrl",
+          "hasDescription",
           "reference",
           "floor",
           "year",
@@ -6296,6 +6304,9 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "hasDescription": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -6309,7 +6320,8 @@
                     "rooms",
                     "area",
                     "status",
-                    "photoUrl"
+                    "photoUrl",
+                    "hasDescription"
                   ],
                   "additionalProperties": false
                 }
@@ -6685,6 +6697,9 @@
                     }
                   ]
                 },
+                "hasDescription": {
+                  "type": "boolean"
+                },
                 "reference": {
                   "anyOf": [
                     {
@@ -6724,6 +6739,7 @@
                 "area",
                 "status",
                 "photoUrl",
+                "hasDescription",
                 "reference",
                 "floor",
                 "portalCount",
@@ -7125,6 +7141,9 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "hasDescription": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -7138,7 +7157,8 @@
                         "rooms",
                         "area",
                         "status",
-                        "photoUrl"
+                        "photoUrl",
+                        "hasDescription"
                       ],
                       "additionalProperties": false
                     },
@@ -10542,7 +10562,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:da1efe3793a83183881b93f30973b03f48014dde291d56fd1f4801aed8e2e999",
+    "src/lib/api-schemas/mobile.ts": "sha256:bf5ed80473ad1473f92d9ce5f54cb931518987d36e5ba7a25e640e22dd21b03a",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -10603,8 +10623,8 @@
     "src/lib/meta/reel-finalize.server.ts": "sha256:2152bc4797ce730045d34fab10d942dcae1976b710c7bafd2dfd7894b9e49c8f",
     "src/lib/mobile-ai.server.ts": "sha256:77c4b798c909e31dde3fbf09b429bb8083f7caa16af803ffd6b51e2c2981eb76",
     "src/lib/mobile-ai.ts": "sha256:2f16dd4961c2c6ee7df9b148413203fc8ad097b0b9ff44e25cd25c3866161354",
-    "src/lib/mobile-api.server.ts": "sha256:e1f9920ed2b34c3f4eaa2516a87914167dbd009767a0b03b2d67a3b5bb06657f",
-    "src/lib/mobile-api.ts": "sha256:8ea4c1ba6099965d85c7f8473a4431cfcd7d6e75749cc32ad493acfeb465df4c",
+    "src/lib/mobile-api.server.ts": "sha256:b7336f76728f60a00d998476437b4a2db97b758079c0cdfe396a763027dd11c6",
+    "src/lib/mobile-api.ts": "sha256:ee3958eef8a6ca99b955e7533d4812aa3bca7f0761d8ef15b4ae5b3ba3d14dc0",
     "src/lib/mobile-autofill.ts": "sha256:e5f775d14cf61c91320d445babc19baeb1a675e7dc446df0dfd8df10f2ef993a",
     "src/lib/mobile-habi.server.ts": "sha256:f6299df83903c49455e9850686042f31d51a8c14fdf1d418f7d951a3df74cd68",
     "src/lib/mobile-habi.ts": "sha256:b0342bc06fc6d1cb88638b26907191254028e963cee92debf91055c80fe275e5",
@@ -10884,7 +10904,7 @@
     "src/routes/api/public/mobile/properties.$id.portals.ts": "sha256:45ef028d3b46f9d60cbb8ddae8ac6a46d7381f4cee383139e2c2b807f0760929",
     "src/routes/api/public/mobile/properties.$id.status.ts": "sha256:540f248b5016ae07ab2e35aa2900aa6a4e6d5883f571dfd36242ca8af48c2303",
     "src/routes/api/public/mobile/properties.$id.texts.ts": "sha256:73f6f223cc6f4f1cd38fa1b21db0a742031ff3414e13b7b4e45d7bfaa122798c",
-    "src/routes/api/public/mobile/properties.$id.ts": "sha256:2b2adf9378687d24dca4f6589f2a441cd419c808aafdea1009f7f4cd78fb511c",
+    "src/routes/api/public/mobile/properties.$id.ts": "sha256:e473b882b58cf0e5fc2ec6ae0988fe31d2636d8c0d55c0ace2a98030b8991202",
     "src/routes/api/public/mobile/properties.ts": "sha256:01bd407a607a8941f2e00e100bfb3044578939bcf67568ae4072377431ebb8d0",
     "src/routes/api/public/mobile/requests.$id.ts": "sha256:89294af269d1fe9101b31f4ab6b99fb5800b9a31964e07d3ad107470d6f8c2c9",
     "src/routes/api/public/mobile/requests.ts": "sha256:816b270dc3468efd635dcd91f1e18ef4c227524a4cba8c0ffc36825869092ff8",

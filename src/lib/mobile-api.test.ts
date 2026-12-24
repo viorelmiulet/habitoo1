@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { scoreMatch } from "./matching";
-import { activityEnd, cleanList, consentProblem, floorLabel, leadSearchFilter, ownLeadsFilter, rankMatches, requestTitle, searchTerm } from "./mobile-api";
+import { PropertyListItem, PropertySummary } from "./api-schemas/mobile";
+import { activityEnd, cleanList, consentProblem, floorLabel, hasListingDescription, leadSearchFilter, ownLeadsFilter, rankMatches, requestTitle, searchTerm } from "./mobile-api";
 
 describe("aplicația de telefon — reguli de citire", () => {
   it("lead-urile și vizionările sunt implicit doar ale agentului sau neasignate (aceeași regulă ca în CRM)", () => {
@@ -122,5 +123,26 @@ describe("aplicația de telefon — matching și activități", () => {
   it("sfârșitul activității este începutul plus durata", () => {
     expect(activityEnd("2026-12-21T10:00:00.000Z", 45)).toBe("2026-12-21T10:45:00.000Z");
     expect(activityEnd("2026-12-21T23:30:00+02:00", 0)).toBe("2026-12-21T21:30:00.000Z");
+  });
+});
+
+describe("aplicația de telefon — anunțul are descriere (PD1a)", () => {
+  it("are descriere doar când textul rămâne după tăierea spațiilor", () => {
+    expect(hasListingDescription("Apartament luminos, aproape de parc.")).toBe(true);
+    expect(hasListingDescription("  x \n")).toBe(true);
+    expect(hasListingDescription("")).toBe(false);
+    expect(hasListingDescription("   \n\t ")).toBe(false);
+    expect(hasListingDescription(null)).toBe(false);
+    expect(hasListingDescription(undefined)).toBe(false);
+  });
+
+  it("rezumatul din listă are hasDescription boolean și nu poartă textul descrierii", () => {
+    const item = { id: "3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", title: "Apartament", zone: "Titan", address: "Strada Exemplu 1", deal: "sale", price: 100000, currency: "EUR", rooms: 2, area: 50, status: "draft", photoUrl: null, reference: null, floor: null, portalCount: 0, newLeads: 0 };
+    expect(PropertyListItem.parse({ ...item, hasDescription: false, description: "text" })).toEqual({ ...item, hasDescription: false });
+    expect(PropertyListItem.safeParse(item).success).toBe(false);
+    expect(PropertyListItem.safeParse({ ...item, hasDescription: "da" }).success).toBe(false);
+    expect(PropertyListItem.safeParse({ ...item, hasDescription: null }).success).toBe(false);
+    expect("hasDescription" in PropertySummary.shape).toBe(true);
+    expect("description" in PropertyListItem.shape).toBe(false);
   });
 });

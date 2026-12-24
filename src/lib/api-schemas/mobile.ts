@@ -31,6 +31,8 @@ export const PropertySummary = z.object({
   area: z.number().nullable(),
   status: PropertyStatus,
   photoUrl: z.string().nullable(),
+  /** Anunțul are descriere (text după tăierea spațiilor). Textul nu se trimite în rezumat. */
+  hasDescription: z.boolean(),
 });
 
 /** O proprietate din lista telefonului: rezumatul, plus ce arată cardul din listă. Doar `listMobileProperties` o întoarce. */

@@ -4,16 +4,18 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
 import { apiError } from "@/lib/api-route";
-import { MEDIA_BUCKET_NAME } from "@/lib/mobile-api";
+import { hasListingDescription, MEDIA_BUCKET_NAME } from "@/lib/mobile-api";
 
 type Db = SupabaseClient<Database>;
 
 export const PROPERTY_COLUMNS =
-  "id,title,district,city,address,street,street_number,transaction_kind,price,currency,rooms,usable_surface,surface,status" as const;
+  "id,title,description,district,city,address,street,street_number,transaction_kind,price,currency,rooms,usable_surface,surface,status" as const;
 
 export type PropertyRow = {
   id: string;
   title: string;
+  /** Citită doar ca să spunem dacă există; textul nu pleacă în rezumat. */
+  description: string | null;
   district: string | null;
   city: string | null;
   address: string | null;
@@ -49,6 +51,7 @@ export function toPropertySummary(row: PropertyRow, photoUrl: string | null) {
     area: row.usable_surface ?? row.surface,
     status: row.status,
     photoUrl,
+    hasDescription: hasListingDescription(row.description),
   };
 }
 
