@@ -208,6 +208,9 @@ vi.mock("@/integrations/supabase/client.server", () => ({
   },
 }));
 const sendEmail = vi.fn(async (_m: { to: string; cc?: string; subject: string }) => ({ ok: true }));
+/** Emailul către căsuța platformei, simulat. */
+const sendTemplateEmail = vi.fn(async (..._args: unknown[]) => ({ sent: true }));
+vi.mock("@/lib/email-templates/send-email", () => ({ sendTemplateEmail: (...args: unknown[]) => sendTemplateEmail(...args) }));
 const sendWorkspaceGmail = vi.fn(async () => ({ ok: true }));
 vi.mock("@/lib/mailgun.server", () => ({ sendEmail }));
 vi.mock("@/lib/gmail/gmail-workspace.server", () => ({
@@ -247,6 +250,7 @@ const inScope = <T,>(work: () => Promise<T>) => withFeedDefinitions([propertyboo
 beforeEach(() => {
   for (const key of Object.keys(db)) delete db[key];
   sendEmail.mockClear(); sendWorkspaceGmail.mockClear(); applyActivation.mockClear();
+  sendTemplateEmail.mockReset().mockResolvedValue({ sent: true });
   db["organizations"] = [{ id: ORG, name: "Agenția Test", legal_name: "Test Imobiliare SRL", cui: "RO123456", trade_registry_number: "J40/1/2020", city: "Cluj-Napoca" }];
   db["profiles"] = [{ id: USER, full_name: "Ana Pop", phone: "0700000001" }];
 });
@@ -272,13 +276,32 @@ describe("„Solicită activarea” pentru PropertyBook", () => {
     // Nicio conexiune activată: agenția nu intră în index până la aprobarea SuperAdmin.
     expect(db["portal_connections"] ?? []).toEqual([]);
     expect(applyActivation).not.toHaveBeenCalled();
-    expect(db["audit_logs"]!.map((a) => a["action"])).toEqual(["portal.provider_activation_requested", "portal.activation_requested"]);
+    expect(db["audit_logs"]!.map((a) => a["action"])).toEqual(["portal.provider_activation_requested", "portal.activation_requested", "portal.activation_request_email"]);
+    // Emailul către platformă: o trimitere, cu id-ul cererii drept cheie și răspunsul către solicitant.
+    expect(sendTemplateEmail).toHaveBeenCalledTimes(1);
+    const [template, , options] = sendTemplateEmail.mock.calls[0] as [string, string, { templateData: { subject: string }; idempotencyKey: string; replyTo?: string }];
+    expect(template).toBe("platform-request");
+    expect(options.templateData.subject).toBe("Cerere de activare: PropertyBook.ro – Agenția Test");
+    expect(options.idempotencyKey).toBe(`portal-activation-request-${request["id"] as string}`);
+    expect(options.replyTo).toBe("ana@example.org");
+    expect(db["audit_logs"]![2]).toMatchObject({ entity_id: request["id"], organization_id: ORG, new_values: { status: "sent" } });
 
     // A doua apăsare nu creează altă cerere și nu retrimite emailul.
     const again = await inScope(() => run({ data: { portalId: "propertybook-ro" }, context }));
     expect(again).toMatchObject({ ok: true, alreadyPending: true });
     expect(db["portal_activation_requests"]).toHaveLength(1);
     expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(sendTemplateEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("emailul către platformă eșuat nu aruncă și nu schimbă rezultatul cererii", async () => {
+    db["platform_settings"] = [{ key: "propertybook_activation_request", value: { to: RECIPIENT } }];
+    sendTemplateEmail.mockRejectedValue(new Error("serviciu indisponibil"));
+    const { requestPortalActivationForSession } = await import("@/lib/portal-activation.functions");
+    const out = await inScope(() => requestPortalActivationForSession(context as never, { portalId: "propertybook-ro" }));
+    expect(out).toMatchObject({ ok: true, alreadyPending: false, providerNotify: { status: "sent" } });
+    expect(db["portal_activation_requests"]![0]).toMatchObject({ status: "pending" });
+    expect(db["audit_logs"]!.at(-1)).toMatchObject({ action: "portal.activation_request_email", new_values: { status: "failed", sentAt: null } });
   });
 
   it("cu destinatarul gol nu trimite nimic, iar cererea ajunge la SuperAdmin cu mesajul „Destinatar PropertyBook nesetat”", async () => {

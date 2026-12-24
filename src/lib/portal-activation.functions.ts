@@ -358,6 +358,12 @@ export async function requestPortalActivationForSession(
       created_by: context.userId,
     } as never);
 
+    // Email în căsuța platformei, doar pentru cererea nouă; nu aruncă și nu schimbă rezultatul cererii.
+    if (inserted?.id) {
+      const { notifyPortalActivationRequest } = await import("@/lib/portal-activation-email.server");
+      await notifyPortalActivationRequest({ requestId: inserted.id, portalName: definition.display_name, providerNotify });
+    }
+
     return { ok: true as const, alreadyPending: false as const, providerNotify };
 }
 
@@ -578,6 +584,9 @@ export async function selfActivatePortalForSession(
     source: "self_service",
   });
   await writeSelfActivationAudit(organizationId, context.userId, definition.id, true);
+  // Email în căsuța platformei, doar după o activare reușită; nu aruncă.
+  const { notifyPortalSelfActivation } = await import("@/lib/portal-activation-email.server");
+  await notifyPortalSelfActivation({ organizationId, portalId: definition.id, portalName: definition.display_name, actorId: context.userId });
   return { ok: true, alreadyActive: false, error: null };
 }
 

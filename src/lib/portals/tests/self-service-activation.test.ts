@@ -20,6 +20,9 @@ vi.mock("@/lib/portals.functions", () => ({ applyPortalActivationForOrg: apply }
 const laCheie = vi.fn(async () => ({}));
 vi.mock("@/lib/portals/lacheie.functions", () => ({ runLaCheieAgencyActivation: laCheie }));
 
+const sendTemplateEmail = vi.fn(async (..._args: unknown[]) => ({ sent: true }));
+vi.mock("@/lib/email-templates/send-email", () => ({ sendTemplateEmail: (...args: unknown[]) => sendTemplateEmail(...args) }));
+
 let connection: Record<string, unknown> | null = null;
 const writes: { table: string; op: string; row: unknown }[] = [];
 function chain(table: string) {
@@ -91,6 +94,7 @@ describe("selfActivatePortalForSession", () => {
     writes.length = 0;
     apply.mockClear();
     laCheie.mockClear();
+    sendTemplateEmail.mockReset().mockResolvedValue({ sent: true });
   });
   const load = () => import("@/lib/portal-activation.functions");
 
@@ -100,6 +104,22 @@ describe("selfActivatePortalForSession", () => {
     expect(r).toEqual({ ok: true, alreadyActive: false, error: null });
     expect(apply).toHaveBeenCalledWith(expect.objectContaining({ organizationId: OWN, portalId: "clickimob", activated: true, source: "self_service" }));
     expect(writes.some((w) => w.table === "audit_logs")).toBe(true);
+    // Emailul către platformă (simulat): o singură trimitere, cu dovada în audit.
+    expect(sendTemplateEmail).toHaveBeenCalledTimes(1);
+    const [template, , options] = sendTemplateEmail.mock.calls[0] as [string, string, { templateData: { subject: string; rows: { label: string }[] } }];
+    expect(template).toBe("platform-request");
+    expect(options.templateData.subject).toBe("Activare făcută de agenție: ClickImob – Agenție");
+    expect(options.templateData.rows.map((r) => r.label)).toEqual(["Agenție", "Portal", "Activat de", "La"]);
+    const proof = writes.find((w) => w.table === "audit_logs" && (w.row as { action?: string }).action === "portal.self_activation_email");
+    expect(proof?.row).toMatchObject({ organization_id: OWN, new_values: { status: "sent" } });
+  });
+  it("emailul către platformă eșuat nu schimbă rezultatul activării", async () => {
+    sendTemplateEmail.mockRejectedValue(new Error("serviciu indisponibil"));
+    const { selfActivatePortalForSession } = await load();
+    const r = await selfActivatePortalForSession(ctx(true), { portalId: "clickimob" });
+    expect(r).toEqual({ ok: true, alreadyActive: false, error: null });
+    const proof = writes.find((w) => w.table === "audit_logs" && (w.row as { action?: string }).action === "portal.self_activation_email");
+    expect(proof?.row).toMatchObject({ new_values: { status: "failed", sentAt: null } });
   });
   it("agentul primește 403", async () => {
     const { selfActivatePortalForSession, PortalAccessError } = await load();
@@ -122,6 +142,7 @@ describe("selfActivatePortalForSession", () => {
     expect(r.alreadyActive).toBe(true);
     expect(apply).not.toHaveBeenCalled();
     expect(writes).toHaveLength(0);
+    expect(sendTemplateEmail).not.toHaveBeenCalled();
   });
   it("La Cheie: eșecul extern salvează eroarea, nu activează curat", async () => {
     laCheie.mockRejectedValueOnce(new Error("portal indisponibil"));
@@ -131,6 +152,7 @@ describe("selfActivatePortalForSession", () => {
     const upd = writes.find((w) => w.table === "portal_connections" && w.op === "update");
     expect(upd?.row).toMatchObject({ last_sync_status: "error", last_sync_error: "portal indisponibil" });
     expect(apply).not.toHaveBeenCalled();
+    expect(sendTemplateEmail).not.toHaveBeenCalled();
   });
   it("cererea pending se închide automat cu notă (în logica comună)", () => {
     const src = readFileSync("src/lib/portals.functions.ts", "utf8");
