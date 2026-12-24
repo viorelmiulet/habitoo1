@@ -1,21 +1,35 @@
-import { type Href, router, Stack } from "expo-router";
-import { SymbolView } from "expo-symbols";
+import { type Href, router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Linking, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Icon } from "@/components/app/Icon";
 import { LoadError } from "@/components/app/LoadError";
+import { Segments } from "@/components/app/Segments";
 import { SkeletonRows } from "@/components/app/Skeleton";
-import { EmptyState, HeaderActions, SegmentedControl, useNow } from "@/components/native";
+import { TopBar, TopBarTitle } from "@/components/app/TopBar";
+import { useNow } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { type Notice, noticeRoute, noticeSymbol } from "@/lib/inbox";
+import { type Notice, noticeRoute } from "@/lib/inbox";
 import { readable } from "@/lib/layout";
-import { NOTICE_EMPTY, NOTICE_TABS, nextNoticeOffset, type NoticeTab, noticeRows, noticesFor, noticeTone, portalAfterRead, type PortalNotices, portalSummary } from "@/lib/notices";
+import {
+  NOTICE_EMPTY,
+  NOTICE_TABS,
+  nextNoticeOffset,
+  type NoticeTab,
+  noticeIcon,
+  noticeRows,
+  noticesFor,
+  noticeTone,
+  portalAfterRead,
+  type PortalNotices,
+  portalSummary,
+  unreadTabCount,
+} from "@/lib/notices";
 import { agoLabel } from "@/lib/schedule";
 import { problemText, useStore } from "@/lib/store";
-import { symbolProps } from "@/lib/symbols";
-import { space, useThemeColors, useWaitingTones } from "@/lib/theme";
+import { useChrome, useThemeColors, useWaitingTones } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 /** The agent's notifications, the same ones as on the site, in three lists. Opening one marks it read. */
@@ -24,6 +38,7 @@ export default function NotificationsScreen() {
   const colors = useThemeColors();
   const tones = useWaitingTones();
   const insets = useSafeAreaInsets();
+  const chrome = useChrome();
   const toast = useToast();
   const now = useNow("minute");
   const [tab, setTab] = useState<NoticeTab>("main");
@@ -100,98 +115,114 @@ export default function NotificationsScreen() {
   const summary = items ? portalSummary(tab, portal) : null;
   const unread = (items ?? []).some((n) => !n.read) || (portal?.unread ?? 0) > 0;
   const empty = NOTICE_EMPTY[tab];
+  const tabs = NOTICE_TABS.map((option) => (option.value === "unread" ? { ...option, count: unreadTabCount(store.inbox.notifications, portal) } : option));
 
   return (
     <View className="flex-1 bg-background">
-      <Stack.Screen options={{ title: "Notificări" }} />
-      {unread ? <HeaderActions actions={[{ label: "Marchează toate ca citite", icon: "checkmark.circle", android: "done_all", onPress: () => markRead(undefined) }]} /> : <HeaderActions actions={[]} />}
+      <TopBar flush>
+        <TopBarTitle>Notificări</TopBarTitle>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Marchează toate ca citite"
+          accessibilityState={{ disabled: !unread }}
+          disabled={!unread}
+          onPress={() => markRead(undefined)}
+          className={cn("h-[44px] w-[44px] items-center justify-center rounded-full active:opacity-60", !unread && "opacity-40")}
+        >
+          <Icon name="checks" size={22} color={colors.foreground} weight={2} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Setări notificări"
+          onPress={() => router.push("/notification-settings")}
+          className="h-[44px] w-[44px] items-center justify-center rounded-full active:opacity-60"
+        >
+          <Icon name="sliders" size={22} color={colors.foreground} weight={2} />
+        </Pressable>
+      </TopBar>
       <FlatList
         data={failed ? [] : rows}
         keyExtractor={(row) => row.key}
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[readable, { flexGrow: 1, paddingTop: space.stack, paddingBottom: insets.bottom + space.group }]}
+        contentInsetAdjustmentBehavior="never"
+        contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24 }]}
         onEndReached={loadMore}
         onEndReachedThreshold={0.4}
         ListHeaderComponent={
           <View>
-            <View className="px-margin pb-stack">
-              <SegmentedControl options={NOTICE_TABS} value={tab} onChange={(value: NoticeTab) => setTab(value)} />
-            </View>
+            <Segments label="Filtru" options={tabs} value={tab} onChange={(value: NoticeTab) => setTab(value)} />
             {summary && !failed ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${summary.title}, ${summary.subtitle}`}
                 accessibilityHint="Arată notificările despre portaluri"
                 onPress={() => setTab("portal")}
-                className="min-h-[64px] flex-row items-center gap-item px-margin py-item active:bg-secondary"
+                className="mt-[12px] flex-row items-center gap-[12px] rounded-[18px] bg-card px-[14px] py-[12px] active:opacity-80"
               >
-                <View className={cn("h-[40px] w-[40px] items-center justify-center rounded-full", summary.unread ? "bg-brass/20" : "bg-secondary")}>
-                  <SymbolView {...symbolProps(noticeSymbol("portal"))} size={20} tintColor={summary.unread ? colors.brassText : colors.mutedForeground} />
+                <View className="h-[40px] w-[40px] items-center justify-center rounded-full" style={{ backgroundColor: summary.unread ? chrome.danger : colors.secondary }}>
+                  <Icon name="globe" size={20} color={summary.unread ? colors.destructive : colors.mutedForeground} weight={1.9} />
                 </View>
-                <View className="flex-1">
-                  <Text className={cn("text-[17px] leading-[22px]", summary.unread ? "font-mb text-foreground" : "font-ms text-foreground")}>{summary.title}</Text>
-                  <Text variant="caption" className="mt-inline text-[15px] leading-[20px]">
-                    {summary.subtitle}
-                  </Text>
+                <View className="min-w-0 flex-1">
+                  <Text className={cn("text-[15.5px] leading-[21px] text-foreground", summary.unread ? "font-mb" : "font-ms")}>{summary.title}</Text>
+                  <Text className="font-m text-[13.5px] leading-[18px] text-muted-foreground">{summary.subtitle}</Text>
                 </View>
-                {summary.unread ? <View accessible={false} className="h-[10px] w-[10px] rounded-full bg-brass" /> : null}
-                <SymbolView {...symbolProps("chevron.right")} size={14} tintColor={colors.mutedForeground} />
+                <Icon name="right" size={16} color={colors.mutedForeground} weight={2} />
               </Pressable>
             ) : null}
           </View>
         }
         ListEmptyComponent={
           failed ? (
-            <LoadError message={failed} onRetry={load} />
+            <View className="mx-[-20px]">
+              <LoadError message={failed} onRetry={load} />
+            </View>
           ) : !items ? (
-            <SkeletonRows className="mt-inset" count={6} />
+            <View className="mx-[-20px]">
+              <SkeletonRows className="mt-inset" count={6} />
+            </View>
           ) : (
-            <EmptyState title={empty.title} description={empty.description} />
+            <View className="mt-[14px] rounded-[18px] bg-card px-[16px] py-[20px]">
+              <Text className="text-center font-mb text-[16px] leading-[22px] text-foreground">{empty.title}</Text>
+              {empty.description ? <Text className="mt-[2px] text-center font-m text-[13.5px] leading-[18px] text-muted-foreground">{empty.description}</Text> : null}
+            </View>
           )
         }
         ListFooterComponent={loadingMore ? <ActivityIndicator className="my-inset" color={colors.mutedForeground} /> : undefined}
-        renderItem={({ item: row }) => {
+        renderItem={({ item: row, index }) => {
           if (row.type === "day") {
             return (
-              <Text accessibilityRole="header" className="px-margin pb-inline pt-inset font-mb text-[13px] leading-[18px] text-muted-foreground">
+              <Text accessibilityRole="header" className={cn("pb-[8px] font-mb text-[13px] leading-[18px] text-muted-foreground", index === 0 ? "pt-[14px]" : "pt-[16px]")}>
                 {row.title}
               </Text>
             );
           }
           const item = row.notice;
-          const goes = Boolean(noticeRoute(item.opens) || item.webUrl);
-          const toneName = item.read ? null : noticeTone(item.kind);
+          const route = noticeRoute(item.opens);
+          const toneName = item.read ? null : (noticeTone(item.kind) ?? "copper");
           const tone = toneName ? tones[toneName] : null;
           return (
-            <View>
-              {row.first ? null : <View className="ml-[72px] h-hairline bg-border" />}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${item.read ? "" : "Necitită. "}${item.title}${item.body ? `. ${item.body}` : ""}`}
-                onPress={() => open(item)}
-                className="min-h-[64px] flex-row gap-item px-margin py-item active:bg-secondary"
-              >
-                <View
-                  className={cn("h-[40px] w-[40px] items-center justify-center rounded-full", item.read ? "bg-secondary" : tone ? "" : "bg-brass/20")}
-                  style={tone ? { backgroundColor: tone.circle } : undefined}
-                >
-                  <SymbolView {...symbolProps(noticeSymbol(item.kind))} size={20} tintColor={item.read ? colors.mutedForeground : tone ? tone.icon : colors.brassText} />
-                </View>
-                <View className="flex-1">
-                  <Text className={cn("text-[17px] leading-[22px]", item.read ? "font-m text-muted-foreground" : "font-mb text-foreground")}>{item.title}</Text>
-                  {item.body ? (
-                    <Text variant="caption" className="mt-inline text-[15px] leading-[20px]" numberOfLines={3}>
-                      {item.body}
-                    </Text>
-                  ) : null}
-                  <Text variant="caption" className="mt-inline">
-                    {agoLabel(item.createdAt, now)}
-                    {goes && !noticeRoute(item.opens) ? " · se deschide pe site" : ""}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${item.read ? "" : "Necitită. "}${item.title}${item.body ? `. ${item.body}` : ""}`}
+              onPress={() => open(item)}
+              className={cn("flex-row gap-[12px] rounded-[18px] bg-card px-[14px] py-[12px] active:opacity-80", !row.first && "mt-[8px]")}
+            >
+              <View className="h-[40px] w-[40px] items-center justify-center rounded-full" style={{ backgroundColor: tone ? tone.circle : colors.secondary }}>
+                <Icon name={noticeIcon(item.kind)} size={20} color={tone ? tone.icon : colors.mutedForeground} weight={1.9} />
+              </View>
+              <View className="min-w-0 flex-1">
+                <Text className={cn("text-[15.5px] leading-[21px] text-foreground", item.read ? "font-ms" : "font-mb")}>{item.title}</Text>
+                {item.body ? (
+                  <Text className="font-m text-[13.5px] leading-[18px] text-muted-foreground" numberOfLines={3}>
+                    {item.body}
                   </Text>
-                </View>
-                {item.read ? null : <View accessible={false} className="mt-[7px] h-[10px] w-[10px] rounded-full bg-brass" />}
-              </Pressable>
-            </View>
+                ) : null}
+                <Text className="font-ms text-[12.5px] leading-[18px] text-muted-foreground">
+                  {agoLabel(item.createdAt, now)}
+                  {!route && item.webUrl ? " · se deschide pe site" : ""}
+                </Text>
+              </View>
+              {item.read ? null : <View accessible={false} className="mt-[6px] h-[10px] w-[10px] rounded-full bg-brass-text" />}
+            </Pressable>
           );
         }}
       />

@@ -1,4 +1,6 @@
 // Rules of the Notificări screen without interface. No React Native imports: they run under `bun test`.
+import type { IconName } from "@/components/app/Icon";
+
 import type { ListMobileNotificationsOutput } from "./api.gen";
 import { counted, type WaitingTone, whole } from "./home";
 import type { Notice } from "./inbox";
@@ -93,6 +95,25 @@ export function noticeTone(kind: Notice["kind"]): WaitingTone | null {
   if (kind === "lead") return "copper";
   if (kind === "match") return "teal";
   return null;
+}
+
+/** The app's own line icon of a notification (components/app/Icon.tsx). */
+export function noticeIcon(kind: Notice["kind"]): IconName {
+  if (kind === "lead") return "userplus";
+  if (kind === "match") return "sparkles";
+  if (kind === "activity") return "calendar";
+  if (kind === "portal") return "globe";
+  return "bell";
+}
+
+/**
+ * The number beside „Necitite”: the unread notifications that list holds, which leaves the portal ones out.
+ * Null at zero, and without the server's portal counts, when the share of portal ones is unknown.
+ */
+export function unreadTabCount(unread: number | null | undefined, portal: PortalNotices | null | undefined): string | null {
+  if (!portal) return null;
+  const count = Math.max(0, whole(unread) - whole(portal.unread));
+  return count === 0 ? null : count > 999 ? "999+" : String(count);
 }
 
 export const NOTICE_EMPTY: Record<NoticeTab, { title: string; description?: string }> = {

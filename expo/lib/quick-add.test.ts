@@ -7,14 +7,14 @@ import { QUICK_ADD, QUICK_ADD_CANCEL, QUICK_ADD_HEADING, QUICK_ADD_TITLE, VIEWIN
 import { tabAction } from "./tabs";
 
 describe("meniul „Adăugare rapidă”", () => {
-  it("are opțiunile și rutele de pe site, în aceeași ordine, fără Contract", () => {
+  it("are opțiunile și rutele de pe site, în ordinea modelului aprobat, fără Contract", () => {
     expect(QUICK_ADD.map((o) => [o.label, o.pathname])).toEqual([
       ["Proprietate", "/property-form"],
-      ["Contact", "/contact-form"],
       ["Lead", "/new-lead"],
+      ["Contact", "/contact-form"],
       ["Cerere", "/request-form"],
-      ["Activitate", "/activity-form"],
       ["Vizionare", "/activity-form"],
+      ["Activitate", "/activity-form"],
     ]);
     expect(QUICK_ADD_CANCEL).toBe("Renunță");
   });
@@ -34,11 +34,11 @@ describe("meniul „Adăugare rapidă”", () => {
   it("fiecare opțiune are explicația ei", () => {
     expect(QUICK_ADD.map((o) => [o.label, o.hint])).toEqual([
       ["Proprietate", "apartament, casă, teren"],
-      ["Contact", "proprietar sau client"],
       ["Lead", "nume și telefon"],
+      ["Contact", "proprietar, client"],
       ["Cerere", "ce caută un client"],
-      ["Activitate", "apel, întâlnire, task"],
       ["Vizionare", "zi, oră, client"],
+      ["Activitate", "apel sau întâlnire"],
     ]);
     expect(QUICK_ADD_HEADING).toBe("Ce vrei să adaugi?");
     expect(quickAddLabel(QUICK_ADD[0]!)).toBe("Proprietate, apartament, casă, teren");

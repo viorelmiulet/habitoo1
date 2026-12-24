@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { Notice } from "./inbox";
-import { nextNoticeOffset, noticeDayTitle, noticeRows, noticesFor, noticeTone, portalAfterRead, portalSummary, unreadNoticesLabel } from "./notices";
+import { nextNoticeOffset, noticeDayTitle, noticeIcon, noticeRows, noticesFor, noticeTone, portalAfterRead, portalSummary, unreadNoticesLabel, unreadTabCount } from "./notices";
 
 const NOW = new Date(2026, 11, 23, 22, 30);
 const at = (day: number, hour = 10) => new Date(2026, 11, day, hour, 0).toISOString();
@@ -101,4 +101,17 @@ describe("poziția paginii următoare", () => {
   test("lista goală dă 0", () => {
     for (const tab of ["main", "unread", "portal"] as const) expect(nextNoticeOffset(tab, [])).toBe(0);
   });
+});
+
+test("fiecare fel de notificare are pictograma lui", () => {
+  expect((["lead", "match", "activity", "portal", "other"] as const).map(noticeIcon)).toEqual(["userplus", "sparkles", "calendar", "globe", "bell"]);
+});
+
+test("numărul de lângă „Necitite”: necititele fără cele de portal; nimic la zero sau fără numărătorile de portal", () => {
+  expect(unreadTabCount(15, { total: 40, unread: 12 })).toBe("3");
+  expect(unreadTabCount(12, { total: 40, unread: 12 })).toBeNull();
+  expect(unreadTabCount(5, { total: 40, unread: 9 })).toBeNull();
+  expect(unreadTabCount(3, null)).toBeNull();
+  expect(unreadTabCount(undefined, { total: 0, unread: 0 })).toBeNull();
+  expect(unreadTabCount(1500, { total: 0, unread: 0 })).toBe("999+");
 });

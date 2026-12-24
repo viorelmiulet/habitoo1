@@ -8,10 +8,10 @@ export const APPEARANCE_STORAGE_KEY = "habitoo.appearance";
 export const DEFAULT_APPEARANCE: Appearance = "auto";
 
 /** In the order the control shows them. */
-export const APPEARANCE_OPTIONS: { label: string; value: Appearance }[] = [
-  { label: "Luminos", value: "light" },
-  { label: "Întunecat", value: "dark" },
-  { label: "Automat", value: "auto" },
+export const APPEARANCE_OPTIONS: { label: string; value: Appearance; icon: "sun" | "moon" | "device" }[] = [
+  { label: "Luminos", value: "light", icon: "sun" },
+  { label: "Întunecat", value: "dark", icon: "moon" },
+  { label: "Automat", value: "auto", icon: "device" },
 ];
 
 export const APPEARANCE_HINT = "„Automat” urmează setarea telefonului.";

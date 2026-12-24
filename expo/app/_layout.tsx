@@ -119,7 +119,8 @@ export default function RootLayout() {
                         <Stack.Screen name="(tabs)" />
                         <Stack.Screen name="property/[id]" />
                         <Stack.Screen name="lead/[id]" options={{ title: "Lead" }} />
-                        <Stack.Screen name="account" options={{ headerShown: true, title: "Cont" }} />
+                        <Stack.Screen name="account" options={{ title: "Cont" }} />
+                        <Stack.Screen name="notification-settings" options={{ title: "Setări notificări" }} />
                         <Stack.Screen name="contact/[id]" options={{ headerShown: true, title: "" }} />
                         <Stack.Screen name="request/[id]" options={{ headerShown: true, title: "" }} />
                         <Stack.Screen name="contact-form" options={{ headerShown: true, title: "Contact" }} />
@@ -134,19 +135,14 @@ export default function RootLayout() {
                         <Stack.Screen name="property-autofill" options={{ headerShown: true, title: "Anunț din poze și voce" }} />
                         <Stack.Screen name="habi" options={{ headerShown: true, title: "Habi – asistentul AI" }} />
                         <Stack.Screen name="call-note" options={{ headerShown: true, title: "Notiță de apel" }} />
-                        <Stack.Screen name="notifications" options={{ headerShown: true, title: "Notificări" }} />
+                        <Stack.Screen name="notifications" options={{ title: "Notificări" }} />
                         <Stack.Screen name="whatsapp/index" options={{ headerShown: true, title: "WhatsApp" }} />
                         <Stack.Screen name="whatsapp/thread" options={{ headerShown: true, title: "" }} />
                         <Stack.Screen name="match-alert/[id]" options={{ headerShown: true, title: "Mesaj către client" }} />
+                        {/* The model's sheet, drawn by the app over the dimmed screen (app/quick-add.tsx). */}
                         <Stack.Screen
                           name="quick-add"
-                          options={{
-                            headerShown: true,
-                            title: "Adăugare rapidă",
-                            presentation: "formSheet",
-                            sheetAllowedDetents: "fitToContents",
-                            sheetGrabberVisible: true,
-                          }}
+                          options={{ title: "Adăugare rapidă", presentation: "transparentModal", animation: "fade", contentStyle: { backgroundColor: "transparent" } }}
                         />
                         <Stack.Screen
                           name="new-lead"
