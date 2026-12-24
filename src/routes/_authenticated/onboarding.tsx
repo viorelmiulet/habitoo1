@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Check, Clock, XCircle } from "lucide-react";
@@ -16,6 +17,7 @@ import { ShellLoading } from "@/components/app/LoadingState";
 import { cn } from "@/lib/utils";
 import { CuiLookupField, type CuiLookupState } from "@/components/auth/CuiLookupField";
 import { DUPLICATE_CUI_MESSAGE } from "@/lib/company-lookup";
+import { notifyRegistrationRequestEmail } from "@/lib/registration-requests.functions";
 import {
   SUBMIT_NEEDS_ANAF_HINT,
   canSubmitRegistration,
@@ -105,6 +107,7 @@ function OnboardingPage() {
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
+  const notifyPlatform = useServerFn(notifyRegistrationRequestEmail);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cuiState.kind === "duplicate") {
@@ -134,6 +137,8 @@ function OnboardingPage() {
       toastError(error);
       return;
     }
+    // Emailul către platformă pleacă de pe server, fără date de aici; dacă eșuează, cererea rămâne trimisă.
+    void notifyPlatform().catch(() => {});
     setResubmit(false);
     await queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
     toast.success("Cererea de înscriere a fost trimisă. Îți activăm accesul după aprobare.");
