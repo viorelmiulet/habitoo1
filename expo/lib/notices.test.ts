@@ -16,6 +16,7 @@ import {
   portalAfterRead,
   portalNotices,
   portalSummary,
+  portalTabCount,
   unreadNoticesLabel,
   unreadTabCount,
 } from "./notices";
@@ -223,9 +224,9 @@ describe("portalurile, pe zile, printre notificări", () => {
     { day: "2026-12-22", kind: "republished" as const, listings: 24, portals: null, errors: 0, at: time(8, 0), unread: false },
   ];
 
-  test("textele din model", () => {
+  test("textele rândurilor: așezate ca în model, cu vorbele pe care le acoperă numărătoarea CRM-ului", () => {
     expect(portalNotices(days)).toEqual([
-      { id: "portal-2026-12-22-failed", title: "12 anunțuri nu s-au publicat", body: "Pe 2 portaluri. Vezi ce lipsește.", at: time(21, 10), unread: false, failed: true },
+      { id: "portal-2026-12-22-failed", title: "12 anunțuri cu erori de publicare", body: "Pe 2 portaluri. Vezi ce lipsește.", at: time(21, 10), unread: false, failed: true },
       { id: "portal-2026-12-22-republished", title: "24 de republicări reușite", body: "Republicarea s-a încheiat.", at: time(8, 0), unread: false, failed: false },
     ]);
   });
@@ -240,7 +241,7 @@ describe("portalurile, pe zile, printre notificări", () => {
       { day: "2026-12-23", kind: "__unknown__", listings: 4, portals: 1, errors: 0, at: time(5, 0, 23), unread: false },
     ]);
     expect(one.map((row) => [row.title, row.body, row.unread])).toEqual([
-      ["1 anunț nu s-a publicat", "Vezi ce lipsește.", true],
+      ["1 anunț cu erori de publicare", "Vezi ce lipsește.", true],
       ["3 anunțuri publicate", "Pe un portal.", false],
       ["2 anunțuri publicate", "Publicarea s-a încheiat.", false],
       ["552 de republicări reușite", "Republicarea s-a încheiat cu 3 erori.", false],
@@ -255,6 +256,31 @@ describe("portalurile, pe zile, printre notificări", () => {
     expect(keys("main")).toEqual(["portal-2026-12-23-failed", "azi", "portal-2026-12-22-failed", "portal-2026-12-22-republished", "alaltaieri"]);
     expect(keys("unread")).toEqual(["portal-2026-12-23-failed", "azi", "alaltaieri"]);
     expect(keys("portal")).toEqual(["azi", "alaltaieri"]);
+  });
+
+  test("o republicare fără nicio reușită, dar cu erori, are rândul ei; fără nimic, niciunul", () => {
+    const rows = portalNotices([
+      { day: "2026-12-23", kind: "republished", listings: 0, portals: null, errors: 5, at: time(9, 0, 23), unread: true },
+      { day: "2026-12-22", kind: "republished", listings: 0, portals: null, errors: 1, at: time(9, 0), unread: false },
+      { day: "2026-12-21", kind: "republished", listings: 0, portals: null, errors: 0, at: time(9, 0, 21), unread: false },
+      { day: "2026-12-21", kind: "published", listings: 0, portals: 1, errors: 0, at: time(8, 0, 21), unread: false },
+    ]);
+    expect(rows).toEqual([
+      { id: "portal-2026-12-23-republished", title: "Nicio republicare reușită", body: "Republicarea s-a încheiat cu 5 erori.", at: time(9, 0, 23), unread: true, failed: true },
+      { id: "portal-2026-12-22-republished", title: "Nicio republicare reușită", body: "Republicarea s-a încheiat cu o eroare.", at: time(9, 0), unread: false, failed: true },
+    ]);
+  });
+
+  test("numărul de lângă „Portaluri”: necititele de pe portaluri, când rândurile pe zile țin locul cardului de sus", () => {
+    expect(portalTabCount({ total: 40, unread: 12 }, days)).toBe("12");
+    expect(portalTabCount({ total: 40, unread: 1 }, [])).toBe("1");
+    expect(portalTabCount({ total: 40, unread: 0 }, days)).toBeNull();
+    expect(portalTabCount({ total: 400, unread: 190 }, days)).toBe("99+");
+    // an older server keeps the summary row, which carries the count
+    expect(portalTabCount({ total: 40, unread: 12 }, null)).toBeNull();
+    expect(portalTabCount({ total: 40, unread: 12 }, undefined)).toBeNull();
+    expect(portalTabCount(null, days)).toBeNull();
+    expect(portalTabCount(undefined, days)).toBeNull();
   });
 
   test("cu rândurile pe zile de la server, cardul „Portaluri” de sus nu mai apare", () => {

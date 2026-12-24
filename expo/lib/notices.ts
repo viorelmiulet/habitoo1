@@ -83,25 +83,31 @@ export interface PortalNotice {
   body: string;
   at: string;
   unread: boolean;
-  /** Listings that did not get published: the row is tinted and points to „Portaluri”. */
+  /** Something went wrong (listings with portal errors, a republish that sent nothing): the row is tinted and points to „Portaluri”. */
   failed: boolean;
 }
 
-/** The rows for the portal groups the CRM sent; a group with nothing in it, or of a kind the app does not know, gives none. */
+/**
+ * The rows for the portal groups the CRM sent; a group with nothing in it, or of a kind the app does not know, gives
+ * none. A republish that sent nothing but had errors still gets its row: a whole failure must not go unseen.
+ */
 export function portalNotices(days: readonly PortalDay[] | null | undefined): PortalNotice[] {
   return (days ?? []).flatMap((day): PortalNotice[] => {
+    if (!validTime(day.at)) return [];
     const listings = whole(day.listings);
-    if (listings === 0 || !validTime(day.at)) return [];
     const portals = whole(day.portals);
     const on = portals > 0 ? `Pe ${counted(portals, { one: "un portal", many: "portaluri" })}.` : null;
     const row = { id: `portal-${day.day}-${day.kind}`, at: day.at, unread: day.unread === true };
-    if (day.kind === "failed") return [{ ...row, title: tally(listings, "anunț nu s-a publicat", "anunțuri nu s-au publicat"), body: on ? `${on} Vezi ce lipsește.` : "Vezi ce lipsește.", failed: true }];
     if (day.kind === "republished") {
       const errors = whole(day.errors);
       const body = errors > 0 ? `Republicarea s-a încheiat cu ${counted(errors, { one: "o eroare", many: "erori" })}.` : "Republicarea s-a încheiat.";
+      if (listings === 0) return errors > 0 ? [{ ...row, title: "Nicio republicare reușită", body, failed: true }] : [];
       // The CRM's report counts sendings (a listing on a portal), not listings: the title says so.
       return [{ ...row, title: tally(listings, "republicare reușită", "republicări reușite"), body, failed: false }];
     }
+    if (listings === 0) return [];
+    // The CRM counts here any portal error still open, also on a listing that is already published: „cu erori”, not „nepublicate”.
+    if (day.kind === "failed") return [{ ...row, title: tally(listings, "anunț cu erori de publicare", "anunțuri cu erori de publicare"), body: on ? `${on} Vezi ce lipsește.` : "Vezi ce lipsește.", failed: true }];
     if (day.kind === "published") return [{ ...row, title: tally(listings, "anunț publicat", "anunțuri publicate"), body: on ?? "Publicarea s-a încheiat.", failed: false }];
     return [];
   });
@@ -234,6 +240,17 @@ export function unreadTabCount(unread: number | null | undefined, portal: Portal
   if (!portal) return null;
   const count = Math.max(0, whole(unread) - whole(portal.unread)) + whole(extra);
   return count === 0 ? null : count > 999 ? "999+" : String(count);
+}
+
+/**
+ * The number beside „Portaluri”: the unread portal notifications. It takes over from the summary row once the days'
+ * rows stand in for it (`days` not null), so that a portal notification outside those rows (about the account, an
+ * older one) still shows somewhere. Null at zero, without the counts, and with an older server, which keeps the row.
+ */
+export function portalTabCount(portal: PortalNotices | null | undefined, days: readonly PortalDay[] | null | undefined): string | null {
+  if (!portal || !days) return null;
+  const count = whole(portal.unread);
+  return count === 0 ? null : count > 99 ? "99+" : String(count);
 }
 
 export const NOTICE_EMPTY: Record<NoticeTab, { title: string; description?: string }> = {

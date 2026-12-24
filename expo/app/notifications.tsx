@@ -32,6 +32,7 @@ import {
   portalNotices,
   type PortalNotices,
   portalSummary,
+  portalTabCount,
   unreadTabCount,
 } from "@/lib/notices";
 import { call, whatsapp } from "@/lib/screen";
@@ -161,7 +162,14 @@ export default function NotificationsScreen() {
   const summary = items ? portalSummary(tab, portal, days) : null;
   const unread = (items ?? []).some((n) => !n.read) || (portal?.unread ?? 0) > 0;
   const empty = NOTICE_EMPTY[tab];
-  const tabs = NOTICE_TABS.map((option) => (option.value === "unread" ? { ...option, count: unreadTabCount(store.inbox.notifications, portal, chats.length + portals.filter((row) => row.unread).length) } : option));
+  // „Portaluri” carries its unread count once the days' rows replace the summary row, so nothing unread goes unmarked.
+  const tabs = NOTICE_TABS.map((option) =>
+    option.value === "unread"
+      ? { ...option, count: unreadTabCount(store.inbox.notifications, portal, chats.length + portals.filter((row) => row.unread).length) }
+      : option.value === "portal"
+        ? { ...option, count: portalTabCount(portal, days) }
+        : option,
+  );
 
   return (
     <View className="flex-1 bg-background">
