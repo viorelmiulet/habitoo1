@@ -8,7 +8,8 @@ import { Container, Eyebrow, Section, SectionHeading } from "@/components/market
 import { pageJsonLd } from "@/components/marketing/structured-data";
 import { SITE_URL } from "@/components/marketing/public-identity";
 import { publicHead } from "@/components/marketing/public-head";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import * as AccordionPrimitive from "@radix-ui/react-accordion";
+import { Accordion, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 const TITLE = "Întrebări frecvente despre CRM imobiliar | Habitoo CRM";
 const DESCRIPTION =
@@ -76,13 +77,26 @@ function FaqPage() {
             </Reveal>
             <Accordion type="single" collapsible className="mt-8">
               {group.faqs.map((f, i) => (
-                <AccordionItem key={f.q} value={`${group.id}-${i}`}>
+                <AccordionItem key={f.q} value={`${group.id}-${i}`} className="group/faq">
+                  {/* The trigger sits in an h3 (Radix Accordion.Header). */}
                   <AccordionTrigger className="text-left text-base font-medium">
                     {f.q}
                   </AccordionTrigger>
-                  <AccordionContent className="text-base leading-relaxed text-muted-foreground">
-                    {f.a}
-                  </AccordionContent>
+                  {/* Always mounted so the answer is in the server HTML; while closed it is
+                      collapsed and `invisible`, which keeps the whole region out of the
+                      accessibility tree and the tab order. Radix zeroes the transition
+                      duration of the content element while measuring, so the height
+                      transition lives on the child and the region hides after a delay. */}
+                  <AccordionPrimitive.Content
+                    forceMount
+                    className="overflow-hidden text-sm data-[state=closed]:invisible data-[state=closed]:[transition:visibility_0s_200ms]"
+                  >
+                    <div className="grid transition-[grid-template-rows] duration-200 ease-out group-data-[state=closed]/faq:grid-rows-[0fr] group-data-[state=open]/faq:grid-rows-[1fr] motion-reduce:transition-none">
+                      <div className="min-h-0 overflow-hidden">
+                        <p className="pb-4 pt-0 text-base leading-relaxed text-muted-foreground">{f.a}</p>
+                      </div>
+                    </div>
+                  </AccordionPrimitive.Content>
                 </AccordionItem>
               ))}
             </Accordion>
