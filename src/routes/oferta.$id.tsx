@@ -2,15 +2,14 @@ import { Reveal } from "@/components/motion";
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import { PublicLayout } from "@/components/marketing/PublicLayout";
 import { Container, Section } from "@/components/marketing/Section";
-import { publicHead } from "@/components/marketing/public-head";
 import { getPublicOffer } from "@/lib/public-offer.functions";
 import { mediaOriginForHost } from "@/lib/site-feed/config";
 import { feedImageUrl } from "@/lib/site-feed/mapper";
 import { getCurrentHostname } from "@/lib/current-host";
 import { formatMoney } from "@/lib/format";
 import { contactLines, safeAccent } from "@/lib/materials";
-import { offerOgMeta } from "@/lib/share";
-import { isUuid, offerJsonLd } from "@/lib/marketing/offer-seo";
+import { isUuid } from "@/lib/marketing/offer-seo";
+import { offerHead } from "@/lib/marketing/offer-head";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PhotoViewer } from "@/components/app/PhotoViewer";
@@ -31,28 +30,7 @@ export const Route = createFileRoute("/oferta/$id")({
         meta: [{ title: "Ofertă indisponibilă — Habitoo" }, { name: "robots", content: "noindex, nofollow" }],
       };
     }
-    const { offer } = loaderData;
-    const title = `${offer.title} — ${offer.city ?? "România"} | Habitoo`;
-    const description =
-      offer.description?.slice(0, 155) ??
-      `${offer.title} în ${offer.city ?? "România"}. Detalii, fotografii și contact prin agenția care administrează oferta.`;
-    // Only eligible offers are indexed; others stay reachable but noindex.
-    const og = offerOgMeta(offer);
-    const path = `/oferta/${offer.slug ?? offer.id}`;
-    const jsonLd = offer.slug ? offerJsonLd({ ...offer, slug: offer.slug, agent: offer.agent, image: offer.images[0] ? og.image : null }) : undefined;
-    const head = publicHead({ path, title, description, ogDescription: og.description, noindex: !offer.indexable, jsonLd });
-    if (offer.canonicalUrl) head.links = head.links.map((l) => (l.rel === "canonical" ? { ...l, href: offer.canonicalUrl! } : l));
-    const replaced: Record<string, string | null> = {
-      "og:image": og.image, "twitter:image": og.image, "og:site_name": og.siteName,
-      "og:image:width": og.width ? String(og.width) : null, "og:image:height": og.height ? String(og.height) : null,
-    };
-    head.meta = head.meta.flatMap((m) => {
-      const key = m.property ?? m.name;
-      if (!key || !(key in replaced)) return [m];
-      const content = replaced[key];
-      return content ? [{ ...m, content }] : [];
-    });
-    return head;
+    return offerHead(loaderData.offer);
   },
   notFoundComponent: OfferNotFound,
   errorComponent: OfferNotFound,

@@ -5,7 +5,10 @@ import { contentModified } from "@/lib/marketing/content-revisions";
 import { FEATURE_PAGES } from "@/lib/marketing/feature-pages";
 import { INTEGRATION_PAGES, DYNAMIC_INTEGRATION_PAGES } from "@/lib/portals/integration-pages";
 
-const coverPaths = new Set(["/", "/functionalitati", "/anunturi-proprietari", "/analiza-comparativa-de-piata", "/colaborare-intre-agentii", "/comisioane-agenti-imobiliari", "/import-proprietati", "/preturi", "/despre", "/contact", "/integrari", "/dezvoltatori", "/extensie-chrome", "/aplicatie-mobila", "/intrebari-frecvente", "/blog", "/agentii", "/termeni", "/politica-de-confidentialitate", ...FEATURE_PAGES.map(p=>`/functionalitati/${p.slug}`), ...INTEGRATION_PAGES.map(p=>`/integrari/${p.slug}`), ...DYNAMIC_INTEGRATION_PAGES.map(p=>`/integrari/${p.slug}`)]);
+/** Pages with their own 1200×630 cover in public/assets/page-og/. Every other public page shares OG_IMAGE_URL. */
+export const PUBLIC_COVER_PATHS: ReadonlySet<string> = new Set(["/", "/functionalitati", "/anunturi-proprietari", "/analiza-comparativa-de-piata", "/colaborare-intre-agentii", "/comisioane-agenti-imobiliari", "/import-proprietati", "/preturi", "/despre", "/contact", "/integrari", "/dezvoltatori", "/extensie-chrome", "/aplicatie-mobila", "/intrebari-frecvente", "/blog", "/agentii", "/termeni", "/politica-de-confidentialitate", "/comparatie", "/comparatie/cost-crm-pe-agentie-vs-pe-agent", "/alternative", "/integrari/vand-ro", "/integrari/cauta-ro", "/integrari/propri-ro", ...FEATURE_PAGES.map(p=>`/functionalitati/${p.slug}`), ...INTEGRATION_PAGES.map(p=>`/integrari/${p.slug}`), ...DYNAMIC_INTEGRATION_PAGES.map(p=>`/integrari/${p.slug}`)]);
+
+export const publicCoverFile = (path: string) => `${path === "/" ? "home" : path.slice(1).replaceAll("/", "--")}.jpg`;
 
 export { SITE_URL, SITE_NAME } from "./public-identity";
 export const OG_IMAGE_URL = `${SITE_URL}/assets/og-cover.jpg`;
@@ -20,6 +23,10 @@ type PublicHeadOptions = {
   ogTitle?: string;
   ogDescription?: string;
   ogImage?: string;
+  /** Alt text for a page-specific `ogImage`; defaults to the page title. */
+  ogImageAlt?: string;
+  /** Real size of `ogImage`; null when unknown (no size tags). Defaults to 1200×630. */
+  ogImageSize?: { width: number; height: number } | null;
   preloadImage?: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   noindex?: boolean;
@@ -36,16 +43,22 @@ export function publicHead({
   ogTitle,
   ogDescription,
   ogImage: _ogImage,
+  ogImageAlt,
+  ogImageSize,
   preloadImage,
   jsonLd,
   noindex,
 }: PublicHeadOptions) {
   const url = `${SITE_URL}${path === "/" ? "/" : path}`;
-  const image = coverPaths.has(path) ? `${SITE_URL}/assets/page-og/${path === "/" ? "home" : path.slice(1).replaceAll("/", "--")}.jpg?v=rd2` : _ogImage;
+  const cover = PUBLIC_COVER_PATHS.has(path);
+  const image = cover ? `${SITE_URL}/assets/page-og/${publicCoverFile(path)}?v=rd2` : _ogImage || OG_IMAGE_URL;
+  const custom = !cover && Boolean(_ogImage);
+  const imageAlt = custom && ogImageAlt ? ogImageAlt : `${title} — Habitoo CRM`;
+  const imageSize = custom && ogImageSize !== undefined ? ogImageSize : { width: 1200, height: 630 };
   const modified = contentModified(path);
   const nodes = flattenGraphNodes(jsonLd);
   const pageId = `${url}#webpage`;
-  const pageNode = { "@type": "WebPage", "@id": pageId, url, name: title, description, inLanguage: "ro", isPartOf: { "@id": `${SITE_URL}/#website` }, ...(modified ? { dateModified: modified } : {}), ...(image ? { primaryImageOfPage: { "@type": "ImageObject", url: image } } : {}) };
+  const pageNode = { "@type": "WebPage", "@id": pageId, url, name: title, description, inLanguage: "ro", isPartOf: { "@id": `${SITE_URL}/#website` }, ...(modified ? { dateModified: modified } : {}), primaryImageOfPage: { "@type": "ImageObject", url: image } };
   const existingPage = nodes.find(node => node["@id"] === pageId);
   const graphNodes = [...nodes.filter(node => node["@id"] !== pageId), { ...pageNode, ...existingPage, ...(modified ? { dateModified: modified } : {}) }];
   const meta: Array<Record<string, string>> = [
@@ -62,7 +75,9 @@ export function publicHead({
     { name: "twitter:title", content: ogTitle ?? title },
     { name: "twitter:description", content: ogDescription ?? description },
   ];
-  if (image) meta.push({ property: "og:image", content: image }, { property: "og:image:alt", content: `${title} — Habitoo CRM` }, { property: "og:image:width", content: "1200" }, { property: "og:image:height", content: "630" }, { name: "twitter:image", content: image }, { name: "twitter:image:alt", content: `${title} — Habitoo CRM` });
+  meta.push({ property: "og:image", content: image }, { property: "og:image:alt", content: imageAlt });
+  if (imageSize) meta.push({ property: "og:image:width", content: String(imageSize.width) }, { property: "og:image:height", content: String(imageSize.height) });
+  meta.push({ name: "twitter:image", content: image }, { name: "twitter:image:alt", content: imageAlt });
   if (noindex) meta.push({ name: "robots", content: "noindex, nofollow" });
 
   const links: Array<LinkHTMLAttributes<HTMLLinkElement>> = [
