@@ -12,6 +12,7 @@ import { comparisonLlmsMarkdown } from "./comparison-content";
 import { BLOG_ARTICLES_2026_11, BLOG_ARTICLES_REVISION, type SeedBlogArticle } from "./blog-articles-2026-11";
 import { BLOG_ARTICLES_2026_12, BLOG_ARTICLES_2026_12_REVISION } from "./blog-articles-2026-12";
 import { BLOG_SUMMARY_POINTS } from "./blog-summary-points";
+import { GLOSSARY_PATH, GLOSSARY_TITLE, glossaryMarkdown } from "./glossary";
 
 const documents = import.meta.glob<string>("./content/*.md", { query: "?raw", import: "default", eager: true });
 const SITE = "https://www.habitoo.ro";
@@ -34,7 +35,7 @@ export function buildLlmsFullTxt(statistics: LlmsStatistics | null = null, obser
   const integrations = [...INTEGRATION_PAGES, ...(dynamic ? dynamicIntegrationPages(dynamic) : DYNAMIC_INTEGRATION_PAGES)].map(p => section(`/integrari/${p.slug}`, p.name, [...p.intro, p.whyHabitoo, "### Ce poți face", ...p.canDo, "### Cum lucrezi", ...p.dailyWork, "### Activare", p.activationText, ...p.notes, faqMarkdown(p.faq)].join("\n\n")));
   const blogSection = (revision: string) => (a: SeedBlogArticle) => `## ${a.title}\n\nSource: ${SITE}/blog/${a.slug}\n\nActualizat: ${revision}\n\n${a.excerpt}\n\n${blogSummaryMarkdown(a.slug)}${faqMarkdown(a.faq)}`;
   const blog = [...BLOG_ARTICLES_2026_11.map(blogSection(BLOG_ARTICLES_REVISION)), ...BLOG_ARTICLES_2026_12.map(blogSection(BLOG_ARTICLES_2026_12_REVISION))];
-  return ["# Habitoo CRM — conținut public complet", "> CRM imobiliar în limba română, pentru agenții și agenți imobiliari din România.", ...main, `## Prețuri și planuri\n\n${prices}`, comparisonLlmsMarkdown(), "## Funcționalități", ...features, "## Integrări", ...integrations, "## Blog", ...blog].join("\n\n---\n\n") + "\n";
+  return ["# Habitoo CRM — conținut public complet", "> CRM imobiliar în limba română, pentru agenții și agenți imobiliari din România.", ...main, section(GLOSSARY_PATH, GLOSSARY_TITLE, glossaryMarkdown()), `## Prețuri și planuri\n\n${prices}`, comparisonLlmsMarkdown(), "## Funcționalități", ...features, "## Integrări", ...integrations, "## Blog", ...blog].join("\n\n---\n\n") + "\n";
 }
 /** Punctele „Pe scurt” ale articolului, ca listă; nimic când articolul nu are puncte. */
 function blogSummaryMarkdown(slug: string) { const points = BLOG_SUMMARY_POINTS[slug] ?? []; return points.length ? `Pe scurt:\n\n${points.map(point => `- ${point}`).join("\n")}\n\n` : ""; }

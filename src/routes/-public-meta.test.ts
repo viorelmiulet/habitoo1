@@ -20,6 +20,7 @@ import { Route as Commissions } from "@/routes/comisioane-agenti-imobiliari";
 import { Route as PropertyImport } from "@/routes/import-proprietati";
 import { Route as Comparison } from "@/routes/comparatie.index";
 import { Route as Alternatives } from "@/routes/alternative";
+import { Route as Glossary } from "@/routes/dictionar-imobiliar";
 
 type Meta = { title?: string; name?: string; property?: string; content?: string };
 type Head = { meta: Meta[]; scripts: { children: string }[] };
@@ -28,7 +29,7 @@ const pages = {
   "/dezvoltatori": Developers, "/extensie-chrome": Extension, "/aplicatie-mobila": MobileApp, "/intrebari-frecvente": Faq, "/blog": Blog,
   "/agentii": Agencies, "/termeni": Terms, "/politica-de-confidentialitate": Privacy, "/anunturi-proprietari": OwnerListings,
   "/analiza-comparativa-de-piata": Acp, "/colaborare-intre-agentii": Collaboration, "/comisioane-agenti-imobiliari": Commissions,
-  "/import-proprietati": PropertyImport, "/comparatie": Comparison, "/alternative": Alternatives,
+  "/import-proprietati": PropertyImport, "/comparatie": Comparison, "/alternative": Alternatives, "/dictionar-imobiliar": Glossary,
 } as const;
 
 const heads = Object.entries(pages).map(([path, route]) => {

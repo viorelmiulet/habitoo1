@@ -23,6 +23,7 @@ import { Route as ConfidentialitateRouteImport } from './routes/confidentialitat
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DespreRouteImport } from './routes/despre'
 import { Route as DezvoltatoriRouteImport } from './routes/dezvoltatori'
+import { Route as DictionarImobiliarRouteImport } from './routes/dictionar-imobiliar'
 import { Route as ExtensieChromeRouteImport } from './routes/extensie-chrome'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as FunctionalitatiRouteImport } from './routes/functionalitati'
@@ -405,6 +406,11 @@ const DespreRoute = DespreRouteImport.update({
 const DezvoltatoriRoute = DezvoltatoriRouteImport.update({
   id: '/dezvoltatori',
   path: '/dezvoltatori',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DictionarImobiliarRoute = DictionarImobiliarRouteImport.update({
+  id: '/dictionar-imobiliar',
+  path: '/dictionar-imobiliar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExtensieChromeRoute = ExtensieChromeRouteImport.update({
@@ -2198,6 +2204,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/despre': typeof DespreRoute
   '/dezvoltatori': typeof DezvoltatoriRoute
+  '/dictionar-imobiliar': typeof DictionarImobiliarRoute
   '/extensie-chrome': typeof ExtensieChromeRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/functionalitati': typeof FunctionalitatiRoute
@@ -2524,6 +2531,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/despre': typeof DespreRoute
   '/dezvoltatori': typeof DezvoltatoriRoute
+  '/dictionar-imobiliar': typeof DictionarImobiliarRoute
   '/extensie-chrome': typeof ExtensieChromeRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/functionalitati': typeof FunctionalitatiRoute
@@ -2850,6 +2858,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/despre': typeof DespreRoute
   '/dezvoltatori': typeof DezvoltatoriRoute
+  '/dictionar-imobiliar': typeof DictionarImobiliarRoute
   '/extensie-chrome': typeof ExtensieChromeRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/functionalitati': typeof FunctionalitatiRoute
@@ -3179,6 +3188,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/despre'
     | '/dezvoltatori'
+    | '/dictionar-imobiliar'
     | '/extensie-chrome'
     | '/forgot-password'
     | '/functionalitati'
@@ -3505,6 +3515,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/despre'
     | '/dezvoltatori'
+    | '/dictionar-imobiliar'
     | '/extensie-chrome'
     | '/forgot-password'
     | '/functionalitati'
@@ -3830,6 +3841,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/despre'
     | '/dezvoltatori'
+    | '/dictionar-imobiliar'
     | '/extensie-chrome'
     | '/forgot-password'
     | '/functionalitati'
@@ -4159,6 +4171,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   DespreRoute: typeof DespreRoute
   DezvoltatoriRoute: typeof DezvoltatoriRoute
+  DictionarImobiliarRoute: typeof DictionarImobiliarRoute
   ExtensieChromeRoute: typeof ExtensieChromeRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   FunctionalitatiRoute: typeof FunctionalitatiRoute
@@ -4445,6 +4458,13 @@ declare module '@tanstack/react-router' {
       path: '/dezvoltatori'
       fullPath: '/dezvoltatori'
       preLoaderRoute: typeof DezvoltatoriRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dictionar-imobiliar': {
+      id: '/dictionar-imobiliar'
+      path: '/dictionar-imobiliar'
+      fullPath: '/dictionar-imobiliar'
+      preLoaderRoute: typeof DictionarImobiliarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/extensie-chrome': {
@@ -7349,6 +7369,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   DespreRoute: DespreRoute,
   DezvoltatoriRoute: DezvoltatoriRoute,
+  DictionarImobiliarRoute: DictionarImobiliarRoute,
   ExtensieChromeRoute: ExtensieChromeRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   FunctionalitatiRoute: FunctionalitatiRoute,

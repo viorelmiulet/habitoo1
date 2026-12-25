@@ -24,6 +24,7 @@ export const footerColumns = [
       { to: "/comparatie", label: "Cum alegi un CRM" },
       { to: "/comparatie/cost-crm-pe-agentie-vs-pe-agent", label: "Calculator cost CRM" },
       { to: "/alternative", label: "Schimbi CRM-ul?" },
+      { to: "/dictionar-imobiliar", label: "Dicționar imobiliar" },
       { to: "/despre", label: "Despre" },
       { to: "/blog", label: "Blog" },
       { to: "/agentii", label: "Agenții partenere" },

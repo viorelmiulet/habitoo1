@@ -48,7 +48,7 @@ export function escapeXml(value: string) {
  */
 export const PAGE_LASTMOD = CONTENT_MODIFIED;
 
-const publicPages = ["/", "/functionalitati", "/anunturi-proprietari", "/analiza-comparativa-de-piata", "/colaborare-intre-agentii", "/comisioane-agenti-imobiliari", "/import-proprietati", "/preturi", "/despre", "/contact", "/integrari", "/extensie-chrome", "/aplicatie-mobila", "/dezvoltatori", "/intrebari-frecvente", "/comparatie", "/comparatie/cost-crm-pe-agentie-vs-pe-agent", "/alternative", "/blog", "/termeni", "/politica-de-confidentialitate"];
+const publicPages = ["/", "/functionalitati", "/anunturi-proprietari", "/analiza-comparativa-de-piata", "/colaborare-intre-agentii", "/comisioane-agenti-imobiliari", "/import-proprietati", "/preturi", "/despre", "/contact", "/integrari", "/extensie-chrome", "/aplicatie-mobila", "/dezvoltatori", "/intrebari-frecvente", "/dictionar-imobiliar", "/comparatie", "/comparatie/cost-crm-pe-agentie-vs-pe-agent", "/alternative", "/blog", "/termeni", "/politica-de-confidentialitate"];
 
 const featurePagePaths = featurePaths();
 /** Paginile portalurilor din SuperAdmin vin la rulare (doar active și publice); implicit cele scrise în cod. */
@@ -140,6 +140,7 @@ export function buildLlmsTxt(posts: DiscoverableBlogPost[], now: Date, hasPartne
 - [Integrări și publicare pe portaluri](${BLOG_SITE_URL}/integrari): Portalurile și serviciile conectate la Habitoo.
 ${portalLinks}
 - [Întrebări frecvente despre Habitoo CRM](${BLOG_SITE_URL}/intrebari-frecvente): Răspunsuri despre acces, funcționalități și abonamente.
+- [Dicționar imobiliar](${BLOG_SITE_URL}/dictionar-imobiliar): Termenii folosiți într-o agenție imobiliară, explicați pe scurt, în ordine alfabetică.
 - [Despre Habitoo CRM](${BLOG_SITE_URL}/despre): Platforma și compania operatoare.
 - [Contact și asistență Habitoo](${BLOG_SITE_URL}/contact): Date de contact și solicitări.
 - [Blog imobiliar Habitoo](${BLOG_SITE_URL}/blog): Articole pentru agenții și agenții imobiliari.

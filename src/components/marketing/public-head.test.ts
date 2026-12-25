@@ -14,12 +14,11 @@ describe("SEA2 — imaginea de distribuire a paginilor publice", () => {
     expect(missing).toEqual([]);
   });
 
-  it("lista conține paginile noi, dar nu încă /dictionar-imobiliar", () => {
-    for (const path of ["/comparatie", "/comparatie/cost-crm-pe-agentie-vs-pe-agent", "/alternative", "/integrari/vand-ro", "/integrari/cauta-ro", "/integrari/propri-ro"]) {
+  it("lista conține paginile noi, inclusiv /dictionar-imobiliar", () => {
+    for (const path of ["/comparatie", "/comparatie/cost-crm-pe-agentie-vs-pe-agent", "/alternative", "/integrari/vand-ro", "/integrari/cauta-ro", "/integrari/propri-ro", "/dictionar-imobiliar"]) {
       expect(PUBLIC_COVER_PATHS.has(path)).toBe(true);
       expect(content(publicHead({ path, title: "T", description: "D" }), "og:image")).toEqual([`${SITE_URL}/assets/page-og/${publicCoverFile(path)}?v=rd2`]);
     }
-    expect(PUBLIC_COVER_PATHS.has("/dictionar-imobiliar")).toBe(false);
     expect(existsSync("public/assets/page-og/dictionar-imobiliar.jpg")).toBe(true);
   });
 

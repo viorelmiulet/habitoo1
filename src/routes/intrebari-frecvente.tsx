@@ -117,6 +117,10 @@ function FaqPage() {
             ,{" "}
             <Link to="/integrari" className="font-medium text-primary underline-offset-4 hover:underline">
               integrările cu portalurile
+            </Link>
+            ,{" "}
+            <Link to="/dictionar-imobiliar" className="font-medium text-primary underline-offset-4 hover:underline">
+              dicționarul imobiliar
             </Link>{" "}
             sau scrie-ne din pagina de{" "}
             <Link to="/contact" className="font-medium text-primary underline-offset-4 hover:underline">

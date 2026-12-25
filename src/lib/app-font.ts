@@ -7,7 +7,7 @@ export const APP_FONT_HREF = "https://fonts.googleapis.com/css2?family=Manrope:w
 
 /** Rădăcinile paginilor de prezentare al căror conținut nu folosește Manrope (măsurat în browser). */
 const FONT_FREE_ROOTS = new Set([
-  "", "functionalitati", "integrari", "dezvoltatori", "agentii", "blog", "intrebari-frecvente", "anunturi-proprietari",
+  "", "functionalitati", "integrari", "dezvoltatori", "agentii", "blog", "intrebari-frecvente", "dictionar-imobiliar", "anunturi-proprietari",
   "analiza-comparativa-de-piata", "colaborare-intre-agentii", "comisioane-agenti-imobiliari", "import-proprietati", "extensie-chrome",
   "aplicatie-mobila", "termeni", "politica-de-confidentialitate", "despre", "contact", "comparatie", "alternative", "oferta",
   "acces-cont", "stergere-date",
