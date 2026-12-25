@@ -2,7 +2,7 @@ import type { FaqItem } from "./FaqSection";
 
 export const PUBLIC_COLLABORATION_PATH = "/colaborare-intre-agentii";
 export const PUBLIC_COLLABORATION_TITLE = "Colaborare între agenții imobiliare | Habitoo CRM";
-export const PUBLIC_COLLABORATION_DESCRIPTION = "Oferă proprietăți altor agenții din Habitoo cu comisionul stabilit de tine, primește propuneri de clienți și discută fiecare colaborare, fără să expui proprietarul.";
+export const PUBLIC_COLLABORATION_DESCRIPTION = "Oferă proprietăți altor agenții cu comisionul stabilit de tine, primește propuneri de clienți și discută colaborarea, fără să expui proprietarul.";
 
 export const collaborationSections = [
   {

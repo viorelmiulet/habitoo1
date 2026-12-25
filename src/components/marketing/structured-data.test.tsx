@@ -90,7 +90,7 @@ describe("JSON-LD public", () => {
     );
     const org = requiredNode(n, "Organization");
     expect(org["@id"]).toBe(ORG_ID);
-    expect(org.logo).toEqual({ "@type": "ImageObject", url: "https://www.habitoo.ro/assets/habitoo-logo.png" });
+    expect(org.logo).toEqual({ "@type": "ImageObject", url: "https://www.habitoo.ro/assets/habitoo-logo.png", width: 600, height: 286 });
     expect(org.sameAs).toEqual(SAME_AS);
     const contactPoint = org.contactPoint as Node;
     expect(contactPoint.email).toBe("contact@habitoo.ro");

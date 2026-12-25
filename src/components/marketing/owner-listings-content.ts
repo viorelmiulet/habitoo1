@@ -3,7 +3,7 @@ import { marketSourceName } from "@/lib/market/sources";
 import type { FaqItem } from "./FaqSection";
 
 export const OWNER_LISTINGS_PATH = "/anunturi-proprietari";
-export const OWNER_LISTINGS_TITLE = "Anunțuri de la proprietari pentru agenții imobiliare | Habitoo CRM";
+export const OWNER_LISTINGS_TITLE = "Anunțuri de la proprietari pentru agenții | Habitoo CRM";
 export const OWNER_LISTINGS_DESCRIPTION = "Anunțurile de la proprietari din Storia, OLX, Romimo, Imoradar24 și Anuntul.ro, într-o singură listă, cu filtre pe zone și import în portofoliu.";
 
 export function summarizeOwnerStatistics(statistics: LlmsStatistics, observedAt: string) {

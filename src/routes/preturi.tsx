@@ -17,7 +17,7 @@ import { useInViewOnce } from "@/components/motion/use-in-view-once";
 
 const TITLE = "Prețuri CRM imobiliar: planuri Basic, Pro, Unlimited";
 const DESCRIPTION =
-  "Planurile Habitoo CRM: Basic 10 € + TVA, Pro 40 € + TVA și Unlimited 100 € + TVA pe lună, cu 50% reducere la plata anuală. Alege planul potrivit pentru agenția ta imobiliară.";
+  "Planurile Habitoo CRM: Basic, Pro și Unlimited, cu preț pe agenție, nu pe agent. Reducere la plata anuală și perioadă gratuită, fără card bancar.";
 
 
 export const Route = createFileRoute("/preturi")({

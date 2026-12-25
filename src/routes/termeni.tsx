@@ -5,7 +5,7 @@ import { publicHead } from "@/components/marketing/public-head";
 
 const TITLE = "Termeni și condiții — Habitoo CRM";
 const DESCRIPTION =
-  "Termenii și condițiile de utilizare a platformei Habitoo CRM: înscrierea agențiilor, conturi și planuri, conținutul utilizatorilor, publicarea către portaluri, colaborarea între agenții și limitarea răspunderii.";
+  "Termenii de utilizare Habitoo CRM: înscrierea agențiilor, conturi și planuri, publicarea pe portaluri, colaborarea și limitarea răspunderii.";
 
 export const Route = createFileRoute("/termeni")({
   head: () => {

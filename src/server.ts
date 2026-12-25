@@ -4,7 +4,7 @@ import { runWithRequestContext } from "./lib/after-response";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { decideEdge, publicCacheControl, shouldTagNoindex } from "./lib/host-policy";
-import { permanentPublicRedirect } from "./lib/marketing/public-http";
+import { lowercasePublicRedirect, permanentPublicRedirect } from "./lib/marketing/public-http";
 import { runAfterResponse } from "./lib/after-response";
 import { indexNowKeyResponse } from "./lib/marketing/indexnow-key";
 
@@ -102,6 +102,8 @@ export default {
     }
     const keyFile = indexNowKeyResponse(new URL(request.url).pathname, process.env["INDEXNOW_KEY"], new URL(request.url).hostname);
     if (keyFile) return keyFile;
+    const lowercase = lowercasePublicRedirect(request);
+    if (lowercase) return lowercase;
     const trailingSlash = permanentPublicRedirect(request);
     if (trailingSlash) return trailingSlash;
     try {

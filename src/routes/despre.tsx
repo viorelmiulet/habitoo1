@@ -26,7 +26,7 @@ import { getPublicDynamicFeedPortals } from "@/lib/dynamic-feed-portals.function
 
 const TITLE = "Despre Habitoo CRM — platformă pentru agenții imobiliare";
 const DESCRIPTION =
-  "Habitoo CRM este o platformă construită pentru agențiile imobiliare din România: organizare, automatizare și control asupra portofoliului, clienților și lead-urilor.";
+  "Habitoo CRM este platforma agențiilor imobiliare din România pentru portofoliu, clienți și lead-uri: organizare, automatizare și control.";
 
 export const Route = createFileRoute("/despre")({
   loader: () => getPublicDynamicFeedPortals(),

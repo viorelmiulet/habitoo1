@@ -2,6 +2,7 @@ import { PLAN_AGENT_LIMITS, PLAN_LABELS, PLAN_PRICES, type PlanKey } from "@/lib
 import { SITE_NAME, SITE_URL, LEGAL_NAME, COMPANY_TAX_ID, COMPANY_REGISTER_ID, FACEBOOK_URL, GOOGLE_PROFILE_URL } from "./public-identity";
 import { CHROME_EXTENSION_URL } from "./chrome-extension-content";
 import { ANDROID_APP_URL } from "./mobile-app-content";
+import appScreenshot from "@/assets/mobile-app/aplicatie-habitoo-azi.webp.asset.json";
 export { FACEBOOK_URL, GOOGLE_PROFILE_URL } from "./public-identity";
 
 /** Identități comune cu aceleași @id pe toate paginile publice. */
@@ -24,13 +25,13 @@ export function homeIdentityJsonLd(description: string): Ld[] {
       "@type": "Organization",
       "@id": ORG_ID,
       name: SITE_NAME,
-      alternateName: ["Habitoo", "Habitoo CRM"],
+      alternateName: "Habitoo",
       legalName: LEGAL_NAME,
       taxID: COMPANY_TAX_ID,
       identifier: { "@type": "PropertyValue", propertyID: "Registrul Comerțului", value: COMPANY_REGISTER_ID },
       address: { "@type": "PostalAddress", addressLocality: "Dudu, comuna Chiajna", addressRegion: "Ilfov", addressCountry: "RO" },
       url: `${SITE_URL}/`,
-      logo: { "@type": "ImageObject", url: `${SITE_URL}/assets/habitoo-logo.png` },
+      logo: { "@type": "ImageObject", url: `${SITE_URL}/assets/habitoo-logo.png`, width: 600, height: 286 },
       areaServed: { "@type": "Country", name: "România" },
       sameAs: [FACEBOOK_URL, GOOGLE_PROFILE_URL, CHROME_EXTENSION_URL, ANDROID_APP_URL],
       contactPoint: {
@@ -69,10 +70,13 @@ export function homeIdentityJsonLd(description: string): Ld[] {
       name: SITE_NAME,
       url: `${SITE_URL}/`,
       applicationCategory: "BusinessApplication",
-      operatingSystem: "Web",
+      operatingSystem: "Web, Android",
       inLanguage: "ro",
       description,
       featureList: ["Proprietăți", "Clienți și cereri", "Lead-uri", "Potriviri automate", "Publicare pe portaluri", "Ansambluri rezidențiale", "Colaborare între agenții", "Contracte", "Comisioane", "Analiză comparativă de piață", "Rapoarte"],
+      softwareHelp: { "@type": "CreativeWork", url: `${SITE_URL}/intrebari-frecvente` },
+      // Captura publică de pe /aplicatie-mobila (ecranul „Azi”, cu date demonstrative).
+      screenshot: { "@type": "ImageObject", url: `${SITE_URL}${appScreenshot.url}`, width: 540, height: 960 },
       publisher: { "@id": ORG_ID },
       offers: planOffersJsonLd().offers,
     },

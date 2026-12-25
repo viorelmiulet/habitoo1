@@ -2,7 +2,7 @@ import type { FaqItem } from "./FaqSection";
 
 export const PUBLIC_PROPERTY_IMPORT_PATH = "/import-proprietati";
 export const PUBLIC_PROPERTY_IMPORT_TITLE = "Import proprietăți din alt CRM imobiliar | Habitoo CRM";
-export const PUBLIC_PROPERTY_IMPORT_DESCRIPTION = "Mută proprietățile din IMMOFLUX în Habitoo: previzualizare înainte de import, fotografii, caracteristici și locație preluate, fără dubluri și fără publicare automată pe portaluri.";
+export const PUBLIC_PROPERTY_IMPORT_DESCRIPTION = "Mută proprietățile din alt CRM în Habitoo: previzualizare, fotografii, caracteristici și locație preluate, fără dubluri și fără publicare automată.";
 
 export const propertyImportSections = [
   {

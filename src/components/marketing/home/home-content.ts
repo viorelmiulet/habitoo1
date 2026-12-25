@@ -10,7 +10,7 @@ import type { PortalDefinition } from "@/lib/portals/registry";
 /** Conținutul paginii principale (browser-safe), folosit de pagină și de head/JSON-LD. */
 export const HOME_TITLE = "Habitoo — CRM imobiliar cu AI pentru agențiile din România";
 export const HOME_DESCRIPTION =
-  "Habitoo este CRM imobiliar cu AI pentru agențiile din România: proprietăți, clienți, cereri și lead-uri, publicare pe portaluri, iar Habi – asistentul AI te ajută cu textele, pozele și follow-up-urile.";
+  "CRM imobiliar cu AI pentru agențiile din România: proprietăți, clienți, cereri și lead-uri, publicare pe portaluri și Habi – asistentul AI.";
 
 /** Răspunsul despre portaluri: numărul și lista vin din aceeași sursă ca numărul afișat pe site. */
 export function homePortalsAnswer(dynamic?: PortalDefinition[]): string {

@@ -5,7 +5,7 @@ import type { FaqItem } from "@/components/marketing/FaqSection";
 export const CHROME_EXTENSION_URL = "https://chromewebstore.google.com/detail/habitoo-catch/halmjojklfjnnmjojpeboeaopkabmlee";
 export const CHROME_EXTENSION_PATH = "/extensie-chrome";
 export const CHROME_EXTENSION_TITLE = "Extensia Chrome Habitoo Catch";
-export const CHROME_EXTENSION_META_TITLE = "Extensia Chrome Habitoo Catch — import anunțuri și postări Facebook | Habitoo CRM";
+export const CHROME_EXTENSION_META_TITLE = "Extensia Chrome Habitoo Catch: import de anunțuri | Habitoo";
 export const CHROME_EXTENSION_DESCRIPTION =
   "Importă cu un clic anunțul ales de pe OLX, Storia, Publi24 sau Imobiliare.ro în Habitoo și postează-ți ofertele în grupuri Facebook cu datele tale de contact.";
 

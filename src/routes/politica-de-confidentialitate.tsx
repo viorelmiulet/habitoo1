@@ -5,7 +5,7 @@ import { publicHead } from "@/components/marketing/public-head";
 
 const TITLE = "Politica de confidențialitate — Habitoo CRM";
 const DESCRIPTION =
-  "Politica de confidențialitate Habitoo CRM: ce date cu caracter personal prelucrăm, scopurile și temeiurile legale, transmiterea către terți, perioadele de păstrare și drepturile tale conform GDPR.";
+  "Ce date personale prelucrează Habitoo CRM, în ce scop și pe ce temei, cui le transmite, cât le păstrează și ce drepturi ai conform GDPR.";
 
 export const Route = createFileRoute("/politica-de-confidentialitate")({
   head: () => {

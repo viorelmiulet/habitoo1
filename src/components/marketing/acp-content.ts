@@ -3,7 +3,7 @@ import { ACP_SCORE_COMPONENTS, ACP_SCORE_LABELS, ACP_SCORE_WEIGHTS, ACP_THRESHOL
 import type { FaqItem } from "./FaqSection";
 
 export const PUBLIC_ACP_PATH = "/analiza-comparativa-de-piata";
-export const PUBLIC_ACP_TITLE = "Analiză comparativă de piață (ACP) pentru agenții | Habitoo CRM";
+export const PUBLIC_ACP_TITLE = "Analiză comparativă de piață (ACP) | Habitoo CRM";
 export const PUBLIC_ACP_DESCRIPTION = "Estimează prețul unei proprietăți din oferte reale: scor de similaritate, ajustări explicate, interval de preț, încredere și raport PDF pentru client.";
 
 export function publicAcpScoring() {

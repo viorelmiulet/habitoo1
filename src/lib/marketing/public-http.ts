@@ -6,6 +6,15 @@ const PUBLIC_ROOTS = new Set(["", "preturi", "despre", "contact", "functionalita
 export function isMarketingPath(path: string): boolean {
   return PUBLIC_ROOTS.has(path.split("/")[1] ?? "") && !path.includes(".");
 }
+/** Presentation pages with a mixed-case address; resource, API, /oferta/ and /o/ paths are never touched. */
+const LOWERCASE_ROOTS = new Set([...PUBLIC_ROOTS, "comparatie", "alternative"]);
+export function lowercasePublicRedirect(request: Request): Response | null {
+  const url = new URL(request.url);
+  const lower = url.pathname.toLowerCase();
+  if (!["GET", "HEAD"].includes(request.method) || lower === url.pathname || lower.includes(".") || !LOWERCASE_ROOTS.has(lower.split("/")[1] ?? "")) return null;
+  url.pathname = lower.replace(/\/+$/, "") || "/"; // one hop, also without the trailing slash
+  return new Response(null, { status: 301, headers: { Location: url.href, "Cache-Control": "public, max-age=600" } });
+}
 export function permanentPublicRedirect(request: Request): Response | null {
   const url = new URL(request.url);
   if (!["GET", "HEAD"].includes(request.method) || url.pathname === "/" || !url.pathname.endsWith("/") || !isMarketingPath(url.pathname)) return null;
