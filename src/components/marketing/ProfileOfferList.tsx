@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import type { ProfileOffers } from "@/lib/public-profiles.server";
+import { paginationPages } from "@/lib/marketing/agency-seo";
 
+const PAGE_LINK = "inline-flex min-h-11 min-w-11 items-center justify-center";
 const fmt = (n: number, c: string) => `${new Intl.NumberFormat("ro-RO").format(n)} ${c}`;
 
 /** Server-paginated list of eligible offers for an agency or agent profile. */
@@ -29,10 +31,19 @@ export function ProfileOfferList({ offers, pageHref }: { offers: ProfileOffers; 
         ))}
       </ul>
       {offers.pages > 1 ? (
-        <nav aria-label="Paginare oferte" className="flex items-center gap-4 text-sm">
-          {offers.page > 1 ? <a href={pageHref(offers.page - 1)} rel="prev" className="font-semibold underline">Anterioara</a> : null}
-          <span className="text-muted-foreground">Pagina {offers.page} din {offers.pages}</span>
-          {offers.page < offers.pages ? <a href={pageHref(offers.page + 1)} rel="next" className="font-semibold underline">Următoarea</a> : null}
+        <nav aria-label="Paginare oferte" className="space-y-2 text-sm">
+          <ul className="flex flex-wrap items-center gap-1">
+            {offers.page > 1 ? <li><a href={pageHref(offers.page - 1)} rel="prev" className={`${PAGE_LINK} px-3 font-semibold underline`}>Anterioara</a></li> : null}
+            {paginationPages(offers.page, offers.pages).map((n, index) => n === "…" ? (
+              <li key={`gap-${index}`} aria-hidden className="px-1 text-muted-foreground">…</li>
+            ) : n === offers.page ? (
+              <li key={n}><span aria-current="page" className={`${PAGE_LINK} rounded-lg border border-border bg-muted px-2 font-bold text-foreground`}>{n}</span></li>
+            ) : (
+              <li key={n}><a href={pageHref(n)} aria-label={`Pagina ${n}`} className={`${PAGE_LINK} rounded-lg px-2 font-semibold text-navy hover:underline`}>{n}</a></li>
+            ))}
+            {offers.page < offers.pages ? <li><a href={pageHref(offers.page + 1)} rel="next" className={`${PAGE_LINK} px-3 font-semibold underline`}>Următoarea</a></li> : null}
+          </ul>
+          <p className="text-muted-foreground">Pagina {offers.page} din {offers.pages}</p>
         </nav>
       ) : null}
     </div>

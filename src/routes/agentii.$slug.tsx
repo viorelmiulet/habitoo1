@@ -5,29 +5,24 @@ import { publicHead } from "@/components/marketing/public-head";
 import { ProfileOfferList } from "@/components/marketing/ProfileOfferList";
 import { fetchAgencyPage } from "@/lib/public-profiles.functions";
 import { PublicAgencyLogo } from "@/components/marketing/PublicAgencyLogo";
-import { agencyIndexable, agencyJsonLd, agencyPath, PROFILE_OFFERS_PAGE_SIZE } from "@/lib/marketing/agency-seo";
+import { agencyPageMissing, agencyPagePath, PROFILE_MAX_PAGE, profilePageParam } from "@/lib/marketing/agency-seo";
+import { agencyPageHead } from "@/lib/marketing/agency-head";
 
 const FOOTER = "Agenții imobiliare care lucrează cu Habitoo CRM.";
 
 export const Route = createFileRoute("/agentii/$slug")({
-  validateSearch: (s: Record<string, unknown>): { pagina?: number } => { const n = Math.floor(Number(s["pagina"])); return n > 1 ? { pagina: n } : {}; },
-  loaderDeps: ({ search }) => ({ pagina: search.pagina ?? 1 }),
+  validateSearch: (s: Record<string, unknown>): { pagina?: number } => { const n = profilePageParam(s["pagina"]); return n > 1 ? { pagina: n } : {}; },
+  // The raw URL value can still reach here when validation drops it (?pagina=abc, 0, -3): read it the same way, as page 1.
+  loaderDeps: ({ search }) => ({ pagina: profilePageParam(search.pagina) }),
   loader: async ({ params, deps }) => {
+    if (deps.pagina > PROFILE_MAX_PAGE) throw notFound();
     const data = await fetchAgencyPage({ data: { slug: params.slug, page: deps.pagina } });
-    if (!data) throw notFound();
+    if (!data || agencyPageMissing(deps.pagina, data.offers)) throw notFound();
     return data;
   },
   head: ({ loaderData }) => {
     if (!loaderData) return publicHead({ path: "/agentii", title: "Agenția nu a fost găsită | Habitoo CRM", description: "Pagina căutată nu există sau nu mai este disponibilă.", noindex: true });
-    const { agency, offers } = loaderData;
-    const where = agency.city ? ` din ${agency.city}` : "";
-    return publicHead({
-      path: agencyPath(agency.slug),
-      title: `${agency.name}${where} — oferte imobiliare | Habitoo`,
-      description: agency.metaDescription ?? agency.description?.slice(0, 160) ?? `Ofertele imobiliare ale agenției ${agency.name}${where}.`,
-      noindex: !agencyIndexable(agency) || offers.page > 1,
-      jsonLd: agencyJsonLd(agency, offers.items, (offers.page - 1) * PROFILE_OFFERS_PAGE_SIZE),
-    });
+    return agencyPageHead(loaderData.agency, loaderData.offers);
   },
   errorComponent: () => (
     <PublicLayout footerDescription={FOOTER}>
@@ -75,7 +70,7 @@ function AgencyProfilePage() {
         {agency.description ? <div className="max-w-3xl space-y-4 break-words text-lg leading-relaxed text-muted-foreground">{agency.description.split(/\n\s*\n/).map((paragraph, index) => <p key={index} className="whitespace-pre-line">{paragraph}</p>)}</div> : null}
         <Reveal className="space-y-5">
           <h2 className="font-display text-2xl font-semibold text-navy">Oferte ({offers.total})</h2>
-          <ProfileOfferList offers={offers} pageHref={(p) => `${agencyPath(agency.slug)}${p > 1 ? `?pagina=${p}` : ""}`} />
+          <ProfileOfferList offers={offers} pageHref={(p) => agencyPagePath(agency.slug, p)} />
         </Reveal>
         <Link to="/agentii" className="inline-block text-sm font-semibold underline">Înapoi la lista agențiilor</Link>
       </section>

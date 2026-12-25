@@ -71,9 +71,9 @@ function latestPostDate(posts: DiscoverableBlogPost[], now: Date) {
   return times.length ? new Date(Math.max(...times)).toISOString() : null;
 }
 
-export function buildStaticSitemapXml(hasPartners = false, posts: DiscoverableBlogPost[] = [], now = new Date(), partners: PublicPartner[] = [], dynamicPages?: IntegrationPage[]) {
-  const profiles = partners.filter(p => p.slug).map(p => `/agentii/${p.slug}`);
-  const pages = [...publicPages, ...(hasPartners ? ["/agentii"] : []), ...featurePagePaths, ...integrationPathsFor(dynamicPages), ...profiles];
+export function buildStaticSitemapXml(hasPartners = false, posts: DiscoverableBlogPost[] = [], now = new Date(), _partners: PublicPartner[] = [], dynamicPages?: IntegrationPage[]) {
+  // Agency profiles are listed only in sitemap-agentii.xml (indexable ones); listing them here duplicated them and added noindex pages.
+  const pages = [...publicPages, ...(hasPartners ? ["/agentii"] : []), ...featurePagePaths, ...integrationPathsFor(dynamicPages)];
   const urls = pages.map((path) =>
     urlXml(path, path === "/blog" ? latestPostDate(posts, now) : (contentModified(path) ?? null), PAGE_IMAGES[path]),
   );

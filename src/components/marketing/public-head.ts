@@ -29,7 +29,8 @@ type PublicHeadOptions = {
   ogImageSize?: { width: number; height: number } | null;
   preloadImage?: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
-  noindex?: boolean;
+  /** true: error and private pages (`noindex, nofollow`). "follow": a public page kept out of the index whose links should still be crawled. */
+  noindex?: boolean | "follow";
 };
 
 /**
@@ -78,7 +79,7 @@ export function publicHead({
   meta.push({ property: "og:image", content: image }, { property: "og:image:alt", content: imageAlt });
   if (imageSize) meta.push({ property: "og:image:width", content: String(imageSize.width) }, { property: "og:image:height", content: String(imageSize.height) });
   meta.push({ name: "twitter:image", content: image }, { name: "twitter:image:alt", content: imageAlt });
-  if (noindex) meta.push({ name: "robots", content: "noindex, nofollow" });
+  if (noindex) meta.push({ name: "robots", content: noindex === "follow" ? "noindex, follow" : "noindex, nofollow" });
 
   const links: Array<LinkHTMLAttributes<HTMLLinkElement>> = [
     { rel: "canonical", href: url },

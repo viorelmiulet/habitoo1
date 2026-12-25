@@ -24,6 +24,25 @@ export function agentSlug(name: string, takenInAgency: Set<string>): string {
 
 export function agencyIndexable(a: { currentAccess: boolean; offerCount: number }) { return a.currentAccess && a.offerCount > 0; }
 
+/** Largest page the public profile accepts; the server function validates the same bound. */
+export const PROFILE_MAX_PAGE = 1000;
+/** Page number from the `pagina` URL value: anything that is not a whole number above 1 (missing, text, 0, negative, 1) is page 1. */
+export function profilePageParam(value: unknown): number {
+  const n = Math.floor(Number(value));
+  return Number.isFinite(n) && n > 1 ? n : 1;
+}
+/** Address of one page of an agency's offers: page 1 has no parameter. */
+export const agencyPagePath = (slug: string, page: number) => `${agencyPath(slug)}${page > 1 ? `?pagina=${page}` : ""}`;
+/** A page after the first exists only while it has offers; anything past the last one is a 404. */
+export function agencyPageMissing(requested: number, offers: { items: unknown[] }): boolean {
+  return requested > 1 && (requested > PROFILE_MAX_PAGE || offers.items.length === 0);
+}
+/** Page numbers for the pagination links: first, last and the neighbours of the current page, with "…" for the gaps. */
+export function paginationPages(page: number, pages: number): (number | "…")[] {
+  const keep = [...new Set([1, 2, page - 1, page, page + 1, pages - 1, pages])].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
+  return keep.flatMap((n, i) => { const prev = keep[i - 1]; return prev !== undefined && n - prev > 1 ? [n - prev === 2 ? prev + 1 : "…" as const, n] : [n]; });
+}
+
 /** Lists each offer once: copies are dropped when their original is also present. */
 export function dedupeOffers<T extends { slug: string; originalSlug?: string | null }>(rows: T[]): T[] {
   const slugs = new Set(rows.map(r => r.slug)); const seen = new Set<string>();
