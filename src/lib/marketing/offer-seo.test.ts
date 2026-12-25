@@ -67,12 +67,12 @@ describe("coada IndexNow (fără apeluri reale)", () => {
   };
   it("trimite lotul și golește coada la 202", async () => {
     const f = fakeDb([{ url: "https://www.habitoo.ro/oferta/casa-hb-1", enqueued_at: "t" }]); const calls: any[] = [];
-    const r = await flushOfferIndexNow({ key: "k1234567", db: f.db, send: (async (_u: any, init: any) => { calls.push(JSON.parse(init.body)); return new Response(null, { status: 202 }); }) as any });
+    const r = await flushOfferIndexNow({ key: "k1234567", db: f.db, staticRevisions: [], send: (async (_u: any, init: any) => { calls.push(JSON.parse(init.body)); return new Response(null, { status: 202 }); }) as any });
     expect(r.sent).toBe(1); expect(calls[0].urlList).toEqual(["https://www.habitoo.ro/oferta/casa-hb-1"]); expect(f.deleted).toHaveLength(1);
   });
   it("eroare IndexNow păstrează coada și nu aruncă", async () => {
     const f = fakeDb([{ url: "https://www.habitoo.ro/oferta/casa-hb-1", enqueued_at: "t" }]);
-    const r = await flushOfferIndexNow({ key: "k1234567", db: f.db, send: (async () => { throw new Error("down"); }) as any });
+    const r = await flushOfferIndexNow({ key: "k1234567", db: f.db, staticRevisions: [], send: (async () => { throw new Error("down"); }) as any });
     expect(r.sent).toBe(0); expect(f.deleted).toHaveLength(0);
   });
 });
