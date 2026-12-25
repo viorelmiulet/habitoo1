@@ -13,8 +13,6 @@ export const publicCoverFile = (path: string) => `${path === "/" ? "home" : path
 export { SITE_URL, SITE_NAME } from "./public-identity";
 export const OG_IMAGE_URL = `${SITE_URL}/assets/og-cover.jpg`;
 
-const FONTS_HREF =
-  "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Manrope:wght@400;600;700&display=swap";
 
 type PublicHeadOptions = {
   path: string;
@@ -83,9 +81,6 @@ export function publicHead({
 
   const links: Array<LinkHTMLAttributes<HTMLLinkElement>> = [
     { rel: "canonical", href: url },
-    { rel: "preconnect", href: "https://fonts.googleapis.com" },
-    { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-    { rel: "stylesheet", href: FONTS_HREF },
   ];
   if (preloadImage) links.push({ rel: "preload", as: "image", href: preloadImage, fetchPriority: "high" });
 
