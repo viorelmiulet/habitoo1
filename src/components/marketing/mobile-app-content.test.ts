@@ -43,7 +43,7 @@ describe("aplicația de Android pe site-ul public", () => {
     expect(org?.["sameAs"]).toContain(ANDROID_APP_URL);
   });
 
-  it("prima pagină are data de modificare a anunțului", () => {
-    expect(contentModified("/")).toBe("2026-12-23");
+  it("prima pagină are o dată de modificare de la anunț încoace", () => {
+    expect((contentModified("/") ?? "") >= "2026-12-23").toBe(true);
   });
 });

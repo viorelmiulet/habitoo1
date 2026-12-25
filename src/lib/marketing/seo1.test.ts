@@ -53,10 +53,10 @@ describe("SEO1 public delivery", () => {
     for(const section of ["## Prețuri și planuri","## Funcționalități","## Integrări","întrebări fréquente".replace("fréquente","frecvente")]) expect(body.toLowerCase()).toContain(section.toLowerCase());
     expect(body).toContain("/functionalitati/proprietati");expect(body).toContain("Basic: 10 € + TVA/lună; 60 €/an + TVA");
   });
-  it("sitemap uses editorial revision not generation time; includes images and opt-in profiles", () => {
+  it("sitemap uses editorial revision not generation time; includes images, agency profiles stay in their own sitemap", () => {
     const xml=buildSitemapXml([{slug:"exemplu",title:"Articol",excerpt:"Test",status:"published",published_at:"2026-10-01T00:00:00Z",updated_at:"2026-11-02T12:00:00Z",cover_image_url:"/assets/blog/example.jpg"}],new Date("2027-01-01"),true,[{name:"Demo",slug:"demo",logoUrl:null},{name:"Private",slug:null,logoUrl:null}]);
     expect(xml).toContain(`<loc>https://www.habitoo.ro/preturi</loc>\n    <lastmod>${contentModified("/preturi")}</lastmod>`);
-    expect(xml).not.toContain("2027-01-01");expect(xml).toContain("<image:image>");expect(xml).toContain("https://www.habitoo.ro/assets/blog/example.jpg");expect(xml).toContain("/agentii/demo");expect(xml).not.toContain("/agentii/null");
+    expect(xml).not.toContain("2027-01-01");expect(xml).toContain("<image:image>");expect(xml).toContain("https://www.habitoo.ro/assets/blog/example.jpg");expect(xml).not.toContain("/agentii/demo");expect(xml).not.toContain("/agentii/null");
   });
   it("IndexNow batches only changed public revisions, deduplicates and excludes private URLs", () => {
     const page={url:"https://www.habitoo.ro/preturi",revision:"2026-11-17"};

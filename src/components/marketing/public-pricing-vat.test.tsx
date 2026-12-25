@@ -38,7 +38,8 @@ describe("prețurile abonamentelor au „+ TVA” pe site-ul public", () => {
   it("pagina /preturi: meta description, og:description și întrebări frecvente", () => {
     const h = head(Pricing);
     const description = metaContent(h, "description");
-    expect(description).toContain("Basic 10 € + TVA, Pro 40 € + TVA și Unlimited 100 € + TVA pe lună");
+    expect(description).toContain("Basic, Pro și Unlimited, cu preț pe agenție, nu pe agent");
+    expect(missingVat(description)).toEqual([]);
     expect(metaContent(h, "og:description")).toBe(description);
     const faq = h.scripts.map((s) => s.children).join("\n");
     expect(faq).toContain("60 €/an + TVA pentru Basic, 240 €/an + TVA pentru Pro și 600 €/an + TVA pentru Unlimited");
