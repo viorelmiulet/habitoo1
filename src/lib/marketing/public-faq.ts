@@ -1,12 +1,19 @@
 // Shared public FAQ; no imports from route modules. Page text and FAQPage JSON-LD both read this list.
-export const PUBLIC_FAQ_GROUPS: { id: string; title: string; faqs: { q: string; a: string }[] }[] = [
+import { publicPortalListText } from "@/lib/portals/integration-pages";
+import type { PortalDefinition } from "@/lib/portals/registry";
+
+export type PublicFaqGroup = { id: string; title: string; faqs: { q: string; a: string }[] };
+
+/** Grupurile de întrebări; lista portalurilor vine din aceeași sursă ca numărul afișat pe site. */
+export function publicFaqGroups(dynamic?: PortalDefinition[]): PublicFaqGroup[] {
+  return [
   {
     id: "portaluri",
     title: "Publicarea pe portaluri",
     faqs: [
       {
         q: "Pe ce portaluri pot publica din Habitoo?",
-        a: "Poți publica pe Storia, OLX, Imobiliare.ro, Romimo, Publi24, Imospot, VDI.ro, La-Cheie, PrimulAnunt și pe alte portaluri partenere. Fiecare portal se activează separat pentru agenție. Lista completă, cu modul în care funcționează fiecare portal, este pe pagina Integrări.",
+        a: `Poți publica pe ${publicPortalListText(dynamic)}. Fiecare portal se activează separat pentru agenție. Lista completă, cu modul în care funcționează fiecare portal, este pe pagina Integrări.`,
       },
       {
         q: "Cum public un anunț pe portaluri?",
@@ -110,4 +117,7 @@ export const PUBLIC_FAQ_GROUPS: { id: string; title: string; faqs: { q: string; 
       },
     ],
   },
-];
+  ];
+}
+
+export const PUBLIC_FAQ_GROUPS: PublicFaqGroup[] = publicFaqGroups();

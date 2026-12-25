@@ -108,7 +108,7 @@ describe("JSON-LD public", () => {
     const faq = ld(Home).find((x) => x["@type"] === "FAQPage");
     const entries = faq?.mainEntity as Array<{ name: string; acceptedAnswer: { text: string } }>;
     const answer = entries.find((entry) => entry.name.startsWith("Pe ce portaluri"))?.acceptedAnswer.text;
-    expect(answer).toContain("Storia și OLX");
+    expect(answer).toContain("Storia.ro, OLX");
     expect(answer).toContain("Catalogul Facebook (Meta)");
   });
 

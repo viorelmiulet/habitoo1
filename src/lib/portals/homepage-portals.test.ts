@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { homepagePortals } from "./integration-pages";
+import { HOME_FAQ } from "@/components/marketing/home/home-content";
 
 const labels = homepagePortals().map((p) => p.label);
 const ids = homepagePortals().map((p) => p.portal.id);
@@ -19,8 +19,7 @@ describe("homepage portals", () => {
     }
   });
   it("homepage FAQ mentions every portal in the grid", () => {
-    const src = readFileSync("src/components/marketing/home/home-content.ts", "utf8");
-    const answer = src.match(/Pe ce portaluri imobiliare pot publica[^\n]*\n\s*a: "([^"]+)"/)?.[1];
+    const answer = HOME_FAQ.find((faq) => faq.q.startsWith("Pe ce portaluri imobiliare pot publica"))?.a;
     if (!answer) throw new Error("Homepage portal FAQ is missing");
     const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f\s]/g, "").toLowerCase();
     const faq = norm(answer);

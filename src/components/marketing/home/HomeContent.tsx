@@ -17,7 +17,7 @@ import { HabiChat } from "./HabiChat";
 import { HomeMobileApp } from "./HomeMobileApp";
 import { DesktopTour } from "./DesktopTour";
 import { Container, Eyebrow, Section } from "@/components/marketing/Section";
-import { AI_CARDS, HOME_EXTENSION, HOME_FAQ, HOME_FEATURES, HOME_STEPS } from "./home-content";
+import { AI_CARDS, HOME_EXTENSION, homeFaq, HOME_FEATURES, HOME_STEPS } from "./home-content";
 import { CHROME_EXTENSION_PATH, CHROME_EXTENSION_URL } from "@/components/marketing/chrome-extension-content";
 import { publicPortalCount } from "@/lib/portals/integration-pages";
 import type { PortalDefinition } from "@/lib/portals/registry";
@@ -170,7 +170,7 @@ export function HomeContent({ dynamic }: { dynamic: PortalDefinition[] }) {
         </section>
 
         <HomePricingSection />
-        <FaqSection items={HOME_FAQ} />
+        <FaqSection items={homeFaq(dynamic)} />
 
         <section className="pb-16 sm:pb-20 lg:pb-28">
           <Container>

@@ -5,6 +5,9 @@
 // mai jos descrie programul de parteneriat și regulile concrete ale listei,
 // deci pagina rămâne utilă și când lista este temporar goală.
 
+import { publicPortalListText } from "@/lib/portals/integration-pages";
+import type { PortalDefinition } from "@/lib/portals/registry";
+
 export const PUBLIC_PARTNER_AGENCIES_PATH = "/agentii";
 
 export const PUBLIC_PARTNER_AGENCIES_TITLE = "Agenții imobiliare partenere care folosesc Habitoo CRM";
@@ -30,7 +33,8 @@ export type PartnerProgramSection = {
 };
 
 /** Ce înseamnă, concret, calitatea de agenție parteneră Habitoo. */
-export const partnerProgramSections: PartnerProgramSection[] = [
+export function partnerProgramSections(dynamic?: PortalDefinition[]): PartnerProgramSection[] {
+  return [
   {
     title: "Un singur sistem pentru portofoliu și clienți",
     text: "Agențiile din listă își țin proprietățile, clienții, cererile, lead-urile și programările în Habitoo CRM. Din același loc văd comisioanele, istoricul acțiunilor și rapoartele echipei, fără să copieze datele în mai multe aplicații.",
@@ -39,7 +43,7 @@ export const partnerProgramSections: PartnerProgramSection[] = [
   },
   {
     title: "Anunțuri publicate pe portaluri dintr-un singur loc",
-    text: "O agenție parteneră publică și actualizează anunțurile din Habitoo pe portalurile conectate — Imobiliare.ro, Storia.ro, imo24.ro, ZonaTa.ro, HomeDirect.ro, Imopedia.ro, VDI.ro, Properstar, La Cheie, Imospot.ro, Romimo.ro, PrimulAnunț.ro, ZUP.ro, Ofera.ro, HomePitch.ro și iMove.ro — și intră în indexurile partenerilor ClickImob, Locuit.ro, Imobli.ro și Imobiliare+. Prețul, fotografiile și descrierea se completează o singură dată.",
+    text: `O agenție parteneră publică și actualizează anunțurile din Habitoo pe ${publicPortalListText(dynamic)}. Prețul, fotografiile și descrierea se completează o singură dată.`,
     to: "/integrari",
     linkLabel: "Portaluri conectate",
   },
@@ -61,7 +65,8 @@ export const partnerProgramSections: PartnerProgramSection[] = [
     to: "/analiza-comparativa-de-piata",
     linkLabel: "Despre ACP",
   },
-];
+  ];
+}
 
 /** Regulile concrete care decid cine apare în lista publică. */
 export const partnerListingRules: { title: string; text: string }[] = [

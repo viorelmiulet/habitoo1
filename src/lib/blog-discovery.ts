@@ -1,5 +1,5 @@
 import { featurePaths } from "@/lib/marketing/feature-pages";
-import { DYNAMIC_INTEGRATION_PAGES, INTEGRATION_PAGES, type IntegrationPage } from "@/lib/portals/integration-pages";
+import { DYNAMIC_INTEGRATION_PAGES, INTEGRATION_PAGES, joinNames, publicNonPortalNames, publicPortalListText, type IntegrationPage } from "@/lib/portals/integration-pages";
 import type { BlogStatus } from "@/lib/blog";
 import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, planAgentLimitLabel } from "@/lib/plans";
 import { marketSourceName } from "@/lib/market/sources";
@@ -112,6 +112,7 @@ export function buildLlmsTxt(posts: DiscoverableBlogPost[], now: Date, hasPartne
   const sources = (statistics?.owner_sources ?? []).filter((row) => row.count > 0 && row.source !== "facebook");
   const total = sources.reduce((sum, row) => sum + row.count, 0);
   const today = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Bucharest" }).format(now);
+  const otherPages = publicNonPortalNames();
   const portalLinks = [...INTEGRATION_PAGES, ...dynamicPages].map((page) => `- [Integrare ${page.name}](${BLOG_SITE_URL}/integrari/${page.slug}): ${page.description}`).join("\n");
   const prices = PLAN_KEYS.map((key) => {
     const price = PLAN_PRICES[key];
@@ -147,7 +148,9 @@ ${hasPartners ? `- [Agenții partenere Habitoo](${BLOG_SITE_URL}/agentii): Agen�
 - Proprietăți: fișă completă, galerie foto, statusuri, vizionări programate
 - Clienți, cereri și lead-uri, cu pipeline în 9 etape
 - Potrivire automată între cereri și proprietăți, cu scor și motive
-- Publicare pe portaluri: Imobiliare.ro, Storia și OLX, Publi24 (prin Romimo), iMove, Imospot, HomePitch, PrimulAnunț, LaCheie, ClickImob, Properstar și Catalogul Facebook (Meta)
+- Publicare pe ${publicPortalListText(dynamicPages.map((page) => page.definition))}${otherPages.length ? `; separat, ${joinNames(otherPages)}` : ""}
+- Ansambluri rezidențiale: unități, investiții pe Storia și portaluri alese pe ansamblu
+- WhatsApp: conversațiile cu clienții, în același loc
 - Anunțuri de la proprietari: adunate automat din Storia, OLX, Romimo, Imoradar24 și Anuntul.ro, cu filtre pe județ, oraș și zone; importul în portofoliu se face doar după confirmarea acordului proprietarului
 - Analiză comparativă de piață (ACP) din ofertele active
 - Funcții AI: Habi – asistentul AI (întrebări despre clienți, cereri, lead-uri și priorități), AI Marketing (titluri, descrieri și postări pentru anunțuri), Studio AI (îmbunătățirea pozelor, video din poză, imagini de marketing), voce AI în română pentru videoclipuri, comentariu AI în analiza comparativă de preț și citirea automată a actelor de identitate în contracte; AI-ul propune, agentul aprobă

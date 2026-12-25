@@ -19,12 +19,14 @@ type Head = { scripts: { children: string }[] };
 // The route component is code-split, so load it before the synchronous server render.
 const Page = Route.options.component as unknown as (() => React.JSX.Element) & { preload?: () => Promise<unknown> };
 await Page.preload?.();
+// Fără portaluri adăugate din SuperAdmin: aceeași listă ca PUBLIC_FAQ_GROUPS.
+(Route as unknown as { useLoaderData: () => unknown[] }).useLoaderData = () => [];
 const html = renderToString(<Page />);
 const text = (fragment: string) =>
   fragment.replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, "")
     .replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
-const head = (Route.options.head as unknown as () => Head)();
+const head = (Route.options.head as unknown as (context: { loaderData: unknown[] }) => Head)({ loaderData: [] });
 const graph: Node[] = head.scripts.flatMap((script) => {
   const value = JSON.parse(script.children) as Node;
   return (value["@graph"] as Node[] | undefined) ?? [value];

@@ -1,4 +1,5 @@
-import { PUBLIC_FAQ_GROUPS } from "@/lib/marketing/public-faq";
+import { PUBLIC_FAQ_GROUPS, publicFaqGroups, type PublicFaqGroup } from "@/lib/marketing/public-faq";
+import { getPublicDynamicFeedPortals } from "@/lib/dynamic-feed-portals.functions";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Building2, CreditCard, MessageCircle, Rocket, Upload, UserPlus } from "lucide-react";
 import { CtaBand } from "@/components/marketing/CtaBand";
@@ -20,16 +21,16 @@ type FaqGroup = { id: string; icon: typeof Rocket; title: string; faqs: Faq[] };
 
 const GROUP_ICONS: Record<string, typeof Rocket> = { portaluri: Rocket, preturi: CreditCard, import: Upload, ansambluri: Building2, cont: UserPlus };
 
-export const FAQ_GROUPS: FaqGroup[] = PUBLIC_FAQ_GROUPS.map(group => ({ ...group, icon: GROUP_ICONS[group.id] ?? UserPlus }));
-const allFaqs = FAQ_GROUPS.flatMap((g) => g.faqs);
+const withIcons = (groups: PublicFaqGroup[]): FaqGroup[] => groups.map(group => ({ ...group, icon: GROUP_ICONS[group.id] ?? UserPlus }));
+export const FAQ_GROUPS: FaqGroup[] = withIcons(PUBLIC_FAQ_GROUPS);
 
 /** FAQPage node built from the same list the page renders. */
-export function faqPageNode() {
+export function faqPageNode(groups: PublicFaqGroup[] = PUBLIC_FAQ_GROUPS) {
   return {
     "@type": "FAQPage",
     "@id": `${SITE_URL}/intrebari-frecvente#faq`,
     isPartOf: { "@id": `${SITE_URL}/intrebari-frecvente#webpage` },
-    mainEntity: allFaqs.map((f) => ({
+    mainEntity: groups.flatMap((g) => g.faqs).map((f) => ({
       "@type": "Question",
       name: f.q,
       acceptedAnswer: { "@type": "Answer", text: f.a },
@@ -38,20 +39,22 @@ export function faqPageNode() {
 }
 
 export const Route = createFileRoute("/intrebari-frecvente")({
-  head: () =>
+  loader: () => getPublicDynamicFeedPortals(),
+  head: ({ loaderData }) =>
     publicHead({
       path: "/intrebari-frecvente",
       title: TITLE,
       description: DESCRIPTION,
       jsonLd: [
         ...pageJsonLd({ path: "/intrebari-frecvente", name: "Întrebări frecvente", description: DESCRIPTION }),
-        faqPageNode(),
+        faqPageNode(publicFaqGroups(loaderData ?? [])),
       ],
     }),
   component: FaqPage,
 });
 
 function FaqPage() {
+  const groups = withIcons(publicFaqGroups(Route.useLoaderData() ?? []));
   return (
     <PublicLayout footerDescription="CRM imobiliar pentru agențiile din România, într-o singură platformă.">
       <section className="mk-page-hero border-b">
@@ -64,7 +67,7 @@ function FaqPage() {
         </Container>
       </section>
 
-      {FAQ_GROUPS.map((group, gi) => (
+      {groups.map((group, gi) => (
         <Section key={group.id} tone={gi % 2 === 1 ? "muted" : undefined}>
           <Container className="max-w-3xl">
             <Reveal>

@@ -950,11 +950,16 @@ export function homepagePortals(): { portal: PortalDefinition; label: string }[]
   }));
 }
 
+/** Pagini de integrare care nu sunt portaluri imobiliare: nu intră în număr și se menționează separat, cu acest nume. */
+const NON_PORTAL_PAGES: Readonly<Record<string, string>> = { facebook_catalog: "Catalogul Facebook (Meta)" };
+/** Portalurile care rămân primele în textele publice (OLX imediat după Storia, ca pereche). */
+const LEADING_PORTAL_IDS = ["imobiliare_ro", "storia", "olx"];
+
 /** Portaluri numărate public: Catalogul Facebook exclus; grupurile (Storia+OLX, Romimo+Publi24) contează separat; OLX o singură dată. */
 export function publicPortalIds(dynamic: PortalDefinition[] = PORTALS.filter(p => p.dynamic_feed)): string[] {
   const ids = new Set<string>();
   for (const p of INTEGRATION_PAGES) {
-    if (p.portalId === "facebook_catalog") continue;
+    if (Object.hasOwn(NON_PORTAL_PAGES, p.portalId)) continue;
     for (const id of [p.portalId, ...(PORTAL_GROUPS.find((g) => g.primary === p.portalId)?.covers ?? [])]) {
       ids.add(id === "olx_direct" ? "olx" : id);
     }
@@ -965,6 +970,30 @@ export function publicPortalIds(dynamic: PortalDefinition[] = PORTALS.filter(p =
 
 export function publicPortalCount(dynamic?: PortalDefinition[]): number {
   return publicPortalIds(dynamic).length;
+}
+
+/** Numele portalurilor publice, câte unul pentru fiecare portal numărat de `publicPortalCount`; Imobiliare.ro și Storia primele. */
+export function publicPortalNames(dynamic?: PortalDefinition[]): string[] {
+  const ids = publicPortalIds(dynamic);
+  const lead = LEADING_PORTAL_IDS.filter((id) => ids.includes(id));
+  const dynamicNames = new Map((dynamic ?? PORTALS.filter((p) => p.dynamic_feed)).map((p) => [p.id, p.display_name]));
+  return [...lead, ...ids.filter((id) => !lead.includes(id))].map((id) => getPortalDefinition(id)?.display_name ?? dynamicNames.get(id) ?? id);
+}
+
+/** Paginile de integrare care nu sunt portaluri imobiliare (aceeași regulă ca la numărare), de menționat separat. */
+export function publicNonPortalNames(): string[] {
+  return INTEGRATION_PAGES.flatMap((p) => NON_PORTAL_PAGES[p.portalId] ?? []);
+}
+
+/** „a, b și c”. */
+export function joinNames(names: string[]): string {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} și ${names[names.length - 1]}`;
+}
+
+/** „N (de) portaluri: a, b și c” — numărul și lista vin din aceeași listă. */
+export function publicPortalListText(dynamic?: PortalDefinition[]): string {
+  const names = publicPortalNames(dynamic);
+  return `${portalsLabel(names.length)}: ${joinNames(names)}`;
 }
 
 /** Acord românesc: „de” când ultimele două cifre sunt 00 sau 20–99. */

@@ -8,6 +8,7 @@ import { FaqSection } from "@/components/marketing/FaqSection";
 import { Container, Section, SectionHeading } from "@/components/marketing/Section";
 import { CtaBand } from "@/components/marketing/CtaBand";
 import { listPublicPartners } from "@/lib/public-partners.functions";
+import { getPublicDynamicFeedPortals } from "@/lib/dynamic-feed-portals.functions";
 import { type PublicPartner } from "@/lib/public-partners";
 import { PublicAgencyLogo } from "@/components/marketing/PublicAgencyLogo";
 import {
@@ -20,9 +21,12 @@ import {
 } from "@/components/marketing/partner-agencies-content";
 
 export const Route = createFileRoute("/agentii/")({
-  loader: () => listPublicPartners(),
+  loader: async () => {
+    const [partners, dynamic] = await Promise.all([listPublicPartners(), getPublicDynamicFeedPortals()]);
+    return { partners, dynamic };
+  },
   head: ({ loaderData }) => {
-    const partners = loaderData ?? [];
+    const partners = loaderData?.partners ?? [];
     return publicHead({
       path: PUBLIC_PARTNER_AGENCIES_PATH,
       title: PUBLIC_PARTNER_AGENCIES_TITLE,
@@ -85,7 +89,7 @@ function PartnerCard({ partner }: { partner: PublicPartner }) {
 }
 
 function PartnersPage() {
-  const partners = Route.useLoaderData();
+  const { partners, dynamic } = Route.useLoaderData();
   return (
     <PublicLayout homeHeader footerDescription="Agențiile imobiliare care lucrează cu Habitoo CRM.">
       <section className="mk-page-hero border-b">
@@ -140,7 +144,7 @@ function PartnersPage() {
             eyebrow="Programul de parteneriat"
             title="Ce înseamnă să lucrezi în Habitoo"
           />
-          {partnerProgramSections.map((section, index) => (
+          {partnerProgramSections(dynamic).map((section, index) => (
             <section
               key={section.title}
               className={index === 0 ? "mt-8" : "mt-10 border-t border-border pt-8"}

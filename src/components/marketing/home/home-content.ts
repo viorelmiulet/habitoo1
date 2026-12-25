@@ -4,13 +4,23 @@ import {
 } from "lucide-react";
 import type { FaqItem } from "@/components/marketing/FaqSection";
 import { MOBILE_APP_FAQ_ANSWER } from "@/components/marketing/mobile-app-content";
+import { joinNames, publicNonPortalNames, publicPortalListText } from "@/lib/portals/integration-pages";
+import type { PortalDefinition } from "@/lib/portals/registry";
 
 /** Conținutul paginii principale (browser-safe), folosit de pagină și de head/JSON-LD. */
 export const HOME_TITLE = "Habitoo — CRM imobiliar cu AI pentru agențiile din România";
 export const HOME_DESCRIPTION =
   "Habitoo este CRM imobiliar cu AI pentru agențiile din România: proprietăți, clienți, cereri și lead-uri, publicare pe portaluri, iar Habi – asistentul AI te ajută cu textele, pozele și follow-up-urile.";
 
-export const HOME_FAQ: FaqItem[] = [
+/** Răspunsul despre portaluri: numărul și lista vin din aceeași sursă ca numărul afișat pe site. */
+export function homePortalsAnswer(dynamic?: PortalDefinition[]): string {
+  const other = publicNonPortalNames();
+  return `Din Habitoo poți publica pe ${publicPortalListText(dynamic)}. Alegi pentru fiecare anunț pe ce portaluri apare. Modificările se trimit când apeși „Publică”, iar portalurile care preiau anunțurile prin feed le actualizează la următoarea sincronizare.${other.length ? ` Poți trimite anunțurile și în ${joinNames(other)}, pentru reclame și afișare în Facebook și Instagram, alegând pe fiecare anunț dacă intră în catalog.` : ""}`;
+}
+
+/** Întrebările de pe prima pagină; pagina și JSON-LD primesc aceeași listă. */
+export function homeFaq(dynamic?: PortalDefinition[]): FaqItem[] {
+  return [
   {
     q: "Ce este Habitoo CRM?",
     a: "Habitoo CRM este un CRM imobiliar pentru agențiile din România. Ține într-un singur loc proprietățile, clienții, cererile și lead-urile, face automat potrivirea între cereri și proprietăți și publică anunțurile pe portalurile imobiliare direct din aplicație.",
@@ -21,7 +31,7 @@ export const HOME_FAQ: FaqItem[] = [
   },
   {
     q: "Pe ce portaluri imobiliare pot publica anunțurile din Habitoo?",
-    a: "Din Habitoo poți publica pe Imobiliare.ro, Storia și OLX, Publi24 (prin Romimo), iMove, Imospot, mvaimobiliare.ro, imo24.ro, ZonaTa.ro, HomeDirect.ro, HomePitch, Imopedia.ro, Ofera.ro, ZUP.ro, Imobli.ro, Imobiliare Militari, Locuit.ro, BazarulDeCase.ro, Imobiliare+, Vumsi.com, Housera.ro, HomeZZ.ro + Lajumate.ro, PrimulAnunț, LaCheie, ClickImob și VDI.ro, iar internațional pe Properstar. Alegi pentru fiecare anunț pe ce portaluri apare. Modificările se trimit când apeși „Publică”, iar portalurile care preiau anunțurile prin feed le actualizează la următoarea sincronizare. Poți trimite anunțurile și în Catalogul Facebook (Meta), pentru reclame și afișare în Facebook și Instagram, alegând pe fiecare anunț dacă intră în catalog.",
+    a: homePortalsAnswer(dynamic),
   },
   {
     q: "Cum funcționează potrivirea automată dintre cereri și proprietăți?",
@@ -55,7 +65,10 @@ export const HOME_FAQ: FaqItem[] = [
     q: "Ce poate face Habi – asistentul AI?",
     a: "Habi – asistentul AI te ajută în munca de zi cu zi: răspunde la întrebări despre clienți, cereri, lead-uri și priorități; AI Marketing scrie titluri, descrieri și postări pentru anunțuri; Studio AI îmbunătățește fotografiile, face video din poză și creează imagini de marketing; vocea AI în română narează videoclipurile proprietăților; analiza comparativă de preț (ACP) primește un comentariu AI; iar în contracte datele din actele de identitate se citesc automat. Principiul rămâne același: AI-ul propune, agentul aprobă. Nimic nu se trimite fără acordul tău.",
   },
-];
+  ];
+}
+
+export const HOME_FAQ: FaqItem[] = homeFaq();
 
 export type HomeCard = { icon: LucideIcon; title: string; text: string; wide?: boolean; to?: string };
 

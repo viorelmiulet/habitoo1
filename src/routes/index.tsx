@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { faqPageJsonLd } from "@/components/marketing/FaqSection";
 import { HomeContent } from "@/components/marketing/home/HomeContent";
-import { HOME_DESCRIPTION, HOME_FAQ, HOME_TITLE } from "@/components/marketing/home/home-content";
+import { HOME_DESCRIPTION, homeFaq, HOME_TITLE } from "@/components/marketing/home/home-content";
 import { homeIdentityJsonLd } from "@/components/marketing/structured-data";
 import { publicHead } from "@/components/marketing/public-head";
 import { getPublicDynamicFeedPortals } from "@/lib/dynamic-feed-portals.functions";
@@ -13,12 +13,12 @@ export const Route = createFileRoute("/")({
   beforeLoad: () => {
     if (isCrmHostname(getCurrentHostname())) throw redirect({ to: "/app" });
   },
-  head: () =>
+  head: ({ loaderData }) =>
     publicHead({
       path: "/",
       title: HOME_TITLE,
       description: HOME_DESCRIPTION,
-      jsonLd: [...homeIdentityJsonLd(HOME_DESCRIPTION), faqPageJsonLd(HOME_FAQ)],
+      jsonLd: [...homeIdentityJsonLd(HOME_DESCRIPTION), faqPageJsonLd(homeFaq(loaderData ?? []))],
     }),
   component: HomePage,
 });

@@ -6,7 +6,8 @@ import { contentModified } from "./content-revisions";
 import type { LlmsStatistics } from "@/lib/blog-discovery";
 import { ownerStatisticsText } from "@/components/marketing/owner-listings-content";
 import { publicMarketText } from "@/components/marketing/acp-content";
-import { PUBLIC_FAQ_GROUPS } from "./public-faq";
+import { publicFaqGroups } from "./public-faq";
+import { homePortalsAnswer } from "@/components/marketing/home/home-content";
 import { comparisonLlmsMarkdown } from "./comparison-content";
 import { BLOG_ARTICLES_2026_11, BLOG_ARTICLES_REVISION, type SeedBlogArticle } from "./blog-articles-2026-11";
 import { BLOG_ARTICLES_2026_12, BLOG_ARTICLES_2026_12_REVISION } from "./blog-articles-2026-12";
@@ -25,7 +26,7 @@ export function buildLlmsFullTxt(statistics: LlmsStatistics | null = null, obser
   const main = Object.entries(documents).map(([file, body]) => {
     const slug = file.split("/").pop()?.replace(/\.md$/, "") ?? "home";
     const statText = slug === "anunturi-proprietari" ? ownerStatisticsText(statistics, observedAt) : publicMarketText(statistics, observedAt);
-    const text = slug === "intrebari-frecvente" ? PUBLIC_FAQ_GROUPS.map(group=>`### ${group.title}\n\n${faqMarkdown(group.faqs)}`).join("\n\n") : body.replaceAll("{{PUBLIC_STATISTICS}}", statText).replaceAll("{{PORTALS_LABEL}}", portals);
+    const text = slug === "intrebari-frecvente" ? publicFaqGroups(dynamic).map(group=>`### ${group.title}\n\n${faqMarkdown(group.faqs)}`).join("\n\n") : body.replaceAll("{{PUBLIC_STATISTICS}}", statText).replaceAll("{{PORTALS_LABEL}}", portals).replaceAll("{{HOME_PORTALS_ANSWER}}", homePortalsAnswer(dynamic));
     return section(slug === "home" ? "/" : `/${slug}`, slug === "home" ? "Habitoo CRM" : slug.replaceAll("-", " "), text);
   });
   const prices = PLAN_KEYS.map(key => `${PLAN_LABELS[key]}: ${PLAN_PRICES[key].monthly} € ${PLAN_VAT_NOTE}/lună; ${PLAN_PRICES[key].annualMonthly * 12} €/an ${PLAN_VAT_NOTE}; ${planAgentLimitLabel(key)}.`).join("\n\n");
