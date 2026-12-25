@@ -7,7 +7,8 @@ const PHOTO = "https://www.habitoo.ro/api/public/sites/v1/media/11111111-1111-11
 const offer = (images: PublicOffer["images"]) => ({
   id: "22222222-2222-2222-2222-222222222222", slug: "garsoniera-test-1", title: "Garsonieră de test", description: "Descriere de test.",
   price: 50000, currency: "EUR", transactionKind: "sale", rooms: 1, usableSurface: 38, district: "Militari", city: "București", county: "București",
-  agencyName: "Agenția Exemplu", images, indexable: true, canonicalUrl: null, updatedAt: "2026-12-25T10:00:00.000Z",
+  agencyName: "Agenția Exemplu", propertyType: "studio", surface: null, landSurface: null, floor: 2, reference: "HB-3006",
+  agent: { agencySlug: "agentia-exemplu", fullName: null, avatarUrl: null, phone: null, phoneIsAgent: false }, images, indexable: true, canonicalUrl: null, updatedAt: "2026-12-25T10:00:00.000Z",
 }) as unknown as PublicOffer;
 const content = (head: ReturnType<typeof offerHead>, key: string) =>
   head.meta.filter((m) => (m["property"] ?? m["name"]) === key).map((m) => m["content"]);
@@ -42,5 +43,18 @@ describe("SEA2 — metadatele paginii /oferta/<slug>", () => {
     expect(content(head, "og:image:width")).toEqual(["1200"]);
     expect(content(head, "og:image:height")).toEqual(["630"]);
     expect(head.scripts[0]?.children).toContain(`"primaryImageOfPage":{"@type":"ImageObject","url":"${OG_IMAGE_URL}"}`);
+  });
+
+  it("SEA3: title, description și nodul WebPage folosesc textele construite; og:title și og:description rămân", () => {
+    const head = offerHead(offer([]));
+    const title = "Garsonieră de vânzare, Militari, București – 38 mp | HB-3006";
+    const description = "Garsonieră de vânzare în Militari, București: 38 mp utili, etaj 2, 50.000 €. Ofertă Agenția Exemplu, ref. HB-3006.";
+    expect(head.meta.find((m) => "title" in m)).toEqual({ title });
+    expect(content(head, "description")).toEqual([description]);
+    expect(content(head, "og:title")).toEqual(["Garsonieră de test — București | Habitoo"]);
+    expect(content(head, "og:description")[0]).toMatch(/^50\.000\s(€|EUR) · .* · Militari, București$/);
+    const graph = (JSON.parse(head.scripts[0]?.children ?? "{}") as { "@graph": Record<string, unknown>[] })["@graph"];
+    const page = graph.find((n) => n["@type"] === "WebPage");
+    expect([page?.["name"], page?.["description"]]).toEqual([title, description]);
   });
 });

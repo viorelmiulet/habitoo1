@@ -8,7 +8,7 @@ import { feedImageUrl } from "@/lib/site-feed/mapper";
 import { getCurrentHostname } from "@/lib/current-host";
 import { formatMoney } from "@/lib/format";
 import { contactLines, safeAccent } from "@/lib/materials";
-import { isUuid } from "@/lib/marketing/offer-seo";
+import { isUuid, offerBreadcrumbItems } from "@/lib/marketing/offer-seo";
 import { offerHead } from "@/lib/marketing/offer-head";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,8 @@ export const Route = createFileRoute("/oferta/$id")({
   component: OfferPage,
 });
 
+const CRUMB_LINK = "inline-flex min-h-11 items-center font-semibold text-gold-dark hover:underline";
+
 function OfferNotFound() {
   return (
     <PublicLayout>
@@ -59,7 +61,10 @@ function OfferPage() {
   const { offer } = Route.useLoaderData();
   const origin = mediaOriginForHost(getCurrentHostname());
   const [openAt, setOpenAt] = useState<number | null>(null);
-  const photos = offer.images.map((image) => ({ src: feedImageUrl(origin, image.id), alt: image.alt ?? offer.title }));
+  const photoAlt = (alt: string | null, index: number) => alt?.trim() || `${offer.title} – fotografia ${index + 1}`;
+  const photos = offer.images.map((image, index) => ({ src: feedImageUrl(origin, image.id), alt: photoAlt(image.alt, index) }));
+  const crumbs = offerBreadcrumbItems(offer);
+  const agencySlug = offer.agent.agencySlug;
 
   const specs: [string, string][] = [
     ["Tip", offer.propertyType],
@@ -81,6 +86,21 @@ function OfferPage() {
     <PublicLayout>
       <Section>
         <Container className="space-y-8">
+          {/* Același fir ca în JSON-LD (offerBreadcrumbItems). */}
+          <nav aria-label="Fir de navigare">
+            <ol className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+              {crumbs.map((crumb, index) => index === crumbs.length - 1 ? (
+                <li key={crumb.path} aria-current="page" className="min-w-0 py-1 text-foreground">{crumb.name}</li>
+              ) : (
+                <li key={crumb.path} className="flex items-center gap-x-2">
+                  {crumb.path === "/" ? <Link to="/" className={CRUMB_LINK}>{crumb.name}</Link>
+                    : crumb.path === "/agentii" || !agencySlug ? <Link to="/agentii" className={CRUMB_LINK}>{crumb.name}</Link>
+                    : <Link to="/agentii/$slug" params={{ slug: agencySlug }} className={CRUMB_LINK}>{crumb.name}</Link>}
+                  <span aria-hidden>›</span>
+                </li>
+              ))}
+            </ol>
+          </nav>
           {/* Identitatea agenției care trimite oferta, nu a platformei. */}
           <div
             className="flex flex-wrap items-center justify-between gap-4 border-b-[3px] pb-4"
@@ -114,8 +134,12 @@ function OfferPage() {
                 >
                   <img
                     src={feedImageUrl(origin, img.id)}
-                    alt={img.alt ?? offer.title}
+                    alt={photoAlt(img.alt, index)}
+                    width={img.width && img.height ? img.width : 1200}
+                    height={img.width && img.height ? img.height : 900}
+                    decoding="async"
                     loading={index === 0 ? "eager" : "lazy"}
+                    {...(index === 0 ? { fetchPriority: "high" as const } : {})}
                     className="aspect-[4/3] w-full object-cover"
                   />
                   {index === 5 && photos.length > 6 ? <span className="absolute inset-0 flex items-center justify-center bg-black/60 text-3xl font-semibold text-white">+{photos.length - 6}</span> : null}
