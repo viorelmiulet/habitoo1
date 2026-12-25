@@ -36,6 +36,7 @@ import { Route as PoliticaDeConfidentialitateRouteImport } from './routes/politi
 import { Route as PreturiRouteImport } from './routes/preturi'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RssDotxmlRouteImport } from './routes/rss[.]xml'
 import { Route as SemnareRouteImport } from './routes/semnare'
 import { Route as SitemapAgentiiDotxmlRouteImport } from './routes/sitemap-agentii[.]xml'
 import { Route as SitemapBlogDotxmlRouteImport } from './routes/sitemap-blog[.]xml'
@@ -470,6 +471,11 @@ const RegisterRoute = RegisterRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RssDotxmlRoute = RssDotxmlRouteImport.update({
+  id: '/rss.xml',
+  path: '/rss.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SemnareRoute = SemnareRouteImport.update({
@@ -2205,6 +2211,7 @@ export interface FileRoutesByFullPath {
   '/preturi': typeof PreturiRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rss.xml': typeof RssDotxmlRoute
   '/semnare': typeof SemnareRoute
   '/sitemap-agentii.xml': typeof SitemapAgentiiDotxmlRoute
   '/sitemap-blog.xml': typeof SitemapBlogDotxmlRoute
@@ -2530,6 +2537,7 @@ export interface FileRoutesByTo {
   '/preturi': typeof PreturiRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rss.xml': typeof RssDotxmlRoute
   '/semnare': typeof SemnareRoute
   '/sitemap-agentii.xml': typeof SitemapAgentiiDotxmlRoute
   '/sitemap-blog.xml': typeof SitemapBlogDotxmlRoute
@@ -2855,6 +2863,7 @@ export interface FileRoutesById {
   '/preturi': typeof PreturiRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rss.xml': typeof RssDotxmlRoute
   '/semnare': typeof SemnareRoute
   '/sitemap-agentii.xml': typeof SitemapAgentiiDotxmlRoute
   '/sitemap-blog.xml': typeof SitemapBlogDotxmlRoute
@@ -3183,6 +3192,7 @@ export interface FileRouteTypes {
     | '/preturi'
     | '/register'
     | '/reset-password'
+    | '/rss.xml'
     | '/semnare'
     | '/sitemap-agentii.xml'
     | '/sitemap-blog.xml'
@@ -3508,6 +3518,7 @@ export interface FileRouteTypes {
     | '/preturi'
     | '/register'
     | '/reset-password'
+    | '/rss.xml'
     | '/semnare'
     | '/sitemap-agentii.xml'
     | '/sitemap-blog.xml'
@@ -3832,6 +3843,7 @@ export interface FileRouteTypes {
     | '/preturi'
     | '/register'
     | '/reset-password'
+    | '/rss.xml'
     | '/semnare'
     | '/sitemap-agentii.xml'
     | '/sitemap-blog.xml'
@@ -4160,6 +4172,7 @@ export interface RootRouteChildren {
   PreturiRoute: typeof PreturiRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  RssDotxmlRoute: typeof RssDotxmlRoute
   SemnareRoute: typeof SemnareRoute
   SitemapAgentiiDotxmlRoute: typeof SitemapAgentiiDotxmlRoute
   SitemapBlogDotxmlRoute: typeof SitemapBlogDotxmlRoute
@@ -4523,6 +4536,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rss.xml': {
+      id: '/rss.xml'
+      path: '/rss.xml'
+      fullPath: '/rss.xml'
+      preLoaderRoute: typeof RssDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/semnare': {
@@ -7342,6 +7362,7 @@ const rootRouteChildren: RootRouteChildren = {
   PreturiRoute: PreturiRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  RssDotxmlRoute: RssDotxmlRoute,
   SemnareRoute: SemnareRoute,
   SitemapAgentiiDotxmlRoute: SitemapAgentiiDotxmlRoute,
   SitemapBlogDotxmlRoute: SitemapBlogDotxmlRoute,

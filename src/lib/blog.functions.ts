@@ -38,7 +38,7 @@ export const getPublishedBlogPost = createServerFn({ method: "GET" })
     if (!row) return null;
     const { renderSafeBlogContent } = await import("@/lib/blog-content.server");
     const post = mapPost(row as Record<string, unknown>);
-    const similar = await publicRead("blog_posts similar", async () => (await db.from("blog_posts").select(rowFields).eq("status", "published").lte("published_at", new Date().toISOString()).neq("id", post.id).order("published_at", { ascending: false }).limit(12)).data, null);
+    const similar = await publicRead("blog_posts similar", async () => (await db.from("blog_posts").select(rowFields).eq("status", "published").lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }).order("id")).data, null);
     const candidates = (similar ?? []).map((item) => mapPost(item as Record<string, unknown>));
     const { relatedPosts } = await import("@/lib/marketing/blog-aeo");
     return { post: { ...post, contentHtml: renderSafeBlogContent(post.content) }, similar: relatedPosts(post, candidates, 3) };

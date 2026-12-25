@@ -59,10 +59,31 @@ export function normalizeFaq(value: unknown): BlogFaq[] {
 const STOP = new Set(["pentru", "care", "este", "sunt", "unei", "unui", "acest", "aceasta", "cum", "ce", "din", "sau", "mai", "fara", "prin", "lor", "tale", "tau"]);
 const words = (text: string) => new Set(text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !STOP.has(w)));
 
-/** Three related posts: same category first, then most recent (candidate order). */
-export function relatedPosts<T extends Pick<BlogPost, "id" | "title" | "category">>(post: T, candidates: T[], limit = 3): T[] {
-  const others = candidates.filter((c) => c.id !== post.id);
-  return [...others.filter((c) => c.category === post.category), ...others.filter((c) => c.category !== post.category)].slice(0, limit);
+/**
+ * Related posts, the same on every load. `all` is the full published list in a stable order
+ * (the current post may be in it or not). Posts are placed on a ring grouped by category;
+ * a post recommends its category neighbours first (starting after itself, cyclically), then
+ * the posts that follow it on the ring. The post right after it on the ring is always among
+ * the picks (it takes the last slot only when the own category alone would fill them all),
+ * so every published post is recommended by at least one other.
+ */
+export function relatedPosts<T extends Pick<BlogPost, "id" | "title" | "category">>(post: T, all: T[], limit = 3): T[] {
+  const list = all.some((c) => c.id === post.id) ? all : [post, ...all];
+  const groups = new Map<string, T[]>();
+  for (const item of list) groups.set(item.category, [...(groups.get(item.category) ?? []), item]);
+  const after = (items: T[]) => { const index = items.findIndex((c) => c.id === post.id); return [...items.slice(index + 1), ...items.slice(0, index)]; };
+  const following = after([...groups.values()].flat());
+  const picks = [...after(groups.get(post.category) ?? []), ...following.filter((c) => c.category !== post.category)].slice(0, Math.max(0, limit));
+  const successor = following[0];
+  if (successor && picks.length && !picks.includes(successor)) picks[picks.length - 1] = successor;
+  return picks;
+}
+
+/** „Toate articolele”: every post once, grouped by category in order of first appearance. */
+export function blogIndexGroups<T extends Pick<BlogPost, "slug" | "title" | "category">>(posts: T[]): { category: string; posts: T[] }[] {
+  const groups = new Map<string, T[]>();
+  for (const post of posts) groups.set(post.category, [...(groups.get(post.category) ?? []), post]);
+  return [...groups].map(([category, items]) => ({ category, posts: items }));
 }
 
 const dayRo = (value: string) => new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Bucharest" }).format(new Date(value));

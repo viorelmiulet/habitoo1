@@ -1,6 +1,6 @@
 import { Reveal, Stagger } from "@/components/motion";
 import { PublicPhotoHeading } from "@/components/marketing/PublicPhotoHeading";
-import { BLOG_AUTHOR } from "@/lib/marketing/blog-aeo";
+import { BLOG_AUTHOR, blogIndexGroups } from "@/lib/marketing/blog-aeo";
 import { publicPagePhotos, publicPhotoHead } from "@/components/marketing/public-page-photos";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -41,6 +41,14 @@ function BlogPage() {
         {featured ? <div className="lift rounded-[20px]"><article className="ds-card grid overflow-hidden lg:grid-cols-2"><div className="ds-cover-frame"><div className="cover-zoom h-full"><BlogCover src={featured.cover_image_url} alt={`Copertă pentru ${featured.title}`} eager className="h-full min-h-64"/></div></div><div className="flex flex-col justify-center p-6 sm:p-10"><span className="w-fit ds-eyebrow">{featured.category}</span><p className="mt-4 text-sm text-muted-foreground">{roDate(featured.published_at)} · {featured.reading_minutes} min de citit</p><h2 className="mt-3 font-display text-3xl font-semibold text-navy sm:text-4xl">{featured.title}</h2><p className="mt-4 leading-relaxed text-muted-foreground">{featured.excerpt}</p><Button asChild className="btn-lift mt-7 w-fit rounded-full"><Link to="/blog/$slug" params={{ slug: featured.slug }}>Citește articolul <ArrowRight /></Link></Button></div></article></div> : null}
         {rest.length ? <Stagger cycle={3} className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-3">{rest.map((post) => <Reveal key={post.id} className="h-full"><BlogCard post={post}/></Reveal>)}</Stagger> : null}
         {filtered.length > visible + 1 ? <div className="mt-10 text-center"><Button type="button" variant="outline" className="h-11 rounded-full" onClick={() => setVisible((count) => count + 9)}>Încarcă mai multe</Button></div> : null}
+        {/* Mereu în HTML-ul de pe server, indiferent de filtru și de câte carduri sunt încărcate. */}
+        <section aria-labelledby="toate-articolele" className="mt-16 border-t border-border pt-10">
+          <h2 id="toate-articolele" className="font-display text-2xl font-semibold text-navy sm:text-3xl">Toate articolele</h2>
+          <div className="mt-8 grid gap-x-10 gap-y-8 md:grid-cols-2 xl:grid-cols-3">{blogIndexGroups(posts).map((group) => <div key={group.category} className="min-w-0">
+            <h3 className="ds-eyebrow">{group.category}</h3>
+            <ul className="mt-3 space-y-2">{group.posts.map((post) => <li key={post.id}><Link to="/blog/$slug" params={{ slug: post.slug }} className="text-base leading-snug text-navy underline-offset-4 hover:underline">{post.title}</Link></li>)}</ul>
+          </div>)}</div>
+        </section>
       </>}
     </section>
   </PublicLayout>;

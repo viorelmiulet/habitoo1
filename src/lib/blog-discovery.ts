@@ -201,5 +201,7 @@ export function buildRssXml(posts: DiscoverableBlogPost[], now = new Date()) {
     const link = `${BLOG_SITE_URL}/blog/${post.slug}`;
     return `    <item>\n      <title>${escapeXml(post.title)}</title>\n      <link>${escapeXml(link)}</link>\n      <guid isPermaLink="true">${escapeXml(link)}</guid>\n      <pubDate>${new Date(post.published_at ?? post.updated_at).toUTCString()}</pubDate>\n      <description>${escapeXml(post.excerpt)}</description>\n    </item>`;
   });
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0">\n  <channel>\n    <title>Blog Habitoo</title>\n    <link>${BLOG_SITE_URL}/blog</link>\n    <description>Sfaturi practice pentru agenții imobiliare.</description>\n    <language>ro-RO</language>\n    ${items.join("\n") }\n  </channel>\n</rss>\n`;
+  const newest = articles.map((post) => new Date(post.published_at ?? post.updated_at).getTime()).filter(Number.isFinite).sort((a, b) => b - a)[0];
+  const lastBuild = newest === undefined ? "" : `<lastBuildDate>${new Date(newest).toUTCString()}</lastBuildDate>\n    `;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n  <channel>\n    <title>Blog Habitoo</title>\n    <link>${BLOG_SITE_URL}/blog</link>\n    <description>Sfaturi practice pentru agenții imobiliare.</description>\n    <language>ro-RO</language>\n    <atom:link href="${BLOG_SITE_URL}/blog/rss.xml" rel="self" type="application/rss+xml" />\n    ${lastBuild}${items.join("\n") }\n  </channel>\n</rss>\n`;
 }
