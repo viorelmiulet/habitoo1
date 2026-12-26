@@ -16557,6 +16557,10 @@ export type Database = {
         Args: { _development_id: string; _property_ids: string[] }
         Returns: string[]
       }
+      development_clone_tick: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       development_location_complete: {
         Args: { _city: string; _county: string; _lat: number; _lng: number }
         Returns: boolean
@@ -16579,6 +16583,10 @@ export type Database = {
         Returns: undefined
       }
       development_portal_job_step: { Args: { _job_id: string }; Returns: Json }
+      development_route_other_pending: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       development_summaries: { Args: { _ids: string[] }; Returns: Json }
       development_unit_operation_advance: {
         Args: { _index: number; _job_id: string; _reason: string }
@@ -16593,6 +16601,10 @@ export type Database = {
         Returns: Json
       }
       development_unit_summary: { Args: { _id: string }; Returns: Json }
+      development_worker_pending: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       duplicate_property_exact: {
         Args: {
           _documents: Json
