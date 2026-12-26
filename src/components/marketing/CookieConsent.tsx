@@ -59,8 +59,9 @@ export function CookieConsent() {
         >
           {/* Cele trei acțiuni au aceeași greutate vizuală: refuzul este la fel
               de accesibil ca acceptarea (cerință legală, nu preferință). */}
-          <div className="panel mx-auto flex w-full max-w-5xl flex-col gap-3 p-4 sm:gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
-            <p className="text-sm leading-relaxed text-muted-foreground">
+          {/* Pe telefon: text mai mic și butoanele pe un rând (de la 380px), ca fereastra să nu acopere prima parte a paginii. */}
+          <div className="panel mx-auto flex w-full max-w-5xl flex-col gap-2 p-3 sm:gap-4 sm:p-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+            <p className="text-xs leading-snug text-muted-foreground sm:text-sm sm:leading-relaxed">
               Folosim cookie-uri strict necesare pentru funcționarea site-ului. Pentru analiză și
               marketing avem nevoie de acordul tău. Poți refuza sau îți poți retrage acordul
               oricând.{" "}
@@ -68,22 +69,26 @@ export function CookieConsent() {
                 Politica de confidențialitate
               </Link>
             </p>
-            <div className="grid gap-2 sm:grid-cols-3 lg:shrink-0">
+            <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-3 lg:shrink-0">
               <Button
                 variant="outline"
-                className="sm:min-w-36"
+                className="px-2 text-xs sm:min-w-36 sm:px-4 sm:text-sm"
                 onClick={() => persist({ analytics: true, marketing: true })}
               >
                 Acceptă toate
               </Button>
               <Button
                 variant="outline"
-                className="sm:min-w-36"
+                className="px-2 text-xs sm:min-w-36 sm:px-4 sm:text-sm"
                 onClick={() => persist({ analytics: false, marketing: false })}
               >
                 Doar necesare
               </Button>
-              <Button variant="outline" className="sm:min-w-36" onClick={() => setPanelOpen(true)}>
+              <Button
+                variant="outline"
+                className="col-span-2 px-2 text-xs min-[380px]:col-span-1 sm:min-w-36 sm:px-4 sm:text-sm"
+                onClick={() => setPanelOpen(true)}
+              >
                 Personalizează
               </Button>
             </div>

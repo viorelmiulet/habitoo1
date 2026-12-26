@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   Building2,
   Eye,
@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
+import { RoutePending } from "@/components/app/LoadingState";
 import { AuthRouteError } from "@/components/auth/AuthRouteError";
 import { PublicLogo } from "@/components/marketing/PublicLogo";
 import { useApplyPublicTheme } from "@/hooks/use-theme";
@@ -50,7 +51,23 @@ export const Route = createFileRoute("/login")({
   errorComponent: AuthRouteError,
 });
 
+const noSubscription = () => () => {};
+
+/**
+ * Paginile protejate nu se desenează pe server: serverul trimite scheletul de așteptare, iar browserul
+ * ajunge aici prin redirecționare înainte de prima desenare. Prima desenare repetă scheletul primit,
+ * apoi apare formularul; altfel React raportează o nepotrivire și redesenează toată pagina.
+ */
+function useServerSentPendingShell(): boolean {
+  const hydrating = useSyncExternalStore(noSubscription, () => false, () => true);
+  return hydrating && typeof document !== "undefined" && document.querySelector("[data-route-pending]") !== null;
+}
+
 export function LoginPage() {
+  return useServerSentPendingShell() ? <RoutePending /> : <LoginForm />;
+}
+
+function LoginForm() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { redirect: requestedRedirect } = Route.useSearch();

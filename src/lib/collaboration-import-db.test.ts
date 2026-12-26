@@ -7,7 +7,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
-import { APPROX_RADIUS_M, approximateCoords } from "./geo";
+import { APPROX_RADIUS_M, approximateCoords, publicCoords } from "./geo";
 import { importCollaborationOfferCore, runCollaborationImportImages, COLLABORATION_IMPORT_FAILED_TEXT, type CollaborationImportImage, type CollaborationImportImagePorts, type CollaborationImportResult } from "./collaboration-import";
 
 let db: PGlite;
@@ -149,6 +149,8 @@ create policy properties_upd on properties for update to authenticated using (or
   await db.exec(readFileSync("drizzle/migrations/0402_hs4a_property_commercial_location.sql", "utf8"));
   // CO4: punctul aproximativ al originalului.
   await db.exec(readFileSync(process.env["CO4_SQL"] ?? `drizzle/migrations/${readdirSync("drizzle/migrations").find((f) => f.includes("_co4_"))}`, "utf8").replace(/--> statement-breakpoint/g, ""));
+  // CO5: punctul public al copiei = punctul public al originalului.
+  await db.exec(readFileSync(process.env["CO5_SQL"] ?? `drizzle/migrations/${readdirSync("drizzle/migrations").find((f) => f.includes("_co5_"))}`, "utf8").replace(/--> statement-breakpoint/g, ""));
 });
 afterAll(async () => db.close());
 
@@ -510,12 +512,20 @@ describe("CO4 — punctul aproximativ de pe hartă la importul din Colaborare", 
     expect(await sqlCoords(EXACT.lat, EXACT.lng, OFFER)).not.toEqual(EXACT);
   });
 
-  it("original aproximativ: copia are punctul aproximativ al originalului, la cel mult 300 m, fără stradă și adresă", async () => {
+  it("original aproximativ: punctul public al copiei este punctul public al originalului, la cel mult 300 m, fără stradă și adresă", async () => {
     const before = await snapshot(OFFER);
     const r = await importAs(BOGDAN, OFFER);
     const copy = await property(r.propertyId);
     const expected = approximateCoords(EXACT.lat, EXACT.lng, OFFER);
-    expect({ lat: copy["lat"], lng: copy["lng"] }).toEqual(expected);
+    // CO5: aplicația deplasează orice punct fără locație exactă după id-ul proprietății; pentru copie rezultatul
+    // trebuie să fie punctul public al originalului, nu unul deplasat a doua oară.
+    const stored = { lat: copy["lat"] as number, lng: copy["lng"] as number };
+    const shown = publicCoords({ id: r.propertyId, ...stored, location_precise: copy["location_precise"] as boolean });
+    expect(shown).toMatchObject({ precise: false, radiusM: APPROX_RADIUS_M });
+    expect(Math.abs(shown!.lat - expected.lat)).toBeLessThanOrEqual(1.5e-6);
+    expect(Math.abs(shown!.lng - expected.lng)).toBeLessThanOrEqual(1.5e-6);
+    expect(stored).not.toEqual(EXACT);
+    expect(metres(stored, expected)).toBeLessThanOrEqual(APPROX_RADIUS_M + 1);
     expect(expected).not.toEqual(EXACT);
     expect(metres(EXACT, expected)).toBeGreaterThan(0);
     expect(metres(EXACT, expected)).toBeLessThanOrEqual(APPROX_RADIUS_M);
@@ -525,6 +535,22 @@ describe("CO4 — punctul aproximativ de pe hartă la importul din Colaborare", 
     const everything = JSON.stringify([copy, r, await rows("select * from notifications"), await rows("select * from audit_logs"), await rows("select * from collaboration_imports")]);
     for (const secret of ["44.4612345", "26.1012345", "Secretă", "014459"]) expect(everything).not.toContain(secret);
     expect(await snapshot(OFFER)).toBe(before);
+  });
+
+  it("CO5: punctul public al copiei rămâne cel al originalului pentru mai multe locuri și importatori", async () => {
+    const places: [number, number][] = [[44.4612345, 26.1012345], [46.770439, 23.591423], [47.158455, 27.601442], [44.181, 28.6348], [45.7489, 21.2087], [43.6187, 25.3534]];
+    for (const [i, [lat, lng]] of places.entries()) {
+      await db.query("update properties set lat = $2, lng = $3 where id = $1", [OFFER, lat, lng]);
+      const agent = i % 2 === 0 ? BOGDAN : THIRD_AGENT;
+      const r = await importAs(agent, OFFER);
+      const copy = await property(r.propertyId);
+      const shown = publicCoords({ id: r.propertyId, lat: copy["lat"] as number, lng: copy["lng"] as number, location_precise: false })!;
+      const expected = approximateCoords(lat, lng, OFFER);
+      expect(Math.abs(shown.lat - expected.lat), `${lat},${lng}`).toBeLessThanOrEqual(1.5e-6);
+      expect(Math.abs(shown.lng - expected.lng), `${lat},${lng}`).toBeLessThanOrEqual(1.5e-6);
+      expect(metres({ lat, lng }, shown)).toBeLessThanOrEqual(APPROX_RADIUS_M + 1);
+      await db.query("delete from collaboration_imports where property_id = $1", [r.propertyId]);
+    }
   });
 
   it("original exact: copia are coordonatele și adresa, ca înainte", async () => {
