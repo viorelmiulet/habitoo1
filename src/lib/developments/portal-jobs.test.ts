@@ -1,5 +1,5 @@
 import {it,expect,vi} from 'vitest';
-import {runDevelopmentPortalJob,applyDevelopmentPortalChanges,type DevelopmentPortalJob} from './portal-jobs';
+import {runDevelopmentPortalJob,runDevelopmentPortalUnit,applyDevelopmentPortalChanges,type DevelopmentPortalJob} from './portal-jobs';
 const job:DevelopmentPortalJob={id:'j',organization_id:'o',development_id:'d',portal_key:'cauta',enabled:true,requested_by:'a',attempts:1,total:2};
 it('unitatea retrasă manual este sărită fără cereri către portaluri',async()=>{
  const apply=vi.fn();const advance=vi.fn();const release=vi.fn();
@@ -40,4 +40,12 @@ it('eșecurile și rezultatele lipsă numesc portalul; o excepție la bifări nu
  const advance=vi.fn();const apply=vi.fn(async(input:Parameters<Parameters<typeof applyDevelopmentPortalChanges>[2]>[0])=>{if(!input.superadmin)throw new Error('Indisponibil');return {results:[]};});
  await runDevelopmentPortalJob({...job,total:1,changes},{step:async()=>({index:0,propertyId:'copy',skip:false,portals:[],changes}),advance,finish:vi.fn(),release:vi.fn()},(j,i)=>applyDevelopmentPortalChanges(j,i,apply));
  expect(advance).toHaveBeenCalledWith('j',0,'clickimob: Indisponibil; cauta-ro: Indisponibil; imobli: Operație neconfirmată.');expect(apply).toHaveBeenCalledTimes(2);
+});
+it('AL2: o unitate păstrează operația revendicată; ultima unitate o închide',async()=>{
+ const advance=vi.fn(),finish=vi.fn();const ok=async()=>[{ok:true,message:null}];
+ expect(await runDevelopmentPortalUnit(job,{step:async()=>({index:0,propertyId:'copy',portals:['cauta'],skip:false}),advance,finish},ok)).toEqual({processed:1,finished:false});
+ expect(finish).not.toHaveBeenCalled();expect(advance).toHaveBeenCalledWith('j',0,null);
+ expect(await runDevelopmentPortalUnit(job,{step:async()=>({index:1,propertyId:'copy',portals:['cauta'],skip:false}),advance,finish},ok)).toEqual({processed:1,finished:true});
+ expect(finish).toHaveBeenCalledWith('j',null);
+ expect(await runDevelopmentPortalUnit(job,{step:async()=>null,advance,finish},ok)).toEqual({processed:0,finished:true});
 });

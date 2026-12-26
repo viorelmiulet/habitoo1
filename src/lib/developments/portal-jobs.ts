@@ -31,16 +31,25 @@ export async function applyDevelopmentPortalChanges(job:DevelopmentPortalJob,ite
  }
  return out;
 }
-export async function runDevelopmentPortalJob(job:DevelopmentPortalJob,db:DevelopmentPortalJobDb,apply:(job:DevelopmentPortalJob,item:DevelopmentPortalItem)=>Promise<PortalResult[]>) {
- if(job.attempts>3){await db.finish(job.id,'Operația s-a întrerupt de mai multe ori fără progres.');return {processed:0};}
+/** One unit of a claimed operation, keeping the lease: the caller releases it once, when it stops working on the job. */
+export async function runDevelopmentPortalUnit(job:DevelopmentPortalJob,db:Omit<DevelopmentPortalJobDb,'release'>,apply:(job:DevelopmentPortalJob,item:DevelopmentPortalItem)=>Promise<PortalResult[]>):Promise<{processed:number;finished:boolean}> {
+ if(job.attempts>3){await db.finish(job.id,'Operația s-a întrerupt de mai multe ori fără progres.');return {processed:0,finished:true};}
  try {
-  const item=await db.step(job.id);if(!item){await db.finish(job.id,null);return {processed:0};}
+  const item=await db.step(job.id);if(!item){await db.finish(job.id,null);return {processed:0,finished:true};}
   let reason:string|null=null;
   // Nothing unit-facing in this operation (only a parent-only portal changed): the unit is left untouched.
   const untouched=unitPortalChanges(item.changes??developmentPortalJobChanges(job)).length===0;
   if(!item.skip&&!untouched)try{const results=await apply(job,item);reason=results.length?results.filter(r=>!r.ok).map(r=>`${r.portalId??job.portal_key}: ${r.message??'Portal neconfirmat.'}`).join('; ')||null:'Operație neconfirmată.';}catch(e){reason=`${unitPortalChanges(item.changes??developmentPortalJobChanges(job)).map(c=>c.portal_key).join(', ')}: ${e instanceof Error?e.message:'Portalul nu a putut fi actualizat.'}`;}
   await db.advance(job.id,item.index,reason);
-  if(item.index+1>=job.total)await db.finish(job.id,null);else await db.release(job.id);
-  return {processed:1};
+  if(item.index+1>=job.total){await db.finish(job.id,null);return {processed:1,finished:true};}
+  return {processed:1,finished:false};
+ }catch(e){await db.finish(job.id,e instanceof Error?e.message:'Operația nu a putut continua.');return {processed:0,finished:true};}
+}
+/** One unit, then the lease is released (or the operation closed after its last unit). */
+export async function runDevelopmentPortalJob(job:DevelopmentPortalJob,db:DevelopmentPortalJobDb,apply:(job:DevelopmentPortalJob,item:DevelopmentPortalItem)=>Promise<PortalResult[]>) {
+ try {
+  const r=await runDevelopmentPortalUnit(job,db,apply);
+  if(!r.finished)await db.release(job.id);
+  return {processed:r.processed};
  }catch(e){await db.finish(job.id,e instanceof Error?e.message:'Operația nu a putut continua.');return {processed:0};}
 }
