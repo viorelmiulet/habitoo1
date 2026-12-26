@@ -252,14 +252,32 @@ export type MapPropertyOptions = {
   /**
    * Prezent doar pentru portalurile care primesc comisionul ofertei (`feedCommissionPortal`):
    * implicitele agenției, citite o singură dată pe cerere. Lipsă = câmpurile de comision nu apar.
+   * `agencyChangedAt` (doar portalurile din `feedCommissionSignalPortal`): ultima modificare a agenției;
+   * o ofertă fără comision propriu depinde de implicit, deci `datamodificare` nu poate fi mai veche.
    */
-  commission?: { agency: AgencyCommissionDefaults | null };
+  commission?: { agency: AgencyCommissionDefaults | null; agencyChangedAt?: string | null };
 };
 
 /** Portalurile al căror feed primește comisionul exact al ofertei. */
-const COMMISSION_FEED_PORTALS: readonly string[] = ["imobiliaremilitari"];
+const COMMISSION_FEED_PORTALS: readonly string[] = ["imobiliaremilitari", "clickimob"];
 export function feedCommissionPortal(portal: string | null | undefined): boolean {
   return !!portal && COMMISSION_FEED_PORTALS.includes(portal);
+}
+
+/** Portalurile pentru care schimbarea implicitului agenției împinge `datamodificare` a ofertelor care îl folosesc. */
+const COMMISSION_SIGNAL_PORTALS: readonly string[] = ["clickimob"];
+export function feedCommissionSignalPortal(portal: string | null | undefined): boolean {
+  return !!portal && COMMISSION_SIGNAL_PORTALS.includes(portal);
+}
+
+/** `datamodificare` pentru portal: data ofertei sau, la ofertă fără comision propriu, data agenției dacă e mai nouă. */
+function commissionAwareModified(p: PropertyRow, commission: MapPropertyOptions["commission"]): string | null {
+  const own = p.updated_at ?? null;
+  const agency = commission?.agencyChangedAt ?? null;
+  if (!agency || (p.commission ?? "").trim() !== "") return own;
+  const agencyTime = Date.parse(agency);
+  if (!Number.isFinite(agencyTime)) return own;
+  return own && Date.parse(own) >= agencyTime ? own : agency;
 }
 
 function feedCommission(p: PropertyRow, agency: AgencyCommissionDefaults | null, transaction: CommissionTransaction): FeedCommission | null {
@@ -345,7 +363,7 @@ export function mapPropertyToFeed(p: PropertyRow, options: MapPropertyOptions): 
     agent: options.agent?.full_name ?? null,
     agent_id: p.assigned_to ?? null,
     dataadaugare: p.created_at ?? null,
-    datamodificare: p.updated_at ?? null,
+    datamodificare: commissionAwareModified(p, options.commission),
     adresa: location.address,
     titlu: { ro: p.title, en: null },
     descriere: { ro: p.description ?? null, en: null },

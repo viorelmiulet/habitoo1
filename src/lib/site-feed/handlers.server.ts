@@ -25,6 +25,7 @@ import {
   mapAgent,
   mapPropertyToFeed,
   feedCommissionPortal,
+  feedCommissionSignalPortal,
   parsePagination,
   FEED_PUBLIC_STATUSES,
   type ProfileRow,
@@ -42,12 +43,14 @@ type CommissionReader = { from: (table: "organizations") => any };
 /**
  * Implicitele de comision ale agenției, citite o singură dată pe cerere și numai pentru
  * tokenul de index al unui portal care primește comisionul ofertei. Altfel `undefined`.
+ * Pentru portalurile din `feedCommissionSignalPortal` se adaugă data ultimei modificări a agenției.
  */
 export async function feedCommissionOption(db: CommissionReader, auth: Pick<FeedAuthOk, "portal" | "organizationId">): Promise<MapPropertyOptions["commission"]> {
   if (!feedCommissionPortal(auth.portal)) return undefined;
-  const { data, error } = await db.from("organizations").select("default_commission_sale, default_commission_rent").eq("id", auth.organizationId).maybeSingle();
+  const { data, error } = await db.from("organizations").select("default_commission_sale, default_commission_rent, updated_at").eq("id", auth.organizationId).maybeSingle();
   if (error) throw error;
-  return { agency: data ?? null };
+  const agency = data ? { default_commission_sale: data.default_commission_sale ?? null, default_commission_rent: data.default_commission_rent ?? null } : null;
+  return feedCommissionSignalPortal(auth.portal) ? { agency, agencyChangedAt: data?.updated_at ?? null } : { agency };
 }
 
 function missingScope(scope: string): FeedHandlerResult {

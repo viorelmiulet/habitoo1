@@ -211,6 +211,8 @@ Lista și detaliul folosesc aceeași schemă: **câmpurile existente plus cele d
 | `pretfaratva` | number sau null | Întotdeauna null; nu se calculează un preț fără TVA. |
 | `tvainclus` | boolean sau null | Valoarea explicită a includerii TVA; null când nu este specificată. Nu justifică derivarea automată a unui preț net. |
 | `comisioncumparator` | string sau null | Întotdeauna null; nu este expus un comision intern. |
+| `comision_vanzare` | object sau null; **absent** în afara feedurilor ClickImob și Imobiliare Militari | `{ "text": string, "procent": number sau null }` la ofertă de vânzare; comisionul anunțului, altfel implicitul agenției la vânzare, altfel null. `procent` 0 = fără comision; null = textul nu e un singur procent. |
+| `comision_inchiriere` | object sau null; **absent** în afara feedurilor ClickImob și Imobiliare Militari | Aceeași formă, la ofertă de închiriat, cu implicitul agenției la închiriere. |
 | `referintaexterna` | string sau null | Referință externă a ofertei, dacă există; diferită de idstr. |
 | `images` | object[] | Galeria publicabilă. Schema completă a elementelor este mai jos. |
 | `publicare` | boolean | true pentru ofertele eligibile returnate de aceste endpointuri. |
@@ -781,6 +783,10 @@ Erorile /media au forma text descrisă în secțiunea 4. O excepție apărută �
 - /media/{id} nu trece prin acest limiter de autentificare; implementarea rutei nu declară o limită numerică proprie.
 - La 429 nu există în acești handleri header Retry-After sau headere de cotă. Integrarea trebuie să trateze codul și să evite reluările în rafală; nu considerați eroarea drept retragere.
 - Răspunsurile JSON reușite au Cache-Control: private, max-age=60 și X-Habitoo-API-Version: habitoo-site-feed/1.1. Erorile JSON folosesc no-store. Nu există implementare ETag/Last-Modified ori răspuns condițional 304 în aceste handleri.
+
+### Comisionul ofertei și semnalul de schimbare
+
+`comision_vanzare` și `comision_inchiriere` apar numai în feedurile citite cu tokenul ClickImob sau Imobiliare Militari; în feedul Imobli și în toate celelalte câmpurile lipsesc, iar exemplele din secțiunea 7 rămân valabile. Comisionul de colaborare între agenții nu se trimite. Numai în feedul ClickImob, `datamodificare` a unei oferte fără comision propriu este cea mai nouă dintre modificarea ofertei și modificarea agenției, ca schimbarea comisionului implicit să fie văzută la următoarea citire. Detalii: `docs/site-feed-api.md`.
 
 ## 9. Frecvența citirii
 

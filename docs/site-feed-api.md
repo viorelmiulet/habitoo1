@@ -131,12 +131,13 @@ semnat, temporar; nu se expun căi interne de storage sau credențiale.
   `clasificareteren` depinde de `properties.category`.
   `portals` provine din publicările active plus convenția de tag `portal:<nume>`.
 
-## Comisionul ofertei — doar portalul Imobiliare Militari
+## Comisionul ofertei — doar portalurile Imobiliare Militari și ClickImob
 
-Feedul citit cu tokenul de index al portalului `imobiliaremilitari` (listă și
-detaliu) are două câmpuri în plus. Niciun alt portal, tokenul de site, Partner
-API sau mvaimobiliare nu le primește: acolo câmpurile lipsesc cu totul, iar
-`comisioncumparator` rămâne `null` peste tot.
+Feedul citit cu tokenul de index al portalului `imobiliaremilitari` sau
+`clickimob` (listă și detaliu) are două câmpuri în plus. Niciun alt portal,
+tokenul de site, Partner API sau mvaimobiliare nu le primește: acolo câmpurile
+lipsesc cu totul, iar `comisioncumparator` rămâne `null` peste tot. Indexul
+agențiilor nu conține oferte, deci nu are aceste câmpuri.
 
 | Câmp | Când are valoare | Formă |
 | --- | --- | --- |
@@ -154,6 +155,25 @@ API sau mvaimobiliare nu le primește: acolo câmpurile lipsesc cu totul, iar
   rămâne doar `text`.
 - `0` înseamnă fără comision și este diferit de `null` (comision nedeclarat).
 - Comisionul de colaborare între agenții nu se trimite niciodată.
+
+### Cum află ClickImob de o schimbare de comision
+
+Feedul nu are ETag, hash sau instantaneu salvat; răspunsurile se construiesc la
+fiecare citire (cache privat de 60 de secunde), iar singurul semnal de schimbare
+pe ofertă este `datamodificare`.
+
+- Comisionul anunțului se schimbă: `datamodificare` se actualizează ca la orice
+  editare a anunțului. Semnalul acesta este comun tuturor portalurilor și exista
+  deja; celelalte portaluri recitesc o ofertă al cărei conținut, pentru ele, nu
+  s-a schimbat.
+- Comisionul implicit al agenției se schimbă: anunțurile nu sunt atinse. Doar în
+  feedul ClickImob, o ofertă fără comision propriu are `datamodificare` egală cu
+  cea mai nouă dintre modificarea ofertei și modificarea agenției. Celelalte
+  portaluri, inclusiv Imobiliare Militari, văd `datamodificare` neschimbată.
+- Data agenției se schimbă la orice editare a agenției, nu doar a comisionului,
+  deci ClickImob poate reprocesa aceste oferte și fără o schimbare reală.
+- Ordinea listei rămâne după modificarea ofertei; o ofertă semnalată astfel nu
+  urcă pe prima pagină.
 
 ## Sincronizare
 
