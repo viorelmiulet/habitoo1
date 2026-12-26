@@ -16436,6 +16436,10 @@ export type Database = {
         Args: { _org?: string }
         Returns: number
       }
+      collaboration_approximate_coords: {
+        Args: { _lat: number; _lng: number; _seed: string }
+        Returns: Record<string, unknown>
+      }
       collaboration_auto_activate: {
         Args: { _actor: string; _org: string; _source: string }
         Returns: number

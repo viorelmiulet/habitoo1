@@ -7,6 +7,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
+import { APPROX_RADIUS_M, approximateCoords } from "./geo";
 import { importCollaborationOfferCore, runCollaborationImportImages, COLLABORATION_IMPORT_FAILED_TEXT, type CollaborationImportImage, type CollaborationImportImagePorts, type CollaborationImportResult } from "./collaboration-import";
 
 let db: PGlite;
@@ -146,6 +147,8 @@ create policy properties_upd on properties for update to authenticated using (or
   // CO3: copiile din ansambluri nu sunt oferte.
   await db.exec(readFileSync(process.env["CO3_SQL"] ?? `drizzle/migrations/${readdirSync("drizzle/migrations").find((f) => f.includes("_co3_"))}`, "utf8"));
   await db.exec(readFileSync("drizzle/migrations/0402_hs4a_property_commercial_location.sql", "utf8"));
+  // CO4: punctul aproximativ al originalului.
+  await db.exec(readFileSync(process.env["CO4_SQL"] ?? `drizzle/migrations/${readdirSync("drizzle/migrations").find((f) => f.includes("_co4_"))}`, "utf8").replace(/--> statement-breakpoint/g, ""));
 });
 afterAll(async () => db.close());
 
@@ -268,8 +271,10 @@ describe("importul unei oferte din Colaborare", () => {
   it("locația exactă nu se copiază când originalul nu o publică și se copiază când o publică", async () => {
     const approximate = await property((await importAs(BOGDAN, OFFER)).propertyId);
     expect(approximate).toMatchObject({ county: "București", city: "București Sector 1", district: "Floreasca", location_precise: false,
-      address: null, street: null, street_number: null, lat: null, lng: null, postal_code: null, postal_code_source: null });
+      address: null, street: null, street_number: null, postal_code: null, postal_code_source: null });
     expect(JSON.stringify(approximate)).not.toContain("Secretă");
+    // CO4: coordonatele exacte nu se copiază; copia primește punctul aproximativ (verificat în detaliu mai jos).
+    expect(approximate["lat"]).not.toBe(44.4612345); expect(approximate["lng"]).not.toBe(26.1012345);
     const exact = await property((await importAs(BOGDAN, PRECISE_OFFER)).propertyId);
     expect(exact).toMatchObject({ county: "București", city: "București Sector 1", district: "Floreasca", location_precise: true,
       address: "Str. Secretă 12, bl. 4", street: "Str. Secretă", street_number: "12", lat: 44.4612345, lng: 26.1012345, postal_code: "014459",
@@ -473,5 +478,76 @@ describe("rezultatul importului pentru utilizator", () => {
     await expect(importCollaborationOfferCore({ rpc: async () => ({ data: null, error: { code: "P0002", message: "Oferta nu mai este disponibilă în Colaborare." } }) }, OFFER)).rejects.toThrow("Oferta nu mai este disponibilă în Colaborare.");
     await expect(importCollaborationOfferCore({ rpc: async () => ({ data: null, error: { code: "57014", message: "canceling statement due to statement timeout" } }) }, OFFER)).rejects.toThrow(COLLABORATION_IMPORT_FAILED_TEXT);
     await expect(importCollaborationOfferCore({ rpc: async () => ({ data: { created: true }, error: null }) }, OFFER)).rejects.toThrow(COLLABORATION_IMPORT_FAILED_TEXT);
+  });
+});
+
+describe("CO4 — punctul aproximativ de pe hartă la importul din Colaborare", () => {
+  const EXACT = { lat: 44.4612345, lng: 26.1012345 };
+  const sqlCoords = async (lat: number, lng: number, seed: string) => one<{ lat: number; lng: number }>("select lat, lng from collaboration_approximate_coords($1::float8, $2::float8, $3)", [lat, lng, seed]);
+  const metres = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+    const rad = Math.PI / 180, dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+    return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+  };
+
+  it("funcția din bază dă același punct ca approximateCoords, pentru id-uri și coordonate diferite", async () => {
+    const places: [number, number][] = [
+      [44.4612345, 26.1012345], [46.770439, 23.591423], [45.657975, 25.601198], [47.158455, 27.601442], [44.181, 28.6348], [45.7489, 21.2087],
+      [43.6187, 25.3534], [48.2651, 26.6236], [44.3302, 23.7949], [47.0465, 21.9189], [45.1, 24.3667], [44.9365, 26.0229],
+      [0, 0], [-33.8688, 151.2093], [64.1466, -21.9426], [89.9999, 10], [-89.5, -170.123456], [44.4267674, 26.1025384],
+    ];
+    let checked = 0;
+    for (const [i, [lat, lng]] of places.entries()) {
+      for (const seed of [id(1000 + i), `${(0x9e3779b1 * (i + 1) >>> 0).toString(16).padStart(8, "0")}-1f2e-4d3c-8b5a-${String(i * 7919 + 13).padStart(12, "0")}`]) {
+        expect(await sqlCoords(lat, lng, seed), `${lat},${lng} ${seed}`).toEqual(approximateCoords(lat, lng, seed));
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(20);
+    // Determinist și dependent de id: aceleași intrări, același punct; alt id, alt punct.
+    expect(await sqlCoords(EXACT.lat, EXACT.lng, OFFER)).toEqual(await sqlCoords(EXACT.lat, EXACT.lng, OFFER));
+    expect(await sqlCoords(EXACT.lat, EXACT.lng, OFFER)).not.toEqual(await sqlCoords(EXACT.lat, EXACT.lng, PRECISE_OFFER));
+    expect(await sqlCoords(EXACT.lat, EXACT.lng, OFFER)).not.toEqual(EXACT);
+  });
+
+  it("original aproximativ: copia are punctul aproximativ al originalului, la cel mult 300 m, fără stradă și adresă", async () => {
+    const before = await snapshot(OFFER);
+    const r = await importAs(BOGDAN, OFFER);
+    const copy = await property(r.propertyId);
+    const expected = approximateCoords(EXACT.lat, EXACT.lng, OFFER);
+    expect({ lat: copy["lat"], lng: copy["lng"] }).toEqual(expected);
+    expect(expected).not.toEqual(EXACT);
+    expect(metres(EXACT, expected)).toBeGreaterThan(0);
+    expect(metres(EXACT, expected)).toBeLessThanOrEqual(APPROX_RADIUS_M);
+    expect(copy).toMatchObject({ location_precise: false, address: null, street: null, street_number: null, postal_code: null, postal_code_source: null,
+      address_building: null, address_staircase: null, address_apartment: null });
+    // Nimic exact nu ajunge în copie, în răspuns, în notificări sau în audit; originalul rămâne neatins.
+    const everything = JSON.stringify([copy, r, await rows("select * from notifications"), await rows("select * from audit_logs"), await rows("select * from collaboration_imports")]);
+    for (const secret of ["44.4612345", "26.1012345", "Secretă", "014459"]) expect(everything).not.toContain(secret);
+    expect(await snapshot(OFFER)).toBe(before);
+  });
+
+  it("original exact: copia are coordonatele și adresa, ca înainte", async () => {
+    expect(await property((await importAs(BOGDAN, PRECISE_OFFER)).propertyId)).toMatchObject({ location_precise: true, lat: EXACT.lat, lng: EXACT.lng,
+      address: "Str. Secretă 12, bl. 4", street: "Str. Secretă", street_number: "12", postal_code: "014459", postal_code_source: "manual" });
+  });
+
+  it("original fără coordonate (sau doar cu una): copia fără coordonate, fără eroare", async () => {
+    await db.query("update properties set lat = null, lng = null where id = $1", [OFFER]);
+    expect(await property((await importAs(BOGDAN, OFFER)).propertyId)).toMatchObject({ lat: null, lng: null, location_precise: false, street: null, address: null });
+    await db.query("update properties set lat = $2 where id = $1", [OFFER, EXACT.lat]);
+    expect(await property((await importAs(THIRD_AGENT, OFFER)).propertyId)).toMatchObject({ lat: null, lng: null, location_precise: false });
+    expect(await rows("select * from collaboration_approximate_coords(null, 26.1, 'x')")).toEqual([{ lat: null, lng: null }]);
+  });
+
+  it("authenticated și anon nu pot apela funcția internă", async () => {
+    for (const role of ["authenticated", "anon"]) {
+      await db.exec(`reset role; set role ${role};`);
+      try {
+        await expect(db.query("select * from public.collaboration_approximate_coords(44.4::float8, 26.1::float8, 'x')")).rejects.toThrow(/permission denied/);
+      } finally { await as(null); }
+    }
+    expect(await rows<{ role: string; allowed: boolean }>("select r as role, has_function_privilege(r, 'public.collaboration_approximate_coords(double precision, double precision, text)', 'execute') as allowed from unnest(array['anon','authenticated','public']) r"))
+      .toEqual([{ role: "anon", allowed: false }, { role: "authenticated", allowed: false }, { role: "public", allowed: false }]);
   });
 });
