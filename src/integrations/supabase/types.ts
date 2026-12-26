@@ -16553,6 +16553,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      development_clone_new_ids: {
+        Args: { _development_id: string; _property_ids: string[] }
+        Returns: string[]
+      }
       development_location_complete: {
         Args: { _city: string; _county: string; _lat: number; _lng: number }
         Returns: boolean
