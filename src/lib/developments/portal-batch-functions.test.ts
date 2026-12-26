@@ -16,7 +16,7 @@ vi.mock('@/lib/portals.functions',()=>({activatedPortalIds:mocks.activated}));
 vi.mock('@/lib/feed-registry',()=>({feedDefinitions:()=>[]}));
 vi.mock('@/integrations/supabase/client.server',()=>({supabaseAdmin:{rpc:mocks.write}}));
 vi.mock('@/lib/site-feed/complete-read.server',()=>({readCompleteRows:async()=>[]}));
-import {setDevelopmentPortalSelections,setDevelopmentPortalSelection,getDevelopmentPortalSelections} from './portal-selections.functions';
+import {setDevelopmentPortalSelections,setDevelopmentPortalSelection,getDevelopmentPortalSelections,resumeDevelopmentPortalUnits} from './portal-selections.functions';
 const id='00000000-0000-4000-8000-000000000030';
 const jobId='00000000-0000-4000-8000-000000000070';
 const changes=[{portalKey:'clickimob',enabled:true},{portalKey:'imobli',enabled:true},{portalKey:'storia',enabled:false}];
@@ -78,3 +78,30 @@ it('administratorul activează orice portal eligibil, fără listă restrictivă
  expect((await getDevelopmentPortalSelections({data:{id}})).allowedPortals).toBeNull();
  await setDevelopmentPortalSelections({data:{id,changes}});expect(mocks.write).toHaveBeenCalledTimes(1);
 });
+// PP3 — reluarea unităților rămase.
+it('reluarea verifică drepturile și trimite un singur RPC cu portalul, actorul și portalurile eligibile',async()=>{
+ mocks.write.mockResolvedValue({data:{ok:true,jobId,total:141},error:null});
+ expect(await resumeDevelopmentPortalUnits({data:{id,portalKey:'storia'}})).toEqual({ok:true,jobId,total:141,message:null});
+ expect(mocks.access).toHaveBeenCalledWith('can_access_development',{_id:id,_edit:true});expect(mocks.write).toHaveBeenCalledTimes(1);
+ expect(mocks.write).toHaveBeenCalledWith('resume_development_portal_units',{_development_id:id,_actor_id:'00000000-0000-4000-8000-000000000010',_portal_key:'storia',_eligible_portals:expect.arrayContaining(['clickimob','imobli','storia'])});
+ expect(mocks.upsert).not.toHaveBeenCalled();
+});
+it('reluarea fără unități rămase întoarce mesajul fix, fără operație',async()=>{
+ mocks.write.mockResolvedValue({data:{ok:true,jobId:null,total:0},error:null});
+ expect(await resumeDevelopmentPortalUnits({data:{id,portalKey:'clickimob'}})).toEqual({ok:true,jobId:null,total:0,message:'Toate unitățile sunt deja trimise pe acest portal.'});
+});
+it('reluarea refuză fără drept de editare, portalul neeligibil și portalul nepermis agentului, înaintea oricărei scrieri',async()=>{
+ await expect(resumeDevelopmentPortalUnits({data:{id,portalKey:'bad-portal'}})).rejects.toThrow('bad-portal: Portalul nu este eligibil pentru ansamblu.');
+ asAgent({can_create:false,allowed_portals:['clickimob']});
+ await expect(resumeDevelopmentPortalUnits({data:{id,portalKey:'imobli'}})).rejects.toThrow('Nepermis de administrator');
+ mocks.access.mockResolvedValue({data:false,error:null});
+ await expect(resumeDevelopmentPortalUnits({data:{id,portalKey:'clickimob'}})).rejects.toThrow('Nu ai drepturi să editezi acest ansamblu.');
+ expect(mocks.write).not.toHaveBeenCalled();
+});
+it('reluarea transmite refuzul bazei cu numele afișat al portalului',async()=>{
+ mocks.write.mockResolvedValue({data:null,error:{message:'storia: O operație este deja în curs pe acest portal.'}});
+ await expect(resumeDevelopmentPortalUnits({data:{id,portalKey:'storia'}})).rejects.toThrow('Storia.ro: O operație este deja în curs pe acest portal.');
+ mocks.write.mockResolvedValue({data:null,error:{message:'storia: Portalul nu este bifat la ansamblu.'}});
+ await expect(resumeDevelopmentPortalUnits({data:{id,portalKey:'storia'}})).rejects.toThrow('Storia.ro: Portalul nu este bifat la ansamblu.');
+});
+

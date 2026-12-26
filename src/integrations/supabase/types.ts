@@ -16587,6 +16587,14 @@ export type Database = {
         Returns: undefined
       }
       development_portal_job_step: { Args: { _job_id: string }; Returns: Json }
+      development_portal_remaining: {
+        Args: { _development_id: string }
+        Returns: Json
+      }
+      development_portal_remaining_units: {
+        Args: { _development_id: string; _portal_key: string }
+        Returns: string[]
+      }
       development_route_other_pending: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -17721,6 +17729,15 @@ export type Database = {
       }
       restore_lead: { Args: { _id: string }; Returns: string }
       restore_property: { Args: { _id: string }; Returns: string }
+      resume_development_portal_units: {
+        Args: {
+          _actor_id: string
+          _development_id: string
+          _eligible_portals: string[]
+          _portal_key: string
+        }
+        Returns: Json
+      }
       ro_normalize_name: { Args: { _v: string }; Returns: string }
       ro_phone_key: { Args: { _raw: string }; Returns: string }
       save_contract_number_series: {

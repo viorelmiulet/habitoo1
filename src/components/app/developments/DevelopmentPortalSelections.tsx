@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   getDevelopmentPortalSelections,
   getDevelopmentPortalStates,
+  resumeDevelopmentPortalUnits,
   setDevelopmentPortalSelections,
 } from '@/lib/developments/portal-selections.functions';
 import { UNIT_OPERATION_STARTED, type UnitOperationResult } from '@/lib/developments/unit-operations';
@@ -19,6 +20,7 @@ export function DevelopmentPortalSelections({ id, editable, storiaConnected, mis
   const load = useServerFn(getDevelopmentPortalSelections);
   const loadStates = useServerFn(getDevelopmentPortalStates);
   const save = useServerFn(setDevelopmentPortalSelections);
+  const resume = useServerFn(resumeDevelopmentPortalUnits);
   const qc = useQueryClient();
   const [draft, setDraft] = useState<Record<string, boolean>>({});
   const q = useQuery({
@@ -71,6 +73,22 @@ export function DevelopmentPortalSelections({ id, editable, storiaConnected, mis
     onError: error => {
       toast.error(errorMessage(error, 'Selecțiile nu au putut fi salvate.'));
       void q.refetch();
+    },
+  });
+
+  // Units left unticked by an interrupted operation: started only by this button, for one free ticked portal.
+  const refetchSelections = q.refetch;
+  const resumeMutation = useMutation({
+    mutationFn: (portalKey: string) => resume({ data: { id, portalKey } }),
+    onSuccess: started => {
+      if (started.jobId) toast.success(UNIT_OPERATION_STARTED);
+      else if (started.message) toast.info(started.message);
+      void refetchSelections();
+      void states.refetch();
+    },
+    onError: error => {
+      toast.error(errorMessage(error, 'Reluarea nu a putut fi pornită.'));
+      void refetchSelections();
     },
   });
 
@@ -135,6 +153,8 @@ export function DevelopmentPortalSelections({ id, editable, storiaConnected, mis
       const parent = status?.parentOnly && (saved.get(portal.id) === true || status.development?.status !== 'draft') ? status.development : undefined;
       const notAllowed = Boolean(q.data?.allowedPortals) && !q.data?.allowedPortals?.includes(portal.id) && !enabled;
       const working = busy.get(portal.id);
+      const mayEnable = !q.data?.allowedPortals || q.data.allowedPortals.includes(portal.id);
+      const remaining = editable && mayEnable && !working && !portal.parentOnly && saved.get(portal.id) === true ? status?.remaining ?? 0 : 0;
       const developmentLabel = status?.developmentState === 'published' ? 'Publicat' : status?.developmentState === 'error' ? 'Cu erori' : 'Nepublicat';
       return <label key={portal.id} className="flex min-h-11 items-start gap-2">
         <Checkbox
@@ -160,6 +180,11 @@ export function DevelopmentPortalSelections({ id, editable, storiaConnected, mis
           {parent ? <span className="block text-xs text-muted-foreground">Ansamblul: {parent.label}{parent.url ? <> · <a href={parent.url} target="_blank" rel="noopener noreferrer" className="underline" onClick={event => event.stopPropagation()}>Vezi pe {portal.name}</a></> : null}</span> : null}
           {parent?.note ? <span className="block text-xs text-muted-foreground">{parent.note}</span> : null}
           {parent?.error ? <span role="alert" className="block whitespace-pre-line text-xs text-destructive">{parent.error}</span> : null}
+          {remaining > 0 ? <span className="mt-1 block">
+            <Button type="button" variant="outline" size="sm" disabled={resumeMutation.isPending || mutation.isPending} onClick={event => { event.preventDefault(); event.stopPropagation(); resumeMutation.mutate(portal.id); }}>
+              Reia unitățile rămase ({remaining})
+            </Button>
+          </span> : null}
         </span>
       </label>;
     })}</div>

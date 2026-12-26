@@ -24,4 +24,5 @@ export function forbiddenDevelopmentPortal(changes:{portalKey:string;enabled:boo
  if(allowed===null)return null;return changes.find(c=>c.enabled&&!allowed.includes(c.portalKey))?.portalKey??null;
 }
 export const DEVELOPMENT_PORTAL_NOT_ALLOWED='Nepermis de administrator';
+export const DEVELOPMENT_PORTAL_NOTHING_TO_RESUME='Toate unitățile sunt deja trimise pe acest portal.';
 export const DEVELOPMENT_CREATE_NOT_ALLOWED='Administratorul agenției nu ți-a dat dreptul să creezi ansambluri.';

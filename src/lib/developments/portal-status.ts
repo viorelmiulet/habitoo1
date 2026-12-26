@@ -20,6 +20,8 @@ export type DevelopmentPortalStatus = {
   covered: boolean;
   /** Used only for an uncovered portal: units with an enabled publication. */
   selected: number;
+  /** Active units of a ticked portal that are not ticked on it yet; absent when there are none. */
+  remaining?: number;
   /** Storia's investment state, kept separate so it never inflates unit totals. */
   developmentState?: PortalFilterBucket;
   /** Housera: the box publishes only the development, so unit counts do not apply. */

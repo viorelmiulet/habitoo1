@@ -71,6 +71,7 @@ beforeAll(async()=>{
  // PP1 are nevoie de funcția reală din 0390 doar ca nume; în test niciun portal nu este șters.
  await db.exec("create function partner_portal_is_builtin(text) returns boolean language sql stable as $$select true$$;").catch(()=>undefined);
  await db.exec(readFileSync('drizzle/migrations/0428_pp1_development_portal_jobs_per_portal.sql','utf8'));
+ await db.exec(readFileSync('drizzle/migrations/0429_pp3_development_portal_resume_units.sql','utf8'));
  migrationJobAfter=(await db.query("select to_jsonb(j)-'changes'-'batch_transaction' job from development_portal_jobs j where id=$1",[id(90)])).rows[0];
  await db.query('delete from development_portal_jobs where id=$1',[id(90)]);
 });
@@ -290,3 +291,84 @@ it('HC1: o operație doar cu Housera sare unitățile fără nicio cerere de por
  batchApply.mockClear();await runDevelopmentPortalJob(j,worker,(job,i)=>applyDevelopmentPortalChanges(job,i,batchApply));expect(batchApply).not.toHaveBeenCalled();
  await as(null);expect((await db.query("select 1 from portal_publications where portal_key='housera'")).rows).toEqual([]);
 }));
+// PP3 — reluarea unităților rămase nebifate pe un portal al ansamblului.
+const NOT_TICKED='Portalul nu este bifat la ansamblu.';
+async function resume(key:string,actor=10,eligible:string[]=['clickimob','imobli','storia']){
+ await as(null);return safeCall<{ok:boolean;jobId:string|null;total:number}>('resume_development_portal_units',[id(30),id(actor),key,eligible]);
+}
+/** 208 unități active în ansamblu, primele 67 bifate pe portal; întoarce id-urile celor nebifate, sortate. */
+async function seedUnits(key:string){
+ await as(null);await db.query('delete from portal_publications where portal_key=$1',[key]);
+ const existing=(await db.query<{id:string}>('select id from properties where development_id=$1 and deleted_at is null order by id',[id(30)])).rows.map(r=>r.id);
+ const added:string[]=[];for(let n=0;n<208-existing.length;n++)added.push(id(1000+n));
+ await db.query("insert into properties(id,organization_id,reference,assigned_to,status,development_id,cloned_from_property_id,publish_status) select u,$1,'U-'||u,$2,'active',$3,$4,'published' from unnest($5::uuid[]) u",[id(1),id(10),id(30),id(40),added]);
+ await db.exec("set habitoo.development_operation='on'");await db.query("update properties set development_withdrawn_at=null,status='active' where development_id=$1",[id(30)]);await db.exec("set habitoo.development_operation='off'");
+ const all=[...existing,...added].sort();expect(all).toHaveLength(208);
+ await db.query("insert into portal_publications(property_id,portal_key,enabled,status) select u,$1,true,'published' from unnest($2::uuid[]) u",[key,all.slice(0,67)]);
+ return all.slice(67);
+}
+it('PP3: 208 unități, 67 bifate — operația conține exact celelalte 141 și nu scrie nicio bifă',async()=>isolated(async()=>{
+ await seedSelection('clickimob',true);const rest=await seedUnits('clickimob');expect(rest).toHaveLength(141);
+ await as(null);expect(await call('development_portal_remaining',[id(30)])).toMatchObject({clickimob:141});
+ const before=await snapshots();const ticked=(await db.query("select property_id,enabled,status from portal_publications where portal_key='clickimob' order by property_id")).rows;
+ const r=await resume('clickimob');expect(r.jobId).toBeTruthy();expect(r.total).toBe(141);
+ await as(null);const job=(await db.query<{portal_key:string;enabled:boolean;status:string;total:number;processed:number;requested_by:string;property_ids:string[];changes:Change[]}>('select portal_key,enabled,status,total,processed,requested_by,property_ids,changes from development_portal_jobs where id=$1',[r.jobId])).rows[0];
+ expect(job).toMatchObject({portal_key:'clickimob',enabled:true,status:'queued',total:141,processed:0,requested_by:id(10),changes:[{portal_key:'clickimob',enabled:true}]});
+ expect(job?.property_ids).toEqual(rest);
+ const after=await snapshots();expect(after.selections).toEqual(before.selections);expect(after.queues).toEqual(before.queues);expect(after.jobs).toHaveLength(before.jobs.length+1);
+ expect((await db.query("select property_id,enabled,status from portal_publications where portal_key='clickimob' order by property_id")).rows).toEqual(ticked);
+ // Pasul existent al workerului dă prima unitate rămasă, cu bifarea pe acel portal.
+ const claimed=(await db.query<DevelopmentPortalJob>('select * from claim_development_portal_job()')).rows[0];expect(claimed?.id).toBe(r.jobId);
+ expect(await call<DevelopmentPortalItem>('development_portal_job_step',[r.jobId])).toMatchObject({index:0,propertyId:rest[0],skip:false,changes:[{portal_key:'clickimob',enabled:true}]});
+}));
+it('PP3: unitățile șterse, retrase sau inactive sunt excluse',async()=>isolated(async()=>{
+ await seedSelection('clickimob',true);const rest=await seedUnits('clickimob');const [deleted,withdrawn,draft,sold,reserved]=rest;
+ await as(null);await db.exec("set habitoo.development_operation='on'");
+ await db.query('update properties set development_withdrawn_at=now() where id=$1',[withdrawn]);await db.exec("set habitoo.development_operation='off'");
+ await db.exec('alter table properties disable trigger user');
+ await db.query('update properties set deleted_at=now() where id=$1',[deleted]);
+ await db.query("update properties set status='draft' where id=$1",[draft]);await db.query("update properties set status='sold' where id=$1",[sold]);await db.query("update properties set status='reserved' where id=$1",[reserved]);
+ await db.exec('alter table properties enable trigger user');
+ // O bifă dezactivată pe portal contează ca nebifată.
+ await db.query("insert into portal_publications(property_id,portal_key,enabled,status) values($1,'clickimob',false,'disabled')",[rest[5]]);
+ const r=await resume('clickimob');expect(r.total).toBe(137);
+ await as(null);const ids=(await db.query<{property_ids:string[]}>('select property_ids from development_portal_jobs where id=$1',[r.jobId])).rows[0]?.property_ids??[];
+ expect(ids).toEqual(rest.filter(u=>![deleted,withdrawn,draft,sold].includes(u)));expect(ids).toContain(reserved);expect(ids).toContain(rest[5]);
+}));
+it('PP3: portal ocupat, nebifat la ansamblu, neeligibil, doar cu ansamblu sau fără drept — refuzat fără nicio scriere',async()=>isolated(async()=>{
+ await seedSelection('clickimob',true);await seedSelection('imobli',false);await seedSelection('housera',true);await seedUnits('clickimob');
+ const idle=await snapshots();
+ await expect(resume('imobli')).rejects.toThrow(`imobli: ${NOT_TICKED}`);
+ await expect(resume('agency_site')).rejects.toThrow(`agency_site: Portalul nu este eligibil pentru ansamblu.`);
+ await expect(resume('housera',10,['housera'])).rejects.toThrow('housera: Pe acest portal se publică doar ansamblul, fără unități.');
+ await expect(resume('clickimob',11)).rejects.toThrow('Nu ai drepturi să editezi acest ansamblu.');
+ await expect(resume('clickimob',20)).rejects.toThrow('Nu ai drepturi să editezi acest ansamblu.');
+ expect(await snapshots()).toEqual(idle);
+ const first=await resume('clickimob');expect(first.jobId).toBeTruthy();const busy=await snapshots();
+ await expect(resume('clickimob')).rejects.toThrow(`clickimob: ${BUSY_PORTAL}`);
+ expect(await snapshots()).toEqual(busy);
+ // Cât rulează reluarea, debifarea aceluiași portal este refuzată, iar alt portal rămâne liber.
+ await expect(batch([{portal_key:'clickimob',enabled:false}])).rejects.toThrow(`clickimob: ${BUSY_PORTAL}`);
+ expect((await batch([{portal_key:'imobli',enabled:true}])).jobId).toBeTruthy();
+}));
+it('PP3: o operație pe unități în curs blochează reluarea',async()=>isolated(async()=>{
+ await seedSelection('clickimob',true);await seedUnits('clickimob');
+ await as(10);expect(await call<string>('start_development_unit_operation',[id(30),[id(42)],'withdraw'])).toBeTruthy();
+ const before=await snapshots();await expect(resume('clickimob')).rejects.toThrow(BUSY_DEVELOPMENT);expect(await snapshots()).toEqual(before);
+}));
+it('PP3: nimic de reluat — fără operație, iar numărătoarea nu mai arată portalul cu rest',async()=>isolated(async()=>{
+ await seedSelection('clickimob',true);const rest=await seedUnits('clickimob');
+ await as(null);await db.query("insert into portal_publications(property_id,portal_key,enabled,status) select u,'clickimob',true,'published' from unnest($1::uuid[]) u",[rest]);
+ const before=await snapshots();expect(await resume('clickimob')).toEqual({ok:true,jobId:null,total:0});expect(await snapshots()).toEqual(before);
+ await as(null);expect((await call<Record<string,number>>('development_portal_remaining',[id(30)]))['clickimob']).toBe(0);
+}));
+it('PP3: numărătoarea privește doar portalurile bifate la ansamblu, fără cele doar cu ansamblu, iar funcțiile nu pot fi apelate din browser',async()=>isolated(async()=>{
+ await seedSelection('clickimob',true);await seedSelection('imobli',false);await seedSelection('housera',true);await seedUnits('clickimob');
+ await as(null);const counts=await call<Record<string,number>>('development_portal_remaining',[id(30)]);
+ expect(counts['clickimob']).toBe(141);expect(counts).not.toHaveProperty('imobli');expect(counts).not.toHaveProperty('housera');
+ for(const fn of ["resume_development_portal_units(uuid,uuid,text,text[])","development_portal_remaining(uuid)","development_portal_remaining_units(uuid,text)"]){
+  const acl=(await db.query<{a:boolean;b:boolean;c:boolean}>(`select has_function_privilege('authenticated','public.${fn}','execute') a,has_function_privilege('anon','public.${fn}','execute') b,has_function_privilege('service_role','public.${fn}','execute') c`)).rows[0];
+  expect(acl).toEqual({a:false,b:false,c:true});
+ }
+}));
+

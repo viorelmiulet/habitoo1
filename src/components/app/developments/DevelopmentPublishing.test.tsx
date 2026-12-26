@@ -8,7 +8,7 @@ Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});
 const mocks=vi.hoisted(()=>({result:{connected:false,publication:null,units:[],missingFields:[] as string[],contactAgent:null as {name:string;phone:string|null}|null},send:vi.fn()}));
 vi.mock('@tanstack/react-start',()=>({useServerFn:(f:unknown)=>f}));
 vi.mock('@/lib/portals/storia/development.functions',()=>({getDevelopmentPublishing:async()=>mocks.result,requestDevelopmentPublishing:mocks.send}));
-vi.mock('@/lib/developments/portal-selections.functions',()=>({getDevelopmentPortalSelections:async()=>({portals:[{id:'storia',name:'Storia'}],selections:[],activeJobs:[],job:null}),getDevelopmentPortalStates:async()=>({portals:[]}),setDevelopmentPortalSelections:vi.fn()}));
+vi.mock('@/lib/developments/portal-selections.functions',()=>({getDevelopmentPortalSelections:async()=>({portals:[{id:'storia',name:'Storia'}],selections:[],activeJobs:[],job:null}),getDevelopmentPortalStates:async()=>({portals:[]}),setDevelopmentPortalSelections:vi.fn(),resumeDevelopmentPortalUnits:vi.fn()}));
 beforeEach(()=>{mocks.result={connected:false,publication:null,units:[],missingFields:[],contactAgent:null};vi.clearAllMocks();});
 async function renderPublishing(check:(c:HTMLDivElement)=>void){
  const c=document.createElement('div');document.body.append(c);const root=createRoot(c);const qc=new QueryClient({defaultOptions:{queries:{retry:false}}});

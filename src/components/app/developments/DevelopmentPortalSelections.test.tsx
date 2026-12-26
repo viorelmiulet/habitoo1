@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   loadStates: vi.fn(),
   save: vi.fn(),
   legacySave: vi.fn(),
+  resume: vi.fn(),
+  info: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
 }));
@@ -22,8 +24,9 @@ vi.mock('@/lib/developments/portal-selections.functions', () => ({
   getDevelopmentPortalStates: (input: unknown) => mocks.loadStates(input),
   setDevelopmentPortalSelections: (input: unknown) => mocks.save(input),
   setDevelopmentPortalSelection: (input: unknown) => mocks.legacySave(input),
+  resumeDevelopmentPortalUnits: (input: unknown) => mocks.resume(input),
 }));
-vi.mock('@/components/ui/sonner', () => ({ toast: { success: mocks.success, error: mocks.error } }));
+vi.mock('@/components/ui/sonner', () => ({ toast: { success: mocks.success, error: mocks.error, info: mocks.info } }));
 
 type SelectionsData = {
   portals: { id: string; name: string }[];
@@ -409,3 +412,52 @@ it('cardul Housera arată starea ansamblului, linkul public și motivul refuzulu
   expect(mocks.save).not.toHaveBeenCalled();
   confirm.mockRestore();
 });
+
+const unitState = (portalId: string, remaining?: number) => ({ portalId, total: 208, published: 67, errors: 0, unpublished: 141, covered: true, selected: 67, ...(remaining ? { remaining } : {}) });
+
+it('PP3: butonul apare numai cu unități rămase pe un portal bifat și pornește reluarea doar pentru el', async () => {
+  const data = baseData();
+  data.selections.push({ development_id: 'd', portal_key: 'storia', enabled: true });
+  mocks.loadStates.mockResolvedValue({ portals: [unitState('storia', 141), unitState('cauta'), unitState('imobli', 5)] });
+  mocks.resume.mockResolvedValue({ ok: true, jobId: '8a720502-62a4-4df0-a108-aa83888f2de2', total: 141, message: null });
+  const container = await render(data);
+  const buttons = [...container.querySelectorAll('button')].filter(item => item.textContent?.startsWith('Reia unitățile rămase'));
+  expect(buttons.map(item => item.textContent)).toEqual(['Reia unitățile rămase (141)']);
+  expect(checkbox(container, 'Storia — Cont dezvoltator').closest('label')?.contains(buttons[0] ?? null)).toBe(true);
+  await click(button(container, 'Reia unitățile rămase (141)'));
+  expect(mocks.resume).toHaveBeenCalledTimes(1);
+  expect(mocks.resume).toHaveBeenCalledWith({ data: { id: 'd', portalKey: 'storia' } });
+  expect(mocks.save).not.toHaveBeenCalled();
+  expect(checkbox(container, 'Storia — Cont dezvoltator').getAttribute('aria-checked')).toBe('true');
+  expect(container.textContent).not.toContain('modificare de aplicat');
+  expect(mocks.success).toHaveBeenCalledTimes(1);
+});
+
+it('PP3: butonul dispare cât portalul lucrează, la portalul doar cu ansamblu și fără drept de editare', async () => {
+  const data = baseData();
+  (data.portals as { id: string; name: string; parentOnly?: boolean }[]).push({ id: 'housera', name: 'Housera.ro', parentOnly: true });
+  data.selections.push({ development_id: 'd', portal_key: 'storia', enabled: true }, { development_id: 'd', portal_key: 'housera', enabled: true });
+  data.activeJobs = [job('j1', [{ portal_key: 'storia', enabled: true }], 3, 141)];
+  mocks.loadStates.mockResolvedValue({ portals: [unitState('storia', 138), unitState('cauta', 2), { ...unitState('housera', 4), parentOnly: true }] });
+  const container = await render(data);
+  expect([...container.querySelectorAll('button')].map(item => item.textContent).filter(text => text?.startsWith('Reia'))).toEqual(['Reia unitățile rămase (2)']);
+  expect(checkbox(container, 'Storia — Cont dezvoltator').closest('label')?.textContent).toContain('Se publică: 3 din 141 unități');
+
+  const idle = baseData();
+  idle.selections.push({ development_id: 'd', portal_key: 'storia', enabled: true });
+  const readOnly = await render(idle, false);
+  expect(readOnly.textContent).not.toContain('Reia unitățile rămase');
+});
+
+it('PP3: fără nimic de reluat apare mesajul primit, fără mesaj de pornire; refuzul arată motivul', async () => {
+  mocks.loadStates.mockResolvedValue({ portals: [unitState('cauta', 1)] });
+  mocks.resume.mockResolvedValueOnce({ ok: true, jobId: null, total: 0, message: 'Toate unitățile sunt deja trimise pe acest portal.' });
+  const container = await render();
+  await click(button(container, 'Reia unitățile rămase (1)'));
+  expect(mocks.info).toHaveBeenCalledWith('Toate unitățile sunt deja trimise pe acest portal.');
+  expect(mocks.success).not.toHaveBeenCalled();
+  mocks.resume.mockRejectedValueOnce(new Error('cauta.ro: O operație este deja în curs pe acest portal.'));
+  await click(button(container, 'Reia unitățile rămase (1)'));
+  expect(mocks.error).toHaveBeenCalledWith('cauta.ro: O operație este deja în curs pe acest portal.');
+});
+
