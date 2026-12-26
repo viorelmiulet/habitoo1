@@ -68,6 +68,9 @@ beforeAll(async()=>{
  await db.exec(readFileSync('drizzle/migrations/0346_development_portal_batch.sql','utf8'));
  await db.exec(readFileSync('drizzle/migrations/0374_unit_portal_choice_independent.sql','utf8'));
  await db.exec(readFileSync('drizzle/migrations/0406_hc1_parent_only_development_portals.sql','utf8'));
+ // PP1 are nevoie de funcția reală din 0390 doar ca nume; în test niciun portal nu este șters.
+ await db.exec("create function partner_portal_is_builtin(text) returns boolean language sql stable as $$select true$$;").catch(()=>undefined);
+ await db.exec(readFileSync('drizzle/migrations/0428_pp1_development_portal_jobs_per_portal.sql','utf8'));
  migrationJobAfter=(await db.query("select to_jsonb(j)-'changes'-'batch_transaction' job from development_portal_jobs j where id=$1",[id(90)])).rows[0];
  await db.query('delete from development_portal_jobs where id=$1',[id(90)]);
 });
@@ -176,9 +179,67 @@ it('portalul neeligibil și Storia fără cont anulează toate selecțiile și j
  await as(null);await db.exec("update portal_connections set status='disconnected';alter table development_portal_selections disable trigger development_portal_selection_changed");await as(10);await db.exec("update development_portal_selections set enabled=false where portal_key='storia'");await as(null);await db.exec('alter table development_portal_selections enable trigger development_portal_selection_changed');
  const disconnected=await snapshots();await expect(batch([{portal_key:'clickimob',enabled:true},{portal_key:'storia',enabled:true}])).rejects.toThrow('storia: Conectează contul dezvoltator Storia');expect(await snapshots()).toEqual(disconnected);
 }));
-it('o operație activă refuză întregul lot, inclusiv un lot fără efect',async()=>isolated(async()=>{
- await batch([{portal_key:'clickimob',enabled:true}]);const before=await snapshots();await expect(batch([{portal_key:'imobli',enabled:true}])).rejects.toThrow('O operație este deja în curs pentru acest ansamblu.');await expect(batch([{portal_key:'clickimob',enabled:true}])).rejects.toThrow('O operație este deja în curs');expect(await snapshots()).toEqual(before);
+// PP1 — operațiile de portal se blochează pe portal, nu pe tot ansamblul.
+const BUSY_PORTAL='O operație este deja în curs pe acest portal.';const BUSY_DEVELOPMENT='O operație este deja în curs pentru acest ansamblu.';
+/** Pune o bifă fără să pornească o operație, ca stare de plecare. */
+async function seedSelection(key:string,enabled:boolean){await as(null);await db.exec('alter table development_portal_selections disable trigger development_portal_selection_changed');await as(10);await db.query('insert into development_portal_selections(development_id,portal_key,enabled) values($1,$2,$3) on conflict(development_id,portal_key) do update set enabled=excluded.enabled',[id(30),key,enabled]);await as(null);await db.exec('alter table development_portal_selections enable trigger development_portal_selection_changed');}
+async function activeJobs(){await as(null);return (await db.query<{id:string;portal_key:string;enabled:boolean;status:string;changes:Change[]|null}>("select id,portal_key,enabled,status,changes from development_portal_jobs where development_id=$1 and status in ('queued','running') order by portal_key,id",[id(30)])).rows;}
+async function safeToggle(key:string,enabled:boolean){await db.exec('savepoint expected_toggle');try{await toggle(key,enabled);await as(null);await db.exec('release savepoint expected_toggle');}catch(e){await db.exec('rollback to savepoint expected_toggle;release savepoint expected_toggle');await as(null);throw e;}}
+it('PP1: retragere ClickImob în curs, apoi publicare Storia — acceptată, două operații active',async()=>isolated(async()=>{
+ await seedSelection('clickimob',true);await seedSelection('storia',false);
+ const withdraw=await batch([{portal_key:'clickimob',enabled:false}]);expect(withdraw.jobId).toBeTruthy();
+ const publish=await batch([{portal_key:'storia',enabled:true}]);expect(publish.jobId).toBeTruthy();expect(publish.jobId).not.toBe(withdraw.jobId);
+ expect((await activeJobs()).map(j=>[j.portal_key,j.enabled])).toEqual([['clickimob',false],['storia',true]]);
+ await as(null);expect((await db.query("select portal_key,enabled from development_portal_selections where development_id=$1 and portal_key in ('clickimob','storia') order by portal_key",[id(30)])).rows).toEqual([{portal_key:'clickimob',enabled:false},{portal_key:'storia',enabled:true}]);
 }));
+it('PP1: același portal este refuzat, cu numele portalului, pe ambele căi, inclusiv un lot fără efect',async()=>isolated(async()=>{
+ await batch([{portal_key:'clickimob',enabled:true}]);const before=await snapshots();
+ await expect(batch([{portal_key:'clickimob',enabled:false}])).rejects.toThrow(`clickimob: ${BUSY_PORTAL}`);
+ await expect(batch([{portal_key:'clickimob',enabled:true}])).rejects.toThrow(`clickimob: ${BUSY_PORTAL}`);
+ await expect(safeToggle('clickimob',false)).rejects.toThrow(`clickimob: ${BUSY_PORTAL}`);
+ expect(await snapshots()).toEqual(before);
+ // Bifa directă pe alt portal pornește propria operație.
+ await safeToggle('imobli',true);expect((await activeJobs()).map(j=>j.portal_key)).toEqual(['clickimob','imobli']);
+}));
+it('PP1: un lot cu mai multe portaluri este refuzat doar dacă unul se suprapune, fără salvare parțială',async()=>isolated(async()=>{
+ await seedBatch();await batch([{portal_key:'clickimob',enabled:true}]);const before=await snapshots();
+ await expect(batch([{portal_key:'imobli',enabled:true},{portal_key:'clickimob',enabled:false},{portal_key:'imove',enabled:false}])).rejects.toThrow(`clickimob: ${BUSY_PORTAL}`);
+ expect(await snapshots()).toEqual(before);
+ const other=await batch([{portal_key:'imobli',enabled:true},{portal_key:'imove',enabled:false}]);expect(other.jobId).toBeTruthy();
+ expect((await activeJobs()).map(j=>(j.changes??[]).map(c=>c.portal_key))).toEqual([['clickimob'],['imobli','imove']]);
+ // Operația cu două portaluri le blochează pe amândouă.
+ await expect(batch([{portal_key:'imove',enabled:true}])).rejects.toThrow(`imove: ${BUSY_PORTAL}`);
+ await expect(batch([{portal_key:'imobli',enabled:false}])).rejects.toThrow(`imobli: ${BUSY_PORTAL}`);
+}));
+it('PP1: două preluări succesive iau operații diferite, iar aceeași operație nu este preluată de două ori',async()=>isolated(async()=>{
+ const a=await batch([{portal_key:'clickimob',enabled:true}]);const b=await batch([{portal_key:'imobli',enabled:true}]);
+ await as(null);const first=(await db.query<DevelopmentPortalJob>('select * from claim_development_portal_job()')).rows;const second=(await db.query<DevelopmentPortalJob>('select * from claim_development_portal_job()')).rows;const third=(await db.query<DevelopmentPortalJob>('select * from claim_development_portal_job()')).rows;
+ expect([first[0]?.id,second[0]?.id].sort()).toEqual([a.jobId,b.jobId].sort());expect(first[0]?.id).not.toBe(second[0]?.id);expect(third).toHaveLength(0);
+ expect((await activeJobs()).map(j=>j.status)).toEqual(['running','running']);
+}));
+it('PP1: operațiile pe unități rămân blocate de orice operație de portal și invers',async()=>isolated(async()=>{
+ await batch([{portal_key:'clickimob',enabled:true}]);
+ await as(10);await db.exec('savepoint unit_refused');await expect(call('start_development_unit_operation',[id(30),[id(42)],'withdraw'])).rejects.toThrow(BUSY_DEVELOPMENT);await db.exec('rollback to savepoint unit_refused;release savepoint unit_refused');await as(null);
+ await as(null);await db.query("update development_portal_jobs set status='done',finished_at=now() where development_id=$1 and status in ('queued','running')",[id(30)]);
+ await as(10);const unitJob=await call<string>('start_development_unit_operation',[id(30),[id(42)],'withdraw']);expect(unitJob).toBeTruthy();
+ const before=await snapshots();
+ await expect(batch([{portal_key:'imobli',enabled:true}])).rejects.toThrow(BUSY_DEVELOPMENT);
+ await expect(safeToggle('imobli',true)).rejects.toThrow(BUSY_DEVELOPMENT);
+ expect(await snapshots()).toEqual(before);
+}));
+it('PP1: o operație veche, fără changes, își blochează portalul din portal_key',async()=>isolated(async()=>{
+ await seedBatch();await as(null);
+ await db.query("insert into development_portal_jobs(id,organization_id,development_id,portal_key,enabled,requested_by,property_ids,total,status,locked_until) values($1,$2,$3,'imove',true,$4,$5,2,'running',now()+interval '2 minutes')",[id(91),id(1),id(30),id(10),[id(41),id(42)]]);
+ expect((await db.query<{changes:unknown}>('select changes from development_portal_jobs where id=$1',[id(91)])).rows[0]?.changes).toBeNull();
+ await expect(batch([{portal_key:'imove',enabled:false}])).rejects.toThrow(`imove: ${BUSY_PORTAL}`);
+ await expect(safeToggle('imove',false)).rejects.toThrow(`imove: ${BUSY_PORTAL}`);
+ expect((await batch([{portal_key:'clickimob',enabled:true}])).jobId).toBeTruthy();
+}));
+it('PP1: indexul operațiilor active nu mai este unic, iar funcția ajutătoare nu poate fi apelată din browser',async()=>{
+ await as(null);
+ expect((await db.query<{indexdef:string}>("select indexdef from pg_indexes where tablename='development_portal_jobs' and indexname<>'development_portal_jobs_pkey'")).rows.map(r=>r.indexdef.replace(/\s+/g,' '))).toEqual([expect.stringMatching(/^CREATE INDEX development_portal_jobs_open ON public\.development_portal_jobs USING btree \(development_id\) WHERE/)]);
+ for(const role of ['anon','authenticated'])expect((await db.query<{ok:boolean}>("select has_function_privilege($1,'public.development_portal_busy(uuid,text)','execute') ok",[role])).rows[0]?.ok).toBe(false);
+});
 it('modificările fără efect nu scriu selecții și nu creează job, inclusiv o debifare nesalvată',async()=>isolated(async()=>{
  const before=await snapshots();const r=await batch([{portal_key:'storia',enabled:true},{portal_key:'never-selected',enabled:false}]);expect(r).toEqual({ok:true,jobId:null,changes:[]});expect(await snapshots()).toEqual(before);
 }));

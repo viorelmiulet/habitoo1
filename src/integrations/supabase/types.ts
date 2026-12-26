@@ -16570,6 +16570,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      development_portal_busy: {
+        Args: { _development_id: string; _portal_key: string }
+        Returns: boolean
+      }
       development_portal_job_advance: {
         Args: { _index: number; _job_id: string; _reason: string }
         Returns: undefined
