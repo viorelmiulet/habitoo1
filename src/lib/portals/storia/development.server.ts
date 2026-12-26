@@ -8,6 +8,7 @@ import {readStoriaAdvertError} from './advert-errors';
 import type {StoriaEventShape} from './leads.server';
 import type {Tables} from '@/integrations/supabase/types';
 import {readInvestmentData} from './investment-data.server';
+import {readPortalRows} from '../paginated-read.server';
 import {storiaDevWaitDecision,STORIA_DEV_MAX_JOBS,STORIA_DEV_BUDGET_MS,STORIA_DEV_UNCONFIRMED,type StoriaDevWaitEntity} from './development-queue';
 type Db=(typeof import('@/integrations/supabase/client.server'))['supabaseAdmin'];
 async function request(org:string,method:'POST'|'PUT',path:string,payload?:unknown,account:'agency'|'developer'='developer'){
@@ -22,17 +23,44 @@ async function investmentPayload(db:Db,d:Tables<'developments'>){
  if(warnings.length)console.warn('[storia investment]',d.id,warnings.join(' '));
  return advert;
 }
-export async function prepareInvestmentUnits(db:Db,parent:Tables<'development_portal_publications'>){
- if(parent.status!=='published'||!parent.external_uuid||!parent.desired_active)return;
- const {data:choice,error:choiceError}=await db.from('development_portal_selections').select('enabled').eq('development_id',parent.development_id).eq('portal_key','storia').maybeSingle();if(choiceError)throw choiceError;if(!choice?.enabled)return;
- const {data:properties}=await db.from('properties').select('id,for_sale,for_rent').eq('development_id',parent.development_id).is('deleted_at',null).is('development_withdrawn_at',null).in('status',['active','reserved','negotiation']);
- for(const p of properties??[]){const {data:selected}=await db.from('portal_publications').select('enabled').eq('property_id',p.id).eq('portal_key','storia').maybeSingle();if(!selected?.enabled)continue;
+type UnitProperty={id:string;for_sale:boolean|null;for_rent:boolean|null};
+type UnitRow=Tables<'storia_development_units'>;
+const UNIT_STATUSES=['active','reserved','negotiation'] as const;
+/** Părintele publicat, dorit activ și Storia bifat la ansamblu: singura stare în care se înscriu unități. */
+async function investmentAcceptsUnits(db:Db,parent:Tables<'development_portal_publications'>):Promise<boolean>{
+ if(parent.status!=='published'||!parent.external_uuid||!parent.desired_active)return false;
+ const {data:choice,error:choiceError}=await db.from('development_portal_selections').select('enabled').eq('development_id',parent.development_id).eq('portal_key','storia').maybeSingle();if(choiceError)throw choiceError;
+ return Boolean(choice?.enabled);
+}
+/** Înscrie o unitate deja verificată (bifată, activă), pentru tranzacțiile ei active; `existing` = rândurile ei din storia_development_units. */
+async function queueInvestmentUnit(db:Db,parent:Tables<'development_portal_publications'>,p:UnitProperty,existingUnits:UnitRow[]){
  for(const tx of ['sale','rent'] as const){if(!(tx==='sale'?p.for_sale:p.for_rent))continue;
- const {data:existing}=await db.from('storia_development_units').select('*').eq('property_id',p.id).eq('transaction_kind',tx).maybeSingle();
+ const existing=existingUnits.find(u=>u.transaction_kind===tx);
  if(existing&&existing.development_id!==parent.development_id&&existing.status!=='withdrawn')throw new Error('Așteaptă confirmarea retragerii din ansamblul anterior.');
  const {data:u,error}=await db.from('storia_development_units').upsert({id:existing?.id,property_id:p.id,transaction_kind:tx,development_id:parent.development_id,organization_id:parent.organization_id,connection_id:parent.connection_id,...(existing?.development_id!==parent.development_id?{external_uuid:null,status:'queued'}:{})},{onConflict:'property_id,transaction_kind'}).select('id').single();if(error)throw error;
  if(u)await db.rpc('queue_storia_development',{_id:parent.development_id,_operation:'unit',_unit:u.id});
- }}
+ }
+}
+/** ST1: toate unitățile bifate ale ansamblului, cu citiri grupate (pagini de 1.000), nu câte una pe unitate. */
+export async function prepareInvestmentUnits(db:Db,parent:Tables<'development_portal_publications'>){
+ if(!(await investmentAcceptsUnits(db,parent)))return;
+ const dev=parent.development_id;
+ const [{data:properties},{data:selected},{data:units}]=await Promise.all([
+  readPortalRows<UnitProperty>(()=>db.from('properties').select('id,for_sale,for_rent').eq('development_id',dev).is('deleted_at',null).is('development_withdrawn_at',null).in('status',UNIT_STATUSES)),
+  readPortalRows<{property_id:string}>(()=>db.from('portal_publications').select('id,property_id,properties!inner(development_id)').eq('portal_key','storia').eq('enabled',true).eq('properties.development_id',dev)),
+  readPortalRows<UnitRow>(()=>db.from('storia_development_units').select('*,properties!inner(development_id)').eq('properties.development_id',dev)),
+ ]);
+ const ticked=new Set(selected.map(s=>s.property_id));
+ const byProperty=new Map<string,UnitRow[]>();for(const u of units){const list=byProperty.get(u.property_id);if(list)list.push(u);else byProperty.set(u.property_id,[u]);}
+ for(const p of properties){if(!ticked.has(p.id))continue;await queueInvestmentUnit(db,parent,p,byProperty.get(p.id)??[]);}
+}
+/** ST1: o singură unitate, cu aceleași condiții ca pregătirea întregului ansamblu. */
+export async function prepareInvestmentUnit(db:Db,parent:Tables<'development_portal_publications'>,propertyId:string){
+ if(!(await investmentAcceptsUnits(db,parent)))return;
+ const {data:p}=await db.from('properties').select('id,for_sale,for_rent').eq('id',propertyId).eq('development_id',parent.development_id).is('deleted_at',null).is('development_withdrawn_at',null).in('status',UNIT_STATUSES).maybeSingle();if(!p)return;
+ const {data:selected}=await db.from('portal_publications').select('enabled').eq('property_id',p.id).eq('portal_key','storia').maybeSingle();if(!selected?.enabled)return;
+ const {data:units}=await db.from('storia_development_units').select('*').eq('property_id',p.id);
+ await queueInvestmentUnit(db,parent,p,units??[]);
 }
 /** SD1: `true` = operația s-a încheiat aici (repusă în coadă sau expirată); `false` = continuă cu trimiterea. */
 async function waitForPrevious(db:Db,job:Tables<'storia_development_jobs'>,table:'development_portal_publications'|'storia_development_units',entity:StoriaDevWaitEntity&{id:string}):Promise<boolean>{
@@ -114,7 +142,7 @@ export async function syncDevelopmentClone(db:Db,organizationId:string,propertyI
  if(!p?.development_id)return 'none';
  const {data:parent}=await db.from('development_portal_publications').select('*').eq('development_id',p.development_id).eq('organization_id',organizationId).eq('portal','storia').maybeSingle();
  if(!parent?.desired_active||parent.status!=='published'||!parent.external_uuid)return 'none';
- await prepareInvestmentUnits(db,parent);return 'queued_publish';
+ await prepareInvestmentUnit(db,parent,propertyId);return 'queued_publish';
 }
 export async function queueDevelopmentClone(organizationId:string,propertyId:string,withdraw:boolean,live:boolean):Promise<void>{
  if(!live)return;

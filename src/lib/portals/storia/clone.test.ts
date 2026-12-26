@@ -11,7 +11,7 @@ function fakeDb(rows:Rows,lists:Record<string,unknown[]>){
 }
 const parent={development_id:'d',organization_id:'o',connection_id:'c',external_uuid:'parent',status:'published',desired_active:true};
 it('asocierea unui anunț deja publicat pe Storia nu creează retragere pentru contul de agenție',async()=>{
- const {db,rpc,upserts}=fakeDb({properties:{development_id:'d'},development_portal_publications:parent,portal_publications:{enabled:true},portal_listings:{external_id:'SALE:agency-uuid'}},{properties:[{id:'p',for_sale:true,for_rent:false}],storia_development_units:[]});
+ const {db,rpc,upserts}=fakeDb({properties:{id:'p',development_id:'d',for_sale:true,for_rent:false},development_portal_publications:parent,development_portal_selections:{enabled:true},portal_publications:{enabled:true},portal_listings:{external_id:'SALE:agency-uuid'}},{properties:[{id:'p',for_sale:true,for_rent:false}],storia_development_units:[]});
  expect(await syncDevelopmentClone(db as never,'o','p',false)).toBe('queued_publish');
  const ops=rpc.mock.calls.map(c=>(c as unknown[])[1] as {_operation:string});
  expect(ops.map(o=>o._operation)).toEqual(['unit']);
