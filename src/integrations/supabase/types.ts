@@ -16595,6 +16595,16 @@ export type Database = {
         Args: { _development_id: string; _portal_key: string }
         Returns: string[]
       }
+      development_resync: {
+        Args: {
+          _actor_id: string
+          _allowed_portals: string[]
+          _eligible_portals: string[]
+          _organization_id: string
+          _start: boolean
+        }
+        Returns: Json
+      }
       development_route_other_pending: {
         Args: Record<PropertyKey, never>
         Returns: boolean
