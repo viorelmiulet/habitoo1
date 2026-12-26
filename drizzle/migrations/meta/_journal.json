@@ -2962,6 +2962,13 @@
       "when": 1798268732589,
       "tag": "0422_sea13_indexnow_db_delivery",
       "breakpoints": true
+    },
+    {
+      "idx": 423,
+      "version": "7",
+      "when": 1798272047360,
+      "tag": "0423_ap1_private_listing_import_location",
+      "breakpoints": true
     }
   ]
 }
