@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "Habitoo — API pentru integrarea portalurilor",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "description": "API pentru indexul agențiilor, anunțuri JSON, fotografii, lead-uri, vizualizări și XML Kyero v3. Toate exemplele sunt fictive. Cheia de index descoperă agențiile; tokenul fiecărei agenții autorizează accesul numai la aceasta. Folosiți Bearer; /sites/v1 nu acceptă token în query. Scopuri: feed:read, agents:read, leads:write. Limită orientativă: 120 cereri/60 secunde pentru aceeași cheie și adresă IP, inclusiv XML; media nu are o limită specifică. Limita poate varia între cereri: tratați 429 prin reîncercare cu întârziere progresivă. Parcurgeți toate paginile înainte de reconciliere; ordinea poate varia între pagini și nu există cursor sau instantaneu comun. Agențiile în perioada de retragere au inventar gol. XML și index: generarea incompletă întoarce 503 cu Retry-After: 300. Nu retrageți anunțuri după un răspuns care nu e 200 complet."
   },
   "x-developer-guide": {
@@ -26,6 +26,11 @@
       "Trimiteți un message_id stabil pentru fiecare lead și un event_id stabil pentru fiecare eveniment de vizualizare. event_id previne incrementul dublu la retrimitere, inclusiv după rotirea cheii portalului. Fără event_id, nu retrimiteți automat POST visits după un timeout. La 503 așteptați Retry-After: 300; la 429 folosiți întârziere progresivă."
     ],
     "history": [
+      {
+        "version": "1.5.0",
+        "date": "2026-12-26",
+        "description": "Comisionul ofertei, aditiv și numai în feedurile ClickImob și Imobiliare Militari: comision_vanzare și comision_inchiriere. Celelalte feeduri nu primesc câmpurile; comisioncumparator rămâne null."
+      },
       {
         "version": "1.4.0",
         "date": "2026-12-09",
@@ -2722,7 +2727,7 @@
               "string",
               "null"
             ],
-            "description": "Data ultimei modificări în format ISO."
+            "description": "Data ultimei modificări în format ISO. Numai în feedul ClickImob, la o ofertă fără comision propriu, este cea mai recentă dintre modificarea ofertei și modificarea datelor agenției, astfel încât schimbarea comisionului implicit să fie vizibilă la următoarea citire; ordinea listei rămâne după modificarea ofertei."
           },
           "adresa": {
             "type": [
@@ -3142,6 +3147,28 @@
           "comisioncumparator": {
             "type": "null"
           },
+          "comision_vanzare": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeedCommission"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Numai în feedurile ClickImob și Imobiliare Militari; în celelalte feeduri câmpul lipsește. Comisionul perceput clientului la vânzare: cel stabilit pe anunț sau, în lipsa lui, comisionul implicit al agenției la vânzare. null dacă oferta nu este de vânzare sau comisionul nu este declarat."
+          },
+          "comision_inchiriere": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeedCommission"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Numai în feedurile ClickImob și Imobiliare Militari; în celelalte feeduri câmpul lipsește. Comisionul perceput clientului la închiriere: cel stabilit pe anunț sau, în lipsa lui, comisionul implicit al agenției la închiriere. null dacă oferta nu este de închiriat sau comisionul nu este declarat."
+          },
           "referintaexterna": {
             "type": [
               "string",
@@ -3530,7 +3557,42 @@
           "ansamblu_id",
           "piata"
         ],
-        "description": "Toate câmpurile sunt prezente; null înseamnă valoare indisponibilă, nu câmp absent. Listele de valori includ null unde este permis. Câmpuri rezervate pentru compatibilitate, întotdeauna null: titlu.en, descriere.en, nrfronturistradale, latimedrumacces, caroiaj, pretfaratva, comisioncumparator, custom1, custom2, eficienta_energetica, consum_specific, indice_emisii, consum_energie_regenerabila, energy.clasa, energy.consum, energy.emisii."
+        "description": "Toate câmpurile sunt prezente, cu excepția comision_vanzare și comision_inchiriere, care apar numai în feedurile ClickImob și Imobiliare Militari; null înseamnă valoare indisponibilă, nu câmp absent. Listele de valori includ null unde este permis. Câmpuri rezervate pentru compatibilitate, întotdeauna null: titlu.en, descriere.en, nrfronturistradale, latimedrumacces, caroiaj, pretfaratva, comisioncumparator, custom1, custom2, eficienta_energetica, consum_specific, indice_emisii, consum_energie_regenerabila, energy.clasa, energy.consum, energy.emisii."
+      },
+      "FeedCommission": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Comisionul așa cum a fost introdus de agenție, fără spațiile de la capete; text liber."
+          },
+          "procent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Procentul, numai când textul conține clar un singur procent: un singur număr, scris singur sau urmat de %. 0 înseamnă fără comision și este diferit de null. null când textul nu poate fi citit ca un singur procent, de exemplu „1 chirie” sau un interval; folosiți atunci text."
+          }
+        },
+        "required": [
+          "text",
+          "procent"
+        ],
+        "examples": [
+          {
+            "text": "0%",
+            "procent": 0
+          },
+          {
+            "text": "2,5 % + TVA",
+            "procent": 2.5
+          },
+          {
+            "text": "1 chirie",
+            "procent": null
+          }
+        ],
+        "description": "Comisionul ofertei pentru o tranzacție. Comisionul de colaborare între agenții nu este inclus în feed."
       },
       "FeedImage": {
         "type": "object",
