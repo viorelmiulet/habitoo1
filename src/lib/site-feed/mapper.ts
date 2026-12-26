@@ -9,6 +9,7 @@ import { publicLocation } from "@/lib/geo";
 import { watermarkUrlSuffix } from "@/lib/watermark";
 import { landTypeOptions } from "@/lib/property-taxonomy";
 
+import { commissionSinglePercent, effectiveCommission, type AgencyCommissionDefaults, type CommissionTransaction } from "@/lib/property-commission";
 export type PropertyRow = Tables<"properties">;
 export type PropertyImageRow = Tables<"property_images">;
 export type ProfileRow = Tables<"profiles">;
@@ -32,6 +33,9 @@ export type FeedAgent = {
   poza: string | null;
   activ: boolean;
 };
+
+/** Comisionul efectiv al ofertei pe o tranzacție: textul introdus și procentul, când textul este clar un singur procent. */
+export type FeedCommission = { text: string; procent: number | null };
 
 export type FeedProperty = {
   ansamblu_id: string | null;
@@ -97,6 +101,9 @@ export type FeedProperty = {
   pretfaratva: number | null;
   tvainclus: boolean | null;
   comisioncumparator: string | null;
+  /** Doar în feedul portalului Imobiliare Militari; absente în rest. */
+  comision_vanzare?: FeedCommission | null;
+  comision_inchiriere?: FeedCommission | null;
   referintaexterna: string | null;
   images: FeedImage[];
   publicare: boolean;
@@ -242,7 +249,23 @@ export type MapPropertyOptions = {
   portalKeys?: string[];
   /** Amprenta watermark-ului agenției (`watermarkFingerprint`); lipsă = adresă fără amprentă. */
   watermark?: string | null;
+  /**
+   * Prezent doar pentru portalurile care primesc comisionul ofertei (`feedCommissionPortal`):
+   * implicitele agenției, citite o singură dată pe cerere. Lipsă = câmpurile de comision nu apar.
+   */
+  commission?: { agency: AgencyCommissionDefaults | null };
 };
+
+/** Portalurile al căror feed primește comisionul exact al ofertei. */
+const COMMISSION_FEED_PORTALS: readonly string[] = ["imobiliaremilitari"];
+export function feedCommissionPortal(portal: string | null | undefined): boolean {
+  return !!portal && COMMISSION_FEED_PORTALS.includes(portal);
+}
+
+function feedCommission(p: PropertyRow, agency: AgencyCommissionDefaults | null, transaction: CommissionTransaction): FeedCommission | null {
+  const effective = effectiveCommission(p, agency, transaction);
+  return effective ? { text: effective.value, procent: commissionSinglePercent(effective.value) } : null;
+}
 
 /** Finisajele publicabile, adunate din grupurile de checkbox ale formularului. */
 function finishes(p: PropertyRow): string[] {
@@ -382,6 +405,13 @@ export function mapPropertyToFeed(p: PropertyRow, options: MapPropertyOptions): 
     tvainclus: typeof p.vat_included === "boolean" ? p.vat_included : null,
     // `properties.commission` este comision intern (nepublic) → nu se expune.
     comisioncumparator: null,
+    // Comisionul către client, doar pentru portalul care îl primește; comisionul de colaborare nu se trimite niciodată.
+    ...(options.commission
+      ? {
+          comision_vanzare: forSale ? feedCommission(p, options.commission.agency, "sale") : null,
+          comision_inchiriere: forRent ? feedCommission(p, options.commission.agency, "rent") : null,
+        }
+      : {}),
     referintaexterna: p.external_id ?? null,
     images,
     publicare: p.publish_status === "published",

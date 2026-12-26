@@ -24,16 +24,31 @@ import {
   httpsUrlOrNull,
   mapAgent,
   mapPropertyToFeed,
+  feedCommissionPortal,
   parsePagination,
   FEED_PUBLIC_STATUSES,
   type ProfileRow,
   type PropertyImageRow,
   type PropertyRow,
+  type MapPropertyOptions,
 } from "@/lib/site-feed/mapper";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type FeedHandlerResult = { response: Response; items?: number };
+
+type CommissionReader = { from: (table: "organizations") => any };
+
+/**
+ * Implicitele de comision ale agenției, citite o singură dată pe cerere și numai pentru
+ * tokenul de index al unui portal care primește comisionul ofertei. Altfel `undefined`.
+ */
+export async function feedCommissionOption(db: CommissionReader, auth: Pick<FeedAuthOk, "portal" | "organizationId">): Promise<MapPropertyOptions["commission"]> {
+  if (!feedCommissionPortal(auth.portal)) return undefined;
+  const { data, error } = await db.from("organizations").select("default_commission_sale, default_commission_rent").eq("id", auth.organizationId).maybeSingle();
+  if (error) throw error;
+  return { agency: data ?? null };
+}
 
 function missingScope(scope: string): FeedHandlerResult {
   return { response: errorResponse(403, `Missing scope: ${scope}`), items: 0 };
@@ -170,6 +185,7 @@ export async function handlePropertiesList(
 
   const { baseUrl, publicSiteUrl } = feedUrlsForRequest(url);
   const watermark = await loadWatermarkFingerprint(supabaseAdmin, auth.organizationId);
+  const commission = await feedCommissionOption(supabaseAdmin, auth);
   const feed = buildPaginatedFeed({
     data: rows.map((row) =>
       mapPropertyToFeed(row, {
@@ -179,6 +195,7 @@ export async function handlePropertiesList(
         agent: row.assigned_to ? (agentById.get(row.assigned_to) ?? null) : null,
         portalKeys: portalsByProperty.get(row.id) ?? [],
         watermark,
+        commission,
       }),
     ),
     total: count ?? 0,
@@ -260,6 +277,7 @@ export async function handlePropertyDetail(
     agent: agent.data ?? null,
     portalKeys: portalsByProperty.get(row.id) ?? [],
     watermark: await loadWatermarkFingerprint(supabaseAdmin, auth.organizationId),
+    commission: await feedCommissionOption(supabaseAdmin, auth),
   });
 
   return {

@@ -66,3 +66,19 @@ export function commissionChangeAudit(before: string | null | undefined, after: 
   const action = to === null ? `Comision șters (era „${from}”)` : from === null ? `Comision setat: „${to}”` : `Comision modificat: „${from}” → „${to}”`;
   return { action, oldValues: { commission: from }, newValues: { commission: to } };
 }
+
+/**
+ * Procentul dintr-un text de comision, doar când textul conține clar un singur procent:
+ * un singur număr, scris singur („0”, „2”) sau urmat de „%” („50%”, „2,5 % + TVA”, „50% din chirie”).
+ * „1 chirie”, intervalele și orice text cu mai multe numere dau `null`. 0 este o valoare, nu lipsă.
+ */
+export function commissionSinglePercent(text: string | null | undefined): number | null {
+  const value = filled(text);
+  if (value === null) return null;
+  const numbers = value.match(/\d+(?:[.,]\d+)?/g) ?? [];
+  if (numbers.length !== 1) return null;
+  const hit = /^(\d+(?:[.,]\d+)?)$/.exec(value) ?? /^[^\d]*?(\d+(?:[.,]\d+)?)\s*%/.exec(value);
+  if (!hit || /^\s*-/.test(value)) return null;
+  const n = Number(hit[1]!.replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+}

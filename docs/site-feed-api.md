@@ -131,6 +131,30 @@ semnat, temporar; nu se expun căi interne de storage sau credențiale.
   `clasificareteren` depinde de `properties.category`.
   `portals` provine din publicările active plus convenția de tag `portal:<nume>`.
 
+## Comisionul ofertei — doar portalul Imobiliare Militari
+
+Feedul citit cu tokenul de index al portalului `imobiliaremilitari` (listă și
+detaliu) are două câmpuri în plus. Niciun alt portal, tokenul de site, Partner
+API sau mvaimobiliare nu le primește: acolo câmpurile lipsesc cu totul, iar
+`comisioncumparator` rămâne `null` peste tot.
+
+| Câmp | Când are valoare | Formă |
+| --- | --- | --- |
+| `comision_vanzare` | oferta este de vânzare (`devanzare`) | `{ "text": string, "procent": number \| null }` sau `null` |
+| `comision_inchiriere` | oferta este de închiriat (`deinchiriere`) | `{ "text": string, "procent": number \| null }` sau `null` |
+
+- Valoarea este comisionul efectiv al ofertei: comisionul de pe anunț; dacă e
+  gol, comisionul implicit al agenției pentru acea tranzacție (vânzare sau
+  închiriere); altfel `null`. Un comision propriu al anunțului se aplică ambelor
+  tranzacții ale unei oferte de vânzare și închiriere.
+- `text` este valoarea introdusă, fără spațiile de la capete.
+- `procent` este număr doar când textul conține clar un singur procent: `0%`,
+  `0`, `50%`, `2`, `2,5 % + TVA` → `0`, `0`, `50`, `2`, `2.5`. Pentru `1 chirie`,
+  intervale (`2-3%`) sau text cu mai multe numere, `procent` este `null` și
+  rămâne doar `text`.
+- `0` înseamnă fără comision și este diferit de `null` (comision nedeclarat).
+- Comisionul de colaborare între agenții nu se trimite niciodată.
+
 ## Sincronizare
 
 Feedul este pull-based: site-ul citește `/properties` periodic și folosește
