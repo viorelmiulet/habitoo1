@@ -10613,7 +10613,7 @@
     "src/lib/market/indices/eurostat.server.ts": "sha256:2aa55f2197df21e884cd8bf6adb2f7ea1104e298c281d03386f3ab5bcce7047e",
     "src/lib/market/ingest.ts": "sha256:3b8cc0089af438c9d4cf8e88612e787c64980fdba821cd6607b1df5af0c876fa",
     "src/lib/market/normalize.ts": "sha256:3da6878ae5dac1844e509999c17d803db2dd440409f91521f2ee6358a0dbede7",
-    "src/lib/marketing/indexnow.server.ts": "sha256:3c9b7ab39cb8242d9aebeed71d5334308dd5f07c0bdee556b9a31639169c5fe2",
+    "src/lib/marketing/indexnow.server.ts": "sha256:f56fb36c7e2ffa57e8cbbd1ae5c15d590a680aad173e7c5ce5ca125a23842ba8",
     "src/lib/matching.ts": "sha256:07714ab19f1c4c308fad1ef2f51ccc161279ea8136d996a935263318f87625e3",
     "src/lib/meta/core.ts": "sha256:04a148333ca26f55411eaaeb719290e7741e7495aaf612788f430f8a8c729251",
     "src/lib/meta/data-deletion-email.server.ts": "sha256:076f0f14153a2664e4fe9e67920afef17f278e4d5ec7c357461176bd2f8ec344",
