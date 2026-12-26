@@ -3018,6 +3018,13 @@
       "when": 1798283512027,
       "tag": "0430_sy6_orphan_development_copies",
       "breakpoints": true
+    },
+    {
+      "idx": 431,
+      "version": "7",
+      "when": 1798284098881,
+      "tag": "0431_sy7_align_development_copies",
+      "breakpoints": true
     }
   ]
 }
