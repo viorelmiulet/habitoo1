@@ -2955,6 +2955,13 @@
       "when": 1798136735973,
       "tag": "0421_nm1_blog_android_app_name",
       "breakpoints": true
+    },
+    {
+      "idx": 422,
+      "version": "7",
+      "when": 1798268732589,
+      "tag": "0422_sea13_indexnow_db_delivery",
+      "breakpoints": true
     }
   ]
 }

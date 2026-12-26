@@ -13958,6 +13958,22 @@ export type Database = {
         }
         Relationships: []
       }
+      seo_indexnow_requests: {
+        Row: {
+          created_at: string
+          request_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          request_id: number
+        }
+        Update: {
+          created_at?: string
+          request_id?: number
+        }
+        Relationships: []
+      }
       site_feed_access_logs: {
         Row: {
           created_at: string
@@ -17942,6 +17958,18 @@ export type Database = {
         }
       }
       seo_indexnow_claim: { Args: Record<PropertyKey, never>; Returns: boolean }
+      seo_indexnow_post: {
+        Args: { _body: Json; _endpoint: string }
+        Returns: number
+      }
+      seo_indexnow_response: {
+        Args: { _id: number }
+        Returns: {
+          arrived: boolean
+          retry_after: string
+          status: number
+        }[]
+      }
       set_development_portal_selections: {
         Args: {
           _actor_id: string
