@@ -114,6 +114,22 @@ function windowsTypeUrn(p: PropertyRow): string | null {
  * `office-building`…), așa că trimitem candidații în ordine de preferință și
  * filtrul final păstrează primul confirmat pentru categoria respectivă.
  */
+/**
+ * ST2: valori pe care instantaneul taxonomiei le listează la `urn:concept:type`
+ * (prezent doar pe categoriile de spații comerciale), dar pe care Storia le
+ * respinge la validarea anunțului cu „Valoare invalida”. Dovada: 27 de
+ * notificări `advert_posted_error` / `advert_put_error` între 1 și 26 dec 2026,
+ * toate pentru `{ urn: "urn:concept:type", value: "urn:concept:block" }` trimis
+ * ca o singură valoare. Atributul este opțional, deci valoarea respinsă se omite;
+ * `urn:concept:building-type` rămâne neschimbat.
+ */
+export const STORIA_STORE_TYPE_REFUSED: readonly string[] = ["urn:concept:block"];
+
+/** `urn:concept:type`: aceiași candidați ca tipul clădirii, fără valorile respinse de portal. */
+function storeTypeUrns(p: PropertyRow): string[] {
+  return buildingTypeUrns(p).filter((v) => !STORIA_STORE_TYPE_REFUSED.includes(v));
+}
+
 function buildingTypeUrns(p: PropertyRow): string[] {
   const type = norm(p.building_type);
   const codes: string[] = /bloc/.test(type)
@@ -335,7 +351,7 @@ function candidates(p: PropertyRow, market: "primary" | "secondary"): Candidate[
     single("urn:concept:building-material", buildingMaterialUrn(p)),
     single("urn:concept:windows-type", windowsTypeUrn(p)),
     many("urn:concept:building-type", buildingTypeUrns(p)),
-    many("urn:concept:type", buildingTypeUrns(p)),
+    many("urn:concept:type", storeTypeUrns(p)),
     single("urn:concept:house-type", layoutUrn(p)),
     single("urn:concept:structure-type", structureTypeUrn(p)),
     many("urn:concept:use-types", useTypesUrns(p)),

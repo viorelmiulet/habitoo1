@@ -5,7 +5,7 @@ vi.mock('./payload.server',()=>({buildStoriaPayload:vi.fn(async()=>({ok:true,lis
 vi.mock('./oauth.server',()=>({olxAuthorizedRequest:vi.fn(async(_org:string,method:string,path:string)=>{sent.push({method,path});return {status:200,body:{data:{uuid:'new-uuid'}}};})}));
 vi.mock('./investment',()=>({mapInvestment:vi.fn(),investmentEventStatus:vi.fn(),withInvestmentParent:(advert:{custom_fields:Record<string,unknown>})=>({...advert,custom_fields:{...advert.custom_fields}})}));
 import {runDevelopmentWorker} from './development.server';
-import {storiaDevWaitDecision,STORIA_DEV_UNCONFIRMED,STORIA_DEV_MAX_JOBS} from './development-queue';
+import {storiaDevWaitDecision,storiaUnitMissingOnPortal,STORIA_DEV_UNCONFIRMED,STORIA_DEV_MAX_JOBS} from './development-queue';
 
 type Row=Record<string,unknown>;
 const HOUR=3_600_000;const ago=(h:number)=>new Date(Date.now()-h*HOUR).toISOString();
@@ -108,4 +108,40 @@ it('cel mult 10 operații pe rulare și maximum un job running pe ansamblu',asyn
  expect(w.tables['storia_development_jobs']?.filter(j=>j['status']==='done')).toHaveLength(10);
  expect(w.tables['storia_development_jobs']?.filter(j=>j['status']==='queued')).toHaveLength(4);
  expect(w.maxRunning.value).toBe(1);
+});
+// ST2
+const NOT_FOUND=(uuid:string)=>`Storia a respins anunțul: NotFoundException; Advert with specified external identifier ${uuid} not found for the user.`;
+const TYPE_REFUSED='Storia a respins anunțul: AdvertsPostingException; Adding the ad failed.; urn:concept:type: Valoare invalida';
+it('ST2: „not found” după creare refuzată — următoarea încercare creează, cu uuid nou',async()=>{
+ const w=world([unit('u1',{status:'error',external_uuid:'old-uuid',last_error:NOT_FOUND('old-uuid')})],[job('j1','u1',10)]);
+ await runDevelopmentWorker(w.db);
+ expect(sent).toEqual([{method:'POST',path:'/advert/v1/'}]);
+ expect(row(w,'storia_development_units','u1')).toMatchObject({status:'pending',external_uuid:'new-uuid',last_error:null});
+ expect(row(w,'storia_development_jobs','j1')['status']).toBe('done');
+ // Protecția împotriva dublurilor: până la notificarea Storia, o nouă operație doar așteaptă.
+ w.tables['storia_development_jobs']?.push(job('j2','u1',1));
+ await runDevelopmentWorker(w.db);
+ expect(sent).toHaveLength(1);
+ expect(row(w,'storia_development_jobs','j2')['status']).toBe('queued');
+});
+it('ST2: unitate publicată — următoarea încercare editează',async()=>{
+ const w=world([unit('u1',{status:'published',external_uuid:'live-uuid'})],[job('j1','u1',10)]);
+ await runDevelopmentWorker(w.db);
+ expect(sent).toEqual([{method:'PUT',path:'/advert/v1/live-uuid'}]);
+ expect(row(w,'storia_development_units','u1')).toMatchObject({status:'pending',external_uuid:'live-uuid'});
+});
+it('ST2: altă eroare sau „not found” pentru alt uuid rămâne editare',async()=>{
+ const w=world([unit('u1',{status:'error',external_uuid:'x1',last_error:TYPE_REFUSED}),unit('u2',{status:'error',external_uuid:'x2',last_error:NOT_FOUND('other-uuid'),development_id:'d2'})],[job('j1','u1',10),job('j2','u2',5,{development_id:'d2'})],['d1','d2']);
+ await runDevelopmentWorker(w.db);
+ expect(sent).toEqual([{method:'PUT',path:'/advert/v1/x1'},{method:'PUT',path:'/advert/v1/x2'}]);
+ expect(row(w,'storia_development_units','u1')['external_uuid']).toBe('x1');
+ expect(row(w,'storia_development_units','u2')['external_uuid']).toBe('x2');
+});
+it('ST2: regula „anunțul nu există” cere stare de eroare și exact uuid-ul unității',()=>{
+ expect(storiaUnitMissingOnPortal({status:'error',external_uuid:'a1b2',last_error:NOT_FOUND('a1b2')})).toBe(true);
+ expect(storiaUnitMissingOnPortal({status:'published',external_uuid:'a1b2',last_error:NOT_FOUND('a1b2')})).toBe(false);
+ expect(storiaUnitMissingOnPortal({status:'sending',external_uuid:'a1b2',last_error:NOT_FOUND('a1b2')})).toBe(false);
+ expect(storiaUnitMissingOnPortal({status:'error',external_uuid:null,last_error:NOT_FOUND('a1b2')})).toBe(false);
+ expect(storiaUnitMissingOnPortal({status:'error',external_uuid:'a1b2',last_error:TYPE_REFUSED})).toBe(false);
+ expect(storiaUnitMissingOnPortal({status:'error',external_uuid:'a1b2',last_error:null})).toBe(false);
 });

@@ -43,3 +43,17 @@ export function storiaDevWaitDecision(
     requeuedAt: sameWait ? new Date(first).toISOString() : new Date(now).toISOString(),
   };
 }
+
+/**
+ * ST2: unitatea are un uuid, dar Storia a răspuns că anunțul cu exact acel uuid nu există
+ * (crearea fusese refuzată). Doar atunci următoarea încercare creează din nou; orice altă
+ * stare cu uuid rămâne editare, ca un anunț existent să nu fie dublat.
+ */
+export function storiaUnitMissingOnPortal(unit: {
+  status: string;
+  external_uuid: string | null;
+  last_error: string | null;
+}): boolean {
+  if (unit.status !== "error" || !unit.external_uuid || !unit.last_error) return false;
+  return /NotFoundException|not found/i.test(unit.last_error) && unit.last_error.includes(unit.external_uuid);
+}

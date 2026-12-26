@@ -9,7 +9,7 @@ import type {StoriaEventShape} from './leads.server';
 import type {Tables} from '@/integrations/supabase/types';
 import {readInvestmentData} from './investment-data.server';
 import {readPortalRows} from '../paginated-read.server';
-import {storiaDevWaitDecision,STORIA_DEV_MAX_JOBS,STORIA_DEV_BUDGET_MS,STORIA_DEV_UNCONFIRMED,type StoriaDevWaitEntity} from './development-queue';
+import {storiaDevWaitDecision,storiaUnitMissingOnPortal,STORIA_DEV_MAX_JOBS,STORIA_DEV_BUDGET_MS,STORIA_DEV_UNCONFIRMED,type StoriaDevWaitEntity} from './development-queue';
 type Db=(typeof import('@/integrations/supabase/client.server'))['supabaseAdmin'];
 async function request(org:string,method:'POST'|'PUT',path:string,payload?:unknown,account:'agency'|'developer'='developer'){
  const r=await olxAuthorizedRequest(org,method,path,payload,false,account);if(r.status<200||r.status>=300)throw new Error(`Storia a refuzat operațiunea (HTTP ${r.status}).`);return r.body;
@@ -113,8 +113,10 @@ async function runDevelopmentJob(db:Db,job:Tables<'storia_development_jobs'>){
  if(u.status==='sending'&&!u.external_uuid)throw new Error('Crearea unității este neconfirmată; așteaptă notificarea Storia.');
  if(await waitForPrevious(db,job,'storia_development_units',u))return;
  if(u.status==='withdrawn'&&u.external_uuid)await request(job.organization_id,'POST',`/advert/v1/${u.external_uuid}/activate`);
- await db.from('storia_development_units').update({status:'sending',updated_at:new Date().toISOString()}).eq('id',u.id);
- const body=await request(job.organization_id,u.external_uuid?'PUT':'POST',u.external_uuid?`/advert/v1/${u.external_uuid}`:'/advert/v1/',payload);const data=body?.['data'] as {uuid?:string}|undefined;const uuid=u.external_uuid??data?.uuid;if(!uuid)throw new Error('Storia nu a returnat UUID-ul unității.');await db.from('storia_development_units').update({external_uuid:uuid,status:'pending',last_error:null,updated_at:new Date().toISOString()}).eq('id',u.id).eq('status','sending');
+ // ST2: Storia a răspuns că anunțul cu acest uuid nu există (creare refuzată): uuid-ul se șterge odată cu `sending`, deci se creează din nou, iar o creare neconfirmată rămâne oprită de verificarea de mai sus.
+ const target=storiaUnitMissingOnPortal(u)?null:u.external_uuid;
+ await db.from('storia_development_units').update({status:'sending',...(target?{}:{external_uuid:null}),updated_at:new Date().toISOString()}).eq('id',u.id);
+ const body=await request(job.organization_id,target?'PUT':'POST',target?`/advert/v1/${target}`:'/advert/v1/',payload);const data=body?.['data'] as {uuid?:string}|undefined;const uuid=target??data?.uuid;if(!uuid)throw new Error('Storia nu a returnat UUID-ul unității.');await db.from('storia_development_units').update({external_uuid:uuid,status:'pending',last_error:null,updated_at:new Date().toISOString()}).eq('id',u.id).eq('status','sending');
  }}
  await db.from('storia_development_jobs').update({status:'done',updated_at:new Date().toISOString()}).eq('id',job.id);
  }catch(e){const message=e instanceof Error?e.message:'Operațiunea Storia a eșuat.';await db.from('storia_development_jobs').update({status:'error',last_error:message,updated_at:new Date().toISOString()}).eq('id',job.id);if(!job.unit_id)await db.from('development_portal_publications').update({last_error:message}).eq('development_id',job.development_id).eq('portal','storia');else await db.from('storia_development_units').update({last_error:message}).eq('id',job.unit_id);}
