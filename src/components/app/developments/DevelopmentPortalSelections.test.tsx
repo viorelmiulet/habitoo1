@@ -119,20 +119,7 @@ it('două bife schimbate nu apelează serverul și afișează 2 modificări de a
   expect(button(container, 'Renunță la modificări')).toBeDefined();
 });
 
-it('Salvează și publică trimite ambele modificări într-un singur apel', async () => {
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
-  const container = await render();
-  await click(checkbox(container, 'cauta.ro'));
-  await click(checkbox(container, 'imobli.ro'));
-  await click(button(container, 'Salvează și publică'));
-  expect(mocks.save).toHaveBeenCalledTimes(1);
-  expect(mocks.save).toHaveBeenCalledWith({ data: { id: 'd', changes: [
-    { portalKey: 'cauta', enabled: false },
-    { portalKey: 'imobli', enabled: true },
-  ] } });
-});
-
-it('fără modificări butonul este dezactivat, iar Storia nu poate fi bifată fără cont', async () => {
+it('BS1: fila nu are buton de salvare, iar Storia nu poate fi bifată fără cont', async () => {
   const data = baseData();
   const container = document.createElement('div');
   document.body.append(container);
@@ -144,20 +131,9 @@ it('fără modificări butonul este dezactivat, iar Storia nu poate fi bifată f
     root.render(<QueryClientProvider client={qc}><DevelopmentPortalSelections id="d" editable storiaConnected={false} /></QueryClientProvider>);
   });
   await flush();
-  expect(button(container, 'Salvează și publică').disabled).toBe(true);
+  expect([...container.querySelectorAll('button')].some(item => (item.textContent ?? '').includes('Salvează'))).toBe(false);
   expect(checkbox(container, 'Storia — Cont dezvoltator').disabled).toBe(true);
   expect(container.textContent).not.toContain('Renunță la modificări');
-});
-
-it('o debifare cere confirmare, iar la refuz nu se trimite nimic', async () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-  const container = await render();
-  await click(checkbox(container, 'cauta.ro'));
-  await click(button(container, 'Salvează și publică'));
-  expect(confirm).toHaveBeenCalledWith('Retragi unitățile ansamblului de pe: cauta.ro?');
-  expect(mocks.save).not.toHaveBeenCalled();
-  expect(container.textContent).toContain('1 modificare de aplicat');
-  expect(checkbox(container, 'cauta.ro').getAttribute('aria-checked')).toBe('false');
 });
 
 const job = (id: string, changes: { portal_key: string; enabled: boolean }[], processed: number, total: number, status = 'running'): Job => ({
@@ -171,7 +147,7 @@ const withClickImob = () => {
   return data;
 };
 
-it('retragere ClickImob în curs: ClickImob este blocat, Storia se poate bifa și salva', async () => {
+it('retragere ClickImob în curs: ClickImob este blocat, Storia se poate bifa', async () => {
   const data = withClickImob();
   data.activeJobs = [job('j1', [{ portal_key: 'clickimob', enabled: false }], 3, 9)];
   const container = await render(data);
@@ -180,12 +156,9 @@ it('retragere ClickImob în curs: ClickImob este blocat, Storia se poate bifa ș
   expect(card?.textContent).toContain('Se retrage: 3 din 9 unități');
   expect(checkbox(container, 'Storia — Cont dezvoltator').disabled).toBe(false);
   expect(checkbox(container, 'cauta.ro').disabled).toBe(false);
-  expect(button(container, 'Salvează și publică').disabled).toBe(true);
   await click(checkbox(container, 'Storia — Cont dezvoltator'));
-  expect(button(container, 'Salvează și publică').disabled).toBe(false);
-  await click(button(container, 'Salvează și publică'));
-  expect(mocks.save).toHaveBeenCalledTimes(1);
-  expect(mocks.save).toHaveBeenCalledWith({ data: { id: 'd', changes: [{ portalKey: 'storia', enabled: true }] } });
+  expect(container.textContent).toContain('1 modificare de aplicat');
+  expect(mocks.save).not.toHaveBeenCalled();
   expect(container.textContent).toContain('Operații în curs');
   expect(container.textContent).toContain('Retragere: ClickImob — 3 din 9 unități');
 });
@@ -238,7 +211,7 @@ it('modificarea nesalvată rămâne după terminarea operației de pe alt portal
     await vi.advanceTimersByTimeAsync(30);
   });
   await act(async () => { await vi.advanceTimersByTimeAsync(30); });
-  await act(async () => { checkbox(container, 'imobli.ro').click(); });
+  await act(async () => { checkbox(container, 'imobli.ro').click(); await vi.advanceTimersByTimeAsync(5); });
   expect(container.textContent).toContain('1 modificare de aplicat');
   expect(mocks.loadStates).toHaveBeenCalledTimes(1);
   await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
@@ -250,7 +223,7 @@ it('modificarea nesalvată rămâne după terminarea operației de pe alt portal
   expect(mocks.loadStates).toHaveBeenCalledTimes(2);
 });
 
-it('portalul blocat între timp nu este trimis la salvare, iar modificarea lui rămâne', async () => {
+it('portalul blocat între timp iese din numărul de aplicat, iar modificarea lui rămâne', async () => {
   vi.useFakeTimers();
   vi.spyOn(window, 'confirm').mockReturnValue(true);
   const busyData = baseData();
@@ -266,21 +239,15 @@ it('portalul blocat între timp nu este trimis la salvare, iar modificarea lui r
     await vi.advanceTimersByTimeAsync(30);
   });
   await act(async () => { await vi.advanceTimersByTimeAsync(30); });
-  await act(async () => { checkbox(container, 'cauta.ro').click(); });
-  await act(async () => { checkbox(container, 'imobli.ro').click(); });
+  await act(async () => { checkbox(container, 'cauta.ro').click(); await vi.advanceTimersByTimeAsync(5); });
+  await act(async () => { checkbox(container, 'imobli.ro').click(); await vi.advanceTimersByTimeAsync(5); });
   expect(container.textContent).toContain('2 modificări de aplicat');
   await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
   expect(checkbox(container, 'cauta.ro').disabled).toBe(true);
   expect(container.textContent).toContain('1 modificare de aplicat');
   expect(container.textContent).toContain('1 modificare așteaptă terminarea operației de pe portalul ei.');
-  const confirm = vi.mocked(window.confirm);
-  await act(async () => { button(container, 'Salvează și publică').click(); await vi.advanceTimersByTimeAsync(30); });
-  expect(confirm).not.toHaveBeenCalled();
-  expect(mocks.save).toHaveBeenCalledTimes(1);
-  expect(mocks.save).toHaveBeenCalledWith({ data: { id: 'd', changes: [{ portalKey: 'imobli', enabled: true }] } });
   expect(checkbox(container, 'cauta.ro').getAttribute('aria-checked')).toBe('false');
-  expect(container.textContent).not.toContain('modificare de aplicat');
-  expect(container.textContent).toContain('1 modificare așteaptă terminarea operației de pe portalul ei.');
+  expect(mocks.save).not.toHaveBeenCalled();
 });
 
 it('fără operații active ecranul arată ca până acum: fără rânduri de progres, cu rezultatul ultimei operații', async () => {
@@ -291,7 +258,6 @@ it('fără operații active ecranul arată ca până acum: fără rânduri de pr
   } };
   const container = await render(data);
   for (const label of ['Storia — Cont dezvoltator', 'cauta.ro', 'imobli.ro']) expect(checkbox(container, label).disabled).toBe(false);
-  expect(button(container, 'Salvează și publică').disabled).toBe(true);
   expect(container.textContent).not.toContain('Operații în curs');
   expect(container.textContent).not.toContain('Se publică');
   expect(container.textContent).not.toContain('Se retrage');
@@ -300,26 +266,6 @@ it('fără operații active ecranul arată ca până acum: fără rânduri de pr
   expect(container.textContent).toContain('1 unități procesate, 1 sărite, 3 eșuate.');
   expect(container.textContent).toContain('Operația s-a oprit.');
   expect(container.textContent).toContain('HB-1: Lipsește prețul.');
-});
-
-it('eroarea serverului păstrează ciorna și afișează mesajul primit', async () => {
-  mocks.save.mockRejectedValue(new Error('Storia: contul dezvoltator nu este conectat.'));
-  const container = await render();
-  await click(checkbox(container, 'imobli.ro'));
-  await click(button(container, 'Salvează și publică'));
-  expect(checkbox(container, 'imobli.ro').getAttribute('aria-checked')).toBe('true');
-  expect(container.textContent).toContain('1 modificare de aplicat');
-  expect(mocks.error).toHaveBeenCalledWith('Storia: contul dezvoltator nu este conectat.');
-});
-
-it('răspunsul fără schimbări golește ciorna fără mesaj de pornire', async () => {
-  mocks.save.mockResolvedValue({ ok: true, jobId: null, changes: [] });
-  const container = await render();
-  await click(checkbox(container, 'imobli.ro'));
-  await click(button(container, 'Salvează și publică'));
-  expect(mocks.success).not.toHaveBeenCalled();
-  expect(container.textContent).not.toContain('1 modificare de aplicat');
-  expect(checkbox(container, 'imobli.ro').getAttribute('aria-checked')).toBe('false');
 });
 
 it('afișează starea la portalul bifat și nimic la cele nebifate', async () => {
@@ -404,13 +350,6 @@ it('cardul Housera arată starea ansamblului, linkul public și motivul refuzulu
   const link = checkbox(container, 'Housera.ro').closest('label')?.querySelector('a');
   expect(link?.getAttribute('href')).toBe('https://housera.ro/ansamblu/nord');
   expect(link?.textContent).toBe('Vezi pe Housera.ro');
-
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-  await click(checkbox(container, 'Housera.ro'));
-  await click(button(container, 'Salvează și publică'));
-  expect(confirm).toHaveBeenCalledWith('Retragi ansamblul de pe: Housera.ro? Unitățile publicate rămân neschimbate.');
-  expect(mocks.save).not.toHaveBeenCalled();
-  confirm.mockRestore();
 });
 
 const unitState = (portalId: string, remaining?: number) => ({ portalId, total: 208, published: 67, errors: 0, unpublished: 141, covered: true, selected: 67, ...(remaining ? { remaining } : {}) });

@@ -7,6 +7,8 @@ import {DevelopmentForm} from './DevelopmentForm';
 Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});
 vi.stubGlobal('ResizeObserver',class { observe(){} unobserve(){} disconnect(){} });
 const mocks=vi.hoisted(()=>({saved:vi.fn(),navigation:vi.fn(),fetch:vi.fn()}));
+vi.mock('@tanstack/react-start',async(original)=>({...(await original<typeof import('@tanstack/react-start')>()),useServerFn:(f:unknown)=>f}));
+vi.mock('@/lib/developments/portal-selections.functions',()=>({getDevelopmentPortalSelections:vi.fn(),setDevelopmentPortalSelections:vi.fn()}));
 vi.mock('@tanstack/react-router',()=>({useNavigate:()=>mocks.navigation,Link:({children,to,...props}:any)=><a href={to} {...props}>{children}</a>}));
 vi.mock('@/hooks/use-session',()=>({useCurrentUser:()=>({data:{userId:'agent-A',isAdmin:true,isSuperadmin:false,organization:{id:'agency-A'}}})}));
 vi.mock('@/components/app/LocationPicker',()=>({emptyLocation:{countyName:'',countySirutaCode:null,uatSirutaCode:null,localitySirutaCode:null,localityName:''},LocationPicker:()=>null}));

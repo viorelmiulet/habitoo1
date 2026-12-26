@@ -1,28 +1,26 @@
-import { StatusButton } from "@/components/motion";
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   getDevelopmentPortalSelections,
   getDevelopmentPortalStates,
   resumeDevelopmentPortalUnits,
-  setDevelopmentPortalSelections,
 } from '@/lib/developments/portal-selections.functions';
 import { UNIT_OPERATION_STARTED, type UnitOperationResult } from '@/lib/developments/unit-operations';
 import { toast } from '@/components/ui/sonner';
 import { errorMessage } from '@/lib/developments/error-message';
-
-type PendingChange = { portalKey: string; enabled: boolean };
+import { heldChangesNote, type PendingPortalChange as PendingChange } from '@/lib/developments/portal-draft';
+import { developmentSaveKey, usePortalDraft } from './usePortalDraft';
 
 export function DevelopmentPortalSelections({ id, editable, storiaConnected, missingPageContent = false }: { id: string; editable: boolean; storiaConnected: boolean; missingPageContent?: boolean }) {
   const load = useServerFn(getDevelopmentPortalSelections);
   const loadStates = useServerFn(getDevelopmentPortalStates);
-  const save = useServerFn(setDevelopmentPortalSelections);
   const resume = useServerFn(resumeDevelopmentPortalUnits);
-  const qc = useQueryClient();
-  const [draft, setDraft] = useState<Record<string, boolean>>({});
+  // The ticks are saved by the single «Salvează» button of the card header (DevelopmentForm), together with its data.
+  const [draft, setDraft] = usePortalDraft(id);
+  const saving = useIsMutating({ mutationKey: developmentSaveKey(id) }) > 0;
   const q = useQuery({
     queryKey: ['development-portal-selections', id],
     queryFn: () => load({ data: { id } }),
@@ -57,24 +55,6 @@ export function DevelopmentPortalSelections({ id, editable, storiaConnected, mis
   // A change on a portal that got busy meanwhile stays in the draft and is sent only after its operation ends.
   const changes = useMemo(() => pending.filter(change => !busy.has(change.portalKey)), [pending, busy]);
   const held = pending.length - changes.length;
-
-  const mutation = useMutation({
-    mutationFn: (sent: PendingChange[]) => save({ data: { id, changes: sent } }),
-    onSuccess: (result, sent) => {
-      setDraft(current => {
-        const next = { ...current };
-        for (const change of sent) delete next[change.portalKey];
-        return next;
-      });
-      if (result.jobId) toast.success(UNIT_OPERATION_STARTED);
-      void q.refetch();
-      void qc.invalidateQueries({ queryKey: ['development-publishing', id] });
-    },
-    onError: error => {
-      toast.error(errorMessage(error, 'Selecțiile nu au putut fi salvate.'));
-      void q.refetch();
-    },
-  });
 
   // Units left unticked by an interrupted operation: started only by this button, for one free ticked portal.
   const refetchSelections = q.refetch;
@@ -123,20 +103,6 @@ export function DevelopmentPortalSelections({ id, editable, storiaConnected, mis
     });
   };
 
-  const applyChanges = () => {
-    if (!changes.length) return;
-    const parentOnly = isParentOnly;
-    const off = changes.filter(change => !change.enabled);
-    const withdrawals = off.filter(change => !parentOnly(change.portalKey)).map(change => portalName(change.portalKey));
-    const parents = off.filter(change => parentOnly(change.portalKey)).map(change => portalName(change.portalKey));
-    const question = [
-      withdrawals.length ? `Retragi unitățile ansamblului de pe: ${withdrawals.join(', ')}?` : null,
-      parents.length ? `Retragi ansamblul de pe: ${parents.join(', ')}? Unitățile publicate rămân neschimbate.` : null,
-    ].filter(Boolean).join('\n');
-    if (question && !window.confirm(question)) return;
-    mutation.mutate(changes);
-  };
-
   return <section className="space-y-3 border-b pb-5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-lg font-semibold">Portaluri ansamblu</h2>
@@ -161,7 +127,7 @@ export function DevelopmentPortalSelections({ id, editable, storiaConnected, mis
           className="mt-0.5"
           aria-label={portal.id === 'storia' ? 'Storia — Cont dezvoltator' : portal.name}
           checked={enabled}
-          disabled={!editable || mutation.isPending || Boolean(working) || (portal.id === 'storia' && !storiaConnected && !enabled) || notAllowed}
+          disabled={!editable || saving || Boolean(working) || (portal.id === 'storia' && !storiaConnected && !enabled) || notAllowed}
           onCheckedChange={value => setChecked(portal.id, value === true)}
         />
         <span>
@@ -181,7 +147,7 @@ export function DevelopmentPortalSelections({ id, editable, storiaConnected, mis
           {parent?.note ? <span className="block text-xs text-muted-foreground">{parent.note}</span> : null}
           {parent?.error ? <span role="alert" className="block whitespace-pre-line text-xs text-destructive">{parent.error}</span> : null}
           {remaining > 0 ? <span className="mt-1 block">
-            <Button type="button" variant="outline" size="sm" disabled={resumeMutation.isPending || mutation.isPending} onClick={event => { event.preventDefault(); event.stopPropagation(); resumeMutation.mutate(portal.id); }}>
+            <Button type="button" variant="outline" size="sm" disabled={resumeMutation.isPending || saving} onClick={event => { event.preventDefault(); event.stopPropagation(); resumeMutation.mutate(portal.id); }}>
               Reia unitățile rămase ({remaining})
             </Button>
           </span> : null}
@@ -192,16 +158,13 @@ export function DevelopmentPortalSelections({ id, editable, storiaConnected, mis
       {changes.length === 1 ? '1 modificare de aplicat' : `${changes.length} modificări de aplicat`}
     </p> : null}
     {held ? <p className="text-sm text-muted-foreground" aria-live="polite">
-      {held === 1 ? '1 modificare așteaptă terminarea operației de pe portalul ei.' : `${held} modificări așteaptă terminarea operațiilor de pe portalurile lor.`}
+      {heldChangesNote(held)}
     </p> : null}
-    <div className="flex flex-wrap items-center gap-2">
-      <StatusButton type="button" disabled={!editable || !changes.length || mutation.isPending} onClick={applyChanges} pending={mutation.isPending} failed={mutation.isError}>
-        Salvează și publică
-      </StatusButton>
-      {pending.length ? <Button type="button" variant="link" disabled={mutation.isPending} onClick={() => setDraft({})}>
+    {pending.length ? <div className="flex flex-wrap items-center gap-2">
+      <Button type="button" variant="link" disabled={saving} onClick={() => setDraft(() => ({}))}>
         Renunță la modificări
-      </Button> : null}
-    </div>
+      </Button>
+    </div> : null}
     {activeJobs.length ? <div className="space-y-1 text-sm">
       <h3 className="font-medium">Operații în curs</h3>
       {activeJobs.map(job => {
