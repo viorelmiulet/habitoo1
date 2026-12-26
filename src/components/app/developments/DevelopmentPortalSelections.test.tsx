@@ -28,22 +28,26 @@ vi.mock('@/components/ui/sonner', () => ({ toast: { success: mocks.success, erro
 type SelectionsData = {
   portals: { id: string; name: string }[];
   selections: { development_id: string; portal_key: string; enabled: boolean }[];
-  job: null | {
+  activeJobs: Job[];
+  job: null | Job;
+};
+
+type Job = {
     id: string;
     portal_key: string;
     enabled: boolean;
-    changes: { portal_key: string; enabled: boolean }[] | null;
+    changes: { portal_key: string; enabled: boolean }[];
     status: string;
     total: number;
     processed: number;
     result: unknown;
     last_error: string | null;
-  };
 };
 
 const baseData = (): SelectionsData => ({
   portals: [{ id: 'storia', name: 'Storia' }, { id: 'cauta', name: 'cauta.ro' }, { id: 'imobli', name: 'imobli.ro' }],
   selections: [{ development_id: 'd', portal_key: 'cauta', enabled: true }],
+  activeJobs: [],
   job: null,
 });
 
@@ -153,20 +157,146 @@ it('o debifare cere confirmare, iar la refuz nu se trimite nimic', async () => {
   expect(checkbox(container, 'cauta.ro').getAttribute('aria-checked')).toBe('false');
 });
 
-it('cu operație în curs bifele și butonul sunt dezactivate și apar progresul și portalurile', async () => {
+const job = (id: string, changes: { portal_key: string; enabled: boolean }[], processed: number, total: number, status = 'running'): Job => ({
+  id, portal_key: changes[0]?.portal_key ?? '', enabled: changes[0]?.enabled ?? false, changes, status, total, processed, result: null, last_error: null,
+});
+
+const withClickImob = () => {
   const data = baseData();
-  data.job = {
-    id: '8a720502-62a4-4df0-a108-aa83888f2de2', portal_key: 'storia', enabled: true,
-    changes: [{ portal_key: 'storia', enabled: true }, { portal_key: 'imobli', enabled: true }],
-    status: 'running', total: 12, processed: 4, result: null, last_error: null,
-  };
+  data.portals.push({ id: 'clickimob', name: 'ClickImob' });
+  data.selections.push({ development_id: 'd', portal_key: 'clickimob', enabled: true });
+  return data;
+};
+
+it('retragere ClickImob în curs: ClickImob este blocat, Storia se poate bifa și salva', async () => {
+  const data = withClickImob();
+  data.activeJobs = [job('j1', [{ portal_key: 'clickimob', enabled: false }], 3, 9)];
   const container = await render(data);
-  expect(checkbox(container, 'cauta.ro').disabled).toBe(true);
-  expect(checkbox(container, 'imobli.ro').disabled).toBe(true);
+  const card = checkbox(container, 'ClickImob').closest('label');
+  expect(checkbox(container, 'ClickImob').disabled).toBe(true);
+  expect(card?.textContent).toContain('Se retrage: 3 din 9 unități');
+  expect(checkbox(container, 'Storia — Cont dezvoltator').disabled).toBe(false);
+  expect(checkbox(container, 'cauta.ro').disabled).toBe(false);
   expect(button(container, 'Salvează și publică').disabled).toBe(true);
-  expect(container.textContent).toContain('În curs: 4 din 12 unități');
-  expect(container.textContent).toContain('Portaluri: Storia, imobli.ro');
+  await click(checkbox(container, 'Storia — Cont dezvoltator'));
+  expect(button(container, 'Salvează și publică').disabled).toBe(false);
+  await click(button(container, 'Salvează și publică'));
+  expect(mocks.save).toHaveBeenCalledTimes(1);
+  expect(mocks.save).toHaveBeenCalledWith({ data: { id: 'd', changes: [{ portalKey: 'storia', enabled: true }] } });
+  expect(container.textContent).toContain('Operații în curs');
+  expect(container.textContent).toContain('Retragere: ClickImob — 3 din 9 unități');
+});
+
+it('două operații active: ambele portaluri blocate, fiecare cu progresul ei', async () => {
+  const data = withClickImob();
+  data.activeJobs = [
+    job('j1', [{ portal_key: 'clickimob', enabled: false }], 3, 9),
+    job('j2', [{ portal_key: 'storia', enabled: true }], 4, 12, 'queued'),
+  ];
+  const container = await render(data);
+  expect(checkbox(container, 'ClickImob').disabled).toBe(true);
+  expect(checkbox(container, 'Storia — Cont dezvoltator').disabled).toBe(true);
+  expect(checkbox(container, 'ClickImob').closest('label')?.textContent).toContain('Se retrage: 3 din 9 unități');
+  expect(checkbox(container, 'Storia — Cont dezvoltator').closest('label')?.textContent).toContain('Se publică: 4 din 12 unități');
+  expect(checkbox(container, 'cauta.ro').disabled).toBe(false);
+  expect(checkbox(container, 'imobli.ro').disabled).toBe(false);
+  expect(checkbox(container, 'cauta.ro').closest('label')?.textContent).not.toContain('Se ');
+  expect(container.textContent).toContain('Retragere: ClickImob — 3 din 9 unități');
+  expect(container.textContent).toContain('Publicare: Storia — 4 din 12 unități');
+});
+
+it('portalul doar cu ansamblu arată că ansamblul se trimite, fără numărători', async () => {
+  const data = baseData();
+  (data.portals as { id: string; name: string; parentOnly?: boolean }[]).push({ id: 'housera', name: 'Housera.ro', parentOnly: true });
+  data.activeJobs = [job('j1', [{ portal_key: 'housera', enabled: true }], 0, 0)];
+  const container = await render(data);
+  const card = checkbox(container, 'Housera.ro').closest('label');
+  expect(checkbox(container, 'Housera.ro').disabled).toBe(true);
+  expect(card?.textContent).toContain('Ansamblul se trimite către portal.');
+  expect(card?.textContent).not.toContain('Se publică:');
+  expect(container.textContent).toContain('Publicare: Housera.ro — ansamblul se trimite către portal.');
+});
+
+it('modificarea nesalvată rămâne după terminarea operației de pe alt portal', async () => {
+  vi.useFakeTimers();
+  const runningData = withClickImob();
+  runningData.activeJobs = [job('j1', [{ portal_key: 'clickimob', enabled: false }], 3, 9)];
+  const doneData = withClickImob();
+  doneData.selections = doneData.selections.map(item => item.portal_key === 'clickimob' ? { ...item, enabled: false } : item);
+  doneData.job = { ...job('j1', [{ portal_key: 'clickimob', enabled: false }], 9, 9, 'done'), result: { succeeded: [], failed: [] } };
+  mocks.load.mockResolvedValueOnce(runningData).mockResolvedValue(doneData);
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  mounted.push({ root, container, qc });
+  await act(async () => {
+    root.render(<QueryClientProvider client={qc}><DevelopmentPortalSelections id="d" editable storiaConnected /></QueryClientProvider>);
+    await vi.advanceTimersByTimeAsync(30);
+  });
+  await act(async () => { await vi.advanceTimersByTimeAsync(30); });
+  await act(async () => { checkbox(container, 'imobli.ro').click(); });
+  expect(container.textContent).toContain('1 modificare de aplicat');
+  expect(mocks.loadStates).toHaveBeenCalledTimes(1);
+  await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
+  expect(container.textContent).not.toContain('Operații în curs');
+  expect(container.textContent).toContain('Ultima operație — ClickImob');
+  expect(checkbox(container, 'ClickImob').disabled).toBe(false);
+  expect(checkbox(container, 'imobli.ro').getAttribute('aria-checked')).toBe('true');
+  expect(container.textContent).toContain('1 modificare de aplicat');
+  expect(mocks.loadStates).toHaveBeenCalledTimes(2);
+});
+
+it('portalul blocat între timp nu este trimis la salvare, iar modificarea lui rămâne', async () => {
+  vi.useFakeTimers();
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  const busyData = baseData();
+  busyData.activeJobs = [job('j1', [{ portal_key: 'cauta', enabled: false }], 1, 5)];
+  mocks.load.mockResolvedValueOnce(baseData()).mockResolvedValue(busyData);
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  mounted.push({ root, container, qc });
+  await act(async () => {
+    root.render(<QueryClientProvider client={qc}><DevelopmentPortalSelections id="d" editable storiaConnected /></QueryClientProvider>);
+    await vi.advanceTimersByTimeAsync(30);
+  });
+  await act(async () => { await vi.advanceTimersByTimeAsync(30); });
+  await act(async () => { checkbox(container, 'cauta.ro').click(); });
+  await act(async () => { checkbox(container, 'imobli.ro').click(); });
+  expect(container.textContent).toContain('2 modificări de aplicat');
+  await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
+  expect(checkbox(container, 'cauta.ro').disabled).toBe(true);
+  expect(container.textContent).toContain('1 modificare de aplicat');
+  expect(container.textContent).toContain('1 modificare așteaptă terminarea operației de pe portalul ei.');
+  const confirm = vi.mocked(window.confirm);
+  await act(async () => { button(container, 'Salvează și publică').click(); await vi.advanceTimersByTimeAsync(30); });
+  expect(confirm).not.toHaveBeenCalled();
+  expect(mocks.save).toHaveBeenCalledTimes(1);
+  expect(mocks.save).toHaveBeenCalledWith({ data: { id: 'd', changes: [{ portalKey: 'imobli', enabled: true }] } });
+  expect(checkbox(container, 'cauta.ro').getAttribute('aria-checked')).toBe('false');
+  expect(container.textContent).not.toContain('modificare de aplicat');
+  expect(container.textContent).toContain('1 modificare așteaptă terminarea operației de pe portalul ei.');
+});
+
+it('fără operații active ecranul arată ca până acum: fără rânduri de progres, cu rezultatul ultimei operații', async () => {
+  const data = baseData();
+  data.job = { ...job('j0', [{ portal_key: 'storia', enabled: true }, { portal_key: 'imobli', enabled: true }], 10, 12, 'error'), last_error: 'Operația s-a oprit.', result: {
+    succeeded: [{ propertyId: 'p1' }, { propertyId: 'p2', skip: true }],
+    failed: [{ propertyId: 'p3', reference: 'HB-1', reason: 'Lipsește prețul.' }],
+  } };
+  const container = await render(data);
+  for (const label of ['Storia — Cont dezvoltator', 'cauta.ro', 'imobli.ro']) expect(checkbox(container, label).disabled).toBe(false);
+  expect(button(container, 'Salvează și publică').disabled).toBe(true);
+  expect(container.textContent).not.toContain('Operații în curs');
+  expect(container.textContent).not.toContain('Se publică');
+  expect(container.textContent).not.toContain('Se retrage');
+  expect(container.textContent).not.toContain('așteaptă terminarea');
   expect(container.textContent).toContain('Ultima operație — Storia, imobli.ro');
+  expect(container.textContent).toContain('1 unități procesate, 1 sărite, 3 eșuate.');
+  expect(container.textContent).toContain('Operația s-a oprit.');
+  expect(container.textContent).toContain('HB-1: Lipsește prețul.');
 });
 
 it('eroarea serverului păstrează ciorna și afișează mesajul primit', async () => {
@@ -232,7 +362,7 @@ it('starea nu se reîncarcă la fiecare 3 secunde', async () => {
 it('starea se reîncarcă când operația în curs se termină', async () => {
   vi.useFakeTimers();
   const running = baseData();
-  running.job = { id: '8a720502-62a4-4df0-a108-aa83888f2de2', portal_key: 'cauta', enabled: true, changes: null, status: 'running', total: 3, processed: 1, result: null, last_error: null };
+  running.activeJobs = [job('8a720502-62a4-4df0-a108-aa83888f2de2', [{ portal_key: 'cauta', enabled: true }], 1, 3)];
   mocks.load.mockResolvedValueOnce(running).mockResolvedValue(baseData());
   const container = document.createElement('div');
   document.body.append(container);

@@ -2,12 +2,13 @@ import {beforeEach,it,expect,vi} from 'vitest';
 
 const mocks=vi.hoisted(()=>({
  access:vi.fn(),write:vi.fn(),upsert:vi.fn(),activated:vi.fn(),
- state:{job:null as null|Record<string,unknown>,perm:null as null|Record<string,unknown>},
+ state:{job:null as null|Record<string,unknown>,open:[] as Record<string,unknown>[],perm:null as null|Record<string,unknown>},
 }));
 vi.mock('@tanstack/react-start',()=>({createServerFn:()=>{
  let validate:(v:unknown)=>unknown=v=>v;
  const builder={middleware:()=>builder,inputValidator:(v:(x:unknown)=>unknown)=>{validate=v;return builder;},handler:(handler:(v:unknown)=>unknown)=>async(input:{data:unknown})=>handler({data:validate(input.data),context:{userId:'00000000-0000-4000-8000-000000000010',supabase:{rpc:mocks.access,from:(name:string)=>{
-  const chain={select:()=>chain,eq:()=>chain,order:()=>chain,limit:()=>chain,single:async()=>({data:{organization_id:'org'},error:null}),maybeSingle:async()=>({data:name==='development_portal_jobs'?mocks.state.job:name==='agent_development_permissions'?mocks.state.perm:null,error:null}),upsert:mocks.upsert};return chain;
+  const open={order:()=>open,then:(resolve:(v:unknown)=>unknown)=>resolve({data:mocks.state.open,error:null})};
+  const chain={select:()=>chain,eq:()=>chain,in:()=>open,not:()=>chain,order:()=>chain,limit:()=>chain,single:async()=>({data:{organization_id:'org'},error:null}),maybeSingle:async()=>({data:name==='development_portal_jobs'?mocks.state.job:name==='agent_development_permissions'?mocks.state.perm:null,error:null}),upsert:mocks.upsert};return chain;
  }}}})};return builder;
 }}));
 vi.mock('@/lib/org-access',()=>({requireActiveOrgAuth:{}}));
@@ -20,7 +21,7 @@ const id='00000000-0000-4000-8000-000000000030';
 const jobId='00000000-0000-4000-8000-000000000070';
 const changes=[{portalKey:'clickimob',enabled:true},{portalKey:'imobli',enabled:true},{portalKey:'storia',enabled:false}];
 beforeEach(()=>{
- vi.clearAllMocks();mocks.state.job=null;mocks.state.perm=null;mocks.access.mockResolvedValue({data:true,error:null});mocks.activated.mockResolvedValue(new Set(['clickimob','imobli']));mocks.upsert.mockResolvedValue({error:null});mocks.write.mockResolvedValue({data:{ok:true,jobId,changes:changes.map(c=>({portal_key:c.portalKey,enabled:c.enabled}))},error:null});
+ vi.clearAllMocks();mocks.state.job=null;mocks.state.open=[];mocks.state.perm=null;mocks.access.mockResolvedValue({data:true,error:null});mocks.activated.mockResolvedValue(new Set(['clickimob','imobli']));mocks.upsert.mockResolvedValue({error:null});mocks.write.mockResolvedValue({data:{ok:true,jobId,changes:changes.map(c=>({portal_key:c.portalKey,enabled:c.enabled}))},error:null});
 });
 it('apelul nou transmite toate modificările într-un singur RPC după verificarea drepturilor',async()=>{
  const result=await setDevelopmentPortalSelections({data:{id,changes}});
@@ -44,6 +45,19 @@ it('get întoarce lista jobului și normalizează jobul vechi fără listă',asy
 });
 it('apelul vechi rămâne un singur upsert, fără noul RPC',async()=>{
  expect(await setDevelopmentPortalSelection({data:{id,portalKey:'clickimob',enabled:true}})).toEqual({ok:true});expect(mocks.upsert).toHaveBeenCalledWith({development_id:id,portal_key:'clickimob',enabled:true},{onConflict:'development_id,portal_key'});expect(mocks.write).not.toHaveBeenCalled();
+});
+it('get întoarce toate operațiile active, cu lista lor, plus ultima terminată',async()=>{
+ const base={total:4,processed:1,result:{},last_error:null};
+ mocks.state.open=[{...base,id:'00000000-0000-4000-8000-000000000071',portal_key:'clickimob',enabled:false,status:'running',changes:null},{...base,id:'00000000-0000-4000-8000-000000000072',portal_key:'storia',enabled:true,status:'queued',changes:[{portal_key:'storia',enabled:true},{portal_key:'imobli',enabled:true}]}];
+ mocks.state.job={...base,id:jobId,portal_key:'imobli',enabled:false,status:'done',changes:null};
+ const result=await getDevelopmentPortalSelections({data:{id}});
+ expect(result.activeJobs.map(job=>[job.id,job.status,job.changes])).toEqual([
+  ['00000000-0000-4000-8000-000000000071','running',[{portal_key:'clickimob',enabled:false}]],
+  ['00000000-0000-4000-8000-000000000072','queued',[{portal_key:'storia',enabled:true},{portal_key:'imobli',enabled:true}]],
+ ]);
+ expect(result.job?.id).toBe(jobId);expect(result.job?.status).toBe('done');
+ mocks.state.open=[];mocks.state.job=null;
+ const empty=await getDevelopmentPortalSelections({data:{id}});expect(empty.activeJobs).toEqual([]);expect(empty.job).toBeNull();
 });
 const asAgent=(perm:null|{can_create:boolean;allowed_portals:string[]})=>{mocks.state.perm=perm;mocks.access.mockImplementation(async(name:string)=>({data:name==='can_access_development',error:null}));};
 it('agentul activează doar portalurile permise, în ambele căi, și poate debifa orice',async()=>{

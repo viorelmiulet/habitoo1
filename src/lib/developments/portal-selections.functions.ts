@@ -10,12 +10,16 @@ export const getDevelopmentPortalSelections=createServerFn({method:'POST'}).midd
  const definitions=allPortals();const eligible=eligibleDevelopmentPortalIds(await developmentActivatedPortalIds(d.organization_id),definitions);
  const {readCompleteRows}=await import('@/lib/site-feed/complete-read.server');
  const selections=await readCompleteRows((from,to)=>context.supabase.from('development_portal_selections').select('development_id,portal_key,enabled').eq('development_id',d.id).order('portal_key').range(from,to));
- const {data:job,error:jobError}=await context.supabase.from('development_portal_jobs').select('id,portal_key,enabled,changes,status,total,processed,result,last_error').eq('development_id',d.id).order('created_at',{ascending:false}).limit(1).maybeSingle();if(jobError)throw jobError;
- const changes=job?z.array(z.object({portal_key:z.string(),enabled:z.boolean()})).parse(job.changes??[{portal_key:job.portal_key,enabled:job.enabled}]):null;
+ // Operations lock per portal, so several can be open at once; the last closed one keeps its result and errors on screen.
+ const jobColumns='id,portal_key,enabled,changes,status,total,processed,result,last_error';
+ const {data:openJobs,error:openError}=await context.supabase.from('development_portal_jobs').select(jobColumns).eq('development_id',d.id).in('status',['queued','running']).order('created_at',{ascending:true}).order('id',{ascending:true});if(openError)throw openError;
+ const {data:lastJob,error:jobError}=await context.supabase.from('development_portal_jobs').select(jobColumns).eq('development_id',d.id).not('status','in','(queued,running)').order('finished_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false}).limit(1).maybeSingle();if(jobError)throw jobError;
+ const changeList=z.array(z.object({portal_key:z.string(),enabled:z.boolean()}));
+ const withChanges=<J extends {portal_key:string;enabled:boolean;changes:unknown}>(job:J)=>({...job,changes:changeList.parse(job.changes??[{portal_key:job.portal_key,enabled:job.enabled}])});
  const actor=await (await import('./development-permissions.server')).readActorDevelopmentPermissions(context.supabase,context.userId,d.organization_id);
  // A ticked parent-only portal stays listed after its connection is lost, so it can still be unticked.
  const listed=[...eligible,...selections.filter(s=>s.enabled&&DEVELOPMENT_PARENT_ONLY_PORTAL_IDS.has(s.portal_key)&&!eligible.includes(s.portal_key)).map(s=>s.portal_key)];
- return {portals:definitions.filter(p=>listed.includes(p.id)).map(p=>({id:p.id,name:p.display_name,parentOnly:DEVELOPMENT_PARENT_ONLY_PORTAL_IDS.has(p.id)})),selections,job:job?{...job,changes}:null,allowedPortals:agentAllowedDevelopmentPortals(eligible,actor.allowedPortals)};
+ return {portals:definitions.filter(p=>listed.includes(p.id)).map(p=>({id:p.id,name:p.display_name,parentOnly:DEVELOPMENT_PARENT_ONLY_PORTAL_IDS.has(p.id)})),selections,activeJobs:(openJobs??[]).map(withChanges),job:lastJob?withChanges(lastJob):null,allowedPortals:agentAllowedDevelopmentPortals(eligible,actor.allowedPortals)};
 });
 /** Read-only unit counts for the development grid; the parent Storia state stays separate. */
 export const getDevelopmentPortalStates=createServerFn({method:'POST'}).middleware([requireActiveOrgAuth]).inputValidator((v:unknown)=>input.parse(v)).handler(async({data,context})=>{
