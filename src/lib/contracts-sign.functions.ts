@@ -1,26 +1,18 @@
 /**
  * Semnare la distanță — flux public, fără autentificare.
  * Accesul se face exclusiv cu tokenul din email: hash SHA-256 în baza de date,
- * valabil 7 zile și consumat o singură dată. Nu expune date de identitate.
+ * valabil 7 zile pentru semnare și consumat o singură dată; după semnare
+ * rămâne valabil doar pentru citirea documentului. Nu expune date de identitate.
  */
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { CONTRACTS_BUCKET, renderAndStorePdf } from "@/lib/contracts.functions";
 import { contractKindLabels, partyRoleLabels } from "@/lib/contracts/templates";
+import { SIGN_REFUSALS, signDocumentVersion } from "@/lib/contracts/sign-document";
+import { realSignDocumentDeps, resolveSignLink, signDocumentUrl } from "@/lib/contracts/sign-document.server";
 
 const tokenSchema = z.string().trim().min(20).max(200);
-
-async function resolveToken(token: string) {
-  const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-  const { sha256Hex } = await import("@/lib/contracts/crypto.server");
-  const { data: row } = await db
-    .from("contract_signature_tokens")
-    .select("*")
-    .eq("token_hash", sha256Hex(token))
-    .maybeSingle();
-  return { db, row };
-}
 
 export type SignatureRequestView =
   | { state: "invalid" | "used" | "expired" | "cancelled" }
@@ -31,49 +23,63 @@ export type SignatureRequestView =
       agencyName: string;
       partyName: string;
       partyRole: string;
-      documentUrl: string | null;
+      /** Există un document de văzut; adresa lui se cere separat, la apăsare. */
+      hasDocument: boolean;
+      /** Documentul oferit este cel final, semnat de toate părțile. */
+      final: boolean;
+      /** Mai sunt părți care trebuie să semneze. */
+      pendingSignatures: boolean;
       signedAt: string | null;
     };
 
 export const getSignatureRequest = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => z.object({ token: tokenSchema }).parse(data))
   .handler(async ({ data }): Promise<SignatureRequestView> => {
-    const { db, row } = await resolveToken(data.token);
-    if (!row) return { state: "invalid" };
-    if (row.used_at) return { state: "used" };
-    if (new Date(row.expires_at) <= new Date()) return { state: "expired" };
+    const deps = await realSignDocumentDeps();
+    const { link, access } = await resolveSignLink(deps, data.token);
+    if (!link?.contract || !link.party || !access.canRead) {
+      return { state: access.state === "ready" || access.state === "signed" ? "invalid" : access.state };
+    }
+    const { contract, party } = link;
 
-    const [{ data: contract }, { data: party }] = await Promise.all([
-      db.from("contracts").select("*").eq("id", row.contract_id).maybeSingle(),
-      db.from("contract_parties").select("*").eq("id", row.party_id).maybeSingle(),
-    ]);
-    if (!contract || !party) return { state: "invalid" };
-    if (contract.status === "cancelled") return { state: "cancelled" };
-
-    const { data: org } = await db
+    const { data: org } = await deps.db
       .from("organizations")
       .select("name")
       .eq("id", contract.organization_id)
       .maybeSingle();
-
-    const path = contract.signed_document_path ?? contract.document_path;
-    let documentUrl: string | null = null;
-    if (path) {
-      const { data: signed } = await db.storage
-        .from(CONTRACTS_BUCKET)
-        .createSignedUrl(path, 3600);
-      documentUrl = signed?.signedUrl ?? null;
-    }
+    const version = signDocumentVersion(contract, link.parties);
 
     return {
-      state: party.signed_at ? "signed" : "ready",
+      state: access.canSign ? "ready" : "signed",
       contractTitle: contract.title,
       contractKind: contractKindLabels[contract.kind] ?? "Document",
       agencyName: org?.name ?? "Agenție imobiliară",
       partyName: party.full_name,
       partyRole: partyRoleLabels[party.role] ?? party.role,
-      documentUrl,
+      hasDocument: version.path !== null,
+      final: version.final,
+      pendingSignatures: version.pending > 0,
       signedAt: party.signed_at,
+    };
+  });
+
+/**
+ * Adresa documentului, cerută la apăsarea butonului: tokenul se verifică din
+ * nou, adresa trăiește 5 minute, iar deschiderea se notează în jurnal.
+ */
+export const getSignatureDocumentUrl = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    z.object({ token: tokenSchema, mode: z.enum(["view", "download"]) }).parse(data),
+  )
+  .handler(async ({ data }): Promise<{ url: string | null; error: string | null }> => {
+    const result = await signDocumentUrl(await realSignDocumentDeps(), data);
+    if (result.ok) return { url: result.url, error: null };
+    return {
+      url: null,
+      error:
+        result.state === "missing"
+          ? "Documentul nu este disponibil acum. Încearcă din nou mai târziu."
+          : "Linkul nu mai dă acces la document.",
     };
   });
 
@@ -88,18 +94,14 @@ export const submitSignature = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data }) => {
-    const { db, row } = await resolveToken(data.token);
-    if (!row) throw new Error("Link invalid.");
-    if (row.used_at) throw new Error("Linkul a fost deja folosit.");
-    if (new Date(row.expires_at) <= new Date()) throw new Error("Linkul a expirat.");
-
-    const { data: contract } = await db
-      .from("contracts")
-      .select("*")
-      .eq("id", row.contract_id)
-      .single();
-    if (!contract) throw new Error("Documentul nu există.");
-    if (contract.status === "cancelled") throw new Error("Documentul a fost anulat.");
+    const deps = await realSignDocumentDeps();
+    const db = deps.db;
+    const { link, access } = await resolveSignLink(deps, data.token);
+    if (!access.canSign || access.state !== "ready" || !link?.contract) {
+      throw new Error(access.state === "ready" ? SIGN_REFUSALS.invalid : SIGN_REFUSALS[access.state]);
+    }
+    const row = link.token;
+    const contract = link.contract;
 
     const base64 = data.signaturePngBase64.replace(/^data:image\/png;base64,/, "");
     const bytes = Buffer.from(base64, "base64");

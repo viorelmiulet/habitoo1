@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
-import { CheckCircle2, FileText, Loader2, ShieldCheck, TriangleAlert } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { CheckCircle2, Download, Eye, Loader2, ShieldCheck, TriangleAlert } from "lucide-react";
+import { toast } from "sonner";
 import { toastError } from "@/lib/errors";
 import { SuccessCheck } from "@/components/motion";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 import sidebarLightLogo from "@/assets/habitoo-sidebar-light.png.asset.json";
 import { SignaturePad } from "@/components/app/contracts/SignaturePad";
 import { publicHead } from "@/components/marketing/public-head";
-import { getSignatureRequest, submitSignature } from "@/lib/contracts-sign.functions";
+import { getSignatureDocumentUrl, getSignatureRequest, submitSignature } from "@/lib/contracts-sign.functions";
 
 export const Route = createFileRoute("/semnare")({
   head: () =>
@@ -34,11 +35,11 @@ const stateMessages: Record<string, { title: string; text: string }> = {
   },
   used: {
     title: "Link folosit",
-    text: "Acest link a fost deja folosit. Documentul semnat ți-a fost trimis pe email.",
+    text: "Acest link a fost deja folosit. Cere agentului un link nou de semnare.",
   },
   expired: {
     title: "Link expirat",
-    text: "Linkul a fost valabil 7 zile. Cere agentului un link nou.",
+    text: "Linkul a fost valabil 7 zile pentru semnare. Cere agentului un link nou.",
   },
   cancelled: {
     title: "Document anulat",
@@ -53,6 +54,7 @@ function SignPage() {
   const [signature, setSignature] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [done, setDone] = useState(false);
+  const queryClient = useQueryClient();
 
   const request = useQuery({
     queryKey: ["signature-request", t],
@@ -65,7 +67,11 @@ function SignPage() {
       runSubmit({
         data: { token: t!, signaturePngBase64: signature!, agreed: true as const },
       }),
-    onSuccess: () => setDone(true),
+    onSuccess: () => {
+      setDone(true);
+      // Starea documentului (parțial sau final) se recitește după semnare.
+      void queryClient.invalidateQueries({ queryKey: ["signature-request", t] });
+    },
     onError: (e: Error) => toastError(e),
   });
 
@@ -103,8 +109,18 @@ function SignPage() {
             tone="success"
             fresh={done}
             title="Document semnat"
-            text="Semnătura a fost înregistrată. Vei primi documentul semnat pe email."
-          />
+            text="Semnătura a fost înregistrată. Poți vedea și descărca documentul oricând din acest link."
+          >
+            <p className="text-sm font-medium">
+              {view.pendingSignatures
+                ? "Mai sunt părți care trebuie să semneze."
+                : view.final
+                  ? "Documentul este semnat de toate părțile."
+                  : null}
+            </p>
+            <p className="text-xs text-muted-foreground">{view.contractTitle}</p>
+            {view.hasDocument ? <DocumentButtons token={t} /> : null}
+          </Notice>
         ) : (
           <div className="space-y-6">
             <header className="space-y-1">
@@ -118,22 +134,7 @@ function SignPage() {
               </p>
             </header>
 
-            {view.documentUrl ? (
-              <a
-                href={view.documentUrl}
-                target="_blank"
-                rel="noopener"
-                className="flex min-h-[52px] items-center gap-3 rounded-[12px] border border-border p-4 transition-colors hover:bg-muted/60"
-              >
-                <FileText className="size-5 text-primary" />
-                <span className="text-sm font-medium">
-                  Citește documentul (PDF)
-                  <span className="block text-xs font-normal text-muted-foreground">
-                    Se deschide într-o pagină nouă
-                  </span>
-                </span>
-              </a>
-            ) : null}
+            {view.hasDocument ? <DocumentButtons token={t} /> : null}
 
             <div className="space-y-3">
               <h2 className="text-base font-bold">Semnătura ta</h2>
@@ -164,7 +165,8 @@ function SignPage() {
 
             <p className="flex items-start gap-2 text-xs text-muted-foreground">
               <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
-              Linkul este personal, valabil 7 zile și poate fi folosit o singură dată.
+              Linkul este personal. Poți semna o singură dată, în 7 zile de la primire. După
+              semnare, documentul poate fi văzut și descărcat oricând din acest link.
             </p>
           </div>
         )}
@@ -173,12 +175,78 @@ function SignPage() {
   );
 }
 
+/**
+ * „Vezi contractul” și „Descarcă PDF”. Adresa fișierului se cere la apăsare și
+ * trăiește 5 minute. Pagina nouă se deschide în aceeași apăsare, înainte de
+ * răspunsul serverului, ca Safari pe iPhone să nu o blocheze.
+ */
+function DocumentButtons({ token }: { token: string }) {
+  const fetchUrl = useServerFn(getSignatureDocumentUrl);
+  const [busy, setBusy] = useState<"view" | "download" | null>(null);
+  const lock = useRef(false);
+
+  const open = async (mode: "view" | "download") => {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(mode);
+    const tab = mode === "view" ? window.open("", "_blank") : null;
+    try {
+      const result = await fetchUrl({ data: { token, mode } });
+      if (!result.url) {
+        tab?.close();
+        toast.error(result.error ?? "Documentul nu a putut fi deschis.");
+        return;
+      }
+      if (tab) {
+        tab.opener = null;
+        tab.location.replace(result.url);
+      } else {
+        // Descărcare, sau pagina nouă a fost blocată: fișierul se deschide aici.
+        window.location.assign(result.url);
+      }
+    } catch (error) {
+      tab?.close();
+      toastError(error as Error);
+    } finally {
+      lock.current = false;
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="grid gap-2 pt-1 text-left sm:grid-cols-2">
+      <Button
+        type="button"
+        variant="outline"
+        className="min-h-[48px] w-full"
+        disabled={busy !== null}
+        onClick={() => void open("view")}
+      >
+        {busy === "view" ? <Loader2 className="size-4 animate-spin" /> : <Eye className="size-4" />}
+        Vezi contractul
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        className="min-h-[48px] w-full"
+        disabled={busy !== null}
+        onClick={() => void open("download")}
+      >
+        {busy === "download" ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+        Descarcă PDF
+      </Button>
+    </div>
+  );
+}
+
 function Notice({
   tone,
   fresh = false,
   title,
   text,
+  children,
 }: {
+  children?: ReactNode;
   tone: "success" | "warning";
   /** Semnat chiar acum: bifa de succes animată în locul pictogramei statice. */
   fresh?: boolean;
@@ -199,6 +267,7 @@ function Notice({
       </div>
       <h1 className="text-lg font-semibold">{title}</h1>
       <p className="text-sm text-muted-foreground">{text}</p>
+      {children}
     </div>
   );
 }
