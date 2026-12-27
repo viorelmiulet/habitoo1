@@ -32,7 +32,7 @@ export function InventoryEditor({
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                {(["Denumire", "Cant.", "Stare", "Locație", "Observații"] as const).map((label) => <TableHead key={label}>{label}</TableHead>)}
+                {(["Denumire", "Cant.", "Stare", "Observații"] as const).map((label) => <TableHead key={label}>{label}</TableHead>)}
                 <TableHead className="w-12"><span className="sr-only">Acțiuni</span></TableHead>
               </TableRow>
             </TableHeader>
@@ -48,7 +48,6 @@ export function InventoryEditor({
               </SelectContent>
             </Select>
           );
-          const loc = <Input aria-label="Locație" value={item.location} onChange={(event) => patch(index, { location: event.target.value })} />;
           const notes = <Input aria-label="Observații" value={item.notes} onChange={(event) => patch(index, { notes: event.target.value })} />;
           const del = (
             <Button type="button" size="icon" variant="ghost" className="size-11 md:size-10" aria-label={`Șterge ${item.name || "rândul"}`} onClick={() => onChange(items.filter((_, itemIndex) => itemIndex !== index))}>
@@ -60,7 +59,6 @@ export function InventoryEditor({
                     <TableCell className="min-w-[150px]">{name}</TableCell>
                     <TableCell className="w-[88px]">{qty}</TableCell>
                     <TableCell className="w-[150px]">{cond}</TableCell>
-                    <TableCell className="min-w-[110px]">{loc}</TableCell>
                     <TableCell className="min-w-[140px]">{notes}</TableCell>
                     <TableCell className="w-12">{del}</TableCell>
                   </TableRow>
@@ -82,7 +80,6 @@ export function InventoryEditor({
                 </SelectContent>
               </Select>
             );
-            const loc = <Input aria-label="Locație" value={item.location} onChange={(event) => patch(index, { location: event.target.value })} />;
             const notes = <Input aria-label="Observații" value={item.notes} onChange={(event) => patch(index, { notes: event.target.value })} />;
             const del = (
               <Button type="button" size="icon" variant="ghost" className="size-11 md:size-10" aria-label={`Șterge ${item.name || "rândul"}`} onClick={() => onChange(items.filter((_, itemIndex) => itemIndex !== index))}>
@@ -93,13 +90,12 @@ export function InventoryEditor({
             <div key={index} className="grid min-w-0 gap-2 rounded-[12px] border border-border bg-card p-3">
               <div className="flex items-start gap-2"><div className="min-w-0 flex-1">{name}</div>{del}</div>
               <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-2">{qty}{cond}</div>
-              {loc}
               {notes}
             </div>
           );
         })}
       </div>
-      <Button type="button" variant="outline" className="h-11 w-full rounded-[10px] sm:h-10 sm:w-auto" onClick={() => onChange([...items, { name: "", quantity: 1, condition: "Buna", location: "", notes: "" }])}>
+      <Button type="button" variant="outline" className="h-11 w-full rounded-[10px] sm:h-10 sm:w-auto" onClick={() => onChange([...items, { name: "", quantity: 1, condition: "Buna", notes: "" }])}>
         <Plus className="size-4" /> Adaugă bun
       </Button>
     </div>

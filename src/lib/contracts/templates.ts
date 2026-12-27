@@ -62,32 +62,33 @@ export const partyRoleLabels: Record<string, string> = {
   client: "Client",
 };
 
-export const INVENTORY_CONDITIONS = ["Foarte buna", "Buna", "Uzata", "Defecta"] as const;
+export const INVENTORY_CONDITIONS = ["Nou", "Foarte buna", "Buna", "Uzata", "Defecta"] as const;
 export type InventoryCondition = (typeof INVENTORY_CONDITIONS)[number];
 export type InventoryItem = {
   name: string;
   quantity: number;
   condition: InventoryCondition;
-  location: string;
+  /** INV1: doar la inventarele vechi; cele noi nu au locație. */
+  location?: string;
   notes: string;
 };
 
 export const DEFAULT_INVENTORY_ITEMS: InventoryItem[] = [
-  ["Frigider", "Bucatarie"],
-  ["Plita incorporabila", "Bucatarie"],
-  ["Masina de spalat rufe", "Baie"],
-  ["Centrala de apartament", ""],
-  ["Canapea extensibila", "Living"],
-  ["Pat matrimonial", "Dormitor"],
-  ["Dulap haine", "Dormitor"],
-  ["Masa bucatarie", "Bucatarie"],
-  ["Scaune", "Living"],
-  ["Televizor", "Living"],
-  ["Comoda TV", "Living"],
-  ["Aer conditionat", "Living"],
-  ["Cuptor incorporabil", "Bucatarie"],
-  ["Cuptor microunde", ""],
-].map(([name, location]) => ({ name, quantity: 1, condition: "Buna", location, notes: "" }));
+  "Frigider",
+  "Plita incorporabila",
+  "Masina de spalat rufe",
+  "Centrala de apartament",
+  "Canapea extensibila",
+  "Pat matrimonial",
+  "Dulap haine",
+  "Masa bucatarie",
+  "Scaune",
+  "Televizor",
+  "Comoda TV",
+  "Aer conditionat",
+  "Cuptor incorporabil",
+  "Cuptor microunde",
+].map((name) => ({ name, quantity: 1, condition: "Buna", notes: "" }));
 
 const clean = (value: unknown, blank = "__________") => {
   const text = value === null || value === undefined ? "" : String(value).trim();

@@ -7,6 +7,7 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf
 import fontkit from "@pdf-lib/fontkit";
 import { CONTRACT_FONT_BOLD_B64, CONTRACT_FONT_REGULAR_B64 } from "./fonts";
 import type { InventoryItem } from "./templates";
+import { inventoryHasLocations, inventoryPdfColumns, inventoryPdfRow } from "./inventory";
 import { contractBodyBlocks } from "./viewing-table";
 
 export type ContractPdfParty = {
@@ -305,8 +306,11 @@ export async function buildContractPdfWithLayout(
       `Inventar al bunurilor aflate in imobilul situat in ${input.inventory.propertyAddress || "__________"}, predate de proprietar chiriasului la data inceperii contractului de inchiriere.`,
       { size: 10, gap: 12 },
     );
-    const columns = [180, 38, 72, 85, contentWidth - 375];
-    const labels = ["Denumire", "Cant.", "Stare", "Locatie", "Observatii"];
+    // INV1: „Locatie” apare doar la inventarele vechi care o au completată.
+    const withLocation = inventoryHasLocations(input.inventory.items);
+    const tableColumns = inventoryPdfColumns(contentWidth, withLocation);
+    const columns = tableColumns.map((column) => column.width);
+    const labels = tableColumns.map((column) => column.label);
     const drawRow = (values: string[], header = false) => {
       const lineSets = values.map((value, index) =>
         wrap(value || "—", header ? bold : regular, header ? 8 : 7.7, columns[index]! - 8),
@@ -334,7 +338,7 @@ export async function buildContractPdfWithLayout(
     };
     drawRow(labels, true);
     input.inventory.items.forEach((item) =>
-      drawRow([item.name, String(item.quantity), item.condition, item.location, item.notes]),
+      drawRow(inventoryPdfRow(item, withLocation)),
     );
     const total = `Total articole inventariate: ${input.inventory.items.length}`;
     const closingText =

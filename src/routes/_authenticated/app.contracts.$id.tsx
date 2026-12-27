@@ -34,6 +34,7 @@ import { appHead } from "@/components/app/app-head";
 import { formatDateTime } from "@/lib/format";
 import { contractKindLabels, contractStatusLabels, contractStatusTone } from "@/lib/contracts/templates";
 import type { InventoryItem } from "@/lib/contracts/templates";
+import { inventoryHasLocations, withoutInventoryLocations } from "@/lib/contracts/inventory";
 import { printedContractNumber } from "@/lib/contracts/numbering";
 import {
   cancelContract,
@@ -165,6 +166,8 @@ function ContractDetailPage() {
   const inventoryItems = Array.isArray(inventoryData?.["items"])
     ? (inventoryData["items"] as InventoryItem[])
     : [];
+  // INV1: locația se mai arată doar la inventarele vechi care o au completată.
+  const inventoryLocations = inventoryHasLocations(inventoryItems);
   const unsigned = parties.filter((p) => !p.signedAt);
   const editable = contract.status === "draft";
 
@@ -252,7 +255,7 @@ function ContractDetailPage() {
                     if (editingInventory) {
                       setEditingInventory(false);
                     } else {
-                      setInventoryDraft(inventoryItems.map((item) => ({ ...item })));
+                      setInventoryDraft(withoutInventoryLocations(inventoryItems));
                       setEditingInventory(true);
                     }
                   }}
@@ -277,7 +280,7 @@ function ContractDetailPage() {
                         <TableHead>Denumire</TableHead>
                         <TableHead>Cant.</TableHead>
                         <TableHead>Stare</TableHead>
-                        <TableHead>Locație</TableHead>
+                        {inventoryLocations ? <TableHead>Locație</TableHead> : null}
                         <TableHead>Observații</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -287,7 +290,7 @@ function ContractDetailPage() {
                           <TableCell className="font-semibold">{item.name}</TableCell>
                           <TableCell>{item.quantity}</TableCell>
                           <TableCell>{item.condition}</TableCell>
-                          <TableCell>{item.location || "—"}</TableCell>
+                          {inventoryLocations ? <TableCell>{item.location || "—"}</TableCell> : null}
                           <TableCell>{item.notes || "—"}</TableCell>
                         </TableRow>
                       ))}

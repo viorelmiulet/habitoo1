@@ -16,12 +16,11 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { documentText, printedContractNumber } from "@/lib/contracts/numbering";
 import { c3ContractFields } from "@/lib/contracts/c3-fields";
 import { contractTemplateVars, mergeStoredIdentity } from "@/lib/contracts/template-vars";
+import { inventoryItemInput, storedInventoryItems } from "@/lib/contracts/inventory";
 import {
   CONTRACT_KINDS,
   PARTY_ROLES,
   contractKindLabels,
-  DEFAULT_INVENTORY_ITEMS,
-  INVENTORY_CONDITIONS,
   partyRoleLabels,
   renderExclusiveRepresentation,
   renderRentalAgreement,
@@ -38,13 +37,6 @@ type Ctx = {
 };
 
 const uuid = z.string().uuid();
-const inventoryItemInput = z.object({
-  name: z.string().trim().min(1).max(120),
-  quantity: z.number().int().positive().max(999),
-  condition: z.enum(INVENTORY_CONDITIONS),
-  location: z.string().trim().max(120),
-  notes: z.string().trim().max(500),
-});
 const exclusivePropertyInput = z.object({
   locality: z.string().trim().max(120).optional(),
   street: z.string().trim().max(180).optional(),
@@ -61,10 +53,7 @@ const exclusivePropertyInput = z.object({
   currency: z.string().trim().max(6).optional(),
 });
 
-function inventoryItems(value: unknown) {
-  const parsed = z.array(inventoryItemInput).max(100).safeParse(value);
-  return parsed.success ? parsed.data : DEFAULT_INVENTORY_ITEMS;
-}
+const inventoryItems = storedInventoryItems;
 
 async function orgContext(ctx: Ctx) {
   const [{ data: org }, { data: isAdmin }] = await Promise.all([
