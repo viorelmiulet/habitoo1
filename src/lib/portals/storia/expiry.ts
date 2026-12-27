@@ -1,11 +1,19 @@
-export const STORIA_EXPIRED_REASON = "Expirat pe Storia (fără autoprelungire)";
+/** Motivul salvat la debifarea automată (EX1). */
+export const STORIA_EXPIRED_REASON = "Expirat pe Storia";
+/** Motivul salvat înainte de EX1; rămâne recunoscut la filtrare și afișare. */
+export const STORIA_EXPIRED_REASON_LEGACY = "Expirat pe Storia (fără autoprelungire)";
+export const STORIA_EXPIRED_REASONS = [STORIA_EXPIRED_REASON, STORIA_EXPIRED_REASON_LEGACY] as const;
+
+export function isStoriaExpiredReason(reason: string | null | undefined): boolean {
+  return reason != null && (STORIA_EXPIRED_REASONS as readonly string[]).includes(reason);
+}
 
 /**
  * Filtrul server pentru anunțurile debifate automat la expirarea Storia:
  * doar retragerile cu motivul de expirare, nu și cele manuale.
  */
 export function storiaExpiredListingFilter() {
-  return { portal: "storia", status: "withdrawn", reason: STORIA_EXPIRED_REASON } as const;
+  return { portal: "storia", status: "withdrawn", reasons: [...STORIA_EXPIRED_REASONS] };
 }
 
 export function storiaValidTo(raw: unknown): string | null {
@@ -27,6 +35,7 @@ export function storiaExpirySummary(externalId: string | null, rawStates: unknow
   return { allOutdated: refs.length > 0 && outdated === refs.length, partial: outdated > 0 && outdated < refs.length };
 }
 
-export function shouldDeselectStoria(input: { autoRenew: boolean | null; enabled: boolean; externalId: string | null; states: unknown }) {
-  return input.autoRenew === false && input.enabled && storiaExpirySummary(input.externalId, input.states).allOutdated;
+/** EX1: prelungirea automată nu mai contează; decide doar starea „outdated” a tuturor anunțurilor curente. */
+export function shouldDeselectStoria(input: { enabled: boolean; externalId: string | null; states: unknown }) {
+  return input.enabled && storiaExpirySummary(input.externalId, input.states).allOutdated;
 }

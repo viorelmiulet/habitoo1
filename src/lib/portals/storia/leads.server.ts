@@ -577,7 +577,7 @@ export async function processLifecycle(
     organizationId: match.organizationId, propertyId: match.propertyId,
     advertUuid: shape.advertUuid, code, data: shape.data, eventAt: shape.eventTimestampMs,
   });
-  if (expiryHandled) return { processed: true, note: "Stare outdated Storia memorată; debifare numai după expirarea tuturor tranzacțiilor, fără autoprelungire" };
+  if (expiryHandled) return { processed: true, note: "Stare outdated Storia memorată; debifare numai după expirarea tuturor tranzacțiilor" };
 
   // Ordinea nu e garantată: un eveniment mai vechi decât ultimul aplicat pe
   // anunț nu suprascrie o stare mai nouă.

@@ -116,7 +116,7 @@ function syncAgo(iso: string) {
 
 /** Starea concretă a portalului, în cuvinte, pentru rândul din listă. */
 function stateSentence(cell: PropertyPortalCell, selected: boolean) {
-  if (cell.storiaExpiredDeselected) return "Expirat pe Storia (fără autoprelungire).";
+  if (cell.storiaExpiredDeselected) return "Expirat pe Storia.";
   if (cell.availability !== "available") return "Integrarea nu este încă disponibilă.";
   if (!cell.configured)
     return selected

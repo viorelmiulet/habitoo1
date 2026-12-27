@@ -93,7 +93,7 @@ export type PromotionSelection = {
   flagPortals: string[];
   /** Valori efective ale prelungirii automate Storia căutate. */
   storiaAutoRenew: boolean[];
-  /** Anunțuri Storia debifate automat la expirare (motivul STORIA_EXPIRED_REASON). */
+  /** Anunțuri Storia debifate automat la expirare (motivele STORIA_EXPIRED_REASONS). */
   storiaExpired: boolean;
   errorPortals: string[];
 };

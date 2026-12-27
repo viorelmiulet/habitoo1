@@ -18138,6 +18138,10 @@ export type Database = {
         Args: { _claim: string; _hash: string; _org: string }
         Returns: boolean
       }
+      storia_expired_deselect: {
+        Args: { p_notify?: boolean; p_org: string; p_property: string }
+        Returns: boolean
+      }
       storia_record_expiry: {
         Args: {
           p_code?: string

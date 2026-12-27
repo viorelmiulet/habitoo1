@@ -214,7 +214,7 @@ export const getPropertyIdsByPromotion = createServerFn({ method: "POST" })
           .eq("organization_id", organizationId)
           .eq("portal", expiredFilter.portal)
           .eq("status", expiredFilter.status)
-          .eq("withdraw_reason", expiredFilter.reason)
+          .in("withdraw_reason", expiredFilter.reasons)
           .order("id")
           .range(a, b),
       ) : Promise.resolve([]),
@@ -252,7 +252,7 @@ export const getPropertyPromotionBadges = createServerFn({ method: "POST" })
           .eq("organization_id", organizationId)
           .eq("portal", expiredFilter.portal)
           .eq("status", expiredFilter.status)
-          .eq("withdraw_reason", expiredFilter.reason)
+          .in("withdraw_reason", expiredFilter.reasons)
           .in("property_id", data.propertyIds)
           .order("id")
           .range(a, b),

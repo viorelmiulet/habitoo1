@@ -9,7 +9,7 @@ import { imobiliarePromotionChangesSchema, imobiliarePublicationModeSchema, imob
 import { HOMEDIRECT_KEY_MISSING_MESSAGE, homedirectKeyMissing } from "@/lib/portals/homedirect/config";
 import { OFERA_MISSING_MESSAGE, oferaConfigured, oferaProviderId } from "@/lib/portals/ofera/config";
 import { visibleOlxLinks } from "@/lib/portals/storia/vas";
-import { storiaExpirySummary } from "@/lib/portals/storia/expiry";
+import { isStoriaExpiredReason, storiaExpirySummary } from "@/lib/portals/storia/expiry";
 import { zupConfigured, ZUP_MISSING_MESSAGE } from "@/lib/portals/zup/config";
 import { portalCanPublish, publishUnavailableMessage } from "@/lib/portals/registry";
 import { mergePortalOffers, parsePortalOffers } from "@/lib/portals/imobiliare/offer-links";
@@ -2790,7 +2790,7 @@ export async function loadPropertiesPortalMatrix(input: {
           ...(portal.id === "storia" ? {
             storiaValidTo: listing?.valid_to ?? null,
             storiaPartiallyExpired: pub?.enabled === true && storiaExpirySummary(listing?.external_id ?? null, listing?.storia_advert_states).partial,
-            storiaExpiredDeselected: pub?.enabled !== true && listing?.withdraw_reason === "Expirat pe Storia (fără autoprelungire)",
+            storiaExpiredDeselected: pub?.enabled !== true && isStoriaExpiredReason(listing?.withdraw_reason),
           } : {}),
           portalName: portalDisplayName(portal.id),
           logo: portal.logo,

@@ -13,12 +13,14 @@ import { applyStoriaMeta } from "./meta-sync.server";
 const org = "11111111-1111-4111-8111-111111111111";
 const property = "22222222-2222-4222-8222-222222222222";
 const user = "33333333-3333-4333-8333-333333333333";
+// EX1: regula nouă și corecția unică (a doua rulare = aceeași migrare executată din nou).
+const EX1_SQL = readFileSync("drizzle/migrations/0433_ex1_storia_expiry_deselect.sql", "utf8");
 const sale = "44444444-4444-4444-8444-444444444444";
 const rent = "55555555-5555-4555-8555-555555555555";
 
 describe("ST1c pure expiration rules", () => {
   it("requires every current transaction to be outdated, never dates or expired synonyms", () => {
-    const input = { autoRenew: false, enabled: true, externalId: `SALE:${sale}|RENT:${rent}`, states: { [sale]: { code: "outdated", valid_to: "2000-01-01" }, [rent]: { code: "active", valid_to: "2000-01-01" } } };
+    const input = { enabled: true, externalId: `SALE:${sale}|RENT:${rent}`, states: { [sale]: { code: "outdated", valid_to: "2000-01-01" }, [rent]: { code: "active", valid_to: "2000-01-01" } } };
     expect(shouldDeselectStoria(input)).toBe(false);
     expect(storiaExpirySummary(input.externalId, input.states).partial).toBe(true);
     expect(shouldDeselectStoria({ ...input, states: { [sale]: { code: "outdated" }, [rent]: { code: "outdated" } } })).toBe(true);
@@ -48,7 +50,7 @@ describe("ST1c webhook and meta through real handlers and isolated database", ()
     await db.exec(`
       CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
       CREATE SCHEMA auth; CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql AS $$ SELECT 'service_role'::text $$;
-      CREATE TABLE properties(id uuid,organization_id uuid,deleted_at timestamptz,storia_auto_renew boolean,assigned_to uuid,created_by uuid,title text);
+      CREATE TABLE properties(id uuid,organization_id uuid,deleted_at timestamptz,storia_auto_renew boolean,assigned_to uuid,created_by uuid,title text,development_id uuid);
       CREATE TABLE profiles(id uuid,organization_id uuid);
       CREATE TABLE portal_listings(id uuid,organization_id uuid,property_id uuid,portal text,external_id text,status text,last_event_at timestamptz,updated_at timestamptz,withdraw_reason text,last_error text,last_sync_at timestamptz,published_at timestamptz,public_url text);
       CREATE TABLE portal_publications(organization_id uuid,property_id uuid,portal_key text,enabled boolean,status text,last_error text,last_synced_at timestamptz,updated_at timestamptz);
@@ -57,6 +59,7 @@ describe("ST1c webhook and meta through real handlers and isolated database", ()
       CREATE TABLE notifications(organization_id uuid,user_id uuid,type text,title text,body text,link text);
     `);
     for (const file of ["0279_storia_expiry_deselect", "0280_storia_fixed_expiry", "0281_storia_api_expiry"]) await db.exec(readFileSync(`drizzle/migrations/${file}.sql`, "utf8"));
+    await db.exec(EX1_SQL);
     await db.exec(`INSERT INTO properties VALUES('${property}','${org}',null,false,'${user}',null,'Apartament test');
       INSERT INTO profiles VALUES('${user}','${org}');
       INSERT INTO portal_listings(id,organization_id,property_id,portal,external_id,status,last_error,published_at) VALUES('${property}','${org}','${property}','storia','SALE:${sale}','published','old error','2026-11-01');
@@ -96,12 +99,105 @@ describe("ST1c webhook and meta through real handlers and isolated database", ()
     expect((await db.query("SELECT user_id,link FROM notifications")).rows).toEqual([{ user_id: user, link: `/app/properties/${property}?tab=publishing` }]);
     expect((await db.query("SELECT enabled FROM portal_publications WHERE portal_key='olx_direct'")).rows).toEqual([{ enabled: true }]);
   });
-  it("autorenew true leaves selection and aggregate untouched", async () => {
+  // EX1: aceeași funcție din bază pe care o apelează webhookul și recitirea meta, fără handler.
+  const record = async (uuid = sale, code = "outdated", at = "2026-11-15T08:00:00Z") =>
+    (await db.query<{ handled: boolean }>("SELECT storia_record_expiry($1,$2,$3,$4,$5,$6) AS handled", [org, property, uuid, code, "2026-12-01T08:00:00Z", at])).rows[0]?.handled;
+  it.each([[true], [null], [false]])("EX1: outdated disables Storia whatever auto-renew is (%s)", async (autoRenew) => {
+    await db.query("UPDATE properties SET storia_auto_renew=$1", [autoRenew]);
+    await record();
+    expect(await selected()).toEqual([{ enabled: false, last_error: null }]);
+    expect((await db.query("SELECT status,withdraw_reason FROM portal_listings")).rows).toEqual([{ status: "withdrawn", withdraw_reason: "Expirat pe Storia" }]);
+    expect(await counts()).toEqual([{ notifications: 1, logs: 1, audits: 1 }]);
+    // Setarea de prelungire și statusul proprietății nu se schimbă, iar celălalt portal rămâne bifat.
+    expect((await db.query("SELECT storia_auto_renew FROM properties")).rows).toEqual([{ storia_auto_renew: autoRenew }]);
+    expect((await db.query("SELECT enabled FROM portal_publications WHERE portal_key='olx_direct'")).rows).toEqual([{ enabled: true }]);
+  });
+  it("EX1: one of two transactions outdated stays selected with auto-renew on", async () => {
     await db.exec("UPDATE properties SET storia_auto_renew=true");
-    await event();
-    expect(await selected()).toEqual([{ enabled: true, last_error: "old error" }]);
-    expect((await db.query("SELECT status FROM portal_listings")).rows).toEqual([{ status: "published" }]);
+    await db.query("UPDATE portal_listings SET external_id=$1", [`SALE:${sale}|RENT:${rent}`]);
+    await record(sale);
+    expect((await selected())[0]).toMatchObject({ enabled: true });
     expect(await counts()).toEqual([{ notifications: 0, logs: 0, audits: 0 }]);
+  });
+  it("EX1: a development unit and other states are never deselected", async () => {
+    await db.exec("UPDATE properties SET development_id='99999999-9999-4999-8999-999999999999'");
+    await record();
+    expect((await selected())[0]).toMatchObject({ enabled: true });
+    await db.exec("UPDATE properties SET development_id=null");
+    for (const code of ["active", "moderated", "blocked", "removed_by_user"]) await record(sale, code, "2026-11-16T08:00:00Z");
+    expect((await selected())[0]).toMatchObject({ enabled: true });
+    expect(await counts()).toEqual([{ notifications: 0, logs: 0, audits: 0 }]);
+  });
+  it("EX1: manual re-tick survives a re-read of the same outdated state and a new advert can expire again", async () => {
+    await record();
+    expect((await selected())[0]).toMatchObject({ enabled: false });
+    await db.exec("UPDATE portal_publications SET enabled=true,status='queued' WHERE portal_key='storia'");
+    await record(); // aceeași stare recitită de meta, înainte de republicare
+    await record(sale, "outdated", "2026-11-15T09:00:00Z");
+    expect((await selected())[0]).toMatchObject({ enabled: true });
+    expect(await counts()).toEqual([{ notifications: 1, logs: 1, audits: 1 }]);
+    // Republicarea salvează un anunț nou; expirarea lui debifează din nou.
+    await db.query("UPDATE portal_listings SET external_id=$1,status='published',withdraw_reason=null,published_at='2026-12-01'", [`SALE:${rent}`]);
+    await record(rent, "active", "2026-12-01T08:00:00Z");
+    expect((await selected())[0]).toMatchObject({ enabled: true });
+    await record(rent, "outdated", "2026-12-31T08:00:00Z");
+    expect((await selected())[0]).toMatchObject({ enabled: false });
+    expect(await counts()).toEqual([{ notifications: 2, logs: 2, audits: 2 }]);
+  });
+  it("EX1 one-time correction: only fully outdated ticked listings, one notification per agent, second run changes nothing", async () => {
+    const agent2 = "66666666-6666-4666-8666-666666666666";
+    await db.exec(`INSERT INTO profiles VALUES('${agent2}','${org}')`);
+    const id = (n: number, kind: string) => `${kind}00000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+    const add = async (n: number, o: { codes: string[]; agent?: string | null; renew?: boolean | null; dev?: boolean; deleted?: boolean; enabled?: boolean; status?: string; error?: string | null }) => {
+      const refs = o.codes.map((_, i) => `${i === 0 ? "SALE" : "RENT"}:${id(n * 10 + i, "aaa")}`).join("|");
+      const states = Object.fromEntries(o.codes.map((code, i) => [id(n * 10 + i, "aaa"), { code }]));
+      await db.query("INSERT INTO properties VALUES($1,$2,$3,$4,$5,null,$6,$7)", [id(n, "bbb"), org, o.deleted ? "2026-12-01" : null, o.renew ?? null, o.agent === undefined ? user : o.agent, `Anunț ${n}`, o.dev ? id(1, "ddd") : null]);
+      await db.query("INSERT INTO portal_listings(id,organization_id,property_id,portal,external_id,status,last_error,published_at,storia_advert_states) VALUES($1,$2,$1,'storia',$3,$4,$5,'2026-10-01',$6)", [id(n, "bbb"), org, refs, o.status ?? "updated", o.error ?? null, JSON.stringify(states)]);
+      await db.query("INSERT INTO portal_publications(organization_id,property_id,portal_key,enabled,status) VALUES($1,$2,'storia',$3,'synced'),($1,$2,'imobiliare',true,'synced')", [org, id(n, "bbb"), o.enabled ?? true]);
+    };
+    await add(1, { codes: ["outdated"], renew: true });
+    await add(2, { codes: ["outdated"], renew: null, status: "error", error: "Editing the ad failed." });
+    await add(3, { codes: ["outdated", "outdated"], renew: false, agent: agent2 });
+    for (let n = 4; n <= 24; n++) await add(n, { codes: ["outdated"], agent: agent2, renew: true });
+    await add(30, { codes: ["outdated", "active"] });
+    await add(31, { codes: ["active"] });
+    await add(32, { codes: ["moderated"], status: "error", error: "altă eroare" });
+    await add(33, { codes: ["blocked"] });
+    await add(34, { codes: ["outdated"], dev: true });
+    await add(35, { codes: ["outdated"], deleted: true });
+    await add(36, { codes: ["outdated"], enabled: false });
+    const snapshot = async () => (await db.query("SELECT (SELECT json_agg(x ORDER BY property_id,portal_key) FROM (SELECT property_id,portal_key,enabled,status FROM portal_publications) x) AS pubs,(SELECT json_agg(y ORDER BY property_id) FROM (SELECT property_id,status,withdraw_reason,last_error FROM portal_listings) y) AS listings,(SELECT count(*)::int FROM notifications) AS n,(SELECT count(*)::int FROM audit_logs) AS a,(SELECT count(*)::int FROM portal_operation_logs) AS l")).rows;
+
+    await db.exec(EX1_SQL);
+
+    const ticked = (await db.query<{ property_id: string }>("SELECT property_id FROM portal_publications WHERE portal_key='storia' AND enabled ORDER BY property_id")).rows.map((r) => r.property_id);
+    expect(ticked).toEqual([property, ...[30, 31, 32, 33, 34, 35].map((n) => id(n, "bbb"))].sort());
+    expect((await db.query("SELECT count(*)::int AS n FROM portal_listings WHERE status='withdrawn' AND withdraw_reason='Expirat pe Storia' AND last_error IS NULL")).rows).toEqual([{ n: 24 }]);
+    expect((await db.query("SELECT status,last_error FROM portal_listings WHERE id=$1", [id(32, "bbb")])).rows).toEqual([{ status: "error", last_error: "altă eroare" }]);
+    expect((await db.query("SELECT count(*)::int AS n FROM portal_publications WHERE portal_key='imobiliare' AND enabled")).rows).toEqual([{ n: 31 }]);
+    expect((await db.query("SELECT user_id,title,body,link FROM notifications ORDER BY title")).rows).toEqual([
+      { user_id: user, title: "2 anunțuri au expirat pe Storia/OLX și au fost debifate.", body: "Expirat pe Storia", link: "/app/properties" },
+      { user_id: agent2, title: "22 de anunțuri au expirat pe Storia/OLX și au fost debifate.", body: "Expirat pe Storia", link: "/app/properties" },
+    ]);
+    expect((await db.query("SELECT (SELECT count(*)::int FROM audit_logs WHERE action='storia.expired_deselected') AS a,(SELECT count(*)::int FROM portal_operation_logs WHERE operation='expire') AS l")).rows).toEqual([{ a: 24, l: 24 }]);
+    expect((await db.query("SELECT count(*)::int AS n FROM properties WHERE storia_auto_renew IS NOT DISTINCT FROM true")).rows).toEqual([{ n: 22 }]);
+
+    const before = await snapshot();
+    await db.exec(EX1_SQL);
+    expect(await snapshot()).toEqual(before);
+  });
+  it("EX1: both transactions outdated deselects; an older outdated after a newer active is ignored", async () => {
+    await db.exec("UPDATE properties SET storia_auto_renew=true");
+    await db.query("UPDATE portal_listings SET external_id=$1", [`SALE:${sale}|RENT:${rent}`]);
+    await record(sale, "active", "2026-11-15T10:00:00Z");
+    expect(await record(sale, "outdated", "2026-11-15T09:00:00Z")).toBe(true);
+    await record(rent, "outdated", "2026-11-15T09:30:00Z");
+    expect((await selected())[0]).toMatchObject({ enabled: true });
+    expect((await db.query("SELECT storia_advert_states->$1->>'code' AS code FROM portal_listings", [sale])).rows).toEqual([{ code: "active" }]);
+    expect(await counts()).toEqual([{ notifications: 0, logs: 0, audits: 0 }]);
+    await record(sale, "outdated", "2026-11-15T11:00:00Z");
+    expect((await selected())[0]).toMatchObject({ enabled: false });
+    expect(await counts()).toEqual([{ notifications: 1, logs: 1, audits: 1 }]);
   });
   it("repeated webhook produces no duplicate notification, log or audit", async () => {
     await event(); await event();

@@ -8,7 +8,7 @@ import {
   promotionSelectionIsEmpty,
   togglePromotionValue,
 } from "@/lib/portals/promotion-filter";
-import { STORIA_EXPIRED_REASON, storiaExpiredListingFilter } from "@/lib/portals/storia/expiry";
+import { STORIA_EXPIRED_REASON, STORIA_EXPIRED_REASON_LEGACY, isStoriaExpiredReason, storiaExpiredListingFilter } from "@/lib/portals/storia/expiry";
 
 describe("Storia · filtrul „Expirate” din lista de proprietăți", () => {
   it("opțiunea apare în grupa Storia, după prelungirea automată", () => {
@@ -41,8 +41,14 @@ describe("Storia · filtrul „Expirate” din lista de proprietăți", () => {
     expect(filter.portal).toBe("storia");
     expect(filter.status).toBe("withdrawn");
     // Motivul vine din constantă, nu din text copiat: retragerile manuale („user”) nu se potrivesc.
-    expect(filter.reason).toBe(STORIA_EXPIRED_REASON);
-    expect(filter.reason).not.toBe("user");
+    // EX1: motivul nou și cel vechi sunt găsite amândouă.
+    expect(filter.reasons).toEqual(["Expirat pe Storia", "Expirat pe Storia (fără autoprelungire)"]);
+    expect(filter.reasons).toEqual([STORIA_EXPIRED_REASON, STORIA_EXPIRED_REASON_LEGACY]);
+    expect(filter.reasons).not.toContain("user");
+    expect(isStoriaExpiredReason(STORIA_EXPIRED_REASON)).toBe(true);
+    expect(isStoriaExpiredReason(STORIA_EXPIRED_REASON_LEGACY)).toBe(true);
+    expect(isStoriaExpiredReason("user")).toBe(false);
+    expect(isStoriaExpiredReason(null)).toBe(false);
   });
 
   it("potrivește doar proprietățile debifate automat, nu și retragerile manuale", () => {
