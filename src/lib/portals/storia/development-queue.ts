@@ -57,3 +57,14 @@ export function storiaUnitMissingOnPortal(unit: {
   if (unit.status !== "error" || !unit.external_uuid || !unit.last_error) return false;
   return /NotFoundException|not found/i.test(unit.last_error) && unit.last_error.includes(unit.external_uuid);
 }
+
+/** EX2: starea „expired” a unei investiții sau unități, afișată cu motivul de la EX1. */
+export const STORIA_DEV_EXPIRED_LABEL = "Expirat pe Storia";
+
+/**
+ * Anunțul retras sau expirat există încă pe Storia: reluarea cerută de utilizator îl
+ * reactivează (`/activate`) și apoi îl editează, fără să creeze altul.
+ */
+export function storiaDevNeedsActivation(entity: { status: string; external_uuid: string | null }): boolean {
+  return Boolean(entity.external_uuid) && (entity.status === "withdrawn" || entity.status === "expired");
+}

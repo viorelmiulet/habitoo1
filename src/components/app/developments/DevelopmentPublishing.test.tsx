@@ -37,3 +37,16 @@ it("afișează contactul informativ fără a trimite publicări",async()=>{
  mocks.result.contactAgent={name:"Creator fictiv",phone:"0700000001"};
  await renderPublishing(c=>{expect(c.textContent).toContain("Contact pe portaluri: Creator fictiv, 0700000001");expect(mocks.send).not.toHaveBeenCalled();});
 });
+
+it('EX2: investiția și unitatea expirate apar ca „Expirat pe Storia”, nu „În așteptarea Storia”',async()=>{
+ mocks.result.connected=true;
+ Object.assign(mocks.result,{publication:{status:'expired',external_uuid:'inv',last_error:null},units:[{id:'u1',transaction_kind:'sale',status:'expired',last_error:null}]});
+ await renderPublishing(c=>{
+  expect(c.textContent).not.toContain('În așteptarea Storia');
+  expect(c.querySelector('tbody tr')?.textContent).toContain('Expirat pe Storia');
+  expect([...c.querySelectorAll('p')].some(p=>p.textContent==='Expirat pe Storia')).toBe(true);
+  // Republicarea rămâne la cererea utilizatorului: butonul este activ, dar nimic nu pornește singur.
+  expect([...c.querySelectorAll('button')].find(b=>b.textContent==='Publică pe Storia')?.disabled).toBe(false);
+  expect(mocks.send).not.toHaveBeenCalled();
+ });
+});

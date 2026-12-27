@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { STORIA_DEV_EXPIRED_LABEL } from "@/lib/portals/storia/development-queue";
 
-const LABELS: Record<string, string> = { queued: "În coadă", sending: "Se trimite", pending: "În așteptarea Storia", published: "Publicat", withdrawn: "Retras", error: "Eroare" };
+const LABELS: Record<string, string> = { queued: "În coadă", sending: "Se trimite", pending: "În așteptarea Storia", published: "Publicat", withdrawn: "Retras", expired: STORIA_DEV_EXPIRED_LABEL, error: "Eroare" };
 export const cloneStatusLabel = (status: string) => LABELS[status] ?? status;
 
 /** Storia: rândul anunțului de agenție și, separat, rândul clonei din contul de dezvoltator. */

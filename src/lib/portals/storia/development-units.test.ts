@@ -297,3 +297,113 @@ describe("ST1 — confirmarea investiției", () => {
   });
 });
 
+
+describe("EX2 — unitate sau investiție expirată pe Storia", () => {
+  const T0 = 1_800_000_000_000;
+  const unitRow = (id: string, n: number, over: Row = {}): Row => ({
+    id,
+    property_id: pid(n),
+    transaction_kind: "sale",
+    development_id: DEV,
+    organization_id: ORG,
+    status: "published",
+    external_uuid: `uuid-${id}`,
+    last_event_at: new Date(T0).toISOString(),
+    last_error: null,
+    ...over,
+  });
+  const outdated = (uuid: string, at = T0 + 60_000, code = "outdated") =>
+    ({ advertUuid: uuid, customId: null, data: { code }, eventType: "advert_state_changed", eventTimestampMs: at, publicUrl: null }) as never;
+  const deselects = (t: ReturnType<typeof makeDb>) =>
+    t.rpc.mock.calls.filter(([name]) => name === "storia_unit_expired_deselect").map(([, args]) => args);
+
+  it("`outdated` este o stare proprie, nu o așteptare; celelalte stări rămân la fel", async () => {
+    const { investmentEventStatus } = await import("./investment");
+    expect(investmentEventStatus("outdated", "advert_state_changed")).toBe("expired");
+    expect(investmentEventStatus("active", "advert_state_changed")).toBe("published");
+    expect(investmentEventStatus("removed_by_user", null)).toBe("withdrawn");
+    expect(investmentEventStatus(null, "advert_posted_error")).toBe("error");
+    expect(investmentEventStatus("moderated", "advert_state_changed")).toBe("pending");
+  });
+
+  it("unitate expirată: stare „expired”, cere debifarea o singură dată și nu trimite nimic la Storia", async () => {
+    const seed = development(3);
+    seed.storia_development_units = [unitRow("u1", 1), unitRow("u2", 2)];
+    const t = makeDb(seed);
+    const out = await processDevelopmentLifecycle(t.db, outdated("uuid-u1"));
+    expect(out).toMatchObject({ processed: true });
+    expect(out?.note).toContain("Unitate expirată pe Storia");
+    expect(t.tables["storia_development_units"]?.[0]).toMatchObject({ status: "expired", last_error: null, external_uuid: "uuid-u1" });
+    expect(t.tables["storia_development_units"]?.[1]).toMatchObject({ status: "published" });
+    expect(deselects(t)).toEqual([{ p_unit: "u1" }]);
+    // Fără operații Storia: nicio retragere, reactivare sau republicare (clientul Storia simulat ar arunca la orice apel).
+    expect(t.rpc.mock.calls.map(([name]) => name)).toEqual(["storia_unit_expired_deselect"]);
+    expect(t.upserts).toEqual([]);
+    // Bifa o scrie numai regula din bază, nu codul.
+    expect(t.tables["portal_publications"]?.every((row) => row["enabled"] === true)).toBe(true);
+  });
+
+  it("vânzare și închiriere: fiecare expirare cere verificarea, iar regula din bază decide (testată pe SQL)", async () => {
+    const seed = development(1);
+    seed.properties[0] = property(1, { for_rent: true });
+    seed.storia_development_units = [unitRow("s", 1), unitRow("r", 1, { transaction_kind: "rent" })];
+    const t = makeDb(seed);
+    await processDevelopmentLifecycle(t.db, outdated("uuid-s"));
+    expect(t.tables["storia_development_units"]?.map((u) => u["status"])).toEqual(["expired", "published"]);
+    await processDevelopmentLifecycle(t.db, outdated("uuid-r", T0 + 120_000));
+    expect(deselects(t)).toEqual([{ p_unit: "s" }, { p_unit: "r" }]);
+  });
+
+  it("notificare mai veche decât ultima stare: ignorată", async () => {
+    const seed = development(1);
+    seed.storia_development_units = [unitRow("u1", 1)];
+    const t = makeDb(seed);
+    const out = await processDevelopmentLifecycle(t.db, outdated("uuid-u1", T0 - 60_000));
+    expect(out).toEqual({ processed: true, note: "Eveniment vechi ignorat." });
+    expect(t.tables["storia_development_units"]?.[0]).toMatchObject({ status: "published" });
+    expect(t.rpc).not.toHaveBeenCalled();
+  });
+
+  it("aceeași expirare livrată din nou nu debifează a doua oară o unitate rebifată", async () => {
+    const seed = development(1);
+    seed.storia_development_units = [unitRow("u1", 1)];
+    const t = makeDb(seed);
+    await processDevelopmentLifecycle(t.db, outdated("uuid-u1"));
+    // Încă expirată: o notificare mai nouă cu aceeași stare nu mai cere debifarea.
+    await processDevelopmentLifecycle(t.db, outdated("uuid-u1", T0 + 90_000));
+    expect(deselects(t)).toHaveLength(1);
+    // Rebifată și retrimisă (în așteptare): aceeași notificare, cu aceeași oră, este ignorată.
+    Object.assign(t.tables["storia_development_units"]?.[0] ?? {}, { status: "pending" });
+    const out = await processDevelopmentLifecycle(t.db, outdated("uuid-u1", T0 + 90_000));
+    expect(out?.note).toBe("Eveniment vechi ignorat.");
+    expect(t.tables["storia_development_units"]?.[0]).toMatchObject({ status: "pending" });
+    expect(deselects(t)).toHaveLength(1);
+    // După reactivare, `active` o face din nou publicată.
+    await processDevelopmentLifecycle(t.db, outdated("uuid-u1", T0 + 200_000, "active"));
+    expect(t.tables["storia_development_units"]?.[0]).toMatchObject({ status: "published" });
+  });
+
+  it("debifarea eșuată nu marchează unitatea, ca notificarea să poată fi reluată", async () => {
+    const seed = development(1);
+    seed.storia_development_units = [unitRow("u1", 1)];
+    const t = makeDb(seed);
+    t.rpc.mockResolvedValueOnce({ error: { message: "bază indisponibilă" } } as never);
+    await expect(processDevelopmentLifecycle(t.db, outdated("uuid-u1"))).rejects.toThrow("Debifarea unității expirate a eșuat");
+    expect(t.tables["storia_development_units"]?.[0]).toMatchObject({ status: "published" });
+  });
+
+  it("investiție expirată: stare „expired”, agentul anunțat o dată, bifa și unitățile neschimbate", async () => {
+    const seed = development(3);
+    seed.storia_development_units = [unitRow("u1", 1), unitRow("u2", 2)];
+    const t = makeDb(seed);
+    const before = JSON.stringify([t.tables["storia_development_units"], t.tables["portal_publications"], t.tables["development_portal_selections"]]);
+    const event = (at: number) =>
+      ({ advertUuid: "parent-uuid", customId: `HBT-DEV-${DEV}`, data: { code: "outdated" }, eventType: "advert_state_changed", eventTimestampMs: at, publicUrl: null }) as never;
+    expect(await processDevelopmentLifecycle(t.db, event(T0))).toMatchObject({ processed: true });
+    await processDevelopmentLifecycle(t.db, event(T0 + 60_000));
+    expect(t.tables["development_portal_publications"]?.[0]).toMatchObject({ status: "expired", last_error: null, desired_active: true });
+    expect(t.rpc.mock.calls).toEqual([["storia_investment_expired_notify", { p_development: DEV }]]);
+    expect(JSON.stringify([t.tables["storia_development_units"], t.tables["portal_publications"], t.tables["development_portal_selections"]])).toBe(before);
+    expect(t.upserts).toEqual([]);
+  });
+});

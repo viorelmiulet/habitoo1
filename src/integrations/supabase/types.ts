@@ -18142,6 +18142,10 @@ export type Database = {
         Args: { p_notify?: boolean; p_org: string; p_property: string }
         Returns: boolean
       }
+      storia_investment_expired_notify: {
+        Args: { p_development: string }
+        Returns: boolean
+      }
       storia_record_expiry: {
         Args: {
           p_code?: string
@@ -18151,6 +18155,10 @@ export type Database = {
           p_uuid?: string
           p_valid_to?: string
         }
+        Returns: boolean
+      }
+      storia_unit_expired_deselect: {
+        Args: { p_unit: string }
         Returns: boolean
       }
       storia_webhook_retry_arm: {

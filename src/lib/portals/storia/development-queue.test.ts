@@ -5,7 +5,7 @@ vi.mock('./payload.server',()=>({buildStoriaPayload:vi.fn(async()=>({ok:true,lis
 vi.mock('./oauth.server',()=>({olxAuthorizedRequest:vi.fn(async(_org:string,method:string,path:string)=>{sent.push({method,path});return {status:200,body:{data:{uuid:'new-uuid'}}};})}));
 vi.mock('./investment',()=>({mapInvestment:vi.fn(),investmentEventStatus:vi.fn(),withInvestmentParent:(advert:{custom_fields:Record<string,unknown>})=>({...advert,custom_fields:{...advert.custom_fields}})}));
 import {runDevelopmentWorker} from './development.server';
-import {storiaDevWaitDecision,storiaUnitMissingOnPortal,STORIA_DEV_UNCONFIRMED,STORIA_DEV_MAX_JOBS} from './development-queue';
+import {storiaDevWaitDecision,storiaUnitMissingOnPortal,storiaDevNeedsActivation,STORIA_DEV_EXPIRED_LABEL,STORIA_DEV_UNCONFIRMED,STORIA_DEV_MAX_JOBS} from './development-queue';
 
 type Row=Record<string,unknown>;
 const HOUR=3_600_000;const ago=(h:number)=>new Date(Date.now()-h*HOUR).toISOString();
@@ -144,4 +144,25 @@ it('ST2: regula „anunțul nu există” cere stare de eroare și exact uuid-ul
  expect(storiaUnitMissingOnPortal({status:'error',external_uuid:null,last_error:NOT_FOUND('a1b2')})).toBe(false);
  expect(storiaUnitMissingOnPortal({status:'error',external_uuid:'a1b2',last_error:TYPE_REFUSED})).toBe(false);
  expect(storiaUnitMissingOnPortal({status:'error',external_uuid:'a1b2',last_error:null})).toBe(false);
+});
+// EX2
+it('EX2: reluarea unei unități expirate reactivează anunțul existent și îl editează, fără creare',async()=>{
+ const w=world([unit('u1',{status:'expired',external_uuid:'old-uuid'})],[job('j1','u1',10)]);
+ await runDevelopmentWorker(w.db);
+ expect(sent).toEqual([{method:'POST',path:'/advert/v1/old-uuid/activate'},{method:'PUT',path:'/advert/v1/old-uuid'}]);
+ expect(row(w,'storia_development_units','u1')).toMatchObject({status:'pending',external_uuid:'old-uuid',last_error:null});
+ expect(row(w,'storia_development_jobs','j1')['status']).toBe('done');
+});
+it('EX2: fără o cerere a utilizatorului, o unitate expirată nu primește nimic',async()=>{
+ const w=world([unit('u1',{status:'expired',external_uuid:'old-uuid'})],[]);
+ expect(await runDevelopmentWorker(w.db)).toBe(0);
+ expect(sent).toEqual([]);
+ expect(row(w,'storia_development_units','u1')['status']).toBe('expired');
+});
+it('EX2: reactivarea privește doar anunțurile retrase sau expirate care au identificator',()=>{
+ expect(STORIA_DEV_EXPIRED_LABEL).toBe('Expirat pe Storia');
+ expect(storiaDevNeedsActivation({status:'expired',external_uuid:'x'})).toBe(true);
+ expect(storiaDevNeedsActivation({status:'withdrawn',external_uuid:'x'})).toBe(true);
+ expect(storiaDevNeedsActivation({status:'expired',external_uuid:null})).toBe(false);
+ for(const status of ['published','pending','sending','error','queued'])expect(storiaDevNeedsActivation({status,external_uuid:'x'})).toBe(false);
 });

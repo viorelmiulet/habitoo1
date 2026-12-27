@@ -9,7 +9,7 @@ import type {StoriaEventShape} from './leads.server';
 import type {Tables} from '@/integrations/supabase/types';
 import {readInvestmentData} from './investment-data.server';
 import {readPortalRows} from '../paginated-read.server';
-import {storiaDevWaitDecision,storiaUnitMissingOnPortal,STORIA_DEV_MAX_JOBS,STORIA_DEV_BUDGET_MS,STORIA_DEV_UNCONFIRMED,type StoriaDevWaitEntity} from './development-queue';
+import {storiaDevWaitDecision,storiaUnitMissingOnPortal,storiaDevNeedsActivation,STORIA_DEV_MAX_JOBS,STORIA_DEV_BUDGET_MS,STORIA_DEV_UNCONFIRMED,type StoriaDevWaitEntity} from './development-queue';
 type Db=(typeof import('@/integrations/supabase/client.server'))['supabaseAdmin'];
 async function request(org:string,method:'POST'|'PUT',path:string,payload?:unknown,account:'agency'|'developer'='developer'){
  const r=await olxAuthorizedRequest(org,method,path,payload,false,account);if(r.status<200||r.status>=300)throw new Error(`Storia a refuzat operațiunea (HTTP ${r.status}).`);return r.body;
@@ -91,7 +91,7 @@ async function runDevelopmentJob(db:Db,job:Tables<'storia_development_jobs'>){
  const {data:d}=await db.from('developments').select('*').eq('id',job.development_id).single();if(!d||d.deleted_at||d.status!=='active')throw new Error('Ansamblul nu este activ.');
  if(parent.status==='sending'&&!parent.external_uuid)throw new Error('Crearea este neconfirmată; verifică notificarea Storia înainte de retrimitere.');
  if(await waitForPrevious(db,job,'development_portal_publications',parent))return;
- if(parent.status==='withdrawn'&&parent.external_uuid)await request(job.organization_id,'POST',`/advert/v1/${parent.external_uuid}/activate`);
+ if(storiaDevNeedsActivation(parent))await request(job.organization_id,'POST',`/advert/v1/${parent.external_uuid}/activate`);
  const payload=await investmentPayload(db,d);const hash=createHash('sha256').update(JSON.stringify(payload)).digest('hex');
  await db.from('development_portal_publications').update({status:'sending',last_error:null,updated_at:new Date().toISOString()}).eq('id',parent.id);
  const body=await request(job.organization_id,parent.external_uuid?'PUT':'POST',parent.external_uuid?`/advert/v1/${parent.external_uuid}`:'/advert/v1/',payload);
@@ -112,7 +112,7 @@ async function runDevelopmentJob(db:Db,job:Tables<'storia_development_jobs'>){
  const build=await buildStoriaPayload({organizationId:job.organization_id,propertyId:u.property_id});if(!build.ok)throw new Error(build.reasons.join(' '));const listing=build.listings.find(l=>l.transaction===u.transaction_kind);if(!listing)throw new Error('Tranzacție nepublicabilă.');const payload=withInvestmentParent(listing.advert,parent);payload.custom_fields.id=`HBT-UNIT-${u.id}`;
  if(u.status==='sending'&&!u.external_uuid)throw new Error('Crearea unității este neconfirmată; așteaptă notificarea Storia.');
  if(await waitForPrevious(db,job,'storia_development_units',u))return;
- if(u.status==='withdrawn'&&u.external_uuid)await request(job.organization_id,'POST',`/advert/v1/${u.external_uuid}/activate`);
+ if(storiaDevNeedsActivation(u))await request(job.organization_id,'POST',`/advert/v1/${u.external_uuid}/activate`);
  // ST2: Storia a răspuns că anunțul cu acest uuid nu există (creare refuzată): uuid-ul se șterge odată cu `sending`, deci se creează din nou, iar o creare neconfirmată rămâne oprită de verificarea de mai sus.
  const target=storiaUnitMissingOnPortal(u)?null:u.external_uuid;
  await db.from('storia_development_units').update({status:'sending',...(target?{}:{external_uuid:null}),updated_at:new Date().toISOString()}).eq('id',u.id);
@@ -128,11 +128,18 @@ export async function processDevelopmentLifecycle(db:Db,shape:StoriaEventShape):
  const queryParent=db.from('development_portal_publications').select('*').eq('portal','storia');
  const customParent=shape.customId?.match(/^HBT-DEV-([0-9a-f-]{36})$/i)?.[1];
  const {data:parent}=await (customParent?queryParent.eq('development_id',customParent):queryParent.eq('external_uuid',shape.advertUuid)).maybeSingle();
- if(parent){if(parent.external_uuid&&parent.external_uuid!==shape.advertUuid)return null;if(parent.last_event_at&&now<parent.last_event_at)return {processed:true,note:'Eveniment vechi ignorat.'};await db.from('development_portal_publications').update({external_uuid:shape.advertUuid,status,last_event_at:now,last_error:status==='error'?(portalError??'Storia a respins investiția.'):null,...(status==='published'?{published_at:now}:{})}).eq('id',parent.id);if(status==='published')await prepareInvestmentUnits(db,{...parent,status,external_uuid:shape.advertUuid});return {processed:true,note:'Stare investiție actualizată; unitățile sunt înscrise numai după succes.'};}
+ if(parent){if(parent.external_uuid&&parent.external_uuid!==shape.advertUuid)return null;if(parent.last_event_at&&now<parent.last_event_at)return {processed:true,note:'Eveniment vechi ignorat.'};const wasExpired=parent.status==='expired';await db.from('development_portal_publications').update({external_uuid:shape.advertUuid,status,last_event_at:now,last_error:status==='error'?(portalError??'Storia a respins investiția.'):null,...(status==='published'?{published_at:now}:{})}).eq('id',parent.id);if(status==='published')await prepareInvestmentUnits(db,{...parent,status,external_uuid:shape.advertUuid});
+ // EX2: investiția expirată doar anunță agentul; bifa ansamblului și unitățile rămân neatinse.
+ if(status==='expired'&&!wasExpired){const {error}=await db.rpc('storia_investment_expired_notify',{p_development:parent.development_id});if(error)console.error('[storia] investment expiry notification failed',error.message);}
+ return {processed:true,note:'Stare investiție actualizată; unitățile sunt înscrise numai după succes.'};}
  const customUnit=shape.customId?.match(/^HBT-UNIT-([0-9a-f-]{36})$/i)?.[1];const queryUnit=db.from('storia_development_units').select('*');
  const {data:u}=await (customUnit?queryUnit.eq('id',customUnit):queryUnit.eq('external_uuid',shape.advertUuid)).maybeSingle();if(!u)return null;if(u.external_uuid&&u.external_uuid!==shape.advertUuid)return null;if(u.last_event_at&&now<u.last_event_at)return {processed:true,note:'Eveniment vechi ignorat.'};
+ // EX2: aceeași expirare livrată din nou nu debifează a doua oară o unitate rebifată între timp.
+ if(status==='expired'&&u.last_event_at&&now<=u.last_event_at)return {processed:true,note:'Eveniment vechi ignorat.'};
+ // EX2: la trecerea în „expirat”, bifa Storia se scoate numai dacă toate tranzacțiile unității sunt expirate; nimic nu pleacă la Storia.
+ if(status==='expired'&&u.status!=='expired'){const {error}=await db.rpc('storia_unit_expired_deselect',{p_unit:u.id});if(error)throw new Error(`Debifarea unității expirate a eșuat: ${error.message}`);}
  await db.from('storia_development_units').update({external_uuid:shape.advertUuid,status,last_event_at:now,...(shape.publicUrl?.startsWith('https://')?{public_url:shape.publicUrl}:{}),last_error:status==='error'?(portalError??'Storia a respins unitatea.'):null}).eq('id',u.id);
- return {processed:true,note:'Stare unitate dezvoltator actualizată.'};
+ return {processed:true,note:status==='expired'?'Unitate expirată pe Storia; debifare numai după expirarea tuturor tranzacțiilor, fără retragere sau republicare.':'Stare unitate dezvoltator actualizată.'};
 }
 
 /** Clone side-effect only: the agency advert keeps its own normal publication; this never replaces it. */

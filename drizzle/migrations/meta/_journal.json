@@ -3039,6 +3039,13 @@
       "when": 1798364147892,
       "tag": "0433_ex1_storia_expiry_deselect",
       "breakpoints": true
+    },
+    {
+      "idx": 434,
+      "version": "7",
+      "when": 1798364678957,
+      "tag": "0434_ex2_storia_unit_expiry",
+      "breakpoints": true
     }
   ]
 }

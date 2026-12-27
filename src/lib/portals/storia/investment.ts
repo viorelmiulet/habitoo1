@@ -12,7 +12,8 @@ export function withInvestmentParent(advert:StoriaAdvert,parent:{status:string;e
  const out:StoriaAdvert={...advert,market:'primary',parent_uuid:parent.external_uuid};
  return out;
 }
-export function investmentEventStatus(code:string|null,eventType:string|null){if(code==='active')return 'published';if(code==='removed_by_parent_ad'||code==='removed_by_user'||/(deactivated|deleted)_success$/.test(eventType??''))return 'withdrawn';if(/_error$/.test(eventType??''))return 'error';return 'pending';}
+/** EX2: `outdated` este o stare proprie, „Expirat pe Storia”, nu o așteptare. */
+export function investmentEventStatus(code:string|null,eventType:string|null){if(code==='active')return 'published';if(code==='outdated')return 'expired';if(code==='removed_by_parent_ad'||code==='removed_by_user'||/(deactivated|deleted)_success$/.test(eventType??''))return 'withdrawn';if(/_error$/.test(eventType??''))return 'error';return 'pending';}
 export function mapInvestment(d:Tables<'developments'>,input:{images:string[];floorPlan?:string|null;warnings?:string[];contact:NonNullable<StoriaAdvert['contact']>;price:number|null;currency:string|null}):StoriaAdvert{
  const missing=missingInvestmentFields(d,{imageCount:input.images.length,price:input.price,currency:input.currency,email:input.contact.email??null});
  if(missing.length)throw new Error(`Completează: ${missing.join(', ')}.`);
