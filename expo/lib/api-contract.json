@@ -4577,6 +4577,18 @@
                     "withdrawn"
                   ]
                 },
+                "stateLabel": {
+                  "type": "string"
+                },
+                "stateTone": {
+                  "type": "string",
+                  "enum": [
+                    "published",
+                    "pending",
+                    "error",
+                    "inactive"
+                  ]
+                },
                 "configured": {
                   "type": "boolean"
                 },
@@ -4618,6 +4630,26 @@
                 },
                 "scheduled": {
                   "type": "boolean"
+                },
+                "lock": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "slots": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -4626,12 +4658,16 @@
                 "logos",
                 "selected",
                 "state",
+                "stateLabel",
+                "stateTone",
                 "configured",
                 "error",
                 "warning",
                 "publicUrl",
                 "missing",
-                "scheduled"
+                "scheduled",
+                "lock",
+                "slots"
               ],
               "additionalProperties": false
             }
@@ -10600,7 +10636,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:15b58bbeeffdc90d97aeffdacee8731033b0f0d37fd92009b9fa5f0c75e6acdc",
+    "src/lib/api-schemas/mobile.ts": "sha256:5bb43d900e788886ce76aca87400693e10636ca855325aeacdaa907dffd0a6b8",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -10668,7 +10704,8 @@
     "src/lib/mobile-habi.server.ts": "sha256:f6299df83903c49455e9850686042f31d51a8c14fdf1d418f7d951a3df74cd68",
     "src/lib/mobile-habi.ts": "sha256:b0342bc06fc6d1cb88638b26907191254028e963cee92debf91055c80fe275e5",
     "src/lib/mobile-inbox.ts": "sha256:1342c28b18057c93845ee69cd2874c560843fd3c158bf84fb114bfefc77c3c97",
-    "src/lib/mobile-portals.ts": "sha256:cc6a9daa3c45f0ead5ca8c48340f703fde637e1b3e1c9b5e51c8013b05f095ee",
+    "src/lib/mobile-portals.server.ts": "sha256:97b0e7c583e371c241c747202d1d2598b2c7adec8597d692d2795da105eee836",
+    "src/lib/mobile-portals.ts": "sha256:4a5670c46477c22ffccbc32e267c561b3cca540f1618db848f6120347e7192d7",
     "src/lib/mobile-property.ts": "sha256:f80c0ef63fa50f7cf3c1ad1122c2c67c2ca3fd150c18d0dda00d890900c868ec",
     "src/lib/neutral-image.ts": "sha256:c7498c97b6bc81c8d1f228bc74dac097d993f21bfd57a63167b648967d760d24",
     "src/lib/org-access.server.ts": "sha256:feea7cf37117c98e8968baaabdf8e8ec7588f46033ed79ae77703c504596a26c",
@@ -10678,6 +10715,7 @@
     "src/lib/owner-reports/batch.server.ts": "sha256:3e460400b7931d422e41249dae5706d572f447cc4aaa8453d3c5710687ddd08f",
     "src/lib/partner-api/core.server.ts": "sha256:f140efa0fe24285172d5261f6c741c38da04818ae17b6da90ba0298d50e173de",
     "src/lib/partner-api/developments.ts": "sha256:ea87f6022064043900717497065d2e7a448480ccc6b941513ad7bd97aa7cb19f",
+    "src/lib/partner-api/feedback.ts": "sha256:885920468600c42dd5c71afff4148e3d9cc66ed5fc3124c9c722383377bc3a46",
     "src/lib/partner-api/read.server.ts": "sha256:644adb223cf0c8732cb72dea4c8a419849aa98864370272fcf576905032731fe",
     "src/lib/partner-api/routes.server.ts": "sha256:5b56e7dce56ca975bb8ea6a40bd9f013ab6cb2463883111a739073e41fc7d646",
     "src/lib/partner-api/sandbox-identity.ts": "sha256:4de570dd1bc99384b0e0e3a4a2316bdd54ac665a4f188755826fc4b550bb21a5",
@@ -10703,7 +10741,9 @@
     "src/lib/portals/clickimob/index-feed.ts": "sha256:a39fe4d3d229a5ecea7306f1417b2d6b053d2545edf1b7e73c7bef15cc1ea11b",
     "src/lib/portals/contact-update.server.ts": "sha256:41b6b7783bcc8b7bd94ee856db2e1e9d770560e5fabf57e10f559bde935cb84a",
     "src/lib/portals/crypto.server.ts": "sha256:5b12490bee110b427350659237a6ba70a260a3679cc443424cc89b181f6d3ee5",
+    "src/lib/portals/deselect-cleanup.ts": "sha256:1b26355e2af4d749e60e46c33fe735f12e2373f31e57fc42d97cff260be70970",
     "src/lib/portals/errors.ts": "sha256:9ba89974f8a93765b0c4f2c5702a76e226195ffb28d05fe0c7a4bd8948a3f0ac",
+    "src/lib/portals/feed-pickup.ts": "sha256:05e842c331dc33f2965bd654c9357e84c60c0911510f8f0388d489545767a230",
     "src/lib/portals/homepitch/auth.server.ts": "sha256:e3fe1bc11ef161234a7d341fcb001bfdcb9a1fa626bcd6159022311b19675a33",
     "src/lib/portals/homepitch/feed.server.ts": "sha256:396867b6032423aef5aa843ed656a15ef614260096e3642461f186a0384b57d0",
     "src/lib/portals/homepitch/mapper.ts": "sha256:b7132a4960583d08fa8fcdfd79355b58ee8a22ca7dc5bda9954de508fed0cfb8",
@@ -10717,6 +10757,7 @@
     "src/lib/portals/housera/mapper.ts": "sha256:00669aace153b218613ef3265b1c527d8e7804659108cea13e809e09cd05a39d",
     "src/lib/portals/housera/oauth.server.ts": "sha256:85bea6a20f1504ab8235a89eb66f21104054eeb7064af48f56ae9c41e21cb063",
     "src/lib/portals/housera/schema.ts": "sha256:e6c666c2b0c8e91c42027a4ba196a2b09fd4ca2d3f8604d58a6ec16faadd6f71",
+    "src/lib/portals/housera/status-view.ts": "sha256:a6e69280596372cba7bde9e6389848cc88300248414a41d0fa809faec8342a5e",
     "src/lib/portals/housera/store.server.ts": "sha256:94b385f63a1d4f2959824fa79ab3d72177ceeec8647063e57dbfc44aa4409e8d",
     "src/lib/portals/housera/taxonomy.server.ts": "sha256:ffb6c19f6e87085f1fcb9db52f3cdf6689bc93a04ab2890a42d1b1d17e5a238a",
     "src/lib/portals/housera/unit-link.ts": "sha256:4592c89815dfc5932220fdf2987f0540fe677e4794cffe1e07b30670c32b8c76",
@@ -10742,6 +10783,7 @@
     "src/lib/portals/ofera/response.ts": "sha256:a2dca6a9e3f0aca369447fc5b433363ec5106ed08c243e6e60866408fb84a750",
     "src/lib/portals/olx/oauth.server.ts": "sha256:ce92444454b564bd174c8e36698bac0df46506c6dc4f43a021ed6118fab539d5",
     "src/lib/portals/paginated-read.server.ts": "sha256:220085529bb98d03f15e580577f2339870c3cd24a031966bf025f83a2603dba8",
+    "src/lib/portals/portal-tick.ts": "sha256:dde82060fa4284e313b566cec31b96613af82d75b9e3b2f0329f9a380747031a",
     "src/lib/portals/promotions/withdraw-executor.server.ts": "sha256:41bc830d0b5c973a17f9a526d529d1e10f5a1d0c16c7b4b0638993b9f7b9f7e0",
     "src/lib/portals/promotions/withdraw.server.ts": "sha256:8e94ad63c296829fa590fcf140347f0d7f39665ed0bf417875a796f04612ec77",
     "src/lib/portals/properstar/cache.ts": "sha256:d057249d519ef72bd5ee0a10012370b17918369956322712bd89fee876bfac1c",
@@ -10759,6 +10801,7 @@
     "src/lib/portals/relay-health.server.ts": "sha256:2dc63188cb6c8f112775dea35dda182d721be61e0a97a2c457c2f0ac60d63ae8",
     "src/lib/portals/republish.server.ts": "sha256:3d446242ccf3368bb74b5c325a5d888c608b981d21c8a4e39337db59b88d3522",
     "src/lib/portals/slot-withdraw.server.ts": "sha256:c23689b72ac075da6b8575318e0456f9ed3bb67571de53de6ca1ee43404d16c5",
+    "src/lib/portals/slots.server.ts": "sha256:3c6ef7d421edeab37f4ad0a67c08dca20ecc2e0b0d62f53498aa494d9df8b52a",
     "src/lib/portals/slots.ts": "sha256:53fafa35321d991cb7f9001c4e82d32cb4c67f44d3b0627536336450913e7555",
     "src/lib/portals/status-withdraw.server.ts": "sha256:840ba7d7b8b81c4417860ffb76c2cdff0fe1fe7ecf3ef6971d24193aeb2fb13e",
     "src/lib/portals/storia/development.server.ts": "sha256:34329636fa269cd3bc32e2466f76db89f2245539fc131f1c0c66410ed8fe8d8a",
@@ -10770,6 +10813,7 @@
     "src/lib/portals/vdi/leads.server.ts": "sha256:dbeefa8ac595524e5ed1f37cda6e2d600eadd973c516f880c2257f40e58657d4",
     "src/lib/portals/vdi/leads.ts": "sha256:f248b6dc2942de4cfd269a2ae8e841446d83244ad5a2efa6eb0ced1b60195686",
     "src/lib/portals/vrexa/messages.server.ts": "sha256:1a4ad6d12b013d23a71257288e88d9f6fa6796d9a20bddf8fff3e3a7b78d865e",
+    "src/lib/portals/vrexa/status-view.ts": "sha256:f9fe62daca6bc216434a9d2f3fa0a0ed962d1e13b345bc813186a1170b765558",
     "src/lib/portals/vrexa/status.server.ts": "sha256:b1bcf89f07a6cd995e68f02ba063ee935943288d205b4a6d35713eca6f61ac35",
     "src/lib/portals/vumsi/status.server.ts": "sha256:ce2e0a36b4afdcee4ae4145c06cfc835b9f1faa63289abb674e1b6d054e3ad92",
     "src/lib/portals/zonata/key.ts": "sha256:26c58ead24c1a0d24ac9a5dbeecdd9ce98f114281f293875c2daac06cda829c3",
@@ -10943,7 +10987,7 @@
     "src/routes/api/public/mobile/properties.$id.form.ts": "sha256:3854fcfb7cf84b77db4ea4fc2c0ad96cdfdc987dd358ffdd1667c2c8dfa5620e",
     "src/routes/api/public/mobile/properties.$id.photos.$photoId.ts": "sha256:2fa08ffa88d1f15b3b99b61fd1d5b44d44fb790e0cfe984076a08ac11b2dd1ca",
     "src/routes/api/public/mobile/properties.$id.photos.ts": "sha256:1d88dca6773ac03f0abcdc6d29d51c5bac12da278bb554e3749d61f8e2ee7c76",
-    "src/routes/api/public/mobile/properties.$id.portals.ts": "sha256:d79452d11163e1aef7b2b5e068f9e89eb138c4308bf85e710468198a40aa1654",
+    "src/routes/api/public/mobile/properties.$id.portals.ts": "sha256:950573cf33f5150c947bf6839365388f28041f75c588867869b38632ef35dc82",
     "src/routes/api/public/mobile/properties.$id.status.ts": "sha256:540f248b5016ae07ab2e35aa2900aa6a4e6d5883f571dfd36242ca8af48c2303",
     "src/routes/api/public/mobile/properties.$id.texts.ts": "sha256:73f6f223cc6f4f1cd38fa1b21db0a742031ff3414e13b7b4e45d7bfaa122798c",
     "src/routes/api/public/mobile/properties.$id.ts": "sha256:e473b882b58cf0e5fc2ec6ae0988fe31d2636d8c0d55c0ace2a98030b8991202",

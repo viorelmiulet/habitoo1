@@ -3,7 +3,8 @@ import { z } from "zod/v4";
 
 import { PortalOutcome, PropertyPortals } from "@/lib/api-schemas/mobile";
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
-import { mobilePortalRows } from "@/lib/mobile-portals";
+import { mobilePortalRefusal, mobilePortalRows, mobilePortalRules } from "@/lib/mobile-portals";
+import { loadMobilePortalContext } from "@/lib/mobile-portals.server";
 import { portalSelections } from "@/lib/mobile-property";
 import { assertMobileOrgActive, audit, userMessage } from "@/lib/mobile-api.server";
 import { selectedPortalsMissingMessage } from "@/lib/property-publish-flow";
@@ -22,17 +23,6 @@ async function publishingScope(caller: Caller, propertyId: string) {
   }
 }
 
-async function scheduledPortals(organizationId: string, propertyId: string): Promise<Set<string>> {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin
-    .from("portal_publish_schedules")
-    .select("portal_key")
-    .eq("organization_id", organizationId)
-    .eq("property_id", propertyId)
-    .eq("status", "scheduled");
-  return new Set((data ?? []).map((row) => row.portal_key));
-}
-
 export const Route = createFileRoute("/api/public/mobile/properties/$id/portals")({
   server: {
     handlers: apiHandlers(
@@ -44,16 +34,17 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id/portals"
         handler: async ({ input, supabase, userId, request }) => {
           await assertMobileOrgActive(userId);
           const { portals, organizationId, superadmin } = await publishingScope({ supabase, userId }, input.id);
-          const [matrix, scheduled, completeness] = await Promise.all([
+          const [matrix, context, completeness] = await Promise.all([
             portals.loadPropertiesPortalMatrix({ organizationId, superadmin, supabase, propertyIds: [input.id] }),
-            scheduledPortals(organizationId, input.id),
+            loadMobilePortalContext({ organizationId, propertyId: input.id, userId }),
             import("@/lib/property-completeness.server").then((module) => module.loadPropertyCompleteness(supabase as never, input.id)),
           ]);
           // Logo-urile sunt fișierele site-ului: adresa lui publică, altfel gazda care a răspuns.
           const origin = process.env["LOVABLE_SITE_URL"] || new URL(request.url).origin;
+          const blocked = matrix.contactBlocks?.[input.id] ?? null;
           return {
-            portals: mobilePortalRows(matrix.properties[input.id] ?? [], scheduled, origin),
-            blocked: matrix.contactBlocks?.[input.id] ?? null,
+            portals: mobilePortalRows(matrix.properties[input.id] ?? [], mobilePortalRules({ ...context, contactBlock: blocked, canManage: matrix.canManage }), origin),
+            blocked,
             missing: completeness.message,
           };
         },
@@ -69,12 +60,19 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id/portals"
         handler: async ({ input, supabase, userId }) => {
           await assertMobileOrgActive(userId);
           const { portals, organizationId, superadmin } = await publishingScope({ supabase, userId }, input.id);
-          const [matrix, scheduled] = await Promise.all([
+          const [matrix, context] = await Promise.all([
             portals.loadPropertiesPortalMatrix({ organizationId, superadmin, supabase, propertyIds: [input.id] }),
-            scheduledPortals(organizationId, input.id),
+            loadMobilePortalContext({ organizationId, propertyId: input.id, userId }),
           ]);
           const cells = matrix.properties[input.id] ?? [];
-          const selections = portalSelections(cells, input.selections, scheduled);
+          // Regulile bifei de pe site, verificate din nou pe server: o bifă nepermisă nu ajunge în coadă.
+          const refused = mobilePortalRefusal(
+            cells.filter((cell) => cell.availability === "available"),
+            input.selections,
+            mobilePortalRules({ ...context, contactBlock: matrix.contactBlocks?.[input.id] ?? null, canManage: matrix.canManage }),
+          );
+          if (refused) throw apiError(400, refused);
+          const selections = portalSelections(cells, input.selections, context.scheduled);
           const enabled = selections.filter((item) => item.enabled).map((item) => item.portalId);
           if (enabled.length > 0) {
             const blocked = matrix.contactBlocks?.[input.id];

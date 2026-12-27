@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const view = readFileSync("src/components/app/PropertyPortalsCard.tsx", "utf8");
+const rule = readFileSync("src/lib/portals/portal-tick.ts", "utf8");
 
 describe("grila de publicare", () => {
   it("păstrează o singură intrare per portal, în ordinea existentă, cu 1/2/3 coloane", () => {
@@ -16,7 +17,10 @@ describe("grila de publicare", () => {
   it("folosește aceleași selecții și blochează bifele în afara editării", () => {
     expect(view).toContain('checked={value}');
     expect(view).toContain('setChecked((prev) => ({ ...prev, [cell.portalId]: next === true }))');
-    expect(view).toContain('!editing ||\n                !canManage');
+    // Regula bifei e comună cu aplicația de telefon (portal-tick.ts).
+    expect(view).toContain('editing: editing === true,\n                  canManage,');
+    expect(rule).toContain('if (!input.editing) return "read_only";');
+    expect(rule).toContain('if (!input.canManage) return "no_right";');
     expect(view).toContain('disabled={!editing || !canManage || !canEditFacebookCatalog || fb.isLoading}');
     expect(view).toContain('disabled={!editing || !canManage}');
   });
@@ -25,8 +29,10 @@ describe("grila de publicare", () => {
     expect(view).toContain('{cell.configured ? <Checkbox');
     expect(view).toContain('Agenția nu l-a conectat încă');
     expect(view).toContain('assignedTo === sessionUser?.userId');
-    expect(view).toContain('noSlots ||');
-    expect(view).toContain('din {slot.allocated} sloturi');
+    expect(view).toContain('portalNoSlots({ portalId: cell.portalId, value, selected: cell.selected, slot })');
+    expect(rule).toContain('if (portalNoSlots(input)) return "no_slots";');
+    expect(view).toContain('{portalSlotLine(slot)}');
+    expect(rule).toContain('din ${slot.allocated} sloturi');
   });
 
   it("ține câmpurile de colaborare în cardul Colaborare Habitoo, stivuite și active doar în editare", () => {

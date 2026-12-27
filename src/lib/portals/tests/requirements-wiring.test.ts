@@ -34,10 +34,12 @@ describe("cablarea cerințelor pre-publicare", () => {
 
   it("fila Publicare dezactivează bifa portalului cu câmpuri lipsă", () => {
     const source = read("src/components/app/PropertyPortalsCard.tsx");
-    expect(source).toContain("blockedByRequirements");
+    expect(source).toContain("missing: missingReqs.length,");
     expect(source).toContain("Completează: ");
-    // Debifarea nu este blocată niciodată de cerințe.
-    expect(source).toContain("missingReqs.length > 0 && !value && !cell.selected");
+    // Debifarea nu este blocată niciodată de cerințe (regula comună cu aplicația de telefon).
+    const rule = read("src/lib/portals/portal-tick.ts");
+    expect(rule).toContain("const untouched = !input.value && !input.selected;");
+    expect(rule).toContain('if (input.missing > 0 && untouched) return "missing";');
   });
 
   it("grila de publicare în masă dezactivează celula cu motivul la hover", () => {

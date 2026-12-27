@@ -351,6 +351,9 @@ export const PropertyPortal = z.object({
   /** Bifa salvată: agentul a cerut publicarea pe acest portal. */
   selected: z.boolean(),
   state: PortalState,
+  /** Starea în cuvinte și culoarea ei, exact ca pe cardul de pe site (ex. „În moderare OLX”). */
+  stateLabel: z.string(),
+  stateTone: z.enum(["published", "pending", "error", "inactive"]),
   /** Conexiunea agenției cu portalul există; fără ea portalul nu se poate bifa. */
   configured: z.boolean(),
   error: z.string().nullable(),
@@ -360,6 +363,10 @@ export const PropertyPortal = z.object({
   missing: z.array(z.string()),
   /** Publicarea e programată pe site; telefonul nu o atinge. */
   scheduled: z.boolean(),
+  /** De ce bifa nu poate fi schimbată acum, cu regulile de pe site; null când poate. */
+  lock: z.string().nullable(),
+  /** „X din Y sloturi”, la portalurile unde agentul are locuri alocate. */
+  slots: z.string().nullable(),
 });
 
 export const PropertyPortals = z.object({

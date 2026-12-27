@@ -1,9 +1,9 @@
 import { sortPromotionPortals } from "@/lib/promotion-portal-order";
-import { deselectedErrorHidden } from "@/lib/portals/deselect-cleanup";
+import { portalCardState, portalNoSlots, portalNoSlotsMessage, portalSlotLine, portalTickLock } from "@/lib/portals/portal-tick";
 import { publicationLabels } from "@/lib/partner-api/feedback";
-import { houseraUnitLinkedLabel, HOUSERA_DRAFT_SENTENCES, HOUSERA_PENDING_SENTENCE, HOUSERA_VIEW_LABEL, houseraPendingView } from "@/lib/portals/housera/status-view";
-import { FEED_NOT_PICKED_LABEL, feedNotPickedSentence } from "@/lib/portals/feed-pickup";
-import { VREXA_INACTIVE_LABEL, VREXA_PENDING_SENTENCE, vrexaPendingView } from "@/lib/portals/vrexa/status-view";
+import { houseraUnitLinkedLabel, HOUSERA_DRAFT_SENTENCES, HOUSERA_PENDING_SENTENCE } from "@/lib/portals/housera/status-view";
+import { feedNotPickedSentence } from "@/lib/portals/feed-pickup";
+import { VREXA_PENDING_SENTENCE, vrexaPendingView } from "@/lib/portals/vrexa/status-view";
 import { portalCanPublish } from "@/lib/portals/registry";
 import { UNCONFIRMED_UPDATE_NOTE } from "@/lib/portals/transient-failure";
 import { portalFailureDetail } from "@/lib/portals/failure-detail";
@@ -135,20 +135,6 @@ function stateSentence(cell: PropertyPortalCell, selected: boolean) {
   if (cell.state === "selected") return "Selectat — se trimite la următoarea apăsare pe „Publică”.";
   return "Nepublicat.";
 }
-
-const STATE_VIEW: Record<PropertyPortalCell["state"], { label: string; pill: StatusPillState }> = {
-  coming_soon: { label: "Inactiv", pill: "inactive" },
-  not_configured: { label: "Neconfigurat", pill: "inactive" },
-  not_selected: { label: "Nepublicat", pill: "inactive" },
-  selected: { label: "Selectat", pill: "pending" },
-  syncing: { label: "Se sincronizează", pill: "pending" },
-  needs_packet: { label: "Necesită pachet OLX", pill: "pending" },
-  published: { label: "Publicat", pill: "published" },
-  in_feed: { label: "Publicat", pill: "published" },
-  error: { label: "Refuzat", pill: "error" },
-  expired: { label: "Expirat", pill: "pending" },
-  withdrawn: { label: "Nepublicat", pill: "inactive" },
-};
 
 function operationLabel(operation: string): string {
   const labels: Record<string, string> = {
@@ -1121,66 +1107,36 @@ export const PropertyPortalsCard = forwardRef<
               const rawCell = cells[index];
               if (!rawCell) return null;
               const value = checked[rawCell.portalId] ?? rawCell.selected;
-              // Portal debifat: doar statusul, fără eroare/poze/Retrimite (excepție: retragere eșuată, anunț online).
-              const hideDeselectedError = deselectedErrorHidden({ selected: rawCell.selected, checked: value, lastError: rawCell.lastError, externalId: rawCell.externalId });
-              const cell = hideDeselectedError
-                ? { ...rawCell, lastError: null, state: rawCell.state === "error" ? ("withdrawn" as const) : rawCell.state }
-                : rawCell;
+              const busy = activePortals.has(rawCell.portalId);
+              // Starea cardului și regulile bifei sunt comune cu aplicația de telefon (portal-tick.ts).
+              const { cell, hideDeselectedError, unconfirmed, problem, houseraPending, feedNotPicked, stateView } = portalCardState({
+                cell: rawCell,
+                value,
+                busy,
+                latestFailed: latestOperationByPortal.get(rawCell.portalId)?.success === false,
+                vumsiView,
+              });
               const slot = slotQueries[index]?.data;
-              const noSlots = cell.portalId !== "imobiliare_ro" && !value && !cell.selected && Boolean(slot && (slot.remaining === 0 || slot.agencyExhausted));
-              const busy = activePortals.has(cell.portalId);
+              const noSlots = portalNoSlots({ portalId: cell.portalId, value, selected: cell.selected, slot });
               const publishSoon = !portalCanPublish(cell.portalId);
               const missingReqs = requirementByPortal.get(cell.portalId)?.missing ?? [];
               // Portalul cu câmpuri lipsă nu poate fi BIFAT; debifarea rămâne
               // mereu posibilă (anunțurile publicate nu se blochează la retragere).
-              const blockedByRequirements = missingReqs.length > 0 && !value && !cell.selected;
               const disabled =
-                publishSoon ||
-                !editing ||
-                !canManage ||
-                cell.availability !== "available" ||
-                !cell.configured ||
-                noSlots ||
-                busy ||
-                blockedByRequirements ||
-                scheduleByPortal.has(cell.portalId) ||
-                (Boolean(contactBlock) && !value && !cell.selected);
-              const unconfirmed = cell.unconfirmedUpdate === true;
-              const problem =
-                !busy &&
-                !unconfirmed &&
-                cell.state !== "needs_packet" &&
-                (cell.state === "error" ||
-                  Boolean(cell.lastError) ||
-                  (cell.availability === "available" && value && !cell.configured));
-              const latestOperationFailedFor = (id: string) => !hideDeselectedError && latestOperationByPortal.get(id)?.success === false;
-              const houseraPending = houseraPendingView(cell.portalId, cell.state, Boolean(cell.houseraDraftReason));
-              // Portal pe feed care nu a mai citit indexul: doar când nimic altceva nu e de semnalat.
-              const feedNotPicked = cell.feedNotPicked && value && !busy && !problem && !unconfirmed && !latestOperationFailedFor(cell.portalId) ? cell.feedNotPicked : null;
-              const stateView =
-                feedNotPicked ? { label: FEED_NOT_PICKED_LABEL, pill: "pending" as StatusPillState } :
-                cell.storiaExpiredDeselected ? { label: "Expirat", pill: "inactive" as StatusPillState } :
-                cell.apiPublication ? { label: publicationLabels[cell.apiPublication.status], pill: (cell.apiPublication.status === "published" ? "published" : cell.apiPublication.status === "rejected" ? "error" : cell.apiPublication.status === "pending_review" ? "pending" : "inactive") as StatusPillState } : cell.portalId === "vumsi" && cell.selected && vumsiView && !(latestOperationFailedFor(cell.portalId) && vumsiView.pill !== "error")
-                  ? { label: vumsiView.label, pill: vumsiView.pill as StatusPillState }
-                  : cell.portalId === "housera" && cell.houseraView
-                  ? { label: HOUSERA_VIEW_LABEL[cell.houseraView], pill: "inactive" as StatusPillState }
-                  : houseraPending
-                  ? houseraPending
-                  : cell.portalId === "vrexa" && cell.vrexaInactive
-                  ? { label: VREXA_INACTIVE_LABEL, pill: "inactive" as StatusPillState }
-                  : vrexaPendingView(cell.portalId, cell.state)
-                  ? vrexaPendingView(cell.portalId, cell.state)!
-                  : cell.portalId === "olx_direct" && cell.state === "syncing"
-                  ? { label: "În moderare OLX", pill: "pending" as StatusPillState }
-                  : cell.portalId === "zonata" && cell.state === "syncing"
-                  ? { label: "În verificare", pill: "pending" as StatusPillState }
-                  : cell.portalId === "zonata" && cell.state === "needs_packet"
-                  ? { label: "Necesită pachet ZonaTa", pill: "pending" as StatusPillState }
-                  : cell.portalId === "zonata" && cell.state === "error" && !latestOperationFailedFor(cell.portalId)
-                  ? { label: "Respins", pill: "error" as StatusPillState }
-                  : cell.portalId === "imobiliare_ro" && cell.imobiliareConfirmedMode === "imoradar_only" && cell.selected && !cell.lastError && cell.state !== "error"
-                    ? { label: "Trimis pe imoradar24", pill: "published" as StatusPillState }
-                    : STATE_VIEW[cell.state];
+                portalTickLock({
+                  portalId: cell.portalId,
+                  availability: cell.availability,
+                  configured: cell.configured,
+                  selected: cell.selected,
+                  value,
+                  editing: editing === true,
+                  canManage,
+                  slot,
+                  busy,
+                  missing: missingReqs.length,
+                  scheduled: scheduleByPortal.has(cell.portalId),
+                  contactBlocked: Boolean(contactBlock),
+                }) !== null;
               const latestOperation = latestOperationByPortal.get(cell.portalId);
               const latestOperationFailed = !hideDeselectedError && latestOperation?.success === false;
               const failureDetail = !hideDeselectedError && cell.state !== "needs_packet"
@@ -1279,10 +1235,10 @@ export const PropertyPortalsCard = forwardRef<
                             {FEED_EXCLUDED_NO_PHONE}
                           </p>
                         ) : null}
-                        {slot?.allocated !== null && slot?.allocated !== undefined ? (
-                          <p className="mt-2 text-xs text-muted-foreground">{slot.used} din {slot.allocated} sloturi{slot.agencyExhausted ? " — agenția nu mai are locuri libere." : ""}</p>
+                        {portalSlotLine(slot) ? (
+                          <p className="mt-2 text-xs text-muted-foreground">{portalSlotLine(slot)}</p>
                         ) : null}
-                        {noSlots ? <p className="mt-1 text-xs font-medium text-warning-foreground">{slot?.agencyExhausted ? "Agenția nu mai are locuri libere." : "Nu mai ai locuri libere de publicare pe acest portal."}</p> : null}
+                        {noSlots ? <p className="mt-1 text-xs font-medium text-warning-foreground">{portalNoSlotsMessage(slot)}</p> : null}
                         <AutoWithdrawLine
                           view={autoWithdrawals.data?.find((w) => w.portalId === cell.portalId)}
                         />

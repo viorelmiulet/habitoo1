@@ -5,7 +5,9 @@ const read = (path: string) => readFileSync(path, "utf8");
 
 describe("portal publication wording", () => {
   it("keeps the detailed property states aligned", () => {
-    const source = read("src/components/app/PropertyPortalsCard.tsx");
+    // Etichetele stau în regula comună cu aplicația de telefon; cardul le citește de acolo.
+    expect(read("src/components/app/PropertyPortalsCard.tsx")).toContain("portalCardState({");
+    const source = read("src/lib/portals/portal-tick.ts");
 
     expect(source).toContain('published: { label: "Publicat"');
     expect(source).toContain('in_feed: { label: "Publicat"');

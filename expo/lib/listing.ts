@@ -8,6 +8,7 @@ import type {
   SearchMobileLocalitiesOutput,
   SetMobilePropertyStatusInput,
 } from "./api.gen";
+import { tally } from "./home";
 
 export type PropertyFields = CreateMobilePropertyInput;
 export type PropertyForm = GetMobilePropertyFormOutput;
@@ -215,13 +216,56 @@ export function portalTone(state: Portal["state"]): "good" | "waiting" | "bad" |
   return "quiet";
 }
 
-/** Why a portal cannot be ticked now; null when it can. A ticked portal can always be unticked. */
+/**
+ * Why a portal's tick cannot be changed now; null when it can. The server decides, with the site's rules (no free
+ * slots, an operation in progress, missing contact details, a scheduled publication, missing fields). An older server
+ * sends no answer, and then the rules this app shipped with apply: a ticked portal can always be unticked.
+ */
 export function portalLock(portal: Portal): string | null {
+  const served: unknown = (portal as { lock?: unknown }).lock;
+  if (typeof served === "string") return served.trim() || null;
+  if (served === null) return null;
   if (portal.scheduled) return "Publicarea e programată pe site.";
   if (portal.selected) return null;
   if (!portal.configured) return "Portalul nu este conectat. Conectează-l din Setări, pe site.";
   if (portal.missing.length > 0) return `Lipsesc: ${portal.missing.join(", ")}.`;
   return null;
+}
+
+/** The tick the card shows: a portal whose tick cannot be changed keeps its saved one, whatever was tapped before. */
+export function portalTicked(portal: Portal, changed: Readonly<Record<string, boolean>>): boolean {
+  return portalLock(portal) === null ? (changed[portal.id] ?? portal.selected) : portal.selected;
+}
+
+const SERVED_TONES = { published: "good", pending: "waiting", error: "bad", inactive: "quiet" } as const;
+
+/** The state's words and colour, as on the site's card (e.g. "În moderare OLX"); an older server sends only the state. */
+export function portalStateView(portal: Portal): { label: string; tone: "good" | "waiting" | "bad" | "quiet" } {
+  const served = portal as { stateLabel?: unknown; stateTone?: unknown };
+  const label = typeof served.stateLabel === "string" && served.stateLabel.trim() ? served.stateLabel : portalStateLabel(portal.state);
+  const tone = typeof served.stateTone === "string" && served.stateTone in SERVED_TONES ? SERVED_TONES[served.stateTone as keyof typeof SERVED_TONES] : portalTone(portal.state);
+  return { label, tone };
+}
+
+/** "X din Y sloturi", on the portals where the agent has slots; nothing on an older server. */
+export function portalSlots(portal: Portal): string | null {
+  const served: unknown = (portal as { slots?: unknown }).slots;
+  return typeof served === "string" && served.trim() ? served : null;
+}
+
+/** Under the title: how many portals show the listing now, as on the site. */
+export function portalActiveLine(portals: readonly Portal[]): string {
+  const active = portals.filter((portal) => portalStateView(portal).tone === "good").length;
+  return `Publicat pe ${active} din ${tally(portals.length, "portal", "portaluri")}`;
+}
+
+/** How many portals "Publică" sends, counted as on the site: every ticked portal and every tick that changed. */
+export function portalPending(portals: readonly Portal[], changed: Readonly<Record<string, boolean>>): number {
+  return portals.filter((portal) => !portal.scheduled && (portalTicked(portal, changed) || portal.selected)).length;
+}
+
+export function portalPendingLine(count: number): string | null {
+  return count > 0 ? `${tally(count, "modificare", "modificări")} de aplicat` : null;
 }
 
 /** The portal's logo addresses; none when it has no logo or an older server sends no list, and then the initials show. */
@@ -237,15 +281,13 @@ export function portalInitials(name: string): string {
 
 /** The ticks after a tap on a portal's card; null when the portal cannot be ticked now, so nothing changes. */
 export function portalToggle(portal: Portal, changed: Readonly<Record<string, boolean>>): Record<string, boolean> | null {
-  const ticked = changed[portal.id] ?? portal.selected;
-  if (!ticked && portalLock(portal) !== null) return null;
-  return { ...changed, [portal.id]: !ticked };
+  if (portalLock(portal) !== null) return null;
+  return { ...changed, [portal.id]: !portalTicked(portal, changed) };
 }
 
 /** What a screen reader says for a portal's card, before the tick's own "checked" state. */
 export function portalAnnouncement(portal: Portal, ticked: boolean): string {
-  const lock = ticked ? null : portalLock(portal);
-  return [portal.name, portalStateLabel(portal.state), ticked ? "bifat" : "nebifat", lock].filter(Boolean).join(", ");
+  return [portal.name, portalStateView(portal).label, ticked ? "bifat" : "nebifat", portalSlots(portal), portalLock(portal)].filter(Boolean).join(", ");
 }
 
 const GRID = { margin: 20, gap: 12, card: 128, most: 4, widest: 960 } as const;
@@ -264,7 +306,7 @@ export function portalGrid(windowWidth: number, fontScale: number): { columns: n
 
 /** The ticks as the agent left them: what they changed over what is saved. */
 export function portalChecks(portals: readonly Portal[], changed: Readonly<Record<string, boolean>>): { portalId: string; enabled: boolean }[] {
-  return portals.filter((p) => !p.scheduled).map((p) => ({ portalId: p.id, enabled: changed[p.id] ?? p.selected }));
+  return portals.filter((p) => !p.scheduled).map((p) => ({ portalId: p.id, enabled: portalTicked(p, changed) }));
 }
 
 /** One line after "Publică": what went to the queue and what was refused. */

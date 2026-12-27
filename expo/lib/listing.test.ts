@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { cleanFields, emptyFields, fieldProblems, floorNeedsNumber, parseNumber, type Portal, portalAnnouncement, portalChecks, portalGrid, portalInitials, portalLock, portalLogos, portalStateLabel, portalToggle, publishSummary, sendSize, statusWithdraws } from "./listing";
+import { cleanFields, emptyFields, fieldProblems, floorNeedsNumber, parseNumber, type Portal, portalActiveLine, portalAnnouncement, portalChecks, portalGrid, portalInitials, portalLock, portalLogos, portalPending, portalPendingLine, portalSlots, portalStateLabel, portalStateView, portalTicked, portalToggle, publishSummary, sendSize, statusWithdraws } from "./listing";
 
-const portal = (over: Partial<Portal>): Portal => ({ id: "storia", name: "Storia", logos: [], selected: false, state: "not_selected", configured: true, error: null, warning: null, publicUrl: null, missing: [], scheduled: false, ...over });
+/** A portal as a server from before PT2 sends it: no lock, no state words, no slots. */
+const portal = (over: Partial<Portal>): Portal => ({ id: "storia", name: "Storia", logos: [], selected: false, state: "not_selected", configured: true, error: null, warning: null, publicUrl: null, missing: [], scheduled: false, ...over }) as Portal;
+/** A portal as the current server sends it. */
+const served = (over: Partial<Portal>): Portal => portal({ stateLabel: "Nepublicat", stateTone: "inactive", lock: null, slots: null, ...over });
 
 describe("formularul proprietății", () => {
   test("numerele se citesc așa cum le scrie agentul", () => {
@@ -156,5 +159,66 @@ describe("PT1 — grila de portaluri", () => {
     const grid = portalGrid(390, 1);
     expect(grid.card * grid.columns + grid.gap * (grid.columns - 1)).toBeLessThanOrEqual(390 - grid.margin * 2);
     expect(portalGrid(390, 1.5).card).toBe(350);
+  });
+});
+
+describe("PT2 — bifa respectă regulile de pe site", () => {
+  test("bifa blocată de server nu se schimbă în niciun sens și își arată motivul", () => {
+    const noSlots = served({ id: "homezz", name: "HomeZZ", lock: "Nu mai ai locuri libere de publicare pe acest portal.", slots: "2 din 2 sloturi" });
+    const busy = served({ id: "zup", selected: true, lock: "Portalul are o operațiune în curs. Încearcă din nou după ce se termină." });
+    for (const locked of [noSlots, busy, served({ lock: "Agentul responsabil nu are telefon." }), served({ scheduled: true, lock: "Publicarea e programată pe site." }), served({ missing: ["Etaj"], lock: "Lipsesc: Etaj." })]) {
+      expect(portalLock(locked)).toBe(locked.lock);
+      expect(portalToggle(locked, {})).toBeNull();
+    }
+    expect(portalSlots(noSlots)).toBe("2 din 2 sloturi");
+    expect(portalAnnouncement(noSlots, false)).toBe("HomeZZ, Nepublicat, nebifat, 2 din 2 sloturi, Nu mai ai locuri libere de publicare pe acest portal.");
+    // Un portal ocupat rămâne cu bifa salvată, orice ar fi fost apăsat înainte.
+    expect(portalTicked(busy, { zup: false })).toBe(true);
+    expect(portalChecks([busy], { zup: false })).toEqual([{ portalId: "zup", enabled: true }]);
+  });
+
+  test("serverul decide: un portal publicat cu câmpuri lipsă se poate debifa", () => {
+    const published = served({ selected: true, state: "published", stateLabel: "Publicat", stateTone: "published", missing: ["Etaj"], lock: null });
+    expect(portalLock(published)).toBeNull();
+    expect(portalToggle(published, {})).toEqual({ storia: false });
+    // Regulile vechi ale aplicației nu mai contrazic serverul.
+    expect(portalLock(served({ configured: false, lock: null }))).toBeNull();
+  });
+
+  test("starea și culoarea sunt cele de pe site; cu un server mai vechi rămân cele ale aplicației", () => {
+    expect(portalStateView(served({ state: "syncing", stateLabel: "În moderare OLX", stateTone: "pending" }))).toEqual({ label: "În moderare OLX", tone: "waiting" });
+    expect(portalStateView(served({ state: "withdrawn", stateLabel: "Expirat", stateTone: "inactive" }))).toEqual({ label: "Expirat", tone: "quiet" });
+    expect(portalStateView(served({ state: "error", stateLabel: "Respins", stateTone: "error" }))).toEqual({ label: "Respins", tone: "bad" });
+    expect(portalStateView(portal({ state: "published" }))).toEqual({ label: "Publicat", tone: "good" });
+    expect(portalStateView(served({ state: "published", stateLabel: "Publicat", stateTone: "__unknown__" }))).toEqual({ label: "Publicat", tone: "good" });
+    expect(portalSlots(portal({}))).toBeNull();
+  });
+
+  test("numărul de portaluri active și numărul modificărilor de aplicat", () => {
+    const portals = [
+      served({ id: "a", selected: true, state: "published", stateLabel: "Publicat", stateTone: "published" }),
+      served({ id: "b" }),
+      served({ id: "c", selected: true, state: "syncing", stateLabel: "Se sincronizează", stateTone: "pending" }),
+      served({ id: "d", scheduled: true, lock: "Publicarea e programată pe site." }),
+    ];
+    expect(portalActiveLine(portals)).toBe("Publicat pe 1 din 4 portaluri");
+    expect(portalActiveLine([...portals, served({ id: "e", state: "in_feed", stateLabel: "Publicat", stateTone: "published" })])).toBe("Publicat pe 2 din 5 portaluri");
+    // Ca pe site: fiecare portal bifat se retrimite, plus fiecare bifă schimbată.
+    expect(portalPending(portals, {})).toBe(2);
+    expect(portalPending(portals, { b: true })).toBe(3);
+    expect(portalPending(portals, { a: false })).toBe(2);
+    expect(portalPending([served({ id: "b" })], {})).toBe(0);
+    expect(portalPendingLine(0)).toBeNull();
+    expect(portalPendingLine(1)).toBe("1 modificare de aplicat");
+    expect(portalPendingLine(3)).toBe("3 modificări de aplicat");
+    expect(portalPendingLine(21)).toBe("21 de modificări de aplicat");
+  });
+
+  test("bifele trimise la „Publică” sunt aceleași ca înainte când nimic nu e blocat", () => {
+    const portals = [served({ id: "a", selected: true }), served({ id: "b" }), served({ id: "c", scheduled: true, lock: "Publicarea e programată pe site." })];
+    expect(portalChecks(portals, portalToggle(portals[1] as Portal, {}) ?? {})).toEqual([
+      { portalId: "a", enabled: true },
+      { portalId: "b", enabled: true },
+    ]);
   });
 });

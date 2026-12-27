@@ -860,12 +860,16 @@ export interface GetMobilePropertyPortalsOutput {
       | "expired"
       | "withdrawn"
       | "__unknown__";
+    stateLabel: string;
+    stateTone: "published" | "pending" | "error" | "inactive" | "__unknown__";
     configured: boolean;
     error: string | null;
     warning: string | null;
     publicUrl: string | null;
     missing: string[];
     scheduled: boolean;
+    lock: string | null;
+    slots: string | null;
   }[];
   blocked: string | null;
   missing: string | null;
@@ -873,7 +877,7 @@ export interface GetMobilePropertyPortalsOutput {
 /** Portalurile activate ale agenției, cu starea anunțului pe fiecare și ce lipsește pentru publicare. */
 export function getMobilePropertyPortals(input: GetMobilePropertyPortalsInput): Promise<GetMobilePropertyPortalsOutput> {
   const { id, ...rest } = input;
-  return api.get<GetMobilePropertyPortalsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/portals` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"portals":{"items":{"props":{"state":{"enum":["not_configured","coming_soon","not_selected","selected","syncing","needs_packet","published","in_feed","error","expired","withdrawn"]}}}}}}) as GetMobilePropertyPortalsOutput);
+  return api.get<GetMobilePropertyPortalsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/portals` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"portals":{"items":{"props":{"state":{"enum":["not_configured","coming_soon","not_selected","selected","syncing","needs_packet","published","in_feed","error","expired","withdrawn"]},"stateTone":{"enum":["published","pending","error","inactive"]}}}}}}) as GetMobilePropertyPortalsOutput);
 }
 
 export interface GetMobilePropertyTextsInput {

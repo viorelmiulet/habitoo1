@@ -13,7 +13,7 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
-import { type Portal, portalAnnouncement, portalChecks, portalGrid, portalInitials, portalLock, portalLogos, portalStateLabel, portalToggle, portalTone, type PropertyPortals, publishSummary } from "@/lib/listing";
+import { type Portal, portalActiveLine, portalAnnouncement, portalChecks, portalGrid, portalInitials, portalLock, portalLogos, portalPending, portalPendingLine, portalSlots, portalStateView, portalTicked, portalToggle, type PropertyPortals, publishSummary } from "@/lib/listing";
 import { problemText, useStore } from "@/lib/store";
 import { brand, space, useThemeColors, useWaitingTones } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -64,7 +64,8 @@ export default function PropertyPortalsScreen() {
   const portals = data?.portals ?? [];
   const checks = portalChecks(portals, changed);
   const anyTicked = checks.some((check) => check.enabled);
-  const anyChange = portals.some((portal) => changed[portal.id] !== undefined && changed[portal.id] !== portal.selected);
+  const anyChange = portals.some((portal) => portalTicked(portal, changed) !== portal.selected);
+  const pendingLine = portalPendingLine(portalPending(portals, changed));
   const stopped = anyTicked ? (data?.blocked ?? data?.missing ?? null) : null;
 
   const publish = () => {
@@ -87,9 +88,10 @@ export default function PropertyPortalsScreen() {
   };
 
   const card = (portal: Portal) => {
-    const ticked = changed[portal.id] ?? portal.selected;
-    const lock = ticked ? null : portalLock(portal);
-    const tone = portalTone(portal.state);
+    const ticked = portalTicked(portal, changed);
+    const lock = portalLock(portal);
+    const { label, tone } = portalStateView(portal);
+    const slots = portalSlots(portal);
     const note = portal.error ?? portal.warning;
     return (
       <View
@@ -113,9 +115,9 @@ export default function PropertyPortalsScreen() {
         >
           <View className="flex-row items-start justify-between gap-stack">
             <PortalLogos logos={portalLogos(portal)} initials={portalInitials(portal.name)} />
-            {lock ? null : (
+            {!portal.configured || (lock && !ticked) ? null : (
               <View
-                className="h-[26px] w-[26px] items-center justify-center rounded-full"
+                className={cn("h-[26px] w-[26px] items-center justify-center rounded-full", lock ? "opacity-40" : "")}
                 style={ticked ? { backgroundColor: brand.brass } : { borderWidth: 1.5, borderColor: colors.mutedForeground }}
               >
                 {ticked ? <Icon name="check" size={16} weight={2.4} color={brand.navy} /> : null}
@@ -125,8 +127,9 @@ export default function PropertyPortalsScreen() {
           <Text className="font-mb text-[16px] leading-[21px]">{portal.name}</Text>
           <View className="flex-row items-center gap-[6px]">
             <View className="h-[8px] w-[8px] rounded-full" style={{ backgroundColor: toneColor[tone] }} />
-            <Text className={cn("flex-1 font-ms text-[14px] leading-[19px]", TONE_CLASS[tone])}>{portalStateLabel(portal.state)}</Text>
+            <Text className={cn("flex-1 font-ms text-[14px] leading-[19px]", TONE_CLASS[tone])}>{label}</Text>
           </View>
+          {slots ? <Text variant="caption" className="text-[14px] leading-[19px]">{slots}</Text> : null}
           {lock ? <Text variant="caption" className="text-[14px] leading-[19px]">{lock}</Text> : null}
           {note ? (
             <Text numberOfLines={2} className={cn("font-m text-[14px] leading-[19px]", portal.error ? "text-destructive" : "text-muted-foreground")}>
@@ -180,6 +183,7 @@ export default function PropertyPortalsScreen() {
         contentContainerStyle={{ width: "100%", maxWidth: grid.content, alignSelf: "center", padding: grid.margin, paddingBottom: insets.bottom + space.group, flexGrow: 1, gap: grid.gap }}
         ListHeaderComponent={
           <View className="gap-item">
+            {data && portals.length > 0 ? <Text className="font-ms text-[15px] leading-[20px] text-foreground">{portalActiveLine(portals)}</Text> : null}
             {data && portals.length > 0 ? <Text variant="caption" className="text-[15px] leading-[20px]">Bifează portalurile, apoi apasă „Publică”. Un portal debifat retrage anunțul de acolo.</Text> : null}
             {loadProblem ? (
               <View className="-mx-margin">
@@ -203,6 +207,7 @@ export default function PropertyPortalsScreen() {
                   {message}
                 </Text>
               ))}
+              {pendingLine ? <Text variant="caption" className="text-center text-[15px] leading-[20px]">{pendingLine}</Text> : null}
               <Button className="min-h-[52px]" onPress={publish} disabled={sending || stopped !== null || (!anyTicked && !anyChange)}>
                 {sending ? "Se trimite…" : anyTicked ? "Publică" : "Retrage de pe portaluri"}
               </Button>
