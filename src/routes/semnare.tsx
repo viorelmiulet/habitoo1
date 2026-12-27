@@ -13,6 +13,7 @@ import sidebarLightLogo from "@/assets/habitoo-sidebar-light.png.asset.json";
 import { SignaturePad } from "@/components/app/contracts/SignaturePad";
 import { publicHead } from "@/components/marketing/public-head";
 import { getSignatureDocumentUrl, getSignatureRequest, submitSignature } from "@/lib/contracts-sign.functions";
+import { FINAL_EMAIL_PROMISE } from "@/lib/contracts/final-email";
 
 export const Route = createFileRoute("/semnare")({
   head: () =>
@@ -118,6 +119,9 @@ function SignPage() {
                   ? "Documentul este semnat de toate părțile."
                   : null}
             </p>
+            {view.pendingSignatures && view.finalByEmail ? (
+              <p className="text-sm text-muted-foreground">{FINAL_EMAIL_PROMISE}</p>
+            ) : null}
             <p className="text-xs text-muted-foreground">{view.contractTitle}</p>
             {view.hasDocument ? <DocumentButtons token={t} /> : null}
           </Notice>
@@ -167,6 +171,7 @@ function SignPage() {
               <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
               Linkul este personal. Poți semna o singură dată, în 7 zile de la primire. După
               semnare, documentul poate fi văzut și descărcat oricând din acest link.
+              {view.finalByEmail ? ` ${FINAL_EMAIL_PROMISE}` : ""}
             </p>
           </div>
         )}

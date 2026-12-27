@@ -10,6 +10,8 @@ import { z } from "zod";
 import { CONTRACTS_BUCKET, renderAndStorePdf } from "@/lib/contracts.functions";
 import { contractKindLabels, partyRoleLabels } from "@/lib/contracts/templates";
 import { SIGN_REFUSALS, signDocumentVersion } from "@/lib/contracts/sign-document";
+import { deliverFinalDocument, finalEmailAddress } from "@/lib/contracts/final-email";
+import { realFinalEmailDeps } from "@/lib/contracts/final-email.server";
 import { realSignDocumentDeps, resolveSignLink, signDocumentUrl } from "@/lib/contracts/sign-document.server";
 
 const tokenSchema = z.string().trim().min(20).max(200);
@@ -29,6 +31,8 @@ export type SignatureRequestView =
       final: boolean;
       /** Mai sunt părți care trebuie să semneze. */
       pendingSignatures: boolean;
+      /** Partea are adresă de email, deci primește documentul final și pe email. */
+      finalByEmail: boolean;
       signedAt: string | null;
     };
 
@@ -59,6 +63,7 @@ export const getSignatureRequest = createServerFn({ method: "POST" })
       hasDocument: version.path !== null,
       final: version.final,
       pendingSignatures: version.pending > 0,
+      finalByEmail: finalEmailAddress(party) !== null,
       signedAt: party.signed_at,
     };
   });
@@ -131,21 +136,32 @@ export const submitSignature = createServerFn({ method: "POST" })
 
     const { data: parties } = await db
       .from("contract_parties")
-      .select("id,signed_at")
+      .select("id,signed_at,full_name,email")
       .eq("contract_id", contract.id);
     const allSigned = (parties ?? []).every((p) => p.signed_at);
 
-    await db
-      .from("contracts")
-      .update(
-        allSigned
-          ? { status: "signed", signed_at: now }
-          : { status: "partially_signed" },
-      )
-      .eq("id", contract.id);
+    // Trecerea la „semnat” o face `deliverFinalDocument`, o singură dată (CS2).
+    if (!allSigned) {
+      await db.from("contracts").update({ status: "partially_signed" }).eq("id", contract.id);
+    }
 
     // Documentul final se regenerează cu semnăturile aplicate.
     await renderAndStorePdf(contract.id, contract.created_by);
+
+    // CS2: după ultima semnătură, fiecare parte cu email primește linkul de citire.
+    if (allSigned) {
+      const { data: org } = await db
+        .from("organizations")
+        .select("name")
+        .eq("id", contract.organization_id)
+        .maybeSingle();
+      await deliverFinalDocument(await realFinalEmailDeps(), {
+        contract,
+        agencyName: org?.name ?? "Agenție imobiliară",
+        parties: parties ?? [],
+        allSigned,
+      });
+    }
 
     await db.from("audit_logs").insert({
       organization_id: contract.organization_id,
