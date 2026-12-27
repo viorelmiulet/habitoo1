@@ -1,9 +1,11 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { FlatList, Linking, RefreshControl, Switch, View } from "react-native";
+import { FlatList, Linking, Modal, Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Icon } from "@/components/app/Icon";
 import { LoadError } from "@/components/app/LoadError";
+import { PortalLogos } from "@/components/app/PortalLogos";
 import { SkeletonRows } from "@/components/app/Skeleton";
 import { EmptyState } from "@/components/native";
 import { Button } from "@/components/ui/Button";
@@ -11,9 +13,9 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
-import { type Portal, portalChecks, portalLock, portalStateLabel, portalTone, type PropertyPortals, publishSummary } from "@/lib/listing";
+import { type Portal, portalAnnouncement, portalChecks, portalGrid, portalInitials, portalLock, portalLogos, portalStateLabel, portalToggle, portalTone, type PropertyPortals, publishSummary } from "@/lib/listing";
 import { problemText, useStore } from "@/lib/store";
-import { space, useThemeColors } from "@/lib/theme";
+import { brand, space, useThemeColors, useWaitingTones } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const TONE_CLASS = { good: "text-primary", waiting: "text-foreground", bad: "text-destructive", quiet: "text-muted-foreground" } as const;
@@ -34,6 +36,11 @@ export default function PropertyPortalsScreen() {
   const [problem, setProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [details, setDetails] = useState<{ name: string; text: string; bad: boolean } | null>(null);
+  const viewport = useWindowDimensions();
+  const grid = portalGrid(viewport.width, viewport.fontScale);
+  const waiting = useWaitingTones();
+  const toneColor = { good: waiting.green.icon, waiting: colors.brassText, bad: colors.destructive, quiet: colors.mutedForeground } as const;
 
   const load = useCallback(
     (quiet: boolean) => {
@@ -79,37 +86,73 @@ export default function PropertyPortalsScreen() {
       .finally(() => setSending(false));
   };
 
-  const row = (portal: Portal, index: number) => {
+  const card = (portal: Portal) => {
     const ticked = changed[portal.id] ?? portal.selected;
-    const lock = portalLock(portal);
+    const lock = ticked ? null : portalLock(portal);
     const tone = portalTone(portal.state);
+    const note = portal.error ?? portal.warning;
     return (
-      <View className={cn("bg-card px-inset py-item", index === 0 ? "rounded-t-card" : "", index === portals.length - 1 ? "rounded-b-card" : "")}>
-        {index > 0 ? <View className="-mt-item mb-item h-hairline bg-border" /> : null}
-        <View className="min-h-[44px] flex-row items-center gap-item">
-          <View className="flex-1">
-            <Text className="font-mb text-[17px] leading-[22px]">{portal.name}</Text>
-            <Text className={cn("font-ms text-[15px] leading-[20px]", TONE_CLASS[tone])}>{portalStateLabel(portal.state)}</Text>
+      <View
+        className={cn("rounded-card bg-card", !portal.configured && !ticked ? "opacity-60" : "")}
+        style={{ width: grid.card, borderWidth: ticked ? 2 : 1, borderColor: ticked ? brand.brass : colors.border, padding: ticked ? 11 : 12 }}
+      >
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityLabel={portalAnnouncement(portal, ticked)}
+          accessibilityState={{ checked: ticked, disabled: sending || lock !== null }}
+          aria-checked={ticked}
+          disabled={sending || lock !== null}
+          className="min-h-[44px] flex-1 gap-stack active:opacity-70"
+          onPress={() => {
+            const next = portalToggle(portal, changed);
+            if (!next) return;
+            tick();
+            setChanged(next);
+            setProblem(null);
+          }}
+        >
+          <View className="flex-row items-start justify-between gap-stack">
+            <PortalLogos logos={portalLogos(portal)} initials={portalInitials(portal.name)} />
+            {lock ? null : (
+              <View
+                className="h-[26px] w-[26px] items-center justify-center rounded-full"
+                style={ticked ? { backgroundColor: brand.brass } : { borderWidth: 1.5, borderColor: colors.mutedForeground }}
+              >
+                {ticked ? <Icon name="check" size={16} weight={2.4} color={brand.navy} /> : null}
+              </View>
+            )}
           </View>
-          <Switch
-            accessibilityLabel={`Publică pe ${portal.name}`}
-            value={ticked}
-            disabled={sending || (lock !== null && !ticked)}
-            trackColor={{ true: colors.primary }}
-            onValueChange={(value) => {
-              tick();
-              setChanged((before) => ({ ...before, [portal.id]: value }));
-              setProblem(null);
-            }}
-          />
-        </View>
-        {lock && !ticked ? <Text variant="caption" className="mt-inline text-[15px] leading-[20px]">{lock}</Text> : null}
-        {portal.error ? <Text className="mt-inline font-m text-[15px] leading-[20px] text-destructive">{portal.error}</Text> : null}
-        {portal.warning && !portal.error ? <Text variant="caption" className="mt-inline text-[15px] leading-[20px]">{portal.warning}</Text> : null}
+          <Text className="font-mb text-[16px] leading-[21px]">{portal.name}</Text>
+          <View className="flex-row items-center gap-[6px]">
+            <View className="h-[8px] w-[8px] rounded-full" style={{ backgroundColor: toneColor[tone] }} />
+            <Text className={cn("flex-1 font-ms text-[14px] leading-[19px]", TONE_CLASS[tone])}>{portalStateLabel(portal.state)}</Text>
+          </View>
+          {lock ? <Text variant="caption" className="text-[14px] leading-[19px]">{lock}</Text> : null}
+          {note ? (
+            <Text numberOfLines={2} className={cn("font-m text-[14px] leading-[19px]", portal.error ? "text-destructive" : "text-muted-foreground")}>
+              {note}
+            </Text>
+          ) : null}
+        </Pressable>
+        {note ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Detalii despre ${portal.name}`}
+            className="min-h-[44px] min-w-[44px] justify-center self-start active:opacity-60"
+            onPress={() => setDetails({ name: portal.name, text: note, bad: portal.error !== null })}
+          >
+            <Text className="font-ms text-[15px] leading-[20px] text-primary">Detalii</Text>
+          </Pressable>
+        ) : null}
         {portal.publicUrl ? (
-          <Button variant="ghost" className="mt-inline min-h-[44px] self-start px-0" onPress={() => void Linking.openURL(portal.publicUrl ?? "").catch(() => undefined)}>
-            Vezi anunțul pe portal
-          </Button>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={`Vezi anunțul pe ${portal.name}`}
+            className="min-h-[44px] min-w-[44px] justify-center self-start active:opacity-60"
+            onPress={() => void Linking.openURL(portal.publicUrl ?? "").catch(() => undefined)}
+          >
+            <Text className="font-ms text-[15px] leading-[20px] text-primary">Vezi anunțul</Text>
+          </Pressable>
         ) : null}
       </View>
     );
@@ -120,6 +163,9 @@ export default function PropertyPortalsScreen() {
       <Stack.Screen options={{ title: "Publicare" }} />
       <FlatList
         data={portals}
+        key={grid.columns}
+        numColumns={grid.columns}
+        columnWrapperStyle={grid.columns > 1 ? { gap: grid.gap } : undefined}
         keyExtractor={(portal) => portal.id}
         contentInsetAdjustmentBehavior="automatic"
         refreshControl={
@@ -131,9 +177,9 @@ export default function PropertyPortalsScreen() {
             }}
           />
         }
-        contentContainerStyle={[readable, { padding: space.margin, paddingBottom: insets.bottom + space.group, flexGrow: 1 }]}
+        contentContainerStyle={{ width: "100%", maxWidth: grid.content, alignSelf: "center", padding: grid.margin, paddingBottom: insets.bottom + space.group, flexGrow: 1, gap: grid.gap }}
         ListHeaderComponent={
-          <View className="gap-item pb-item">
+          <View className="gap-item">
             {data && portals.length > 0 ? <Text variant="caption" className="text-[15px] leading-[20px]">Bifează portalurile, apoi apasă „Publică”. Un portal debifat retrage anunțul de acolo.</Text> : null}
             {loadProblem ? (
               <View className="-mx-margin">
@@ -146,10 +192,10 @@ export default function PropertyPortalsScreen() {
         ListEmptyComponent={
           data ? <EmptyState title="Niciun portal activat" description="Portalurile agenției se activează și se conectează din Setări, pe site. Apoi apar aici." /> : undefined
         }
-        renderItem={({ item, index }) => row(item, index)}
+        renderItem={({ item }) => card(item)}
         ListFooterComponent={
           data && portals.length > 0 ? (
-            <View className="gap-item pt-inset">
+            <View className="gap-item pt-stack" style={readable}>
               {stopped ? <Text className="font-m text-[15px] leading-[20px] text-destructive">{stopped}</Text> : null}
               {problem ? <Text className="font-m text-[15px] leading-[20px] text-destructive">{problem}</Text> : null}
               {refused.map((message) => (
@@ -167,6 +213,24 @@ export default function PropertyPortalsScreen() {
           ) : undefined
         }
       />
+      <Modal visible={details !== null} transparent animationType="fade" onRequestClose={() => setDetails(null)}>
+        <View className="flex-1 items-center justify-center p-margin">
+          <Pressable accessibilityRole="button" accessibilityLabel="Închide" className="absolute bottom-0 left-0 right-0 top-0 bg-black/50 dark:bg-black/60" onPress={() => setDetails(null)} />
+          <View accessibilityViewIsModal className="max-h-[80%] w-full gap-item rounded-card bg-card p-inset" style={{ maxWidth: 480 }}>
+            <Text accessibilityRole="header" className="font-mb text-[19px] leading-[25px]">
+              {details?.name}
+            </Text>
+            <ScrollView className="shrink">
+              <Text selectable className={cn("font-m text-[16px] leading-[23px]", details?.bad ? "text-destructive" : "text-foreground")}>
+                {details?.text}
+              </Text>
+            </ScrollView>
+            <Button variant="tinted" onPress={() => setDetails(null)}>
+              Închide
+            </Button>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

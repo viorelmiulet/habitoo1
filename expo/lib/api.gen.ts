@@ -845,6 +845,7 @@ export interface GetMobilePropertyPortalsOutput {
   portals: {
     id: string;
     name: string;
+    logos: string[];
     selected: boolean;
     state:
       | "not_configured"

@@ -3,6 +3,7 @@ import { z } from "zod/v4";
 
 import { PortalOutcome, PropertyPortals } from "@/lib/api-schemas/mobile";
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
+import { mobilePortalRows } from "@/lib/mobile-portals";
 import { portalSelections } from "@/lib/mobile-property";
 import { assertMobileOrgActive, audit, userMessage } from "@/lib/mobile-api.server";
 import { selectedPortalsMissingMessage } from "@/lib/property-publish-flow";
@@ -40,7 +41,7 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id/portals"
         summary: "Portalurile activate ale agenției, cu starea anunțului pe fiecare și ce lipsește pentru publicare.",
         input: z.object({ id: z.uuid() }),
         output: PropertyPortals,
-        handler: async ({ input, supabase, userId }) => {
+        handler: async ({ input, supabase, userId, request }) => {
           await assertMobileOrgActive(userId);
           const { portals, organizationId, superadmin } = await publishingScope({ supabase, userId }, input.id);
           const [matrix, scheduled, completeness] = await Promise.all([
@@ -48,22 +49,10 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id/portals"
             scheduledPortals(organizationId, input.id),
             import("@/lib/property-completeness.server").then((module) => module.loadPropertyCompleteness(supabase as never, input.id)),
           ]);
-          const cells = (matrix.properties[input.id] ?? []).filter((cell) => cell.availability === "available");
+          // Logo-urile sunt fișierele site-ului: adresa lui publică, altfel gazda care a răspuns.
+          const origin = process.env["LOVABLE_SITE_URL"] || new URL(request.url).origin;
           return {
-            portals: cells
-              .map((cell) => ({
-                id: cell.portalId,
-                name: cell.portalName,
-                selected: cell.selected,
-                state: cell.state,
-                configured: cell.configured,
-                error: cell.lastError,
-                warning: cell.mediaWarning,
-                publicUrl: cell.publicUrl,
-                missing: cell.missingRequirements,
-                scheduled: scheduled.has(cell.portalId),
-              }))
-              .sort((a, b) => Number(b.selected) - Number(a.selected) || a.name.localeCompare(b.name, "ro")),
+            portals: mobilePortalRows(matrix.properties[input.id] ?? [], scheduled, origin),
             blocked: matrix.contactBlocks?.[input.id] ?? null,
             missing: completeness.message,
           };

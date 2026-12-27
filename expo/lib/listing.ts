@@ -224,6 +224,44 @@ export function portalLock(portal: Portal): string | null {
   return null;
 }
 
+/** The portal's logo addresses; none when it has no logo or an older server sends no list, and then the initials show. */
+export function portalLogos(portal: Portal): string[] {
+  const logos: unknown = (portal as { logos?: unknown }).logos;
+  return Array.isArray(logos) ? logos.filter((url): url is string => typeof url === "string" && url.trim().length > 0) : [];
+}
+
+/** What stands in for a missing logo: the first two letters of the name, as on the site. */
+export function portalInitials(name: string): string {
+  return name.trim().slice(0, 2).toUpperCase();
+}
+
+/** The ticks after a tap on a portal's card; null when the portal cannot be ticked now, so nothing changes. */
+export function portalToggle(portal: Portal, changed: Readonly<Record<string, boolean>>): Record<string, boolean> | null {
+  const ticked = changed[portal.id] ?? portal.selected;
+  if (!ticked && portalLock(portal) !== null) return null;
+  return { ...changed, [portal.id]: !ticked };
+}
+
+/** What a screen reader says for a portal's card, before the tick's own "checked" state. */
+export function portalAnnouncement(portal: Portal, ticked: boolean): string {
+  const lock = ticked ? null : portalLock(portal);
+  return [portal.name, portalStateLabel(portal.state), ticked ? "bifat" : "nebifat", lock].filter(Boolean).join(", ");
+}
+
+const GRID = { margin: 20, gap: 12, card: 128, most: 4, widest: 960 } as const;
+
+/**
+ * The portal grid: two columns on a phone, up to four on a tablet, and one when the text size chosen in the phone's
+ * settings no longer fits two. `content` is the grid's width with its margins, `card` each card's width.
+ */
+export function portalGrid(windowWidth: number, fontScale: number): { columns: number; card: number; content: number; gap: number; margin: number } {
+  const content = Math.min(windowWidth, GRID.widest);
+  const inner = Math.max(0, content - GRID.margin * 2);
+  const least = GRID.card * Math.max(1, fontScale || 1);
+  const columns = Math.min(GRID.most, Math.max(1, Math.floor((inner + GRID.gap) / (least + GRID.gap))));
+  return { columns, card: Math.floor((inner - GRID.gap * (columns - 1)) / columns), content, gap: GRID.gap, margin: GRID.margin };
+}
+
 /** The ticks as the agent left them: what they changed over what is saved. */
 export function portalChecks(portals: readonly Portal[], changed: Readonly<Record<string, boolean>>): { portalId: string; enabled: boolean }[] {
   return portals.filter((p) => !p.scheduled).map((p) => ({ portalId: p.id, enabled: changed[p.id] ?? p.selected }));

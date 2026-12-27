@@ -346,6 +346,8 @@ export const PortalState = z.enum(["not_configured", "coming_soon", "not_selecte
 export const PropertyPortal = z.object({
   id: z.string(),
   name: z.string(),
+  /** Adresele absolute ale logo-urilor, ca pe site; două la perechi (Storia + OLX), niciuna când portalul nu are logo. */
+  logos: z.array(z.string()),
   /** Bifa salvată: agentul a cerut publicarea pe acest portal. */
   selected: z.boolean(),
   state: PortalState,
