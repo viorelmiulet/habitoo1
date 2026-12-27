@@ -44,7 +44,7 @@ describe("contract templates", () => {
   describe("garanția în contractul de închiriere", () => {
     const DEPOSIT_RETURN = "Garantia se va restitui in termen de 30 de zile de la incetarea prezentului contract, numai daca chiriasul elibereaza imobilul cu respectarea prevederilor contractului: la expirarea duratei prevazute la cap. III sau, inainte de expirarea acesteia, cu o notificare scrisa transmisa proprietarului cu cel putin 60 de zile inainte. Din garantie se retin cheltuielile curente care cad in sarcina chiriasului potrivit prezentului contract.";
     const DEPOSIT_LOSS = "In situatia in care chiriasul elibereaza imobilul inainte de expirarea duratei contractului, fara respectarea preavizului de 60 de zile, acesta este de acord sa piarda suma achitata cu titlu de garantie, care ramane proprietarului. Prevederea nu se aplica daca eliberarea are loc prin acordul scris al partilor, din culpa proprietarului sau din motive de forta majora. Retinerea garantiei nu il scuteste pe chirias de plata chiriei si a utilitatilor datorate pana la data predarii imobilului. Chiriasul declara ca a citit, a inteles si accepta expres aceasta clauza.";
-    const TERMINATION = "prin denuntare unilaterala: de catre chirias, cu o notificare scrisa prealabila de cel putin 60 de zile; de catre proprietar, cu o notificare prealabila de 30 de zile.";
+    const TERMINATION = "prin denuntare unilaterala de catre oricare dintre parti, cu o notificare scrisa prealabila de cel putin 60 de zile.";
     const OLD_DEPOSIT = "Garantia se va restitui in termen de 30 de zile de la incetarea prezentului contract de inchiriere, retinandu-se cheltuielile curente care cad in sarcina chiriasului potrivit prezentului contract.";
     const OLD_TERMINATION = "prin denuntare unilaterala de catre oricare dintre parti, cu o notificare prealabila de 30 de zile.";
     const body = renderRentalAgreement({
@@ -59,7 +59,10 @@ describe("contract templates", () => {
       expect(body).not.toContain(OLD_DEPOSIT);
       expect(body).not.toContain("retinandu-se cheltuielile curente");
       expect(body).not.toContain(OLD_TERMINATION);
-      expect(body).not.toContain("de catre oricare dintre parti");
+      // CG3: preaviz de 60 de zile pentru ambele părți; cel de 30 al proprietarului a dispărut.
+      expect(body).not.toContain("de catre proprietar, cu o notificare prealabila de 30 de zile");
+      expect(body).not.toContain("notificare prealabila de 30 de zile");
+      expect(body).not.toContain("prin denuntare unilaterala:");
       // CG2: forma finală a clauzei, fără „clauza penala”.
       expect(body).not.toContain("clauza penala");
       expect(DEPOSIT_LOSS).toContain("cu titlu de garantie, care ramane proprietarului. Prevederea nu se aplica");
