@@ -3,6 +3,7 @@ import { useQueries, useQueryClient, type QueryClient } from "@tanstack/react-qu
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "@/components/ui/sonner";
 import { getPortalBulkJob } from "@/lib/portals/bulk.functions";
+import { bulkCatalogSkippedNote } from "@/lib/portals/bulk-catalog";
 
 /** Joburile de publicare în masă urmărite în fundal (doar în memorie). */
 let activeJobs: string[] = [];
@@ -34,11 +35,13 @@ export function finishPortalBulkJob(
   jobId: string,
   job: { done: number; failed: number },
   queryClient: Pick<QueryClient, "invalidateQueries">,
+  /** Anunțurile omise din Catalog Facebook, cu motivele lor; celelalte portaluri nu adaugă nimic. */
+  note: string | null = null,
 ) {
   if (finished.has(jobId)) return;
   finished.add(jobId);
   activeJobs = activeJobs.filter((id) => id !== jobId);
-  const message = bulkFinishedMessage(job.done, job.failed);
+  const message = [bulkFinishedMessage(job.done, job.failed), note].filter(Boolean).join(" ");
   if (job.failed > 0) toast.error(message);
   else toast.success(message);
   void Promise.all([
@@ -78,7 +81,7 @@ export function PortalBulkWatcher() {
     results.forEach((result, index) => {
       const jobId = jobs[index];
       const job = result.data?.job;
-      if (jobId && job?.status === "done") finishPortalBulkJob(jobId, job, queryClient);
+      if (jobId && job?.status === "done") finishPortalBulkJob(jobId, job, queryClient, bulkCatalogSkippedNote(result.data?.items ?? []));
     });
   });
   return null;

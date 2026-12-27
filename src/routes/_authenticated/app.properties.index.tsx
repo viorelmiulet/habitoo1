@@ -57,6 +57,7 @@ import { PropertyThumb, usePropertyCovers } from "@/components/app/PropertyThumb
 import { PropertyPublishView } from "@/components/app/PropertyPublishView";
 import { trackPortalBulkJob } from "@/components/app/PortalBulkProgress";
 import { PortalBulkSelectionDialog } from "@/components/app/PortalBulkSelectionDialog";
+import { useFacebookCatalogBulk } from "@/components/app/useFacebookCatalogBulk";
 import { StoriaAutoRenewBulkDialog } from "@/components/app/StoriaAutoRenewBulkDialog";
 import { PortalRepublishButton } from "@/components/app/PortalRepublishDialog";
 import { StatusBadge } from "@/components/app/StatusBadge";
@@ -478,6 +479,13 @@ function PropertiesPage() {
   // Selecția de portaluri per proprietate (portal_publications) + starea reală (portal_listings).
   // Apare doar dacă Superadmin a activat cel puțin un portal pentru agenție.
   const portals = usePropertyPortals(rows.map((r) => r.id));
+  // Catalog Facebook, doar pentru publicarea în bloc; lista obișnuită nu îl citește.
+  const catalogBulk = useFacebookCatalogBulk({
+    propertyIds: rows.map((r) => r.id),
+    organizationId: orgId,
+    enabled: view === "publish" || portalBulkMode !== null,
+    cellsFor: portals.cellsFor,
+  });
   const portalColumnWidth = Math.max(130, ...rows.map(row => {
     const cells = portals.cellsFor(row.id).filter(cell => cell.selected);
     return portalLogoLayout(cells.length, 96, Infinity, cells.map(cell => portalLogoIds(cell.portalId).length)).width;
@@ -935,7 +943,7 @@ function PropertiesPage() {
             <PropertyPublishView
               rows={rows}
               coverOf={coverOf}
-              cellsFor={portals.cellsFor}
+              cellsFor={catalogBulk.cellsFor}
               contactBlockOf={portals.contactBlockOf}
               drafts={portalDrafts}
               setDrafts={setPortalDrafts}
@@ -1146,7 +1154,7 @@ function PropertiesPage() {
       <PortalBulkSelectionDialog
         mode={portalBulkMode}
         propertyIds={selected}
-        cellsFor={portals.cellsFor}
+        cellsFor={catalogBulk.cellsFor}
         contactBlockOf={portals.contactBlockOf}
         isAdmin={user?.isAdmin === true}
         organizationId={orgId}

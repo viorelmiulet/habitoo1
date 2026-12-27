@@ -106,14 +106,35 @@ export async function runPortalBulkTick(admin: PortalBulkAdmin, deps: BulkProces
 
 export async function realPortalBulkDeps(): Promise<BulkProcessDeps> {
   const { applyPortalSelectionForOrg } = await import("@/lib/portals.functions");
+  const { applyBulkSelections } = await import("@/lib/portals/bulk-catalog");
   return {
-    apply: async (input) => {
-      const result = await applyPortalSelectionForOrg({
-        organizationId: input.organizationId, superadmin: false, actorId: input.actorId,
-        data: { propertyId: input.propertyId, selections: input.selections, syncExisting: false },
-        pauseBetweenPortalsMs: 250,
-      });
-      return result.results.map((entry) => ({ portalId: entry.portalId, ok: entry.ok, message: entry.message, code: entry.code, httpStatus: entry.httpStatus }));
-    },
+    // Catalog Facebook nu trece prin fluxul portalurilor: doar bifa, prin setFacebookCatalogEnabled.
+    apply: (input) => applyBulkSelections({
+      applyPortals: async (portalInput) => {
+        const result = await applyPortalSelectionForOrg({
+          organizationId: portalInput.organizationId, superadmin: false, actorId: portalInput.actorId,
+          data: { propertyId: portalInput.propertyId, selections: portalInput.selections, syncExisting: false },
+          pauseBetweenPortalsMs: 250,
+        });
+        return result.results.map((entry) => ({ portalId: entry.portalId, ok: entry.ok, message: entry.message, code: entry.code, httpStatus: entry.httpStatus }));
+      },
+      catalogReason: async (organizationId, propertyId) => {
+        const [{ supabaseAdmin }, { facebookEligibility }] = await Promise.all([
+          import("@/integrations/supabase/client.server"),
+          import("@/lib/site-feed/facebook-catalog-optin.server"),
+        ]);
+        return (await facebookEligibility(supabaseAdmin, organizationId, [propertyId])).get(propertyId) ?? null;
+      },
+      setCatalog: async (catalogInput) => {
+        const [{ supabaseAdmin }, { setFacebookCatalogEnabled }] = await Promise.all([
+          import("@/integrations/supabase/client.server"),
+          import("@/lib/site-feed/facebook-catalog-optin.server"),
+        ]);
+        return setFacebookCatalogEnabled(supabaseAdmin, {
+          organizationId: catalogInput.organizationId, propertyIds: [catalogInput.propertyId],
+          enabled: catalogInput.enabled, actorId: catalogInput.actorId, source: "bulk_publishing",
+        });
+      },
+    }, input),
   };
 }
