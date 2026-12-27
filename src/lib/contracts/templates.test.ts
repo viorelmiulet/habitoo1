@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   CONTRACT_KINDS,
@@ -36,7 +38,55 @@ describe("contract templates", () => {
   it("keeps the supplied legal clauses unchanged", () => {
     const body = renderRentalAgreement({ landlord: {}, tenant: {} });
     expect(body).toContain("Neplata chiriei in termen de 5 zile constituie o incalcare a contractului");
-    expect(body).toContain("prin denuntare unilaterala de catre oricare dintre parti, cu o notificare prealabila de 30 de zile.");
+  });
+
+  // CG1: restituirea și pierderea garanției, clauză standard.
+  describe("garanția în contractul de închiriere", () => {
+    const DEPOSIT_RETURN = "Garantia se va restitui in termen de 30 de zile de la incetarea prezentului contract, numai daca chiriasul elibereaza imobilul cu respectarea prevederilor contractului: la expirarea duratei prevazute la cap. III sau, inainte de expirarea acesteia, cu o notificare scrisa transmisa proprietarului cu cel putin 60 de zile inainte. Din garantie se retin cheltuielile curente care cad in sarcina chiriasului potrivit prezentului contract.";
+    const DEPOSIT_LOSS = "In situatia in care chiriasul elibereaza imobilul inainte de expirarea duratei contractului, fara respectarea preavizului de 60 de zile, acesta este de acord sa piarda suma achitata cu titlu de garantie, care ramane proprietarului cu titlu de clauza penala. Prevederea nu se aplica daca eliberarea are loc prin acordul scris al partilor, din culpa proprietarului sau din motive de forta majora. Retinerea garantiei nu il scuteste pe chirias de plata chiriei si a utilitatilor datorate pana la data predarii imobilului. Chiriasul declara ca a citit, a inteles si accepta expres aceasta clauza.";
+    const TERMINATION = "prin denuntare unilaterala: de catre chirias, cu o notificare scrisa prealabila de cel putin 60 de zile; de catre proprietar, cu o notificare prealabila de 30 de zile.";
+    const OLD_DEPOSIT = "Garantia se va restitui in termen de 30 de zile de la incetarea prezentului contract de inchiriere, retinandu-se cheltuielile curente care cad in sarcina chiriasului potrivit prezentului contract.";
+    const OLD_TERMINATION = "prin denuntare unilaterala de catre oricare dintre parti, cu o notificare prealabila de 30 de zile.";
+    const body = renderRentalAgreement({
+      signingDate: "13.09.2026", landlord: { fullName: "Ana Pop" }, tenant: { fullName: "Ion Ionescu" },
+      rooms: 2, propertyAddress: "Str. Exemplu nr. 1", destination: "locuinta", durationMonths: 12,
+      startDate: "01.10.2026", rent: 500, deposit: 500, currency: "EUR",
+    } as never);
+
+    it("cele trei texte apar exact, ca paragrafe separate, iar formulările vechi nu mai apar", () => {
+      expect(body).toContain(`\n${DEPOSIT_RETURN}\n${DEPOSIT_LOSS}\nNeplata chiriei in termen de 5 zile`);
+      expect(body).toContain(`\n4. ${TERMINATION}\n\nX. DISPOZITII FINALE`);
+      expect(body).not.toContain(OLD_DEPOSIT);
+      expect(body).not.toContain("retinandu-se cheltuielile curente");
+      expect(body).not.toContain(OLD_TERMINATION);
+      expect(body).not.toContain("de catre oricare dintre parti");
+      for (const text of [DEPOSIT_RETURN, DEPOSIT_LOSS, TERMINATION]) expect(body.split(text)).toHaveLength(2);
+    });
+
+    it("restul contractului rămâne identic cu textul dinainte", () => {
+      const before = body
+        .replace(`${DEPOSIT_RETURN}\n${DEPOSIT_LOSS}`, OLD_DEPOSIT)
+        .replace(TERMINATION, OLD_TERMINATION);
+      expect(before).toHaveLength(3099);
+      expect(createHash("sha256").update(before).digest("hex")).toBe("0d34b21c0889a3829ba1ecdffe59fde80ad2d7d4d67c32aec28d58f5d1861c25");
+    });
+
+    it("clauza este standard: fără opțiune care să o scoată", () => {
+      const bare = renderRentalAgreement({ landlord: {}, tenant: {} });
+      expect(bare).toContain(DEPOSIT_LOSS);
+      const source = readFileSync(new URL("./templates.ts", import.meta.url), "utf8");
+      expect(source.split(DEPOSIT_LOSS)).toHaveLength(2);
+    });
+
+    it("contractele existente își păstrează textul salvat: textul standard se scrie doar la creare", () => {
+      const source = readFileSync(new URL("../contracts.functions.ts", import.meta.url), "utf8");
+      expect(source.match(/renderRentalAgreement\(/g)).toHaveLength(1);
+      const create = source.slice(source.indexOf("export const createContract"), source.indexOf("export const updateContractBody"));
+      expect(create).toContain("renderRentalAgreement(");
+      // PDF-ul, previzualizarea și semnarea pornesc de la textul salvat în contract.
+      expect(source.slice(source.indexOf("export async function renderAndStorePdf"))).toContain("documentText(contract.body, contract.number)");
+      expect(source.slice(source.indexOf("export const getContract"), source.indexOf("export async function renderAndStorePdf"))).toContain("body: contract.body");
+    });
   });
 
   it("renders missing generic variables as blanks", () => {
