@@ -7,7 +7,7 @@
  * sexul, expirarea. Imaginile nu ajung niciodată aici.
  */
 import { checkDigit, mrzDateToIso, parseTd1, stripFiller } from "./mrz";
-import { decodeCnp } from "./cnp";
+import { cnpMismatches, decodeCnp } from "./cnp";
 import { isValidCnp } from "../templates";
 
 export const SCAN_DOC_TYPES = ["ci", "cei", "pasaport", "permis_sedere", "altul"] as const;
@@ -235,8 +235,9 @@ export function cnpChecks(cnp: string | null, birthDate: string | null, sex: str
   const decoded = decodeCnp(cnp.replace(/\D/g, ""));
   if (!decoded.ok) return ["cnp_invalid"];
   const out: string[] = [];
-  if (birthDate && decoded.value.birthDate !== birthDate) out.push("cnp_birth_date_mismatch");
-  if ((sex === "M" || sex === "F") && decoded.value.sex !== sex) out.push("cnp_sex_mismatch");
+  const mismatch = cnpMismatches(decoded.value, { birthDateIso: birthDate, sex });
+  if (mismatch.birthDate) out.push("cnp_birth_date_mismatch");
+  if (mismatch.sex) out.push("cnp_sex_mismatch");
   return out;
 }
 
