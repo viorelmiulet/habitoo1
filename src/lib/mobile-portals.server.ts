@@ -62,3 +62,55 @@ export async function loadMobilePortalContext(input: { organizationId: string; p
     slots,
   };
 }
+
+type ExtrasCaller = { supabase: unknown; userId: string; organizationId: string; agentOnly: boolean; propertyId: string };
+
+/**
+ * Catalog Facebook, site-ul agenției și Colaborare Habitoo, citite prin aceleași funcții ca fila Publicare de pe site.
+ * Se cheamă numai după verificarea accesului la anunț; un card care nu se poate citi lipsește, restul rămân.
+ */
+export async function loadMobileExtrasState(caller: ExtrasCaller, canManage: boolean): Promise<import("@/lib/mobile-publishing-extras").MobileExtrasState> {
+  const { organizationId, agentOnly, propertyId, userId, supabase } = caller;
+  const quiet = <T,>(read: Promise<T>): Promise<T | null> => read.catch(() => null);
+  const [facebook, site, collaboration, imported] = await Promise.all([
+    quiet(import("@/lib/facebook-catalog-listings.functions").then((module) => module.readPropertyFacebookCatalog({ organizationId, agentOnly }, propertyId))),
+    quiet(import("@/lib/agency-site.functions").then((module) => module.readPropertyAgencySite(organizationId, propertyId))),
+    quiet(import("@/lib/collaboration.functions").then((module) => module.readPropertyCollaboration({ supabase, userId }, propertyId))),
+    quiet(
+      import("@/integrations/supabase/client.server").then(async ({ supabaseAdmin }) => {
+        const { data, error } = await supabaseAdmin.from("properties").select("collaboration_imported").eq("organization_id", organizationId).eq("id", propertyId).maybeSingle();
+        if (error || !data) throw new Error("Anunțul nu a putut fi citit.");
+        return data.collaboration_imported === true;
+      }),
+    ),
+  ]);
+  return {
+    facebook,
+    site,
+    // Fără răspuns despre import, cardul lipsește: bifa nu se oferă pe un anunț care poate fi importat.
+    collaboration: collaboration && imported !== null ? { ...collaboration, imported } : null,
+    canManage,
+  };
+}
+
+/** Salvarea fiecărui card, prin aceleași funcții de server ca pe site, cu verificările și jurnalul lor. */
+export function mobileExtraSavers(caller: ExtrasCaller): import("@/lib/mobile-publishing-extras").MobileExtraSavers {
+  const { organizationId, agentOnly, propertyId, userId, supabase } = caller;
+  return {
+    facebook_catalog: async (enabled) => {
+      const module = await import("@/lib/facebook-catalog-listings.functions");
+      if (!(await module.facebookCatalogEditAllowed({ organizationId, agentOnly }))) throw new Error(module.FACEBOOK_CATALOG_MANAGER_ONLY);
+      await module.writePropertyFacebookCatalog({ organizationId, propertyId, enabled, actorId: userId });
+    },
+    agency_site: async (enabled) => {
+      const module = await import("@/lib/agency-site.functions");
+      const out = await module.writePropertyAgencySite({ organizationId, propertyId, enabled, actorId: userId });
+      if (out === "inactive") throw new Error(module.AGENCY_SITE_INACTIVE);
+    },
+    habitoo_collaboration: async (enabled) => {
+      const module = await import("@/lib/collaboration.functions");
+      // Telefonul nu editează comisionul și condițiile: cele salvate rămân neatinse.
+      await module.writePropertyCollaboration({ supabase, userId }, { propertyId, enabled, keepDetails: true });
+    },
+  };
+}

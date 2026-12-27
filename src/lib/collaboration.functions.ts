@@ -912,23 +912,69 @@ async function loadOwnProperty(actor: Actor, propertyId: string) {
   return property;
 }
 
+/** Rândul „Colaborare Habitoo” al unui anunț din agenția apelantului. Comun cu aplicația de telefon. */
+export async function readPropertyCollaboration(context: AuthContext, propertyId: string): Promise<PropertyCollaborationRow> {
+  const actor = await loadActor(context);
+  const property = await loadOwnProperty(actor, propertyId);
+  return {
+    participating: actor.collaborationEnabled,
+    enabled: property.collaboration === true,
+    commissionPercent: property.collab_commission_percent ?? null,
+    defaultCommissionPercent: actor.collaborationDefaultCommissionPercent,
+    terms: property.collab_terms ?? null,
+    offerable: OFFERABLE_STATUSES.includes(
+      property.status as (typeof OFFERABLE_STATUSES)[number],
+    ),
+  };
+}
+
+/**
+ * Scrie bifa de colaborare, cu aceleași verificări pentru site și pentru aplicația de telefon.
+ * `keepDetails` (telefonul, care nu editează comisionul și condițiile): valorile salvate rămân neatinse,
+ * iar activarea le folosește pe ele sau comisionul standard al agenției.
+ */
+export async function writePropertyCollaboration(
+  context: AuthContext,
+  data: { propertyId: string; enabled: boolean; commissionPercent?: number | null | undefined; terms?: string | null | undefined; keepDetails?: boolean },
+): Promise<{ ok: true; enabled: boolean }> {
+  const actor = await loadActor(context);
+  requireParticipation(actor);
+  const property = await loadOwnProperty(actor, data.propertyId);
+  const keep = data.keepDetails === true;
+
+  const commissionPercent = resolveCollaborationCommission(
+    keep ? property.collab_commission_percent : data.commissionPercent,
+    actor.collaborationDefaultCommissionPercent,
+  );
+  if (data.enabled && commissionPercent === null) {
+    throw new Error("Completează comisionul oferit pentru colaborare.");
+  }
+
+  const admin = await loadAdmin();
+  const { error } = await admin
+    .from("properties")
+    .update({
+      collaboration: data.enabled,
+      // Dezactivarea agentului e o decizie explicită: activarea automată n-o mai suprascrie.
+      collaboration_opted_out: !data.enabled,
+      ...(keep
+        ? data.enabled ? { collab_commission_percent: commissionPercent } : {}
+        : {
+            collab_commission_percent: data.enabled ? commissionPercent : null,
+            collab_terms: data.enabled ? (data.terms ?? null) : null,
+          }),
+      updated_by: actor.userId,
+    })
+    .eq("id", data.propertyId)
+    .eq("organization_id", actor.organizationId);
+  if (error) throw error;
+  return { ok: true, enabled: data.enabled };
+}
+
 export const getPropertyCollaboration = createServerFn({ method: "POST" })
   .middleware([requireActiveOrgAuth])
   .inputValidator((data: unknown) => z.object({ propertyId: z.string().uuid() }).parse(data))
-  .handler(async ({ context, data }): Promise<PropertyCollaborationRow> => {
-    const actor = await loadActor(context as AuthContext);
-    const property = await loadOwnProperty(actor, data.propertyId);
-    return {
-      participating: actor.collaborationEnabled,
-      enabled: property.collaboration === true,
-      commissionPercent: property.collab_commission_percent ?? null,
-      defaultCommissionPercent: actor.collaborationDefaultCommissionPercent,
-      terms: property.collab_terms ?? null,
-      offerable: OFFERABLE_STATUSES.includes(
-        property.status as (typeof OFFERABLE_STATUSES)[number],
-      ),
-    };
-  });
+  .handler(async ({ context, data }): Promise<PropertyCollaborationRow> => readPropertyCollaboration(context as AuthContext, data.propertyId));
 
 export const setPropertyCollaboration = createServerFn({ method: "POST" })
   .middleware([requireActiveOrgAuth])
@@ -942,35 +988,8 @@ export const setPropertyCollaboration = createServerFn({ method: "POST" })
       })
       .parse(data),
   )
-  .handler(async ({ context, data }): Promise<{ ok: true; enabled: boolean }> => {
-    const actor = await loadActor(context as AuthContext);
-    requireParticipation(actor);
-    await loadOwnProperty(actor, data.propertyId);
-
-    const commissionPercent = resolveCollaborationCommission(
-      data.commissionPercent,
-      actor.collaborationDefaultCommissionPercent,
-    );
-    if (data.enabled && commissionPercent === null) {
-      throw new Error("Completează comisionul oferit pentru colaborare.");
-    }
-
-    const admin = await loadAdmin();
-    const { error } = await admin
-      .from("properties")
-      .update({
-        collaboration: data.enabled,
-        // Dezactivarea agentului e o decizie explicită: activarea automată n-o mai suprascrie.
-        collaboration_opted_out: !data.enabled,
-        collab_commission_percent: data.enabled ? commissionPercent : null,
-        collab_terms: data.enabled ? (data.terms ?? null) : null,
-        updated_by: actor.userId,
-      })
-      .eq("id", data.propertyId)
-      .eq("organization_id", actor.organizationId);
-    if (error) throw error;
-    return { ok: true, enabled: data.enabled };
-  });
+  .handler(async ({ context, data }): Promise<{ ok: true; enabled: boolean }> =>
+    writePropertyCollaboration(context as AuthContext, { propertyId: data.propertyId, enabled: data.enabled, commissionPercent: data.commissionPercent, terms: data.terms }));
 
 /** Comutatorul agenției „Activează colaborarea automat pe anunțuri” (doar admin). */
 export const setCollaborationAutoEnabled = createServerFn({ method: "POST" })

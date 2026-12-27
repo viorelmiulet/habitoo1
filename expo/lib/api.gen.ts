@@ -842,6 +842,37 @@ export interface GetMobilePropertyPortalsInput {
   id: string;
 }
 export interface GetMobilePropertyPortalsOutput {
+  extras: {
+    id: string;
+    name: string;
+    logos: string[];
+    selected: boolean;
+    state:
+      | "not_configured"
+      | "coming_soon"
+      | "not_selected"
+      | "selected"
+      | "syncing"
+      | "needs_packet"
+      | "published"
+      | "in_feed"
+      | "error"
+      | "expired"
+      | "withdrawn"
+      | "__unknown__";
+    stateLabel: string;
+    stateTone: "published" | "pending" | "error" | "inactive" | "__unknown__";
+    configured: boolean;
+    error: string | null;
+    warning: string | null;
+    publicUrl: string | null;
+    missing: string[];
+    scheduled: boolean;
+    lock: string | null;
+    slots: string | null;
+    initials: string | null;
+    note: string | null;
+  }[];
   portals: {
     id: string;
     name: string;
@@ -877,7 +908,7 @@ export interface GetMobilePropertyPortalsOutput {
 /** Portalurile activate ale agenției, cu starea anunțului pe fiecare și ce lipsește pentru publicare. */
 export function getMobilePropertyPortals(input: GetMobilePropertyPortalsInput): Promise<GetMobilePropertyPortalsOutput> {
   const { id, ...rest } = input;
-  return api.get<GetMobilePropertyPortalsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/portals` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"portals":{"items":{"props":{"state":{"enum":["not_configured","coming_soon","not_selected","selected","syncing","needs_packet","published","in_feed","error","expired","withdrawn"]},"stateTone":{"enum":["published","pending","error","inactive"]}}}}}}) as GetMobilePropertyPortalsOutput);
+  return api.get<GetMobilePropertyPortalsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/portals` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"extras":{"items":{"props":{"state":{"enum":["not_configured","coming_soon","not_selected","selected","syncing","needs_packet","published","in_feed","error","expired","withdrawn"]},"stateTone":{"enum":["published","pending","error","inactive"]}}}},"portals":{"items":{"props":{"state":{"enum":["not_configured","coming_soon","not_selected","selected","syncing","needs_packet","published","in_feed","error","expired","withdrawn"]},"stateTone":{"enum":["published","pending","error","inactive"]}}}}}}) as GetMobilePropertyPortalsOutput);
 }
 
 export interface GetMobilePropertyTextsInput {
@@ -1473,6 +1504,13 @@ export interface PublishMobilePropertyInput {
     portalId: string;
     enabled: boolean;
   }[];
+  /**
+   * @maxItems 10
+   */
+  extras?: {
+    id: string;
+    enabled: boolean;
+  }[];
 }
 export interface PublishMobilePropertyOutput {
   results: {
@@ -1480,6 +1518,12 @@ export interface PublishMobilePropertyOutput {
     name: string;
     queued: boolean;
     message: string | null;
+  }[];
+  extras: {
+    id: string;
+    name: string;
+    saved: boolean;
+    message: string;
   }[];
 }
 /** Publică anunțul pe site și trimite bifele de portaluri în coada de publicare, ca butonul „Publică” de pe site. */

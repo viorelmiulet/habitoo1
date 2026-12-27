@@ -13,7 +13,7 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
-import { type Portal, portalActiveLine, portalAnnouncement, portalChecks, portalGrid, portalInitials, portalLock, portalLogos, portalPending, portalPendingLine, portalSlots, portalStateView, portalTicked, portalToggle, type PropertyPortals, publishSummary } from "@/lib/listing";
+import { extraChecks, type Portal, portalActiveLine, portalAnnouncement, portalChecks, portalGrid, portalInitials, portalLock, portalLogos, portalPending, portalPendingLine, portalSlots, portalStateView, portalTicked, portalToggle, type PropertyPortals, type PublishingExtra, publishingExtras, publishSummary } from "@/lib/listing";
 import { problemText, useStore } from "@/lib/store";
 import { brand, space, useThemeColors, useWaitingTones } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -64,8 +64,12 @@ export default function PropertyPortalsScreen() {
   const portals = data?.portals ?? [];
   const checks = portalChecks(portals, changed);
   const anyTicked = checks.some((check) => check.enabled);
-  const anyChange = portals.some((portal) => portalTicked(portal, changed) !== portal.selected);
-  const pendingLine = portalPendingLine(portalPending(portals, changed));
+  // Catalog Facebook, the agency's site and Colaborare Habitoo come first, as on the site; only their changed ticks are sent.
+  const extras = publishingExtras(data);
+  const extraChanges = extraChecks(extras, changed);
+  const rows: (Portal | PublishingExtra)[] = [...extras, ...portals];
+  const anyChange = extraChanges.length > 0 || portals.some((portal) => portalTicked(portal, changed) !== portal.selected);
+  const pendingLine = portalPendingLine(portalPending(portals, changed, extras));
   const stopped = anyTicked ? (data?.blocked ?? data?.missing ?? null) : null;
 
   const publish = () => {
@@ -74,12 +78,12 @@ export default function PropertyPortalsScreen() {
     setProblem(null);
     setRefused([]);
     store
-      .publishProperty(id, checks)
-      .then(async (results) => {
-        const summary = publishSummary(results);
+      .publishProperty(id, checks, extraChanges)
+      .then(async (answer) => {
+        const summary = publishSummary(answer.results, answer.extras);
         setRefused(summary.refused);
         setChanged({});
-        if (results.some((result) => result.queued)) success();
+        if (answer.results.some((result) => result.queued) || answer.extras.some((extra) => extra.saved)) success();
         toast.show({ message: summary.message });
         await load(true);
       })
@@ -87,7 +91,10 @@ export default function PropertyPortalsScreen() {
       .finally(() => setSending(false));
   };
 
-  const card = (portal: Portal) => {
+  const card = (portal: Portal | PublishingExtra) => {
+    // A changed tick on one of the first three cards says when it takes effect, as on the site.
+    const explained = "note" in portal ? (portalTicked(portal, changed) !== portal.selected ? "Se aplică la următoarea apăsare pe „Publică”." : portal.note) : null;
+    const initials = "initials" in portal && portal.initials ? portal.initials : portalInitials(portal.name);
     const ticked = portalTicked(portal, changed);
     const lock = portalLock(portal);
     const { label, tone } = portalStateView(portal);
@@ -114,7 +121,7 @@ export default function PropertyPortalsScreen() {
           }}
         >
           <View className="flex-row items-start justify-between gap-stack">
-            <PortalLogos logos={portalLogos(portal)} initials={portalInitials(portal.name)} />
+            <PortalLogos logos={portalLogos(portal)} initials={initials} />
             {!portal.configured || (lock && !ticked) ? null : (
               <View
                 className={cn("h-[26px] w-[26px] items-center justify-center rounded-full", lock ? "opacity-40" : "")}
@@ -130,6 +137,7 @@ export default function PropertyPortalsScreen() {
             <Text className={cn("flex-1 font-ms text-[14px] leading-[19px]", TONE_CLASS[tone])}>{label}</Text>
           </View>
           {slots ? <Text variant="caption" className="text-[14px] leading-[19px]">{slots}</Text> : null}
+          {explained ? <Text variant="caption" className="text-[14px] leading-[19px]">{explained}</Text> : null}
           {lock ? <Text variant="caption" className="text-[14px] leading-[19px]">{lock}</Text> : null}
           {note ? (
             <Text numberOfLines={2} className={cn("font-m text-[14px] leading-[19px]", portal.error ? "text-destructive" : "text-muted-foreground")}>
@@ -165,7 +173,7 @@ export default function PropertyPortalsScreen() {
     <View className="flex-1 bg-background">
       <Stack.Screen options={{ title: "Publicare" }} />
       <FlatList
-        data={portals}
+        data={rows}
         key={grid.columns}
         numColumns={grid.columns}
         columnWrapperStyle={grid.columns > 1 ? { gap: grid.gap } : undefined}
@@ -183,8 +191,8 @@ export default function PropertyPortalsScreen() {
         contentContainerStyle={{ width: "100%", maxWidth: grid.content, alignSelf: "center", padding: grid.margin, paddingBottom: insets.bottom + space.group, flexGrow: 1, gap: grid.gap }}
         ListHeaderComponent={
           <View className="gap-item">
-            {data && portals.length > 0 ? <Text className="font-ms text-[15px] leading-[20px] text-foreground">{portalActiveLine(portals)}</Text> : null}
-            {data && portals.length > 0 ? <Text variant="caption" className="text-[15px] leading-[20px]">Bifează portalurile, apoi apasă „Publică”. Un portal debifat retrage anunțul de acolo.</Text> : null}
+            {data && rows.length > 0 ? <Text className="font-ms text-[15px] leading-[20px] text-foreground">{portalActiveLine(portals, extras)}</Text> : null}
+            {data && rows.length > 0 ? <Text variant="caption" className="text-[15px] leading-[20px]">Bifează portalurile, apoi apasă „Publică”. Un portal debifat retrage anunțul de acolo.</Text> : null}
             {loadProblem ? (
               <View className="-mx-margin">
                 <LoadError message={loadProblem} onRetry={() => void load(false)} />
@@ -198,7 +206,7 @@ export default function PropertyPortalsScreen() {
         }
         renderItem={({ item }) => card(item)}
         ListFooterComponent={
-          data && portals.length > 0 ? (
+          data && rows.length > 0 ? (
             <View className="gap-item pt-stack" style={readable}>
               {stopped ? <Text className="font-m text-[15px] leading-[20px] text-destructive">{stopped}</Text> : null}
               {problem ? <Text className="font-m text-[15px] leading-[20px] text-destructive">{problem}</Text> : null}
@@ -209,7 +217,7 @@ export default function PropertyPortalsScreen() {
               ))}
               {pendingLine ? <Text variant="caption" className="text-center text-[15px] leading-[20px]">{pendingLine}</Text> : null}
               <Button className="min-h-[52px]" onPress={publish} disabled={sending || stopped !== null || (!anyTicked && !anyChange)}>
-                {sending ? "Se trimite…" : anyTicked ? "Publică" : "Retrage de pe portaluri"}
+                {sending ? "Se trimite…" : anyTicked ? "Publică" : portals.some((portal) => portalTicked(portal, changed) !== portal.selected) || extraChanges.length === 0 ? "Retrage de pe portaluri" : "Salvează"}
               </Button>
               <Text variant="caption" className="text-center">
                 Trimiterea continuă în fundal. Trage în jos ca să vezi starea nouă.

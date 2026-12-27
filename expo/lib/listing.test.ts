@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { cleanFields, emptyFields, fieldProblems, floorNeedsNumber, parseNumber, type Portal, portalActiveLine, portalAnnouncement, portalChecks, portalGrid, portalInitials, portalLock, portalLogos, portalPending, portalPendingLine, portalSlots, portalStateLabel, portalStateView, portalTicked, portalToggle, publishSummary, sendSize, statusWithdraws } from "./listing";
+import { cleanFields, emptyFields, extraChecks, fieldProblems, floorNeedsNumber, parseNumber, type Portal, portalActiveLine, portalAnnouncement, portalChecks, portalGrid, portalInitials, portalLock, portalLogos, portalPending, portalPendingLine, portalSlots, portalStateLabel, portalStateView, portalTicked, portalToggle, type PropertyPortals, type PublishingExtra, publishingExtras, publishSummary, sendSize, statusWithdraws } from "./listing";
 
 /** A portal as a server from before PT2 sends it: no lock, no state words, no slots. */
 const portal = (over: Partial<Portal>): Portal => ({ id: "storia", name: "Storia", logos: [], selected: false, state: "not_selected", configured: true, error: null, warning: null, publicUrl: null, missing: [], scheduled: false, ...over }) as Portal;
@@ -220,5 +220,55 @@ describe("PT2 — bifa respectă regulile de pe site", () => {
       { portalId: "a", enabled: true },
       { portalId: "b", enabled: true },
     ]);
+  });
+});
+
+describe("PT3 — Catalog Facebook, site-ul agenției și Colaborare Habitoo", () => {
+  const extra = (over: Partial<PublishingExtra>): PublishingExtra => ({ ...served({ id: "facebook_catalog", name: "Catalog Facebook", stateLabel: "Dezactivat" }), initials: "FB", note: "Nu intră în Catalogul Facebook.", ...over });
+  const cards = [
+    extra({}),
+    extra({ id: "agency_site", name: "Site-ul agenției — Casa Nova", selected: true, state: "published", stateLabel: "Publicat pe site", stateTone: "published", initials: "WEB", note: null }),
+    extra({ id: "habitoo_collaboration", name: "Colaborare Habitoo", selected: true, state: "published", stateLabel: "Activ", stateTone: "published", initials: null, note: null }),
+  ];
+
+  test("cu un server mai vechi cardurile lipsesc, fără eroare", () => {
+    expect(publishingExtras({ portals: [], blocked: null, missing: null } as unknown as PropertyPortals)).toEqual([]);
+    expect(publishingExtras(null)).toEqual([]);
+    expect(publishingExtras({ extras: cards, portals: [], blocked: null, missing: null })).toHaveLength(3);
+  });
+
+  test("se trimit doar bifele schimbate; un card neatins sau blocat nu pleacă", () => {
+    expect(extraChecks(cards, {})).toEqual([]);
+    expect(extraChecks(cards, { facebook_catalog: true, agency_site: true })).toEqual([{ id: "facebook_catalog", enabled: true }]);
+    expect(extraChecks(cards, { habitoo_collaboration: false })).toEqual([{ id: "habitoo_collaboration", enabled: false }]);
+    const locked = extra({ lock: "Doar managerul agenției poate adăuga anunțuri în Catalog Facebook." });
+    expect(portalToggle(locked, {})).toBeNull();
+    expect(extraChecks([locked], { facebook_catalog: true })).toEqual([]);
+    const noCommission = extra({ id: "habitoo_collaboration", name: "Colaborare Habitoo", lock: "Lipsește comisionul oferit pentru colaborare. Se completează pe site." });
+    expect(portalAnnouncement(noCommission, false)).toBe("Colaborare Habitoo, Dezactivat, nebifat, Lipsește comisionul oferit pentru colaborare. Se completează pe site.");
+    // Bifele portalurilor rămân cele de dinainte.
+    expect(portalChecks([served({ id: "a", selected: true })], { facebook_catalog: true })).toEqual([{ portalId: "a", enabled: true }]);
+  });
+
+  test("cardurile intră în numărul de sus și în modificările de aplicat", () => {
+    const portals = [served({ id: "a", selected: true, state: "published", stateLabel: "Publicat", stateTone: "published" }), served({ id: "b" })];
+    expect(portalActiveLine(portals, cards)).toBe("Publicat pe 3 din 5 portaluri");
+    expect(portalPending(portals, {}, cards)).toBe(1);
+    expect(portalPending(portals, { facebook_catalog: true, habitoo_collaboration: false }, cards)).toBe(3);
+  });
+
+  test("mesajul spune ce nu s-a salvat, iar portalurile trimise rămân anunțate", () => {
+    const summary = publishSummary(
+      [{ portalId: "a", name: "A", queued: true, message: null }],
+      [
+        { id: "agency_site", name: "Site-ul agenției — Casa Nova", saved: false, message: "Site-ul agenției — Casa Nova: Site-ul agenției nu este activ." },
+        { id: "facebook_catalog", name: "Catalog Facebook", saved: true, message: "Catalog Facebook: activat" },
+      ],
+    );
+    expect(summary.message).toBe("Un portal primește anunțul în fundal; o modificare salvată");
+    expect(summary.refused).toEqual(["Site-ul agenției — Casa Nova: Site-ul agenției nu este activ."]);
+    expect(publishSummary([], [{ id: "facebook_catalog", name: "Catalog Facebook", saved: true, message: "Catalog Facebook: activat" }]).message).toBe("O modificare salvată");
+    expect(publishSummary([], [{ id: "facebook_catalog", name: "Catalog Facebook", saved: false, message: "Catalog Facebook: salvarea a eșuat." }]).message).toBe("Nimic nu a fost salvat");
+    expect(publishSummary([]).message).toBe("Nimic de trimis");
   });
 });

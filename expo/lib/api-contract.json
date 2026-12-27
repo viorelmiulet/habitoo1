@@ -4541,6 +4541,159 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "extras": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "logos": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "selected": {
+                  "type": "boolean"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "not_configured",
+                    "coming_soon",
+                    "not_selected",
+                    "selected",
+                    "syncing",
+                    "needs_packet",
+                    "published",
+                    "in_feed",
+                    "error",
+                    "expired",
+                    "withdrawn"
+                  ]
+                },
+                "stateLabel": {
+                  "type": "string"
+                },
+                "stateTone": {
+                  "type": "string",
+                  "enum": [
+                    "published",
+                    "pending",
+                    "error",
+                    "inactive"
+                  ]
+                },
+                "configured": {
+                  "type": "boolean"
+                },
+                "error": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "warning": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "publicUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "missing": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "scheduled": {
+                  "type": "boolean"
+                },
+                "lock": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "slots": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "initials": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "note": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "logos",
+                "selected",
+                "state",
+                "stateLabel",
+                "stateTone",
+                "configured",
+                "error",
+                "warning",
+                "publicUrl",
+                "missing",
+                "scheduled",
+                "lock",
+                "slots",
+                "initials",
+                "note"
+              ],
+              "additionalProperties": false
+            }
+          },
           "portals": {
             "type": "array",
             "items": {
@@ -4694,6 +4847,7 @@
           }
         },
         "required": [
+          "extras",
           "portals",
           "blocked",
           "missing"
@@ -7717,6 +7871,27 @@
                 "enabled"
               ]
             }
+          },
+          "extras": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "enabled": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "enabled"
+              ]
+            }
           }
         },
         "required": [
@@ -7761,10 +7936,38 @@
               ],
               "additionalProperties": false
             }
+          },
+          "extras": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "saved": {
+                  "type": "boolean"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "saved",
+                "message"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
-          "results"
+          "results",
+          "extras"
         ],
         "additionalProperties": false
       }
@@ -10605,6 +10808,7 @@
     "src/lib/active-matching/alerts.server.ts": "sha256:40a4f9cce17b260d9aa227cfb26ed77e1dc6aff9bcd77444de3889574dd43c6f",
     "src/lib/active-matching/process.server.ts": "sha256:c118dec662044f4d1132bbf58739ac73df08b04dbaa905a25133cadbc84a509d",
     "src/lib/after-response.ts": "sha256:7a833ef4f244b51f7b5fed338acbf732e5be7f3bcf3a23967651d42561003de0",
+    "src/lib/agency-site.functions.ts": "sha256:6210d6a655c78919648cfca3626210354c986c741b0ae547f3590d0c98d3bd2a",
     "src/lib/ai/agents/manager/agency-insights.ts": "sha256:c9ae2bddf6572b490cc972920220ee0843a8736ef139a68b63bd0fc61c9bdba9",
     "src/lib/ai/agents/manager/intent.ts": "sha256:ea79052d776f015e3aa316ce0751a3fc5b7dd89030fa9550e93b9eb5637cbafe",
     "src/lib/ai/agents/marketing/facts.ts": "sha256:01dfd1ad1235648143e326af409817ebf97903e98f3add4b9c68f1b3d6f965d9",
@@ -10636,11 +10840,13 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:5bb43d900e788886ce76aca87400693e10636ca855325aeacdaa907dffd0a6b8",
+    "src/lib/api-schemas/mobile.ts": "sha256:e9444e83b8cb445a7f0cbda6dddd012a0030eac7ecc3493ef40832f4d24c4d0d",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
     "src/lib/collaboration-import.server.ts": "sha256:655ec803f6a845275a313363a071b3b9d0968bb71892fd56675f27173228db78",
+    "src/lib/collaboration-import.ts": "sha256:09eb42365f2677f54ec1f55d8ac2efa26b8509b346fdd7315422d4d55ffee6a6",
+    "src/lib/collaboration.functions.ts": "sha256:a945a5821eb9144704e363d87ff1bb4133e8010a5c0406d1538e3afc11f65f81",
     "src/lib/collector/engine.server.ts": "sha256:f63ca9024b0d08bc7f4375ef987b5f9d2847e38696ce0d809863f08738ad3063",
     "src/lib/commissions-rates.server.ts": "sha256:19562a6fe5e5225b88e6c84639c5854b1ccb4c6faabe59b9e368ec4187c81b3d",
     "src/lib/company-lookup.ts": "sha256:c73f54f1c8983b1bc4e58f7a3ecb20c4f1ac4772cd5fc210959073cfd73a9719",
@@ -10661,6 +10867,8 @@
     "src/lib/extension/properties.server.ts": "sha256:60983faacdff8840d3ebc8edd9fcbe90a627752b995e01e0c46041e1fbcf1393",
     "src/lib/extension/properties.ts": "sha256:01feb8d883048f634de089a08705b0128d1f213ecd4180b8a3546227483d0b37",
     "src/lib/extension/store.server.ts": "sha256:46a8c2038b2d583ab211edad0e7e667362a6d07fd62a44dfe0e107bc68893eec",
+    "src/lib/facebook-catalog-listings.functions.ts": "sha256:9a199a3944de0d4756be58f8e1b67c327d494ee21907cf7c9c39bfb8f67d1aa3",
+    "src/lib/facebook-catalog-status.ts": "sha256:0c10f7b3e5fe7d794e45391c251f8cd35bc95626f39e52b8a5bf5d282b403063",
     "src/lib/feed-registry-scope.server.ts": "sha256:26da6f7116ed5f78d60c3839c91f7427f4c9f42fbb8343ebcb72cc5ced136015",
     "src/lib/feed-registry.ts": "sha256:89a6371495512fb99e1c2f16c4f95d8c6e3e0726c4971284c73258990360db2b",
     "src/lib/format.ts": "sha256:7a17a98b6fc9d4dd4e83e6494046e2863b6a09538d1f81ffc1744e12f11e858e",
@@ -10704,9 +10912,10 @@
     "src/lib/mobile-habi.server.ts": "sha256:f6299df83903c49455e9850686042f31d51a8c14fdf1d418f7d951a3df74cd68",
     "src/lib/mobile-habi.ts": "sha256:b0342bc06fc6d1cb88638b26907191254028e963cee92debf91055c80fe275e5",
     "src/lib/mobile-inbox.ts": "sha256:1342c28b18057c93845ee69cd2874c560843fd3c158bf84fb114bfefc77c3c97",
-    "src/lib/mobile-portals.server.ts": "sha256:97b0e7c583e371c241c747202d1d2598b2c7adec8597d692d2795da105eee836",
+    "src/lib/mobile-portals.server.ts": "sha256:77acc94fd6857ab64a90904f7496cf7b4fa1a4bd12dc1d5594f6baad2313cdb7",
     "src/lib/mobile-portals.ts": "sha256:4a5670c46477c22ffccbc32e267c561b3cca540f1618db848f6120347e7192d7",
     "src/lib/mobile-property.ts": "sha256:f80c0ef63fa50f7cf3c1ad1122c2c67c2ca3fd150c18d0dda00d890900c868ec",
+    "src/lib/mobile-publishing-extras.ts": "sha256:f60ef88a19e426819d4cc8eb72c8b689b22e6df6122dd165a5ffa8e13462870b",
     "src/lib/neutral-image.ts": "sha256:c7498c97b6bc81c8d1f228bc74dac097d993f21bfd57a63167b648967d760d24",
     "src/lib/org-access.server.ts": "sha256:feea7cf37117c98e8968baaabdf8e8ec7588f46033ed79ae77703c504596a26c",
     "src/lib/org-access.ts": "sha256:e3e0d9dbc848a33d6e7e3ead91183c212e8cb7056fb20e08a602e4ebb70fe2ea",
@@ -10987,7 +11196,7 @@
     "src/routes/api/public/mobile/properties.$id.form.ts": "sha256:3854fcfb7cf84b77db4ea4fc2c0ad96cdfdc987dd358ffdd1667c2c8dfa5620e",
     "src/routes/api/public/mobile/properties.$id.photos.$photoId.ts": "sha256:2fa08ffa88d1f15b3b99b61fd1d5b44d44fb790e0cfe984076a08ac11b2dd1ca",
     "src/routes/api/public/mobile/properties.$id.photos.ts": "sha256:1d88dca6773ac03f0abcdc6d29d51c5bac12da278bb554e3749d61f8e2ee7c76",
-    "src/routes/api/public/mobile/properties.$id.portals.ts": "sha256:950573cf33f5150c947bf6839365388f28041f75c588867869b38632ef35dc82",
+    "src/routes/api/public/mobile/properties.$id.portals.ts": "sha256:d419885447022f4de083b0389d69fc8bff29f17c1d5ffb3d675b332fe0f27158",
     "src/routes/api/public/mobile/properties.$id.status.ts": "sha256:540f248b5016ae07ab2e35aa2900aa6a4e6d5883f571dfd36242ca8af48c2303",
     "src/routes/api/public/mobile/properties.$id.texts.ts": "sha256:73f6f223cc6f4f1cd38fa1b21db0a742031ff3414e13b7b4e45d7bfaa122798c",
     "src/routes/api/public/mobile/properties.$id.ts": "sha256:e473b882b58cf0e5fc2ec6ae0988fe31d2636d8c0d55c0ace2a98030b8991202",

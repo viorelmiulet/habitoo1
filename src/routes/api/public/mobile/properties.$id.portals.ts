@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
-import { PortalOutcome, PropertyPortals } from "@/lib/api-schemas/mobile";
+import { PortalOutcome, PropertyPortals, PublishingExtraOutcome } from "@/lib/api-schemas/mobile";
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { mobilePortalRefusal, mobilePortalRows, mobilePortalRules } from "@/lib/mobile-portals";
-import { loadMobilePortalContext } from "@/lib/mobile-portals.server";
+import { loadMobileExtrasState, loadMobilePortalContext, mobileExtraSavers } from "@/lib/mobile-portals.server";
+import { applyMobileExtras, mobileExtraRows } from "@/lib/mobile-publishing-extras";
 import { portalSelections } from "@/lib/mobile-property";
 import { assertMobileOrgActive, audit, userMessage } from "@/lib/mobile-api.server";
 import { selectedPortalsMissingMessage } from "@/lib/property-publish-flow";
@@ -33,7 +34,7 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id/portals"
         output: PropertyPortals,
         handler: async ({ input, supabase, userId, request }) => {
           await assertMobileOrgActive(userId);
-          const { portals, organizationId, superadmin } = await publishingScope({ supabase, userId }, input.id);
+          const { portals, organizationId, superadmin, agentOnly } = await publishingScope({ supabase, userId }, input.id);
           const [matrix, context, completeness] = await Promise.all([
             portals.loadPropertiesPortalMatrix({ organizationId, superadmin, supabase, propertyIds: [input.id] }),
             loadMobilePortalContext({ organizationId, propertyId: input.id, userId }),
@@ -42,7 +43,9 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id/portals"
           // Logo-urile sunt fișierele site-ului: adresa lui publică, altfel gazda care a răspuns.
           const origin = process.env["LOVABLE_SITE_URL"] || new URL(request.url).origin;
           const blocked = matrix.contactBlocks?.[input.id] ?? null;
+          const extras = await loadMobileExtrasState({ supabase, userId, organizationId, agentOnly, propertyId: input.id }, matrix.canManage);
           return {
+            extras: mobileExtraRows(extras, origin),
             portals: mobilePortalRows(matrix.properties[input.id] ?? [], mobilePortalRules({ ...context, contactBlock: blocked, canManage: matrix.canManage }), origin),
             blocked,
             missing: completeness.message,
@@ -55,11 +58,13 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id/portals"
         input: z.object({
           id: z.uuid(),
           selections: z.array(z.object({ portalId: z.string().min(1).max(40), enabled: z.boolean() })).max(100),
+          /** Bifele celor trei carduri dinaintea portalurilor; o aplicație mai veche nu le trimite și atunci rămân neatinse. */
+          extras: z.array(z.object({ id: z.string().min(1).max(40), enabled: z.boolean() })).max(10).optional(),
         }),
-        output: z.object({ results: z.array(PortalOutcome) }),
+        output: z.object({ results: z.array(PortalOutcome), extras: z.array(PublishingExtraOutcome) }),
         handler: async ({ input, supabase, userId }) => {
           await assertMobileOrgActive(userId);
-          const { portals, organizationId, superadmin } = await publishingScope({ supabase, userId }, input.id);
+          const { portals, organizationId, superadmin, agentOnly } = await publishingScope({ supabase, userId }, input.id);
           const [matrix, context] = await Promise.all([
             portals.loadPropertiesPortalMatrix({ organizationId, superadmin, supabase, propertyIds: [input.id] }),
             loadMobilePortalContext({ organizationId, propertyId: input.id, userId }),
@@ -91,7 +96,12 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id/portals"
             }
             await audit(supabase, { organizationId, actorId: userId, action: "property_published", entity: "property", entityId: input.id });
           }
-          if (selections.length === 0) return { results: [] };
+          // Cele trei carduri se salvează după verificările portalurilor și înaintea cozii; eșecul unuia nu oprește restul.
+          const caller = { supabase, userId, organizationId, agentOnly, propertyId: input.id };
+          const extras = input.extras?.length
+            ? await applyMobileExtras(mobileExtraRows(await loadMobileExtrasState(caller, matrix.canManage), ""), input.extras, mobileExtraSavers(caller))
+            : [];
+          if (selections.length === 0) return { results: [], extras };
           const { enqueuePublishJobsForOrg } = await import("@/lib/portals/publish-enqueue.server");
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const out = await enqueuePublishJobsForOrg({
@@ -102,7 +112,7 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id/portals"
             loadAdmin: async () => supabaseAdmin,
             activatedPortalIds: portals.activatedPortalIds,
           });
-          return { results: out.results.map((row) => ({ portalId: row.portalId, name: row.portalName, queued: row.queued, message: row.message })) };
+          return { results: out.results.map((row) => ({ portalId: row.portalId, name: row.portalName, queued: row.queued, message: row.message })), extras };
         },
       }),
     ),

@@ -98,6 +98,37 @@ const propertySchema = z.object({
   organizationId: z.string().uuid().optional(),
 });
 
+export const AGENCY_SITE_INACTIVE = "Site-ul agenției nu este activ.";
+
+/** Bifa „Site-ul agenției” a unui anunț; apelantul a verificat deja accesul la anunț. Comun cu aplicația de telefon. */
+export async function readPropertyAgencySite(organizationId: string, propertyId: string): Promise<PropertyAgencySite> {
+  const { admin, site } = await loadServer();
+  const row = await site.loadAgencySite(admin, organizationId);
+  if (!row?.active) return { available: false, displayName: "", enabled: false };
+  const { data: pub } = await admin
+    .from("portal_publications")
+    .select("enabled")
+    .eq("organization_id", organizationId)
+    .eq("property_id", propertyId)
+    .eq("portal_key", AGENCY_SITE_PORTAL_KEY)
+    .maybeSingle();
+  return { available: true, displayName: row.display_name, enabled: pub?.enabled === true };
+}
+
+/** Scrie bifa, cu jurnalul ei; `inactive` când site-ul agenției nu este activ. */
+export async function writePropertyAgencySite(input: { organizationId: string; propertyId: string; enabled: boolean; actorId: string }): Promise<{ changed: boolean } | "inactive"> {
+  const { admin, site } = await loadServer();
+  const row = await site.loadAgencySite(admin, input.organizationId);
+  if (!row?.active) return "inactive";
+  const { data: prop } = await admin
+    .from("properties").select("id").eq("id", input.propertyId).eq("organization_id", input.organizationId).is("deleted_at", null).maybeSingle();
+  if (!prop) throw new Error("Proprietatea nu a fost găsită.");
+  const changed = await site.setPropertyAgencySiteSelection(admin, {
+    organizationId: input.organizationId, propertyId: input.propertyId, enabled: input.enabled, actorId: input.actorId,
+  });
+  return { changed };
+}
+
 /** Rândul din fișa anunțului: doar pentru agenția proprie, doar când site-ul e activ. */
 export const getPropertyAgencySite = createServerFn({ method: "POST" })
   .middleware([requireActiveOrgAuth])
@@ -105,17 +136,7 @@ export const getPropertyAgencySite = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<PropertyAgencySite> => {
     const { organizationId, agentOnly } = await resolvePublishingOrg(context as unknown as Ctx, data.organizationId);
     await assertPortalPropertyAccess({ organizationId, propertyId: data.propertyId, agentOnly, userId: context.userId });
-    const { admin, site } = await loadServer();
-    const row = await site.loadAgencySite(admin, organizationId);
-    if (!row?.active) return { available: false, displayName: "", enabled: false };
-    const { data: pub } = await admin
-      .from("portal_publications")
-      .select("enabled")
-      .eq("organization_id", organizationId)
-      .eq("property_id", data.propertyId)
-      .eq("portal_key", AGENCY_SITE_PORTAL_KEY)
-      .maybeSingle();
-    return { available: true, displayName: row.display_name, enabled: pub?.enabled === true };
+    return readPropertyAgencySite(organizationId, data.propertyId);
   });
 
 export const setPropertyAgencySite = createServerFn({ method: "POST" })
@@ -124,17 +145,10 @@ export const setPropertyAgencySite = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<{ changed: boolean }> => {
     const { organizationId, agentOnly } = await resolvePublishingOrg(context as unknown as Ctx, data.organizationId);
     await assertPortalPropertyAccess({ organizationId, propertyId: data.propertyId, agentOnly, userId: context.userId });
-    const { admin, site } = await loadServer();
-    const row = await site.loadAgencySite(admin, organizationId);
-    if (!row?.active) {
+    const out = await writePropertyAgencySite({ organizationId, propertyId: data.propertyId, enabled: data.enabled, actorId: context.userId });
+    if (out === "inactive") {
       setResponseStatus(409);
-      throw new Error("Site-ul agenției nu este activ.");
+      throw new Error(AGENCY_SITE_INACTIVE);
     }
-    const { data: prop } = await admin
-      .from("properties").select("id").eq("id", data.propertyId).eq("organization_id", organizationId).is("deleted_at", null).maybeSingle();
-    if (!prop) throw new Error("Proprietatea nu a fost găsită.");
-    const changed = await site.setPropertyAgencySiteSelection(admin, {
-      organizationId, propertyId: data.propertyId, enabled: data.enabled, actorId: context.userId,
-    });
-    return { changed };
+    return out;
   });

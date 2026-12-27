@@ -20,6 +20,9 @@ export type PropertyPhoto = ListMobilePropertyPhotosOutput["photos"][number];
 export type PropertyPortals = GetMobilePropertyPortalsOutput;
 export type Portal = PropertyPortals["portals"][number];
 export type PortalOutcome = PublishMobilePropertyOutput["results"][number];
+/** Catalog Facebook, the agency's site and Colaborare Habitoo: the cards before the portals, drawn like them. */
+export type PublishingExtra = PropertyPortals["extras"][number];
+export type ExtraOutcome = PublishMobilePropertyOutput["extras"][number];
 export type StatusChoice = SetMobilePropertyStatusInput["status"];
 
 type Choice<T extends string> = { value: T; label: string };
@@ -253,15 +256,26 @@ export function portalSlots(portal: Portal): string | null {
   return typeof served === "string" && served.trim() ? served : null;
 }
 
-/** Under the title: how many portals show the listing now, as on the site. */
-export function portalActiveLine(portals: readonly Portal[]): string {
-  const active = portals.filter((portal) => portalStateView(portal).tone === "good").length;
-  return `Publicat pe ${active} din ${tally(portals.length, "portal", "portaluri")}`;
+/** The cards before the portals; none on an older server, which sends no list. */
+export function publishingExtras(data: PropertyPortals | null): PublishingExtra[] {
+  const served: unknown = (data as { extras?: unknown } | null)?.extras;
+  return Array.isArray(served) ? (served as PublishingExtra[]) : [];
 }
 
-/** How many portals "Publică" sends, counted as on the site: every ticked portal and every tick that changed. */
-export function portalPending(portals: readonly Portal[], changed: Readonly<Record<string, boolean>>): number {
-  return portals.filter((portal) => !portal.scheduled && (portalTicked(portal, changed) || portal.selected)).length;
+/** The ticks of those cards that the agent changed: only these are sent, so an untouched card is never written. */
+export function extraChecks(extras: readonly PublishingExtra[], changed: Readonly<Record<string, boolean>>): { id: string; enabled: boolean }[] {
+  return extras.filter((extra) => portalTicked(extra, changed) !== extra.selected).map((extra) => ({ id: extra.id, enabled: portalTicked(extra, changed) }));
+}
+
+/** Under the title: on how many portals and cards the listing shows now, as on the site. */
+export function portalActiveLine(portals: readonly Portal[], extras: readonly PublishingExtra[] = []): string {
+  const active = portals.filter((portal) => portalStateView(portal).tone === "good").length + extras.filter((extra) => extra.selected).length;
+  return `Publicat pe ${active} din ${tally(portals.length + extras.length, "portal", "portaluri")}`;
+}
+
+/** How many changes "Publică" applies, counted as on the site: every ticked portal, every portal tick that changed and every changed card. */
+export function portalPending(portals: readonly Portal[], changed: Readonly<Record<string, boolean>>, extras: readonly PublishingExtra[] = []): number {
+  return portals.filter((portal) => !portal.scheduled && (portalTicked(portal, changed) || portal.selected)).length + extraChecks(extras, changed).length;
 }
 
 export function portalPendingLine(count: number): string | null {
@@ -310,10 +324,14 @@ export function portalChecks(portals: readonly Portal[], changed: Readonly<Recor
 }
 
 /** One line after "Publică": what went to the queue and what was refused. */
-export function publishSummary(results: readonly PortalOutcome[]): { message: string; refused: string[] } {
+export function publishSummary(results: readonly PortalOutcome[], extras: readonly ExtraOutcome[] = []): { message: string; refused: string[] } {
   const queued = results.filter((r) => r.queued).length;
-  const refused = [...new Set(results.filter((r) => !r.queued && r.message).map((r) => r.message as string))];
-  const message = queued === 0 ? (refused.length > 0 ? "Nimic nu a plecat spre portaluri" : "Nimic de trimis") : queued === 1 ? "Un portal primește anunțul în fundal" : `${queued} portaluri primesc anunțul în fundal`;
+  const saved = extras.filter((extra) => extra.saved).length;
+  // What was not saved on the cards comes first, then what the portals refused.
+  const refused = [...new Set([...extras.filter((extra) => !extra.saved).map((extra) => extra.message), ...results.filter((r) => !r.queued && r.message).map((r) => r.message as string)])];
+  const sent = queued === 0 ? null : queued === 1 ? "Un portal primește anunțul în fundal" : `${queued} portaluri primesc anunțul în fundal`;
+  const kept = saved === 0 ? null : saved === 1 ? "o modificare salvată" : `${saved} modificări salvate`;
+  const message = sent && kept ? `${sent}; ${kept}` : (sent ?? (kept ? `${kept.charAt(0).toUpperCase()}${kept.slice(1)}` : refused.length > 0 ? (extras.length > 0 ? "Nimic nu a fost salvat" : "Nimic nu a plecat spre portaluri") : "Nimic de trimis"));
   return { message, refused };
 }
 

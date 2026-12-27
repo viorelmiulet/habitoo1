@@ -369,7 +369,19 @@ export const PropertyPortal = z.object({
   slots: z.string().nullable(),
 });
 
+/** Catalog Facebook, site-ul agenției și Colaborare Habitoo: aceleași carduri ca portalurile, plus explicația de pe site. */
+export const PublishingExtra = PropertyPortal.extend({
+  /** Inițialele de rezervă când logo-ul lipsește (FB, WEB). */
+  initials: z.string().nullable(),
+  /** Rândul de explicație de sub stare. */
+  note: z.string().nullable(),
+});
+
+export const PublishingExtraOutcome = z.object({ id: z.string(), name: z.string(), saved: z.boolean(), message: z.string() });
+
 export const PropertyPortals = z.object({
+  /** Cardurile dinaintea portalurilor, în ordinea de pe site; doar cele vizibile pentru acest anunț și această agenție. */
+  extras: z.array(PublishingExtra),
   portals: z.array(PropertyPortal),
   /** Motivul pentru care anunțul nu poate pleca deloc (ex. agentul nu are telefon). */
   blocked: z.string().nullable(),

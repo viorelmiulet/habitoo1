@@ -82,7 +82,7 @@ import type { AiOverview, Autofill, CallNote, DescriptionChoice, LeadAi, Listing
 import { matchWaiting, type MatchWaiting, type WhatsappWaiting, whatsappWaiting } from "./home";
 import { type InboxCounts, NO_COUNTS, type Notice, type Thread, type ThreadTarget, type WhatsappInbox } from "./inbox";
 import type { NoticeTab, PortalDay, PortalNotices } from "./notices";
-import { emptyFields, type LocalityChoice, type PortalOutcome, type PropertyFields, type PropertyForm, type PropertyPhoto, type PropertyPortals, type StatusChoice } from "./listing";
+import { emptyFields, type ExtraOutcome, type LocalityChoice, type PortalOutcome, type PropertyFields, type PropertyForm, type PropertyPhoto, type PropertyPortals, type StatusChoice } from "./listing";
 import { BackendUnavailableError, isBackendAvailable } from "./lovable-api";
 import { type PickedPhoto, sendPhoto } from "./photo-pick";
 import { isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleSuggestions, sampleSummary, sampleNotices, sampleNoticePage, sampleThread, sampleWhatsapp, sampleContactDetail,
@@ -184,7 +184,8 @@ type Store = {
   setPropertyCover: (id: string, photoId: string) => Promise<PropertyPhoto[]>;
   removePropertyPhoto: (id: string, photoId: string) => Promise<PropertyPhoto[]>;
   fetchPropertyPortals: (id: string) => Promise<PropertyPortals>;
-  publishProperty: (id: string, checks: { portalId: string; enabled: boolean }[]) => Promise<PortalOutcome[]>;
+  /** `extras` are the changed ticks of the cards before the portals; an older server ignores them and answers without theirs. */
+  publishProperty: (id: string, checks: { portalId: string; enabled: boolean }[], extras?: { id: string; enabled: boolean }[]) => Promise<{ results: PortalOutcome[]; extras: ExtraOutcome[] }>;
   findLocalities: (q: string) => Promise<LocalityChoice[]>;
   /** Contacts by name or phone, for choosing a property's owner. */
   findContacts: (q: string) => Promise<Contact[]>;
@@ -974,15 +975,16 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   );
 
   const fetchPropertyPortals = useCallback(async (id: string): Promise<PropertyPortals> => {
-    if (isSampleData()) return { portals: [], blocked: null, missing: null };
+    if (isSampleData()) return { extras: [], portals: [], blocked: null, missing: null };
     return getMobilePropertyPortals({ id });
   }, []);
 
   const publishProperty = useCallback(
-    async (id: string, checks: { portalId: string; enabled: boolean }[]) => {
-      const { results } = await publishMobileProperty({ id, selections: checks });
+    async (id: string, checks: { portalId: string; enabled: boolean }[], extras: { id: string; enabled: boolean }[] = []) => {
+      const answer = await publishMobileProperty({ id, selections: checks, ...(extras.length > 0 ? { extras } : {}) });
       refreshProperty(id);
-      return results;
+      const outcomes: unknown = (answer as { extras?: unknown }).extras;
+      return { results: answer.results, extras: Array.isArray(outcomes) ? (outcomes as ExtraOutcome[]) : [] };
     },
     [refreshProperty],
   );

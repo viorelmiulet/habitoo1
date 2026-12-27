@@ -32,6 +32,82 @@ const propertySchema = z.object({
   organizationId: z.string().uuid().optional(),
 });
 
+export const FACEBOOK_CATALOG_MANAGER_ONLY = "Doar managerul agenției poate adăuga anunțuri în Catalog Facebook.";
+
+type PublishingScope = { organizationId: string; agentOnly: boolean };
+
+/** Bifa din Catalog Facebook a unui anunț; apelantul a verificat deja accesul la anunț. Comun cu aplicația de telefon. */
+export async function readPropertyFacebookCatalog(scope: PublishingScope, propertyId: string): Promise<PropertyFacebookCatalog> {
+  const { organizationId, agentOnly } = scope;
+  const { admin, optin } = await loadServer();
+  const [{ data: prop }, { data: organization }] = await Promise.all([
+    admin
+      .from("properties")
+      .select("id")
+      .eq("id", propertyId)
+      .eq("organization_id", organizationId)
+      .is("deleted_at", null)
+      .maybeSingle(),
+    admin
+      .from("organizations")
+      .select("facebook_catalog_agents_enabled")
+      .eq("id", organizationId)
+      .maybeSingle(),
+  ]);
+  if (!prop) throw new Error("Proprietatea nu a fost găsită.");
+  const [{ data: row }, reasons] = await Promise.all([
+    admin
+      .from("portal_publications")
+      .select("enabled")
+      .eq("organization_id", organizationId)
+      .eq("property_id", propertyId)
+      .eq("portal_key", "facebook_catalog")
+      .eq("enabled", true)
+      .limit(1),
+    optin.facebookEligibility(admin, organizationId, [propertyId]),
+  ]);
+  return {
+    enabled: (row ?? []).length > 0,
+    reason: reasons.get(propertyId) ?? null,
+    canEdit: canEditFacebookCatalog(
+      agentOnly,
+      organization?.facebook_catalog_agents_enabled === true,
+    ),
+  };
+}
+
+/** Dreptul de a schimba bifa: managerul, sau agentul când agenția le-a dat agenților acest drept. */
+export async function facebookCatalogEditAllowed(scope: PublishingScope): Promise<boolean> {
+  const { organizationId, agentOnly } = scope;
+  const { admin } = await loadServer();
+  const { data: organization } = await admin
+    .from("organizations")
+    .select("facebook_catalog_agents_enabled")
+    .eq("id", organizationId)
+    .maybeSingle();
+  return canEditFacebookCatalog(agentOnly, organization?.facebook_catalog_agents_enabled === true);
+}
+
+/** Scrie bifa, cu jurnalul ei; apelantul a verificat deja dreptul și accesul la anunț. */
+export async function writePropertyFacebookCatalog(input: { organizationId: string; propertyId: string; enabled: boolean; actorId: string }): Promise<void> {
+  const { admin, optin } = await loadServer();
+  const { data: prop } = await admin
+    .from("properties")
+    .select("id")
+    .eq("id", input.propertyId)
+    .eq("organization_id", input.organizationId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!prop) throw new Error("Proprietatea nu a fost găsită.");
+  await optin.setFacebookCatalogEnabled(admin, {
+    organizationId: input.organizationId,
+    propertyIds: [input.propertyId],
+    enabled: input.enabled,
+    actorId: input.actorId,
+    source: "property_publishing",
+  });
+}
+
 export const getPropertyFacebookCatalog = createServerFn({ method: "POST" })
   .middleware([requireActiveOrgAuth])
   .inputValidator((input: unknown) => propertySchema.parse(input))
@@ -43,41 +119,7 @@ export const getPropertyFacebookCatalog = createServerFn({ method: "POST" })
       agentOnly,
       userId: context.userId,
     });
-    const { admin, optin } = await loadServer();
-    const [{ data: prop }, { data: organization }] = await Promise.all([
-      admin
-        .from("properties")
-        .select("id")
-        .eq("id", data.propertyId)
-        .eq("organization_id", organizationId)
-        .is("deleted_at", null)
-        .maybeSingle(),
-      admin
-        .from("organizations")
-        .select("facebook_catalog_agents_enabled")
-        .eq("id", organizationId)
-        .maybeSingle(),
-    ]);
-    if (!prop) throw new Error("Proprietatea nu a fost găsită.");
-    const [{ data: row }, reasons] = await Promise.all([
-      admin
-        .from("portal_publications")
-        .select("enabled")
-        .eq("organization_id", organizationId)
-        .eq("property_id", data.propertyId)
-        .eq("portal_key", "facebook_catalog")
-        .eq("enabled", true)
-        .limit(1),
-      optin.facebookEligibility(admin, organizationId, [data.propertyId]),
-    ]);
-    return {
-      enabled: (row ?? []).length > 0,
-      reason: reasons.get(data.propertyId) ?? null,
-      canEdit: canEditFacebookCatalog(
-        agentOnly,
-        organization?.facebook_catalog_agents_enabled === true,
-      ),
-    };
+    return readPropertyFacebookCatalog({ organizationId, agentOnly }, data.propertyId);
   });
 
 export const setPropertyFacebookCatalog = createServerFn({ method: "POST" })
@@ -88,15 +130,9 @@ export const setPropertyFacebookCatalog = createServerFn({ method: "POST" })
       context as unknown as Ctx,
       data.organizationId,
     );
-    const { admin, optin } = await loadServer();
-    const { data: organization } = await admin
-      .from("organizations")
-      .select("facebook_catalog_agents_enabled")
-      .eq("id", organizationId)
-      .maybeSingle();
-    if (!canEditFacebookCatalog(agentOnly, organization?.facebook_catalog_agents_enabled === true)) {
+    if (!(await facebookCatalogEditAllowed({ organizationId, agentOnly }))) {
       setResponseStatus(403);
-      throw new Error("Doar managerul agenției poate adăuga anunțuri în Catalog Facebook.");
+      throw new Error(FACEBOOK_CATALOG_MANAGER_ONLY);
     }
     // Agentul doar pe anunțurile lui, ca la celelalte portaluri.
     await assertPortalPropertyAccess({
@@ -105,21 +141,7 @@ export const setPropertyFacebookCatalog = createServerFn({ method: "POST" })
       agentOnly,
       userId: context.userId,
     });
-    const { data: prop } = await admin
-      .from("properties")
-      .select("id")
-      .eq("id", data.propertyId)
-      .eq("organization_id", organizationId)
-      .is("deleted_at", null)
-      .maybeSingle();
-    if (!prop) throw new Error("Proprietatea nu a fost găsită.");
-    await optin.setFacebookCatalogEnabled(admin, {
-      organizationId,
-      propertyIds: [data.propertyId],
-      enabled: data.enabled,
-      actorId: context.userId,
-      source: "property_publishing",
-    });
+    await writePropertyFacebookCatalog({ organizationId, propertyId: data.propertyId, enabled: data.enabled, actorId: context.userId });
     return { ok: true };
   });
 
