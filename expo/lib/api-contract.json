@@ -10944,7 +10944,7 @@
     "src/lib/portals/agent-contact.ts": "sha256:78fe13548616b504c51dd2203075692413541931f36872d12f160013aa4178cc",
     "src/lib/portals/bazaruldecase/feed.server.ts": "sha256:cbe9a3504cd693b71a896ddd51eb2f9639e54f1bc429dc4fda99a57cafe7090e",
     "src/lib/portals/bazaruldecase/kyero.ts": "sha256:062d73702b78f32a6fb12d6c4b0feac424ea0b622538d728421d936d89d854ce",
-    "src/lib/portals/bulk.server.ts": "sha256:5bcecb2a1ed7dffa352c769bcc5a1cddf51034a4633862c2b315d563d1050329",
+    "src/lib/portals/bulk.server.ts": "sha256:c7c31a043f36905b7d6b40b9c161797f364a846beaf4af8c23bff1e6ca3c3cd0",
     "src/lib/portals/clickimob/connection-ready.ts": "sha256:c223656380c410bc7218fe6c0017e04807ca144de41f0efae15ce4758e3811d3",
     "src/lib/portals/clickimob/index-feed.server.ts": "sha256:f97056a1d41b8b0c2d71e99d6934911874120b4b3444bc923443b87afa0e7efc",
     "src/lib/portals/clickimob/index-feed.ts": "sha256:a39fe4d3d229a5ecea7306f1417b2d6b053d2545edf1b7e73c7bef15cc1ea11b",
