@@ -25,7 +25,7 @@ it("viewing table contains the two selected properties in selection order and ge
   ] });
   const bytes = await buildContractPdf({ title: "Contract de vizionare", body, agency: { name: "Agenție test" }, parties: [] });
   const pdf = await PDFDocument.load(bytes);
-  expect(pdf.getPageCount()).toBe(2);
+  expect(pdf.getPageCount()).toBe(1); // SM1: semnăturile sunt pe pagina textului
 });
 it("combined printed number is CM 150, number 1 without series, and empty for loan for use in the real trigger", async () => {
   const db = new PGlite();

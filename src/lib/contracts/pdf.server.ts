@@ -81,7 +81,31 @@ function wrap(text: string, font: PDFFont, size: number, maxWidth: number): stri
   return out;
 }
 
+/** SM1: unde au ajuns pe pagini ultimul conținut și secțiunea „SEMNĂTURI” (pagini numărate de la 0). */
+export type ContractPdfLayout = {
+  pageCount: number;
+  /** Ultimul paragraf (sau totalul și încheierea inventarului) dinaintea semnăturilor. */
+  tail: { page: number; top: number; bottom: number } | null;
+  signatures: { page: number; top: number; bottom: number };
+  slots: { page: number; x: number; top: number; bottom: number; width: number }[];
+  /** Sub această linie începe zona subsolului. */
+  floor: number;
+};
+
+/** Spațiul dintre ultimul conținut și titlul „SEMNĂTURI”. */
+const SIGNATURES_GAP = 20;
+const SIGNATURES_TITLE_SIZE = 13;
+const SIGNATURES_TITLE_GAP = 18;
+/** Înălțimea unui rând de două semnături; aceeași înainte și după semnare. */
+const SIGNATURE_ROW = 150;
+
 export async function buildContractPdf(input: ContractPdfInput): Promise<Uint8Array> {
+  return (await buildContractPdfWithLayout(input)).bytes;
+}
+
+export async function buildContractPdfWithLayout(
+  input: ContractPdfInput,
+): Promise<{ bytes: Uint8Array; layout: ContractPdfLayout }> {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
 
@@ -131,6 +155,47 @@ export async function buildContractPdf(input: ContractPdfInput): Promise<Uint8Ar
       }
     }
     y -= opts.gap ?? 0;
+  };
+  /** Înălțimea pe care o ocupă `text` când nu trece pe altă pagină. */
+  const textHeight = (value: string, opts: { size?: number; font?: PDFFont; gap?: number } = {}) => {
+    const size = opts.size ?? 10.5;
+    const font = opts.font ?? regular;
+    let lines = 0;
+    for (const paragraph of value.split(/\r?\n/)) {
+      lines += paragraph.trim() ? wrap(paragraph, font, size, contentWidth).length : 1;
+    }
+    return lines * size * 1.5 + (opts.gap ?? 0);
+  };
+  const FLOOR = MARGIN + 24;
+  const PAGE_TOP = A4[1] - MARGIN;
+  const fitsHere = (height: number) => y - height >= FLOOR;
+  const fitsOnFreshPage = (height: number) => PAGE_TOP - height >= FLOOR;
+  const pageIndex = () => doc.getPageCount() - 1;
+
+  /* SM1: semnăturile stau împreună, imediat după ultimul conținut. */
+  const columnWidth = (contentWidth - 32) / 2;
+  const signatureParties = input.rentalAgreement
+    ? input.parties.filter((party) => party.role === "landlord" || party.role === "tenant")
+    : input.exclusiveRepresentation
+      ? input.parties.filter((party) => party.role === "agent" || party.role === "seller")
+    : input.parties;
+  const slots = signatureParties.length === 2 ? signatureParties : input.parties;
+  const signatureRows = Math.max(1, Math.ceil(slots.length / 2));
+  const signaturesHeight =
+    SIGNATURES_GAP + SIGNATURES_TITLE_SIZE * 1.5 + SIGNATURES_TITLE_GAP + signatureRows * SIGNATURE_ROW;
+  const signaturesTogether = fitsOnFreshPage(signaturesHeight);
+  let tailMark: ContractPdfLayout["tail"] = null;
+  /**
+   * Ultimul element dinaintea semnăturilor: rămâne pe loc dacă încap și ele,
+   * altfel trece cu ele pe pagina următoare, ca pagina să nu aibă doar semnături.
+   */
+  const drawTail = (height: number, draw: () => void) => {
+    const together = height + signaturesHeight;
+    if (signaturesTogether && !fitsHere(together) && fitsOnFreshPage(together)) newPage();
+    const startPage = pageIndex();
+    const top = y;
+    draw();
+    tailMark = pageIndex() === startPage ? { page: startPage, top, bottom: y } : { page: pageIndex(), top: PAGE_TOP, bottom: y };
   };
 
   /* Antet agenție */
@@ -192,13 +257,28 @@ export async function buildContractPdf(input: ContractPdfInput): Promise<Uint8Ar
   else y -= 8;
 
   /* Corpul contractului */
-  for (const block of contractBodyBlocks(input.body)) {
-    if (block.type === "text") { text(block.text, { size: 10.5, gap: 12 }); continue; }
-    const widths = [90, contentWidth - 190, 100];
+  const widths = [90, contentWidth - 190, 100];
+  const tableRow = (values: string[], header: boolean) => {
+    const rowFont = header ? bold : regular;
+    const cells = values.map((value, i) => wrap(value, rowFont, 9, (widths[i] ?? 100) - 12));
+    return { rowFont, cells, height: Math.max(26, ...cells.map((lines) => lines.length * 13 + 12)) };
+  };
+  const bodyBlocks = contractBodyBlocks(input.body);
+  for (const [blockIndex, block] of bodyBlocks.entries()) {
+    // Fără inventar, ultimul paragraf al textului este cel care însoțește semnăturile.
+    const closing = !input.inventory && blockIndex === bodyBlocks.length - 1;
+    if (block.type === "text") {
+      if (!closing) { text(block.text, { size: 10.5, gap: 12 }); continue; }
+      const paragraphs = block.text.split(/\r?\n/);
+      let last = paragraphs.length - 1;
+      while (last > 0 && !(paragraphs[last] ?? "").trim()) last -= 1;
+      if (last > 0) text(paragraphs.slice(0, last).join("\n"), { size: 10.5 });
+      const tail = paragraphs.slice(last).join("\n");
+      drawTail(textHeight(tail, { size: 10.5, gap: 12 }), () => text(tail, { size: 10.5, gap: 12 }));
+      continue;
+    }
     const drawTableRow = (values: string[], header: boolean) => {
-      const rowFont = header ? bold : regular;
-      const cells = values.map((value, i) => wrap(value, rowFont, 9, (widths[i] ?? 100) - 12));
-      const height = Math.max(26, ...cells.map((lines) => lines.length * 13 + 12));
+      const { rowFont, cells, height } = tableRow(values, header);
       ensure(height + 4);
       let x = MARGIN;
       cells.forEach((lines, i) => {
@@ -209,8 +289,12 @@ export async function buildContractPdf(input: ContractPdfInput): Promise<Uint8Ar
       });
       y -= height;
     };
-    block.rows.forEach((row, i) => drawTableRow(row, i === 0));
-    y -= 12;
+    const lastRow = block.rows.length - 1;
+    block.rows.forEach((row, i) => {
+      if (!closing || i !== lastRow) { drawTableRow(row, i === 0); return; }
+      drawTail(tableRow(row, i === 0).height + 12, () => { drawTableRow(row, i === 0); y -= 12; });
+    });
+    if (!closing) y -= 12;
   }
 
   if (input.inventory) {
@@ -252,11 +336,17 @@ export async function buildContractPdf(input: ContractPdfInput): Promise<Uint8Ar
     input.inventory.items.forEach((item) =>
       drawRow([item.name, String(item.quantity), item.condition, item.location, item.notes]),
     );
-    y -= 14;
-    text(`Total articole inventariate: ${input.inventory.items.length}`, { size: 9.5, font: bold, gap: 4 });
-    text(
-      "Prezentul inventar a fost intocmit in 2 (doua) exemplare, cate unul pentru fiecare parte, si face parte integranta din contractul de inchiriere.",
-      { size: 9.5, gap: 8 },
+    const total = `Total articole inventariate: ${input.inventory.items.length}`;
+    const closingText =
+      "Prezentul inventar a fost intocmit in 2 (doua) exemplare, cate unul pentru fiecare parte, si face parte integranta din contractul de inchiriere.";
+    // Totalul și textul de încheiere însoțesc semnăturile.
+    drawTail(
+      14 + textHeight(total, { size: 9.5, font: bold, gap: 4 }) + textHeight(closingText, { size: 9.5, gap: 8 }),
+      () => {
+        y -= 14;
+        text(total, { size: 9.5, font: bold, gap: 4 });
+        text(closingText, { size: 9.5, gap: 8 });
+      },
     );
   }
 
@@ -264,10 +354,12 @@ export async function buildContractPdf(input: ContractPdfInput): Promise<Uint8Ar
     list: ContractPdfParty[],
     titleFor: (party: ContractPdfParty) => string,
     nameFor: (party: ContractPdfParty) => string,
+    onSlot?: (slot: ContractPdfLayout["slots"][number]) => void,
   ) => {
   for (const [index, party] of list.entries()) {
     const x = MARGIN + (index % 2) * (columnWidth + 32);
-    const top = y - Math.floor(index / 2) * 150;
+    const top = y - Math.floor(index / 2) * SIGNATURE_ROW;
+    onSlot?.({ page: pageIndex(), x, top, bottom: top - SIGNATURE_ROW, width: columnWidth });
     const roleTitle = titleFor(party);
     page.drawText(roleTitle, { x, y: top, size: 10.5, font: bold, color: NAVY });
     page.drawText(nameFor(party), { x, y: top - 18, size: 9, font: regular, color: INK });
@@ -302,31 +394,33 @@ export async function buildContractPdf(input: ContractPdfInput): Promise<Uint8Ar
     }
   }
 
-    y -= Math.ceil(list.length / 2) * 150;
+    y -= Math.ceil(list.length / 2) * SIGNATURE_ROW;
   };
 
-  /* Semnături pe pagina finală */
-  newPage();
-  y -= 32;
-  text("SEMNĂTURI", { size: 13, font: bold, color: NAVY, gap: 18 });
-
-  const signatureParties = input.rentalAgreement
-    ? input.parties.filter((party) => party.role === "landlord" || party.role === "tenant")
-    : input.exclusiveRepresentation
-      ? input.parties.filter((party) => party.role === "agent" || party.role === "seller")
-    : input.parties;
-  const columnWidth = (contentWidth - 32) / 2;
-  const slots = signatureParties.length === 2 ? signatureParties : input.parties;
-
-  await drawSignatureSlots(
-    slots,
-    (party) => input.exclusiveRepresentation && party.role === "agent"
+  /* Semnături: imediat după ultimul conținut, toate pe aceeași pagină */
+  const slotMarks: ContractPdfLayout["slots"] = [];
+  const signatureTitle = (party: ContractPdfParty) => input.exclusiveRepresentation && party.role === "agent"
       ? "PRESTATOR"
       : input.exclusiveRepresentation && party.role === "seller"
         ? "BENEFICIAR"
-        : party.role === "landlord" ? "PROPRIETAR" : party.role === "tenant" ? "CHIRIAS" : party.roleLabel.toUpperCase(),
-    (party) => input.exclusiveRepresentation && party.role === "agent" ? (input.agency.legalName || input.agency.name) : party.fullName,
-  );
+        : party.role === "landlord" ? "PROPRIETAR" : party.role === "tenant" ? "CHIRIAS" : party.roleLabel.toUpperCase();
+  const signatureName = (party: ContractPdfParty) =>
+    input.exclusiveRepresentation && party.role === "agent" ? (input.agency.legalName || input.agency.name) : party.fullName;
+  if (!fitsHere(signaturesTogether ? signaturesHeight : SIGNATURES_GAP + SIGNATURES_TITLE_SIZE * 1.5 + SIGNATURES_TITLE_GAP + SIGNATURE_ROW)) newPage();
+  const signaturesPage = pageIndex();
+  const signaturesTop = y;
+  y -= SIGNATURES_GAP;
+  text("SEMNĂTURI", { size: SIGNATURES_TITLE_SIZE, font: bold, color: NAVY, gap: SIGNATURES_TITLE_GAP });
+  if (signaturesTogether) {
+    await drawSignatureSlots(slots, signatureTitle, signatureName, (slot) => slotMarks.push(slot));
+  } else {
+    // Mai multe părți decât încap pe o pagină: rândurile curg pe pagini, fără suprapuneri.
+    for (let start = 0; start < slots.length; start += 2) {
+      if (!fitsHere(SIGNATURE_ROW)) { newPage(); y -= SIGNATURES_GAP; }
+      await drawSignatureSlots(slots.slice(start, start + 2), signatureTitle, signatureName, (slot) => slotMarks.push(slot));
+    }
+  }
+  const signaturesMark = { page: signaturesPage, top: signaturesTop, bottom: y };
 
   if (input.gdprNotice) {
     newPage();
@@ -367,5 +461,8 @@ export async function buildContractPdf(input: ContractPdfInput): Promise<Uint8Ar
     });
   });
 
-  return await doc.save();
+  return {
+    bytes: await doc.save(),
+    layout: { pageCount: pages.length, tail: tailMark, signatures: signaturesMark, slots: slotMarks, floor: FLOOR },
+  };
 }
