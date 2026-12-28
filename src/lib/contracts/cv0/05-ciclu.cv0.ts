@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { cancel, editBody, editInventory, linkDocument, openLink, refusal, regeneratePdf, reviewTranslation, send, sign } from "./life";
 import { cv0, db } from "./state";
-import { ADMIN_A, AGENT_A, COLLEAGUE_A, actAs, contract, defect, flat, mustCreate, partiesOf, pdfText, requestFor, seed, useWorld, works } from "./world";
+import { ADMIN_A, AGENT_A, COLLEAGUE_A, actAs, contract, flat, mustCreate, partiesOf, pdfText, requestFor, seed, useWorld, works } from "./world";
 
 useWorld("05-ciclu");
 beforeEach(seed);
@@ -219,47 +219,46 @@ works(AREA, "Două părți semnează în aceeași clipă ultima semnătură: un 
 
 /* ---------------- eșec la PDF-ul final ---------------- */
 
-defect(
-  { area: AREA, scenario: "PDF-ul final nu poate fi salvat după ultima semnătură", verdict: "nu merge", code: "D12", file: "src/lib/contracts-sign.functions.ts (submitSignature)",
-    reason: "semnătura este deja salvată când PDF-ul eșuează: contractul rămâne nesemnat, emailul final nu pleacă, iar regenerarea PDF-ului nu îl mai trece la „semnat”" },
-  async (say) => {
-    const id = await mustCreate(AGENT_A, await requestFor("commission"));
-    const links = await send(id);
-    await sign(links[0]!.token);
-    db().storage.failUpload = (_bucket, path) => (path.endsWith(".pdf") ? "Spațiul de fișiere nu răspunde." : null);
-    const seenBySigner = await refusal(() => sign(links[1]!.token));
-    expect(seenBySigner).toBe("Spațiul de fișiere nu răspunde.");
-    db().storage.failUpload = null;
-    expect((await partiesOf(id)).every((party) => party.signed_at)).toBe(true);
-    expect((await contract(id)).status).toBe("partially_signed");
-    expect(cv0.finalEmails).toEqual([]);
-    // Reluarea: semnatarul încearcă din nou, agentul regenerează PDF-ul și cere iar linkuri.
-    expect(await refusal(() => sign(links[1]!.token))).toBe("Linkul a fost deja folosit.");
-    await regeneratePdf(id);
-    expect(await send(id)).toEqual([]);
-    const after = await contract(id);
-    expect(after.signed_document_path).toBeTruthy();
-    expect(after.status).toBe("partially_signed");
-    expect(after.signed_at).toBeNull();
-    expect(cv0.finalEmails).toEqual([]);
-    expect((await db().sql("select 1 from notifications where title = 'Document semnat de toate părțile'")).length).toBe(0);
-    say("Semnatarul vede „Spațiul de fișiere nu răspunde.”, apoi „Linkul a fost deja folosit.”; agentul vede mereu „semnat parțial”, deși au semnat toți.");
-    return { status: after.status, emails: cv0.finalEmails.length };
-  },
-  (seen) => { expect(seen.status).toBe("signed"); expect(seen.emails).toBe(2); },
-);
+// CR4 (fostul defect D12): contractul devine „semnat” și fără PDF-ul final; restul scenariilor sunt în 10-finalizare.
+works(AREA, "PDF-ul final nu poate fi salvat după ultima semnătură", async (say) => {
+  const id = await mustCreate(AGENT_A, await requestFor("commission"));
+  const links = await send(id);
+  await sign(links[0]!.token);
+  db().storage.failUpload = (_bucket, path) => (path.endsWith(".pdf") ? "Spațiul de fișiere nu răspunde." : null);
+  expect(await sign(links[1]!.token)).toEqual({ allSigned: true });
+  expect((await partiesOf(id)).every((party) => party.signed_at)).toBe(true);
+  const waiting = await contract(id);
+  expect(waiting.status).toBe("signed");
+  expect(waiting.signed_document_path).toBeNull();
+  expect(cv0.finalEmails).toEqual([]);
+  expect(await refusal(() => sign(links[1]!.token))).toBe("Linkul a fost deja folosit.");
+  expect(await refusal(() => regeneratePdf(id))).toBe("Contractul este semnat. PDF-ul final se pregătește.");
+  db().storage.failUpload = null;
+  // Reluarea: agentul apasă „PDF”.
+  await regeneratePdf(id);
+  expect(await send(id)).toEqual([]);
+  const after = await contract(id);
+  expect(after.status).toBe("signed");
+  expect(after.signed_at).toBeTruthy();
+  expect(stored(after.signed_document_path).match(/Semnat electronic olograf/g)).toHaveLength(3); // două pe contract, una la primirea notei GDPR
+  expect(cv0.finalEmails).toHaveLength(2);
+  expect((await db().sql("select 1 from notifications where title = 'Document semnat de toate părțile'")).length).toBe(1);
+  say("Semnatarul vede confirmarea; agentul vede „Contractul este semnat. PDF-ul final se pregătește.” până când documentul iese, apoi pleacă cele 2 emailuri.");
+});
 
 works(AREA, "PDF-ul nu poate fi salvat la o semnătură care nu e ultima: semnătura rămâne, iar următoarea semnare reface documentul", async (say) => {
   const id = await mustCreate(AGENT_A, await requestFor("rent_agreement", { persons: 2 }));
   const links = await send(id);
   db().storage.failUpload = (_bucket, path) => (path.endsWith(".pdf") ? "Spațiul de fișiere nu răspunde." : null);
-  expect(await refusal(() => sign(links[0]!.token))).toBe("Spațiul de fișiere nu răspunde.");
+  // CR4: semnătura este salvată, deci semnatarul vede confirmarea, nu eroarea documentului.
+  expect(await sign(links[0]!.token)).toEqual({ allSigned: false });
   db().storage.failUpload = null;
+  expect((await contract(id)).status).toBe("partially_signed");
   await sign(links[1]!.token, 2);
   const row = await contract(id);
   expect(row.status).toBe("partially_signed");
   expect(stored(row.document_path).match(/Semnat electronic olograf/g)).toHaveLength(2);
-  say("Semnatarul vede eroarea, dar semnătura lui este salvată și apare în documentul următor.");
+  say("Semnatarul vede confirmarea; semnătura lui este salvată și apare în documentul următor.");
 });
 
 works(AREA, "Trimiterea la semnat când PDF-ul nu poate fi generat: nu se creează linkuri și nu pleacă emailuri", async (say) => {
@@ -284,24 +283,19 @@ works(AREA, "Anularea unei ciorne și a unui contract trimis: linkurile nu mai m
   say("Semnatarul vede „Link invalid.”; agentul, la o nouă trimitere: „Contractul este anulat.”");
 });
 
-defect(
-  { area: AREA, scenario: "Anularea unui contract semnat de toate părțile, printr-o cerere directă către site", verdict: "merge greșit", code: "D15", file: "src/lib/contracts/core.server.ts (cancelContractCore)",
-    reason: "serverul site-ului nu verifică starea: un contract semnat poate fi anulat, iar linkurile de citire ale părților se șterg (butonul este ascuns pe ecran, iar aplicația de telefon refuză)" },
-  async (say) => {
-    const id = await mustCreate(AGENT_A, await requestFor("commission"));
-    for (const link of await send(id)) await sign(link.token);
-    expect((await contract(id)).status).toBe("signed");
-    const readToken = new URL(String(cv0.finalEmails[0]!.data["url"])).searchParams.get("t")!;
-    const answer = await refusal(() => cancel(id));
-    expect(answer).toBeNull();
-    const row = await contract(id);
-    expect(row.status).toBe("cancelled");
-    expect((await openLink(readToken)).state).toBe("invalid");
-    say("Fără mesaj: contractul semnat devine „anulat”, iar linkul din emailul final dă „Link invalid.”");
-    return answer;
-  },
-  (answer) => { expect(answer).toMatch(/semnat/i); },
-);
+// CR4 (fostul defect D15).
+works(AREA, "Anularea unui contract semnat de toate părțile, printr-o cerere directă către site", async (say) => {
+  const id = await mustCreate(AGENT_A, await requestFor("commission"));
+  for (const link of await send(id)) await sign(link.token);
+  expect((await contract(id)).status).toBe("signed");
+  const readToken = new URL(String(cv0.finalEmails[0]!.data["url"])).searchParams.get("t")!;
+  expect(await refusal(() => cancel(id))).toBe("Contractul este semnat de toate părțile și nu mai poate fi anulat.");
+  expect(await refusal(() => cancel(id, ADMIN_A))).toBe("Contractul este semnat de toate părțile și nu mai poate fi anulat.");
+  expect((await contract(id)).status).toBe("signed");
+  expect(await openLink(readToken)).toMatchObject({ state: "signed", final: true });
+  expect(await audits("contract.cancelled", id)).toEqual([]);
+  say("Contractul este semnat de toate părțile și nu mai poate fi anulat.");
+});
 
 works(AREA, "Contractul anulat își păstrează numărul: următorul de același fel primește numărul următor, iar alt tip nu este oprit de el", async (say) => {
   const first = await mustCreate(AGENT_A, await requestFor("exclusive_representation"));

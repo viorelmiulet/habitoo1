@@ -11,7 +11,7 @@ import { contractAudit as audit, loadContract, type ContractCtx } from "@/lib/co
 import { COMPANY_STRUCK_OFF_SEND, companyStruckOff } from "@/lib/contracts/agency-readiness";
 import { readStoredTranslation } from "@/lib/contracts/bilingual";
 import { joinedNames } from "@/lib/contracts/co-parties";
-import { statusAfterLinkRequest } from "@/lib/contracts/sign-document";
+import { FINAL_PDF_PENDING, finalizationDue, statusAfterLinkRequest } from "@/lib/contracts/sign-document";
 import { maskCnp, partyRoleLabels } from "@/lib/contracts/templates";
 import { signatureSendRefusal, translationReview, withoutTranslationReview } from "@/lib/contracts/translation-edit";
 
@@ -20,6 +20,22 @@ export const SIGN_TOKEN_DAYS = 7;
 
 export const CONTRACTS_UNREADABLE = "Contractele nu au putut fi citite.";
 export const CONTRACT_CANCELLED = "Contractul este anulat.";
+/** CR4: un contract semnat de toate părțile nu se mai anulează, nici pe site, nici pe telefon. */
+export const CONTRACT_SIGNED_NOT_CANCELLABLE = "Contractul este semnat de toate părțile și nu mai poate fi anulat.";
+export const CONTRACT_ALREADY_CANCELLED = "Contractul este deja anulat.";
+export const CONTRACT_STATE_CHANGED = "Starea contractului s-a schimbat între timp. Reîncarcă pagina și încearcă din nou.";
+export { FINAL_PDF_PENDING };
+
+/** CR4: reia finalizarea rămasă în așteptare (au semnat toți, dar lipsește starea „semnat” sau documentul final). */
+async function resumeIfDue(
+  contract: { id: string; status: string; signed_document_path: string | null },
+  parties: { signed_at: string | null }[],
+): Promise<boolean> {
+  if (!finalizationDue(contract, parties)) return false;
+  const { finalizeSignedContract } = await import("@/lib/contracts/finalize.server");
+  await finalizeSignedContract(contract.id);
+  return true;
+}
 export const CONTRACT_DOCUMENT_INVALID = "Document invalid.";
 export const TRANSLATION_REVIEW_LOCKED = "Contractul a fost deja trimis la semnat, iar verificarea traducerii nu mai poate fi schimbată.";
 export const TRANSLATION_REVIEW_MISSING = "Acest contract nu are o traducere de verificat.";
@@ -126,8 +142,17 @@ export async function listContractsCore(ctx: ContractCtx, data: ContractListFilt
 
 /** Detaliul contractului. Datele de act se decriptează doar la cerere explicită. */
 export async function getContractCore(ctx: ContractCtx, data: { id: string; revealIdData: boolean }) {
-  const { contract, orgId, db } = await loadContract(ctx, data.id);
+  const loaded = await loadContract(ctx, data.id);
+  const { orgId, db } = loaded;
+  let contract = loaded.contract;
   const { decryptPii } = await import("@/lib/contracts/crypto.server");
+
+  // CR4: deschiderea contractului reia finalizarea rămasă în așteptare, apoi arată starea de după.
+  const { data: marks } = await db.from("contract_parties").select("signed_at").eq("contract_id", data.id);
+  if (await resumeIfDue(contract, marks ?? [])) {
+    const { data: fresh } = await db.from("contracts").select("*").eq("id", data.id).maybeSingle();
+    if (fresh) contract = fresh;
+  }
 
   const [{ data: parties }, { data: tokens }, { data: documents }, { data: property }] =
     await Promise.all([
@@ -206,6 +231,8 @@ export async function getContractCore(ctx: ContractCtx, data: { id: string; reve
       propertyTitle: property?.title ?? null,
       propertyReference: property?.reference ?? null,
       data: contract.data,
+      // CR4: semnat de toate părțile, dar documentul final încă nu a putut fi făcut.
+      finalPending: finalizationDue(contract, parties ?? []),
     },
     parties: mapped,
     documents: (documents ?? []).map((d) => ({
@@ -253,8 +280,24 @@ export async function setTranslationReviewCore(ctx: ContractCtx, data: { id: str
 }
 
 export async function cancelContractCore(ctx: ContractCtx, id: string) {
-  const { orgId, db } = await loadContract(ctx, id);
-  await db.from("contracts").update({ status: "cancelled" }).eq("id", id);
+  const { contract, orgId, db } = await loadContract(ctx, id);
+  if (contract.status === "cancelled") throw new Error(CONTRACT_ALREADY_CANCELLED);
+  // CR4: contractul semnat de toate părțile nu se anulează, nici când starea lui încă nu a ajuns „semnat”.
+  const { data: marks } = await db.from("contract_parties").select("signed_at").eq("contract_id", id);
+  const everyoneSigned = (marks ?? []).length > 0 && (marks ?? []).every((party) => party.signed_at);
+  if (contract.status === "signed" || everyoneSigned) {
+    await resumeIfDue(contract, marks ?? []);
+    throw new Error(CONTRACT_SIGNED_NOT_CANCELLABLE);
+  }
+  // Anularea se scrie numai dacă starea citită mai sus nu s-a schimbat între timp.
+  const { data: moved, error } = await db.from("contracts").update({ status: "cancelled" }).eq("id", id).eq("status", contract.status).select("id");
+  if (error) throw new Error(error.message);
+  if ((moved ?? []).length === 0) {
+    const { data: now } = await db.from("contracts").select("status").eq("id", id).maybeSingle();
+    if (now?.status === "signed") throw new Error(CONTRACT_SIGNED_NOT_CANCELLABLE);
+    if (now?.status === "cancelled") throw new Error(CONTRACT_ALREADY_CANCELLED);
+    throw new Error(CONTRACT_STATE_CHANGED);
+  }
   await db.from("contract_signature_tokens").delete().eq("contract_id", id);
   await audit({ orgId, actorId: ctx.userId, action: "contract.cancelled", entityId: id });
   return { ok: true };
@@ -285,6 +328,13 @@ export async function contractDocumentUrlCore(ctx: ContractCtx, data: { id: stri
   const { contract, db } = await loadContract(ctx, data.id);
   if (!data.path.startsWith(`${contract.organization_id}/${contract.id}/`)) {
     throw new Error(CONTRACT_DOCUMENT_INVALID);
+  }
+  // CR4: descărcarea reia finalizarea rămasă în așteptare; documentul nesemnat nu se dă drept final.
+  const { data: marks } = await db.from("contract_parties").select("signed_at").eq("contract_id", data.id);
+  if (await resumeIfDue(contract, marks ?? [])) {
+    const { data: fresh } = await db.from("contracts").select("status,signed_document_path").eq("id", data.id).maybeSingle();
+    if (!fresh?.signed_document_path) throw new Error(FINAL_PDF_PENDING);
+    if (data.path !== fresh.signed_document_path) return contractDocumentUrlCore(ctx, { id: data.id, path: fresh.signed_document_path });
   }
   const { data: signed } = await db.storage
     .from(CONTRACTS_BUCKET)
@@ -379,10 +429,20 @@ export async function sendForSignatureCore(
   const { data: everyone } = await db.from("contract_parties").select("signed_at").eq("contract_id", data.id);
   const next = statusAfterLinkRequest(contract.status, everyone ?? []);
   if (next) {
-    await db
+    // CR4: starea se schimbă numai dacă nu s-a schimbat între timp; un contract anulat sau semnat rămâne așa.
+    const { data: moved } = await db
       .from("contracts")
       .update({ status: next, sent_at: new Date().toISOString() })
-      .eq("id", data.id);
+      .eq("id", data.id)
+      .eq("status", contract.status)
+      .select("id");
+    if ((moved ?? []).length === 0) {
+      const { data: now } = await db.from("contracts").select("status").eq("id", data.id).maybeSingle();
+      if (now?.status === "cancelled") {
+        await db.from("contract_signature_tokens").delete().eq("contract_id", data.id);
+        throw new Error(CONTRACT_CANCELLED);
+      }
+    }
   }
   await audit({
     orgId,

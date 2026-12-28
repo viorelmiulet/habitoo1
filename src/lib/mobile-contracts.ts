@@ -7,6 +7,7 @@ import type { ContractDetail, ContractListRow } from "@/lib/contracts/core.serve
 import { gdprNoticeAttached } from "@/lib/contracts/gdpr-notice";
 import { contractLanguage } from "@/lib/contracts/languages";
 import { printedContractNumber } from "@/lib/contracts/numbering";
+import { FINAL_PDF_PENDING } from "@/lib/contracts/sign-document";
 import { commaDiacritics } from "@/lib/contracts/printed";
 import { CONTRACT_KINDS, CONTRACT_STATUSES, INVENTORY_CONDITIONS, contractKindLabels, contractStatusLabels, contractStatusTone } from "@/lib/contracts/templates";
 import { languageLabel, signatureSendRefusal, translationReview } from "@/lib/contracts/translation-edit";
@@ -15,7 +16,7 @@ export const MOBILE_CONTRACT_LIMIT = 300;
 export const MOBILE_CONTRACT_TRANSLATION_STALE =
   "Traducerea acestui contract lipsește sau nu mai corespunde textului. Deschide contractul pe site și salvează din nou textul românesc ca să fie retradus.";
 export const MOBILE_CONTRACT_SIGNERS_CHANGED = "Lista semnatarilor s-a schimbat. Reîncarcă contractul și alege din nou.";
-export const MOBILE_CONTRACT_CANCEL_SIGNED = "Contractul este semnat complet și nu mai poate fi anulat.";
+export const MOBILE_CONTRACT_CANCEL_SIGNED = "Contractul este semnat de toate părțile și nu mai poate fi anulat.";
 export const MOBILE_CONTRACT_CANCEL_DONE = "Contractul este deja anulat.";
 
 type Tone = "neutral" | "success" | "warning" | "info" | "danger";
@@ -131,6 +132,8 @@ export function toMobileContractDetail(detail: ContractDetail) {
       contactId: contract.contactId, clientName: client ? joinedNames(parties.filter((party) => party.role === client.role).map((party) => party.fullName)) : null,
       partiesTotal: parties.length, partiesSigned: parties.filter((party) => party.signedAt).length,
     }),
+    // CR4: cât documentul final lipsește, fișa o spune în locul stării (aplicația instalată arată textul primit).
+    ...(contract.finalPending === true ? { statusLabel: FINAL_PDF_PENDING } : {}),
     sentAt: contract.sentAt,
     property: contract.propertyId ? { id: contract.propertyId, title: contract.propertyTitle, reference: contract.propertyReference } : null,
     contactId: contract.contactId,

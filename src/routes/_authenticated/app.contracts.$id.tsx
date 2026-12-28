@@ -42,6 +42,7 @@ import { contractKindLabels, contractStatusLabels, contractStatusTone } from "@/
 import type { InventoryItem } from "@/lib/contracts/templates";
 import { inventoryHasLocations, withoutInventoryLocations } from "@/lib/contracts/inventory";
 import { printedContractNumber } from "@/lib/contracts/numbering";
+import { FINAL_PDF_PENDING } from "@/lib/contracts/sign-document";
 import {
   cancelContract,
   contractDocumentUrl,
@@ -253,6 +254,11 @@ function ContractDetailPage() {
   return (
     <div className="space-y-5">
       <ContractCheckPanel key={id} id={id} />
+      {contract.finalPending ? (
+        <p role="status" className="rounded-[14px] border border-border bg-muted px-4 py-3 text-sm font-medium text-foreground">
+          {FINAL_PDF_PENDING}
+        </p>
+      ) : null}
       <PageHeader
         backTo="/app/contracts"
         backLabel="Toate documentele"
@@ -550,6 +556,9 @@ function ContractDetailPage() {
           ) : null}
 
           <SectionCard title="Fișiere PDF">
+            {contract.finalPending ? (
+              <p className="mb-2 text-sm text-muted-foreground">{FINAL_PDF_PENDING}</p>
+            ) : null}
             {documents.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 Generează PDF-ul pentru a-l atașa proprietății și contactului.

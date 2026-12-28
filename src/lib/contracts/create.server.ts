@@ -10,6 +10,7 @@ import { isBilingualContract, readStoredTranslation } from "@/lib/contracts/bili
 import { newContractText, translationForSavedBody, type ContractBodySource } from "@/lib/contracts/bilingual-create";
 import { DUPLICATE_CNP, TOO_MANY_PERSONS, repeatedCnp, secondPerson, templateForSecondPersons, tooManyPersons } from "@/lib/contracts/co-parties";
 import type { CreateContractInput, UpdateContractInventoryInput } from "@/lib/contracts/create-input";
+import { agencySnapshot } from "@/lib/contracts/agency-snapshot";
 import { agencySeat, commaDiacriticsDeep, commissionIsSum, fullPropertyAddress, printedCommission, roAmount, roDate } from "@/lib/contracts/printed";
 import { contractTemplateVars, mergeStoredIdentity } from "@/lib/contracts/template-vars";
 import { contractKindLabels } from "@/lib/contracts/templates";
@@ -243,18 +244,8 @@ export async function createContractCore(ctx: ContractCtx, input: CreateContract
         fields: data.fields ?? {},
         gdprNotice,
         viewingProperties,
-        agency: {
-          name: org?.name ?? "",
-          legalName: org?.legal_name ?? null,
-          cui: org?.cui ?? null,
-          registry: org?.trade_registry_number ?? null,
-          address: agencyAddress,
-          phone: org?.phone ?? null,
-          email: org?.email ?? null,
-          website: org?.material_website ?? null,
-          legalRepresentative: org?.legal_representative ?? null,
-          legalRepresentativeTitle: org?.legal_representative_title ?? null,
-        },
+        // CR4: datele agenției păstrate pe contract; PDF-ul le folosește la orice regenerare.
+        agency: agencySnapshot(org, new Date().toISOString()),
         contractNumber: contractNumber || null,
         signingDate,
         exclusiveProperty: data.kind === "exclusive_representation" ? exclusiveProperty ?? {} : null,

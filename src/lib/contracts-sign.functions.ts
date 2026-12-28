@@ -9,12 +9,20 @@ import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { CONTRACTS_BUCKET, renderAndStorePdf } from "@/lib/contracts.functions";
 import { contractKindLabels, partyRoleLabels } from "@/lib/contracts/templates";
-import { SIGN_REFUSALS, signDocumentVersion } from "@/lib/contracts/sign-document";
-import { deliverFinalDocument, finalEmailAddress } from "@/lib/contracts/final-email";
-import { realFinalEmailDeps } from "@/lib/contracts/final-email.server";
+import { SIGN_REFUSALS, finalizationDue, signDocumentVersion } from "@/lib/contracts/sign-document";
+import { finalEmailAddress } from "@/lib/contracts/final-email";
 import { realSignDocumentDeps, resolveSignLink, signDocumentUrl } from "@/lib/contracts/sign-document.server";
 
 const tokenSchema = z.string().trim().min(20).max(200);
+export const SIGNATURE_NOT_SAVED = "Semnătura nu a putut fi salvată. Încearcă din nou.";
+
+/** CR4: deschiderea linkului reia finalizarea rămasă în așteptare (contract semnat de toți, fără document final). */
+async function resumeForLink(link: { contract: { id: string; status: string; signed_document_path: string | null } | null; parties: { signed_at: string | null }[] } | null) {
+  if (!link?.contract || !finalizationDue(link.contract, link.parties)) return false;
+  const { finalizeSignedContract } = await import("@/lib/contracts/finalize.server");
+  await finalizeSignedContract(link.contract.id);
+  return true;
+}
 
 export type SignatureRequestView =
   | { state: "invalid" | "used" | "expired" | "cancelled" }
@@ -40,7 +48,8 @@ export const getSignatureRequest = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => z.object({ token: tokenSchema }).parse(data))
   .handler(async ({ data }): Promise<SignatureRequestView> => {
     const deps = await realSignDocumentDeps();
-    const { link, access } = await resolveSignLink(deps, data.token);
+    let { link, access } = await resolveSignLink(deps, data.token);
+    if (access.canRead && (await resumeForLink(link))) ({ link, access } = await resolveSignLink(deps, data.token));
     if (!link?.contract || !link.party || !access.canRead) {
       return { state: access.state === "ready" || access.state === "signed" ? "invalid" : access.state };
     }
@@ -77,7 +86,10 @@ export const getSignatureDocumentUrl = createServerFn({ method: "POST" })
     z.object({ token: tokenSchema, mode: z.enum(["view", "download"]) }).parse(data),
   )
   .handler(async ({ data }): Promise<{ url: string | null; error: string | null }> => {
-    const result = await signDocumentUrl(await realSignDocumentDeps(), data);
+    const deps = await realSignDocumentDeps();
+    const { link, access } = await resolveSignLink(deps, data.token);
+    if (access.canRead) await resumeForLink(link);
+    const result = await signDocumentUrl(deps, data);
     if (result.ok) return { url: result.url, error: null };
     return {
       url: null,
@@ -119,8 +131,9 @@ export const submitSignature = createServerFn({ method: "POST" })
       });
     if (uploadError) throw new Error(uploadError.message);
 
+    // CR4: semnătura se scrie o singură dată; dacă scrierea eșuează, linkul rămâne bun pentru o nouă încercare.
     const now = new Date().toISOString();
-    await db
+    const { data: written, error: signError } = await db
       .from("contract_parties")
       .update({
         signed_at: now,
@@ -128,59 +141,61 @@ export const submitSignature = createServerFn({ method: "POST" })
         signature_ip: getRequestIP({ xForwardedFor: true }) ?? null,
         signature_user_agent: (getRequestHeader("user-agent") ?? "").slice(0, 300) || null,
       })
-      .eq("id", row.party_id);
-    await db
-      .from("contract_signature_tokens")
-      .update({ used_at: now })
-      .eq("id", row.id);
+      .eq("id", row.party_id)
+      .is("signed_at", null)
+      .select("id");
+    if (signError) throw new Error(SIGNATURE_NOT_SAVED);
+    if ((written ?? []).length === 0) throw new Error(SIGN_REFUSALS.used);
+
+    // De aici semnătura este salvată: nimic din ce urmează nu mai oprește confirmarea către semnatar.
+    const quiet = async (stage: string, run: () => PromiseLike<unknown>) => {
+      try { await run(); } catch (error) { console.error(`[contracts] after signature: ${stage} failed`, error instanceof Error ? error.name : "error"); }
+    };
+    await quiet("link", () => db.from("contract_signature_tokens").update({ used_at: now }).eq("id", row.id));
+
+    // Contractul anulat chiar în timpul semnării rămâne anulat.
+    const { data: current } = await db.from("contracts").select("status").eq("id", contract.id).maybeSingle();
+    if (current?.status === "cancelled") throw new Error(SIGN_REFUSALS.cancelled);
 
     const { data: parties } = await db
       .from("contract_parties")
-      .select("id,signed_at,full_name,email")
+      .select("id,signed_at")
       .eq("contract_id", contract.id);
-    const allSigned = (parties ?? []).every((p) => p.signed_at);
+    const allSigned = (parties ?? []).length > 0 && (parties ?? []).every((p) => p.signed_at);
 
-    // Trecerea la „semnat” o face `deliverFinalDocument`, o singură dată (CS2).
-    if (!allSigned) {
-      await db.from("contracts").update({ status: "partially_signed" }).eq("id", contract.id);
-    }
-
-    // Documentul final se regenerează cu semnăturile aplicate.
-    await renderAndStorePdf(contract.id, contract.created_by);
-
-    // CS2: după ultima semnătură, fiecare parte cu email primește linkul de citire.
+    let announced = false;
     if (allSigned) {
-      const { data: org } = await db
-        .from("organizations")
-        .select("name")
-        .eq("id", contract.organization_id)
-        .maybeSingle();
-      await deliverFinalDocument(await realFinalEmailDeps(), {
-        contract,
-        agencyName: org?.name ?? "Agenție imobiliară",
-        parties: parties ?? [],
-        allSigned,
-      });
+      // Contractul devine „semnat”, documentul final se face (și se reia la nevoie), apoi pleacă emailurile finale.
+      const { finalizeSignedContract } = await import("@/lib/contracts/finalize.server");
+      const done = await finalizeSignedContract(contract.id, { actorId: contract.created_by });
+      announced = done.becameSigned;
+      if (done.state === "cancelled") throw new Error(SIGN_REFUSALS.cancelled);
+    } else {
+      // Starea nu coboară niciodată un contract semnat sau anulat între timp.
+      await quiet("status", () => db.from("contracts").update({ status: "partially_signed" }).eq("id", contract.id).not("status", "in", "(signed,cancelled)"));
+      // Documentul curent, cu semnăturile de până acum; dacă nu iese, îl reface următoarea semnare sau agentul.
+      await quiet("pdf", () => renderAndStorePdf(contract.id, contract.created_by));
     }
 
-    await db.from("audit_logs").insert({
+    await quiet("audit", () => db.from("audit_logs").insert({
       organization_id: contract.organization_id,
       actor_id: null,
       action: "contract.signed_by_party",
       entity: "contracts",
       entity_id: contract.id,
       new_values: { party_id: row.party_id, all_signed: allSigned } as never,
-    } as never);
+    } as never));
 
-    if (contract.created_by) {
-      await db.from("notifications").insert({
+    // „Semnat de toate părțile” îl anunță finalizarea, o singură dată.
+    if (contract.created_by && !announced) {
+      await quiet("notification", () => db.from("notifications").insert({
         organization_id: contract.organization_id,
         user_id: contract.created_by,
         type: "contract",
-        title: allSigned ? "Document semnat de toate părțile" : "Document semnat de o parte",
+        title: "Document semnat de o parte",
         body: contract.title,
         link: `/app/contracts/${contract.id}`,
-      } as never);
+      } as never));
     }
 
     return { allSigned };

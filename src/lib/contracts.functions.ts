@@ -14,19 +14,13 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { contractAdmin as admin, contractAudit as audit, contractOrgContext as orgContext, loadContract, type ContractCtx } from "@/lib/contracts/access";
 import { createContractInput, updateContractInventoryInput } from "@/lib/contracts/create-input";
 import { lazyTranslationDeps, translated } from "@/lib/contracts/translation-lazy";
-import { documentText, printedContractNumber } from "@/lib/contracts/numbering";
-import { storedInventoryItems } from "@/lib/contracts/inventory";
 import { isBilingualContract, readStoredTranslation } from "@/lib/contracts/bilingual";
 import type { ContractTranslation } from "@/lib/contracts/translation";
 import {
   applyTranslationCorrections, contractDataAfter, retranslateBody, translationReview,
   type CorrectionIssue,
 } from "@/lib/contracts/translation-edit";
-import {
-  CONTRACT_KINDS,
-  contractKindLabels,
-  partyRoleLabels,
-} from "@/lib/contracts/templates";
+import { CONTRACT_KINDS } from "@/lib/contracts/templates";
 
 export const CONTRACTS_BUCKET = "contract-documents";
 
@@ -34,7 +28,6 @@ type Ctx = ContractCtx;
 
 const uuid = z.string().uuid();
 
-const inventoryItems = storedInventoryItems;
 
 
 /* ------------------------------------------------------------------ */
@@ -316,189 +309,13 @@ export const getContract = createServerFn({ method: "POST" })
 /* PDF                                                                 */
 /* ------------------------------------------------------------------ */
 
+/**
+ * CR4: generarea și salvarea PDF-ului stau în `contracts/pdf-store.server.ts`; un contract semnat de toate părțile
+ * trece prin finalizare (`contracts/finalize.server.ts`) și își păstrează documentul final.
+ */
 export async function renderAndStorePdf(contractId: string, actorId: string | null) {
-  const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-  const { decryptPii } = await import("@/lib/contracts/crypto.server");
-  const { buildContractPdf } = await import("@/lib/contracts/pdf.server");
-
-  const { data: contract } = await db.from("contracts").select("*").eq("id", contractId).single();
-  if (!contract) throw new Error("Contractul nu există.");
-  const { data: parties } = await db
-    .from("contract_parties")
-    .select("*")
-    .eq("contract_id", contractId)
-    .order("sign_order");
-  const { data: org } = await db
-    .from("organizations")
-    .select("name,legal_name,cui,trade_registry_number,material_address,registered_address,city,county,material_phone,material_email,material_website,phone,email,logo_path,legal_representative,legal_representative_title")
-    .eq("id", contract.organization_id)
-    .maybeSingle();
-
-  let logo: { bytes: Uint8Array; mime: string } | null = null;
-  if (org?.logo_path && /\.(png|jpe?g)$/i.test(org.logo_path)) {
-    const { data: file } = await db.storage.from("agency-logos").download(org.logo_path);
-    if (file) {
-      logo = {
-        bytes: new Uint8Array(await file.arrayBuffer()),
-        mime: /\.png$/i.test(org.logo_path) ? "image/png" : "image/jpeg",
-      };
-    }
-  }
-
-  const pdfParties = await Promise.all(
-    (parties ?? []).map(async (p) => {
-      let signature: {
-        pngBase64: string;
-        signedAt: string;
-        ip: string | null;
-        userAgent: string | null;
-      } | null = null;
-      if (p.signed_at && p.signature_path) {
-        const { data: file } = await db.storage.from(CONTRACTS_BUCKET).download(p.signature_path);
-        if (file) {
-          signature = {
-            pngBase64: Buffer.from(await file.arrayBuffer()).toString("base64"),
-            signedAt: p.signed_at,
-            ip: p.signature_ip,
-            userAgent: p.signature_user_agent,
-          };
-        }
-      }
-      const series = decryptPii(p.id_series_enc);
-      const number = decryptPii(p.id_number_enc);
-      const cnp = decryptPii(p.cnp_enc);
-      return {
-        role: p.role,
-        roleLabel: partyRoleLabels[p.role] ?? p.role,
-        fullName: p.full_name,
-        details: [
-          cnp ? `CNP ${cnp}` : "",
-          series && number
-            ? `Act de identitate seria ${series} nr. ${number}`
-            : number
-              ? `Act de identitate nr. ${number}`
-              : series
-                ? `Act de identitate seria ${series}`
-                : "",
-          p.address ?? "",
-          [p.phone, p.email].filter(Boolean).join(" · "),
-        ].filter(Boolean),
-        signature,
-        citizenship: p.citizenship,
-      };
-    }),
-  );
-
-  const snapshot = contract.data && typeof contract.data === "object" && !Array.isArray(contract.data)
-    ? contract.data as Record<string, unknown>
-    : {};
-  const templateOwnHeading = ["commission", "loan_for_use", "viewing"].includes(contract.kind);
-  const { gdprNoticeForDocument, gdprNoticeSigners } = await import("@/lib/contracts/gdpr-notice");
-  const decryptedIds = (parties ?? []).map((p) => ({
-    role: p.role, cnp: decryptPii(p.cnp_enc), idSeries: decryptPii(p.id_series_enc), idNumber: decryptPii(p.id_number_enc),
-  }));
-  // C7: frozen once signing started; before that the attach decision follows the current parties.
-  const gdprBody = gdprNoticeForDocument({
-    kind: contract.kind, data: contract.data, parties: decryptedIds,
-    signingStarted: (parties ?? []).some((p) => p.signed_at),
-  });
-  const pdfInventory = (() => {
-    const rawInventory = snapshot["inventory"];
-    if (!rawInventory || typeof rawInventory !== "object" || Array.isArray(rawInventory)) return null;
-    const record = rawInventory as Record<string, unknown>;
-    if (record["included"] !== true) return null;
-    return {
-      propertyAddress: typeof record["propertyAddress"] === "string" ? record["propertyAddress"] : "",
-      handoverDate: typeof record["handoverDate"] === "string" ? record["handoverDate"] : "",
-      items: inventoryItems(record["items"]),
-    };
-  })();
-  const { agencySeat, roDate } = await import("@/lib/contracts/printed");
-  const printedDate = roDate();
-  const documentBody = documentText(contract.body, contract.number);
-  // BI3: un contract marcat bilingv fără traducere validă dă eroare, nu un PDF doar în română.
-  const { contractBilingual, translatedSubtitle } = await import("@/lib/contracts/bilingual");
-  const translation = contractBilingual({
-    data: contract.data, body: documentBody, gdprBody, inventoryItems: pdfInventory?.items ?? null,
-  });
-  const bilingual = translation && {
-    ...translation,
-    subtitle: templateOwnHeading ? null : contract.doc_number != null
-      ? translatedSubtitle(translation.labels, {
-          kind: contract.kind,
-          printedNumber: printedContractNumber(contract.doc_series, contract.doc_number),
-          signingDate: typeof snapshot["signingDate"] === "string" ? snapshot["signingDate"] : "__________",
-        })
-      : translatedSubtitle(translation.labels, { kind: contract.kind, generatedOn: printedDate }),
-  };
-  const bytes = await buildContractPdf({
-    gdprNotice: gdprBody ? { body: gdprBody, signers: gdprNoticeSigners(pdfParties) } : null,
-    title: templateOwnHeading ? "" : documentText(contract.title, contract.number),
-    subtitle: templateOwnHeading ? null : contract.doc_number != null
-      ? `${printedContractNumber(contract.doc_series, contract.doc_number)} / ${typeof snapshot["signingDate"] === "string" ? snapshot["signingDate"] : "__________"}`
-      : `${contractKindLabels[contract.kind] ?? "Contract"} · generat la ${printedDate}`,
-    body: documentBody,
-    agency: {
-      name: org?.name ?? "Agenție",
-      legalName: org?.legal_name ?? null,
-      cui: org?.cui ?? null,
-      registry: org?.trade_registry_number ?? null,
-      address: agencySeat(org),
-      phone: org?.phone ?? null,
-      email: org?.email ?? null,
-      website: org?.material_website ?? null,
-    },
-    logo,
-    parties: pdfParties,
-    rentalAgreement: contract.kind === "rent_agreement",
-    exclusiveRepresentation: contract.kind === "exclusive_representation",
-    inventory: pdfInventory,
-    translation: bilingual,
-  });
-
-  const signedCount = (parties ?? []).filter((p) => p.signed_at).length;
-  const kind = signedCount > 0 && signedCount === (parties ?? []).length ? "signed" : "draft";
-  const path = `${contract.organization_id}/${contractId}/${kind}-${Date.now()}.pdf`;
-  const { error } = await db.storage
-    .from(CONTRACTS_BUCKET)
-    .upload(path, new Blob([bytes as unknown as BlobPart], { type: "application/pdf" }), {
-      contentType: "application/pdf",
-      upsert: true,
-    });
-  if (error) throw new Error(error.message);
-
-  await db.from("contract_documents").insert({
-    contract_id: contractId,
-    organization_id: contract.organization_id,
-    kind,
-    storage_path: path,
-    created_by: actorId,
-  } as never);
-
-  await db
-    .from("contracts")
-    .update(kind === "signed" ? { signed_document_path: path } : { document_path: path })
-    .eq("id", contractId);
-
-  // PDF-ul apare atașat la proprietate și la contact, în lista de documente.
-  for (const [entityType, entityId] of [
-    ["property", contract.property_id],
-    ["contact", contract.contact_id],
-  ] as const) {
-    if (!entityId) continue;
-    await db.from("documents").insert({
-      organization_id: contract.organization_id,
-      entity_type: entityType,
-      entity_id: entityId,
-      name: `${contract.title}${kind === "signed" ? " (semnat)" : ""}.pdf`,
-      storage_path: path,
-      mime_type: "application/pdf",
-      size_bytes: bytes.byteLength,
-      created_by: actorId,
-    } as never);
-  }
-
-  return { path, kind };
+  const { renderAndStorePdf: run } = await import("@/lib/contracts/pdf-store.server");
+  return run(contractId, actorId);
 }
 
 export const generateContractPdf = createServerFn({ method: "POST" })

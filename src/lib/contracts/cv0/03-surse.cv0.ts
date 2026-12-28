@@ -5,7 +5,7 @@ import { encryptPii } from "../crypto.server";
 import { propertyPrefill, NEW_CONTRACT_PROPERTY_COLUMNS, type NewContractProperty } from "../new-contract";
 import { cv0, db } from "./state";
 import {
-  ADMIN_A, AGENT_A, ANA, C_ANA, C_COLLEAGUE, ION, P1, P2, P3_RON, P_B, P_COLLEAGUE, actAs, contract, createOnSite, defect, flat, mustCreate,
+  ADMIN_A, AGENT_A, ANA, C_ANA, C_COLLEAGUE, ION, P1, P2, P3_RON, P_B, P_COLLEAGUE, actAs, contract, createOnSite, flat, mustCreate,
   partiesOf, pdfOf, requestFor, seed, useWorld, works,
 } from "./world";
 
@@ -282,21 +282,15 @@ works(AREA, "Verificarea dinaintea semnării, pe un contract cu spații necomple
   say("Textul documentului conține spații necompletate.");
 });
 
-defect(
-  { area: AREA, scenario: "Verificarea dinaintea semnării, pe un contract de comision completat în întregime din CRM (proprietate, client legat, act salvat)", verdict: "merge greșit", code: "D11", file: "src/lib/contracts/check.server.ts",
-    reason: "verificarea semnalează ca nepotriviri valori pe care aplicația le-a completat chiar ea (comisionul cu „% + TVA din prețul de vânzare”, adresa proprietății)" },
-  async (say) => {
-    await storedIdentity(C_ANA);
-    const input = await requestFor("commission", { first: { contactId: C_ANA } });
-    const id = await mustCreate(AGENT_A, { ...input, contactId: C_ANA });
-    const result = await checkBeforeSigning(AGENT_A, id);
-    const messages = result.issues.map((issue) => issue.message);
-    expect(messages).toEqual(expect.arrayContaining(["Comision: nu corespunde cu proprietatea asociată.", "Adresă proprietate: câmp gol în contract."]));
-    say(messages.join(" · "));
-    return messages;
-  },
-  (messages) => { expect(messages.filter((message) => /Comision|Adresă proprietate/.test(message))).toEqual([]); },
-);
+// CR4 (fostul defect D11); toate cele cinci modele sunt în 11-verificare.
+works(AREA, "Verificarea dinaintea semnării, pe un contract de comision completat în întregime din CRM (proprietate, client legat, act salvat)", async (say) => {
+  await storedIdentity(C_ANA);
+  const input = await requestFor("commission", { first: { contactId: C_ANA } });
+  const id = await mustCreate(AGENT_A, { ...input, contactId: C_ANA });
+  const result = await checkBeforeSigning(AGENT_A, id);
+  expect(result.issues).toEqual([]);
+  say("Nicio semnalare.");
+});
 
 works(AREA, "Verificarea dinaintea semnării nu este disponibilă altui agent", async (say) => {
   const id = await mustCreate(ADMIN_A, await requestFor("commission"));

@@ -2,7 +2,7 @@
 // tip: ce se tipărește când lipsesc și dacă agentul este avertizat.
 import { beforeEach, expect } from "vitest";
 import { db } from "./state";
-import { ADMIN_A, AGENT_A, ORG_A, actAs, contract, createOnSite, defect, flat, mustCreate, pdfOf, requestFor, seed, templateId, useWorld, works } from "./world";
+import { ADMIN_A, AGENT_A, ORG_A, actAs, contract, createOnSite, flat, mustCreate, pdfOf, requestFor, seed, templateId, useWorld, works } from "./world";
 
 useWorld("07-agentie");
 beforeEach(seed);
@@ -147,18 +147,17 @@ works(AREA, "Antetul PDF-ului când lipsesc CUI-ul și numărul de înregistrare
   say("Antetul rămâne curat.");
 });
 
-defect(
-  { area: AREA, scenario: "Datele agenției se schimbă după creare, iar PDF-ul contractului existent se regenerează", verdict: "merge greșit", code: "D19", file: "src/lib/contracts.functions.ts (renderAndStorePdf)",
-    reason: "textul contractului rămâne cel de la creare, dar antetul și subsolul PDF-ului iau datele de azi ale agenției: același document arată două denumiri și două adrese" },
-  async (say) => {
-    const id = await mustCreate(AGENT_A, await requestFor("commission"));
-    await db().pg.query("update organizations set legal_name = 'ALT NUME FICTIV IMOBILIARE SRL', registered_address = 'Sector 2, Str. Mutată nr. 99', name = 'Alt Nume Fictiv' where id = $1", [ORG_A]);
-    const pdf = flat((await pdfOf(id)).text);
-    expect(pdf).toContain("1.1. AGENTIA FICTIVA NORD IMOBILIARE SRL, cu sediul în București, Sector 3, Str. Sediului");
-    expect(pdf.slice(0, 120)).toContain("ALT NUME FICTIV IMOBILIARE SRL");
-    expect(pdf).toContain("Str. Mutată nr. 99");
-    say("Antet: „ALT NUME FICTIV IMOBILIARE SRL … Str. Mutată nr. 99”; în text: „AGENTIA FICTIVA NORD IMOBILIARE SRL, cu sediul în București, Sector 3, Str. Sediului…”");
-    return pdf;
-  },
-  (pdf) => { expect(pdf.slice(0, 120)).toContain("AGENTIA FICTIVA NORD IMOBILIARE SRL"); },
-);
+// CR4 (fostul defect D19).
+works(AREA, "Datele agenției se schimbă după creare, iar PDF-ul contractului existent se regenerează", async (say) => {
+  const id = await mustCreate(AGENT_A, await requestFor("commission"));
+  const before = flat((await pdfOf(id)).text);
+  await db().pg.query("update organizations set legal_name = 'ALT NUME FICTIV IMOBILIARE SRL', registered_address = 'Sector 2, Str. Mutată nr. 99', name = 'Alt Nume Fictiv', cui = 'RO11111111', trade_registry_number = 'J40/1/2027', phone = '0700 111 111', email = 'alt@exemplu.test', legal_representative = 'Alt Reprezentant' where id = $1", [ORG_A]);
+  const pdf = flat((await pdfOf(id)).text);
+  expect(pdf).toContain("1.1. AGENTIA FICTIVA NORD IMOBILIARE SRL, cu sediul în București, Sector 3, Str. Sediului");
+  expect(pdf.slice(0, 120)).toContain("AGENTIA FICTIVA NORD IMOBILIARE SRL");
+  expect(pdf).not.toMatch(/ALT NUME|Alt Nume|Mutată|RO11111111|J40\/1\/2027|0700 111 111|alt@exemplu\.test|Alt Reprezentant/);
+  // Același document, cu excepția orei la care a fost generat.
+  const stable = (text: string) => text.replace(/generat la [\d.: ]+/g, "generat la");
+  expect(stable(pdf)).toBe(stable(before));
+  say("Antetul, subsolul și textul arată datele de la creare.");
+});

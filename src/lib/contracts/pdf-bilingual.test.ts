@@ -428,7 +428,8 @@ describe("BI3: traducerea salvată pe contract", () => {
   });
 
   it("generarea PDF-ului citește traducerea din datele contractului", () => {
-    const source = readFileSync(new URL("../contracts.functions.ts", import.meta.url), "utf8");
+    // CR4: generarea PDF-ului s-a mutat în `pdf-store.server.ts`.
+    const source = readFileSync(new URL("./pdf-store.server.ts", import.meta.url), "utf8");
     expect(source).toMatch(/contractBilingual\(\{\s*data: contract\.data, body: documentBody, gdprBody, inventoryItems: pdfInventory\?\.items \?\? null,\s*\}\)/);
     expect(source).toContain("translation: bilingual,");
   });

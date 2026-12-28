@@ -295,8 +295,10 @@ works(AREA, "Contractul existent după schimbarea denumirii: textul rămâne cel
   expect((await contract(id)).body).toContain("1.1. AGENTIA FICTIVA NORD IMOBILIARE SRL, cu sediul");
   const pdf = flat((await pdfOf(id)).text);
   expect(pdf).toContain("1.1. AGENTIA FICTIVA NORD IMOBILIARE SRL, cu sediul");
-  expect(pdf.slice(0, 80)).toContain("AGENTIA FICTIVA NORD GRUP SRL"); // antetul ia denumirea de azi — defectul D19
-  say("Textul nu se schimbă (antetul PDF-ului regenerat ia însă denumirea nouă — vezi D19).");
+  // CR4: și antetul PDF-ului păstrează denumirea de la creare.
+  expect(pdf.slice(0, 80)).toContain("AGENTIA FICTIVA NORD IMOBILIARE SRL");
+  expect(pdf).not.toContain("AGENTIA FICTIVA NORD GRUP SRL");
+  say("Textul și antetul PDF-ului nu se schimbă.");
 });
 
 works(AREA, "Reîncărcare când firma a devenit inactivă fiscal: starea se salvează, chiar fără nicio bifă", async (say) => {

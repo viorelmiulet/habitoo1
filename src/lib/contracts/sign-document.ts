@@ -64,11 +64,28 @@ export function signDocumentVersion(
   parties: { signed_at: string | null }[],
 ): { path: string | null; final: boolean; pending: number } {
   const pending = parties.filter((p) => !p.signed_at).length;
-  const final = parties.length > 0 && pending === 0 && Boolean(contract.signed_document_path);
-  const candidate = final ? contract.signed_document_path : contract.document_path;
+  const complete = parties.length > 0 && pending === 0;
+  const final = complete && Boolean(contract.signed_document_path);
+  // CR4: după ultima semnătură se oferă doar documentul final; cel de dinainte nu are toate semnăturile.
+  const candidate = final ? contract.signed_document_path : complete ? null : contract.document_path;
   const prefix = `${contract.organization_id}/${contract.id}/`;
   const path = candidate && candidate.startsWith(prefix) && !candidate.includes("..") ? candidate : null;
   return { path, final: final && path !== null, pending };
+}
+
+/** CR4: ce vede agentul cât timp contractul este semnat, dar documentul final încă nu a putut fi făcut. */
+export const FINAL_PDF_PENDING = "Contractul este semnat. PDF-ul final se pregătește.";
+
+/**
+ * CR4: au semnat toate părțile, dar contractul nu este încă „semnat” cu documentul lui final. Finalizarea se reia
+ * la următoarea deschidere. Contractul anulat nu se finalizează.
+ */
+export function finalizationDue(
+  contract: { status: string; signed_document_path: string | null },
+  parties: { signed_at: string | null }[],
+): boolean {
+  if (contract.status === "cancelled" || parties.length === 0 || parties.some((party) => !party.signed_at)) return false;
+  return contract.status !== "signed" || !contract.signed_document_path;
 }
 
 /** Numele fișierului descărcat: titlul contractului, „(semnat)” la documentul final. */
@@ -92,6 +109,6 @@ export function statusAfterLinkRequest(
   parties: { signed_at: string | null }[],
 ): "pending_signature" | "partially_signed" | null {
   const signed = parties.filter((party) => party.signed_at).length;
-  if (status === "signed" || (parties.length > 0 && signed === parties.length)) return null;
+  if (status === "signed" || status === "cancelled" || (parties.length > 0 && signed === parties.length)) return null;
   return signed > 0 ? "partially_signed" : "pending_signature";
 }

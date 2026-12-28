@@ -114,7 +114,10 @@ describe("INV1: inventarul contractului", () => {
     expect(input.match(/z\.array\(inventoryItemInput\)/g)).toHaveLength(2);
     expect(source).toContain("createContractInput.parse(data)");
     expect(source).toContain("updateContractInventoryInput.parse(data)");
-    expect(source).toContain("const inventoryItems = storedInventoryItems;");
+    // CR4: generarea PDF-ului s-a mutat în `pdf-store.server.ts`.
+    const pdfStore = readFileSync(new URL("./pdf-store.server.ts", import.meta.url), "utf8");
+    expect(pdfStore).toContain("storedInventoryItems as inventoryItems");
+    expect(pdfStore).toContain("items: inventoryItems(record[\"items\"]),");
   });
 
   it("pagina contractului arată locația doar la inventarele vechi care o au", () => {

@@ -52,7 +52,7 @@ const translation = { language: "en", promptVersion: 1, labels: {}, body: { para
 const contract = (cid: string, over: Row = {}): Row => ({
   id: cid, organization_id: ORG, created_by: AGENT, assigned_to: null, number: "CT-2026-0001", doc_series: null, doc_number: null, kind: "rent_agreement",
   title: "Contract fictiv", status: "draft", body: BODY, price: 450, currency: "EUR", commission: null, duration_days: 365,
-  created_at: "2026-12-20T09:00:00.123456+00:00", sent_at: null, signed_at: null, property_id: null, contact_id: null, lead_id: null, data: {}, ...over,
+  created_at: "2026-12-20T09:00:00.123456+00:00", sent_at: null, signed_at: null, document_path: null, signed_document_path: null, property_id: null, contact_id: null, lead_id: null, data: {}, ...over,
 });
 const party = (pid: string, contractId: string, over: Row = {}): Row => ({
   id: pid, contract_id: contractId, role: "tenant", full_name: "Persoană Fictivă", email: null, phone: "0700 000 001", address: "Strada Fictivă 1",
@@ -68,7 +68,7 @@ function seed(): Store {
       contract(C.foreign, { organization_id: OTHER_ORG, created_by: STRANGER, title: "Contract altă agenție" }),
       contract(C.bilingual, { title: "Contract bilingv", body: BI_BODY, data: { secondLanguage: "en", translation }, created_at: "2026-12-22T09:00:00+00:00" }),
       contract(C.partial, { title: "Contract parțial", status: "partially_signed", sent_at: "2026-12-23T09:00:00+00:00", created_at: "2026-12-23T08:00:00+00:00" }),
-      contract(C.signed, { title: "Contract semnat", status: "signed", signed_at: "2026-12-24T10:00:00+00:00", created_at: "2026-12-24T08:00:00+00:00" }),
+      contract(C.signed, { title: "Contract semnat", status: "signed", signed_at: "2026-12-24T10:00:00+00:00", created_at: "2026-12-24T08:00:00+00:00", signed_document_path: `${ORG}/${C.signed}/signed-2.pdf` }),
       contract(C.cancelled, { title: "Contract anulat", status: "cancelled", created_at: "2026-12-25T08:00:00+00:00" }),
     ],
     contract_parties: [
@@ -104,7 +104,8 @@ function client(store: Store, options: { visible?: (row: Row) => boolean; isAdmi
     let cap = Infinity;
     const rows = () => (store[table] ?? []).filter((row) => (table === "contracts" && options.visible ? options.visible(row) : true) && filters.every((test) => test(row)));
     const run = () => {
-      if (mode === "update") { for (const row of rows()) Object.assign(row, patch); return { data: null, error: null }; }
+      // CR4: scrierile condiționate citesc rândurile schimbate (`.select("id")`).
+      if (mode === "update") { const hit = rows(); for (const row of hit) Object.assign(row, patch); return { data: hit, error: null }; }
       if (mode === "delete") { const gone = new Set(rows()); store[table] = (store[table] ?? []).filter((row) => !gone.has(row)); return { data: null, error: null }; }
       reads.push(table);
       const found = [...rows()];
@@ -116,6 +117,7 @@ function client(store: Store, options: { visible?: (row: Row) => boolean; isAdmi
       eq: (column: string, value: unknown) => { filters.push((row) => row[column] === value); return q; },
       in: (column: string, values: unknown[]) => { filters.push((row) => values.includes(row[column])); return q; },
       is: (column: string, value: unknown) => { filters.push((row) => (row[column] ?? null) === value); return q; },
+      not: (column: string, _operator: string, list: string) => { const out = list.replace(/[()]/g, "").split(","); filters.push((row) => !out.includes(String(row[column]))); return q; },
       ilike: (column: string, pattern: string) => { const needle = pattern.replace(/%/g, "").toLowerCase(); filters.push((row) => String(row[column]).toLowerCase().includes(needle)); return q; },
       order: (column: string, how?: { ascending?: boolean }) => { sort = { column, ascending: how?.ascending !== false }; return q; },
       limit: (n: number) => { cap = n; return q; },
@@ -542,7 +544,7 @@ describe("anularea", () => {
   });
 
   it("contractul semnat complet sau deja anulat nu se anulează, ca pe site", async () => {
-    expect(await refused(mobileContractCancel(asAgent().db, AGENT, C.signed))).toEqual({ status: 409, message: "Contractul este semnat complet și nu mai poate fi anulat." });
+    expect(await refused(mobileContractCancel(asAgent().db, AGENT, C.signed))).toEqual({ status: 409, message: "Contractul este semnat de toate părțile și nu mai poate fi anulat." });
     expect(await refused(mobileContractCancel(asAgent().db, AGENT, C.cancelled))).toEqual({ status: 409, message: "Contractul este deja anulat." });
     expect(stored("contracts", C.signed)["status"]).toBe("signed");
     expect(store["audit_logs"]).toEqual([]);

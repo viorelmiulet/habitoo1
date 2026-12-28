@@ -25,6 +25,17 @@ vi.mock("@/lib/contracts/crypto.server", () => ({
   decryptPii: () => null,
 }));
 vi.mock("@/lib/contracts.functions", () => ({ CONTRACTS_BUCKET: "contract-documents", renderAndStorePdf: mocks.render }));
+// CR4: documentul final îl face finalizarea, prin `pdf-store.server`; aici doar se numără și se dă o cale.
+vi.mock("@/lib/contracts/pdf-store.server", () => ({
+  CONTRACTS_BUCKET: "contract-documents",
+  recordContractPdf: async () => undefined,
+  storeFinalPdf: async (contractId: string) => {
+    mocks.render(contractId);
+    const db = mocks.db.current as ReturnType<typeof fakeDb>;
+    const contract = db.tables["contracts"]!.find((row) => row["id"] === contractId)!;
+    return { contract, stored: { path: `${String(contract["organization_id"])}/${contractId}/signed-proba.pdf`, kind: "signed", sizeBytes: 1 } };
+  },
+}));
 vi.mock("@/lib/contracts/sign-document.server", async (original) => ({
   ...(await original<typeof import("./sign-document.server")>()),
   realSignDocumentDeps: async () => {
@@ -114,6 +125,9 @@ function fakeDb(tables: Record<string, Row[]>) {
       eq: (column: string, wanted: unknown) => { filters.push((row) => value(row, column) === wanted); return query; },
       in: (column: string, wanted: unknown[]) => { filters.push((row) => wanted.includes(value(row, column))); return query; },
       is: (column: string, wanted: unknown) => { filters.push((row) => (value(row, column) ?? null) === wanted); return query; },
+      // CR4: `.not("status", "in", "(signed,cancelled)")` — scrierile condiționate de stare.
+      not: (column: string, _operator: string, list: string) => { const out = list.replace(/[()]/g, "").split(","); filters.push((row) => !out.includes(String(value(row, column)))); return query; },
+      neq: (column: string, wanted: unknown) => { filters.push((row) => value(row, column) !== wanted); return query; },
       or: () => query, ilike: () => query, limit: () => query,
       order: (column: string) => { if (column === "sign_order") sort = column; return query; },
       maybeSingle: async () => ({ data: run().data[0] ?? null, error: null }),
@@ -280,6 +294,7 @@ describe("semnarea", () => {
 
     expect(await sign(3)).toEqual({ allSigned: true });
     expect(contract["status"]).toBe("signed");
+    expect(contract["signed_document_path"]).toBe(`${ORG_ID}/${String(contract["id"])}/signed-proba.pdf`);
     // Fiecare are dovada ei: semnătura, ora și adresa de rețea pe rândul propriu.
     expect(new Set(rows.map((row) => row["signature_path"])).size).toBe(4);
     for (const row of rows) expect(row["signature_ip"]).toBe("192.0.2.10");

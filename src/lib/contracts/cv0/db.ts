@@ -270,6 +270,8 @@ export class FakeStorage {
   readonly files = new Map<string, Uint8Array>();
   /** Întoarce un mesaj de eroare pentru încărcările care trebuie să eșueze. */
   failUpload: ((bucket: string, path: string) => string | null) | null = null;
+  /** CR4: descărcările care trebuie să eșueze (de exemplu imaginea unei semnături). */
+  failDownload: ((bucket: string, path: string) => boolean) | null = null;
   readonly signed: string[] = [];
   bucket(bucket: string) {
     return {
@@ -280,7 +282,12 @@ export class FakeStorage {
         this.files.set(`${bucket}/${path}`, bytes);
         return { data: { path }, error: null };
       },
+      remove: async (paths: string[]) => {
+        for (const path of paths) this.files.delete(`${bucket}/${path}`);
+        return { data: paths.map((name) => ({ name })), error: null };
+      },
       download: async (path: string) => {
+        if (this.failDownload?.(bucket, path)) return { data: null, error: { message: "Object not found" } };
         const bytes = this.files.get(`${bucket}/${path}`);
         return bytes ? { data: new Blob([bytes as unknown as BlobPart]), error: null } : { data: null, error: { message: "Object not found" } };
       },

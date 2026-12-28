@@ -27,6 +27,8 @@ async function ruled<T>(run: () => Promise<T>): Promise<T> {
     const core = await import("@/lib/contracts/core.server");
     if (message === CONTRACT_NOT_FOUND) throw apiError(404, message);
     if (problem instanceof Error && problem.name === "ContractBilingualError") throw apiError(409, message);
+    // CR4: refuzurile de stare (semnat de toți, deja anulat, stare schimbată, document final în pregătire).
+    if ([core.CONTRACT_SIGNED_NOT_CANCELLABLE, core.CONTRACT_ALREADY_CANCELLED, core.CONTRACT_STATE_CHANGED, core.FINAL_PDF_PENDING].includes(message)) throw apiError(409, message);
     if ([core.CONTRACT_CANCELLED, COMPANY_STRUCK_OFF_SEND, TRANSLATION_NOT_VERIFIED, core.TRANSLATION_REVIEW_LOCKED, core.TRANSLATION_REVIEW_MISSING].includes(message)) throw apiError(409, message);
     if (message === core.CONTRACT_DOCUMENT_INVALID) throw apiError(400, message);
     if (message === core.CONTRACTS_UNREADABLE) throw apiError(500, message);
@@ -60,6 +62,8 @@ export async function mobileContractDocument(db: Db, userId: string, id: string)
   const ctx = { supabase: db, userId };
   return ruled(async () => {
     const detail = await core.getContractCore(ctx, { id, revealIdData: false });
+    // CR4: cât documentul final lipsește, telefonul primește mesajul, nu documentul nesemnat.
+    if (detail.contract.finalPending) throw apiError(409, core.FINAL_PDF_PENDING);
     const signed = detail.contract.status === "signed" ? detail.documents.find((document) => document.kind === "signed") : undefined;
     const path = signed?.path ?? (await core.generateContractPdfCore(ctx, id, await pdfRenderer())).path;
     const { url } = await core.contractDocumentUrlCore(ctx, { id, path });
