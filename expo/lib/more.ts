@@ -8,7 +8,7 @@ export interface MoreRow {
   /** One line on what the row opens. */
   detail: string;
   icon: IconName;
-  pathname: "/whatsapp" | "/habi" | "/notifications" | "/calendar" | "/owner-listings" | "/collaboration" | "/contracts" | "/account" | "/notification-settings";
+  pathname: "/whatsapp" | "/habi" | "/notifications" | "/calendar" | "/owner-listings" | "/collaboration" | "/developments" | "/contracts" | "/account" | "/notification-settings";
   params?: Record<string, string>;
   /** Which unread count the row carries, when it has one. */
   badge?: "whatsapp" | "notifications";
@@ -30,6 +30,10 @@ export const MORE_GROUPS: MoreGroup[] = [
       { key: "habi", label: "Habi – asistentul AI", detail: "Întreabă și cere ajutor", icon: "sparkles", pathname: "/habi", params: { home: "1" } },
       { key: "notifications", label: "Notificări", detail: "Lead-uri, mesaje și portaluri", icon: "bell", pathname: "/notifications", badge: "notifications" },
     ],
+  },
+  {
+    title: "Proprietăți",
+    rows: [{ key: "developments", label: "Ansambluri", detail: "Unități, portaluri și alocare", icon: "house", pathname: "/developments" }],
   },
   {
     title: "Organizare",

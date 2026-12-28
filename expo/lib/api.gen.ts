@@ -86,6 +86,25 @@ export function addMobilePropertyPhoto(input: AddMobilePropertyPhotoInput): Prom
   return api.put<AddMobilePropertyPhotoOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/photos`, rest);
 }
 
+export interface AllocateMobileDevelopmentUnitsInput {
+  id: string;
+  /**
+   * @minItems 1
+   * @maxItems 200
+   */
+  propertyIds: string[];
+  confirm: boolean;
+}
+export interface AllocateMobileDevelopmentUnitsOutput {
+  started: boolean;
+  message: string;
+}
+/** Fără confirmare întoarce întrebarea; cu confirmare pornește alocarea anunțurilor alese, iar lucrul continuă pe server. */
+export function allocateMobileDevelopmentUnits(input: AllocateMobileDevelopmentUnitsInput): Promise<AllocateMobileDevelopmentUnitsOutput> {
+  const { id, ...rest } = input;
+  return api.post<AllocateMobileDevelopmentUnitsOutput>(`/api/public/mobile/developments/${encodeURIComponent(String(id))}/allocate`, rest);
+}
+
 export interface AnalyzeMobileCallNoteInput {
   kind: "contact" | "lead";
   id: string;
@@ -1615,6 +1634,151 @@ export function getMobileContractProperty(input: GetMobileContractPropertyInput)
   return api.get<GetMobileContractPropertyOutput>(`/api/public/mobile/contract-form/property` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"classic":{"props":{"negotiable":{"enum":["DA","NU"]}}}}}) as GetMobileContractPropertyOutput);
 }
 
+export interface GetMobileDevelopmentInput {
+  id: string;
+}
+export interface GetMobileDevelopmentOutput {
+  id: string;
+  name: string;
+  developer: string | null;
+  place: string | null;
+  stage: string | null;
+  delivery: string | null;
+  activeUnits: number;
+  totalUnits: number;
+  price: string | null;
+  agent: string | null;
+  status: string;
+  statusLabel: string;
+  photoUrl: string | null;
+  description: string | null;
+  rows: {
+    label: string;
+    value: string;
+  }[];
+  photos: {
+    id: string;
+    url: string;
+  }[];
+  canEdit: boolean;
+  form: {
+    name: string;
+    developerName: string;
+    developerWebsite: string;
+    developerPhone: string;
+    developerEmail: string;
+    status: string;
+    constructionStage: string;
+    deliveryDate: string;
+    description: string;
+    district: string;
+    buildingsCount: string;
+    floorsCount: string;
+    totalUnits: string;
+    priceFrom: string;
+    priceTo: string;
+    currency: string;
+  } | null;
+  choices: {
+    statuses: {
+      key: string;
+      label: string;
+    }[];
+    stages: string[];
+    currencies: string[];
+  };
+  webNote: string;
+  allocation: {
+    id: string;
+    title: string;
+    running: boolean;
+    failed: boolean;
+    processed: number;
+    total: number;
+    line: string;
+    error: string | null;
+    details: string[];
+  } | null;
+  unitOperation: {
+    id: string;
+    title: string;
+    running: boolean;
+    failed: boolean;
+    processed: number;
+    total: number;
+    line: string;
+    error: string | null;
+    details: string[];
+  } | null;
+}
+/** Fișa ansamblului: poze, date principale, descriere, dreptul de editare și ultimele operații din fundal. */
+export function getMobileDevelopment(input: GetMobileDevelopmentInput): Promise<GetMobileDevelopmentOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobileDevelopmentOutput>(`/api/public/mobile/developments/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetMobileDevelopmentPortalsInput {
+  id: string;
+}
+export interface GetMobileDevelopmentPortalsOutput {
+  canEdit: boolean;
+  cards: {
+    id: string;
+    name: string;
+    logos: string[];
+    checked: boolean;
+    parentOnly: boolean;
+    locked: string | null;
+    working: string | null;
+    lines: string[];
+    error: string | null;
+    link: {
+      label: string;
+      url: string;
+    } | null;
+    resume: {
+      label: string;
+      count: number;
+      question: string;
+    } | null;
+  }[];
+  notes: string[];
+  running: {
+    id: string;
+    line: string;
+    processed: number;
+    total: number;
+  }[];
+  last: {
+    id: string;
+    title: string;
+    line: string;
+    errors: string[];
+  } | null;
+  contact: string;
+  storia: {
+    title: string;
+    status: string;
+    alerts: string[];
+    gate: string | null;
+    note: string;
+    canPublish: boolean;
+    canWithdraw: boolean;
+    withdrawQuestion: string;
+    units: {
+      id: string;
+      kind: string;
+      status: string;
+      error: string | null;
+    }[];
+  } | null;
+}
+/** Portalurile ansamblului: bife, stări, mesaje, portalul aflat în lucru și starea Storia, ca pe site. */
+export function getMobileDevelopmentPortals(input: GetMobileDevelopmentPortalsInput): Promise<GetMobileDevelopmentPortalsOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobileDevelopmentPortalsOutput>(`/api/public/mobile/developments/${encodeURIComponent(String(id))}/portals` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface GetMobileHabiInput {
   propertyId?: string | null;
   leadId?: string | null;
@@ -2420,6 +2584,84 @@ export function listMobileContracts(input: ListMobileContractsInput = {}): Promi
   return api.get<ListMobileContractsOutput>(`/api/public/mobile/contracts` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"contracts":{"items":{"props":{"statusTone":{"enum":["neutral","success","warning","info","danger"]}}}}}}) as ListMobileContractsOutput);
 }
 
+export interface ListMobileDevelopmentCandidatesInput {
+  id: string;
+  q?: string;
+}
+export interface ListMobileDevelopmentCandidatesOutput {
+  candidates: {
+    id: string;
+    title: string;
+    reference: string | null;
+  }[];
+  max: number;
+}
+/** Anunțurile agenției care se pot aloca în ansamblu, cu căutare. */
+export function listMobileDevelopmentCandidates(input: ListMobileDevelopmentCandidatesInput): Promise<ListMobileDevelopmentCandidatesOutput> {
+  const { id, ...rest } = input;
+  return api.get<ListMobileDevelopmentCandidatesOutput>(`/api/public/mobile/developments/${encodeURIComponent(String(id))}/candidates` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface ListMobileDevelopmentsInput {
+  q?: string;
+  status?: string;
+  offset?: number;
+}
+export interface ListMobileDevelopmentsOutput {
+  developments: {
+    id: string;
+    name: string;
+    developer: string | null;
+    place: string | null;
+    stage: string | null;
+    delivery: string | null;
+    activeUnits: number;
+    totalUnits: number;
+    price: string | null;
+    agent: string | null;
+    status: string;
+    statusLabel: string;
+    photoUrl: string | null;
+  }[];
+  total: number;
+  nextOffset: number | null;
+  statuses: {
+    key: string;
+    label: string;
+  }[];
+  canResync: boolean;
+  webNote: string;
+}
+/** Ansamblurile pe care le vede agentul, cu căutare, status și numerele de pe site, câte 24. */
+export function listMobileDevelopments(input: ListMobileDevelopmentsInput = {}): Promise<ListMobileDevelopmentsOutput> {
+  return api.get<ListMobileDevelopmentsOutput>(`/api/public/mobile/developments` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface ListMobileDevelopmentUnitsInput {
+  id: string;
+  offset?: number;
+}
+export interface ListMobileDevelopmentUnitsOutput {
+  units: {
+    id: string;
+    title: string;
+    reference: string | null;
+    facts: string | null;
+    price: string | null;
+    statusLabel: string;
+    publication: string;
+    copy: boolean;
+    photoUrl: string | null;
+  }[];
+  total: number;
+  nextOffset: number | null;
+}
+/** Unitățile ansamblului, câte 24, în ordinea de pe site. */
+export function listMobileDevelopmentUnits(input: ListMobileDevelopmentUnitsInput): Promise<ListMobileDevelopmentUnitsOutput> {
+  const { id, ...rest } = input;
+  return api.get<ListMobileDevelopmentUnitsOutput>(`/api/public/mobile/developments/${encodeURIComponent(String(id))}/units` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface ListMobileLeadsInput {
   offset?: number;
   stage?: "new" | "contacted" | "qualified" | "viewing" | "offer" | "negotiation" | "transaction" | "won" | "lost";
@@ -3043,6 +3285,61 @@ export function removeMobilePropertyPhoto(input: RemoveMobilePropertyPhotoInput)
   return api.delete<RemoveMobilePropertyPhotoOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/photos/${encodeURIComponent(String(photoId))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
+export interface RequestMobileDevelopmentStoriaInput {
+  id: string;
+  withdraw: boolean;
+  confirm?: boolean;
+}
+export interface RequestMobileDevelopmentStoriaOutput {
+  started: boolean;
+  message: string;
+}
+/** Înscrie publicarea sau retragerea ansamblului pe contul de dezvoltator Storia. */
+export function requestMobileDevelopmentStoria(input: RequestMobileDevelopmentStoriaInput): Promise<RequestMobileDevelopmentStoriaOutput> {
+  const { id, ...rest } = input;
+  return api.post<RequestMobileDevelopmentStoriaOutput>(`/api/public/mobile/developments/${encodeURIComponent(String(id))}/storia`, rest);
+}
+
+export interface ResumeMobileDevelopmentPortalInput {
+  id: string;
+  portalKey: string;
+  confirm: boolean;
+}
+export interface ResumeMobileDevelopmentPortalOutput {
+  started: boolean;
+  message: string;
+}
+/** Reia unitățile rămase pe un portal deja bifat, după confirmare; unitățile bifate nu se retrimit. */
+export function resumeMobileDevelopmentPortal(input: ResumeMobileDevelopmentPortalInput): Promise<ResumeMobileDevelopmentPortalOutput> {
+  const { id, ...rest } = input;
+  return api.post<ResumeMobileDevelopmentPortalOutput>(`/api/public/mobile/developments/${encodeURIComponent(String(id))}/portals/resume`, rest);
+}
+
+export interface ResyncMobileDevelopmentsInput {
+  mode: "check" | "start";
+  confirm?: boolean;
+}
+export interface ResyncMobileDevelopmentsOutput {
+  started: boolean;
+  description: string;
+  message: string | null;
+  rows: {
+    id: string;
+    name: string;
+    lines: {
+      label: string;
+      value: string;
+    }[];
+  }[];
+  warning: string | null;
+  question: string;
+  canStart: boolean;
+}
+/** Resincronizarea ansamblurilor: verificarea doar numără, pornirea cere confirmare și folosește cozile existente. */
+export function resyncMobileDevelopments(input: ResyncMobileDevelopmentsInput): Promise<ResyncMobileDevelopmentsOutput> {
+  return api.post<ResyncMobileDevelopmentsOutput>(`/api/public/mobile/developments/resync`, input);
+}
+
 export interface SaveMobileAutofillInput {
   id: string;
   values: {
@@ -3061,6 +3358,29 @@ export interface SaveMobileAutofillOutput {
 export function saveMobileAutofill(input: SaveMobileAutofillInput): Promise<SaveMobileAutofillOutput> {
   const { id, ...rest } = input;
   return api.patch<SaveMobileAutofillOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/autofill`, rest);
+}
+
+export interface SaveMobileDevelopmentPortalsInput {
+  id: string;
+  /**
+   * @minItems 1
+   * @maxItems 100
+   */
+  changes: {
+    portalKey: string;
+    enabled: boolean;
+  }[];
+  confirmed?: boolean;
+}
+export interface SaveMobileDevelopmentPortalsOutput {
+  saved: boolean;
+  message: string | null;
+  question: string | null;
+}
+/** Salvează bifele schimbate ale ansamblului; o retragere întoarce întâi întrebarea de confirmat. */
+export function saveMobileDevelopmentPortals(input: SaveMobileDevelopmentPortalsInput): Promise<SaveMobileDevelopmentPortalsOutput> {
+  const { id, ...rest } = input;
+  return api.post<SaveMobileDevelopmentPortalsOutput>(`/api/public/mobile/developments/${encodeURIComponent(String(id))}/portals`, rest);
 }
 
 export interface SaveMobilePropertyTextsInput {
@@ -3620,6 +3940,107 @@ export interface UpdateMobileContractInventoryOutput {
 export function updateMobileContractInventory(input: UpdateMobileContractInventoryInput): Promise<UpdateMobileContractInventoryOutput> {
   const { id, ...rest } = input;
   return api.put<UpdateMobileContractInventoryOutput>(`/api/public/mobile/contracts/${encodeURIComponent(String(id))}/inventory`, rest);
+}
+
+export interface UpdateMobileDevelopmentInput {
+  id: string;
+  form: {
+    name?: string;
+    developerName?: string;
+    developerWebsite?: string;
+    developerPhone?: string;
+    developerEmail?: string;
+    status?: string;
+    constructionStage?: string;
+    deliveryDate?: string;
+    description?: string;
+    district?: string;
+    buildingsCount?: string;
+    floorsCount?: string;
+    totalUnits?: string;
+    priceFrom?: string;
+    priceTo?: string;
+    currency?: string;
+  };
+}
+export interface UpdateMobileDevelopmentOutput {
+  id: string;
+  name: string;
+  developer: string | null;
+  place: string | null;
+  stage: string | null;
+  delivery: string | null;
+  activeUnits: number;
+  totalUnits: number;
+  price: string | null;
+  agent: string | null;
+  status: string;
+  statusLabel: string;
+  photoUrl: string | null;
+  description: string | null;
+  rows: {
+    label: string;
+    value: string;
+  }[];
+  photos: {
+    id: string;
+    url: string;
+  }[];
+  canEdit: boolean;
+  form: {
+    name: string;
+    developerName: string;
+    developerWebsite: string;
+    developerPhone: string;
+    developerEmail: string;
+    status: string;
+    constructionStage: string;
+    deliveryDate: string;
+    description: string;
+    district: string;
+    buildingsCount: string;
+    floorsCount: string;
+    totalUnits: string;
+    priceFrom: string;
+    priceTo: string;
+    currency: string;
+  } | null;
+  choices: {
+    statuses: {
+      key: string;
+      label: string;
+    }[];
+    stages: string[];
+    currencies: string[];
+  };
+  webNote: string;
+  allocation: {
+    id: string;
+    title: string;
+    running: boolean;
+    failed: boolean;
+    processed: number;
+    total: number;
+    line: string;
+    error: string | null;
+    details: string[];
+  } | null;
+  unitOperation: {
+    id: string;
+    title: string;
+    running: boolean;
+    failed: boolean;
+    processed: number;
+    total: number;
+    line: string;
+    error: string | null;
+    details: string[];
+  } | null;
+}
+/** Salvează datele principale ale ansamblului, cu verificările formularului de pe site. */
+export function updateMobileDevelopment(input: UpdateMobileDevelopmentInput): Promise<UpdateMobileDevelopmentOutput> {
+  const { id, ...rest } = input;
+  return api.post<UpdateMobileDevelopmentOutput>(`/api/public/mobile/developments/${encodeURIComponent(String(id))}`, rest);
 }
 
 export interface UpdateMobilePropertyInput {

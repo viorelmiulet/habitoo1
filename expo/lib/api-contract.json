@@ -206,6 +206,60 @@
       }
     },
     {
+      "name": "allocateMobileDevelopmentUnits",
+      "method": "POST",
+      "path": "/api/public/mobile/developments/$id/allocate",
+      "file": "src/routes/api/public/mobile/developments.$id.allocate.ts",
+      "summary": "Fără confirmare întoarce întrebarea; cu confirmare pornește alocarea anunțurilor alese, iar lucrul continuă pe server.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "propertyIds": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          },
+          "confirm": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "propertyIds",
+          "confirm"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "started": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "started",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "analyzeMobileCallNote",
       "method": "POST",
       "path": "/api/public/mobile/call-note",
@@ -8115,6 +8169,803 @@
       }
     },
     {
+      "name": "getMobileDevelopment",
+      "method": "GET",
+      "path": "/api/public/mobile/developments/$id",
+      "file": "src/routes/api/public/mobile/developments.$id.ts",
+      "summary": "Fișa ansamblului: poze, date principale, descriere, dreptul de editare și ultimele operații din fundal.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "developer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delivery": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activeUnits": {
+            "type": "number"
+          },
+          "totalUnits": {
+            "type": "number"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "photoUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "form": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "developerName": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "developerWebsite": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "developerPhone": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "developerEmail": {
+                    "type": "string",
+                    "maxLength": 320
+                  },
+                  "status": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "constructionStage": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "deliveryDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "district": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "buildingsCount": {
+                    "type": "string",
+                    "maxLength": 12
+                  },
+                  "floorsCount": {
+                    "type": "string",
+                    "maxLength": 12
+                  },
+                  "totalUnits": {
+                    "type": "string",
+                    "maxLength": 12
+                  },
+                  "priceFrom": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "priceTo": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "currency": {
+                    "type": "string",
+                    "maxLength": 8
+                  }
+                },
+                "required": [
+                  "name",
+                  "developerName",
+                  "developerWebsite",
+                  "developerPhone",
+                  "developerEmail",
+                  "status",
+                  "constructionStage",
+                  "deliveryDate",
+                  "description",
+                  "district",
+                  "buildingsCount",
+                  "floorsCount",
+                  "totalUnits",
+                  "priceFrom",
+                  "priceTo",
+                  "currency"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "choices": {
+            "type": "object",
+            "properties": {
+              "statuses": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "stages": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "currencies": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "statuses",
+              "stages",
+              "currencies"
+            ],
+            "additionalProperties": false
+          },
+          "webNote": {
+            "type": "string"
+          },
+          "allocation": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "running": {
+                    "type": "boolean"
+                  },
+                  "failed": {
+                    "type": "boolean"
+                  },
+                  "processed": {
+                    "type": "number"
+                  },
+                  "total": {
+                    "type": "number"
+                  },
+                  "line": {
+                    "type": "string"
+                  },
+                  "error": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "running",
+                  "failed",
+                  "processed",
+                  "total",
+                  "line",
+                  "error",
+                  "details"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unitOperation": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "running": {
+                    "type": "boolean"
+                  },
+                  "failed": {
+                    "type": "boolean"
+                  },
+                  "processed": {
+                    "type": "number"
+                  },
+                  "total": {
+                    "type": "number"
+                  },
+                  "line": {
+                    "type": "string"
+                  },
+                  "error": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "running",
+                  "failed",
+                  "processed",
+                  "total",
+                  "line",
+                  "error",
+                  "details"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "developer",
+          "place",
+          "stage",
+          "delivery",
+          "activeUnits",
+          "totalUnits",
+          "price",
+          "agent",
+          "status",
+          "statusLabel",
+          "photoUrl",
+          "description",
+          "rows",
+          "photos",
+          "canEdit",
+          "form",
+          "choices",
+          "webNote",
+          "allocation",
+          "unitOperation"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileDevelopmentPortals",
+      "method": "GET",
+      "path": "/api/public/mobile/developments/$id/portals",
+      "file": "src/routes/api/public/mobile/developments.$id.portals.ts",
+      "summary": "Portalurile ansamblului: bife, stări, mesaje, portalul aflat în lucru și starea Storia, ca pe site.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "canEdit": {
+            "type": "boolean"
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "logos": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "checked": {
+                  "type": "boolean"
+                },
+                "parentOnly": {
+                  "type": "boolean"
+                },
+                "locked": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "working": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "error": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "link": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "url"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "resume": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "count": {
+                          "type": "number"
+                        },
+                        "question": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "count",
+                        "question"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "logos",
+                "checked",
+                "parentOnly",
+                "locked",
+                "working",
+                "lines",
+                "error",
+                "link",
+                "resume"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "running": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "line": {
+                  "type": "string"
+                },
+                "processed": {
+                  "type": "number"
+                },
+                "total": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "line",
+                "processed",
+                "total"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "string"
+                  },
+                  "errors": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "line",
+                  "errors"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contact": {
+            "type": "string"
+          },
+          "storia": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "alerts": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "gate": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "canPublish": {
+                    "type": "boolean"
+                  },
+                  "canWithdraw": {
+                    "type": "boolean"
+                  },
+                  "withdrawQuestion": {
+                    "type": "string"
+                  },
+                  "units": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "error": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "status",
+                        "error"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "status",
+                  "alerts",
+                  "gate",
+                  "note",
+                  "canPublish",
+                  "canWithdraw",
+                  "withdrawQuestion",
+                  "units"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "canEdit",
+          "cards",
+          "notes",
+          "running",
+          "last",
+          "contact",
+          "storia"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileHabi",
       "method": "GET",
       "path": "/api/public/mobile/habi",
@@ -12362,6 +13213,401 @@
       }
     },
     {
+      "name": "listMobileDevelopmentCandidates",
+      "method": "GET",
+      "path": "/api/public/mobile/developments/$id/candidates",
+      "file": "src/routes/api/public/mobile/developments.$id.candidates.ts",
+      "summary": "Anunțurile agenției care se pot aloca în ansamblu, cu căutare.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "q": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "reference": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "reference"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "max": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "candidates",
+          "max"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobileDevelopments",
+      "method": "GET",
+      "path": "/api/public/mobile/developments",
+      "file": "src/routes/api/public/mobile/developments.ts",
+      "summary": "Ansamblurile pe care le vede agentul, cu căutare, status și numerele de pe site, câte 24.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "developments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "developer": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "place": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "stage": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "delivery": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "activeUnits": {
+                  "type": "number"
+                },
+                "totalUnits": {
+                  "type": "number"
+                },
+                "price": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "agent": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "status": {
+                  "type": "string"
+                },
+                "statusLabel": {
+                  "type": "string"
+                },
+                "photoUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "developer",
+                "place",
+                "stage",
+                "delivery",
+                "activeUnits",
+                "totalUnits",
+                "price",
+                "agent",
+                "status",
+                "statusLabel",
+                "photoUrl"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "nextOffset": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "canResync": {
+            "type": "boolean"
+          },
+          "webNote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "developments",
+          "total",
+          "nextOffset",
+          "statuses",
+          "canResync",
+          "webNote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobileDevelopmentUnits",
+      "method": "GET",
+      "path": "/api/public/mobile/developments/$id/units",
+      "file": "src/routes/api/public/mobile/developments.$id.units.ts",
+      "summary": "Unitățile ansamblului, câte 24, în ordinea de pe site.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "units": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "reference": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "facts": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "price": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "statusLabel": {
+                  "type": "string"
+                },
+                "publication": {
+                  "type": "string"
+                },
+                "copy": {
+                  "type": "boolean"
+                },
+                "photoUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "reference",
+                "facts",
+                "price",
+                "statusLabel",
+                "publication",
+                "copy",
+                "photoUrl"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "nextOffset": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "units",
+          "total",
+          "nextOffset"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "listMobileLeads",
       "method": "GET",
       "path": "/api/public/mobile/leads",
@@ -15353,6 +16599,216 @@
       }
     },
     {
+      "name": "requestMobileDevelopmentStoria",
+      "method": "POST",
+      "path": "/api/public/mobile/developments/$id/storia",
+      "file": "src/routes/api/public/mobile/developments.$id.storia.ts",
+      "summary": "Înscrie publicarea sau retragerea ansamblului pe contul de dezvoltator Storia.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "withdraw": {
+            "type": "boolean"
+          },
+          "confirm": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "withdraw"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "started": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "started",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "resumeMobileDevelopmentPortal",
+      "method": "POST",
+      "path": "/api/public/mobile/developments/$id/portals/resume",
+      "file": "src/routes/api/public/mobile/developments.$id.portals.resume.ts",
+      "summary": "Reia unitățile rămase pe un portal deja bifat, după confirmare; unitățile bifate nu se retrimit.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "portalKey": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,99}$"
+          },
+          "confirm": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "portalKey",
+          "confirm"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "started": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "started",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "resyncMobileDevelopments",
+      "method": "POST",
+      "path": "/api/public/mobile/developments/resync",
+      "file": "src/routes/api/public/mobile/developments.resync.ts",
+      "summary": "Resincronizarea ansamblurilor: verificarea doar numără, pornirea cere confirmare și folosește cozile existente.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "check",
+              "start"
+            ]
+          },
+          "confirm": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "started": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "lines"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "question": {
+            "type": "string"
+          },
+          "canStart": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "started",
+          "description",
+          "message",
+          "rows",
+          "warning",
+          "question",
+          "canStart"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "saveMobileAutofill",
       "method": "PATCH",
       "path": "/api/public/mobile/properties/$id/autofill",
@@ -15429,6 +16885,89 @@
         "required": [
           "saved",
           "refused"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "saveMobileDevelopmentPortals",
+      "method": "POST",
+      "path": "/api/public/mobile/developments/$id/portals",
+      "file": "src/routes/api/public/mobile/developments.$id.portals.ts",
+      "summary": "Salvează bifele schimbate ale ansamblului; o retragere întoarce întâi întrebarea de confirmat.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "changes": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "portalKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "enabled": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "portalKey",
+                "enabled"
+              ]
+            }
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "changes"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "saved": {
+            "type": "boolean"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "saved",
+          "message",
+          "question"
         ],
         "additionalProperties": false
       }
@@ -18247,6 +19786,538 @@
       }
     },
     {
+      "name": "updateMobileDevelopment",
+      "method": "POST",
+      "path": "/api/public/mobile/developments/$id",
+      "file": "src/routes/api/public/mobile/developments.$id.ts",
+      "summary": "Salvează datele principale ale ansamblului, cu verificările formularului de pe site.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "form": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "developerName": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "developerWebsite": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "developerPhone": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "developerEmail": {
+                "type": "string",
+                "maxLength": 320
+              },
+              "status": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "constructionStage": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "deliveryDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 20000
+              },
+              "district": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "buildingsCount": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "floorsCount": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "totalUnits": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "priceFrom": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "priceTo": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "currency": {
+                "type": "string",
+                "maxLength": 8
+              }
+            }
+          }
+        },
+        "required": [
+          "id",
+          "form"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "developer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delivery": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activeUnits": {
+            "type": "number"
+          },
+          "totalUnits": {
+            "type": "number"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "photoUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "form": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "developerName": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "developerWebsite": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "developerPhone": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "developerEmail": {
+                    "type": "string",
+                    "maxLength": 320
+                  },
+                  "status": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "constructionStage": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "deliveryDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "district": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "buildingsCount": {
+                    "type": "string",
+                    "maxLength": 12
+                  },
+                  "floorsCount": {
+                    "type": "string",
+                    "maxLength": 12
+                  },
+                  "totalUnits": {
+                    "type": "string",
+                    "maxLength": 12
+                  },
+                  "priceFrom": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "priceTo": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "currency": {
+                    "type": "string",
+                    "maxLength": 8
+                  }
+                },
+                "required": [
+                  "name",
+                  "developerName",
+                  "developerWebsite",
+                  "developerPhone",
+                  "developerEmail",
+                  "status",
+                  "constructionStage",
+                  "deliveryDate",
+                  "description",
+                  "district",
+                  "buildingsCount",
+                  "floorsCount",
+                  "totalUnits",
+                  "priceFrom",
+                  "priceTo",
+                  "currency"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "choices": {
+            "type": "object",
+            "properties": {
+              "statuses": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "stages": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "currencies": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "statuses",
+              "stages",
+              "currencies"
+            ],
+            "additionalProperties": false
+          },
+          "webNote": {
+            "type": "string"
+          },
+          "allocation": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "running": {
+                    "type": "boolean"
+                  },
+                  "failed": {
+                    "type": "boolean"
+                  },
+                  "processed": {
+                    "type": "number"
+                  },
+                  "total": {
+                    "type": "number"
+                  },
+                  "line": {
+                    "type": "string"
+                  },
+                  "error": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "running",
+                  "failed",
+                  "processed",
+                  "total",
+                  "line",
+                  "error",
+                  "details"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unitOperation": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "running": {
+                    "type": "boolean"
+                  },
+                  "failed": {
+                    "type": "boolean"
+                  },
+                  "processed": {
+                    "type": "number"
+                  },
+                  "total": {
+                    "type": "number"
+                  },
+                  "line": {
+                    "type": "string"
+                  },
+                  "error": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "running",
+                  "failed",
+                  "processed",
+                  "total",
+                  "line",
+                  "error",
+                  "details"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "developer",
+          "place",
+          "stage",
+          "delivery",
+          "activeUnits",
+          "totalUnits",
+          "price",
+          "agent",
+          "status",
+          "statusLabel",
+          "photoUrl",
+          "description",
+          "rows",
+          "photos",
+          "canEdit",
+          "form",
+          "choices",
+          "webNote",
+          "allocation",
+          "unitOperation"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "updateMobileProperty",
       "method": "PATCH",
       "path": "/api/public/mobile/properties/$id",
@@ -19070,7 +21141,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:6c45cc285fb4cb7b22bc1b41b68c03adf349642596fbad23a8c5fe29fe45ec6d",
+    "src/lib/api-schemas/mobile.ts": "sha256:54244b920a75e0cdb806be747498a8642375bf51a54e2c2363f7f6ad45f3d482",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -19143,6 +21214,7 @@
     "src/lib/mobile-collaboration.server.ts": "sha256:10686483ed92b4895e3fc12662463bfbd43bec358595a2772cf91810b9e19cd5",
     "src/lib/mobile-contract-new.server.ts": "sha256:2d9daa413fafa3d8770b134b6db9118b77f7a4b96a375121544ea748654d4a80",
     "src/lib/mobile-contracts.server.ts": "sha256:2140759cea2f3e899c8dfd9ec777b7e856d68c34d11e85bdf08d51c6f8809df8",
+    "src/lib/mobile-developments.server.ts": "sha256:dcdd10853bf5063923aa5219fd3c223b18527e27b13b61c23e6e40cbf6c2a098",
     "src/lib/mobile-habi.server.ts": "sha256:f6299df83903c49455e9850686042f31d51a8c14fdf1d418f7d951a3df74cd68",
     "src/lib/mobile-habi.ts": "sha256:b0342bc06fc6d1cb88638b26907191254028e963cee92debf91055c80fe275e5",
     "src/lib/mobile-inbox.ts": "sha256:4e275ac80504a059b266d246346a058dda5b2f6833a8d4144f39a4622b708fe0",
@@ -19438,6 +21510,15 @@
     "src/routes/api/public/mobile/contracts.$id.translation-review.ts": "sha256:de8bf1c948be0939b13b27f3459122e6a251764e246ada44d1a626243228a2f3",
     "src/routes/api/public/mobile/contracts.$id.ts": "sha256:bd7ef988f47bfda2fae8ad844240906c8957612f38c98d0c8f6b3b6224616bf2",
     "src/routes/api/public/mobile/contracts.ts": "sha256:6b798336bbd4a17c875fae839c6b1535e84f827f7a08bdde329aa7c2d3f9078b",
+    "src/routes/api/public/mobile/developments.$id.allocate.ts": "sha256:f754b90024c850e0b7635c313bd4de8f0ffc113407763872c38090ad3a5cb977",
+    "src/routes/api/public/mobile/developments.$id.candidates.ts": "sha256:f84a65c7760ca548083d491e0377c19772ba6a79f7f27642f11511e91ee5a5c7",
+    "src/routes/api/public/mobile/developments.$id.portals.resume.ts": "sha256:129caa2d05a09629cccaf39a98ad1b3d2131ad26fcca7f44b2d9a26d36655f0b",
+    "src/routes/api/public/mobile/developments.$id.portals.ts": "sha256:4a9f6815550c09a1586f85c5c700e1884d12d7864df503189d0f740cfb53f66e",
+    "src/routes/api/public/mobile/developments.$id.storia.ts": "sha256:e726b500f988943f3e830418bb934146288f6ef87d84757e3604a53b20dde4c4",
+    "src/routes/api/public/mobile/developments.$id.ts": "sha256:8604a7bfd957aaed4e45d388a2c7168bb49aa581a1399f6055f8248de2d8ab10",
+    "src/routes/api/public/mobile/developments.$id.units.ts": "sha256:1af45358ee40d6b4b5646048bf1dcecee52be2eed361da8f46d3be32b9683172",
+    "src/routes/api/public/mobile/developments.resync.ts": "sha256:b68d25712a844968010b1eb29fb7037988f12b0cc41b33249dae825b22bddb02",
+    "src/routes/api/public/mobile/developments.ts": "sha256:21603a5bb33928648f6bc32f9729970b78059add78c59c3da143beabbb7bcb2e",
     "src/routes/api/public/mobile/habi.conversation.ts": "sha256:267c4d402c8c614826bcb7fa8ead138095f3632b66d0df3e593a151226a11aaf",
     "src/routes/api/public/mobile/habi.decision.ts": "sha256:fa3c7e4b56b56b410613e87bb9d68fd6934cbd13b1430f8ca6f4438d72caa925",
     "src/routes/api/public/mobile/habi.history.ts": "sha256:78c56f957701c4fde1866f843d6e05695e9937a06f442a76ac82546e774abc22",

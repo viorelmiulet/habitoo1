@@ -15,6 +15,7 @@ import { type OwnerComment, type OwnerFilters, type OwnerListing, type OwnerList
 import type { ContractContactPrefill, ContractDraft, ContractForm, ContractPropertyPrefill, DraftCheck, IdentityScan, InventoryItem } from "./contract-new";
 import type { ContractDetail, ContractFilters, ContractLink, ContractList } from "./contracts";
 import type { Viewing } from "./schedule";
+import type { Development, DevelopmentCandidate, DevelopmentDetail, DevelopmentFilters, DevelopmentForm, DevelopmentPage, DevelopmentPortals, DevelopmentResync, DevelopmentUnitsPage } from "./developments";
 import { type CollabClient, type CollabFilters, type CollabImportResult, type CollabOffer, type CollabOfferDetail, type CollabOfferPage, type CollabOverview, type CollabProposal, type CollabProposals, type CollabThread, collabNumber } from "./collaboration";
 
 let on = false;
@@ -952,4 +953,189 @@ export function sampleCollabPropose(offerId: string, client: CollabClient, messa
   collabThreads = [thread, ...sampleThreads()];
   offer.myProposals += 1;
   return thread.id;
+}
+
+// ---------- Ansambluri ----------
+// Invented developments. A started job moves a step at every read, so the progress, the locked portal and the
+// „last operation” line can be seen without a server.
+
+const DEV_STATUSES = [{ key: "active", label: "Activ" }, { key: "draft", label: "Ciornă" }, { key: "archived", label: "Arhivat" }];
+const DEV_NOTE = "Un ansamblu nou, fotografiile, harta, facilitățile și agentul se administrează pe site.";
+const DEV_PORTALS = [{ id: "imobiliare", name: "Imobiliare.ro" }, { id: "homezz", name: "HomeZZ" }, { id: "locuit", name: "Locuit.ro" }, { id: "housera", name: "Housera" }];
+type SampleDev = DevelopmentDetail & { units: number };
+let devs: SampleDev[] | null = null;
+let devTicks: Record<string, boolean> = { imobiliare: true, homezz: true };
+let devPortalJob: { id: string; portal: string; enabled: boolean; processed: number; total: number } | null = { id: id(1290), portal: "homezz", enabled: true, processed: 4, total: 12 };
+let devLast: DevelopmentPortals["last"] = null;
+let devRemaining = 3;
+let devAllocation: { processed: number; total: number } | null = null;
+let devStoria = "Nepublicat";
+
+function sampleDevs(): SampleDev[] {
+  const flat = cover(require("../assets/sample-new-flat.jpg"));
+  const park = cover(require("../assets/sample-living-room.jpg"));
+  const house = cover(require("../assets/sample-house.jpg"));
+  const make = (n: number, name: string, over: Partial<SampleDev>): SampleDev => {
+    const photos = (over.photos ?? []) as SampleDev["photos"];
+    const base = {
+      id: id(1200 + n), name, developer: "Dezvoltator Exemplu SRL", place: "Parcul Teilor, Orașul Exemplu", stage: "În construcție", delivery: "2027-06-30", activeUnits: 0, totalUnits: 0,
+      price: null, agent: "Ana Exemplu", status: "active", statusLabel: "Activ", photoUrl: photos[0]?.url ?? null,
+      description: "Ansamblu rezidențial cu apartamente de 1–3 camere, spații verzi și locuri de parcare subterane.", rows: [], photos, canEdit: true,
+      form: { name, developerName: "Dezvoltator Exemplu SRL", developerWebsite: "https://dezvoltator.example", developerPhone: "0722123456", developerEmail: "", status: "active", constructionStage: "În construcție", deliveryDate: "2027-06-30", description: "Ansamblu rezidențial cu apartamente de 1–3 camere, spații verzi și locuri de parcare subterane.", district: "Parcul Teilor", buildingsCount: "2", floorsCount: "8", totalUnits: "40", priceFrom: "", priceTo: "", currency: "EUR" },
+      choices: { statuses: DEV_STATUSES, stages: ["Finalizată", "În construcție", "La roșu", "La gri", "Proiect"], currencies: ["EUR", "RON", "USD"] },
+      webNote: DEV_NOTE, allocation: null, unitOperation: null, units: 0,
+    } satisfies SampleDev;
+    return { ...base, ...over };
+  };
+  const photo = (n: number, url: string | null) => (url ? [{ id: id(1250 + n), url }] : []);
+  devs ??= [
+    make(1, "Parcul Teilor Residence", { units: 30, activeUnits: 29, totalUnits: 30, price: "80.000 – 150.000 EUR", photos: [...photo(1, flat), ...photo(2, park)] }),
+    make(2, "Vilele de la Lac", { units: 6, activeUnits: 4, totalUnits: 6, price: "210.000 – 320.000 EUR", place: "Centru, Orașul Exemplu", stage: "Finalizată", delivery: null, agent: "Mihai Model", canEdit: false, form: null, photos: photo(3, house) }),
+    make(3, "Turnurile Exemplu, faza a doua, cu apartamente de 2 și 3 camere", { status: "draft", statusLabel: "Ciornă", developer: null, stage: null, delivery: null, photos: [] }),
+  ];
+  return devs;
+}
+const devRows = (d: SampleDev): DevelopmentDetail["rows"] =>
+  ([["Dezvoltator", d.developer], ["Localizare", d.place ? `${d.place}, Exemplu` : null], ["Stadiu construcție", d.stage], ["Livrare", d.delivery], ["Unități active / total", `${d.activeUnits} / ${d.totalUnits}`], ["Interval preț", d.price], ["Agent", d.agent]] as [string, string | null][])
+    .flatMap(([label, value]) => (value ? [{ label, value }] : []));
+const stripDev = (d: SampleDev): Development => ({ id: d.id, name: d.name, developer: d.developer, place: d.place, stage: d.stage, delivery: d.delivery, activeUnits: d.activeUnits, totalUnits: d.totalUnits, price: d.price, agent: d.agent, status: d.status, statusLabel: d.statusLabel, photoUrl: d.photoUrl });
+
+export function sampleDevelopments(filters: DevelopmentFilters, offset: number): DevelopmentPage {
+  const q = filters.q.trim().toLowerCase();
+  const found = sampleDevs().filter((d) => (!q || `${d.name} ${d.developer ?? ""} ${d.place ?? ""}`.toLowerCase().includes(q)) && (!filters.status || d.status === filters.status));
+  return { developments: offset === 0 ? found.map(stripDev) : [], total: found.length, nextOffset: null, statuses: DEV_STATUSES, canResync: true, webNote: DEV_NOTE };
+}
+
+export function sampleDevelopment(devId: string): DevelopmentDetail {
+  const found = sampleDevs().find((d) => d.id === devId) ?? sampleDevs()[0]!;
+  const { units: _units, ...detail } = found;
+  let allocation: DevelopmentDetail["allocation"] = null;
+  if (devAllocation && found.id === sampleDevs()[0]!.id) {
+    const running = devAllocation.processed < devAllocation.total;
+    allocation = {
+      id: id(1280), title: "Ultima alocare", running, failed: false, processed: devAllocation.processed, total: devAllocation.total, error: null,
+      line: running ? `În curs: ${devAllocation.processed} din ${devAllocation.total} anunțuri procesate.` : `Finalizată: ${devAllocation.total} din ${devAllocation.total} anunțuri procesate.`,
+      details: running ? [] : Array.from({ length: devAllocation.total }, (_, i) => `HB-30${i + 1} → HB-41${i + 1}`),
+    };
+    if (running) devAllocation = { ...devAllocation, processed: Math.min(devAllocation.total, devAllocation.processed + 1) };
+  }
+  return { ...detail, rows: devRows(found), allocation };
+}
+
+export function sampleDevelopmentSave(devId: string, changes: Partial<DevelopmentForm>): DevelopmentDetail {
+  const found = sampleDevs().find((d) => d.id === devId);
+  if (found?.form) {
+    found.form = { ...found.form, ...changes };
+    found.name = found.form.name.trim() || found.name;
+    found.developer = found.form.developerName.trim() || null;
+    found.stage = found.form.constructionStage || null;
+    found.delivery = found.form.deliveryDate || null;
+    found.description = found.form.description.trim() || null;
+    found.status = found.form.status;
+    found.statusLabel = DEV_STATUSES.find((s) => s.key === found.status)?.label ?? found.status;
+  }
+  return sampleDevelopment(devId);
+}
+
+export function sampleDevelopmentUnits(devId: string, offset: number): DevelopmentUnitsPage {
+  const found = sampleDevs().find((d) => d.id === devId) ?? sampleDevs()[0]!;
+  const studio = cover(require("../assets/sample-studio.jpg"));
+  const all = Array.from({ length: found.units }, (_, i) => ({
+    id: id(1300 + i), title: i === 2 ? "Apartament 3 camere decomandat, cu două balcoane și vedere spre parc" : `Apartament ${(i % 3) + 1} camere, etaj ${(i % 8) + 1}`, reference: `HB-4${String(100 + i)}`,
+    facts: `${(i % 3) + 1 === 1 ? "1 cameră" : `${(i % 3) + 1} camere`} · ${38 + (i % 3) * 18} m² · Etaj ${(i % 8) + 1}`, price: `${(80 + i * 2).toLocaleString("ro-RO")}.000 EUR`,
+    statusLabel: i === 4 ? "Rezervat" : "Activ", publication: i === 5 ? "Retras de pe portaluri" : i % 4 === 3 ? "Nepublicat" : "Publicat pe 2 portaluri", copy: i % 2 === 0, photoUrl: i % 3 === 0 ? studio : null,
+  }));
+  const page = all.slice(offset, offset + 24);
+  return { units: page, total: all.length, nextOffset: offset + page.length < all.length ? offset + page.length : null };
+}
+
+export function sampleDevelopmentPortals(devId: string): DevelopmentPortals {
+  const found = sampleDevs().find((d) => d.id === devId) ?? sampleDevs()[0]!;
+  const job = devPortalJob;
+  const name = (key: string) => DEV_PORTALS.find((p) => p.id === key)?.name ?? key;
+  const view: DevelopmentPortals = {
+    canEdit: found.canEdit,
+    cards: DEV_PORTALS.map((portal) => {
+      const checked = devTicks[portal.id] === true;
+      const parentOnly = portal.id === "housera";
+      const working = job?.portal === portal.id ? (parentOnly ? "Ansamblul se trimite către portal." : `${job.enabled ? "Se publică" : "Se retrage"}: ${job.processed} din ${job.total} unități`) : null;
+      const remaining = found.canEdit && !working && checked && portal.id === "imobiliare" ? devRemaining : 0;
+      return {
+        id: portal.id, name: portal.name, logos: [], checked, parentOnly,
+        locked: !found.canEdit ? "Doar administratorul agenției sau agentul ansamblului poate schimba portalurile." : working,
+        working,
+        lines: parentOnly ? ["Se publică doar ansamblul; unitățile nu sunt bifate automat."] : checked ? [portal.id === "imobiliare" ? `${found.totalUnits - devRemaining - 1} din ${found.totalUnits} unități publicate · 1 cu erori` : `${job?.portal === portal.id ? job.processed : found.totalUnits} din ${found.totalUnits} unități publicate`] : [],
+        error: null, link: null,
+        resume: remaining > 0 ? { label: `Reia unitățile rămase (${remaining})`, count: remaining, question: `Trimiți pe ${portal.name} cele ${remaining} unități rămase? Unitățile deja bifate nu se retrimit.` } : null,
+      };
+    }),
+    notes: [],
+    running: job ? [{ id: job.id, line: `${job.enabled ? "Publicare" : "Retragere"}: ${name(job.portal)} — ${job.processed} din ${job.total} unități`, processed: job.processed, total: job.total }] : [],
+    last: devLast,
+    contact: "Contact pe portaluri: Ana Exemplu, 0722 123 456",
+    storia: {
+      title: "Storia — Cont dezvoltator", status: devStoria, alerts: devStoria === "Nepublicat" ? ["Storia va refuza ansamblul până completezi: Fotografie."] : [], gate: null,
+      note: "Unitățile se publică pe contul de dezvoltator ca anunțuri separate; anunțurile din contul agenției rămân neschimbate.",
+      canPublish: found.canEdit && devStoria !== "Se trimite", canWithdraw: found.canEdit && devStoria === "Publicat", withdrawQuestion: "Retragi ansamblul și unitățile sale de pe Storia?", units: [],
+    },
+  };
+  // The job moves on for the next read; when it ends, its portal is free again and the result stays on screen.
+  if (job) {
+    const processed = Math.min(job.total, job.processed + 4);
+    if (processed >= job.total) {
+      devLast = { id: job.id, title: `Ultima operație — ${name(job.portal)}`, line: `${job.total - 1} unități procesate, 0 sărite, 1 eșuate.`, errors: ["HB-4103: Lipsește suprafața utilă."] };
+      devPortalJob = null;
+    } else devPortalJob = { ...job, processed };
+  }
+  return view;
+}
+
+export function sampleDevelopmentPortalsSave(changes: { portalKey: string; enabled: boolean }[], confirmed: boolean): { saved: boolean; message: string | null; question: string | null } {
+  const off = changes.filter((c) => !c.enabled).map((c) => DEV_PORTALS.find((p) => p.id === c.portalKey)?.name ?? c.portalKey);
+  if (off.length > 0 && !confirmed) return { saved: false, message: null, question: `Retragi unitățile ansamblului de pe: ${off.join(", ")}?` };
+  for (const change of changes) devTicks = { ...devTicks, [change.portalKey]: change.enabled };
+  const first = changes[0];
+  if (first) devPortalJob = { id: id(1291 + Object.keys(devTicks).length), portal: first.portalKey, enabled: first.enabled, processed: 0, total: 12 };
+  return { saved: true, message: "Operația a pornit în fundal. Te anunțăm când se termină.", question: null };
+}
+
+export function sampleDevelopmentResume(portalKey: string): { started: boolean; message: string } {
+  devPortalJob = { id: id(1299), portal: portalKey, enabled: true, processed: 0, total: devRemaining };
+  devRemaining = 0;
+  return { started: true, message: "Operația a pornit în fundal. Te anunțăm când se termină." };
+}
+
+export function sampleDevelopmentStoria(withdraw: boolean): { started: boolean; message: string } {
+  devStoria = withdraw ? "Retras" : "Se trimite";
+  return { started: true, message: "Operațiunea Storia a fost înscrisă." };
+}
+
+export function sampleDevelopmentCandidates(q: string): { candidates: DevelopmentCandidate[]; max: number } {
+  const all = ["Apartament 2 camere, Parcul Teilor", "Garsonieră mobilată lângă metrou", "Apartament 3 camere decomandat, vedere spre parc și două balcoane", "Casă 4 camere cu grădină", "Apartament 2 camere, Centru"]
+    .map((title, i) => ({ id: id(1400 + i), title, reference: `HB-30${i + 1}` }));
+  const term = q.trim().toLowerCase();
+  return { candidates: term ? all.filter((c) => `${c.title} ${c.reference}`.toLowerCase().includes(term)) : all, max: 200 };
+}
+
+export function sampleDevelopmentAllocate(ids: string[], confirm: boolean): { started: boolean; message: string } {
+  const n = new Set(ids).size;
+  if (!confirm) return { started: false, message: `Se vor crea ${n} ${n === 1 ? "copie nouă" : "copii noi"} cu referințe noi. Anunțurile originale rămân neschimbate.` };
+  devAllocation = { processed: 0, total: n };
+  return { started: true, message: "Alocarea a pornit în fundal. Te anunțăm când se termină." };
+}
+
+let devResynced = false;
+export function sampleDevelopmentsResync(mode: "check" | "start"): DevelopmentResync {
+  const first = sampleDevs()[0]!;
+  const question = "Pornești resincronizarea pentru toate ansamblurile pe care le poți edita?";
+  if (mode === "start") {
+    devResynced = true;
+    return { started: true, description: "Progresul pe portal apare în fișa fiecărui ansamblu.", message: "Resincronizarea a pornit în fundal.", rows: [], warning: null, question, canStart: false };
+  }
+  if (devResynced) return { started: false, description: "Ce este de făcut pe ansamblurile pe care le poți edita.", message: "Toate ansamblurile sunt la zi.", rows: [], warning: null, question, canStart: false };
+  return {
+    started: false, description: "Ce este de făcut pe ansamblurile pe care le poți edita.", message: null,
+    rows: [{ id: first.id, name: first.name, lines: [{ label: "Copii de aliniat", value: "2" }, { label: "Copii de șters", value: "1" }, { label: "Unități de publicat", value: "Imobiliare.ro: 3, HomeZZ: 1" }] }],
+    warning: "1 copie va fi ștearsă, fiindcă originalul ei a fost șters, și va fi retrasă de pe portaluri.", question, canStart: true,
+  };
 }

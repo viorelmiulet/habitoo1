@@ -344,7 +344,7 @@ export function toMobileDevelopmentPortals(input: {
       lines,
       error: parent?.error ?? null,
       link: parent?.url ? { label: `Vezi pe ${portal.name}`, url: parent.url } : null,
-      resume: remaining > 0 ? { label: `Reia unitățile rămase (${remaining})`, count: remaining } : null,
+      resume: remaining > 0 ? { label: `Reia unitățile rămase (${remaining})`, count: remaining, question: resumeQuestion(portal.name, remaining) } : null,
     };
   });
 
@@ -393,6 +393,7 @@ export function toMobileDevelopmentPortals(input: {
       note: "Unitățile se publică pe contul de dezvoltator ca anunțuri separate; anunțurile din contul agenției rămân neschimbate.",
       canPublish: editable && !waiting && !gate,
       canWithdraw: editable && Boolean(storia.publication?.external_uuid),
+      withdrawQuestion: MOBILE_DEVELOPMENT_STORIA_WITHDRAW,
       units: storia.units.map((u) => ({ id: u.id, kind: u.transaction_kind === "sale" ? "Vânzare" : "Închiriere", status: STORIA_LABELS[u.status] ?? u.status, error: u.last_error })),
     } : null,
   };
@@ -405,6 +406,11 @@ export function developmentPortalPlan(data: DevelopmentSelections, wanted: reado
   const held = pendingPortalChanges(data, draft).length - sent.length;
   return { sent, held: held > 0 ? heldChangesNote(held) : null, question: withdrawalQuestion(sent, data.portals) || null };
 }
+
+/** Întrebarea dinaintea reluării: se trimit doar unitățile nebifate, cele bifate rămân cum sunt. */
+export const resumeQuestion = (portal: string, count: number) => `Trimiți pe ${portal} ${count === 1 ? "unitatea rămasă" : `cele ${count} unități rămase`}? Unitățile deja bifate nu se retrimit.`;
+export const MOBILE_DEVELOPMENT_UNCONFIRMED = "Confirmă operația înainte de a o porni.";
+export const MOBILE_DEVELOPMENT_RESYNC_QUESTION = "Pornești resincronizarea pentru toate ansamblurile pe care le poți edita?";
 
 // ---------- alocare și resincronizare ----------
 
@@ -421,6 +427,7 @@ export function toMobileResync(result: DevelopmentResyncResult) {
     message: started ? RESYNC_STARTED : rows.length === 0 ? RESYNC_UP_TO_DATE : !canStart ? RESYNC_NOTHING_TO_START : null,
     rows: rows.map((d) => ({ id: d.id, name: d.name || "Ansamblu fără nume", lines: resyncLines(d) })),
     warning: started ? null : resyncRemovalWarning(result.totals.remove),
+    question: MOBILE_DEVELOPMENT_RESYNC_QUESTION,
     canStart,
   };
 }

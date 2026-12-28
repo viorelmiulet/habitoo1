@@ -147,6 +147,12 @@ export default function RootLayout() {
                         <Stack.Screen name="collaboration/offer/[id]" options={{ title: "Ofertă" }} />
                         <Stack.Screen name="collaboration/propose" options={{ title: "Propune unui client" }} />
                         <Stack.Screen name="collaboration/proposal/[id]" options={{ title: "Propunere" }} />
+                        <Stack.Screen name="developments/index" options={{ title: "Ansambluri" }} />
+                        <Stack.Screen name="developments/[id]" options={{ title: "Ansamblu" }} />
+                        <Stack.Screen name="developments/portals" options={{ title: "Portalurile ansamblului" }} />
+                        <Stack.Screen name="developments/allocate" options={{ title: "Alocă proprietăți" }} />
+                        <Stack.Screen name="developments/edit" options={{ title: "Editează ansamblul" }} />
+                        <Stack.Screen name="developments/resync" options={{ title: "Resincronizează toate" }} />
                         <Stack.Screen name="contracts/index" options={{ title: "Contracte" }} />
                         <Stack.Screen name="contracts/[id]" options={{ title: "Contract" }} />
                         <Stack.Screen name="contracts/new" options={{ title: "Contract nou" }} />

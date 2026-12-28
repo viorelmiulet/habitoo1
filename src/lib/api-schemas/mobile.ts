@@ -1215,3 +1215,182 @@ export const CollaborationProposalDetail = CollaborationProposalSummary.extend({
   /** Stările care se pot alege, în ordinea de pe site. */
   statuses: z.array(z.object({ value: CollaborationStatus, label: z.string() })),
 });
+
+// ---------- Ansambluri (MB7) ----------
+
+const developmentChoice = z.object({ key: z.string(), label: z.string() });
+
+export const DevelopmentSummary = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  developer: z.string().nullable(),
+  place: z.string().nullable(),
+  stage: z.string().nullable(),
+  delivery: z.string().nullable(),
+  activeUnits: z.number(),
+  totalUnits: z.number(),
+  /** Intervalul de preț, gata scris ca pe site. */
+  price: z.string().nullable(),
+  agent: z.string().nullable(),
+  status: z.string(),
+  statusLabel: z.string(),
+  photoUrl: z.string().nullable(),
+});
+
+export const DevelopmentFilters = z.object({
+  q: z.string().trim().max(100).optional(),
+  status: z.string().max(20).optional(),
+  offset: z.number().int().min(0).max(100000).optional(),
+});
+
+export const DevelopmentPage = z.object({
+  developments: z.array(DevelopmentSummary),
+  total: z.number(),
+  nextOffset: z.number().nullable(),
+  statuses: z.array(developmentChoice),
+  /** Butonul „Resincronizează toate”, după regula site-ului. */
+  canResync: z.boolean(),
+  webNote: z.string(),
+});
+
+/** O operație din fundal (alocare sau operație pe unități), cu rândurile de pe site. */
+export const DevelopmentJob = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  running: z.boolean(),
+  failed: z.boolean(),
+  processed: z.number(),
+  total: z.number(),
+  line: z.string(),
+  error: z.string().nullable(),
+  details: z.array(z.string()),
+});
+
+export const DevelopmentForm = z.object({
+  name: z.string().max(300),
+  developerName: z.string().max(300),
+  developerWebsite: z.string().max(500),
+  developerPhone: z.string().max(60),
+  developerEmail: z.string().max(320),
+  status: z.string().max(20),
+  constructionStage: z.string().max(100),
+  deliveryDate: z.string().max(20),
+  description: z.string().max(20000),
+  district: z.string().max(200),
+  buildingsCount: z.string().max(12),
+  floorsCount: z.string().max(12),
+  totalUnits: z.string().max(12),
+  priceFrom: z.string().max(20),
+  priceTo: z.string().max(20),
+  currency: z.string().max(8),
+});
+
+export const DevelopmentDetail = DevelopmentSummary.extend({
+  description: z.string().nullable(),
+  rows: z.array(z.object({ label: z.string(), value: z.string() })),
+  photos: z.array(z.object({ id: z.uuid(), url: z.string() })),
+  canEdit: z.boolean(),
+  /** Datele principale care se pot edita pe telefon; lipsește când agentul nu are drept de editare. */
+  form: DevelopmentForm.nullable(),
+  choices: z.object({ statuses: z.array(developmentChoice), stages: z.array(z.string()), currencies: z.array(z.string()) }),
+  webNote: z.string(),
+  allocation: DevelopmentJob.nullable(),
+  unitOperation: DevelopmentJob.nullable(),
+});
+
+export const DevelopmentSave = z.object({ id: z.uuid(), form: DevelopmentForm.partial() });
+
+export const DevelopmentUnitsAsk = z.object({ id: z.uuid(), offset: z.number().int().min(0).max(100000).optional() });
+
+export const DevelopmentUnits = z.object({
+  units: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      reference: z.string().nullable(),
+      facts: z.string().nullable(),
+      price: z.string().nullable(),
+      statusLabel: z.string(),
+      publication: z.string(),
+      /** Copie alocată dintr-un anunț original. */
+      copy: z.boolean(),
+      photoUrl: z.string().nullable(),
+    }),
+  ),
+  total: z.number(),
+  nextOffset: z.number().nullable(),
+});
+
+export const DevelopmentPortals = z.object({
+  canEdit: z.boolean(),
+  cards: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      logos: z.array(z.string()),
+      checked: z.boolean(),
+      parentOnly: z.boolean(),
+      /** De ce bifa nu se poate schimba acum; null = liberă. Un portal în lucru îl blochează doar pe el. */
+      locked: z.string().nullable(),
+      working: z.string().nullable(),
+      lines: z.array(z.string()),
+      error: z.string().nullable(),
+      link: z.object({ label: z.string(), url: z.string() }).nullable(),
+      resume: z.object({ label: z.string(), count: z.number(), question: z.string() }).nullable(),
+    }),
+  ),
+  notes: z.array(z.string()),
+  running: z.array(z.object({ id: z.uuid(), line: z.string(), processed: z.number(), total: z.number() })),
+  last: z.object({ id: z.uuid(), title: z.string(), line: z.string(), errors: z.array(z.string()) }).nullable(),
+  contact: z.string(),
+  storia: z
+    .object({
+      title: z.string(),
+      status: z.string(),
+      alerts: z.array(z.string()),
+      gate: z.string().nullable(),
+      note: z.string(),
+      canPublish: z.boolean(),
+      canWithdraw: z.boolean(),
+      withdrawQuestion: z.string(),
+      units: z.array(z.object({ id: z.uuid(), kind: z.string(), status: z.string(), error: z.string().nullable() })),
+    })
+    .nullable(),
+});
+
+export const DevelopmentPortalsSave = z.object({
+  id: z.uuid(),
+  changes: z.array(z.object({ portalKey: z.string().min(1).max(100), enabled: z.boolean() })).min(1).max(100),
+  /** Agentul a răspuns „da” la întrebarea de retragere primită la prima trimitere. */
+  confirmed: z.boolean().optional(),
+});
+
+export const DevelopmentPortalsSaved = z.object({
+  saved: z.boolean(),
+  message: z.string().nullable(),
+  /** Întrebarea de confirmat înainte de o retragere; nimic nu s-a salvat cât timp e prezentă. */
+  question: z.string().nullable(),
+});
+
+export const DevelopmentResumeAsk = z.object({ id: z.uuid(), portalKey: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,99}$/), confirm: z.boolean() });
+export const DevelopmentStarted = z.object({ started: z.boolean(), message: z.string() });
+export const DevelopmentStoriaAsk = z.object({ id: z.uuid(), withdraw: z.boolean(), confirm: z.boolean().optional() });
+
+export const DevelopmentCandidatesAsk = z.object({ id: z.uuid(), q: z.string().trim().max(100).optional() });
+export const DevelopmentCandidates = z.object({
+  candidates: z.array(z.object({ id: z.uuid(), title: z.string(), reference: z.string().nullable() })),
+  /** Câte anunțuri se pot aloca într-o singură pornire. */
+  max: z.number(),
+});
+export const DevelopmentAllocateAsk = z.object({ id: z.uuid(), propertyIds: z.array(z.uuid()).min(1).max(200), confirm: z.boolean() });
+
+export const DevelopmentResyncAsk = z.object({ mode: z.enum(["check", "start"]), confirm: z.boolean().optional() });
+export const DevelopmentResync = z.object({
+  started: z.boolean(),
+  description: z.string(),
+  message: z.string().nullable(),
+  rows: z.array(z.object({ id: z.uuid(), name: z.string(), lines: z.array(z.object({ label: z.string(), value: z.string() })) })),
+  warning: z.string().nullable(),
+  question: z.string(),
+  canStart: z.boolean(),
+});
