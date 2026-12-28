@@ -1285,6 +1285,23 @@ export function createMobileRequest(input: CreateMobileRequestInput): Promise<Cr
   return api.post<CreateMobileRequestOutput>(`/api/public/mobile/requests`, input).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["buy","rent","invest"]}}}) as CreateMobileRequestOutput);
 }
 
+export interface CreateMobileTicketInput {
+  requestId: string;
+  subject: string;
+  body: string;
+  category: "technical" | "billing" | "feature_request" | "data_import" | "account_access" | "other";
+  images?: number;
+}
+export interface CreateMobileTicketOutput {
+  id: string;
+  message: string;
+  repeated: boolean;
+}
+/** Deschide un tichet de suport, cu imaginile deja încărcate. Aceeași cheie trimisă de două ori nu deschide două tichete. */
+export function createMobileTicket(input: CreateMobileTicketInput): Promise<CreateMobileTicketOutput> {
+  return api.post<CreateMobileTicketOutput>(`/api/public/mobile/tickets`, input);
+}
+
 export interface DecideMobileHabiActionInput {
   source: "crm" | "manager";
   runId: string;
@@ -1542,6 +1559,49 @@ export interface GetMobileAcpReportUrlOutput {
 /** Adresa temporară (10 minute) a PDF-ului unui raport, pentru deschidere sau distribuire. */
 export function getMobileAcpReportUrl(input: GetMobileAcpReportUrlInput): Promise<GetMobileAcpReportUrlOutput> {
   return api.post<GetMobileAcpReportUrlOutput>(`/api/public/mobile/acp/report-url`, input);
+}
+
+export interface GetMobileAgencySettingsOutput {
+  canEdit: boolean;
+  readOnlyNote: string | null;
+  groups: {
+    title: string;
+    description: string;
+    lines: {
+      label: string;
+      value: string;
+    }[];
+    fields: {
+      key: string;
+      label: string;
+      value: string;
+      keyboard: string;
+      multiline: boolean;
+      placeholder: string | null;
+    }[];
+  }[];
+  logo: {
+    url: string | null;
+    note: string;
+  };
+  seriesTitle: string;
+  series: {
+    kind: string;
+    label: string;
+    series: string;
+    nextNumber: number;
+    next: string;
+  }[];
+  plan: {
+    label: string;
+    value: string;
+    note: string;
+  };
+  webNote: string;
+}
+/** Datele agenției, contactul, sigla și seriile de numerotare a contractelor; doar pentru administratorul agenției. Fără chei, tokenuri sau date de plată. */
+export function getMobileAgencySettings(): Promise<GetMobileAgencySettingsOutput> {
+  return api.get<GetMobileAgencySettingsOutput>(`/api/public/mobile/agency-settings`);
 }
 
 export interface GetMobileAiOverviewOutput {
@@ -3106,6 +3166,168 @@ export function getMobileStudio(): Promise<GetMobileStudioOutput> {
   return api.get<GetMobileStudioOutput>(`/api/public/mobile/studio`);
 }
 
+export interface GetMobileTeamOutput {
+  planLine: string;
+  seatsLine: string;
+  seatsBadge: {
+    label: string;
+    tone: string;
+  };
+  seatShare: number | null;
+  stats: {
+    label: string;
+    value: string;
+    tone: string;
+  }[];
+  canInvite: boolean;
+  upgradeHint: string | null;
+  inviteNote: string;
+  filters: {
+    key: string;
+    label: string;
+    count: number;
+  }[];
+  members: {
+    id: string;
+    name: string;
+    subtitle: string;
+    email: string | null;
+    phone: string | null;
+    active: boolean;
+    self: boolean;
+    badges: {
+      label: string;
+      tone: string;
+    }[];
+    filters: string[];
+  }[];
+  empty: string;
+  emptyFilter: string;
+  webNote: string;
+}
+/** Agenții agenției, cu rol, stare, contact și locurile din plan; doar pentru administratorul agenției, ca pe site. */
+export function getMobileTeam(): Promise<GetMobileTeamOutput> {
+  return api.get<GetMobileTeamOutput>(`/api/public/mobile/team`);
+}
+
+export interface GetMobileTeamMemberInput {
+  id: string;
+}
+export interface GetMobileTeamMemberOutput {
+  id: string;
+  name: string;
+  subtitle: string;
+  email: string | null;
+  phone: string | null;
+  active: boolean;
+  self: boolean;
+  badges: {
+    label: string;
+    tone: string;
+  }[];
+  filters: string[];
+  since: string;
+  numbers: {
+    label: string;
+    value: string;
+  }[];
+  action: {
+    activate: boolean;
+    label: string;
+    question: string;
+    warning: string;
+    confirm: string;
+    busy: string;
+  } | null;
+  actionNote: string | null;
+  webNote: string;
+}
+/** Fișa unui agent din agenția celui care cere: date, numerele portofoliului și acțiunea permisă; doar pentru administrator. */
+export function getMobileTeamMember(input: GetMobileTeamMemberInput): Promise<GetMobileTeamMemberOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobileTeamMemberOutput>(`/api/public/mobile/team/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetMobileTicketInput {
+  id: string;
+}
+export interface GetMobileTicketOutput {
+  id: string;
+  subject: string;
+  category: string;
+  status: {
+    label: string;
+    tone: string;
+  };
+  lastMessageAt: string;
+  staffReplied: boolean;
+  openedBy: string;
+  createdAt: string;
+  canReply: boolean;
+  closedNote: string | null;
+  messages: {
+    id: string;
+    body: string;
+    at: string;
+    staff: boolean;
+    sender: string;
+    images: string[];
+  }[];
+  limits: {
+    subjectMin: number;
+    subjectMax: number;
+    bodyMin: number;
+    bodyMax: number;
+    replyMin: number;
+    images: number;
+    imageBytes: number;
+    imageNote: string;
+  };
+}
+/** Discuția unui tichet pe care cel care cere îl poate vedea, cu starea lui și imaginile atașate ca adrese temporare. */
+export function getMobileTicket(input: GetMobileTicketInput): Promise<GetMobileTicketOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobileTicketOutput>(`/api/public/mobile/tickets/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetMobileTicketsOutput {
+  description: string;
+  tickets: {
+    id: string;
+    subject: string;
+    category: string;
+    status: {
+      label: string;
+      tone: string;
+    };
+    lastMessageAt: string;
+    staffReplied: boolean;
+    openedBy: string;
+  }[];
+  categories: {
+    value: string;
+    label: string;
+  }[];
+  limits: {
+    subjectMin: number;
+    subjectMax: number;
+    bodyMin: number;
+    bodyMax: number;
+    replyMin: number;
+    images: number;
+    imageBytes: number;
+    imageNote: string;
+  };
+  empty: {
+    title: string;
+    description: string;
+  };
+}
+/** Tichetele de suport pe care le vede cel care cere: ale lui, iar administratorul pe ale agenției, ca pe site. */
+export function getMobileTickets(): Promise<GetMobileTicketsOutput> {
+  return api.get<GetMobileTicketsOutput>(`/api/public/mobile/tickets`);
+}
+
 export interface GetMobileWhatsappInboxOutput {
   connected: boolean;
   viaQr: boolean;
@@ -3188,6 +3410,21 @@ export interface ImportMobileOwnerListingOutput {
 export function importMobileOwnerListing(input: ImportMobileOwnerListingInput): Promise<ImportMobileOwnerListingOutput> {
   const { id, ...rest } = input;
   return api.post<ImportMobileOwnerListingOutput>(`/api/public/mobile/owner-listings/${encodeURIComponent(String(id))}/import`, rest);
+}
+
+export interface InviteMobileAgentInput {
+  requestId: string;
+  name: string;
+  email: string;
+  phone: string;
+}
+export interface InviteMobileAgentOutput {
+  message: string;
+  repeated: boolean;
+}
+/** Invită un agent în agenție, cu verificările de pe site. Aceeași cheie trimisă de două ori nu trimite două invitații. */
+export function inviteMobileAgent(input: InviteMobileAgentInput): Promise<InviteMobileAgentOutput> {
+  return api.post<InviteMobileAgentOutput>(`/api/public/mobile/team`, input);
 }
 
 export interface ListMobileAcpInput {
@@ -3921,6 +4158,9 @@ export interface ListMobileNotificationsOutput {
       detail: string | null;
       tone: "success" | "error" | "info" | "neutral" | "__unknown__";
     };
+    ticket?: {
+      id: string | null;
+    } | null;
   }[];
   hasMore: boolean;
   unread: number;
@@ -4425,6 +4665,55 @@ export function removeMobilePropertyPhoto(input: RemoveMobilePropertyPhotoInput)
   return api.delete<RemoveMobilePropertyPhotoOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/photos/${encodeURIComponent(String(photoId))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
+export interface ReplyMobileTicketInput {
+  id: string;
+  requestId: string;
+  body: string;
+  images?: number;
+}
+export interface ReplyMobileTicketOutput {
+  ticket: {
+    id: string;
+    subject: string;
+    category: string;
+    status: {
+      label: string;
+      tone: string;
+    };
+    lastMessageAt: string;
+    staffReplied: boolean;
+    openedBy: string;
+    createdAt: string;
+    canReply: boolean;
+    closedNote: string | null;
+    messages: {
+      id: string;
+      body: string;
+      at: string;
+      staff: boolean;
+      sender: string;
+      images: string[];
+    }[];
+    limits: {
+      subjectMin: number;
+      subjectMax: number;
+      bodyMin: number;
+      bodyMax: number;
+      replyMin: number;
+      images: number;
+      imageBytes: number;
+      imageNote: string;
+    };
+  };
+  message: string;
+  repeated: boolean;
+}
+/** Răspunde pe un tichet deschis. Aceeași cheie trimisă de două ori nu adaugă două mesaje. */
+export function replyMobileTicket(input: ReplyMobileTicketInput): Promise<ReplyMobileTicketOutput> {
+  const { id, ...rest } = input;
+  return api.post<ReplyMobileTicketOutput>(`/api/public/mobile/tickets/${encodeURIComponent(String(id))}`, rest);
+}
+
 export interface RequestMobileDevelopmentStoriaInput {
   id: string;
   withdraw: boolean;
@@ -4504,6 +4793,73 @@ export interface ReviewMobileAcpComparablesOutput {
 export function reviewMobileAcpComparables(input: ReviewMobileAcpComparablesInput): Promise<ReviewMobileAcpComparablesOutput> {
   const { id, ...rest } = input;
   return api.post<ReviewMobileAcpComparablesOutput>(`/api/public/mobile/acp/${encodeURIComponent(String(id))}/review`, rest);
+}
+
+export interface SaveMobileAgencySettingsInput {
+  values?: {
+    name?: string;
+    legalRepresentative?: string;
+    legalRepresentativeTitle?: string;
+    phone?: string;
+    email?: string;
+    city?: string;
+    postalCode?: string;
+    publicDescription?: string;
+  };
+  /**
+   * @maxItems 3
+   */
+  series?: {
+    kind: "commission" | "viewing" | "exclusive_representation";
+    series: string;
+    nextNumber: number;
+  }[];
+  logoPath?: string;
+}
+export interface SaveMobileAgencySettingsOutput {
+  settings: {
+    canEdit: boolean;
+    readOnlyNote: string | null;
+    groups: {
+      title: string;
+      description: string;
+      lines: {
+        label: string;
+        value: string;
+      }[];
+      fields: {
+        key: string;
+        label: string;
+        value: string;
+        keyboard: string;
+        multiline: boolean;
+        placeholder: string | null;
+      }[];
+    }[];
+    logo: {
+      url: string | null;
+      note: string;
+    };
+    seriesTitle: string;
+    series: {
+      kind: string;
+      label: string;
+      series: string;
+      nextNumber: number;
+      next: string;
+    }[];
+    plan: {
+      label: string;
+      value: string;
+      note: string;
+    };
+    webNote: string;
+  };
+  message: string;
+}
+/** Salvează câmpurile schimbate, sigla încărcată și seriile schimbate, cu validările de pe site; drepturile din baza de date decid. */
+export function saveMobileAgencySettings(input: SaveMobileAgencySettingsInput = {}): Promise<SaveMobileAgencySettingsOutput> {
+  return api.post<SaveMobileAgencySettingsOutput>(`/api/public/mobile/agency-settings`, input);
 }
 
 export interface SaveMobileAutofillInput {
@@ -4985,6 +5341,48 @@ export function setMobilePropertyStatus(input: SetMobilePropertyStatusInput): Pr
   return api.post<SetMobilePropertyStatusOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/status`, rest).then((data) => _knownEnums(data, {"props":{"status":{"enum":["draft","active","reserved","negotiation","sold","rented","expired","archived"]}}}) as SetMobilePropertyStatusOutput);
 }
 
+export interface SetMobileTeamMemberActiveInput {
+  id: string;
+  active: boolean;
+}
+export interface SetMobileTeamMemberActiveOutput {
+  member: {
+    id: string;
+    name: string;
+    subtitle: string;
+    email: string | null;
+    phone: string | null;
+    active: boolean;
+    self: boolean;
+    badges: {
+      label: string;
+      tone: string;
+    }[];
+    filters: string[];
+    since: string;
+    numbers: {
+      label: string;
+      value: string;
+    }[];
+    action: {
+      activate: boolean;
+      label: string;
+      question: string;
+      warning: string;
+      confirm: string;
+      busy: string;
+    } | null;
+    actionNote: string | null;
+    webNote: string;
+  };
+  message: string;
+}
+/** Dezactivează sau reactivează un agent, cu aceleași verificări ca pe site (propriul cont, limita planului). */
+export function setMobileTeamMemberActive(input: SetMobileTeamMemberActiveInput): Promise<SetMobileTeamMemberActiveOutput> {
+  const { id, ...rest } = input;
+  return api.post<SetMobileTeamMemberActiveOutput>(`/api/public/mobile/team/${encodeURIComponent(String(id))}`, rest);
+}
+
 export interface SetMobileViewingDoneInput {
   id: string;
   done: boolean;
@@ -4997,6 +5395,15 @@ export interface SetMobileViewingDoneOutput {
 export function setMobileViewingDone(input: SetMobileViewingDoneInput): Promise<SetMobileViewingDoneOutput> {
   const { id, ...rest } = input;
   return api.post<SetMobileViewingDoneOutput>(`/api/public/mobile/viewings/${encodeURIComponent(String(id))}`, rest);
+}
+
+export interface StartMobileAgencyLogoOutput {
+  path: string;
+  uploadUrl: string;
+}
+/** Pregătește încărcarea siglei agenției: întoarce adresa la care telefonul trimite fișierul JPEG; doar pentru administrator. */
+export function startMobileAgencyLogo(): Promise<StartMobileAgencyLogoOutput> {
+  return api.post<StartMobileAgencyLogoOutput>(`/api/public/mobile/agency-settings/logo`);
 }
 
 export interface StartMobileContractSigningInput {
@@ -5098,6 +5505,19 @@ export interface StartMobileStudioUploadOutput {
 /** Pregătește încărcarea fotografiei pentru Studio AI: întoarce adresa la care telefonul trimite fișierul. */
 export function startMobileStudioUpload(): Promise<StartMobileStudioUploadOutput> {
   return api.post<StartMobileStudioUploadOutput>(`/api/public/mobile/studio/upload`);
+}
+
+export interface StartMobileTicketImageInput {
+  ticketId: string;
+  messageId: string;
+  index: number;
+}
+export interface StartMobileTicketImageOutput {
+  uploadUrl: string;
+}
+/** Pregătește încărcarea unei imagini pentru un mesaj încă netrimis al unui tichet: întoarce adresa la care telefonul trimite fișierul JPEG. */
+export function startMobileTicketImage(input: StartMobileTicketImageInput): Promise<StartMobileTicketImageOutput> {
+  return api.post<StartMobileTicketImageOutput>(`/api/public/mobile/tickets/upload`, input);
 }
 
 export interface SuggestMobileListingInput {

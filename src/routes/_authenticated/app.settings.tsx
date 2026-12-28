@@ -42,7 +42,7 @@ import { ProperstarFeedCard } from "@/components/app/ProperstarFeedCard";
 import { AccountAccessCard } from "@/components/app/AccountAccessCard";
 import { supabase } from "@/integrations/supabase/client";
 import { WHATSAPP_CONNECT_PATH, isLegacyWhatsappSettingsLink } from "@/lib/whatsapp/messages";
-import { AGENCY_FIELD_LABELS, validateRequiredAgencyField } from "@/lib/agency-public-data";
+import { agencyIdentityPatch, agencyIdentityRefusal } from "@/lib/agency-settings";
 import {
   AVATAR_BUCKET,
   AVATAR_MAX_BYTES,
@@ -307,21 +307,12 @@ function SettingsPage() {
       if (!canManageCollaborationDefault(user.role)) {
         throw new Error("Doar administratorul agenției poate modifica aceste date.");
       }
-      for (const f of ["email", "phone", "city", "postal_code"] as const) {
-        const msg = validateRequiredAgencyField(f, orgForm[f]);
-        if (msg) throw new Error(`${AGENCY_FIELD_LABELS[f]}: ${msg}`);
-      }
+      const refusal = agencyIdentityRefusal(orgForm);
+      if (refusal) throw new Error(refusal);
       const { error } = await supabase
         .from("organizations")
         .update({
-          name: orgForm.name,
-          city: orgForm.city || null,
-          postal_code: orgForm.postal_code || null,
-
-          phone: orgForm.phone || null,
-          email: orgForm.email || null,
-          legal_representative: orgForm.legal_representative || null,
-          legal_representative_title: orgForm.legal_representative_title || null,
+          ...agencyIdentityPatch(orgForm),
           collaboration_enabled: orgForm.collaboration_enabled,
           collab_default_commission_percent: parseOptionalCollaborationCommission(
             orgForm.collab_default_commission_percent,
@@ -330,7 +321,6 @@ function SettingsPage() {
             ? agencyCommissionDefaultsPatch(orgForm) : {}),
           ...commissionVatPatch(orgForm.commission_vat),
           storia_auto_republish: orgForm.storia_auto_republish,
-          public_description: orgForm.public_description.trim() || null,
         })
         .eq("id", user.organization.id);
       if (error) {

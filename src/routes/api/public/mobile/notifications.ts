@@ -22,6 +22,7 @@ import {
   type RepublishReport,
 } from "@/lib/mobile-inbox";
 
+import { notificationTicket } from "@/lib/mobile-admin";
 import { notificationDisplay } from "@/lib/notification-display";
 
 const PORTAL_DAYS_PAGE = 1000;
@@ -136,6 +137,7 @@ export const Route = createFileRoute("/api/public/mobile/notifications")({
                 webUrl: opens ? null : notificationWebUrl(base, row.link),
                 collaboration: notificationCollaboration(row.link),
                 display: notificationDisplay(row),
+                ticket: notificationTicket(row.link),
               };
             }),
             hasMore: rows.length > NOTIFICATIONS_PAGE,

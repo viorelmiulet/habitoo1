@@ -409,6 +409,8 @@ export const Notification = z.object({
   collaboration: z.object({ proposalId: z.uuid().nullable() }).nullable().optional(),
   /** Cum se arată notificarea: titlu scurt, detaliu și ton, din regula comună cu site-ul. `title` și `body` rămân textul salvat. */
   display: z.object({ title: z.string(), detail: z.string().nullable(), tone: z.enum(NOTIFICATION_TONES) }).optional(),
+  /** Notificare de suport: tichetul la care se referă (`null` când legătura nu îl numește). */
+  ticket: z.object({ id: z.uuid().nullable() }).nullable().optional(),
 });
 
 export const ListNotificationsInput = z.object({
@@ -1761,3 +1763,83 @@ export const Clips = z.object({
   })),
   total: z.number(), totalLabel: z.string(), nextPage: z.number().nullable(), note: z.string(), empty: z.string(),
 });
+
+/* ------------------------- Agenți, Setări agenție, Tichete ------------------------- */
+
+const adminBadge = z.object({ label: z.string(), tone: z.string() });
+const TeamMember = z.object({
+  id: z.uuid(), name: z.string(), subtitle: z.string(), email: z.string().nullable(), phone: z.string().nullable(),
+  active: z.boolean(), self: z.boolean(), badges: z.array(adminBadge), filters: z.array(z.string()),
+});
+export const Team = z.object({
+  planLine: z.string(), seatsLine: z.string(), seatsBadge: adminBadge, seatShare: z.number().nullable(),
+  stats: z.array(z.object({ label: z.string(), value: z.string(), tone: z.string() })),
+  canInvite: z.boolean(), upgradeHint: z.string().nullable(), inviteNote: z.string(),
+  filters: z.array(z.object({ key: z.string(), label: z.string(), count: z.number() })),
+  members: z.array(TeamMember), empty: z.string(), emptyFilter: z.string(), webNote: z.string(),
+});
+export const TeamMemberAsk = z.object({ id: z.uuid() });
+export const TeamMemberDetail = TeamMember.extend({
+  since: timestamp,
+  numbers: z.array(z.object({ label: z.string(), value: z.string() })),
+  action: z.object({ activate: z.boolean(), label: z.string(), question: z.string(), warning: z.string(), confirm: z.string(), busy: z.string() }).nullable(),
+  actionNote: z.string().nullable(), webNote: z.string(),
+});
+export const TeamActiveAsk = z.object({ id: z.uuid(), active: z.boolean() });
+export const TeamActiveDone = z.object({ member: TeamMemberDetail, message: z.string() });
+export const TeamInviteAsk = z.object({
+  /** Cheia cererii: aceeași la o reîncercare, ca invitația să nu plece de două ori. */
+  requestId: z.uuid(),
+  name: z.string().max(200), email: z.string().max(300), phone: z.string().max(40),
+});
+export const TeamInvited = z.object({ message: z.string(), repeated: z.boolean() });
+
+const settingsField = z.object({ key: z.string(), label: z.string(), value: z.string(), keyboard: z.string(), multiline: z.boolean(), placeholder: z.string().nullable() });
+export const AgencySettings = z.object({
+  canEdit: z.boolean(), readOnlyNote: z.string().nullable(),
+  groups: z.array(z.object({ title: z.string(), description: z.string(), lines: z.array(z.object({ label: z.string(), value: z.string() })), fields: z.array(settingsField) })),
+  logo: z.object({ url: z.string().nullable(), note: z.string() }),
+  seriesTitle: z.string(),
+  series: z.array(z.object({ kind: z.string(), label: z.string(), series: z.string(), nextNumber: z.number(), next: z.string() })),
+  plan: z.object({ label: z.string(), value: z.string(), note: z.string() }),
+  webNote: z.string(),
+});
+export const AgencySettingsSaveAsk = z.object({
+  /** Doar câmpurile schimbate; restul rămân cum sunt în CRM. */
+  values: z.object({
+    name: z.string().max(300).optional(), legalRepresentative: z.string().max(300).optional(), legalRepresentativeTitle: z.string().max(300).optional(),
+    phone: z.string().max(60).optional(), email: z.string().max(300).optional(), city: z.string().max(200).optional(), postalCode: z.string().max(20).optional(),
+    publicDescription: z.string().max(5000).optional(),
+  }).optional(),
+  series: z.array(z.object({ kind: z.enum(["commission", "viewing", "exclusive_representation"]), series: z.string().max(40), nextNumber: z.number().int().min(1).max(2147483646) })).max(3).optional(),
+  /** Calea siglei deja încărcate la adresa primită de la `startMobileAgencyLogo`. */
+  logoPath: z.string().min(1).max(300).optional(),
+});
+export const AgencySettingsSaved = z.object({ settings: AgencySettings, message: z.string() });
+export const AgencyLogoStart = z.object({ path: z.string(), uploadUrl: z.string() });
+
+const ticketLimits = z.object({ subjectMin: z.number(), subjectMax: z.number(), bodyMin: z.number(), bodyMax: z.number(), replyMin: z.number(), images: z.number(), imageBytes: z.number(), imageNote: z.string() });
+const TicketRow = z.object({ id: z.uuid(), subject: z.string(), category: z.string(), status: adminBadge, lastMessageAt: timestamp, staffReplied: z.boolean(), openedBy: z.string() });
+export const Tickets = z.object({
+  description: z.string(), tickets: z.array(TicketRow), categories: z.array(z.object({ value: z.string(), label: z.string() })), limits: ticketLimits,
+  empty: z.object({ title: z.string(), description: z.string() }),
+});
+export const TicketAsk = z.object({ id: z.uuid() });
+export const Ticket = TicketRow.extend({
+  createdAt: timestamp, canReply: z.boolean(), closedNote: z.string().nullable(),
+  messages: z.array(z.object({ id: z.uuid(), body: z.string(), at: timestamp, staff: z.boolean(), sender: z.string(), images: z.array(z.string()) })),
+  limits: ticketLimits,
+});
+export const TicketCreateAsk = z.object({
+  /** Cheia cererii, folosită ca id al tichetului: aceeași la o reîncercare, ca tichetul să nu se deschidă de două ori. */
+  requestId: z.uuid(),
+  subject: z.string().max(400), body: z.string().max(20000),
+  category: z.enum(["technical", "billing", "feature_request", "data_import", "account_access", "other"]),
+  /** Câte imagini au fost încărcate pentru acest mesaj. */
+  images: z.number().int().min(0).max(4).optional(),
+});
+export const TicketCreated = z.object({ id: z.uuid(), message: z.string(), repeated: z.boolean() });
+export const TicketReplyAsk = z.object({ id: z.uuid(), requestId: z.uuid(), body: z.string().max(20000), images: z.number().int().min(0).max(4).optional() });
+export const TicketReplied = z.object({ ticket: Ticket, message: z.string(), repeated: z.boolean() });
+export const TicketImageAsk = z.object({ ticketId: z.uuid(), messageId: z.uuid(), index: z.number().int().min(0).max(3) });
+export const TicketImageStart = z.object({ uploadUrl: z.string() });

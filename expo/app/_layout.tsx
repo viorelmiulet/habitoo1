@@ -160,6 +160,13 @@ export default function RootLayout() {
                         <Stack.Screen name="commissions/edit" options={{ title: "Adaugă comision" }} />
                         <Stack.Screen name="commissions/report" options={{ title: "Rapoarte comisioane" }} />
                         <Stack.Screen name="goals/index" options={{ title: "Obiective" }} />
+                        <Stack.Screen name="team/index" options={{ title: "Agenți" }} />
+                        <Stack.Screen name="team/[id]" options={{ title: "Agent" }} />
+                        <Stack.Screen name="team/invite" options={{ title: "Adaugă agent" }} />
+                        <Stack.Screen name="agency-settings" options={{ title: "Setări agenție" }} />
+                        <Stack.Screen name="tickets/index" options={{ title: "Tichetele mele" }} />
+                        <Stack.Screen name="tickets/new" options={{ title: "Tichet nou" }} />
+                        <Stack.Screen name="tickets/[id]" options={{ title: "Tichet" }} />
                         <Stack.Screen name="goals/edit" options={{ title: "Obiectiv" }} />
                         <Stack.Screen name="reports/index" options={{ title: "Rapoarte" }} />
                         <Stack.Screen name="developments/index" options={{ title: "Ansambluri" }} />

@@ -12,6 +12,7 @@ import { useNow } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { type Notice, noticeRoute } from "@/lib/inbox";
+import { ticketNoticeRoute } from "@/lib/admin";
 import { collabNoticeRoute } from "@/lib/collaboration";
 import { readable } from "@/lib/layout";
 import {
@@ -141,7 +142,7 @@ export default function NotificationsScreen() {
 
   const open = (notice: Notice) => {
     if (!notice.read) markRead(notice);
-    const route = noticeRoute(notice.opens) ?? collabNoticeRoute(notice);
+    const route = noticeRoute(notice.opens) ?? collabNoticeRoute(notice) ?? ticketNoticeRoute(notice);
     if (route) router.push(route as Href);
     else if (notice.webUrl) Linking.openURL(notice.webUrl).catch(() => toast.show({ message: "Pagina nu a putut fi deschisă" }));
   };
@@ -309,7 +310,7 @@ export default function NotificationsScreen() {
             );
           }
           const item = row.notice;
-          const route = noticeRoute(item.opens) ?? collabNoticeRoute(item);
+          const route = noticeRoute(item.opens) ?? collabNoticeRoute(item) ?? ticketNoticeRoute(item);
           const shown = noticeDisplay(item);
           // A success is green and an error red, read or not; other news keep the colour of their kind while unread.
           const toneName = shown.tone === "success" ? "green" : item.read ? null : (noticeTone(item.kind) ?? "copper");

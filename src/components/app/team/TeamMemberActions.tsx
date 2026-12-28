@@ -32,19 +32,11 @@ import {
   type TeamOverview,
 } from "@/lib/agency-team.functions";
 
+import { memberPermissions } from "@/lib/agency-team";
+
 export const teamQueryKey = ["agency", "team"] as const;
 
-/** Ce poate face managerul asupra unui membru; aceleași reguli ca înainte. */
-export function memberPermissions(member: TeamMember, currentUserId: string | undefined) {
-  const isAgent = member.roles.includes("agent");
-  const isSelf = member.id === currentUserId;
-  return {
-    canEdit: (isAgent && !member.roles.includes("agency_admin")) || isSelf,
-    canToggle: isAgent && !isSelf,
-    canRemove: isAgent && !isSelf,
-    canMove: true,
-  };
-}
+export { memberPermissions };
 
 /** Acțiunile unui membru al echipei, ca meniu (listă) sau ca butoane (pagina agentului). */
 export function TeamMemberActions({

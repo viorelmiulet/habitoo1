@@ -104,6 +104,21 @@ import {
   getMobileFloorPlan,
   getMobileStudio,
   listMobileClips,
+  getMobileTeam,
+  getMobileTeamMember,
+  setMobileTeamMemberActive,
+  inviteMobileAgent,
+  getMobileAgencySettings,
+  saveMobileAgencySettings,
+  startMobileAgencyLogo,
+  getMobileTickets,
+  getMobileTicket,
+  createMobileTicket,
+  replyMobileTicket,
+  startMobileTicketImage,
+  type InviteMobileAgentInput,
+  type SaveMobileAgencySettingsInput,
+  type CreateMobileTicketInput,
   listMobileFloorPlans,
   refreshMobileStudioItem,
   startMobileFloorPlan,
@@ -175,6 +190,8 @@ import { type ContractDetail, type ContractFilters, contractFilterInput, type Co
 import { problemKind, problemText, serverSentence } from "./problems";
 import { sampleContractCheck, sampleContractContact, sampleContractCreate, sampleContractForm, sampleContractInventory, sampleContractProperties, sampleContractProperty, sampleContractScan } from "./sample-data";
 import { sampleAcp, sampleAcpCreate, sampleAcpForm, sampleAcpList, sampleAcpNewVersion, sampleAcpOverride, sampleAcpReport, sampleAcpReports, sampleAcpReportUrl, sampleAcpRerun, sampleAcpReview, sampleAcpVersions } from "./sample-data";
+import { sampleAgencySettings, sampleAgencySettingsSave, sampleTeam, sampleTeamInvite, sampleTeamMember, sampleTeamSetActive, sampleTicket, sampleTicketCreate, sampleTicketReply, sampleTickets } from "./sample-admin";
+import { adminProblem, type AgencySettings, IMAGE_TOO_BIG, imageProblem, SaidProblem, type Team, type TeamMemberDetail, type Ticket, type TicketImage, type TicketLimits, type Tickets } from "./admin";
 import { sampleClips, sampleFloorPlan, sampleFloorPlanDelete, sampleFloorPlans, sampleFloorPlanStart, sampleStudio, sampleStudioDelete, sampleStudioRefresh, sampleStudioStart } from "./sample-media";
 import { type Clips, type FloorPlan, type FloorPlans, mediaProblem, type Studio, type StudioItem } from "./media";
 import { sampleCommission, sampleCommissionForm, sampleCommissionReport, sampleCommissions, sampleCommissionSave, sampleCommissionStatus, sampleGoals, sampleGoalSave, sampleReports } from "./sample-results";
@@ -424,6 +441,18 @@ type Store = {
   fetchFloorPlan: (id: string) => Promise<{ item: FloorPlan }>;
   deleteFloorPlan: (id: string) => Promise<{ ok: boolean; message: string }>;
   fetchClips: (page: number) => Promise<Clips>;
+  fetchTeam: () => Promise<Team>;
+  fetchTeamMember: (id: string) => Promise<TeamMemberDetail>;
+  setTeamMemberActive: (id: string, active: boolean) => Promise<{ member: TeamMemberDetail; message: string }>;
+  inviteAgent: (input: InviteMobileAgentInput) => Promise<{ message: string; repeated: boolean }>;
+  fetchAgencySettings: () => Promise<AgencySettings>;
+  /** Saves the changed fields and series; a newly chosen logo is uploaded first and saved with them. */
+  saveAgencySettings: (input: Omit<SaveMobileAgencySettingsInput, "logoPath">, logo: PickedPhoto | null) => Promise<{ settings: AgencySettings; message: string }>;
+  fetchTickets: () => Promise<Tickets>;
+  fetchTicket: (id: string) => Promise<Ticket>;
+  /** Opens a ticket: the pictures are measured and uploaded first, then the ticket is sent under the same key. */
+  createTicket: (input: CreateMobileTicketInput, images: TicketImage[], limits: TicketLimits, onStage?: (stage: "upload" | "send") => void) => Promise<{ id: string; message: string; repeated: boolean }>;
+  replyTicket: (input: { id: string; requestId: string; body: string }, images: TicketImage[], limits: TicketLimits, onStage?: (stage: "upload" | "send") => void) => Promise<{ ticket: Ticket; message: string; repeated: boolean }>;
   contractFilters: ContractFilters;
   setContractFilters: (filters: ContractFilters) => void;
   /** The contracts the agent sees on the site too, with the filter choices and their names. */
@@ -493,6 +522,16 @@ export function ownerLoadProblem(error: unknown, what: "list" | "listing"): Owne
 /** Why an Ansambluri screen could not load. */
 export function resultsLoadProblem(error: unknown, what: Parameters<typeof resultsProblem>[1]): OwnerProblem {
   return resultsProblem(problemKind(error), what, serverSentence(error));
+}
+
+/** Why an Agenți, Setări agenție or Tichete screen could not load. */
+export function adminLoadProblem(error: unknown, what: Parameters<typeof adminProblem>[1]): OwnerProblem {
+  return adminProblem(problemKind(error), what, serverSentence(error));
+}
+
+/** What a failed send says: the phone's own sentence (a picture too large), else the CRM's, else the screen's. */
+export function adminActionProblem(error: unknown, fallback: string): string {
+  return error instanceof SaidProblem ? error.message : problemText(error, fallback);
 }
 
 /** Why a Studio AI, Floor Planner or „Clipurile mele” screen could not load. */
@@ -1572,6 +1611,61 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const fetchFloorPlan = useCallback(async (id: string) => (isSampleData() ? sampleFloorPlan(id) : getMobileFloorPlan({ id })), []);
   const deleteFloorPlan = useCallback(async (id: string) => (isSampleData() ? sampleFloorPlanDelete(id) : deleteMobileFloorPlan({ id })), []);
   const fetchClips = useCallback(async (page: number) => (isSampleData() ? sampleClips(page) : listMobileClips(page > 1 ? { page } : {})), []);
+  const fetchTeam = useCallback(async () => (isSampleData() ? sampleTeam() : getMobileTeam()), []);
+  const fetchTeamMember = useCallback(async (id: string) => (isSampleData() ? sampleTeamMember(id) : getMobileTeamMember({ id })), []);
+  const setTeamMemberActive = useCallback(async (id: string, active: boolean) => (isSampleData() ? sampleTeamSetActive(id, active) : setMobileTeamMemberActive({ id, active })), []);
+  const inviteAgent = useCallback(async (input: InviteMobileAgentInput) => (isSampleData() ? sampleTeamInvite(input) : inviteMobileAgent(input)), []);
+  const fetchAgencySettings = useCallback(async () => (isSampleData() ? sampleAgencySettings() : getMobileAgencySettings()), []);
+  const saveAgencySettings = useCallback(async (input: Omit<SaveMobileAgencySettingsInput, "logoPath">, logo: PickedPhoto | null) => {
+    if (isSampleData()) return sampleAgencySettingsSave(input, logo?.uri ?? null);
+    let logoPath: string | undefined;
+    if (logo) {
+      const { path, uploadUrl } = await startMobileAgencyLogo();
+      await sendPhoto(uploadUrl, logo);
+      logoPath = path;
+    }
+    return saveMobileAgencySettings({ ...input, ...(logoPath ? { logoPath } : {}) });
+  }, []);
+  const fetchTickets = useCallback(async () => (isSampleData() ? sampleTickets() : getMobileTickets()), []);
+  const fetchTicket = useCallback(async (id: string) => (isSampleData() ? sampleTicket(id) : getMobileTicket({ id })), []);
+  // The pictures of a message: each is measured before anything is sent, then goes to the address the CRM prepared for it.
+  const sendTicketImages = useCallback(async (ticketId: string, messageId: string, images: TicketImage[], limits: TicketLimits) => {
+    const files: Blob[] = [];
+    for (const image of images) {
+      const file = await (await fetch(image.uri)).blob();
+      if (imageProblem({ uri: image.uri, bytes: file.size }, limits)) throw new SaidProblem(IMAGE_TOO_BIG);
+      files.push(file);
+    }
+    for (const [index, file] of files.entries()) {
+      const { uploadUrl } = await startMobileTicketImage({ ticketId, messageId, index });
+      const answer = await fetch(uploadUrl, { method: "PUT", headers: { "content-type": "image/jpeg", "cache-control": "max-age=3600" }, body: file });
+      if (!answer.ok) throw new SaidProblem("O imagine nu a putut fi încărcată. Încearcă din nou.");
+    }
+  }, []);
+  const createTicket = useCallback(
+    async (input: CreateMobileTicketInput, images: TicketImage[], limits: TicketLimits, onStage?: (stage: "upload" | "send") => void) => {
+      if (isSampleData()) return sampleTicketCreate(input, images.map((image) => image.uri));
+      if (images.length > 0) {
+        onStage?.("upload");
+        await sendTicketImages(input.requestId, input.requestId, images, limits);
+      }
+      onStage?.("send");
+      return createMobileTicket(input);
+    },
+    [sendTicketImages],
+  );
+  const replyTicket = useCallback(
+    async (input: { id: string; requestId: string; body: string }, images: TicketImage[], limits: TicketLimits, onStage?: (stage: "upload" | "send") => void) => {
+      if (isSampleData()) return sampleTicketReply(input.id, input.requestId, input.body, images.map((image) => image.uri));
+      if (images.length > 0) {
+        onStage?.("upload");
+        await sendTicketImages(input.id, input.requestId, images, limits);
+      }
+      onStage?.("send");
+      return replyMobileTicket({ ...input, ...(images.length > 0 ? { images: images.length } : {}) });
+    },
+    [sendTicketImages],
+  );
   const fetchAcpList = useCallback(async (q: string, offset: number, propertyId?: string | null) => (isSampleData() ? sampleAcpList(q, offset, propertyId) : listMobileAcp(acpListInput(q, offset, propertyId))), []);
   const fetchAcpForm = useCallback(async (q: string, propertyId?: string | null) => (isSampleData() ? sampleAcpForm(q, propertyId) : getMobileAcpForm({ ...(q.trim() ? { q: q.trim().slice(0, 100) } : {}), ...(propertyId ? { propertyId } : {}) })), []);
   const createAcp = useCallback(
@@ -1833,6 +1927,16 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       fetchCommissionReport,
       fetchGoals,
       saveGoal,
+      fetchTeam,
+      fetchTeamMember,
+      setTeamMemberActive,
+      inviteAgent,
+      fetchAgencySettings,
+      saveAgencySettings,
+      fetchTickets,
+      fetchTicket,
+      createTicket,
+      replyTicket,
       fetchReports,
       fetchStudio,
       startStudio,
@@ -1873,7 +1977,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       createContract,
       saveContractInventory,
     }),
-    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchCommissions, fetchCommission, fetchCommissionForm, saveCommission, setCommissionStatus, fetchCommissionReport, fetchGoals, saveGoal, fetchReports, fetchStudio, startStudio, refreshStudioItem, deleteStudioItem, fetchFloorPlans, startFloorPlan, fetchFloorPlan, deleteFloorPlan, fetchClips, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchCommissions, fetchCommission, fetchCommissionForm, saveCommission, setCommissionStatus, fetchCommissionReport, fetchGoals, saveGoal, fetchTeam, fetchTeamMember, setTeamMemberActive, inviteAgent, fetchAgencySettings, saveAgencySettings, fetchTickets, fetchTicket, createTicket, replyTicket, fetchReports, fetchStudio, startStudio, refreshStudioItem, deleteStudioItem, fetchFloorPlans, startFloorPlan, fetchFloorPlan, deleteFloorPlan, fetchClips, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

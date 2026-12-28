@@ -5959,6 +5959,78 @@
       }
     },
     {
+      "name": "createMobileTicket",
+      "method": "POST",
+      "path": "/api/public/mobile/tickets",
+      "file": "src/routes/api/public/mobile/tickets.ts",
+      "summary": "Deschide un tichet de suport, cu imaginile deja încărcate. Aceeași cheie trimisă de două ori nu deschide două tichete.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "technical",
+              "billing",
+              "feature_request",
+              "data_import",
+              "account_access",
+              "other"
+            ]
+          },
+          "images": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          }
+        },
+        "required": [
+          "requestId",
+          "subject",
+          "body",
+          "category"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "message": {
+            "type": "string"
+          },
+          "repeated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "message",
+          "repeated"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "decideMobileHabiAction",
       "method": "POST",
       "path": "/api/public/mobile/habi/decision",
@@ -7192,6 +7264,207 @@
         },
         "required": [
           "url"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileAgencySettings",
+      "method": "GET",
+      "path": "/api/public/mobile/agency-settings",
+      "file": "src/routes/api/public/mobile/agency-settings.ts",
+      "summary": "Datele agenției, contactul, sigla și seriile de numerotare a contractelor; doar pentru administratorul agenției. Fără chei, tokenuri sau date de plată.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "canEdit": {
+            "type": "boolean"
+          },
+          "readOnlyNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "keyboard": {
+                        "type": "string"
+                      },
+                      "multiline": {
+                        "type": "boolean"
+                      },
+                      "placeholder": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "label",
+                      "value",
+                      "keyboard",
+                      "multiline",
+                      "placeholder"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "title",
+                "description",
+                "lines",
+                "fields"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "logo": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url",
+              "note"
+            ],
+            "additionalProperties": false
+          },
+          "seriesTitle": {
+            "type": "string"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "series": {
+                  "type": "string"
+                },
+                "nextNumber": {
+                  "type": "number"
+                },
+                "next": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "label",
+                "series",
+                "nextNumber",
+                "next"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "plan": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "value",
+              "note"
+            ],
+            "additionalProperties": false
+          },
+          "webNote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "canEdit",
+          "readOnlyNote",
+          "groups",
+          "logo",
+          "seriesTitle",
+          "series",
+          "plan",
+          "webNote"
         ],
         "additionalProperties": false
       }
@@ -15438,6 +15711,743 @@
       }
     },
     {
+      "name": "getMobileTeam",
+      "method": "GET",
+      "path": "/api/public/mobile/team",
+      "file": "src/routes/api/public/mobile/team.ts",
+      "summary": "Agenții agenției, cu rol, stare, contact și locurile din plan; doar pentru administratorul agenției, ca pe site.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "planLine": {
+            "type": "string"
+          },
+          "seatsLine": {
+            "type": "string"
+          },
+          "seatsBadge": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "tone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "tone"
+            ],
+            "additionalProperties": false
+          },
+          "seatShare": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stats": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                },
+                "tone": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value",
+                "tone"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "canInvite": {
+            "type": "boolean"
+          },
+          "upgradeHint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inviteNote": {
+            "type": "string"
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "count"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "subtitle": {
+                  "type": "string"
+                },
+                "email": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "phone": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "self": {
+                  "type": "boolean"
+                },
+                "badges": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "tone": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "tone"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "filters": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "subtitle",
+                "email",
+                "phone",
+                "active",
+                "self",
+                "badges",
+                "filters"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "empty": {
+            "type": "string"
+          },
+          "emptyFilter": {
+            "type": "string"
+          },
+          "webNote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "planLine",
+          "seatsLine",
+          "seatsBadge",
+          "seatShare",
+          "stats",
+          "canInvite",
+          "upgradeHint",
+          "inviteNote",
+          "filters",
+          "members",
+          "empty",
+          "emptyFilter",
+          "webNote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileTeamMember",
+      "method": "GET",
+      "path": "/api/public/mobile/team/$id",
+      "file": "src/routes/api/public/mobile/team.$id.ts",
+      "summary": "Fișa unui agent din agenția celui care cere: date, numerele portofoliului și acțiunea permisă; doar pentru administrator.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "self": {
+            "type": "boolean"
+          },
+          "badges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "tone": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "tone"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "numbers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "activate": {
+                    "type": "boolean"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "question": {
+                    "type": "string"
+                  },
+                  "warning": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "string"
+                  },
+                  "busy": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "activate",
+                  "label",
+                  "question",
+                  "warning",
+                  "confirm",
+                  "busy"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actionNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "webNote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "subtitle",
+          "email",
+          "phone",
+          "active",
+          "self",
+          "badges",
+          "filters",
+          "since",
+          "numbers",
+          "action",
+          "actionNote",
+          "webNote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileTicket",
+      "method": "GET",
+      "path": "/api/public/mobile/tickets/$id",
+      "file": "src/routes/api/public/mobile/tickets.$id.ts",
+      "summary": "Discuția unui tichet pe care cel care cere îl poate vedea, cu starea lui și imaginile atașate ca adrese temporare.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "status": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "tone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "tone"
+            ],
+            "additionalProperties": false
+          },
+          "lastMessageAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "staffReplied": {
+            "type": "boolean"
+          },
+          "openedBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "canReply": {
+            "type": "boolean"
+          },
+          "closedNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "body": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                },
+                "staff": {
+                  "type": "boolean"
+                },
+                "sender": {
+                  "type": "string"
+                },
+                "images": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "body",
+                "at",
+                "staff",
+                "sender",
+                "images"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "subjectMin": {
+                "type": "number"
+              },
+              "subjectMax": {
+                "type": "number"
+              },
+              "bodyMin": {
+                "type": "number"
+              },
+              "bodyMax": {
+                "type": "number"
+              },
+              "replyMin": {
+                "type": "number"
+              },
+              "images": {
+                "type": "number"
+              },
+              "imageBytes": {
+                "type": "number"
+              },
+              "imageNote": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "subjectMin",
+              "subjectMax",
+              "bodyMin",
+              "bodyMax",
+              "replyMin",
+              "images",
+              "imageBytes",
+              "imageNote"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "subject",
+          "category",
+          "status",
+          "lastMessageAt",
+          "staffReplied",
+          "openedBy",
+          "createdAt",
+          "canReply",
+          "closedNote",
+          "messages",
+          "limits"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileTickets",
+      "method": "GET",
+      "path": "/api/public/mobile/tickets",
+      "file": "src/routes/api/public/mobile/tickets.ts",
+      "summary": "Tichetele de suport pe care le vede cel care cere: ale lui, iar administratorul pe ale agenției, ca pe site.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "tickets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "tone": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "tone"
+                  ],
+                  "additionalProperties": false
+                },
+                "lastMessageAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                },
+                "staffReplied": {
+                  "type": "boolean"
+                },
+                "openedBy": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "subject",
+                "category",
+                "status",
+                "lastMessageAt",
+                "staffReplied",
+                "openedBy"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "subjectMin": {
+                "type": "number"
+              },
+              "subjectMax": {
+                "type": "number"
+              },
+              "bodyMin": {
+                "type": "number"
+              },
+              "bodyMax": {
+                "type": "number"
+              },
+              "replyMin": {
+                "type": "number"
+              },
+              "images": {
+                "type": "number"
+              },
+              "imageBytes": {
+                "type": "number"
+              },
+              "imageNote": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "subjectMin",
+              "subjectMax",
+              "bodyMin",
+              "bodyMax",
+              "replyMin",
+              "images",
+              "imageBytes",
+              "imageNote"
+            ],
+            "additionalProperties": false
+          },
+          "empty": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "description"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "description",
+          "tickets",
+          "categories",
+          "limits",
+          "empty"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileWhatsappInbox",
       "method": "GET",
       "path": "/api/public/mobile/whatsapp",
@@ -15829,6 +16839,60 @@
           "propertyId",
           "created",
           "skippedPhotos"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "inviteMobileAgent",
+      "method": "POST",
+      "path": "/api/public/mobile/team",
+      "file": "src/routes/api/public/mobile/team.ts",
+      "summary": "Invită un agent în agenție, cu verificările de pe site. Aceeași cheie trimisă de două ori nu trimite două invitații.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "requestId",
+          "name",
+          "email",
+          "phone"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "repeated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "message",
+          "repeated"
         ],
         "additionalProperties": false
       }
@@ -19543,6 +20607,34 @@
                     "tone"
                   ],
                   "additionalProperties": false
+                },
+                "ticket": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -21873,6 +22965,220 @@
       }
     },
     {
+      "name": "replyMobileTicket",
+      "method": "POST",
+      "path": "/api/public/mobile/tickets/$id",
+      "file": "src/routes/api/public/mobile/tickets.$id.ts",
+      "summary": "Răspunde pe un tichet deschis. Aceeași cheie trimisă de două ori nu adaugă două mesaje.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "images": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          }
+        },
+        "required": [
+          "id",
+          "requestId",
+          "body"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              },
+              "status": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "tone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "tone"
+                ],
+                "additionalProperties": false
+              },
+              "lastMessageAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+              },
+              "staffReplied": {
+                "type": "boolean"
+              },
+              "openedBy": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+              },
+              "canReply": {
+                "type": "boolean"
+              },
+              "closedNote": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "messages": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    },
+                    "body": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                    },
+                    "staff": {
+                      "type": "boolean"
+                    },
+                    "sender": {
+                      "type": "string"
+                    },
+                    "images": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "body",
+                    "at",
+                    "staff",
+                    "sender",
+                    "images"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "limits": {
+                "type": "object",
+                "properties": {
+                  "subjectMin": {
+                    "type": "number"
+                  },
+                  "subjectMax": {
+                    "type": "number"
+                  },
+                  "bodyMin": {
+                    "type": "number"
+                  },
+                  "bodyMax": {
+                    "type": "number"
+                  },
+                  "replyMin": {
+                    "type": "number"
+                  },
+                  "images": {
+                    "type": "number"
+                  },
+                  "imageBytes": {
+                    "type": "number"
+                  },
+                  "imageNote": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "subjectMin",
+                  "subjectMax",
+                  "bodyMin",
+                  "bodyMax",
+                  "replyMin",
+                  "images",
+                  "imageBytes",
+                  "imageNote"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "subject",
+              "category",
+              "status",
+              "lastMessageAt",
+              "staffReplied",
+              "openedBy",
+              "createdAt",
+              "canReply",
+              "closedNote",
+              "messages",
+              "limits"
+            ],
+            "additionalProperties": false
+          },
+          "message": {
+            "type": "string"
+          },
+          "repeated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ticket",
+          "message",
+          "repeated"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "requestMobileDevelopmentStoria",
       "method": "POST",
       "path": "/api/public/mobile/developments/$id/storia",
@@ -22155,6 +23461,298 @@
         },
         "required": [
           "ok",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "saveMobileAgencySettings",
+      "method": "POST",
+      "path": "/api/public/mobile/agency-settings",
+      "file": "src/routes/api/public/mobile/agency-settings.ts",
+      "summary": "Salvează câmpurile schimbate, sigla încărcată și seriile schimbate, cu validările de pe site; drepturile din baza de date decid.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "values": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "legalRepresentative": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "legalRepresentativeTitle": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "phone": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "city": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "postalCode": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "publicDescription": {
+                "type": "string",
+                "maxLength": 5000
+              }
+            }
+          },
+          "series": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "commission",
+                    "viewing",
+                    "exclusive_representation"
+                  ]
+                },
+                "series": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "nextNumber": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483646
+                }
+              },
+              "required": [
+                "kind",
+                "series",
+                "nextNumber"
+              ]
+            }
+          },
+          "logoPath": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "settings": {
+            "type": "object",
+            "properties": {
+              "canEdit": {
+                "type": "boolean"
+              },
+              "readOnlyNote": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "groups": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          },
+                          "keyboard": {
+                            "type": "string"
+                          },
+                          "multiline": {
+                            "type": "boolean"
+                          },
+                          "placeholder": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "value",
+                          "keyboard",
+                          "multiline",
+                          "placeholder"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "description",
+                    "lines",
+                    "fields"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "logo": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url",
+                  "note"
+                ],
+                "additionalProperties": false
+              },
+              "seriesTitle": {
+                "type": "string"
+              },
+              "series": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "series": {
+                      "type": "string"
+                    },
+                    "nextNumber": {
+                      "type": "number"
+                    },
+                    "next": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "label",
+                    "series",
+                    "nextNumber",
+                    "next"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "plan": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value",
+                  "note"
+                ],
+                "additionalProperties": false
+              },
+              "webNote": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "canEdit",
+              "readOnlyNote",
+              "groups",
+              "logo",
+              "seriesTitle",
+              "series",
+              "plan",
+              "webNote"
+            ],
+            "additionalProperties": false
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "settings",
           "message"
         ],
         "additionalProperties": false
@@ -24488,6 +26086,206 @@
       }
     },
     {
+      "name": "setMobileTeamMemberActive",
+      "method": "POST",
+      "path": "/api/public/mobile/team/$id",
+      "file": "src/routes/api/public/mobile/team.$id.ts",
+      "summary": "Dezactivează sau reactivează un agent, cu aceleași verificări ca pe site (propriul cont, limita planului).",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "active"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "member": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "subtitle": {
+                "type": "string"
+              },
+              "email": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "phone": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "active": {
+                "type": "boolean"
+              },
+              "self": {
+                "type": "boolean"
+              },
+              "badges": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "tone": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "tone"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "filters": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "since": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+              },
+              "numbers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "action": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "activate": {
+                        "type": "boolean"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "question": {
+                        "type": "string"
+                      },
+                      "warning": {
+                        "type": "string"
+                      },
+                      "confirm": {
+                        "type": "string"
+                      },
+                      "busy": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "activate",
+                      "label",
+                      "question",
+                      "warning",
+                      "confirm",
+                      "busy"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "actionNote": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "webNote": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "subtitle",
+              "email",
+              "phone",
+              "active",
+              "self",
+              "badges",
+              "filters",
+              "since",
+              "numbers",
+              "action",
+              "actionNote",
+              "webNote"
+            ],
+            "additionalProperties": false
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "member",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "setMobileViewingDone",
       "method": "POST",
       "path": "/api/public/mobile/viewings/$id",
@@ -24528,6 +26326,32 @@
         "required": [
           "id",
           "done"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "startMobileAgencyLogo",
+      "method": "POST",
+      "path": "/api/public/mobile/agency-settings/logo",
+      "file": "src/routes/api/public/mobile/agency-settings.logo.ts",
+      "summary": "Pregătește încărcarea siglei agenției: întoarce adresa la care telefonul trimite fișierul JPEG; doar pentru administrator.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "uploadUrl"
         ],
         "additionalProperties": false
       }
@@ -24924,6 +26748,53 @@
         },
         "required": [
           "path",
+          "uploadUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "startMobileTicketImage",
+      "method": "POST",
+      "path": "/api/public/mobile/tickets/upload",
+      "file": "src/routes/api/public/mobile/tickets.upload.ts",
+      "summary": "Pregătește încărcarea unei imagini pentru un mesaj încă netrimis al unui tichet: întoarce adresa la care telefonul trimite fișierul JPEG.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ticketId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "messageId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          }
+        },
+        "required": [
+          "ticketId",
+          "messageId",
+          "index"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "uploadUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
           "uploadUrl"
         ],
         "additionalProperties": false
@@ -27145,7 +29016,10 @@
     "src/lib/active-matching/alerts.server.ts": "sha256:40a4f9cce17b260d9aa227cfb26ed77e1dc6aff9bcd77444de3889574dd43c6f",
     "src/lib/active-matching/process.server.ts": "sha256:c118dec662044f4d1132bbf58739ac73df08b04dbaa905a25133cadbc84a509d",
     "src/lib/after-response.ts": "sha256:7a833ef4f244b51f7b5fed338acbf732e5be7f3bcf3a23967651d42561003de0",
+    "src/lib/agency-public-data.ts": "sha256:a15e318dc7516af9d62b4e50b32ea546553f32da4010e1a254ec30bdb4356882",
+    "src/lib/agency-settings.ts": "sha256:ff0dc97b01c7227881e4a7231dd31bb5a5dbf6e423f6dd405399625af76bb02b",
     "src/lib/agency-site.functions.ts": "sha256:6210d6a655c78919648cfca3626210354c986c741b0ae547f3590d0c98d3bd2a",
+    "src/lib/agency-team.ts": "sha256:4c124803d47a061556c20a5b14784779034b01216b233db991d14bb97287b401",
     "src/lib/ai/agents/manager/agency-insights.ts": "sha256:c9ae2bddf6572b490cc972920220ee0843a8736ef139a68b63bd0fc61c9bdba9",
     "src/lib/ai/agents/manager/intent.ts": "sha256:ea79052d776f015e3aa316ce0751a3fc5b7dd89030fa9550e93b9eb5637cbafe",
     "src/lib/ai/agents/marketing/facts.ts": "sha256:01dfd1ad1235648143e326af409817ebf97903e98f3add4b9c68f1b3d6f965d9",
@@ -27177,7 +29051,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:e50e9865271f6ba6a407def828d0cc5b69fdf8f0cd36b2456314cb8fbf83c028",
+    "src/lib/api-schemas/mobile.ts": "sha256:443060fc598b003c269b2e92b19e1acbddbeb477369a4ab7e0ec0e84450e459e",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -27187,6 +29061,7 @@
     "src/lib/collector/engine.server.ts": "sha256:f63ca9024b0d08bc7f4375ef987b5f9d2847e38696ce0d809863f08738ad3063",
     "src/lib/commissions-rates.server.ts": "sha256:00cbf4cd6f43d66d096334e258d5b92dcda4a120ca279a3eb2ce6670e7eb1d55",
     "src/lib/company-lookup.ts": "sha256:c73f54f1c8983b1bc4e58f7a3ecb20c4f1ac4772cd5fc210959073cfd73a9719",
+    "src/lib/contracts/numbering.ts": "sha256:bd5308dbb8b519f4bc056199eb0c261608053925e4469a14b426b55b9823f360",
     "src/lib/db-deadlock.ts": "sha256:097850b20455adf13f081c736c4a3ae3cb8dcd6f22f249df653addabec96d245",
     "src/lib/developments/clone-jobs.server.ts": "sha256:6265c267870e6545e5f7aa84625fd43da97801b26d97ef4367f6bf0e8227d327",
     "src/lib/developments/clone.ts": "sha256:9674238923fa32b72c86b1055f6065749a4af507e395b416649c3f2ac1d3908b",
@@ -27242,6 +29117,8 @@
     "src/lib/meta/meta.server.ts": "sha256:4b918ade9278268fa70f0357c3568529bccdeed1fa6f08711fd3ae6f7b7a31d2",
     "src/lib/meta/reel-finalize.server.ts": "sha256:2152bc4797ce730045d34fab10d942dcae1976b710c7bafd2dfd7894b9e49c8f",
     "src/lib/mobile-acp.server.ts": "sha256:36457929268f8c99bc6bcb00f98184a24bab577083b6f35d7d0da55108a0d815",
+    "src/lib/mobile-admin.server.ts": "sha256:c4e80a7768e1c29f4af56ccc2a8c3d4eb365a61f233e6bd9670d9c7f13437772",
+    "src/lib/mobile-admin.ts": "sha256:e1f74673fb7e9525da24e165a9225a049ff22ff4b7979b6de33f6b05428eae11",
     "src/lib/mobile-ai.server.ts": "sha256:77c4b798c909e31dde3fbf09b429bb8083f7caa16af803ffd6b51e2c2981eb76",
     "src/lib/mobile-ai.ts": "sha256:2f16dd4961c2c6ee7df9b148413203fc8ad097b0b9ff44e25cd25c3866161354",
     "src/lib/mobile-api.server.ts": "sha256:b7336f76728f60a00d998476437b4a2db97b758079c0cdfe396a763027dd11c6",
@@ -27284,6 +29161,7 @@
     "src/lib/partner-api/webhook.server.ts": "sha256:308b3b34d3eca26ba18719f12c373f9dbc67c6eb29ad707a5ea0dc4b7cfd1fa5",
     "src/lib/partner-api/webhook.ts": "sha256:ef9c89ea2ab79b6a2fa610170ccc20c628fd4f291de7a6680cb0d4ff76be74df",
     "src/lib/partner-api/write.server.ts": "sha256:3e294079bd9c575086bc9478c1fded75ec9dbd846c3b608459ecf34adb2b4361",
+    "src/lib/plans.ts": "sha256:2f39868b65d3cb9b25b228889f012783ea0bbad6382eb038b16ce465b5dac550",
     "src/lib/portal-media/homezz-media.server.ts": "sha256:9bc2e82fe516939069ed7e1642596a2d5732b827945629c0d9f1516e7c76148c",
     "src/lib/portals.functions.ts": "sha256:eac287619cbbffed74dd021319e93d59f353e1c6a3820ec5bce43b3a118eb0cd",
     "src/lib/portals/adapters/olx-direct.server.ts": "sha256:aa9863347198291394c8a9e1faa53af7e2383df651e09f60bdc9b5d711f5fa8d",
@@ -27418,6 +29296,7 @@
     "src/lib/storage.ts": "sha256:a7c69cdb5f339664930815507bd1a0b118c05861177f4b1a49d13f249d1bcad4",
     "src/lib/subscription.ts": "sha256:a1760e7af85194457063c43b44be751d6a046910c2d0fee0ad893bc46e2f392c",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
+    "src/lib/support.ts": "sha256:8ec3d8a92f5349d39fd258f3509cd3e8ce7fe8bbba43ab1faf76ef801d61228f",
     "src/lib/user-profile.ts": "sha256:99dc0bfb1a7767d501ec77642516b4b0bcabdf37ac1ee47f2684e1e891702265",
     "src/lib/utils.ts": "sha256:d1f1e0d62cb8d8d1e04c26e14de842d8a151f75812d81b046c65b5d1fe8e4b27",
     "src/lib/watermark-fingerprint.server.ts": "sha256:4a50697b80062f26ecdd266075c009021189a554240a1874eec1f1052cd98b83",
@@ -27520,6 +29399,8 @@
     "src/routes/api/public/mobile/acp.ts": "sha256:fbc9359e5a9ef29a465923a32d4147c89a0ed6620785f745e62bf8393b16e999",
     "src/routes/api/public/mobile/activities.$id.ts": "sha256:ffa58773ff4f9041787bee3ba3357de7a0332d960200545b45ecb95f7ba7e396",
     "src/routes/api/public/mobile/activities.ts": "sha256:da71cdb7168b8563009fd94f53e64bbd52f2ab417a237e435b4cbb5fc6f43bf6",
+    "src/routes/api/public/mobile/agency-settings.logo.ts": "sha256:2e88bfc41a9ae2097235e614028fddf12e20da64994dfd8e401bf0d821fac800",
+    "src/routes/api/public/mobile/agency-settings.ts": "sha256:01e666064aa51f58028bfa2e46e79db977c30affd16d4db3a0804319cb52deee",
     "src/routes/api/public/mobile/agents.ts": "sha256:577ce903fa304ecacd55dd6b71501b3cff6e0bd6322ce1cb5934046e68e52bee",
     "src/routes/api/public/mobile/ai.ts": "sha256:c940a2e0172f3d2893233cc0c7e8fff556771527bd0270214a6f7400254ec31a",
     "src/routes/api/public/mobile/argus.listings.$id.approach.ts": "sha256:e090cfa610cfdff65398392b04540164dd421a09c0c1f07e9f284ee1a1621f75",
@@ -27594,7 +29475,7 @@
     "src/routes/api/public/mobile/match-alerts.ts": "sha256:2788019cb4ddb8696f10832a9935ac09f40792639d121b7b5588bddd6e6de4d6",
     "src/routes/api/public/mobile/matches.ts": "sha256:5cdbbd4b5bce598e4a506c63639806816f4e2f5747cb1335ea422abf447bef88",
     "src/routes/api/public/mobile/me.ts": "sha256:6d0006b5909a84092418a58f1844cf8601add49ed39983684253312ffaeaf8f2",
-    "src/routes/api/public/mobile/notifications.ts": "sha256:5cd6919c5b62375351b514ece4e202729884f9b2ada1924253ab3b46d7323da3",
+    "src/routes/api/public/mobile/notifications.ts": "sha256:dacedd601341eaa0728eb8375866010a823cae940bb1b1a08b75b3f28663f921",
     "src/routes/api/public/mobile/owner-listings.$id.approach.ts": "sha256:80557e95cefd46ffa6db2cd8b716badd92b63b784de3661db7c3db931c7c7351",
     "src/routes/api/public/mobile/owner-listings.$id.comments.ts": "sha256:8218a8f2fc04c8c911d5ad192444903801e5cc36f727523a4bcfc65a01f88fab",
     "src/routes/api/public/mobile/owner-listings.$id.import.ts": "sha256:4c51b17feacd914cd81774421e65723058db2d11896cc8a86fd1ecd135a631a0",
@@ -27617,6 +29498,11 @@
     "src/routes/api/public/mobile/studio.$id.ts": "sha256:b75d403469fbc515a3bb3607ba439ca67704a5e36670003074f7441be7aa4c2c",
     "src/routes/api/public/mobile/studio.ts": "sha256:6eefa9b36dfafd68b995b23ee79af8adb6a6f504c1d870468dbd79278fdb239d",
     "src/routes/api/public/mobile/studio.upload.ts": "sha256:9fb1b77f561ffd7ab5aba169f0d223e0d0f29d4939cb67bc483cc94746de4e1b",
+    "src/routes/api/public/mobile/team.$id.ts": "sha256:28599b95c37adb2087ce1f2e88b68f05e321a7d24b949af94d59f8090def31c1",
+    "src/routes/api/public/mobile/team.ts": "sha256:63935ae33eb882fe40c4720b0141bd99b10c3083a82f80e1a989628cd92242a3",
+    "src/routes/api/public/mobile/tickets.$id.ts": "sha256:a30cc34cc0cebb8ea4bea529a2b66808cc9d70bac822c2dadb24d4b32a8f764f",
+    "src/routes/api/public/mobile/tickets.ts": "sha256:e11fcfbff6b5cf9d5f4fef53992c97e48c3404b22e9af4cb19a12de9e52310bf",
+    "src/routes/api/public/mobile/tickets.upload.ts": "sha256:3fecea41bae73722817c7b713c9120f896c6a69f7fd33a08f1d42adeba508ae8",
     "src/routes/api/public/mobile/viewings.$id.ts": "sha256:2bfd0c6644d67545b5a9cbde0e0f343ae37ca3ff738bfbb4047e44f3de39e51b",
     "src/routes/api/public/mobile/viewings.ts": "sha256:1a2c3e97a26de638d734e61a0bed49e9a1290708a1297957d487ffb4729b6dba",
     "src/routes/api/public/mobile/whatsapp.thread.ts": "sha256:eca8272934a242e5a93f6a38c146ecc87a391648a520007a7e7f278d48eca0aa",

@@ -8,7 +8,7 @@ export interface MoreRow {
   /** One line on what the row opens. */
   detail: string;
   icon: IconName;
-  pathname: "/whatsapp" | "/habi" | "/notifications" | "/calendar" | "/owner-listings" | "/collaboration" | "/developments" | "/acp" | "/studio" | "/floor-planner" | "/clips" | "/commissions" | "/reports" | "/goals" | "/contracts" | "/account" | "/notification-settings";
+  pathname: "/whatsapp" | "/habi" | "/notifications" | "/calendar" | "/owner-listings" | "/collaboration" | "/developments" | "/acp" | "/studio" | "/floor-planner" | "/clips" | "/commissions" | "/reports" | "/goals" | "/contracts" | "/account" | "/notification-settings" | "/team" | "/agency-settings" | "/tickets";
   params?: Record<string, string>;
   /** Which unread count the row carries, when it has one. */
   badge?: "whatsapp" | "notifications";
@@ -61,6 +61,9 @@ export const MORE_GROUPS: MoreGroup[] = [
       { key: "commissions", label: "Comisioane", detail: "Listă, totaluri și rapoarte", icon: "card", pathname: "/commissions" },
       { key: "reports", label: "Rapoarte", detail: "Portofoliu, lead-uri și echipă", icon: "list", pathname: "/reports" },
       { key: "goals", label: "Obiective", detail: "Ținte lunare și progres", icon: "checkcircle", pathname: "/goals" },
+      { key: "agency-settings", label: "Setări agenție", detail: "Datele agenției, sigla și numerotarea contractelor", icon: "building", pathname: "/agency-settings" },
+      { key: "team", label: "Agenți", detail: "Echipa, invitații și activare", icon: "users", pathname: "/team" },
+      { key: "tickets", label: "Tichetele mele", detail: "Conversațiile cu suportul Habitoo", icon: "chat", pathname: "/tickets" },
       { key: "account", label: "Cont", detail: "Profil, aspect și ieșire din cont", icon: "user", pathname: "/account" },
       { key: "notification-settings", label: "Setări notificări", detail: "Mementouri de vizionare", icon: "sliders", pathname: "/notification-settings" },
     ],

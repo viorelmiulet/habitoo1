@@ -7,16 +7,20 @@ import { Icon } from "@/components/app/Icon";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Text } from "@/components/ui/Text";
 import { readable } from "@/lib/layout";
+import { adminRowShown } from "@/lib/admin";
 import type { AiOverview } from "@/lib/ai";
 import { moreRowShown } from "@/lib/media";
 import { MORE_GROUPS, MORE_TITLE, moreBadge, type MoreRow } from "@/lib/more";
+import { isSampleData } from "@/lib/sample-data";
 import { useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
 
 /** Everything the app can do beyond the bottom bar, grouped as the site's menu groups it. */
 export default function MoreScreen() {
   const insets = useSafeAreaInsets();
-  const { inbox, fetchAiOverview } = useStore();
+  const { inbox, fetchAiOverview, profile } = useStore();
+  // „Agenți” and „Setări agenție” are listed only for the agency's administrator, as in the site's menu; the made-up records show every row.
+  const isAdmin = profile?.isAdmin === true || isSampleData();
   // Studio AI and Floor Planner leave the list when the CRM says the agency has them switched off, as in the site's menu.
   const [overview, setOverview] = useState<AiOverview | null>(lastOverview);
   useFocusEffect(
@@ -49,7 +53,7 @@ export default function MoreScreen() {
               </Text>
             ) : null}
             <View className="overflow-hidden rounded-[20px] bg-card pl-[14px] pr-[12px]">
-              {group.rows.filter((row) => moreRowShown(row.key, overview)).map((row, i) => (
+              {group.rows.filter((row) => moreRowShown(row.key, overview) && adminRowShown(row.key, isAdmin)).map((row, i) => (
                 <View key={row.key}>
                   {i > 0 ? <View className="ml-[48px] h-[1px] bg-border" /> : null}
                   <Row row={row} badge={badge(row)} />

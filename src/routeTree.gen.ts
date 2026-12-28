@@ -193,6 +193,7 @@ import { Route as ApiPublicMetaDataDeletionRouteImport } from './routes/api/publ
 import { Route as ApiPublicMetaDeauthorizeRouteImport } from './routes/api/public/meta/deauthorize'
 import { Route as ApiPublicMobileAcpRouteImport } from './routes/api/public/mobile/acp'
 import { Route as ApiPublicMobileActivitiesRouteImport } from './routes/api/public/mobile/activities'
+import { Route as ApiPublicMobileAgencySettingsRouteImport } from './routes/api/public/mobile/agency-settings'
 import { Route as ApiPublicMobileAgentsRouteImport } from './routes/api/public/mobile/agents'
 import { Route as ApiPublicMobileAiRouteImport } from './routes/api/public/mobile/ai'
 import { Route as ApiPublicMobileArgusRouteImport } from './routes/api/public/mobile/argus'
@@ -221,6 +222,8 @@ import { Route as ApiPublicMobilePropertiesRouteImport } from './routes/api/publ
 import { Route as ApiPublicMobileReportsRouteImport } from './routes/api/public/mobile/reports'
 import { Route as ApiPublicMobileRequestsRouteImport } from './routes/api/public/mobile/requests'
 import { Route as ApiPublicMobileStudioRouteImport } from './routes/api/public/mobile/studio'
+import { Route as ApiPublicMobileTeamRouteImport } from './routes/api/public/mobile/team'
+import { Route as ApiPublicMobileTicketsRouteImport } from './routes/api/public/mobile/tickets'
 import { Route as ApiPublicMobileViewingsRouteImport } from './routes/api/public/mobile/viewings'
 import { Route as ApiPublicMobileWhatsappRouteImport } from './routes/api/public/mobile/whatsapp'
 import { Route as ApiPublicOutreachUnsubscribeRouteImport } from './routes/api/public/outreach/unsubscribe'
@@ -254,6 +257,7 @@ import { Route as ApiPublicMobileAcpIdRouteImport } from './routes/api/public/mo
 import { Route as ApiPublicMobileAcpFormRouteImport } from './routes/api/public/mobile/acp.form'
 import { Route as ApiPublicMobileAcpReportUrlRouteImport } from './routes/api/public/mobile/acp.report-url'
 import { Route as ApiPublicMobileActivitiesIdRouteImport } from './routes/api/public/mobile/activities.$id'
+import { Route as ApiPublicMobileAgencySettingsLogoRouteImport } from './routes/api/public/mobile/agency-settings.logo'
 import { Route as ApiPublicMobileArgusPlacesRouteImport } from './routes/api/public/mobile/argus.places'
 import { Route as ApiPublicMobileArgusSearchRouteImport } from './routes/api/public/mobile/argus.search'
 import { Route as ApiPublicMobileArgusTypesRouteImport } from './routes/api/public/mobile/argus.types'
@@ -286,6 +290,9 @@ import { Route as ApiPublicMobilePropertiesIdRouteImport } from './routes/api/pu
 import { Route as ApiPublicMobileRequestsIdRouteImport } from './routes/api/public/mobile/requests.$id'
 import { Route as ApiPublicMobileStudioIdRouteImport } from './routes/api/public/mobile/studio.$id'
 import { Route as ApiPublicMobileStudioUploadRouteImport } from './routes/api/public/mobile/studio.upload'
+import { Route as ApiPublicMobileTeamIdRouteImport } from './routes/api/public/mobile/team.$id'
+import { Route as ApiPublicMobileTicketsIdRouteImport } from './routes/api/public/mobile/tickets.$id'
+import { Route as ApiPublicMobileTicketsUploadRouteImport } from './routes/api/public/mobile/tickets.upload'
 import { Route as ApiPublicMobileViewingsIdRouteImport } from './routes/api/public/mobile/viewings.$id'
 import { Route as ApiPublicMobileWhatsappThreadRouteImport } from './routes/api/public/mobile/whatsapp.thread'
 import { Route as ApiPublicNeutralOfferMediaCodeIndexRouteImport } from './routes/api/public/neutral-offer-media.$code.$index'
@@ -1427,6 +1434,12 @@ const ApiPublicMobileActivitiesRoute =
     path: '/api/public/mobile/activities',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileAgencySettingsRoute =
+  ApiPublicMobileAgencySettingsRouteImport.update({
+    id: '/api/public/mobile/agency-settings',
+    path: '/api/public/mobile/agency-settings',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileAgentsRoute = ApiPublicMobileAgentsRouteImport.update({
   id: '/api/public/mobile/agents',
   path: '/api/public/mobile/agents',
@@ -1578,6 +1591,16 @@ const ApiPublicMobileRequestsRoute = ApiPublicMobileRequestsRouteImport.update({
 const ApiPublicMobileStudioRoute = ApiPublicMobileStudioRouteImport.update({
   id: '/api/public/mobile/studio',
   path: '/api/public/mobile/studio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMobileTeamRoute = ApiPublicMobileTeamRouteImport.update({
+  id: '/api/public/mobile/team',
+  path: '/api/public/mobile/team',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMobileTicketsRoute = ApiPublicMobileTicketsRouteImport.update({
+  id: '/api/public/mobile/tickets',
+  path: '/api/public/mobile/tickets',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicMobileViewingsRoute = ApiPublicMobileViewingsRouteImport.update({
@@ -1766,6 +1789,12 @@ const ApiPublicMobileActivitiesIdRoute =
     id: '/$id',
     path: '/$id',
     getParentRoute: () => ApiPublicMobileActivitiesRoute,
+  } as any)
+const ApiPublicMobileAgencySettingsLogoRoute =
+  ApiPublicMobileAgencySettingsLogoRouteImport.update({
+    id: '/logo',
+    path: '/logo',
+    getParentRoute: () => ApiPublicMobileAgencySettingsRoute,
   } as any)
 const ApiPublicMobileArgusPlacesRoute =
   ApiPublicMobileArgusPlacesRouteImport.update({
@@ -1956,6 +1985,23 @@ const ApiPublicMobileStudioUploadRoute =
     id: '/upload',
     path: '/upload',
     getParentRoute: () => ApiPublicMobileStudioRoute,
+  } as any)
+const ApiPublicMobileTeamIdRoute = ApiPublicMobileTeamIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicMobileTeamRoute,
+} as any)
+const ApiPublicMobileTicketsIdRoute =
+  ApiPublicMobileTicketsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicMobileTicketsRoute,
+  } as any)
+const ApiPublicMobileTicketsUploadRoute =
+  ApiPublicMobileTicketsUploadRouteImport.update({
+    id: '/upload',
+    path: '/upload',
+    getParentRoute: () => ApiPublicMobileTicketsRoute,
   } as any)
 const ApiPublicMobileViewingsIdRoute =
   ApiPublicMobileViewingsIdRouteImport.update({
@@ -2823,6 +2869,7 @@ export interface FileRoutesByFullPath {
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
   '/api/public/mobile/acp': typeof ApiPublicMobileAcpRouteWithChildren
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
+  '/api/public/mobile/agency-settings': typeof ApiPublicMobileAgencySettingsRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
   '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
@@ -2851,6 +2898,8 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/reports': typeof ApiPublicMobileReportsRoute
   '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
   '/api/public/mobile/studio': typeof ApiPublicMobileStudioRouteWithChildren
+  '/api/public/mobile/team': typeof ApiPublicMobileTeamRouteWithChildren
+  '/api/public/mobile/tickets': typeof ApiPublicMobileTicketsRouteWithChildren
   '/api/public/mobile/viewings': typeof ApiPublicMobileViewingsRouteWithChildren
   '/api/public/mobile/whatsapp': typeof ApiPublicMobileWhatsappRouteWithChildren
   '/api/public/outreach/unsubscribe': typeof ApiPublicOutreachUnsubscribeRoute
@@ -2894,6 +2943,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/acp/form': typeof ApiPublicMobileAcpFormRoute
   '/api/public/mobile/acp/report-url': typeof ApiPublicMobileAcpReportUrlRoute
   '/api/public/mobile/activities/$id': typeof ApiPublicMobileActivitiesIdRoute
+  '/api/public/mobile/agency-settings/logo': typeof ApiPublicMobileAgencySettingsLogoRoute
   '/api/public/mobile/argus/places': typeof ApiPublicMobileArgusPlacesRoute
   '/api/public/mobile/argus/search': typeof ApiPublicMobileArgusSearchRoute
   '/api/public/mobile/argus/types': typeof ApiPublicMobileArgusTypesRoute
@@ -2926,6 +2976,9 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
   '/api/public/mobile/studio/$id': typeof ApiPublicMobileStudioIdRoute
   '/api/public/mobile/studio/upload': typeof ApiPublicMobileStudioUploadRoute
+  '/api/public/mobile/team/$id': typeof ApiPublicMobileTeamIdRoute
+  '/api/public/mobile/tickets/$id': typeof ApiPublicMobileTicketsIdRoute
+  '/api/public/mobile/tickets/upload': typeof ApiPublicMobileTicketsUploadRoute
   '/api/public/mobile/viewings/$id': typeof ApiPublicMobileViewingsIdRoute
   '/api/public/mobile/whatsapp/thread': typeof ApiPublicMobileWhatsappThreadRoute
   '/api/public/neutral-offer-media/$code/$index': typeof ApiPublicNeutralOfferMediaCodeIndexRoute
@@ -3214,6 +3267,7 @@ export interface FileRoutesByTo {
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
   '/api/public/mobile/acp': typeof ApiPublicMobileAcpRouteWithChildren
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
+  '/api/public/mobile/agency-settings': typeof ApiPublicMobileAgencySettingsRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
   '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
@@ -3242,6 +3296,8 @@ export interface FileRoutesByTo {
   '/api/public/mobile/reports': typeof ApiPublicMobileReportsRoute
   '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
   '/api/public/mobile/studio': typeof ApiPublicMobileStudioRouteWithChildren
+  '/api/public/mobile/team': typeof ApiPublicMobileTeamRouteWithChildren
+  '/api/public/mobile/tickets': typeof ApiPublicMobileTicketsRouteWithChildren
   '/api/public/mobile/viewings': typeof ApiPublicMobileViewingsRouteWithChildren
   '/api/public/mobile/whatsapp': typeof ApiPublicMobileWhatsappRouteWithChildren
   '/api/public/outreach/unsubscribe': typeof ApiPublicOutreachUnsubscribeRoute
@@ -3285,6 +3341,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/acp/form': typeof ApiPublicMobileAcpFormRoute
   '/api/public/mobile/acp/report-url': typeof ApiPublicMobileAcpReportUrlRoute
   '/api/public/mobile/activities/$id': typeof ApiPublicMobileActivitiesIdRoute
+  '/api/public/mobile/agency-settings/logo': typeof ApiPublicMobileAgencySettingsLogoRoute
   '/api/public/mobile/argus/places': typeof ApiPublicMobileArgusPlacesRoute
   '/api/public/mobile/argus/search': typeof ApiPublicMobileArgusSearchRoute
   '/api/public/mobile/argus/types': typeof ApiPublicMobileArgusTypesRoute
@@ -3317,6 +3374,9 @@ export interface FileRoutesByTo {
   '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
   '/api/public/mobile/studio/$id': typeof ApiPublicMobileStudioIdRoute
   '/api/public/mobile/studio/upload': typeof ApiPublicMobileStudioUploadRoute
+  '/api/public/mobile/team/$id': typeof ApiPublicMobileTeamIdRoute
+  '/api/public/mobile/tickets/$id': typeof ApiPublicMobileTicketsIdRoute
+  '/api/public/mobile/tickets/upload': typeof ApiPublicMobileTicketsUploadRoute
   '/api/public/mobile/viewings/$id': typeof ApiPublicMobileViewingsIdRoute
   '/api/public/mobile/whatsapp/thread': typeof ApiPublicMobileWhatsappThreadRoute
   '/api/public/neutral-offer-media/$code/$index': typeof ApiPublicNeutralOfferMediaCodeIndexRoute
@@ -3611,6 +3671,7 @@ export interface FileRoutesById {
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
   '/api/public/mobile/acp': typeof ApiPublicMobileAcpRouteWithChildren
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
+  '/api/public/mobile/agency-settings': typeof ApiPublicMobileAgencySettingsRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
   '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
@@ -3639,6 +3700,8 @@ export interface FileRoutesById {
   '/api/public/mobile/reports': typeof ApiPublicMobileReportsRoute
   '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
   '/api/public/mobile/studio': typeof ApiPublicMobileStudioRouteWithChildren
+  '/api/public/mobile/team': typeof ApiPublicMobileTeamRouteWithChildren
+  '/api/public/mobile/tickets': typeof ApiPublicMobileTicketsRouteWithChildren
   '/api/public/mobile/viewings': typeof ApiPublicMobileViewingsRouteWithChildren
   '/api/public/mobile/whatsapp': typeof ApiPublicMobileWhatsappRouteWithChildren
   '/api/public/outreach/unsubscribe': typeof ApiPublicOutreachUnsubscribeRoute
@@ -3682,6 +3745,7 @@ export interface FileRoutesById {
   '/api/public/mobile/acp/form': typeof ApiPublicMobileAcpFormRoute
   '/api/public/mobile/acp/report-url': typeof ApiPublicMobileAcpReportUrlRoute
   '/api/public/mobile/activities/$id': typeof ApiPublicMobileActivitiesIdRoute
+  '/api/public/mobile/agency-settings/logo': typeof ApiPublicMobileAgencySettingsLogoRoute
   '/api/public/mobile/argus/places': typeof ApiPublicMobileArgusPlacesRoute
   '/api/public/mobile/argus/search': typeof ApiPublicMobileArgusSearchRoute
   '/api/public/mobile/argus/types': typeof ApiPublicMobileArgusTypesRoute
@@ -3714,6 +3778,9 @@ export interface FileRoutesById {
   '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
   '/api/public/mobile/studio/$id': typeof ApiPublicMobileStudioIdRoute
   '/api/public/mobile/studio/upload': typeof ApiPublicMobileStudioUploadRoute
+  '/api/public/mobile/team/$id': typeof ApiPublicMobileTeamIdRoute
+  '/api/public/mobile/tickets/$id': typeof ApiPublicMobileTicketsIdRoute
+  '/api/public/mobile/tickets/upload': typeof ApiPublicMobileTicketsUploadRoute
   '/api/public/mobile/viewings/$id': typeof ApiPublicMobileViewingsIdRoute
   '/api/public/mobile/whatsapp/thread': typeof ApiPublicMobileWhatsappThreadRoute
   '/api/public/neutral-offer-media/$code/$index': typeof ApiPublicNeutralOfferMediaCodeIndexRoute
@@ -4008,6 +4075,7 @@ export interface FileRouteTypes {
     | '/api/public/meta/deauthorize'
     | '/api/public/mobile/acp'
     | '/api/public/mobile/activities'
+    | '/api/public/mobile/agency-settings'
     | '/api/public/mobile/agents'
     | '/api/public/mobile/ai'
     | '/api/public/mobile/argus'
@@ -4036,6 +4104,8 @@ export interface FileRouteTypes {
     | '/api/public/mobile/reports'
     | '/api/public/mobile/requests'
     | '/api/public/mobile/studio'
+    | '/api/public/mobile/team'
+    | '/api/public/mobile/tickets'
     | '/api/public/mobile/viewings'
     | '/api/public/mobile/whatsapp'
     | '/api/public/outreach/unsubscribe'
@@ -4079,6 +4149,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/acp/form'
     | '/api/public/mobile/acp/report-url'
     | '/api/public/mobile/activities/$id'
+    | '/api/public/mobile/agency-settings/logo'
     | '/api/public/mobile/argus/places'
     | '/api/public/mobile/argus/search'
     | '/api/public/mobile/argus/types'
@@ -4111,6 +4182,9 @@ export interface FileRouteTypes {
     | '/api/public/mobile/requests/$id'
     | '/api/public/mobile/studio/$id'
     | '/api/public/mobile/studio/upload'
+    | '/api/public/mobile/team/$id'
+    | '/api/public/mobile/tickets/$id'
+    | '/api/public/mobile/tickets/upload'
     | '/api/public/mobile/viewings/$id'
     | '/api/public/mobile/whatsapp/thread'
     | '/api/public/neutral-offer-media/$code/$index'
@@ -4399,6 +4473,7 @@ export interface FileRouteTypes {
     | '/api/public/meta/deauthorize'
     | '/api/public/mobile/acp'
     | '/api/public/mobile/activities'
+    | '/api/public/mobile/agency-settings'
     | '/api/public/mobile/agents'
     | '/api/public/mobile/ai'
     | '/api/public/mobile/argus'
@@ -4427,6 +4502,8 @@ export interface FileRouteTypes {
     | '/api/public/mobile/reports'
     | '/api/public/mobile/requests'
     | '/api/public/mobile/studio'
+    | '/api/public/mobile/team'
+    | '/api/public/mobile/tickets'
     | '/api/public/mobile/viewings'
     | '/api/public/mobile/whatsapp'
     | '/api/public/outreach/unsubscribe'
@@ -4470,6 +4547,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/acp/form'
     | '/api/public/mobile/acp/report-url'
     | '/api/public/mobile/activities/$id'
+    | '/api/public/mobile/agency-settings/logo'
     | '/api/public/mobile/argus/places'
     | '/api/public/mobile/argus/search'
     | '/api/public/mobile/argus/types'
@@ -4502,6 +4580,9 @@ export interface FileRouteTypes {
     | '/api/public/mobile/requests/$id'
     | '/api/public/mobile/studio/$id'
     | '/api/public/mobile/studio/upload'
+    | '/api/public/mobile/team/$id'
+    | '/api/public/mobile/tickets/$id'
+    | '/api/public/mobile/tickets/upload'
     | '/api/public/mobile/viewings/$id'
     | '/api/public/mobile/whatsapp/thread'
     | '/api/public/neutral-offer-media/$code/$index'
@@ -4795,6 +4876,7 @@ export interface FileRouteTypes {
     | '/api/public/meta/deauthorize'
     | '/api/public/mobile/acp'
     | '/api/public/mobile/activities'
+    | '/api/public/mobile/agency-settings'
     | '/api/public/mobile/agents'
     | '/api/public/mobile/ai'
     | '/api/public/mobile/argus'
@@ -4823,6 +4905,8 @@ export interface FileRouteTypes {
     | '/api/public/mobile/reports'
     | '/api/public/mobile/requests'
     | '/api/public/mobile/studio'
+    | '/api/public/mobile/team'
+    | '/api/public/mobile/tickets'
     | '/api/public/mobile/viewings'
     | '/api/public/mobile/whatsapp'
     | '/api/public/outreach/unsubscribe'
@@ -4866,6 +4950,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/acp/form'
     | '/api/public/mobile/acp/report-url'
     | '/api/public/mobile/activities/$id'
+    | '/api/public/mobile/agency-settings/logo'
     | '/api/public/mobile/argus/places'
     | '/api/public/mobile/argus/search'
     | '/api/public/mobile/argus/types'
@@ -4898,6 +4983,9 @@ export interface FileRouteTypes {
     | '/api/public/mobile/requests/$id'
     | '/api/public/mobile/studio/$id'
     | '/api/public/mobile/studio/upload'
+    | '/api/public/mobile/team/$id'
+    | '/api/public/mobile/tickets/$id'
+    | '/api/public/mobile/tickets/upload'
     | '/api/public/mobile/viewings/$id'
     | '/api/public/mobile/whatsapp/thread'
     | '/api/public/neutral-offer-media/$code/$index'
@@ -5122,6 +5210,7 @@ export interface RootRouteChildren {
   ApiPublicMetaDeauthorizeRoute: typeof ApiPublicMetaDeauthorizeRoute
   ApiPublicMobileAcpRoute: typeof ApiPublicMobileAcpRouteWithChildren
   ApiPublicMobileActivitiesRoute: typeof ApiPublicMobileActivitiesRouteWithChildren
+  ApiPublicMobileAgencySettingsRoute: typeof ApiPublicMobileAgencySettingsRouteWithChildren
   ApiPublicMobileAgentsRoute: typeof ApiPublicMobileAgentsRoute
   ApiPublicMobileAiRoute: typeof ApiPublicMobileAiRoute
   ApiPublicMobileArgusRoute: typeof ApiPublicMobileArgusRouteWithChildren
@@ -5150,6 +5239,8 @@ export interface RootRouteChildren {
   ApiPublicMobileReportsRoute: typeof ApiPublicMobileReportsRoute
   ApiPublicMobileRequestsRoute: typeof ApiPublicMobileRequestsRouteWithChildren
   ApiPublicMobileStudioRoute: typeof ApiPublicMobileStudioRouteWithChildren
+  ApiPublicMobileTeamRoute: typeof ApiPublicMobileTeamRouteWithChildren
+  ApiPublicMobileTicketsRoute: typeof ApiPublicMobileTicketsRouteWithChildren
   ApiPublicMobileViewingsRoute: typeof ApiPublicMobileViewingsRouteWithChildren
   ApiPublicMobileWhatsappRoute: typeof ApiPublicMobileWhatsappRouteWithChildren
   ApiPublicOutreachUnsubscribeRoute: typeof ApiPublicOutreachUnsubscribeRoute
@@ -6526,6 +6617,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileActivitiesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/agency-settings': {
+      id: '/api/public/mobile/agency-settings'
+      path: '/api/public/mobile/agency-settings'
+      fullPath: '/api/public/mobile/agency-settings'
+      preLoaderRoute: typeof ApiPublicMobileAgencySettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/agents': {
       id: '/api/public/mobile/agents'
       path: '/api/public/mobile/agents'
@@ -6720,6 +6818,20 @@ declare module '@tanstack/react-router' {
       path: '/api/public/mobile/studio'
       fullPath: '/api/public/mobile/studio'
       preLoaderRoute: typeof ApiPublicMobileStudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/team': {
+      id: '/api/public/mobile/team'
+      path: '/api/public/mobile/team'
+      fullPath: '/api/public/mobile/team'
+      preLoaderRoute: typeof ApiPublicMobileTeamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/tickets': {
+      id: '/api/public/mobile/tickets'
+      path: '/api/public/mobile/tickets'
+      fullPath: '/api/public/mobile/tickets'
+      preLoaderRoute: typeof ApiPublicMobileTicketsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/mobile/viewings': {
@@ -6953,6 +7065,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileActivitiesIdRouteImport
       parentRoute: typeof ApiPublicMobileActivitiesRoute
     }
+    '/api/public/mobile/agency-settings/logo': {
+      id: '/api/public/mobile/agency-settings/logo'
+      path: '/logo'
+      fullPath: '/api/public/mobile/agency-settings/logo'
+      preLoaderRoute: typeof ApiPublicMobileAgencySettingsLogoRouteImport
+      parentRoute: typeof ApiPublicMobileAgencySettingsRoute
+    }
     '/api/public/mobile/argus/places': {
       id: '/api/public/mobile/argus/places'
       path: '/places'
@@ -7176,6 +7295,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/mobile/studio/upload'
       preLoaderRoute: typeof ApiPublicMobileStudioUploadRouteImport
       parentRoute: typeof ApiPublicMobileStudioRoute
+    }
+    '/api/public/mobile/team/$id': {
+      id: '/api/public/mobile/team/$id'
+      path: '/$id'
+      fullPath: '/api/public/mobile/team/$id'
+      preLoaderRoute: typeof ApiPublicMobileTeamIdRouteImport
+      parentRoute: typeof ApiPublicMobileTeamRoute
+    }
+    '/api/public/mobile/tickets/$id': {
+      id: '/api/public/mobile/tickets/$id'
+      path: '/$id'
+      fullPath: '/api/public/mobile/tickets/$id'
+      preLoaderRoute: typeof ApiPublicMobileTicketsIdRouteImport
+      parentRoute: typeof ApiPublicMobileTicketsRoute
+    }
+    '/api/public/mobile/tickets/upload': {
+      id: '/api/public/mobile/tickets/upload'
+      path: '/upload'
+      fullPath: '/api/public/mobile/tickets/upload'
+      preLoaderRoute: typeof ApiPublicMobileTicketsUploadRouteImport
+      parentRoute: typeof ApiPublicMobileTicketsRoute
     }
     '/api/public/mobile/viewings/$id': {
       id: '/api/public/mobile/viewings/$id'
@@ -8299,6 +8439,21 @@ const ApiPublicMobileActivitiesRouteWithChildren =
     ApiPublicMobileActivitiesRouteChildren,
   )
 
+interface ApiPublicMobileAgencySettingsRouteChildren {
+  ApiPublicMobileAgencySettingsLogoRoute: typeof ApiPublicMobileAgencySettingsLogoRoute
+}
+
+const ApiPublicMobileAgencySettingsRouteChildren: ApiPublicMobileAgencySettingsRouteChildren =
+  {
+    ApiPublicMobileAgencySettingsLogoRoute:
+      ApiPublicMobileAgencySettingsLogoRoute,
+  }
+
+const ApiPublicMobileAgencySettingsRouteWithChildren =
+  ApiPublicMobileAgencySettingsRoute._addFileChildren(
+    ApiPublicMobileAgencySettingsRouteChildren,
+  )
+
 interface ApiPublicMobileArgusListingsIdRouteChildren {
   ApiPublicMobileArgusListingsIdApproachRoute: typeof ApiPublicMobileArgusListingsIdApproachRoute
   ApiPublicMobileArgusListingsIdContactRoute: typeof ApiPublicMobileArgusListingsIdContactRoute
@@ -8846,6 +9001,33 @@ const ApiPublicMobileStudioRouteWithChildren =
     ApiPublicMobileStudioRouteChildren,
   )
 
+interface ApiPublicMobileTeamRouteChildren {
+  ApiPublicMobileTeamIdRoute: typeof ApiPublicMobileTeamIdRoute
+}
+
+const ApiPublicMobileTeamRouteChildren: ApiPublicMobileTeamRouteChildren = {
+  ApiPublicMobileTeamIdRoute: ApiPublicMobileTeamIdRoute,
+}
+
+const ApiPublicMobileTeamRouteWithChildren =
+  ApiPublicMobileTeamRoute._addFileChildren(ApiPublicMobileTeamRouteChildren)
+
+interface ApiPublicMobileTicketsRouteChildren {
+  ApiPublicMobileTicketsIdRoute: typeof ApiPublicMobileTicketsIdRoute
+  ApiPublicMobileTicketsUploadRoute: typeof ApiPublicMobileTicketsUploadRoute
+}
+
+const ApiPublicMobileTicketsRouteChildren: ApiPublicMobileTicketsRouteChildren =
+  {
+    ApiPublicMobileTicketsIdRoute: ApiPublicMobileTicketsIdRoute,
+    ApiPublicMobileTicketsUploadRoute: ApiPublicMobileTicketsUploadRoute,
+  }
+
+const ApiPublicMobileTicketsRouteWithChildren =
+  ApiPublicMobileTicketsRoute._addFileChildren(
+    ApiPublicMobileTicketsRouteChildren,
+  )
+
 interface ApiPublicMobileViewingsRouteChildren {
   ApiPublicMobileViewingsIdRoute: typeof ApiPublicMobileViewingsIdRoute
 }
@@ -9179,6 +9361,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMetaDeauthorizeRoute: ApiPublicMetaDeauthorizeRoute,
   ApiPublicMobileAcpRoute: ApiPublicMobileAcpRouteWithChildren,
   ApiPublicMobileActivitiesRoute: ApiPublicMobileActivitiesRouteWithChildren,
+  ApiPublicMobileAgencySettingsRoute:
+    ApiPublicMobileAgencySettingsRouteWithChildren,
   ApiPublicMobileAgentsRoute: ApiPublicMobileAgentsRoute,
   ApiPublicMobileAiRoute: ApiPublicMobileAiRoute,
   ApiPublicMobileArgusRoute: ApiPublicMobileArgusRouteWithChildren,
@@ -9211,6 +9395,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileReportsRoute: ApiPublicMobileReportsRoute,
   ApiPublicMobileRequestsRoute: ApiPublicMobileRequestsRouteWithChildren,
   ApiPublicMobileStudioRoute: ApiPublicMobileStudioRouteWithChildren,
+  ApiPublicMobileTeamRoute: ApiPublicMobileTeamRouteWithChildren,
+  ApiPublicMobileTicketsRoute: ApiPublicMobileTicketsRouteWithChildren,
   ApiPublicMobileViewingsRoute: ApiPublicMobileViewingsRouteWithChildren,
   ApiPublicMobileWhatsappRoute: ApiPublicMobileWhatsappRouteWithChildren,
   ApiPublicOutreachUnsubscribeRoute: ApiPublicOutreachUnsubscribeRoute,

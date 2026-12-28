@@ -24,7 +24,8 @@ import {
 import { useCurrentUser } from "@/hooks/use-session";
 import { UserAvatar } from "@/components/app/UserAvatar";
 import { roleLabels } from "@/lib/labels";
-import { getTeamOverview, inviteAgent, type TeamMember } from "@/lib/agency-team.functions";
+import { getTeamOverview, inviteAgent } from "@/lib/agency-team.functions";
+import { TEAM_FILTERS, type TeamFilter } from "@/lib/agency-team";
 import { useFilterList } from "@/hooks/use-list-state";
 import { validateListSearch } from "@/lib/list-state";
 import { appHead } from "@/components/app/app-head";
@@ -38,15 +39,9 @@ export const Route = createFileRoute("/_authenticated/app/team/")({
   component: TeamPage,
 });
 
-type Filter = "all" | "active" | "inactive" | "invited" | "nophone";
+type Filter = TeamFilter;
 
-const FILTERS: { key: Filter; label: string; match: (m: TeamMember) => boolean }[] = [
-  { key: "all", label: "Toți", match: () => true },
-  { key: "active", label: "Activi", match: (m) => m.is_active },
-  { key: "inactive", label: "Inactivi", match: (m) => !m.is_active },
-  { key: "invited", label: "Invitații", match: (m) => m.invited },
-  { key: "nophone", label: "Fără telefon", match: (m) => normalizeRoMobile(m.phone) === null },
-];
+const FILTERS = TEAM_FILTERS;
 
 const teamListDefaults = { query: "", filter: "all" as Filter };
 

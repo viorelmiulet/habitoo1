@@ -170,6 +170,17 @@ export function SupportThread({ ticketId, staff = false }: { ticketId: string; s
               >
                 {m.body}
               </p>
+              {m.images?.length ? (
+                <ul className="mt-2 flex max-w-[85%] flex-wrap gap-2" aria-label="Imagini atașate">
+                  {m.images.map((url, index) => (
+                    <li key={url}>
+                      <a href={url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-[10px] border border-border">
+                        <img src={url} alt={`Imaginea ${index + 1} atașată mesajului`} loading="lazy" className="size-24 object-cover" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </li>
           );
         })}

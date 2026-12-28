@@ -48,7 +48,7 @@ const detail = (over: Partial<OwnerListingDetail> = {}): OwnerListingDetail => (
 
 test("„Mai mult”: grupurile site-ului, cu Anunțuri particulari la „Piață și marketing”", () => {
   expect(MORE_GROUPS.map((g) => g.title)).toEqual([null, "Proprietăți", "Organizare", "Piață și marketing", "Cont"]);
-  expect(MORE_GROUPS.flatMap((g) => g.rows.map((r) => r.label))).toEqual(["WhatsApp", "Habi – asistentul AI", "Notificări", "Ansambluri", "Clipurile mele", "Calendar și activități", "Contracte", "Colaborare", "Anunțuri particulari", "ACP", "Studio AI", "Floor Planner", "Comisioane", "Rapoarte", "Obiective", "Cont", "Setări notificări"]);
+  expect(MORE_GROUPS.flatMap((g) => g.rows.map((r) => r.label))).toEqual(["WhatsApp", "Habi – asistentul AI", "Notificări", "Ansambluri", "Clipurile mele", "Calendar și activități", "Contracte", "Colaborare", "Anunțuri particulari", "ACP", "Studio AI", "Floor Planner", "Comisioane", "Rapoarte", "Obiective", "Setări agenție", "Agenți", "Tichetele mele", "Cont", "Setări notificări"]);
   expect(MORE_GROUPS[3]?.rows.map((r) => r.pathname)).toEqual(["/collaboration", "/owner-listings", "/acp", "/studio", "/floor-planner"]);
   const keys = MORE_GROUPS.flatMap((g) => g.rows.map((r) => r.key));
   expect(new Set(keys).size).toBe(keys.length);
