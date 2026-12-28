@@ -11,7 +11,6 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import {
   type ContractForm,
-  type ContractKindInfo,
   type DocType,
   digits,
   fieldBadge,
@@ -22,6 +21,7 @@ import {
   type NewContract,
   newInventoryItem,
   type PartyField,
+  type PartyKey,
   partyInfo,
   partyOf,
   type StepKey,
@@ -469,16 +469,20 @@ export function PartyCard({
   onRead,
   onConfirm,
   onSaveIdentity,
+  drop,
 }: {
   form: ContractForm;
   state: NewContract;
-  slot: ContractKindInfo["slots"][number];
+  /** Either person of a side: the second one comes with its own words and the side's name plus „2”. */
+  slot: { target: PartyKey; label: string; title: string };
   onField: (field: PartyField, value: string) => void;
   onPickContact: () => void;
   onUnlink: () => void;
   onRead: (scan: IdentityScan) => void;
   onConfirm: () => void;
   onSaveIdentity: (save: boolean) => void;
+  /** Only on a second person: „Renunță la a doua persoană”. */
+  drop?: { label: string; onPress: () => void };
 }) {
   const [scanOpen, setScanOpen] = useState(false);
   const party = partyOf(state, form, slot.target);
@@ -552,6 +556,11 @@ export function PartyCard({
           <Tick checked={party.saveIdentity === true} label="Salvează datele și pe fișa clientului" onChange={onSaveIdentity} />
           <Text className="min-w-0 flex-1 font-ms text-[14px] leading-[20px] text-foreground">Salvează datele și pe fișa clientului</Text>
         </View>
+      ) : null}
+      {drop ? (
+        <Pressable accessibilityRole="button" onPress={drop.onPress} className="min-h-[48px] items-center justify-center rounded-control px-[12px] active:bg-secondary">
+          <Text className="text-center font-mb text-[15px] leading-[21px] text-destructive">{drop.label}</Text>
+        </Pressable>
       ) : null}
     </View>
   );

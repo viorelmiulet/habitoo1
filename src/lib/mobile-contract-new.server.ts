@@ -11,7 +11,7 @@ import { CONTRACT_NOT_FOUND, contractAdmin, contractOrgContext } from "@/lib/con
 import { createContractInput, updateContractInventoryInput } from "@/lib/contracts/create-input";
 import { contractLanguage } from "@/lib/contracts/languages";
 import {
-  agentParty, NEW_CONTRACT_PROPERTY_COLUMNS, newContractBlockers, newContractGdprNote, newContractRequest, propertyLabel, propertyPrefill, type NewContractDraft, type NewContractProperty,
+  agentParty, NEW_CONTRACT_PROPERTY_COLUMNS, newContractBlockers, newContractGdprNote, newContractRequest, propertyLabel, propertyPrefill, secondOf, type NewContractDraft, type NewContractProperty,
 } from "@/lib/contracts/new-contract";
 import { assertMobileOrgActive } from "@/lib/mobile-api.server";
 import {
@@ -201,7 +201,7 @@ export async function mobileContractCheck(db: Db, userId: string, phone: PhoneDr
   const ctx: Ctx = { supabase: db, userId };
   return ruled(async () => {
     const { problems } = await requestOf(ctx, draft);
-    const linked = [draft.parties.client?.contactId].filter((id): id is string => Boolean(id));
+    const linked = [draft.parties.client?.contactId, secondOf(draft, "client")?.contactId].filter((id): id is string => Boolean(id));
     const stored = new Set<string>();
     for (const id of linked) {
       const { data } = await db.from("contact_identities").select("contact_id").eq("contact_id", id).maybeSingle();

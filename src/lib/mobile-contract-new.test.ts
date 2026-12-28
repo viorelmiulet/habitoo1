@@ -26,9 +26,10 @@ vi.mock("@/lib/ai/usage/tracking.server", () => ({ writeAiUsage: mocks.usage }))
 import { ContractContactPrefill, ContractCreated, ContractDetail, ContractDraft, ContractDraftCheck, ContractForm, ContractIdentityScan, ContractPropertyChoices, ContractPropertyPrefill } from "./api-schemas/mobile";
 import { defaultC5Form } from "./contracts/c5";
 import { STANDARD_CONTRACT_TEMPLATES } from "./contracts/standard-templates";
-import { defaultClassicForm, emptyNewContractParty, type NewContractParty } from "./contracts/new-contract";
+import { DUPLICATE_CNP, jointNameSentence, LANDLORD_CREDITORS_CLAUSE, MAX_PERSONS_PER_SIDE, solidarityClause, TOO_MANY_PERSONS } from "./contracts/co-parties";
+import { defaultClassicForm, emptyNewContractParty, SECOND_PERSON, SECOND_PERSON_DROP, type NewContractParty } from "./contracts/new-contract";
 import { ContractTranslationError, type TranslationAiRequest } from "./contracts/translation";
-import { MOBILE_CONTRACT_SCAN_EMPTY, MOBILE_CONTRACT_SCAN_FAILED, MOBILE_CONTRACT_STORED_NOTE } from "./mobile-contract-new";
+import { MOBILE_CONTRACT_SCAN_EMPTY, MOBILE_CONTRACT_SCAN_FAILED, MOBILE_CONTRACT_STORED_NOTE, mobileContractRuleSentence } from "./mobile-contract-new";
 import { mobileContractCheck, mobileContractContact, mobileContractCreate, mobileContractForm, mobileContractInventory, mobileContractProperties, mobileContractProperty, mobileContractScan } from "./mobile-contract-new.server";
 import { mobileContract } from "./mobile-contracts.server";
 
@@ -526,5 +527,192 @@ describe("citirea actului", () => {
     expect(ai.generate).not.toHaveBeenCalled();
     expect(store["contact_identities"]).toHaveLength(1);
     expect(store["audit_logs"]).toEqual([]);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* DP2: două persoane pe aceeași parte, din aplicația de telefon       */
+/* ------------------------------------------------------------------ */
+
+describe("două persoane pe aceeași parte (DP2)", () => {
+  const CNP_C = cnp("900030398765");
+  const CNP_D = cnp("900040445678");
+  const third = (over: Partial<NewContractParty> = {}) => person({ fullName: "Mara Născocită", email: "mara@exemplu.test", phone: "0700 000 003", address: "Bd. Plăsmuit nr. 3, Orașul Test", cnp: CNP_C, idNumber: "900003", ...over });
+  const fourth = (over: Partial<NewContractParty> = {}) => person({ fullName: "Dan Imaginar", email: "", phone: "0700 000 004", address: "Calea Nicăieri nr. 4, Orașul Test", cnp: CNP_D, idNumber: "900004", ...over });
+  const secrets = [...SENSITIVE, CNP_C, CNP_D, "900003", "900004"];
+  const spotless = (value: unknown) => secrets.every((secret) => !JSON.stringify(value).includes(secret));
+
+  /** Fiecare tip, cu a doua persoană pe fiecare parte permisă. */
+  const TWO: Record<string, { second: NonNullable<Draft["second"]>; roles: string[]; names: string[]; client: string; has: string[]; solidarity: number }> = {
+    rent_agreement: {
+      second: { landlord: third(), tenant: fourth() }, roles: ["landlord", "landlord", "tenant", "tenant"], names: ["Ana Exemplu", "Mara Născocită", "Ion Fictiv", "Dan Imaginar"],
+      client: "Ana Exemplu și Mara Născocită", has: [jointNameSentence("PROPRIETAR"), jointNameSentence("CHIRIAS"), LANDLORD_CREDITORS_CLAUSE, solidarityClause("chirias", true)], solidarity: 1,
+    },
+    exclusive_representation: {
+      second: { beneficiary: third() }, roles: ["agent", "seller", "seller"], names: ["Agent Fictiv", "Ana Exemplu", "Mara Născocită"],
+      client: "Ana Exemplu și Mara Născocită", has: ['"BENEFICIAR"', "Domnul(a) Mara Născocită", solidarityClause("beneficiar", true)], solidarity: 1,
+    },
+    commission: { second: { client: third() }, roles: ["agent", "client", "client"], names: ["Agent Fictiv", "Ana Exemplu", "Mara Născocită"], client: "Ana Exemplu și Mara Născocită", has: ['împreună "client"'], solidarity: 1 },
+    loan_for_use: {
+      second: { lender: third(), borrower: fourth() }, roles: ["lender", "lender", "borrower", "borrower"], names: ["Ana Exemplu", "Mara Născocită", "Ion Fictiv", "Dan Imaginar"],
+      client: "Ana Exemplu și Mara Născocită", has: ['împreună "comodant"', 'împreună "comodatar"'], solidarity: 1,
+    },
+    viewing: { second: { client: third() }, roles: ["agent", "client", "client"], names: ["Agent Fictiv", "Ana Exemplu", "Mara Născocită"], client: "Ana Exemplu și Mara Născocită", has: ['împreună "client"'], solidarity: 1 },
+  };
+  const two = (kind: string, over: Partial<Draft> = {}) => draft({ ...DRAFTS[kind]!(), second: TWO[kind]!.second, ...over });
+  const solidarities = (text: string) => (text.match(/r[aă]spund solidar/g) ?? []).length;
+
+  it("formularul spune, pentru fiecare parte, că admite a doua persoană, cu denumirile de pe site", async () => {
+    const form = ContractForm.parse(await mobileContractForm(asAgent().db, AGENT, {}));
+    const words = Object.fromEntries(form.kinds.flatMap((k) => k.slots.map((slot) => [`${k.kind}.${slot.target}`, slot.second])));
+    for (const [key, second] of Object.entries(words)) {
+      const target = key.split(".")[1] as keyof typeof SECOND_PERSON;
+      const site = SECOND_PERSON[target];
+      expect(second).toEqual({ add: site.add, drop: SECOND_PERSON_DROP, title: site.title, label: site.label, linkable: site.linkable });
+    }
+    expect(words["rent_agreement.tenant"]?.add).toBe("Adaugă al doilea chiriaș");
+    expect(words["rent_agreement.landlord"]?.linkable).toBe(false);
+    expect(words["loan_for_use.lender"]?.add).toBe("Adaugă al doilea comodant");
+    expect(Object.keys(words)).toHaveLength(7);
+    // Câte persoane admite o parte vine din regula comună, nu din formular.
+    expect(MAX_PERSONS_PER_SIDE).toBe(2);
+  });
+
+  for (const kind of Object.keys(TWO)) {
+    it(`${kind}: două persoane pe fiecare parte permisă — rânduri proprii, text ca pe site, fișa cu ambele`, async () => {
+      const caller = asAgent();
+      const expected = TWO[kind]!;
+      expect(ContractDraftCheck.parse(await mobileContractCheck(caller.db, AGENT, two(kind))).problems).toEqual([]);
+      const created = ContractCreated.parse(await mobileContractCreate(caller.db, AGENT, two(kind)));
+      const parties = store["contract_parties"]!.filter((p) => p["contract_id"] === created.id);
+      expect(parties.map((p) => p["role"])).toEqual(expected.roles);
+      expect(parties.map((p) => p["full_name"])).toEqual(expected.names);
+      for (const row of parties.filter((p) => p["role"] !== "agent")) expect(row).toMatchObject({ cnp_enc: "criptat(13)", id_number_enc: "criptat(6)" });
+      const text = String(store["contracts"]!.find((c) => c["id"] === created.id)!["body"]);
+      for (const name of expected.names.filter((n) => n !== "Agent Fictiv")) expect(text).toContain(name);
+      for (const piece of expected.has) expect(text).toContain(piece);
+      // La doi comodanți nu apare nicio clauză; restul tipurilor au câte o clauză de solidaritate a debitorilor.
+      expect(solidarities(text)).toBe(expected.solidarity);
+      const detail = ContractDetail.parse(await mobileContract(caller.db, AGENT, created.id));
+      expect(detail.clientName).toBe(expected.client);
+      expect(detail.parties.map((p) => p.fullName)).toEqual(expected.names);
+      expect(detail.partiesTotal).toBe(expected.names.length);
+      // Fiecare persoană are rândul ei la „Trimite la semnat” și la „Semnează pe loc”.
+      expect(detail.parties.every((p) => p.canSend && p.canSignHere)).toBe(true);
+      expect(new Set(detail.parties.map((p) => p.id)).size).toBe(expected.names.length);
+      // În afara textului de citit al contractului, fișa nu poartă date de act.
+      expect(spotless({ ...detail, text: [] })).toBe(true);
+      expect(spotless(created)).toBe(true);
+      expect(spotless(store["audit_logs"])).toBe(true);
+    });
+  }
+
+  it("a doua persoană adăugată și apoi scoasă: cererea și contractul sunt cele cu o singură persoană", async () => {
+    const caller = asAgent();
+    const plain = await mobileContractCreate(caller.db, AGENT, DRAFTS["rent_agreement"]!());
+    const { second: _gone, ...without } = two("rent_agreement");
+    const again = await mobileContractCreate(caller.db, AGENT, ContractDraft.parse(without));
+    const bodyOf = (cid: string) => String(store["contracts"]!.find((c) => c["id"] === cid)!["body"]);
+    expect(bodyOf(again.id)).toBe(bodyOf(plain.id));
+    expect(store["contract_parties"]!.filter((p) => p["contract_id"] === again.id).map((p) => p["role"])).toEqual(["landlord", "tenant"]);
+  });
+
+  it("cererea unei versiuni instalate, fără câmpurile noi, creează contractul ca până acum, la fiecare tip", async () => {
+    const caller = asAgent();
+    for (const kind of Object.keys(DRAFTS)) {
+      // Exact ce trimite o versiune veche: niciun câmp `second`; un `second` gol înseamnă același lucru.
+      const old = ContractDraft.parse(JSON.parse(JSON.stringify(DRAFTS[kind]!())));
+      expect("second" in old).toBe(false);
+      expect((await mobileContractCheck(caller.db, AGENT, old)).problems).toEqual([]);
+      const created = await mobileContractCreate(caller.db, AGENT, old);
+      const empty = await mobileContractCreate(caller.db, AGENT, draft({ ...DRAFTS[kind]!(), second: {} }));
+      const saved = (cid: string) => store["contracts"]!.find((c) => c["id"] === cid)!;
+      const text = String(saved(created.id)["body"]);
+      expect(text).not.toMatch(/[iî]mpreun[aă]/);
+      expect(solidarities(text)).toBe(0);
+      const strip = (value: string) => value.replace(/CT-2026-\d+/g, "").replace(/nr\.\s*\d+/g, "");
+      expect(strip(String(saved(empty.id)["body"]))).toBe(strip(text));
+      expect(store["contract_parties"]!.filter((p) => p["contract_id"] === created.id).map((p) => p["role"])).toEqual(
+        { rent_agreement: ["landlord", "tenant"], exclusive_representation: ["agent", "seller"], commission: ["agent", "client"], loan_for_use: ["lender", "borrower"], viewing: ["agent", "client"] }[kind],
+      );
+    }
+  });
+
+  const MISSING: [string, () => Draft, string][] = [
+    ["închiriere, al doilea chiriaș fără nume", () => two("rent_agreement", { second: { tenant: fourth({ fullName: "" }) } }), "Completează numele tuturor părților."],
+    ["reprezentare exclusivă, al doilea beneficiar fără nume", () => two("exclusive_representation", { second: { beneficiary: third({ fullName: "M" }) } }), "Completează numele tuturor părților."],
+    ["comision, al doilea client fără nume", () => two("commission", { second: { client: third({ fullName: "" }) } }), "Completează numele pentru al doilea client."],
+    ["comodat, al doilea comodatar fără nume", () => two("loan_for_use", { second: { borrower: fourth({ fullName: " " }) } }), "Completează numele pentru al doilea comodatar."],
+    ["vizionare, al doilea client cu CNP greșit", () => two("viewing", { second: { client: third({ cnp: CNP_BAD }) } }), "CNP-ul pentru Mara Născocită nu este valid."],
+    ["al doilea chiriaș cu email greșit", () => two("rent_agreement", { second: { tenant: fourth({ email: "nu-e-email" }) } }), "Emailul unei părți nu este valid."],
+    ["al doilea chiriaș cu câmpuri „de verificat”", () => two("rent_agreement", { second: { tenant: fourth({ scanned: true, pending: ["idIssuer"] }) } }), "Al doilea chiriaș: confirmă câmpurile marcate „de verificat”."],
+    ["al doilea client cu act cu cip, fără domiciliu", () => two("commission", { second: { client: third({ scanned: true, needsAddress: true, address: "" }) } }), "Al doilea client: buletinul cu cip nu are domiciliul — adaugă certificatul de domiciliu sau completează manual."],
+    ["același CNP la proprietar și la al doilea chiriaș", () => two("rent_agreement", { second: { tenant: fourth({ cnp: CNP_A }) } }), DUPLICATE_CNP],
+    ["același CNP la cei doi clienți", () => two("commission", { second: { client: third({ cnp: CNP_A }) } }), DUPLICATE_CNP],
+    ["același CNP la cei doi beneficiari", () => two("exclusive_representation", { second: { beneficiary: third({ cnp: CNP_A }) } }), DUPLICATE_CNP],
+  ];
+  for (const [name, make, sentence] of MISSING) {
+    it(`refuzat, cu numele părții: ${name}`, async () => {
+      const caller = asAgent();
+      const check = await mobileContractCheck(caller.db, AGENT, make());
+      expect(check.problems).toContain(sentence);
+      const answer = await refused(mobileContractCreate(caller.db, AGENT, make()));
+      expect(answer).toEqual({ status: 422, message: check.problems[0] });
+      expect(store["contracts"]).toEqual([]);
+      expect(store["contract_parties"]).toEqual([]);
+      expect(spotless(answer)).toBe(true);
+      expect(spotless(check)).toBe(true);
+    });
+  }
+
+  it("prea multe persoane: formularul nu poate cere a treia, iar regula serverului rămâne cea comună, cu mesajul ei", async () => {
+    // Formularul telefonului are un singur loc pentru a doua persoană a fiecărei părți.
+    expect(ContractDraft.safeParse({ ...two("commission"), second: { client: [third(), fourth()] } }).success).toBe(false);
+    // Dacă cererea către nucleu ar avea totuși trei, nucleul refuză, iar propoziția lui ajunge la agent neschimbată.
+    const { createContractCore } = await import("./contracts/create.server");
+    const { createContractInput } = await import("./contracts/create-input");
+    const { agentParty, newContractRequest } = await import("./contracts/new-contract");
+    const built = newContractRequest(two("commission") as never, agentParty({ profileName: "Agent Fictiv", email: "agent@agentie.test" }));
+    const extra = { ...built.parties.at(-1)!, fullName: "Dan Imaginar", cnp: CNP_D, idNumber: "900004" };
+    const three = createContractInput.parse({ ...built, parties: [...built.parties, extra] });
+    const problem = await createContractCore({ supabase: asAgent().db, userId: AGENT }, three).then(() => null, (error: Error) => error.message);
+    expect(problem).toBe(TOO_MANY_PERSONS);
+    expect(mobileContractRuleSentence(TOO_MANY_PERSONS)).toBe(true);
+    expect(mobileContractRuleSentence(DUPLICATE_CNP)).toBe(true);
+    expect(store["contracts"]).toEqual([]);
+  });
+
+  it("nota GDPR îi acoperă pe amândoi: se anexează și când doar a doua persoană are date de act", async () => {
+    const caller = asAgent();
+    const bare = { ...emptyNewContractParty(), fullName: "Ana Exemplu" };
+    const onlySecond = draft({ ...DRAFTS["commission"]!(), parties: { client: bare }, second: { client: third() } });
+    expect((await mobileContractCheck(caller.db, AGENT, onlySecond)).notes).toEqual(["Se anexează nota de informare GDPR"]);
+    // A doua persoană legată de un contact cu actul pe fișă: la fel.
+    const stored = draft({ ...DRAFTS["commission"]!(), parties: { client: bare }, second: { client: { ...emptyNewContractParty(), fullName: "Ion Fictiv", contactId: CLIENT } } });
+    expect((await mobileContractCheck(caller.db, AGENT, stored)).notes).toEqual(["Se anexează nota de informare GDPR"]);
+    expect((await mobileContractCheck(caller.db, AGENT, draft({ ...DRAFTS["commission"]!(), parties: { client: bare }, second: { client: { ...bare, fullName: "Mara Născocită" } } }))).notes).toEqual([]);
+    const created = await mobileContractCreate(caller.db, AGENT, two("commission"));
+    const detail = await mobileContract(caller.db, AGENT, created.id);
+    expect(detail.gdprNotice).not.toBeNull();
+    expect(spotless(detail.gdprNotice)).toBe(true);
+    // A doua persoană legată de un contact se leagă la fel ca prima.
+    const linked = await mobileContractCreate(caller.db, AGENT, stored);
+    expect(store["contract_parties"]!.filter((p) => p["contract_id"] === linked.id && p["role"] === "client").map((p) => p["contact_id"] ?? null)).toEqual([null, CLIENT]);
+  });
+
+  it("contract bilingv cu patru persoane: AI-ul nu primește nimic din datele niciuneia", async () => {
+    const ai = translator();
+    mocks.translation.current = ai.deps;
+    const caller = asAgent();
+    const created = await mobileContractCreate(caller.db, AGENT, two("rent_agreement", { secondLanguage: "en" }));
+    expect(ai.requests.length).toBeGreaterThan(0);
+    const sent = JSON.stringify(ai.requests);
+    for (const secret of [...secrets, "Ana Exemplu", "Ion Fictiv", "Mara Născocită", "Dan Imaginar", "Născocită", "Imaginar", "mara@exemplu.test", "0700 000 003", "0700 000 004", "Bd. Plăsmuit nr. 3", "Calea Nicăieri nr. 4"]) expect(sent).not.toContain(secret);
+    // Clauzele noi se traduc ca restul textului.
+    expect(sent).toContain("creditori");
+    const detail = await mobileContract(caller.db, AGENT, created.id);
+    expect(detail.language?.label).toBe("Română + engleză");
+    expect(detail.parties).toHaveLength(4);
+    expect(detail.text.some((row) => row.ro.includes("Mara Născocită"))).toBe(true);
   });
 });

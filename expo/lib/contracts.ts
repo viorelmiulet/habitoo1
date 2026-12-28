@@ -185,7 +185,7 @@ export function signHereOutcome(contract: Pick<ContractDetail, "parties"> | null
   if (!party) return { signed: false, message: "Reîncarcă contractul ca să vezi cine a semnat." };
   if (party.state !== "signed") return { signed: false, message: `${party.fullName} nu a semnat încă. Poți relua cu „${SIGN_HERE_LABEL}”.` };
   const left = contract!.parties.filter((p) => p.state !== "signed").length;
-  return { signed: true, message: left === 0 ? `${party.fullName} a semnat. Au semnat toate părțile.` : `${party.fullName} a semnat. ${left === 1 ? "Mai are de semnat o parte." : `Mai au de semnat ${left} părți.`}` };
+  return { signed: true, message: left === 0 ? `${party.fullName} a semnat. Au semnat toate părțile.` : `${party.fullName} a semnat. ${left === 1 ? "Mai are de semnat o persoană." : `Mai au de semnat ${left} ${de(left)}persoane.`}` };
 }
 
 /* ----- PDF și anulare ----- */

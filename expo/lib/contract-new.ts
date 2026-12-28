@@ -15,6 +15,9 @@ export type ContractDraft = CreateMobileContractInput;
 export type ContractKind = ContractDraft["kind"];
 export type PartyTarget = keyof ContractDraft["parties"];
 export type DraftParty = NonNullable<ContractDraft["parties"][PartyTarget]>;
+/** The second person of a side is addressed as the side's name with „2” at the end; `PartyKey` is either person. */
+export type SecondKey = `${PartyTarget}2`;
+export type PartyKey = PartyTarget | SecondKey;
 export type DocType = NonNullable<DraftParty["docType"]>;
 type RawForm = GetMobileContractFormOutput;
 type RawKind = RawForm["kinds"][number];
@@ -68,6 +71,7 @@ export function readScan(raw: ScanMobileContractIdentityOutput): IdentityScan {
   };
 }
 
+const PARTY_TEXT = ["fullName", "cnp", "citizenship", "idSeries", "idNumber", "idIssuer", "idIssuedOn", "birthDate", "address", "email", "phone"] as const;
 export type PartyField = "fullName" | "cnp" | "citizenship" | "idSeries" | "idNumber" | "idIssuer" | "idIssuedOn" | "birthDate" | "address" | "email" | "phone";
 
 /** What the screen shows beside a party and never sends: who it is linked to and what the reading of the ID said. */
@@ -87,7 +91,7 @@ export interface NewContract {
   propertyLabel: string | null;
   /** The properties chosen for a viewing contract, with their names. */
   viewing: { id: string; label: string }[];
-  info: Partial<Record<PartyTarget, PartyInfo>>;
+  info: Partial<Record<PartyKey, PartyInfo>>;
   /** The contact the form was opened from, placed in each type's own party when the type is chosen. */
   startContact: ContractContactPrefill | null;
   /** A lead without a contact in the CRM: its name, email and phone. */
@@ -95,15 +99,55 @@ export interface NewContract {
 }
 
 const NO_INFO: PartyInfo = { contactName: null, canSaveIdentity: false, storedNote: null, verified: [], reasons: {}, warnings: [], needsAddressNote: null };
-export const partyInfo = (state: NewContract, target: PartyTarget): PartyInfo => state.info[target] ?? NO_INFO;
-export const partyOf = (state: NewContract, form: ContractForm, target: PartyTarget): DraftParty => state.draft.parties[target] ?? form.defaults.party;
+export const secondKey = (target: PartyTarget): SecondKey => `${target}2`;
+const isSecondKey = (key: PartyKey): key is SecondKey => key.endsWith("2");
+const sideOf = (key: PartyKey): PartyTarget => (isSecondKey(key) ? (key.slice(0, -1) as PartyTarget) : key);
+export const partyInfo = (state: NewContract, key: PartyKey): PartyInfo => state.info[key] ?? NO_INFO;
+export const partyOf = (state: NewContract, form: ContractForm, key: PartyKey): DraftParty =>
+  (isSecondKey(key) ? state.draft.second?.[sideOf(key)] : state.draft.parties[key]) ?? form.defaults.party;
 export const kindInfo = (form: ContractForm, kind: ContractKind): ContractKindInfo => form.kinds.find((k) => k.kind === kind) ?? form.kinds[0]!;
 
-const withParty = (state: NewContract, form: ContractForm, target: PartyTarget, change: (party: DraftParty) => DraftParty): NewContract => ({
-  ...state,
-  draft: { ...state.draft, parties: { ...state.draft.parties, [target]: change(partyOf(state, form, target)) } },
-});
-const withInfo = (state: NewContract, target: PartyTarget, info: Partial<PartyInfo>): NewContract => ({ ...state, info: { ...state.info, [target]: { ...partyInfo(state, target), ...info } } });
+const withParty = (state: NewContract, form: ContractForm, key: PartyKey, change: (party: DraftParty) => DraftParty): NewContract => {
+  if (!isSecondKey(key)) return { ...state, draft: { ...state.draft, parties: { ...state.draft.parties, [key]: change(partyOf(state, form, key)) } } };
+  const side = sideOf(key);
+  const current = state.draft.second?.[side];
+  // A second person the agent gave up does not come back from a reading of the ID or a contact that arrives later.
+  if (!current) return state;
+  return { ...state, draft: { ...state.draft, second: { ...state.draft.second, [side]: change(current) } } };
+};
+const withInfo = (state: NewContract, key: PartyKey, info: Partial<PartyInfo>): NewContract =>
+  isSecondKey(key) && !state.draft.second?.[sideOf(key)] ? state : { ...state, info: { ...state.info, [key]: { ...partyInfo(state, key), ...info } } };
+
+/* ----- the second person of a side ----- */
+
+export const hasSecond = (state: NewContract, target: PartyTarget): boolean => Boolean(state.draft.second?.[target]);
+
+/** „Adaugă al doilea …”: an empty second person, only where the CRM says the side admits one. */
+export function addSecond(state: NewContract, form: ContractForm, target: PartyTarget): NewContract {
+  const allowed = kindInfo(form, state.draft.kind).slots.some((slot) => slot.target === target && slot.second);
+  if (!allowed || hasSecond(state, target)) return state;
+  return { ...state, draft: { ...state.draft, second: { ...state.draft.second, [target]: form.defaults.party } } };
+}
+
+/** „Renunță la a doua persoană”: everything about it goes, and the request is again the one of a single person. */
+export function dropSecond(state: NewContract, target: PartyTarget): NewContract {
+  const { [target]: _gone, ...others } = state.draft.second ?? {};
+  const { second: _all, ...draft } = state.draft;
+  const { [secondKey(target)]: _info, ...info } = state.info;
+  return { ...state, info, draft: Object.keys(others).length ? { ...draft, second: others } : draft };
+}
+
+/** Something was filled in for the second person, so giving it up asks first. */
+export function secondFilled(state: NewContract, form: ContractForm, target: PartyTarget): boolean {
+  const party = state.draft.second?.[target];
+  if (!party) return false;
+  const blank = form.defaults.party;
+  return Boolean(party.contactId) || party.scanned === true || PARTY_TEXT.some((field) => party[field].trim() !== blank[field].trim());
+}
+export const DROP_SECOND_QUESTION = "Renunți la a doua persoană?";
+export const DROP_SECOND_NOTE = "Datele completate pentru ea se șterg din formular.";
+export const DROP_SECOND_CONFIRM = "Renunță";
+export const DROP_SECOND_KEEP = "Păstrează";
 
 /** The form as it opens: the first type, its first template, the site's defaults, and what the screen was opened from. */
 export function startContract(form: ContractForm): NewContract {
@@ -170,7 +214,7 @@ export function applyProperty(state: NewContract, form: ContractForm, property: 
 }
 
 /** A contact chosen for a party: name, email and phone, plus what their sheet holds besides the ID numbers. */
-export function applyContact(state: NewContract, form: ContractForm, target: PartyTarget, contact: ContractContactPrefill, linkable: boolean): NewContract {
+export function applyContact(state: NewContract, form: ContractForm, target: PartyKey, contact: ContractContactPrefill, linkable: boolean): NewContract {
   const identity = contact.identity;
   const next = withParty(state, form, target, (party) => {
     const { contactId: _c, scanned: _s, pending: _p, needsAddress: _n, scannedAddress: _a, saveIdentity: _i, ...kept } = party;
@@ -199,19 +243,19 @@ export function applyContact(state: NewContract, form: ContractForm, target: Par
 }
 
 /** Takes the contact off a party; what was typed stays. */
-export function unlinkContact(state: NewContract, form: ContractForm, target: PartyTarget): NewContract {
+export function unlinkContact(state: NewContract, form: ContractForm, target: PartyKey): NewContract {
   const next = withParty(state, form, target, ({ contactId: _c, saveIdentity: _s, ...party }) => party);
   return withInfo(next, target, { contactName: null, canSaveIdentity: false, storedNote: null });
 }
 
-export function setPartyField(state: NewContract, form: ContractForm, target: PartyTarget, field: PartyField, value: string): NewContract {
+export function setPartyField(state: NewContract, form: ContractForm, target: PartyKey, field: PartyField, value: string): NewContract {
   return withParty(state, form, target, (party) => ({ ...party, [field]: field === "cnp" ? value.replace(/\D/g, "").slice(0, 13) : value }));
 }
 
 const SCAN_FIELDS = ["fullName", "cnp", "idSeries", "idNumber", "idIssuer", "idIssuedOn", "birthDate", "address", "citizenship"] as const;
 
 /** What the ID said goes into the party; the fields the CRM marked wait for the agent's „Am verificat datele”. */
-export function applyScan(state: NewContract, form: ContractForm, target: PartyTarget, scan: IdentityScan): NewContract {
+export function applyScan(state: NewContract, form: ContractForm, target: PartyKey, scan: IdentityScan): NewContract {
   if (!scan.read) return state;
   const info = partyInfo(state, target);
   const next = withParty(state, form, target, (party) => {
@@ -242,18 +286,21 @@ export function applyScan(state: NewContract, form: ContractForm, target: PartyT
   });
 }
 
+/** „Salvează datele și pe fișa clientului”, for either person of a side. */
+export const setSaveIdentity = (state: NewContract, form: ContractForm, key: PartyKey, saveIdentity: boolean): NewContract => withParty(state, form, key, (party) => ({ ...party, saveIdentity }));
+
 /** „Am verificat datele”: nothing is left to check. */
-export function confirmScan(state: NewContract, form: ContractForm, target: PartyTarget): NewContract {
+export function confirmScan(state: NewContract, form: ContractForm, target: PartyKey): NewContract {
   return withInfo(withParty(state, form, target, (party) => ({ ...party, pending: [] })), target, { reasons: {} });
 }
 
-export function fieldBadge(state: NewContract, form: ContractForm, target: PartyTarget, field: string): "pending" | "verified" | null {
+export function fieldBadge(state: NewContract, form: ContractForm, target: PartyKey, field: string): "pending" | "verified" | null {
   if (partyOf(state, form, target).pending?.includes(field)) return "pending";
   return partyInfo(state, target).verified.includes(field) ? "verified" : null;
 }
 
 /** A party still waits for the agent: marked fields, or a chip card without the address. */
-export function partyWaits(state: NewContract, form: ContractForm, target: PartyTarget): boolean {
+export function partyWaits(state: NewContract, form: ContractForm, target: PartyKey): boolean {
   const party = partyOf(state, form, target);
   return (party.pending?.length ?? 0) > 0 || (party.needsAddress === true && !party.address.trim());
 }
@@ -309,11 +356,15 @@ export function reviewRows(state: NewContract, form: ContractForm): { label: str
   ];
   if (draft.kind === "viewing") rows.push({ label: "Imobile vizionate", value: state.viewing.length ? state.viewing.map((p) => p.label).join("; ") : "Niciunul" });
   else rows.push({ label: "Proprietate", value: state.propertyLabel ?? (draft.kind === "rent_agreement" && classic.manualPropertyAddress.trim() ? classic.manualPropertyAddress.trim() : "Fără proprietate") });
-  for (const slot of info.slots) {
-    const party = partyOf(state, form, slot.target);
-    const stored = partyInfo(state, slot.target).storedNote !== null;
+  const person = (label: string, key: PartyKey) => {
+    const party = partyOf(state, form, key);
+    const stored = partyInfo(state, key).storedNote !== null;
     const id = party.cnp || party.idSeries || party.idNumber ? "act completat" : stored ? "act din fișa clientului" : "fără date de act";
-    rows.push({ label: slot.label, value: party.fullName.trim() ? `${party.fullName.trim()} · ${id}` : "Necompletat" });
+    rows.push({ label, value: party.fullName.trim() ? `${party.fullName.trim()} · ${id}` : "Necompletat" });
+  };
+  for (const slot of info.slots) {
+    person(slot.label, slot.target);
+    if (slot.second && hasSecond(state, slot.target)) person(slot.second.label, secondKey(slot.target));
   }
   if (draft.kind === "rent_agreement") {
     rows.push({ label: "Chirie lunară", value: classic.rent ? `${classic.rent} ${classic.currency}` : "Necompletată" });

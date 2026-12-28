@@ -1541,6 +1541,647 @@
                 ]
               }
             }
+          },
+          "second": {
+            "type": "object",
+            "properties": {
+              "landlord": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "tenant": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "beneficiary": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "client": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "lender": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "borrower": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -3044,6 +3685,647 @@
             ]
           },
           "parties": {
+            "type": "object",
+            "properties": {
+              "landlord": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "tenant": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "beneficiary": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "client": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "lender": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "borrower": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              }
+            }
+          },
+          "second": {
             "type": "object",
             "properties": {
               "landlord": {
@@ -8724,6 +10006,34 @@
                       },
                       "linkable": {
                         "type": "boolean"
+                      },
+                      "second": {
+                        "type": "object",
+                        "properties": {
+                          "add": {
+                            "type": "string"
+                          },
+                          "drop": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "linkable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "add",
+                          "drop",
+                          "title",
+                          "label",
+                          "linkable"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "required": [
@@ -24643,7 +25953,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:bc85ee4a74bd460bdda72a71ec44f8334ba024802bd3ea1aa9fcec78f5e8c9de",
+    "src/lib/api-schemas/mobile.ts": "sha256:ce78dbc03e45a2b55384d169851b74dd7efd0d0dc09f332c000d65565a71a378",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -24715,7 +26025,7 @@
     "src/lib/mobile-argus.server.ts": "sha256:ddff192a5c09381c2f72c4126edcc18e1cc3cbb4055aad85305f6233ec4f7ebc",
     "src/lib/mobile-autofill.ts": "sha256:e5f775d14cf61c91320d445babc19baeb1a675e7dc446df0dfd8df10f2ef993a",
     "src/lib/mobile-collaboration.server.ts": "sha256:10686483ed92b4895e3fc12662463bfbd43bec358595a2772cf91810b9e19cd5",
-    "src/lib/mobile-contract-new.server.ts": "sha256:2d9daa413fafa3d8770b134b6db9118b77f7a4b96a375121544ea748654d4a80",
+    "src/lib/mobile-contract-new.server.ts": "sha256:0cc24db6ec5c66b42cd380da19fa0d1eac31271471e28e5d9775a8feef3941bc",
     "src/lib/mobile-contracts.server.ts": "sha256:2140759cea2f3e899c8dfd9ec777b7e856d68c34d11e85bdf08d51c6f8809df8",
     "src/lib/mobile-developments.server.ts": "sha256:dcdd10853bf5063923aa5219fd3c223b18527e27b13b61c23e6e40cbf6c2a098",
     "src/lib/mobile-habi.server.ts": "sha256:f6299df83903c49455e9850686042f31d51a8c14fdf1d418f7d951a3df74cd68",

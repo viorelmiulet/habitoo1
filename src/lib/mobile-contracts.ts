@@ -2,6 +2,7 @@
 // contractului (ce părți pot primi link, când se poate anula, textul față în față la un contract bilingv).
 // Modul pur. CNP-ul, seria și numărul actului nu trec niciodată prin aceste forme, nici mascate.
 import { alignText, isBilingualContract, readStoredTranslation } from "@/lib/contracts/bilingual";
+import { joinedNames } from "@/lib/contracts/co-parties";
 import type { ContractDetail, ContractListRow } from "@/lib/contracts/core.server";
 import { gdprNoticeAttached } from "@/lib/contracts/gdpr-notice";
 import { contractLanguage } from "@/lib/contracts/languages";
@@ -119,11 +120,13 @@ export function toMobileContractDetail(detail: ContractDetail) {
   const items = inventory?.["included"] === true && Array.isArray(inventory["items"]) ? (inventory["items"] as unknown[]) : null;
   const translatedItems = translation?.inventory?.items ?? [];
 
+  // DP2: ca în lista de pe site, clientul este partea întreagă — ambele persoane când sunt două.
+  const client = parties.find((party) => party.role !== "agent");
   return {
     ...toMobileContractSummary({
       id: contract.id, number: contract.number, docSeries: contract.docSeries, docNumber: contract.docNumber, kind: contract.kind, title: contract.title,
       status: contract.status, createdAt: contract.createdAt, signedAt: contract.signedAt, propertyId: contract.propertyId, propertyTitle: contract.propertyTitle,
-      contactId: contract.contactId, clientName: parties.find((party) => party.role !== "agent")?.fullName ?? null,
+      contactId: contract.contactId, clientName: client ? joinedNames(parties.filter((party) => party.role === client.role).map((party) => party.fullName)) : null,
       partiesTotal: parties.length, partiesSigned: parties.filter((party) => party.signedAt).length,
     }),
     sentAt: contract.sentAt,

@@ -47,6 +47,7 @@ import { InventoryEditor } from "./InventoryEditor";
 import { getContractNumberSeries } from "@/lib/contracts/numbering.functions";
 import { identityContactId } from "@/lib/contracts/c6";
 import { coPartyRefusal } from "@/lib/contracts/co-parties";
+import { SECOND_PERSON } from "@/lib/contracts/new-contract";
 import { getContactIdentity } from "@/lib/contracts/contact-identity.functions";
 import { C5Fields } from "./C5Fields";
 import { ContractLanguageSelect } from "./ContractLanguageSelect";
@@ -71,14 +72,6 @@ const ALL_TARGETS = [...BASE_TARGETS, ...BASE_TARGETS.map((target) => `${target}
 const forEveryTarget = <T,>(value: T) => Object.fromEntries(ALL_TARGETS.map((target) => [target, value])) as Record<PartyTarget, T>;
 const isSecond = (target: PartyTarget): target is SecondTarget => target.endsWith("2");
 const baseOf = (target: SecondTarget) => target.slice(0, -1) as BaseTarget;
-const SECOND_PERSON: Record<BaseTarget, { role: PartyRole; add: string; title: string; label: string; linkable: boolean }> = {
-  landlord: { role: "landlord", add: "Adaugă al doilea proprietar", title: "Al doilea proprietar (locator)", label: "Al doilea proprietar", linkable: false },
-  tenant: { role: "tenant", add: "Adaugă al doilea chiriaș", title: "Al doilea chiriaș (locatar)", label: "Al doilea chiriaș", linkable: true },
-  beneficiary: { role: "seller", add: "Adaugă al doilea beneficiar", title: "Al doilea beneficiar", label: "Al doilea beneficiar", linkable: true },
-  client: { role: "client", add: "Adaugă al doilea client", title: "Al doilea client", label: "Al doilea client", linkable: true },
-  lender: { role: "lender", add: "Adaugă al doilea comodant", title: "Al doilea comodant", label: "Al doilea comodant", linkable: true },
-  borrower: { role: "borrower", add: "Adaugă al doilea comodatar", title: "Al doilea comodatar", label: "Al doilea comodatar", linkable: true },
-};
 const isC5Target = (target: BaseTarget): target is C5Target => target === "client" || target === "lender" || target === "borrower";
 type DocumentKind = "rent_agreement" | "exclusive_representation" | C5Kind;
 

@@ -997,6 +997,13 @@ export const ContractDraft = z.object({
     landlord: ContractDraftParty.optional(), tenant: ContractDraftParty.optional(), beneficiary: ContractDraftParty.optional(),
     client: ContractDraftParty.optional(), lender: ContractDraftParty.optional(), borrower: ContractDraftParty.optional(),
   }),
+  /** DP2: a doua persoană a unei părți. Opțional: o versiune instalată care nu îl trimite creează contractul cu o persoană pe parte. */
+  second: z
+    .object({
+      landlord: ContractDraftParty.optional(), tenant: ContractDraftParty.optional(), beneficiary: ContractDraftParty.optional(),
+      client: ContractDraftParty.optional(), lender: ContractDraftParty.optional(), borrower: ContractDraftParty.optional(),
+    })
+    .optional(),
 });
 
 export const ContractPropertyPrefill = z.object({
@@ -1023,7 +1030,11 @@ export const ContractForm = z.object({
     templates: z.array(z.object({ id: z.uuid(), name: z.string() })),
     /** Ce are agentul de făcut înainte (seria de numerotare lipsă); `null` când nu e nimic. */
     note: z.string().nullable(),
-    slots: z.array(z.object({ target: ContractPartyTarget, label: z.string(), title: z.string(), linkable: z.boolean() })),
+    slots: z.array(z.object({
+      target: ContractPartyTarget, label: z.string(), title: z.string(), linkable: z.boolean(),
+      /** DP2: partea admite a doua persoană; cuvintele ei sunt cele de pe site. Lipsește pe un server mai vechi sau unde regula nu o admite. */
+      second: z.object({ add: z.string(), drop: z.string(), title: z.string(), label: z.string(), linkable: z.boolean() }).optional(),
+    })),
     inventory: z.boolean(),
     startTarget: ContractPartyTarget,
   })),

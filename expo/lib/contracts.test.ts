@@ -182,9 +182,36 @@ test("„Semnează pe loc”: după ce telefonul revine la agent, ecranul spune 
   const signed = { state: "signed" as const, stateLabel: "Semnat" };
   // Pagina a fost închisă fără semnătură.
   expect(signHereOutcome(contract({ parties: [a, b] }), "p-1")).toEqual({ signed: false, message: "Ioana Fictivă nu a semnat încă. Poți relua cu „Semnează pe loc”." });
-  expect(signHereOutcome(contract({ parties: [{ ...a, ...signed }, b] }), "p-1")).toEqual({ signed: true, message: "Ioana Fictivă a semnat. Mai are de semnat o parte." });
-  expect(signHereOutcome(contract({ parties: [{ ...a, ...signed }, b, c] }), "p-1").message).toBe("Ioana Fictivă a semnat. Mai au de semnat 2 părți.");
+  expect(signHereOutcome(contract({ parties: [{ ...a, ...signed }, b] }), "p-1")).toEqual({ signed: true, message: "Ioana Fictivă a semnat. Mai are de semnat o persoană." });
+  expect(signHereOutcome(contract({ parties: [{ ...a, ...signed }, b, c] }), "p-1").message).toBe("Ioana Fictivă a semnat. Mai au de semnat 2 persoane.");
   expect(signHereOutcome(contract({ parties: [{ ...a, ...signed }, { ...b, ...signed }] }), "p-2").message).toBe("Mihai Fictiv a semnat. Au semnat toate părțile.");
   expect(signHereOutcome(null, "p-1").signed).toBe(false);
   expect(signHereOutcome(contract({ parties: [a] }), "p-9").signed).toBe(false);
+});
+
+test("DP2 — patru persoane semnează pe loc, pe rând: fiecare are butonul ei, iar ecranul spune câte persoane au rămas", () => {
+  const people = [
+    party("p-1", { fullName: "Ana Exemplu", roleLabel: "Proprietar", canSignHere: true }), party("p-2", { fullName: "Mara Născocită", roleLabel: "Proprietar", canSignHere: true }),
+    party("p-3", { fullName: "Ion Fictiv", roleLabel: "Chiriaș", canSignHere: true }), party("p-4", { fullName: "Dan Imaginar", roleLabel: "Chiriaș", canSignHere: true }),
+  ];
+  const after = (signed: number) => contract({ partiesTotal: 4, partiesSigned: signed, clientName: "Ana Exemplu și Mara Născocită", parties: people.map((p, i) => (i < signed ? { ...p, state: "signed" as const, stateLabel: "Semnat", canSend: false, canSignHere: false } : p)) });
+  // La început fiecare dintre cei patru are rândul și butonul lui, iar predarea îl numește cu calitatea lui.
+  expect(after(0).parties.map((p) => canSignHere(after(0), p))).toEqual([true, true, true, true]);
+  expect(handoverTitle(people[1]!)).toBe("Dă telefonul lui Mara Născocită");
+  expect(handoverRole(people[1]!)).toBe("Semnează în calitate de proprietar");
+  expect(handoverRole(people[3]!)).toBe("Semnează în calitate de chiriaș");
+  const said = [1, 2, 3, 4].map((n) => signHereOutcome(after(n), `p-${n}`).message);
+  expect(said).toEqual([
+    "Ana Exemplu a semnat. Mai au de semnat 3 persoane.",
+    "Mara Născocită a semnat. Mai au de semnat 2 persoane.",
+    "Ion Fictiv a semnat. Mai are de semnat o persoană.",
+    "Dan Imaginar a semnat. Au semnat toate părțile.",
+  ]);
+  // Cine a semnat nu mai are buton; „Trimite la semnat” îi mai poate alege doar pe ceilalți.
+  expect(after(2).parties.map((p) => canSignHere(after(2), p))).toEqual([false, false, true, true]);
+  expect(sendSelection(after(2), ["p-1", "p-2", "p-3", "p-4"])).toEqual(["p-3", "p-4"]);
+  expect(contractSignatures(2, 4)).toBe("2 din 4 semnături");
+  // Lista și fișa arată ambele persoane ale părții.
+  expect(contractCardLine(after(0))).toBe("Contract de închiriere · Ana Exemplu și Mara Născocită · Apartament fictiv");
+  expect(contractFacts(after(0), NOW).find((row) => row.label === "Client")?.value).toBe("Ana Exemplu și Mara Născocită");
 });

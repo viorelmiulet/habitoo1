@@ -381,6 +381,152 @@ export interface CheckMobileContractDraftInput {
       scannedAddress?: string;
     };
   };
+  second?: {
+    landlord?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    tenant?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    beneficiary?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    client?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    lender?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    borrower?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+  };
 }
 export interface CheckMobileContractDraftOutput {
   problems: string[];
@@ -674,6 +820,152 @@ export interface CreateMobileContractInput {
     viewingPropertyIds: string[];
   };
   parties: {
+    landlord?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    tenant?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    beneficiary?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    client?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    lender?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    borrower?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+  };
+  second?: {
     landlord?: {
       fullName: string;
       email: string;
@@ -1752,6 +2044,13 @@ export interface GetMobileContractFormOutput {
       label: string;
       title: string;
       linkable: boolean;
+      second?: {
+        add: string;
+        drop: string;
+        title: string;
+        label: string;
+        linkable: boolean;
+      };
     }[];
     inventory: boolean;
     startTarget: "landlord" | "tenant" | "beneficiary" | "client" | "lender" | "borrower" | "__unknown__";

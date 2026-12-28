@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 
 import {
+  addSecond, DROP_SECOND_QUESTION, dropSecond, hasSecond, secondFilled, secondKey, setSaveIdentity,
   applyContact, applyProperty, applyScan, chooseKind, confirmScan, type ContractForm, contractSteps, createFailure, createLabel, decimal, digits, fieldBadge, ID_PHOTO_STEPS, inventoryCount,
   kindInfo, languageChoices, languageName, namedItems, newInventoryItem, partyInfo, partyOf, partyWaits, requestFor, reviewRows, setPartyField, shrinkIdPhoto, startContract, stepLabel,
   toggleViewing, unlinkContact,
@@ -11,11 +12,11 @@ const T = (n: number) => `00000000-0000-4000-8000-0000000009${n}`;
 const emptyParty = { fullName: "", email: "", phone: "", address: "", cnp: "", idSeries: "", idNumber: "", idIssuer: "", idIssuedOn: "", birthDate: "", citizenship: "romana" };
 const form = (): ContractForm => ({
   kinds: [
-    { kind: "rent_agreement", label: "Contract de închiriere", note: null, startTarget: "tenant", inventory: true, templates: [{ id: T(50), name: "Închiriere agenție" }, { id: T(51), name: "Închiriere · Habitoo" }], slots: [{ target: "landlord", label: "Proprietar", title: "1. Proprietar (locator)", linkable: false }, { target: "tenant", label: "Chiriaș", title: "2. Chiriaș (locatar)", linkable: true }] },
-    { kind: "exclusive_representation", label: "Contract de reprezentare exclusivă", note: null, startTarget: "beneficiary", inventory: false, templates: [{ id: T(52), name: "Exclusivă · Habitoo" }], slots: [{ target: "beneficiary", label: "Beneficiar", title: "Beneficiar", linkable: true }] },
-    { kind: "commission", label: "Contract de comision", note: null, startTarget: "client", inventory: false, templates: [{ id: T(53), name: "Comision · Habitoo" }], slots: [{ target: "client", label: "Client", title: "1. Client", linkable: true }] },
-    { kind: "loan_for_use", label: "Contract de comodat", note: null, startTarget: "borrower", inventory: false, templates: [{ id: T(54), name: "Comodat · Habitoo" }], slots: [{ target: "lender", label: "Comodant", title: "1. Comodant", linkable: true }, { target: "borrower", label: "Comodatar", title: "2. Comodatar", linkable: true }] },
-    { kind: "viewing", label: "Contract de vizionare", note: "Setează seria în Setări → Numerotare contracte", startTarget: "client", inventory: false, templates: [{ id: T(55), name: "Vizionare · Habitoo" }], slots: [{ target: "client", label: "Client", title: "1. Client", linkable: true }] },
+    { kind: "rent_agreement", label: "Contract de închiriere", note: null, startTarget: "tenant", inventory: true, templates: [{ id: T(50), name: "Închiriere agenție" }, { id: T(51), name: "Închiriere · Habitoo" }], slots: [{ target: "landlord", label: "Proprietar", title: "1. Proprietar (locator)", linkable: false, second: { add: "Adaugă al doilea proprietar", drop: "Renunță la a doua persoană", title: "Al doilea proprietar (locator)", label: "Al doilea proprietar", linkable: false } }, { target: "tenant", label: "Chiriaș", title: "2. Chiriaș (locatar)", linkable: true, second: { add: "Adaugă al doilea chiriaș", drop: "Renunță la a doua persoană", title: "Al doilea chiriaș (locatar)", label: "Al doilea chiriaș", linkable: true } }] },
+    { kind: "exclusive_representation", label: "Contract de reprezentare exclusivă", note: null, startTarget: "beneficiary", inventory: false, templates: [{ id: T(52), name: "Exclusivă · Habitoo" }], slots: [{ target: "beneficiary", label: "Beneficiar", title: "Beneficiar", linkable: true, second: { add: "Adaugă al doilea beneficiar", drop: "Renunță la a doua persoană", title: "Al doilea beneficiar", label: "Al doilea beneficiar", linkable: true } }] },
+    { kind: "commission", label: "Contract de comision", note: null, startTarget: "client", inventory: false, templates: [{ id: T(53), name: "Comision · Habitoo" }], slots: [{ target: "client", label: "Client", title: "1. Client", linkable: true, second: { add: "Adaugă al doilea client", drop: "Renunță la a doua persoană", title: "Al doilea client", label: "Al doilea client", linkable: true } }] },
+    { kind: "loan_for_use", label: "Contract de comodat", note: null, startTarget: "borrower", inventory: false, templates: [{ id: T(54), name: "Comodat · Habitoo" }], slots: [{ target: "lender", label: "Comodant", title: "1. Comodant", linkable: true, second: { add: "Adaugă al doilea comodant", drop: "Renunță la a doua persoană", title: "Al doilea comodant", label: "Al doilea comodant", linkable: true } }, { target: "borrower", label: "Comodatar", title: "2. Comodatar", linkable: true, second: { add: "Adaugă al doilea comodatar", drop: "Renunță la a doua persoană", title: "Al doilea comodatar", label: "Al doilea comodatar", linkable: true } }] },
+    { kind: "viewing", label: "Contract de vizionare", note: "Setează seria în Setări → Numerotare contracte", startTarget: "client", inventory: false, templates: [{ id: T(55), name: "Vizionare · Habitoo" }], slots: [{ target: "client", label: "Client", title: "1. Client", linkable: true, second: { add: "Adaugă al doilea client", drop: "Renunță la a doua persoană", title: "Al doilea client", label: "Al doilea client", linkable: true } }] },
   ],
   languages: [{ code: "en", name: "Engleză", nativeName: "English" }, { code: "de", name: "Germană", nativeName: "Deutsch" }, { code: "el", name: "Greacă", nativeName: "Ελληνικά" }],
   noLanguageLabel: "Fără (doar în română)",
@@ -230,4 +231,134 @@ test("fotografia actului: fiecare fișier temporar se șterge la reușită, la e
   const removed: string[] = [];
   await shrinkIdPhoto("file:///a.jpg", async () => ({ uri: "file:///b.jpg", base64: "ok" }), async (uri) => { if (uri.endsWith("a.jpg")) throw new Error("busy"); removed.push(uri); }, 100);
   expect(removed).toEqual(["file:///b.jpg"]);
+});
+
+/* ----- DP2: a doua persoană a unei părți ----- */
+
+const SCAN_2 = { ...SCAN, values: { fullName: "Născocită Mara", cnp: "9000303987657", idSeries: "ZY", idNumber: "900003", birthDate: "03.03.1990" } };
+const OTHER_CONTACT = { ...CONTACT, id: "00000000-0000-4000-8000-000000000062", fullName: "Mara Născocită", email: "mara@exemplu.test", phone: "0700 000 003", identity: null, storedNote: null };
+
+test("DP2 — fiecare tip: a doua persoană se adaugă pe fiecare parte permisă, cu denumirea de pe site, și se scoate", () => {
+  const f = form();
+  const expected: Record<string, string[]> = {
+    rent_agreement: ["Adaugă al doilea proprietar", "Adaugă al doilea chiriaș"], exclusive_representation: ["Adaugă al doilea beneficiar"], commission: ["Adaugă al doilea client"],
+    loan_for_use: ["Adaugă al doilea comodant", "Adaugă al doilea comodatar"], viewing: ["Adaugă al doilea client"],
+  };
+  for (const info of f.kinds) {
+    expect(info.slots.map((slot) => slot.second?.add)).toEqual(expected[info.kind]!);
+    const start = chooseKind(startContract(f), f, info.kind);
+    expect(start.draft.second).toBeUndefined();
+    let state = start;
+    for (const slot of info.slots) {
+      state = addSecond(state, f, slot.target);
+      expect(hasSecond(state, slot.target)).toBe(true);
+      // Aceleași câmpuri ca prima persoană, goale la început; fără date nu e nimic de confirmat la renunțare.
+      expect(partyOf(state, f, secondKey(slot.target))).toEqual(f.defaults.party);
+      expect(secondFilled(state, f, slot.target)).toBe(false);
+      state = setPartyField(state, f, secondKey(slot.target), "fullName", "Mara Născocită");
+      expect(secondFilled(state, f, slot.target)).toBe(true);
+      // Prima persoană a părții nu se schimbă.
+      expect(partyOf(state, f, slot.target)).toEqual(partyOf(start, f, slot.target));
+      // A doua apăsare pe „Adaugă” nu șterge ce s-a completat.
+      expect(addSecond(state, f, slot.target)).toBe(state);
+    }
+    expect(Object.keys(state.draft.second ?? {})).toEqual(info.slots.map((slot) => slot.target));
+    const labels = reviewRows(state, f).map((row) => row.label);
+    for (const slot of info.slots) expect(labels.slice(labels.indexOf(slot.label), labels.indexOf(slot.label) + 2)).toEqual([slot.label, slot.second!.label]);
+    expect(reviewRows(state, f).find((row) => row.label === info.slots[0]!.second!.label)?.value).toBe("Mara Născocită · fără date de act");
+    // Scoasă de pe fiecare parte: cererea este din nou exact cea cu o singură persoană.
+    for (const slot of info.slots) state = dropSecond(state, slot.target);
+    expect(state.draft).toEqual(start.draft);
+    expect("second" in state.draft).toBe(false);
+    expect(state.info).toEqual(start.info);
+    expect(reviewRows(state, f)).toEqual(reviewRows(start, f));
+  }
+  expect(DROP_SECOND_QUESTION).toBe("Renunți la a doua persoană?");
+});
+
+test("DP2 — un server mai vechi nu spune că partea admite a doua persoană: aplicația nu adaugă nimic", () => {
+  const f = form();
+  const old: ContractForm = { ...f, kinds: f.kinds.map((info) => ({ ...info, slots: info.slots.map(({ second: _second, ...slot }) => slot) })) };
+  const state = startContract(old);
+  expect(addSecond(state, old, "tenant")).toBe(state);
+  expect(reviewRows(state, old).map((row) => row.label)).not.toContain("Al doilea chiriaș");
+  // O parte care nu ține de tipul ales nu primește a doua persoană.
+  expect(addSecond(startContract(f), f, "client")).toEqual(startContract(f));
+});
+
+test("DP2 — a doua persoană: contact, citirea actului, verificare și legătură, ca la prima", () => {
+  const f = form();
+  let state = addSecond(applyContact(startContract(f), f, "tenant", CONTACT, true), f, "tenant");
+  const key = secondKey("tenant");
+  state = applyContact(state, f, key, OTHER_CONTACT, true);
+  expect(partyOf(state, f, key)).toMatchObject({ fullName: "Mara Născocită", email: "mara@exemplu.test", contactId: OTHER_CONTACT.id });
+  expect(partyInfo(state, key)).toMatchObject({ contactName: "Mara Născocită", canSaveIdentity: true });
+  state = applyScan(state, f, key, SCAN_2);
+  expect(partyOf(state, f, key)).toMatchObject({ fullName: "Născocită Mara", cnp: "9000303987657", idNumber: "900003", scanned: true, pending: ["idIssuer"], needsAddress: true, saveIdentity: true });
+  expect(fieldBadge(state, f, key, "idIssuer")).toBe("pending");
+  expect(fieldBadge(state, f, key, "cnp")).toBe("verified");
+  expect(partyWaits(state, f, key)).toBe(true);
+  // Prima persoană nu a primit nimic din actul celei de-a doua.
+  expect(partyOf(state, f, "tenant")).toMatchObject({ fullName: "Ion Fictiv", contactId: CONTACT.id });
+  expect(partyOf(state, f, "tenant").scanned).toBeUndefined();
+  expect(fieldBadge(state, f, "tenant", "cnp")).toBeNull();
+  state = setSaveIdentity(state, f, key, false);
+  expect(partyOf(state, f, key).saveIdentity).toBe(false);
+  const confirmed = setPartyField(confirmScan(state, f, key), f, key, "address", "Bd. Plăsmuit nr. 3");
+  expect(partyWaits(confirmed, f, key)).toBe(false);
+  const unlinked = unlinkContact(confirmed, f, key);
+  expect(partyOf(unlinked, f, key).contactId).toBeUndefined();
+  expect(partyOf(unlinked, f, key).fullName).toBe("Născocită Mara");
+  expect(partyInfo(unlinked, key).contactName).toBeNull();
+  // Proprietarul de la închiriere nu se leagă de un contact, nici a doua persoană a lui.
+  const owner = applyContact(addSecond(startContract(f), f, "landlord"), f, secondKey("landlord"), OTHER_CONTACT, kindInfo(f, "rent_agreement").slots[0]!.second!.linkable);
+  expect(partyOf(owner, f, secondKey("landlord")).contactId).toBeUndefined();
+  // Verificarea finală nu scrie numerele din actul niciuneia.
+  expect(JSON.stringify(reviewRows(state, f))).not.toContain("9000303987657");
+  expect(reviewRows(state, f).find((row) => row.label === "Al doilea chiriaș")?.value).toBe("Născocită Mara · act completat");
+  // Un formular cu a doua persoană schimbată e o cerere nouă; același formular păstrează cererea.
+  let n = 0;
+  const first = requestFor(null, state.draft, () => `cerere-${++n}`);
+  expect(requestFor(first, state.draft, () => `cerere-${++n}`)).toBe(first);
+  expect(requestFor(first, confirmed.draft, () => `cerere-${++n}`).id).toBe("cerere-2");
+});
+
+test("DP2 — fotografia actului celei de-a doua persoane: ștearsă la reușită, la eroare și la renunțare; nimic din ea nu rămâne în formular", async () => {
+  const f = form();
+  const key = secondKey("tenant");
+  const files = new Set<string>();
+  const camera = () => { const uri = `file:///cache/act-persoana-2-${files.size}.jpg`; files.add(uri); return uri; };
+  const copy = (n: number) => { const uri = `file:///cache/copie-persoana-2-${n}-${files.size}.jpg`; files.add(uri); return uri; };
+  const remove = async (uri: string) => void files.delete(uri);
+  // Reușită: fotografia devine text în memorie, fișierele dispar, iar citirea completează a doua persoană.
+  const text = await shrinkIdPhoto(camera(), async () => ({ uri: copy(1), base64: "FOTOGRAFIE-ACT-2" }), remove, 100);
+  expect(text).toBe("FOTOGRAFIE-ACT-2");
+  expect([...files]).toEqual([]);
+  let state = applyScan(addSecond(startContract(f), f, "tenant"), f, key, SCAN_2);
+  expect(partyOf(state, f, key).scanned).toBe(true);
+  // Formularul (singurul lucru trimis și ținut în ecran) nu conține fotografia.
+  expect(JSON.stringify(state)).not.toContain("FOTOGRAFIE-ACT-2");
+  // Eroare la pregătire: tot ce s-a făcut până atunci se șterge, iar a doua persoană rămâne cum era.
+  const before = state;
+  let tries = 0;
+  const failed = await shrinkIdPhoto(camera(), async (step) => { if (++tries === 2) throw new Error("resize failed"); return { uri: copy(step.edge), base64: "x".repeat(500) }; }, remove, 100).then(() => "gata", () => "eroare");
+  expect(failed).toBe("eroare");
+  expect([...files]).toEqual([]);
+  state = applyScan(state, f, key, { ...SCAN_2, read: false, message: "Actul nu a putut fi citit." });
+  expect(state).toBe(before);
+  // Renunțare la fotografie: nu s-a ales nimic, nu rămâne nimic.
+  expect(await shrinkIdPhoto(null, async () => ({ uri: copy(9), base64: "x" }), remove, 100)).toBeNull();
+  expect([...files]).toEqual([]);
+  // Renunțare la a doua persoană cât fotografia se pregătește sau actul se citește: fișierele se șterg oricum,
+  // iar citirea sosită mai târziu nu o readuce și nu atinge prima persoană.
+  const pending = shrinkIdPhoto(camera(), async () => ({ uri: copy(2), base64: "FOTOGRAFIE-ACT-2" }), remove, 100);
+  const dropped = dropSecond(state, "tenant");
+  await pending;
+  expect([...files]).toEqual([]);
+  const late = applyScan(dropped, f, key, SCAN_2);
+  expect(late).toBe(dropped);
+  expect(hasSecond(late, "tenant")).toBe(false);
+  expect(late.info[key]).toBeUndefined();
+  expect(JSON.stringify(late)).not.toContain("9000303987657");
+  expect(applyContact(dropped, f, key, OTHER_CONTACT, true)).toBe(dropped);
 });

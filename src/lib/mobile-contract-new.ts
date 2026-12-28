@@ -6,6 +6,7 @@ import { SCAN_DOC_TYPES, SCAN_DOC_TYPE_LABELS, type ScanDocType, type ScanResult
 import { CONTRACT_LANGUAGES } from "@/lib/contracts/languages";
 import {
   defaultClassicForm, emptyNewContractParty, EXCLUSIVE_PROPERTY_LABELS, newContractKinds, newContractSlots, newContractStartTarget, NUMBER_SERIES_NOTE, numberedKind,
+  allowsSecondPerson, SECOND_PERSON, SECOND_PERSON_DROP,
 } from "@/lib/contracts/new-contract";
 import { INVENTORY_CONDITIONS } from "@/lib/contracts/templates";
 
@@ -67,7 +68,14 @@ export function mobileContractFormChoices(input: {
         .sort((a, b) => Number(a.isPlatform) - Number(b.isPlatform))
         .map((template) => ({ id: template.id, name: `${template.name}${template.isPlatform ? " · Habitoo" : ""}` })),
       note: numberedKind(kind) && input.series !== null && !input.series.some((row) => row.kind === kind && row.series) ? NUMBER_SERIES_NOTE : null,
-      slots: newContractSlots(kind).map(({ target, label: slotLabel, title, linkable }) => ({ target, label: slotLabel, title, linkable })),
+      slots: newContractSlots(kind).map(({ target, label: slotLabel, title, linkable }) => {
+        // DP2: a doua persoană, cu denumirile din fereastra de pe site, doar unde regula comună o admite.
+        const { add, title: secondTitle, label: secondLabel, linkable: secondLinkable } = SECOND_PERSON[target];
+        return {
+          target, label: slotLabel, title, linkable,
+          ...(allowsSecondPerson(target) ? { second: { add, drop: SECOND_PERSON_DROP, title: secondTitle, label: secondLabel, linkable: secondLinkable } } : {}),
+        };
+      }),
       inventory: kind === "rent_agreement",
       startTarget: newContractStartTarget(kind),
     })),

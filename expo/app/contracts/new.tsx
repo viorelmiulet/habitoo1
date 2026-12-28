@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import {
+  addSecond,
   applyContact,
   applyProperty,
   applyScan,
@@ -25,16 +26,25 @@ import {
   createLabel,
   decimal,
   digits,
+  DROP_SECOND_CONFIRM,
+  DROP_SECOND_KEEP,
+  DROP_SECOND_NOTE,
+  DROP_SECOND_QUESTION,
+  dropSecond,
   type DraftCheck,
+  hasSecond,
   kindInfo,
   languageChoices,
   languageName,
   type NewContract,
+  type PartyKey,
   type PartyTarget,
-  partyOf,
   requestFor,
   reviewRows,
+  secondFilled,
+  secondKey,
   setPartyField,
+  setSaveIdentity,
   startContract,
   STEP_TITLES,
   toggleViewing,
@@ -46,7 +56,7 @@ import type { OwnerProblem } from "@/lib/owner-listings";
 import { contractLoadProblem, problemText, useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
 
-type Open = { what: "property" } | { what: "viewing" } | { what: "language" } | { what: "contact"; target: PartyTarget; linkable: boolean } | null;
+type Open = { what: "property" } | { what: "viewing" } | { what: "language" } | { what: "contact"; target: PartyKey; linkable: boolean } | null;
 type Classic = NewContract["draft"]["classic"];
 type C5 = NewContract["draft"]["c5"];
 
@@ -72,6 +82,8 @@ export default function NewContractScreen() {
   const [creating, setCreating] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
+  /** The side whose second person the agent is about to give up, while the question is on screen. */
+  const [dropping, setDropping] = useState<PartyTarget | null>(null);
   const lock = useRef(false);
   const request = useRef<{ payload: string; id: string } | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -96,6 +108,7 @@ export default function NewContractScreen() {
   const go = useCallback((to: number) => {
     setOpen(null);
     setFailure(null);
+    setDropping(null);
     setIndex(to);
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, []);
@@ -168,7 +181,7 @@ export default function NewContractScreen() {
       .catch((error: unknown) => toast.show({ message: problemText(error, "Proprietatea nu a putut fi citită. Încearcă din nou.") }))
       .finally(() => setPicking(false));
   };
-  const pickContact = (id: string, target: PartyTarget, linkable: boolean) => {
+  const pickContact = (id: string, target: PartyKey, linkable: boolean) => {
     if (picking) return;
     setPicking(true);
     store
@@ -339,23 +352,67 @@ export default function NewContractScreen() {
             ) : null}
 
             {step === "parties"
-              ? info.slots.map((slot) => (
-                  <PartyCard
-                    key={slot.target}
-                    form={form}
-                    state={state}
-                    slot={slot}
-                    onField={(field, value) => change((s) => setPartyField(s, form, slot.target, field, value))}
-                    onPickContact={() => setOpen({ what: "contact", target: slot.target, linkable: slot.linkable })}
-                    onUnlink={() => change((s) => unlinkContact(s, form, slot.target))}
-                    onRead={(scan) => {
-                      change((s) => applyScan(s, form, slot.target, scan));
-                      toast.show({ message: scan.pending.length ? "Datele au fost completate. Verifică câmpurile marcate." : "Datele din act au fost completate." });
-                    }}
-                    onConfirm={() => change((s) => confirmScan(s, form, slot.target))}
-                    onSaveIdentity={(saveIdentity) => change((s) => ({ ...s, draft: { ...s.draft, parties: { ...s.draft.parties, [slot.target]: { ...partyOf(s, form, slot.target), saveIdentity } } } }))}
-                  />
-                ))
+              ? info.slots.map((slot) => {
+                  const card = (key: PartyKey, words: { label: string; title: string; linkable: boolean }, drop?: { label: string; onPress: () => void }) => (
+                    <PartyCard
+                      key={key}
+                      form={form}
+                      state={state}
+                      slot={{ target: key, label: words.label, title: words.title }}
+                      onField={(field, value) => change((s) => setPartyField(s, form, key, field, value))}
+                      onPickContact={() => setOpen({ what: "contact", target: key, linkable: words.linkable })}
+                      onUnlink={() => change((s) => unlinkContact(s, form, key))}
+                      onRead={(scan) => {
+                        change((s) => applyScan(s, form, key, scan));
+                        toast.show({ message: scan.pending.length ? "Datele au fost completate. Verifică câmpurile marcate." : "Datele din act au fost completate." });
+                      }}
+                      onConfirm={() => change((s) => confirmScan(s, form, key))}
+                      onSaveIdentity={(saveIdentity) => change((s) => setSaveIdentity(s, form, key, saveIdentity))}
+                      {...(drop ? { drop } : {})}
+                    />
+                  );
+                  const second = slot.second;
+                  return (
+                    <View key={slot.target} className="gap-[10px]">
+                      {card(slot.target, slot)}
+                      {!second ? null : !hasSecond(state, slot.target) ? (
+                        <Button variant="tinted" className="min-h-[52px]" onPress={() => change((s) => addSecond(s, form, slot.target))}>
+                          {second.add}
+                        </Button>
+                      ) : (
+                        <>
+                          {card(secondKey(slot.target), second, {
+                            label: second.drop,
+                            // Nothing typed yet: it simply goes. Otherwise the agent is asked first.
+                            onPress: () => (secondFilled(state, form, slot.target) ? setDropping(slot.target) : change((s) => dropSecond(s, slot.target))),
+                          })}
+                          {dropping === slot.target ? (
+                            <View accessibilityRole="alert" className="gap-[10px] rounded-[20px] bg-card p-[16px]">
+                              <Text className="font-mx text-[18px] leading-[24px] text-foreground">{DROP_SECOND_QUESTION}</Text>
+                              <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">{DROP_SECOND_NOTE}</Text>
+                              <View className="flex-row gap-[8px]">
+                                <Button variant="tinted" className="min-h-[52px] flex-1" onPress={() => setDropping(null)}>
+                                  {DROP_SECOND_KEEP}
+                                </Button>
+                                <Pressable
+                                  accessibilityRole="button"
+                                  accessibilityLabel={`${DROP_SECOND_CONFIRM}: ${second.label.toLowerCase()}`}
+                                  onPress={() => {
+                                    setDropping(null);
+                                    change((s) => dropSecond(s, slot.target));
+                                  }}
+                                  className="min-h-[52px] flex-1 items-center justify-center rounded-control bg-destructive px-[12px] py-[8px] active:opacity-80"
+                                >
+                                  <Text className="text-center font-mb text-destructive-foreground">{DROP_SECOND_CONFIRM}</Text>
+                                </Pressable>
+                              </View>
+                            </View>
+                          ) : null}
+                        </>
+                      )}
+                    </View>
+                  );
+                })
               : null}
 
             {step === "terms" ? (

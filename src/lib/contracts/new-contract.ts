@@ -2,6 +2,7 @@
 // implicite, completarea din proprietate și cererea trimisă la `createContractCore`. Modul pur.
 // Cele trei tipuri C5 trec prin `buildC5Request`, ca pe site; închirierea și reprezentarea exclusivă urmează pas cu
 // pas ce trimite fereastra „Document nou” de pe site (`NewContractDialog`).
+import { coPartyRefusal, MAX_PERSONS_PER_SIDE } from "./co-parties";
 import { buildC5Request, C5_PARTY_SLOTS, commissionText, isC5Kind, type C5Form, type C5Target } from "./c5";
 import { idGenerationBlockers, type IdFormKey, type PartyIdState, emptyPartyIdState } from "./id/form-state";
 import { GDPR_NOTICE_INFO, shouldAttachGdprNotice } from "./gdpr-notice";
@@ -31,6 +32,22 @@ export type NewContractParty = {
 export const emptyNewContractParty = (): NewContractParty => ({
   fullName: "", email: "", phone: "", address: "", cnp: "", idSeries: "", idNumber: "", idIssuer: "", idIssuedOn: "", birthDate: "", citizenship: "romana",
 });
+
+/**
+ * DP1/DP2: a doua persoană a fiecărei părți — rolul, butonul, titlul și eticheta ei. O singură listă pentru fereastra
+ * „Document nou” de pe site și pentru aplicația de telefon; se leagă de un contact exact ca prima persoană a părții.
+ */
+export const SECOND_PERSON: Record<NewContractTarget, { role: PartyRole; add: string; title: string; label: string; linkable: boolean }> = {
+  landlord: { role: "landlord", add: "Adaugă al doilea proprietar", title: "Al doilea proprietar (locator)", label: "Al doilea proprietar", linkable: false },
+  tenant: { role: "tenant", add: "Adaugă al doilea chiriaș", title: "Al doilea chiriaș (locatar)", label: "Al doilea chiriaș", linkable: true },
+  beneficiary: { role: "seller", add: "Adaugă al doilea beneficiar", title: "Al doilea beneficiar", label: "Al doilea beneficiar", linkable: true },
+  client: { role: "client", add: "Adaugă al doilea client", title: "Al doilea client", label: "Al doilea client", linkable: true },
+  lender: { role: "lender", add: "Adaugă al doilea comodant", title: "Al doilea comodant", label: "Al doilea comodant", linkable: true },
+  borrower: { role: "borrower", add: "Adaugă al doilea comodatar", title: "Al doilea comodatar", label: "Al doilea comodatar", linkable: true },
+};
+export const SECOND_PERSON_DROP = "Renunță la a doua persoană";
+/** Partea admite a doua persoană cât regula comună lasă două persoane pe aceeași parte. */
+export const allowsSecondPerson = (_target: NewContractTarget) => MAX_PERSONS_PER_SIDE >= 2;
 
 export type NewContractSlot = { target: NewContractTarget; role: PartyRole; label: string; title: string; linkable: boolean };
 
@@ -162,7 +179,13 @@ export type NewContractDraft = {
   classic: ClassicForm;
   c5: C5Form;
   parties: Partial<Record<NewContractTarget, NewContractParty>>;
+  /** DP2: a doua persoană a unei părți, opțională; fără ea cererea este cea de până acum. */
+  second?: Partial<Record<NewContractTarget, NewContractParty>> | undefined;
 };
+
+/** A doua persoană a unei părți, doar unde partea o admite. */
+export const secondOf = (draft: NewContractDraft, target: NewContractTarget): NewContractParty | undefined =>
+  allowsSecondPerson(target) ? draft.second?.[target] ?? undefined : undefined;
 
 const number = (value: string) => (value ? Number(value) : undefined);
 
@@ -186,12 +209,26 @@ export function newContractRequest(draft: NewContractDraft, agent: ReturnType<ty
     const withMeta = Object.fromEntries(slots.map((slot) => [slot.target, payloadParty(party(slot.target), slot.role, slot.linkable)])) as Partial<Record<C5Target, ReturnType<typeof payloadParty>>>;
     cnpCheck(Object.values(withMeta));
     const { saveIdentity: _s, contactId: _c, ...agentPayload } = payloadParty(agent, "agent", false);
-    const request = buildC5Request(kind, draft.c5, withMeta, { ...agentPayload, contactId: undefined, saveIdentity: false });
+    const secondMeta = Object.fromEntries(
+      slots.flatMap((slot) => {
+        const other = secondOf(draft, slot.target);
+        return other ? [[slot.target, payloadParty(other, slot.role, SECOND_PERSON[slot.target].linkable)]] : [];
+      }),
+    ) as typeof withMeta;
+    cnpCheck(Object.values(secondMeta));
+    const request = buildC5Request(kind, draft.c5, withMeta, { ...agentPayload, contactId: undefined, saveIdentity: false }, secondMeta);
+    const refusal = coPartyRefusal(request.parties);
+    if (refusal) throw new Error(refusal);
     return { ...common, contactId: party("client").contactId || undefined, ...request };
   }
-  const clients = slots.map((slot) => payloadParty(party(slot.target), slot.role, slot.linkable));
+  const clients = slots.flatMap((slot) => {
+    const other = secondOf(draft, slot.target);
+    return [payloadParty(party(slot.target), slot.role, slot.linkable), ...(other ? [payloadParty(other, slot.role, SECOND_PERSON[slot.target].linkable)] : [])];
+  });
   if (clients.some((p) => p.fullName.trim().length < 3)) throw new Error("Completează numele tuturor părților.");
   cnpCheck(clients);
+  const refusal = coPartyRefusal(clients);
+  if (refusal) throw new Error(refusal);
   const exclusive = kind === "exclusive_representation";
   const cleanInventory = classic.inventory.filter((item) => item.name.trim());
   const contactId = party(exclusive ? "beneficiary" : "tenant").contactId || undefined;
@@ -218,11 +255,14 @@ export function newContractRequest(draft: NewContractDraft, agent: ReturnType<ty
 
 /** Motivele pentru care documentul nu poate fi creat încă: câmpuri „de verificat” și domiciliul lipsă la actul cu cip. */
 export function newContractBlockers(draft: NewContractDraft): string[] {
+  const row = (label: string, party: NewContractParty | undefined) => {
+    const state: PartyIdState = { ...emptyPartyIdState, scanned: party?.scanned === true, pending: (party?.pending ?? []) as IdFormKey[], needsAddress: party?.needsAddress === true };
+    return { label, state, address: party?.address ?? "" };
+  };
   return idGenerationBlockers(
-    newContractSlots(draft.kind).map((slot) => {
-      const party = draft.parties[slot.target];
-      const state: PartyIdState = { ...emptyPartyIdState, scanned: party?.scanned === true, pending: (party?.pending ?? []) as IdFormKey[], needsAddress: party?.needsAddress === true };
-      return { label: slot.label, state, address: party?.address ?? "" };
+    newContractSlots(draft.kind).flatMap((slot) => {
+      const other = secondOf(draft, slot.target);
+      return [row(slot.label, draft.parties[slot.target]), ...(other ? [row(SECOND_PERSON[slot.target].label, other)] : [])];
     }),
   );
 }
@@ -234,10 +274,14 @@ export const numberedKind = (kind: string) => (NUMBERED_CONTRACT_KINDS as readon
 export function newContractGdprNote(draft: NewContractDraft, storedIdentity: (contactId: string) => boolean): string | null {
   const target: NewContractTarget | null = draft.kind === "exclusive_representation" ? "beneficiary" : draft.kind === "commission" || draft.kind === "viewing" ? "client" : null;
   if (!target) return null;
-  const party = draft.parties[target] ?? emptyNewContractParty();
   const role = newContractSlots(draft.kind)[0]!.role;
-  const stored = draft.kind !== "exclusive_representation" && Boolean(party.contactId) && storedIdentity(party.contactId!);
-  return shouldAttachGdprNotice(draft.kind, [{ role, cnp: party.cnp || (stored ? "stored" : ""), idSeries: party.idSeries, idNumber: party.idNumber }]) ? GDPR_NOTICE_INFO : null;
+  const other = secondOf(draft, target);
+  // Ca în fereastra de pe site: nota îi acoperă pe amândoi, deci ajunge ca una dintre persoane să aibă date de act.
+  const persons = [draft.parties[target] ?? emptyNewContractParty(), ...(other ? [other] : [])].map((party) => {
+    const stored = draft.kind !== "exclusive_representation" && Boolean(party.contactId) && storedIdentity(party.contactId!);
+    return { role, cnp: party.cnp || (stored ? "stored" : ""), idSeries: party.idSeries, idNumber: party.idNumber };
+  });
+  return shouldAttachGdprNotice(draft.kind, persons) ? GDPR_NOTICE_INFO : null;
 }
 
 export const newContractKinds = () => CONTRACT_KINDS.map((kind) => ({ kind, label: contractKindLabels[kind] ?? kind }));

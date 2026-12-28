@@ -35,8 +35,8 @@ const COLLEAGUE = id(2);
 const ADMIN = id(3);
 const STRANGER = id(4);
 const PROPERTY = id(50);
-const C = { own: id(10), colleague: id(11), foreign: id(12), bilingual: id(13), partial: id(14), signed: id(15), cancelled: id(16) };
-const P = { ownAgent: id(100), ownClient: id(101), biClient: id(102), partSigned: id(103), partWaiting: id(104), doneA: id(105), doneB: id(106) };
+const C = { own: id(10), colleague: id(11), foreign: id(12), bilingual: id(13), partial: id(14), signed: id(15), cancelled: id(16), four: id(17) };
+const P = { ownAgent: id(100), ownClient: id(101), biClient: id(102), partSigned: id(103), partWaiting: id(104), doneA: id(105), doneB: id(106), ownerA: id(110), ownerB: id(111), tenantA: id(112), tenantB: id(113) };
 
 type Row = Record<string, unknown>;
 type Store = Record<string, Row[]>;
@@ -412,6 +412,56 @@ describe("semnarea pe loc (MB5)", () => {
     expect(await partyOf(C.own, P.ownAgent)).toMatchObject({ state: "link", canSignHere: true });
     // Cine a semnat nu mai primește link.
     expect(await refused(mobileContractSignHere(asAgent().db, AGENT, C.own, P.ownClient))).toEqual({ status: 409, message: MOBILE_CONTRACT_SIGNERS_CHANGED });
+  });
+
+  /** DP2: un contract cu două persoane pe fiecare parte, adăugat doar pentru testele lui. */
+  const withFour = () => {
+    store["contracts"]!.push(contract(C.four, { title: "Contract cu patru semnatari", created_at: "2026-12-19T08:00:00+00:00" }));
+    store["contract_parties"]!.push(
+      party(P.ownerA, C.four, { role: "landlord", full_name: "Ana Exemplu", email: "ana@example.com", sign_order: 1 }),
+      party(P.ownerB, C.four, { role: "landlord", full_name: "Mara Născocită", sign_order: 2 }),
+      party(P.tenantA, C.four, { role: "tenant", full_name: "Ion Fictiv", email: "ion@example.com", sign_order: 3 }),
+      party(P.tenantB, C.four, { role: "tenant", full_name: "Dan Imaginar", sign_order: 4 }),
+    );
+  };
+
+  it("patru persoane, pe rând: fiecare are rândul și linkul ei, iar fișa spune după fiecare cine a mai rămas (DP2)", async () => {
+    withFour();
+    const order = [P.ownerA, P.ownerB, P.tenantA, P.tenantB];
+    const names = ["Ana Exemplu", "Mara Născocită", "Ion Fictiv", "Dan Imaginar"];
+    const read = async () => ContractDetail.parse(await mobileContract(asAgent().db, AGENT, C.four));
+    const start = await read();
+    // Lista și fișa arată ambele persoane ale părții; fiecare persoană are rândul ei, cu calitatea ei.
+    expect(start.clientName).toBe("Ana Exemplu și Mara Născocită");
+    expect(ContractList.parse(await mobileContracts(asAgent().db, AGENT, {})).contracts.find((c) => c.id === C.four)).toMatchObject({ clientName: "Ana Exemplu și Mara Născocită", partiesTotal: 4, partiesSigned: 0 });
+    expect(start.parties.map((p) => [p.id, p.fullName, p.roleLabel, p.canSend, p.canSignHere])).toEqual(order.map((pid, i) => [pid, names[i], i < 2 ? "Proprietar" : "Chiriaș", true, true]));
+    const seen = new Set<string>();
+    for (const [i, pid] of order.entries()) {
+      const { url } = ContractSignHere.parse(await mobileContractSignHere(asAgent().db, AGENT, C.four, pid));
+      expect(seen.has(url)).toBe(false);
+      seen.add(url);
+      expect(await linkState(url)).toMatchObject({ state: "ready", canSign: true });
+      signThrough(url, pid);
+      const now = await read();
+      expect(now.partiesSigned).toBe(i + 1);
+      expect(now.parties.map((p) => p.state === "signed")).toEqual(order.map((_, j) => j <= i));
+      // Cine a semnat nu mai are buton; ceilalți îl păstrează.
+      expect(now.parties.map((p) => p.canSignHere)).toEqual(order.map((_, j) => j > i));
+      expect(await refused(mobileContractSignHere(asAgent().db, AGENT, C.four, pid))).toEqual({ status: 409, message: MOBILE_CONTRACT_SIGNERS_CHANGED });
+    }
+    // Semnarea pe loc nu trimite niciun email, pentru nicio persoană.
+    expect(mocks.email).not.toHaveBeenCalled();
+    expect(store["contract_signature_tokens"]!.filter((t) => t["contract_id"] === C.four)).toHaveLength(4);
+    expect(JSON.stringify(store["audit_logs"])).not.toContain("token-fictiv");
+  });
+
+  it("patru persoane: „Trimite la semnat” dă câte un link fiecărei persoane bifate (DP2)", async () => {
+    withFour();
+    const out = ContractSignLinks.parse(await mobileContractSend(asAgent().db, AGENT, C.four, [P.ownerA, P.ownerB, P.tenantA, P.tenantB]));
+    expect(out.links.map((l) => l.fullName)).toEqual(["Ana Exemplu", "Mara Născocită", "Ion Fictiv", "Dan Imaginar"]);
+    expect(new Set(out.links.map((l) => l.url)).size).toBe(4);
+    // Emailul pleacă doar la persoanele care au adresă (trimitere simulată).
+    expect(mocks.email).toHaveBeenCalledTimes(2);
   });
 
   it("contract semnat parțial: rămâne semnat parțial după un link nou, pe loc sau trimis, iar semnătura veche rămâne", async () => {

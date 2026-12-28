@@ -561,6 +561,17 @@ function contracts(): ContractDetail[] {
       parties: [signedParty(5, "Proprietar", "Radu Exemplu", 8), signedParty(6, "Chiriaș", "Elena Exemplu", 7)], send: { possible: false, refusal: null }, canCancel: false,
     },
     {
+      // DP2: două persoane pe fiecare parte — patru semnatari.
+      id: id(805), title: "Contract de închiriere — Apartament 3 camere, Aleea Model", kind: "rent_agreement", kindLabel: "Contract de închiriere", status: "draft", statusLabel: "Ciornă", statusTone: "neutral",
+      number: "CT-2026-0041", clientName: "Ana Exemplu și Mara Născocită", propertyTitle: "Apartament 3 camere, Aleea Model", createdAt: ago(1, 14), signedAt: null, partiesTotal: 4, partiesSigned: 0, sentAt: null,
+      property: null, contactId: null, price: 600, currency: "EUR", commission: null, durationDays: 365, language: null, translation: null, text: plain(RENT_TEXT), gdprNotice: null, inventory: null,
+      parties: [
+        sampleParty(11, "Proprietar", "Ana Exemplu", { email: "ana@example.com" }), sampleParty(12, "Proprietar", "Mara Născocită", { phone: "0700 000 311" }),
+        sampleParty(13, "Chiriaș", "Ion Fictiv", { email: "ion@example.com" }), sampleParty(14, "Chiriaș", "Dan Inventat", { phone: "0700 000 312" }),
+      ],
+      send: { possible: true, refusal: null }, canCancel: true,
+    },
+    {
       id: id(804), title: "Contract de vizionare — Dan Exemplu", kind: "viewing", kindLabel: "Contract de vizionare", status: "draft", statusLabel: "Ciornă", statusTone: "neutral", number: "CT-2026-0040 · nr. 8",
       clientName: "Dan Exemplu", propertyTitle: null, createdAt: ago(1), signedAt: null, partiesTotal: 1, partiesSigned: 0, sentAt: null, property: null, contactId: null, price: null, currency: null, commission: null,
       durationDays: null, language: null, translation: null,
@@ -686,6 +697,27 @@ export function sampleContractContact(contactId: string): ContractContactPrefill
   };
 }
 
+// DP2: cuvintele celei de-a doua persoane, ca în răspunsul CRM-ului (aici doar pentru datele demonstrative).
+const SECOND_WORDS: Record<string, [string, string]> = {
+  landlord: ["proprietar", "Al doilea proprietar (locator)"], tenant: ["chiriaș", "Al doilea chiriaș (locatar)"], beneficiary: ["beneficiar", "Al doilea beneficiar"],
+  client: ["client", "Al doilea client"], lender: ["comodant", "Al doilea comodant"], borrower: ["comodatar", "Al doilea comodatar"],
+};
+const withSecond = (slot: (typeof NEW_KINDS)[number]["slots"][number]) => {
+  const words = SECOND_WORDS[slot.target];
+  return words ? { ...slot, second: { add: `Adaugă al doilea ${words[0]}`, drop: "Renunță la a doua persoană", title: words[1], label: `Al doilea ${words[0]}`, linkable: slot.linkable } } : slot;
+};
+/** Persoanele unui formular demonstrativ, în ordinea părților: prima, apoi a doua acolo unde a fost adăugată. */
+function samplePersons(draft: ContractDraft) {
+  return slotsOf(draft).flatMap((slot) => {
+    const other = draft.second?.[slot.target as keyof NonNullable<ContractDraft["second"]>];
+    const words = SECOND_WORDS[slot.target];
+    return [
+      { label: slot.label, roleLabel: slot.label, second: false, party: draft.parties[slot.target as keyof ContractDraft["parties"]] },
+      ...(other && words ? [{ label: `Al doilea ${words[0]}`, roleLabel: slot.label, second: true, party: other }] : []),
+    ];
+  });
+}
+
 export function sampleContractForm(ask: { propertyId?: string; contactId?: string; leadId?: string }): ContractForm {
   const lead = ask.leadId ? sampleLeads().find((l) => l.id === ask.leadId) : undefined;
   const propertyId = ask.propertyId ?? lead?.propertyId ?? null;
@@ -694,7 +726,7 @@ export function sampleContractForm(ask: { propertyId?: string; contactId?: strin
   const two = (n: number) => String(n).padStart(2, "0");
   return {
     kinds: NEW_KINDS.map(({ kind, label, slots, note, startTarget }, i) => ({
-      kind, label, note, slots, startTarget, inventory: kind === "rent_agreement",
+      kind, label, note, slots: slots.map(withSecond), startTarget, inventory: kind === "rent_agreement",
       templates: [{ id: id(950 + i), name: `${label} (șablon Habitoo) · Habitoo` }],
     })),
     languages: NEW_LANGUAGES.map(([code, name, nativeName]) => ({ code, name, nativeName })),
@@ -762,16 +794,18 @@ const slotsOf = (draft: ContractDraft) => NEW_KINDS.find((k) => k.kind === draft
 export function sampleContractCheck(draft: ContractDraft): DraftCheck {
   const problems: string[] = [];
   if (draft.kind === "rent_agreement" && !draft.propertyId && !draft.classic.manualPropertyAddress.trim()) problems.push("Completează adresa imobilului.");
-  for (const slot of slotsOf(draft)) {
-    const party = draft.parties[slot.target];
-    if (!party || party.fullName.trim().length < 3) problems.push(draft.kind === "rent_agreement" || draft.kind === "exclusive_representation" ? "Completează numele tuturor părților." : `Completează numele pentru ${slot.label}.`);
-    if (party?.pending?.length) problems.push(`${slot.label}: confirmă câmpurile marcate „de verificat”.`);
+  const persons = samplePersons(draft);
+  for (const { label, second, party } of persons) {
+    if (!party || party.fullName.trim().length < 3)
+      problems.push(draft.kind === "rent_agreement" || draft.kind === "exclusive_representation" ? "Completează numele tuturor părților." : `Completează numele pentru ${second ? label.toLowerCase() : label}.`);
+    if (party?.pending?.length) problems.push(`${label}: confirmă câmpurile marcate „de verificat”.`);
   }
+  const cnps = persons.map(({ party }) => party?.cnp.trim() ?? "").filter(Boolean);
+  if (new Set(cnps).size < cnps.length) problems.push("Același CNP apare la două persoane din contract. Verifică datele părților.");
   if (draft.kind === "viewing" && draft.c5.viewingPropertyIds.length < 1) problems.push("Alege cel puțin un imobil vizionat.");
   const language = NEW_LANGUAGES.find(([code]) => code === draft.secondLanguage);
-  const client = draft.parties[draft.kind === "exclusive_representation" ? "beneficiary" : "client"];
   const notes = [
-    draft.kind !== "rent_agreement" && draft.kind !== "loan_for_use" && client && (client.cnp || client.idSeries || client.idNumber) ? "Se anexează nota de informare GDPR" : null,
+    draft.kind !== "rent_agreement" && draft.kind !== "loan_for_use" && persons.some(({ party }) => party && (party.cnp || party.idSeries || party.idNumber)) ? "Se anexează nota de informare GDPR" : null,
     language ? `Contractul va fi în română și în ${language[1].toLowerCase()}. Durează mai mult, pentru că se traduce tot textul.` : null,
   ].filter((note): note is string => note !== null);
   return { problems: [...new Set(problems)], notes };
@@ -785,11 +819,12 @@ export function sampleContractCreate(draft: ContractDraft): { id: string; warnin
   const contractId = id(820 + contracts().length);
   const property = draft.propertyId ? sampleProperties().find((p) => p.id === draft.propertyId) : undefined;
   const language = NEW_LANGUAGES.find(([code]) => code === draft.secondLanguage);
-  const parties = kind.slots.map((slot, i) => sampleParty(40 + contracts().length * 4 + i, slot.label, draft.parties[slot.target]?.fullName.trim() || slot.label, { email: draft.parties[slot.target]?.email.trim() || null, phone: draft.parties[slot.target]?.phone.trim() || null }));
+  const parties = samplePersons(draft).map(({ label, roleLabel, party }, i) => sampleParty(40 + contracts().length * 4 + i, roleLabel, party?.fullName.trim() || label, { email: party?.email.trim() || null, phone: party?.phone.trim() || null }));
+  const firstRole = parties[0]?.roleLabel;
   const items = draft.classic.includeInventory && draft.kind === "rent_agreement" ? draft.classic.inventory.filter((item) => item.name.trim()) : null;
   const created: ContractDetail = {
     id: contractId, title: `${kind.label}${property ? ` — ${property.title}` : ""}`, kind: kind.kind, kindLabel: kind.label, status: "draft", statusLabel: "Ciornă", statusTone: "neutral",
-    number: `CT-2026-00${50 + contracts().length}`, clientName: parties[0]?.fullName ?? null, propertyTitle: property?.title ?? null, createdAt: new Date().toISOString(), signedAt: null,
+    number: `CT-2026-00${50 + contracts().length}`, clientName: parties.filter((p) => p.roleLabel === firstRole).map((p) => p.fullName).join(" și ") || null, propertyTitle: property?.title ?? null, createdAt: new Date().toISOString(), signedAt: null,
     partiesTotal: parties.length, partiesSigned: 0, sentAt: null, property: property ? { id: property.id, title: property.title, reference: property.reference ?? null } : null, contactId: null,
     price: draft.classic.rent ? Number(draft.classic.rent) : null, currency: draft.classic.currency, commission: null, durationDays: null,
     language: language ? { code: language[0], name: language[1], label: `Română + ${language[1].toLowerCase()}` } : null,
