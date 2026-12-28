@@ -48,8 +48,9 @@ it("marcajele „Copie a …” și „Copiat în …”", () => {
   expect(copy).toContain('href="/app/properties/o1"');
   expect(copy).toContain("HB-1126");
   const orig = renderToStaticMarkup(<CloneMarks copiedIn={[{ copyId: "c1", developmentId: "d1", developmentName: "Parcul Verde" }, { copyId: "c2", developmentId: "d2", developmentName: "Lacul" }]} />);
-  expect(orig).toContain("Copiat în: Parcul Verde");
-  expect(orig).toContain("Copiat în: Lacul");
-  expect(orig).toContain('href="/app/properties/c1"');
+  // AN1: un singur buton, cu lista ansamblurilor ascunsă până la apăsare (vezi CloneMarks.test.tsx).
+  expect(orig).toContain("Copiat în 2 ansambluri");
+  expect(orig).not.toContain("Copiat în:");
+  expect(orig).not.toContain("Parcul Verde");
   expect(renderToStaticMarkup(<CloneMarks />)).toBe("");
 });
