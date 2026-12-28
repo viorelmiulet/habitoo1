@@ -28,6 +28,7 @@ export function Choices<T extends string>({
             key={option.value}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
+            aria-checked={selected}
             onPress={() => {
               if (selected) return;
               tick();

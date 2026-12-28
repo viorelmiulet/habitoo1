@@ -11,6 +11,7 @@ import { Pills } from "@/components/app/Pills";
 import { SearchField } from "@/components/app/SearchField";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { useNow } from "@/components/native";
+import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -169,7 +170,7 @@ export default function ContractsScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           contentInsetAdjustmentBehavior="never"
-          contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24 }]}
+          contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 }]}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load("refresh")} tintColor={colors.mutedForeground} />}
           ListHeaderComponent={header}
           ListEmptyComponent={
@@ -178,7 +179,7 @@ export default function ContractsScreen() {
             ) : contractsNarrowed(filters) ? (
               <Empty title="Niciun contract găsit" description="Niciun contract nu se potrivește cu căutarea și filtrele alese." action={{ label: "Șterge filtrele", onPress: clear }} />
             ) : (
-              <Empty title="Niciun contract încă" description="Contractele create pe site apar aici, cu starea semnăturilor." action={{ label: "Reîncarcă", onPress: () => load("first") }} />
+              <Empty title="Niciun contract încă" description="Contractele tale apar aici, cu starea semnăturilor." action={{ label: "Contract nou", onPress: () => router.push("/contracts/new") }} />
             )
           }
           ItemSeparatorComponent={Gap}
@@ -187,6 +188,15 @@ export default function ContractsScreen() {
           }
           renderItem={({ item }) => <ContractCard contract={item} now={now} />}
         />
+      )}
+      {problem ? null : (
+        <View className="border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 10 }}>
+          <View style={readable}>
+            <Button className="min-h-[52px]" onPress={() => router.push("/contracts/new")}>
+              Contract nou
+            </Button>
+          </View>
+        </View>
       )}
     </KeyboardAvoidingView>
   );

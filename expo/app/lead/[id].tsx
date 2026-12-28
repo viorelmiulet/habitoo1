@@ -276,6 +276,20 @@ export default function LeadScreen() {
 
         <AiShortcuts kind="lead" id={lead.id} name={lead.name} />
 
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Contract nou, cu datele lead-ului"
+          onPress={() => router.push({ pathname: "/contracts/new", params: { leadId: lead.id } })}
+          className="min-h-[56px] flex-row items-center gap-[12px] rounded-[20px] bg-card px-[14px] active:opacity-80"
+        >
+          <Icon name="note" size={20} color={colors.foreground} weight={2} />
+          <View className="min-w-0 flex-1">
+            <Text className="font-mb text-[15px] leading-[21px] text-foreground">Contract nou</Text>
+            <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">Cu datele lead-ului</Text>
+          </View>
+          <Icon name="right" size={16} color={colors.mutedForeground} weight={2} />
+        </Pressable>
+
         {notesLoading || notes.length > 0 ? (
           <Text accessibilityRole="header" className="mt-[4px] font-mb text-[15px] leading-[20px] text-foreground">
             Notițe

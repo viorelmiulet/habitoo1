@@ -12,6 +12,7 @@ import type { ListMobileNotificationsOutput } from "./api.gen";
 import type { Notice, Thread, WhatsappInbox } from "./inbox";
 import type { ArgusDetail, ArgusFilters, ArgusListing, ArgusPage, ArgusPlace, ArgusPlaceKind, ArgusPropertyType, ArgusStatus } from "./argus";
 import { type OwnerComment, type OwnerFilters, type OwnerListing, type OwnerListingDetail, type OwnerListingPage, type OwnerPlace, typedNumber } from "./owner-listings";
+import type { ContractContactPrefill, ContractDraft, ContractForm, ContractPropertyPrefill, DraftCheck, IdentityScan, InventoryItem } from "./contract-new";
 import type { ContractDetail, ContractFilters, ContractLink, ContractList } from "./contracts";
 import type { Viewing } from "./schedule";
 
@@ -580,7 +581,10 @@ export function sampleContractList(filters: ContractFilters): ContractList {
   };
 }
 
-export const sampleContractDetail = (contractId: string): ContractDetail => ({ ...sampleContract(contractId) });
+export const sampleContractDetail = (contractId: string): ContractDetail => {
+  const contract = sampleContract(contractId);
+  return { ...contract, canEditInventory: contract.status === "draft" && contract.inventory !== null, inventoryConditions: ["Nou", "Foarte buna", "Buna", "Uzata", "Defecta"] };
+};
 
 function changeSample(contractId: string, change: (contract: ContractDetail) => ContractDetail) {
   contractSamples = contracts().map((c) => (c.id === contractId ? change(c) : c));
@@ -621,3 +625,175 @@ export function sampleContractCancel(contractId: string) {
 }
 
 export const sampleContractDocument = () => ({ url: "https://example.com/contract-exemplu.pdf", signed: false, validMinutes: 10 });
+
+/* ----- Contract nou (MB4): formular și răspunsuri inventate, ținute doar în memorie ----- */
+
+const NEW_KINDS: Pick<ContractForm["kinds"][number], "kind" | "label" | "slots" | "note" | "startTarget">[] = [
+  { kind: "rent_agreement", label: "Contract de închiriere", note: null, startTarget: "tenant", slots: [{ target: "landlord", label: "Proprietar", title: "1. Proprietar (locator)", linkable: false }, { target: "tenant", label: "Chiriaș", title: "2. Chiriaș (locatar)", linkable: true }] },
+  { kind: "exclusive_representation", label: "Contract de reprezentare exclusivă", note: null, startTarget: "beneficiary", slots: [{ target: "beneficiary", label: "Beneficiar", title: "Beneficiar", linkable: true }] },
+  { kind: "commission", label: "Contract de comision", note: null, startTarget: "client", slots: [{ target: "client", label: "Client", title: "1. Client", linkable: true }] },
+  { kind: "loan_for_use", label: "Contract de comodat", note: null, startTarget: "borrower", slots: [{ target: "lender", label: "Comodant", title: "1. Comodant", linkable: true }, { target: "borrower", label: "Comodatar", title: "2. Comodatar", linkable: true }] },
+  { kind: "viewing", label: "Contract de vizionare", note: "Setează seria în Setări → Numerotare contracte", startTarget: "client", slots: [{ target: "client", label: "Client", title: "1. Client", linkable: true }] },
+];
+const NEW_LANGUAGES = [
+  ["en", "Engleză", "English"], ["bg", "Bulgară", "Български"], ["fr", "Franceză", "Français"], ["de", "Germană", "Deutsch"], ["el", "Greacă", "Ελληνικά"], ["it", "Italiană", "Italiano"],
+  ["hu", "Maghiară", "Magyar"], ["pl", "Poloneză", "Polski"], ["es", "Spaniolă", "Español"], ["tr", "Turcă", "Türkçe"], ["uk", "Ucraineană", "Українська"],
+] as const;
+const STORED_NOTE = "Datele actului sunt salvate pe fișa clientului și se completează automat la creare.";
+
+const propertyChoice = (property: PropertyListItem) => ({ id: property.id, label: `${property.reference ? `${property.reference} · ` : ""}${property.title}` });
+
+export function sampleContractProperty(propertyId: string): ContractPropertyPrefill | null {
+  const property = sampleProperties().find((p) => p.id === propertyId);
+  if (!property) return null;
+  const [street = "", city = ""] = property.address.split(", ");
+  const priceText = property.price == null ? "" : String(property.price);
+  const owner = sampleContacts[2]!;
+  return {
+    ...propertyChoice(property),
+    address: property.address,
+    classic: {
+      rent: priceText, currency: property.currency, commission: "2", negotiable: "DA",
+      exclusiveProperty: {
+        locality: city, street: street.replace(/\s\d+$/, ""), streetNumber: /\d+$/.exec(street)?.[0] ?? "", county: "", rooms: property.rooms == null ? "" : String(property.rooms), layout: "decomandat",
+        floor: property.floor ?? "", comfort: "1", bathrooms: "1", balconies: "1", usableSurface: property.area == null ? "" : String(property.area), price: priceText, currency: property.currency,
+      },
+    },
+    c5: { propertyAddress: property.address, commission: { sale: "2% + TVA din prețul de vânzare", rent: "2% + TVA din prețul de închiriere" } },
+    owner: { id: owner.id, fullName: owner.name, email: owner.email ?? "", phone: owner.phone ?? "" },
+  };
+}
+
+export function sampleContractContact(contactId: string): ContractContactPrefill | null {
+  const contact = sampleContacts.find((c) => c.id === contactId);
+  if (!contact) return null;
+  // Primul contact are actul salvat pe fișă; ceilalți nu.
+  const stored = contact.id === sampleContacts[0]!.id;
+  return {
+    id: contact.id, fullName: contact.name, email: contact.email ?? "", phone: contact.phone ?? "", canAccessIdentity: true,
+    identity: stored ? { fullName: contact.name, address: "Strada Exemplu 10, București", citizenship: "română", idIssuer: "SPCLEP Exemplu", idIssuedOn: "2021-03-17", birthDate: "1990-02-02" } : null,
+    storedNote: stored ? STORED_NOTE : null,
+  };
+}
+
+export function sampleContractForm(ask: { propertyId?: string; contactId?: string; leadId?: string }): ContractForm {
+  const lead = ask.leadId ? sampleLeads().find((l) => l.id === ask.leadId) : undefined;
+  const propertyId = ask.propertyId ?? lead?.propertyId ?? null;
+  const emptyParty = { fullName: "", email: "", phone: "", address: "", cnp: "", idSeries: "", idNumber: "", idIssuer: "", idIssuedOn: "", birthDate: "", citizenship: "romana" };
+  const today = new Date();
+  const two = (n: number) => String(n).padStart(2, "0");
+  return {
+    kinds: NEW_KINDS.map(({ kind, label, slots, note, startTarget }, i) => ({
+      kind, label, note, slots, startTarget, inventory: kind === "rent_agreement",
+      templates: [{ id: id(950 + i), name: `${label} (șablon Habitoo) · Habitoo` }],
+    })),
+    languages: NEW_LANGUAGES.map(([code, name, nativeName]) => ({ code, name, nativeName })),
+    noLanguageLabel: "Fără (doar în română)",
+    choices: {
+      clientCapacities: ["vânzător", "cumpărător", "proprietar care închiriază", "chiriaș"],
+      transactionTypes: ["vânzare", "închiriere"],
+      paymentMoments: ["semnarea antecontractului", "semnarea contractului de vânzare", "semnarea contractului de închiriere"],
+      usePurposes: ["locuință", "sediu social", "punct de lucru"],
+      inventoryConditions: ["Nou", "Foarte buna", "Buna", "Uzata", "Defecta"],
+      docTypes: [
+        { value: "ci", label: "Carte de identitate (CI)", hint: "Fotografiază fața buletinului: tot cardul în cadru, cu cele două rânduri de jos complete." },
+        { value: "cei", label: "Carte electronică de identitate (CEI)", hint: "Fotografiază fața și spatele cardului. Pe spate, cele trei rânduri de jos trebuie să intre complet în cadru." },
+        { value: "pasaport", label: "Pașaport", hint: "Fotografiază pagina cu poza: cele două rânduri de jos trebuie să intre complet, fără reflexii." },
+        { value: "permis_sedere", label: "Permis de ședere", hint: "Fotografiază fața și spatele permisului; rândurile de jos trebuie să intre complet." },
+        { value: "altul", label: "Alt act", hint: "Tot actul în cadru, drept, cu textul lizibil." },
+      ],
+      exclusiveProperty: [
+        ["locality", "Localitate"], ["street", "Stradă"], ["streetNumber", "Număr"], ["county", "Județ"], ["rooms", "Camere"], ["layout", "Compartimentare"], ["floor", "Etaj"],
+        ["comfort", "Confort"], ["bathrooms", "Băi"], ["balconies", "Balcoane"], ["usableSurface", "Suprafață utilă"], ["price", "Preț"], ["currency", "Monedă"],
+      ].map(([value, label]) => ({ value: value!, label: label! })),
+    },
+    defaults: {
+      classic: {
+        manualPropertyAddress: "", manualRooms: "", destination: "locuinta", durationMonths: "", startDate: "", rent: "", currency: "EUR", deposit: "", includeInventory: false, inventory: [], commission: "3", negotiable: "DA",
+        exclusiveProperty: { locality: "", street: "", streetNumber: "", county: "", rooms: "", layout: "", floor: "", comfort: "", bathrooms: "", balconies: "", usableSurface: "", price: "", currency: "EUR" },
+      },
+      c5: {
+        locality: "București", copies: "2", clientCapacity: "vânzător", transactionType: "vânzare", commission: "", durationMonths: "6", paymentMoment: "semnarea antecontractului", protectionMonths: "12",
+        propertyAddress: "", landBook: "", cadastralNumber: "", usePurpose: "locuință", loanIndefinite: false, loanMonths: "12", startDate: "", viewingDate: `${two(today.getDate())}.${two(today.getMonth() + 1)}.${today.getFullYear()}`, viewingPropertyIds: [],
+      },
+      party: emptyParty,
+    },
+    texts: {
+      scanPrivacy: "Fotografiile nu se salvează nicăieri. Verifică datele completate.",
+      scanHint: "Tot actul în cadru, drept, fără reflexii și cu textul lizibil. Pentru CEI, pașaport și permis, rândurile de jos trebuie să intre complet.",
+      inventoryNote: "Anexa se include în același PDF și se semnează împreună cu contractul.",
+      translationWait: "Durează mai mult, pentru că se traduce tot textul.",
+    },
+    start: {
+      property: propertyId ? sampleContractProperty(propertyId) : null,
+      contact: ask.contactId ? sampleContractContact(ask.contactId) : null,
+      leadId: lead?.id ?? null,
+      person: lead && !ask.contactId ? { fullName: lead.name, email: "", phone: lead.phone ?? "" } : null,
+    },
+  };
+}
+
+export function sampleContractProperties(q: string): { id: string; label: string }[] {
+  const needle = q.trim().toLowerCase();
+  return sampleProperties().map(propertyChoice).filter((p) => !needle || p.label.toLowerCase().includes(needle));
+}
+
+/** O citire inventată: un câmp rămâne „de verificat”, ca agentul să vadă pasul de verificare. */
+export function sampleContractScan(): IdentityScan {
+  return {
+    read: true, message: null, docType: "ci", addressSource: "act", verified: [], warnings: [],
+    values: { fullName: "Exemplu Dan", cnp: "9000101123457", idSeries: "ZX", idNumber: "900001", idIssuer: "SPCLEP Exemplu", idIssuedOn: "17.03.2021", birthDate: "01.01.1990", address: "Strada Exemplu 10, București", citizenship: "română" },
+    pending: [{ field: "idIssuer", reasons: ["Încredere mică la citire"] }], needsAddress: false, needsAddressNote: null,
+  };
+}
+
+const slotsOf = (draft: ContractDraft) => NEW_KINDS.find((k) => k.kind === draft.kind)!.slots;
+
+export function sampleContractCheck(draft: ContractDraft): DraftCheck {
+  const problems: string[] = [];
+  if (draft.kind === "rent_agreement" && !draft.propertyId && !draft.classic.manualPropertyAddress.trim()) problems.push("Completează adresa imobilului.");
+  for (const slot of slotsOf(draft)) {
+    const party = draft.parties[slot.target];
+    if (!party || party.fullName.trim().length < 3) problems.push(draft.kind === "rent_agreement" || draft.kind === "exclusive_representation" ? "Completează numele tuturor părților." : `Completează numele pentru ${slot.label}.`);
+    if (party?.pending?.length) problems.push(`${slot.label}: confirmă câmpurile marcate „de verificat”.`);
+  }
+  if (draft.kind === "viewing" && draft.c5.viewingPropertyIds.length < 1) problems.push("Alege cel puțin un imobil vizionat.");
+  const language = NEW_LANGUAGES.find(([code]) => code === draft.secondLanguage);
+  const client = draft.parties[draft.kind === "exclusive_representation" ? "beneficiary" : "client"];
+  const notes = [
+    draft.kind !== "rent_agreement" && draft.kind !== "loan_for_use" && client && (client.cnp || client.idSeries || client.idNumber) ? "Se anexează nota de informare GDPR" : null,
+    language ? `Contractul va fi în română și în ${language[1].toLowerCase()}. Durează mai mult, pentru că se traduce tot textul.` : null,
+  ].filter((note): note is string => note !== null);
+  return { problems: [...new Set(problems)], notes };
+}
+
+const createdSamples = new Map<string, string>();
+export function sampleContractCreate(draft: ContractDraft): { id: string; warning: string | null } {
+  const again = draft.requestId ? createdSamples.get(draft.requestId) : undefined;
+  if (again) return { id: again, warning: null };
+  const kind = NEW_KINDS.find((k) => k.kind === draft.kind)!;
+  const contractId = id(820 + contracts().length);
+  const property = draft.propertyId ? sampleProperties().find((p) => p.id === draft.propertyId) : undefined;
+  const language = NEW_LANGUAGES.find(([code]) => code === draft.secondLanguage);
+  const parties = kind.slots.map((slot, i) => sampleParty(40 + contracts().length * 4 + i, slot.label, draft.parties[slot.target]?.fullName.trim() || slot.label, { email: draft.parties[slot.target]?.email.trim() || null, phone: draft.parties[slot.target]?.phone.trim() || null }));
+  const items = draft.classic.includeInventory && draft.kind === "rent_agreement" ? draft.classic.inventory.filter((item) => item.name.trim()) : null;
+  const created: ContractDetail = {
+    id: contractId, title: `${kind.label}${property ? ` — ${property.title}` : ""}`, kind: kind.kind, kindLabel: kind.label, status: "draft", statusLabel: "Ciornă", statusTone: "neutral",
+    number: `CT-2026-00${50 + contracts().length}`, clientName: parties[0]?.fullName ?? null, propertyTitle: property?.title ?? null, createdAt: new Date().toISOString(), signedAt: null,
+    partiesTotal: parties.length, partiesSigned: 0, sentAt: null, property: property ? { id: property.id, title: property.title, reference: property.reference ?? null } : null, contactId: null,
+    price: draft.classic.rent ? Number(draft.classic.rent) : null, currency: draft.classic.currency, commission: null, durationDays: null,
+    language: language ? { code: language[0], name: language[1], label: `Română + ${language[1].toLowerCase()}` } : null,
+    translation: language ? { verified: false, verifiedByName: null, verifiedAt: null, canVerify: true, locked: false, problem: null } : null,
+    text: plain([kind.label.toUpperCase(), "", "Art. 1. Părțile", parties.map((p) => p.fullName).join(" și "), "", "Art. 2. Obiectul contractului", "Text demonstrativ: contractul adevărat se generează în CRM."]),
+    gdprNotice: null,
+    inventory: items ? items.map((item) => ({ ...item, translatedName: null, translatedCondition: null, translatedNotes: null })) : null,
+    parties, send: { possible: true, refusal: language ? NOT_VERIFIED : null }, canCancel: true, canEditInventory: items !== null, inventoryConditions: ["Nou", "Foarte buna", "Buna", "Uzata", "Defecta"],
+  };
+  contractSamples = [created, ...contracts()];
+  if (draft.requestId) createdSamples.set(draft.requestId, contractId);
+  return { id: contractId, warning: null };
+}
+
+export function sampleContractInventory(contractId: string, items: InventoryItem[]) {
+  changeSample(contractId, (c) => ({ ...c, inventory: items.map((item) => ({ ...item, translatedName: null, translatedCondition: null, translatedNotes: null })) }));
+}

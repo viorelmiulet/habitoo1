@@ -537,6 +537,991 @@
       }
     },
     {
+      "name": "checkMobileContractDraft",
+      "method": "POST",
+      "path": "/api/public/mobile/contract-form/check",
+      "file": "src/routes/api/public/mobile/contract-form.check.ts",
+      "summary": "Verificarea finală a unui contract nou: aceleași verificări ca la creare, fără să se creeze nimic.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rent_agreement",
+              "exclusive_representation",
+              "commission",
+              "loan_for_use",
+              "viewing"
+            ]
+          },
+          "templateId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "leadId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "secondLanguage": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "classic": {
+            "type": "object",
+            "properties": {
+              "manualPropertyAddress": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "manualRooms": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "destination": {
+                "type": "string",
+                "maxLength": 160
+              },
+              "durationMonths": {
+                "type": "string",
+                "maxLength": 6
+              },
+              "startDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "rent": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "currency": {
+                "type": "string",
+                "maxLength": 6
+              },
+              "deposit": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "includeInventory": {
+                "type": "boolean"
+              },
+              "inventory": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 999
+                    },
+                    "condition": {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "notes": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "quantity",
+                    "condition",
+                    "notes"
+                  ]
+                }
+              },
+              "commission": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "negotiable": {
+                "type": "string",
+                "enum": [
+                  "DA",
+                  "NU"
+                ]
+              },
+              "exclusiveProperty": {
+                "type": "object",
+                "properties": {
+                  "locality": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "street": {
+                    "type": "string",
+                    "maxLength": 180
+                  },
+                  "streetNumber": {
+                    "type": "string",
+                    "maxLength": 30
+                  },
+                  "county": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "rooms": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "layout": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "floor": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "comfort": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "bathrooms": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "balconies": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "usableSurface": {
+                    "type": "string",
+                    "maxLength": 30
+                  },
+                  "price": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "currency": {
+                    "type": "string",
+                    "maxLength": 6
+                  }
+                },
+                "required": [
+                  "locality",
+                  "street",
+                  "streetNumber",
+                  "county",
+                  "rooms",
+                  "layout",
+                  "floor",
+                  "comfort",
+                  "bathrooms",
+                  "balconies",
+                  "usableSurface",
+                  "price",
+                  "currency"
+                ]
+              }
+            },
+            "required": [
+              "manualPropertyAddress",
+              "manualRooms",
+              "destination",
+              "durationMonths",
+              "startDate",
+              "rent",
+              "currency",
+              "deposit",
+              "includeInventory",
+              "inventory",
+              "commission",
+              "negotiable",
+              "exclusiveProperty"
+            ]
+          },
+          "c5": {
+            "type": "object",
+            "properties": {
+              "locality": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "copies": {
+                "type": "string",
+                "maxLength": 4
+              },
+              "clientCapacity": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "transactionType": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "commission": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "durationMonths": {
+                "type": "string",
+                "maxLength": 6
+              },
+              "paymentMoment": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "protectionMonths": {
+                "type": "string",
+                "maxLength": 6
+              },
+              "propertyAddress": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "landBook": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "cadastralNumber": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "usePurpose": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "loanIndefinite": {
+                "type": "boolean"
+              },
+              "loanMonths": {
+                "type": "string",
+                "maxLength": 6
+              },
+              "startDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "viewingDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "viewingPropertyIds": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                }
+              }
+            },
+            "required": [
+              "locality",
+              "copies",
+              "clientCapacity",
+              "transactionType",
+              "commission",
+              "durationMonths",
+              "paymentMoment",
+              "protectionMonths",
+              "propertyAddress",
+              "landBook",
+              "cadastralNumber",
+              "usePurpose",
+              "loanIndefinite",
+              "loanMonths",
+              "startDate",
+              "viewingDate",
+              "viewingPropertyIds"
+            ]
+          },
+          "parties": {
+            "type": "object",
+            "properties": {
+              "landlord": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "tenant": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "beneficiary": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "client": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "lender": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "borrower": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              }
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "templateId",
+          "classic",
+          "c5",
+          "parties"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "problems",
+          "notes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "confirmMobileCallRequest",
       "method": "POST",
       "path": "/api/public/mobile/call-note/request",
@@ -1534,6 +2519,994 @@
           "consentAt",
           "createdAt",
           "requests"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "createMobileContract",
+      "method": "POST",
+      "path": "/api/public/mobile/contract-form/create",
+      "file": "src/routes/api/public/mobile/contract-form.create.ts",
+      "summary": "Creează contractul cu funcția de pe site. Cu a doua limbă, traducerea se face înainte de salvare; aceeași cerere retrimisă întoarce același contract.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rent_agreement",
+              "exclusive_representation",
+              "commission",
+              "loan_for_use",
+              "viewing"
+            ]
+          },
+          "templateId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "leadId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "secondLanguage": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "classic": {
+            "type": "object",
+            "properties": {
+              "manualPropertyAddress": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "manualRooms": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "destination": {
+                "type": "string",
+                "maxLength": 160
+              },
+              "durationMonths": {
+                "type": "string",
+                "maxLength": 6
+              },
+              "startDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "rent": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "currency": {
+                "type": "string",
+                "maxLength": 6
+              },
+              "deposit": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "includeInventory": {
+                "type": "boolean"
+              },
+              "inventory": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 999
+                    },
+                    "condition": {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "notes": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "quantity",
+                    "condition",
+                    "notes"
+                  ]
+                }
+              },
+              "commission": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "negotiable": {
+                "type": "string",
+                "enum": [
+                  "DA",
+                  "NU"
+                ]
+              },
+              "exclusiveProperty": {
+                "type": "object",
+                "properties": {
+                  "locality": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "street": {
+                    "type": "string",
+                    "maxLength": 180
+                  },
+                  "streetNumber": {
+                    "type": "string",
+                    "maxLength": 30
+                  },
+                  "county": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "rooms": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "layout": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "floor": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "comfort": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "bathrooms": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "balconies": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "usableSurface": {
+                    "type": "string",
+                    "maxLength": 30
+                  },
+                  "price": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "currency": {
+                    "type": "string",
+                    "maxLength": 6
+                  }
+                },
+                "required": [
+                  "locality",
+                  "street",
+                  "streetNumber",
+                  "county",
+                  "rooms",
+                  "layout",
+                  "floor",
+                  "comfort",
+                  "bathrooms",
+                  "balconies",
+                  "usableSurface",
+                  "price",
+                  "currency"
+                ]
+              }
+            },
+            "required": [
+              "manualPropertyAddress",
+              "manualRooms",
+              "destination",
+              "durationMonths",
+              "startDate",
+              "rent",
+              "currency",
+              "deposit",
+              "includeInventory",
+              "inventory",
+              "commission",
+              "negotiable",
+              "exclusiveProperty"
+            ]
+          },
+          "c5": {
+            "type": "object",
+            "properties": {
+              "locality": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "copies": {
+                "type": "string",
+                "maxLength": 4
+              },
+              "clientCapacity": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "transactionType": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "commission": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "durationMonths": {
+                "type": "string",
+                "maxLength": 6
+              },
+              "paymentMoment": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "protectionMonths": {
+                "type": "string",
+                "maxLength": 6
+              },
+              "propertyAddress": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "landBook": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "cadastralNumber": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "usePurpose": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "loanIndefinite": {
+                "type": "boolean"
+              },
+              "loanMonths": {
+                "type": "string",
+                "maxLength": 6
+              },
+              "startDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "viewingDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "viewingPropertyIds": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                }
+              }
+            },
+            "required": [
+              "locality",
+              "copies",
+              "clientCapacity",
+              "transactionType",
+              "commission",
+              "durationMonths",
+              "paymentMoment",
+              "protectionMonths",
+              "propertyAddress",
+              "landBook",
+              "cadastralNumber",
+              "usePurpose",
+              "loanIndefinite",
+              "loanMonths",
+              "startDate",
+              "viewingDate",
+              "viewingPropertyIds"
+            ]
+          },
+          "parties": {
+            "type": "object",
+            "properties": {
+              "landlord": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "tenant": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "beneficiary": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "client": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "lender": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              },
+              "borrower": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ]
+              }
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "templateId",
+          "classic",
+          "c5",
+          "parties"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "warning"
         ],
         "additionalProperties": false
       }
@@ -4063,6 +6036,15 @@
           },
           "canCancel": {
             "type": "boolean"
+          },
+          "canEditInventory": {
+            "type": "boolean"
+          },
+          "inventoryConditions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -4095,6 +6077,1338 @@
           "parties",
           "send",
           "canCancel"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileContractContact",
+      "method": "GET",
+      "path": "/api/public/mobile/contract-form/contact",
+      "file": "src/routes/api/public/mobile/contract-form.contact.ts",
+      "summary": "Contactul ales pentru o parte a contractului: numele, emailul, telefonul și datele din fișa lui care nu sunt numere de act.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "canAccessIdentity": {
+            "type": "boolean"
+          },
+          "identity": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "citizenship": {
+                    "type": "string"
+                  },
+                  "idIssuer": {
+                    "type": "string"
+                  },
+                  "idIssuedOn": {
+                    "type": "string"
+                  },
+                  "birthDate": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "address",
+                  "citizenship",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "storedNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "email",
+          "phone",
+          "canAccessIdentity",
+          "identity",
+          "storedNote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileContractForm",
+      "method": "GET",
+      "path": "/api/public/mobile/contract-form",
+      "file": "src/routes/api/public/mobile/contract-form.ts",
+      "summary": "Formularul „Contract nou”: tipurile cu șabloanele și părțile lor, limbile, listele de alegeri și valorile implicite de pe site; cu o proprietate, un contact sau un lead, datele lor vin completate.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "propertyId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "contactId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "leadId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "rent_agreement",
+                    "exclusive_representation",
+                    "commission",
+                    "loan_for_use",
+                    "viewing"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                },
+                "templates": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "note": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "slots": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "string",
+                        "enum": [
+                          "landlord",
+                          "tenant",
+                          "beneficiary",
+                          "client",
+                          "lender",
+                          "borrower"
+                        ]
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "linkable": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "target",
+                      "label",
+                      "title",
+                      "linkable"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "inventory": {
+                  "type": "boolean"
+                },
+                "startTarget": {
+                  "type": "string",
+                  "enum": [
+                    "landlord",
+                    "tenant",
+                    "beneficiary",
+                    "client",
+                    "lender",
+                    "borrower"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "label",
+                "templates",
+                "note",
+                "slots",
+                "inventory",
+                "startTarget"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "nativeName": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "name",
+                "nativeName"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "noLanguageLabel": {
+            "type": "string"
+          },
+          "choices": {
+            "type": "object",
+            "properties": {
+              "clientCapacities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "transactionTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "paymentMoments": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "usePurposes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "inventoryConditions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "docTypes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "hint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label",
+                    "hint"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "exclusiveProperty": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "clientCapacities",
+              "transactionTypes",
+              "paymentMoments",
+              "usePurposes",
+              "inventoryConditions",
+              "docTypes",
+              "exclusiveProperty"
+            ],
+            "additionalProperties": false
+          },
+          "defaults": {
+            "type": "object",
+            "properties": {
+              "classic": {
+                "type": "object",
+                "properties": {
+                  "manualPropertyAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "manualRooms": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "destination": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "durationMonths": {
+                    "type": "string",
+                    "maxLength": 6
+                  },
+                  "startDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "rent": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "currency": {
+                    "type": "string",
+                    "maxLength": 6
+                  },
+                  "deposit": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "includeInventory": {
+                    "type": "boolean"
+                  },
+                  "inventory": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "maxLength": 120
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 999
+                        },
+                        "condition": {
+                          "type": "string",
+                          "maxLength": 40
+                        },
+                        "notes": {
+                          "type": "string",
+                          "maxLength": 500
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "quantity",
+                        "condition",
+                        "notes"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "commission": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "negotiable": {
+                    "type": "string",
+                    "enum": [
+                      "DA",
+                      "NU"
+                    ]
+                  },
+                  "exclusiveProperty": {
+                    "type": "object",
+                    "properties": {
+                      "locality": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "street": {
+                        "type": "string",
+                        "maxLength": 180
+                      },
+                      "streetNumber": {
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "county": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "rooms": {
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      "layout": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "floor": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "comfort": {
+                        "type": "string",
+                        "maxLength": 80
+                      },
+                      "bathrooms": {
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      "balconies": {
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      "usableSurface": {
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "price": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "currency": {
+                        "type": "string",
+                        "maxLength": 6
+                      }
+                    },
+                    "required": [
+                      "locality",
+                      "street",
+                      "streetNumber",
+                      "county",
+                      "rooms",
+                      "layout",
+                      "floor",
+                      "comfort",
+                      "bathrooms",
+                      "balconies",
+                      "usableSurface",
+                      "price",
+                      "currency"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "manualPropertyAddress",
+                  "manualRooms",
+                  "destination",
+                  "durationMonths",
+                  "startDate",
+                  "rent",
+                  "currency",
+                  "deposit",
+                  "includeInventory",
+                  "inventory",
+                  "commission",
+                  "negotiable",
+                  "exclusiveProperty"
+                ],
+                "additionalProperties": false
+              },
+              "c5": {
+                "type": "object",
+                "properties": {
+                  "locality": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "copies": {
+                    "type": "string",
+                    "maxLength": 4
+                  },
+                  "clientCapacity": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "transactionType": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "commission": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "durationMonths": {
+                    "type": "string",
+                    "maxLength": 6
+                  },
+                  "paymentMoment": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "protectionMonths": {
+                    "type": "string",
+                    "maxLength": 6
+                  },
+                  "propertyAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "landBook": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cadastralNumber": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "usePurpose": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "loanIndefinite": {
+                    "type": "boolean"
+                  },
+                  "loanMonths": {
+                    "type": "string",
+                    "maxLength": 6
+                  },
+                  "startDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "viewingDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "viewingPropertyIds": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    }
+                  }
+                },
+                "required": [
+                  "locality",
+                  "copies",
+                  "clientCapacity",
+                  "transactionType",
+                  "commission",
+                  "durationMonths",
+                  "paymentMoment",
+                  "protectionMonths",
+                  "propertyAddress",
+                  "landBook",
+                  "cadastralNumber",
+                  "usePurpose",
+                  "loanIndefinite",
+                  "loanMonths",
+                  "startDate",
+                  "viewingDate",
+                  "viewingPropertyIds"
+                ],
+                "additionalProperties": false
+              },
+              "party": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "cnp": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idSeries": {
+                    "type": "string",
+                    "maxLength": 10
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "idIssuer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "idIssuedOn": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "citizenship": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "docType": {
+                    "type": "string",
+                    "enum": [
+                      "ci",
+                      "cei",
+                      "pasaport",
+                      "permis_sedere",
+                      "altul"
+                    ]
+                  },
+                  "addressSource": {
+                    "type": "string",
+                    "enum": [
+                      "act",
+                      "certificat_domiciliu",
+                      "manual"
+                    ]
+                  },
+                  "contactId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "saveIdentity": {
+                    "type": "boolean"
+                  },
+                  "scanned": {
+                    "type": "boolean"
+                  },
+                  "pending": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "needsAddress": {
+                    "type": "boolean"
+                  },
+                  "scannedAddress": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "fullName",
+                  "email",
+                  "phone",
+                  "address",
+                  "cnp",
+                  "idSeries",
+                  "idNumber",
+                  "idIssuer",
+                  "idIssuedOn",
+                  "birthDate",
+                  "citizenship"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "classic",
+              "c5",
+              "party"
+            ],
+            "additionalProperties": false
+          },
+          "texts": {
+            "type": "object",
+            "properties": {
+              "scanPrivacy": {
+                "type": "string"
+              },
+              "scanHint": {
+                "type": "string"
+              },
+              "inventoryNote": {
+                "type": "string"
+              },
+              "translationWait": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "scanPrivacy",
+              "scanHint",
+              "inventoryNote",
+              "translationWait"
+            ],
+            "additionalProperties": false
+          },
+          "start": {
+            "type": "object",
+            "properties": {
+              "property": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "classic": {
+                        "type": "object",
+                        "properties": {
+                          "rent": {
+                            "type": "string"
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "commission": {
+                            "type": "string"
+                          },
+                          "negotiable": {
+                            "type": "string",
+                            "enum": [
+                              "DA",
+                              "NU"
+                            ]
+                          },
+                          "exclusiveProperty": {
+                            "type": "object",
+                            "properties": {
+                              "locality": {
+                                "type": "string",
+                                "maxLength": 120
+                              },
+                              "street": {
+                                "type": "string",
+                                "maxLength": 180
+                              },
+                              "streetNumber": {
+                                "type": "string",
+                                "maxLength": 30
+                              },
+                              "county": {
+                                "type": "string",
+                                "maxLength": 120
+                              },
+                              "rooms": {
+                                "type": "string",
+                                "maxLength": 20
+                              },
+                              "layout": {
+                                "type": "string",
+                                "maxLength": 120
+                              },
+                              "floor": {
+                                "type": "string",
+                                "maxLength": 40
+                              },
+                              "comfort": {
+                                "type": "string",
+                                "maxLength": 80
+                              },
+                              "bathrooms": {
+                                "type": "string",
+                                "maxLength": 20
+                              },
+                              "balconies": {
+                                "type": "string",
+                                "maxLength": 20
+                              },
+                              "usableSurface": {
+                                "type": "string",
+                                "maxLength": 30
+                              },
+                              "price": {
+                                "type": "string",
+                                "maxLength": 40
+                              },
+                              "currency": {
+                                "type": "string",
+                                "maxLength": 6
+                              }
+                            },
+                            "required": [
+                              "locality",
+                              "street",
+                              "streetNumber",
+                              "county",
+                              "rooms",
+                              "layout",
+                              "floor",
+                              "comfort",
+                              "bathrooms",
+                              "balconies",
+                              "usableSurface",
+                              "price",
+                              "currency"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "rent",
+                          "currency",
+                          "commission",
+                          "negotiable",
+                          "exclusiveProperty"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "c5": {
+                        "type": "object",
+                        "properties": {
+                          "propertyAddress": {
+                            "type": "string"
+                          },
+                          "commission": {
+                            "type": "object",
+                            "properties": {
+                              "sale": {
+                                "type": "string"
+                              },
+                              "rent": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "sale",
+                              "rent"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "propertyAddress",
+                          "commission"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "owner": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                              },
+                              "fullName": {
+                                "type": "string"
+                              },
+                              "email": {
+                                "type": "string"
+                              },
+                              "phone": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "fullName",
+                              "email",
+                              "phone"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label",
+                      "address",
+                      "classic",
+                      "c5",
+                      "owner"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "contact": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                      },
+                      "fullName": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      },
+                      "phone": {
+                        "type": "string"
+                      },
+                      "canAccessIdentity": {
+                        "type": "boolean"
+                      },
+                      "identity": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fullName": {
+                                "type": "string"
+                              },
+                              "address": {
+                                "type": "string"
+                              },
+                              "citizenship": {
+                                "type": "string"
+                              },
+                              "idIssuer": {
+                                "type": "string"
+                              },
+                              "idIssuedOn": {
+                                "type": "string"
+                              },
+                              "birthDate": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "fullName",
+                              "address",
+                              "citizenship",
+                              "idIssuer",
+                              "idIssuedOn",
+                              "birthDate"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "storedNote": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "fullName",
+                      "email",
+                      "phone",
+                      "canAccessIdentity",
+                      "identity",
+                      "storedNote"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "leadId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "person": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "fullName": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      },
+                      "phone": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "fullName",
+                      "email",
+                      "phone"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "property",
+              "contact",
+              "leadId",
+              "person"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "kinds",
+          "languages",
+          "noLanguageLabel",
+          "choices",
+          "defaults",
+          "texts",
+          "start"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileContractProperty",
+      "method": "GET",
+      "path": "/api/public/mobile/contract-form/property",
+      "file": "src/routes/api/public/mobile/contract-form.property.ts",
+      "summary": "Ce completează alegerea unei proprietăți într-un contract nou, ca pe site: chiria, comisionul, datele imobilului și proprietarul din CRM.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "classic": {
+            "type": "object",
+            "properties": {
+              "rent": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string"
+              },
+              "commission": {
+                "type": "string"
+              },
+              "negotiable": {
+                "type": "string",
+                "enum": [
+                  "DA",
+                  "NU"
+                ]
+              },
+              "exclusiveProperty": {
+                "type": "object",
+                "properties": {
+                  "locality": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "street": {
+                    "type": "string",
+                    "maxLength": 180
+                  },
+                  "streetNumber": {
+                    "type": "string",
+                    "maxLength": 30
+                  },
+                  "county": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "rooms": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "layout": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "floor": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "comfort": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "bathrooms": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "balconies": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "usableSurface": {
+                    "type": "string",
+                    "maxLength": 30
+                  },
+                  "price": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "currency": {
+                    "type": "string",
+                    "maxLength": 6
+                  }
+                },
+                "required": [
+                  "locality",
+                  "street",
+                  "streetNumber",
+                  "county",
+                  "rooms",
+                  "layout",
+                  "floor",
+                  "comfort",
+                  "bathrooms",
+                  "balconies",
+                  "usableSurface",
+                  "price",
+                  "currency"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "rent",
+              "currency",
+              "commission",
+              "negotiable",
+              "exclusiveProperty"
+            ],
+            "additionalProperties": false
+          },
+          "c5": {
+            "type": "object",
+            "properties": {
+              "propertyAddress": {
+                "type": "string"
+              },
+              "commission": {
+                "type": "object",
+                "properties": {
+                  "sale": {
+                    "type": "string"
+                  },
+                  "rent": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sale",
+                  "rent"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "propertyAddress",
+              "commission"
+            ],
+            "additionalProperties": false
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "fullName": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "fullName",
+                  "email",
+                  "phone"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "address",
+          "classic",
+          "c5",
+          "owner"
         ],
         "additionalProperties": false
       }
@@ -7396,6 +10710,55 @@
       }
     },
     {
+      "name": "listMobileContractProperties",
+      "method": "GET",
+      "path": "/api/public/mobile/contract-form/properties",
+      "file": "src/routes/api/public/mobile/contract-form.properties.ts",
+      "summary": "Proprietățile din care se alege la un contract nou: cele mai noi 100 nearhivate pe care apelantul le vede, cu căutare după titlu sau referință.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "properties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "properties"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "listMobileContracts",
       "method": "GET",
       "path": "/api/public/mobile/contracts",
@@ -10426,6 +13789,222 @@
       }
     },
     {
+      "name": "scanMobileContractIdentity",
+      "method": "POST",
+      "path": "/api/public/mobile/contract-form/identity-scan",
+      "file": "src/routes/api/public/mobile/contract-form.identity-scan.ts",
+      "summary": "Citește actul de identitate din fotografii, cu aceeași citire ca pe site. Fotografiile rămân doar în memoria cererii; nimic nu se salvează.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "images": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "contentType": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "base64": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 700000
+                }
+              },
+              "required": [
+                "contentType",
+                "base64"
+              ]
+            }
+          },
+          "certificate": {
+            "type": "object",
+            "properties": {
+              "contentType": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "base64": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 700000
+              }
+            },
+            "required": [
+              "contentType",
+              "base64"
+            ]
+          },
+          "docType": {
+            "type": "string",
+            "enum": [
+              "ci",
+              "cei",
+              "pasaport",
+              "permis_sedere",
+              "altul"
+            ]
+          }
+        },
+        "required": [
+          "images"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "read": {
+            "type": "boolean"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "values": {
+            "type": "object",
+            "properties": {
+              "fullName": {
+                "type": "string"
+              },
+              "cnp": {
+                "type": "string"
+              },
+              "idSeries": {
+                "type": "string"
+              },
+              "idNumber": {
+                "type": "string"
+              },
+              "idIssuer": {
+                "type": "string"
+              },
+              "idIssuedOn": {
+                "type": "string"
+              },
+              "birthDate": {
+                "type": "string"
+              },
+              "address": {
+                "type": "string"
+              },
+              "citizenship": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "docType": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ci",
+                  "cei",
+                  "pasaport",
+                  "permis_sedere",
+                  "altul"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "addressSource": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "act",
+                  "certificat_domiciliu",
+                  "manual"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verified": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pending": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "field",
+                "reasons"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "needsAddress": {
+            "type": "boolean"
+          },
+          "needsAddressNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "read",
+          "message",
+          "values",
+          "docType",
+          "addressSource",
+          "verified",
+          "pending",
+          "warnings",
+          "needsAddress",
+          "needsAddressNote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "searchMobileArgusListings",
       "method": "GET",
       "path": "/api/public/mobile/argus/search",
@@ -12597,6 +16176,74 @@
       }
     },
     {
+      "name": "updateMobileContractInventory",
+      "method": "PUT",
+      "path": "/api/public/mobile/contracts/$id/inventory",
+      "file": "src/routes/api/public/mobile/contracts.$id.inventory.ts",
+      "summary": "Salvează inventarul unui contract în lucru, după regula de pe site: doar cât contractul e ciornă și are anexa de inventar.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 999
+                },
+                "condition": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "notes": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "name",
+                "quantity",
+                "condition",
+                "notes"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "items"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "updateMobileProperty",
       "method": "PATCH",
       "path": "/api/public/mobile/properties/$id",
@@ -13420,7 +17067,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:4c2d83d22232598abe8795224027ec5045316c09b88a975dcf925e4e115e297b",
+    "src/lib/api-schemas/mobile.ts": "sha256:bfe44bfbd198bcfab14b1c6d70cb9704d3eb9fa51f4ed2775ef1002409b7108d",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -13490,6 +17137,7 @@
     "src/lib/mobile-api.ts": "sha256:ee3958eef8a6ca99b955e7533d4812aa3bca7f0761d8ef15b4ae5b3ba3d14dc0",
     "src/lib/mobile-argus.server.ts": "sha256:ddff192a5c09381c2f72c4126edcc18e1cc3cbb4055aad85305f6233ec4f7ebc",
     "src/lib/mobile-autofill.ts": "sha256:e5f775d14cf61c91320d445babc19baeb1a675e7dc446df0dfd8df10f2ef993a",
+    "src/lib/mobile-contract-new.server.ts": "sha256:2d9daa413fafa3d8770b134b6db9118b77f7a4b96a375121544ea748654d4a80",
     "src/lib/mobile-contracts.server.ts": "sha256:ea37d48a54cbd6b21acb5a8de9682ebece16dcfac3d40670efb6f85afadf16ee",
     "src/lib/mobile-habi.server.ts": "sha256:f6299df83903c49455e9850686042f31d51a8c14fdf1d418f7d951a3df74cd68",
     "src/lib/mobile-habi.ts": "sha256:b0342bc06fc6d1cb88638b26907191254028e963cee92debf91055c80fe275e5",
@@ -13762,8 +17410,16 @@
     "src/routes/api/public/mobile/contacts.$id.summary.ts": "sha256:e37205c9468e2a3b2c01bd1894e8e3e90bcdabddb1ea461cd52f2bad15a5d1aa",
     "src/routes/api/public/mobile/contacts.$id.ts": "sha256:640283f270605a2cd01fd45772110035d3dd5244cd9a709f1b978192973b0ddc",
     "src/routes/api/public/mobile/contacts.ts": "sha256:0b2f6e89fe2910c3261ef2230291cb995f24197cf6860149dd426308e65485a8",
+    "src/routes/api/public/mobile/contract-form.check.ts": "sha256:47a620cd3f8a8335542a65d41eeee4943e70b69665cdf39ff26d7ece1babf157",
+    "src/routes/api/public/mobile/contract-form.contact.ts": "sha256:1dfc31d00991ede030012a9b69a847957ae16ea93191151ebba08b552401abb8",
+    "src/routes/api/public/mobile/contract-form.create.ts": "sha256:2ba8c32ad45ef106ea0213341efdf1b2894a36d3f99faa382a7b26c189e3ee57",
+    "src/routes/api/public/mobile/contract-form.identity-scan.ts": "sha256:ff717ccb5d0fa9b994ba6b7adc27509be22e1f4aa3629f02518204b5bfbe3bbf",
+    "src/routes/api/public/mobile/contract-form.properties.ts": "sha256:3d2e55b51ce87c8c33111118f2df7f2140fa9f92dd94881e32ba798d3a73004c",
+    "src/routes/api/public/mobile/contract-form.property.ts": "sha256:c15596dd1318b2b73d6ccc52ba27996371351cfa559c22c8e213e8250c6c2fa6",
+    "src/routes/api/public/mobile/contract-form.ts": "sha256:8ccecbb1878943087e1eff30fb42ea4b19d51e60eac5c0aed356c247ea52d8db",
     "src/routes/api/public/mobile/contracts.$id.cancel.ts": "sha256:e56e401a87d6b8f19ff401001c3682e75b937c41ce9e9604599c9f59e7c182ce",
     "src/routes/api/public/mobile/contracts.$id.document.ts": "sha256:9fc0ad6efd9ad11511eb0aef105664f600df9e686b7b25eb0afde255e3ec9f30",
+    "src/routes/api/public/mobile/contracts.$id.inventory.ts": "sha256:72b28291638f74084f4f4af88f98c4e20f220189cd92505831e6ad6ec3d64ac8",
     "src/routes/api/public/mobile/contracts.$id.send.ts": "sha256:20e2bc1f9c4dc2ef5e725df3e1b35619fcdccfe109a6782a4d20a65031ed1d7b",
     "src/routes/api/public/mobile/contracts.$id.translation-review.ts": "sha256:de8bf1c948be0939b13b27f3459122e6a251764e246ada44d1a626243228a2f3",
     "src/routes/api/public/mobile/contracts.$id.ts": "sha256:bd7ef988f47bfda2fae8ad844240906c8957612f38c98d0c8f6b3b6224616bf2",

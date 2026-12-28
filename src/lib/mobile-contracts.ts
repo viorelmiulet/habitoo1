@@ -6,7 +6,7 @@ import type { ContractDetail, ContractListRow } from "@/lib/contracts/core.serve
 import { gdprNoticeAttached } from "@/lib/contracts/gdpr-notice";
 import { contractLanguage } from "@/lib/contracts/languages";
 import { printedContractNumber } from "@/lib/contracts/numbering";
-import { CONTRACT_KINDS, CONTRACT_STATUSES, contractKindLabels, contractStatusLabels, contractStatusTone } from "@/lib/contracts/templates";
+import { CONTRACT_KINDS, CONTRACT_STATUSES, INVENTORY_CONDITIONS, contractKindLabels, contractStatusLabels, contractStatusTone } from "@/lib/contracts/templates";
 import { languageLabel, signatureSendRefusal, translationReview } from "@/lib/contracts/translation-edit";
 
 export const MOBILE_CONTRACT_LIMIT = 300;
@@ -179,5 +179,8 @@ export function toMobileContractDetail(detail: ContractDetail) {
     }),
     send: { possible: sendable.length > 0, refusal: sendable.length > 0 ? refusal : null },
     canCancel: mobileContractCancelRefusal(contract.status) === null,
+    // MB4: ca pe site, inventarul se editează doar cât contractul e ciornă și are anexa.
+    canEditInventory: editable && items !== null,
+    inventoryConditions: [...INVENTORY_CONDITIONS] as string[],
   };
 }

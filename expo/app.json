@@ -34,7 +34,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Habitoo are nevoie de acces la fotografiile tale ca să alegi pozele pe care le adaugi la un anunț.",
-          "cameraPermission": "Habitoo folosește camera ca să fotografiezi proprietatea și să adaugi pozele direct la anunț.",
+          "cameraPermission": "Habitoo folosește camera ca să fotografiezi proprietatea pentru anunț și actul de identitate pentru contract.",
           "microphonePermission": false
         }
       ]

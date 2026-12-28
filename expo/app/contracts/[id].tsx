@@ -4,6 +4,7 @@ import { Linking, Pressable, RefreshControl, ScrollView, Share, View } from "rea
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Fact } from "@/components/app/Choices";
+import { InventoryEditor } from "@/components/app/ContractNewParts";
 import { ContractText, Fold, StateLabel, Tick } from "@/components/app/ContractParts";
 import { NavRow } from "@/components/app/NavRow";
 import { Action, SectionName } from "@/components/app/OwnerListingParts";
@@ -40,13 +41,14 @@ import {
   TRANSLATION_LOCKED_NOTE,
   translationNote,
 } from "@/lib/contracts";
+import { type InventoryItem, namedItems } from "@/lib/contract-new";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import type { OwnerProblem } from "@/lib/owner-listings";
 import { contractLoadProblem, problemText, useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
 
-type Busy = "open" | "share" | "send" | "review" | "cancel" | null;
+type Busy = "open" | "share" | "send" | "review" | "cancel" | "inventory" | null;
 
 /**
  * One contract: its main data, who signed, the text to read, the PDF, „Trimite la semnat”, the translation check of a
@@ -72,6 +74,8 @@ export default function ContractScreen() {
   const [asking, setAsking] = useState(false);
   const [open, setOpen] = useState<{ text: boolean; gdpr: boolean; inventory: boolean }>({ text: false, gdpr: false, inventory: false });
   const [pdfMinutes, setPdfMinutes] = useState<number | null>(null);
+  // The inventory of a draft, while it is being changed; `null` when it is only shown.
+  const [items, setItems] = useState<InventoryItem[] | null>(null);
 
   const load = useCallback(
     (mode: "first" | "refresh" | "quiet") => {
@@ -166,6 +170,19 @@ export default function ContractScreen() {
       "Contractul nu a putut fi anulat. Încearcă din nou.",
     );
   };
+
+  const saveInventory = () =>
+    run(
+      "inventory",
+      async () => {
+        if (!items) return;
+        await store.saveContractInventory(id, namedItems(items));
+        setItems(null);
+        toast.show({ message: "Inventar salvat." });
+        await load("quiet");
+      },
+      "Inventarul nu a putut fi salvat. Încearcă din nou.",
+    );
 
   const shareLink = (link: ContractLink) => {
     void Share.share({ message: linkShareText(contract?.title ?? "Contract", link) }).catch(() => toast.show({ message: "Linkul nu a putut fi distribuit. Ține apăsat pe el ca să îl copiezi." }));
@@ -339,19 +356,44 @@ export default function ContractScreen() {
                 open={open.inventory}
                 onToggle={() => setOpen((o) => ({ ...o, inventory: !o.inventory }))}
               >
-                <View className="gap-[12px]">
-                  {contract.inventory.map((item, i) => (
-                    <View key={`${i}-${item.name}`} className="gap-[2px]">
-                      <Text className="font-mb text-[15px] leading-[21px] text-foreground">
-                        {item.quantity} × {item.name}
-                      </Text>
-                      {item.translatedName ? <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">{item.translatedName}</Text> : null}
-                      <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">
-                        {[`Stare: ${item.condition}${item.translatedCondition ? ` (${item.translatedCondition})` : ""}`, item.notes ? `${item.notes}${item.translatedNotes ? ` (${item.translatedNotes})` : ""}` : null].filter(Boolean).join(" · ")}
-                      </Text>
+                {items ? (
+                  <View className="gap-[10px]">
+                    <InventoryEditor items={items} conditions={contract.inventoryConditions ?? []} onChange={setItems} disabled={busy !== null} />
+                    {contract.language ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">La salvare se retraduc articolele schimbate, iar traducerea trebuie verificată din nou.</Text> : null}
+                    <View className="flex-row gap-[8px]">
+                      <Button variant="tinted" className="min-h-[52px] flex-1" disabled={busy !== null} onPress={() => setItems(null)}>
+                        Renunță
+                      </Button>
+                      <Button className="min-h-[52px] flex-1" disabled={busy !== null} style={busy !== null ? { opacity: 0.5 } : undefined} onPress={saveInventory}>
+                        {busy === "inventory" ? "Se salvează…" : "Salvează"}
+                      </Button>
                     </View>
-                  ))}
-                </View>
+                  </View>
+                ) : (
+                  <View className="gap-[12px]">
+                    {contract.inventory.map((item, i) => (
+                      <View key={`${i}-${item.name}`} className="gap-[2px]">
+                        <Text className="font-mb text-[15px] leading-[21px] text-foreground">
+                          {item.quantity} × {item.name}
+                        </Text>
+                        {item.translatedName ? <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">{item.translatedName}</Text> : null}
+                        <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">
+                          {[`Stare: ${item.condition}${item.translatedCondition ? ` (${item.translatedCondition})` : ""}`, item.notes ? `${item.notes}${item.translatedNotes ? ` (${item.translatedNotes})` : ""}` : null].filter(Boolean).join(" · ")}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+                {!items && contract.canEditInventory ? (
+                  <Button
+                    variant="tinted"
+                    className="mt-[12px] min-h-[48px]"
+                    disabled={busy !== null}
+                    onPress={() => setItems((contract.inventory ?? []).map(({ name, quantity, condition, notes }) => ({ name, quantity, condition, notes })))}
+                  >
+                    Editează inventarul
+                  </Button>
+                ) : null}
               </Fold>
             ) : null}
           </View>

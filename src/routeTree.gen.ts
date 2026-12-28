@@ -197,6 +197,7 @@ import { Route as ApiPublicMobileAiRouteImport } from './routes/api/public/mobil
 import { Route as ApiPublicMobileArgusRouteImport } from './routes/api/public/mobile/argus'
 import { Route as ApiPublicMobileCallNoteRouteImport } from './routes/api/public/mobile/call-note'
 import { Route as ApiPublicMobileContactsRouteImport } from './routes/api/public/mobile/contacts'
+import { Route as ApiPublicMobileContractFormRouteImport } from './routes/api/public/mobile/contract-form'
 import { Route as ApiPublicMobileContractsRouteImport } from './routes/api/public/mobile/contracts'
 import { Route as ApiPublicMobileHabiRouteImport } from './routes/api/public/mobile/habi'
 import { Route as ApiPublicMobileInboxCountsRouteImport } from './routes/api/public/mobile/inbox-counts'
@@ -246,6 +247,12 @@ import { Route as ApiPublicMobileArgusSearchRouteImport } from './routes/api/pub
 import { Route as ApiPublicMobileArgusTypesRouteImport } from './routes/api/public/mobile/argus.types'
 import { Route as ApiPublicMobileCallNoteRequestRouteImport } from './routes/api/public/mobile/call-note.request'
 import { Route as ApiPublicMobileContactsIdRouteImport } from './routes/api/public/mobile/contacts.$id'
+import { Route as ApiPublicMobileContractFormCheckRouteImport } from './routes/api/public/mobile/contract-form.check'
+import { Route as ApiPublicMobileContractFormContactRouteImport } from './routes/api/public/mobile/contract-form.contact'
+import { Route as ApiPublicMobileContractFormCreateRouteImport } from './routes/api/public/mobile/contract-form.create'
+import { Route as ApiPublicMobileContractFormIdentityScanRouteImport } from './routes/api/public/mobile/contract-form.identity-scan'
+import { Route as ApiPublicMobileContractFormPropertiesRouteImport } from './routes/api/public/mobile/contract-form.properties'
+import { Route as ApiPublicMobileContractFormPropertyRouteImport } from './routes/api/public/mobile/contract-form.property'
 import { Route as ApiPublicMobileContractsIdRouteImport } from './routes/api/public/mobile/contracts.$id'
 import { Route as ApiPublicMobileHabiConversationRouteImport } from './routes/api/public/mobile/habi.conversation'
 import { Route as ApiPublicMobileHabiDecisionRouteImport } from './routes/api/public/mobile/habi.decision'
@@ -297,6 +304,7 @@ import { Route as ApiPublicMobileArgusListingsIdRouteImport } from './routes/api
 import { Route as ApiPublicMobileContactsIdSummaryRouteImport } from './routes/api/public/mobile/contacts.$id.summary'
 import { Route as ApiPublicMobileContractsIdCancelRouteImport } from './routes/api/public/mobile/contracts.$id.cancel'
 import { Route as ApiPublicMobileContractsIdDocumentRouteImport } from './routes/api/public/mobile/contracts.$id.document'
+import { Route as ApiPublicMobileContractsIdInventoryRouteImport } from './routes/api/public/mobile/contracts.$id.inventory'
 import { Route as ApiPublicMobileContractsIdSendRouteImport } from './routes/api/public/mobile/contracts.$id.send'
 import { Route as ApiPublicMobileContractsIdTranslationReviewRouteImport } from './routes/api/public/mobile/contracts.$id.translation-review'
 import { Route as ApiPublicMobileLeadsIdAiRouteImport } from './routes/api/public/mobile/leads.$id.ai'
@@ -1399,6 +1407,12 @@ const ApiPublicMobileContactsRoute = ApiPublicMobileContactsRouteImport.update({
   path: '/api/public/mobile/contacts',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileContractFormRoute =
+  ApiPublicMobileContractFormRouteImport.update({
+    id: '/api/public/mobile/contract-form',
+    path: '/api/public/mobile/contract-form',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileContractsRoute =
   ApiPublicMobileContractsRouteImport.update({
     id: '/api/public/mobile/contracts',
@@ -1677,6 +1691,42 @@ const ApiPublicMobileContactsIdRoute =
     id: '/$id',
     path: '/$id',
     getParentRoute: () => ApiPublicMobileContactsRoute,
+  } as any)
+const ApiPublicMobileContractFormCheckRoute =
+  ApiPublicMobileContractFormCheckRouteImport.update({
+    id: '/check',
+    path: '/check',
+    getParentRoute: () => ApiPublicMobileContractFormRoute,
+  } as any)
+const ApiPublicMobileContractFormContactRoute =
+  ApiPublicMobileContractFormContactRouteImport.update({
+    id: '/contact',
+    path: '/contact',
+    getParentRoute: () => ApiPublicMobileContractFormRoute,
+  } as any)
+const ApiPublicMobileContractFormCreateRoute =
+  ApiPublicMobileContractFormCreateRouteImport.update({
+    id: '/create',
+    path: '/create',
+    getParentRoute: () => ApiPublicMobileContractFormRoute,
+  } as any)
+const ApiPublicMobileContractFormIdentityScanRoute =
+  ApiPublicMobileContractFormIdentityScanRouteImport.update({
+    id: '/identity-scan',
+    path: '/identity-scan',
+    getParentRoute: () => ApiPublicMobileContractFormRoute,
+  } as any)
+const ApiPublicMobileContractFormPropertiesRoute =
+  ApiPublicMobileContractFormPropertiesRouteImport.update({
+    id: '/properties',
+    path: '/properties',
+    getParentRoute: () => ApiPublicMobileContractFormRoute,
+  } as any)
+const ApiPublicMobileContractFormPropertyRoute =
+  ApiPublicMobileContractFormPropertyRouteImport.update({
+    id: '/property',
+    path: '/property',
+    getParentRoute: () => ApiPublicMobileContractFormRoute,
   } as any)
 const ApiPublicMobileContractsIdRoute =
   ApiPublicMobileContractsIdRouteImport.update({
@@ -1972,6 +2022,12 @@ const ApiPublicMobileContractsIdDocumentRoute =
   ApiPublicMobileContractsIdDocumentRouteImport.update({
     id: '/document',
     path: '/document',
+    getParentRoute: () => ApiPublicMobileContractsIdRoute,
+  } as any)
+const ApiPublicMobileContractsIdInventoryRoute =
+  ApiPublicMobileContractsIdInventoryRouteImport.update({
+    id: '/inventory',
+    path: '/inventory',
     getParentRoute: () => ApiPublicMobileContractsIdRoute,
   } as any)
 const ApiPublicMobileContractsIdSendRoute =
@@ -2499,6 +2555,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
   '/api/public/mobile/call-note': typeof ApiPublicMobileCallNoteRouteWithChildren
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
+  '/api/public/mobile/contract-form': typeof ApiPublicMobileContractFormRouteWithChildren
   '/api/public/mobile/contracts': typeof ApiPublicMobileContractsRouteWithChildren
   '/api/public/mobile/habi': typeof ApiPublicMobileHabiRouteWithChildren
   '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
@@ -2558,6 +2615,12 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/argus/types': typeof ApiPublicMobileArgusTypesRoute
   '/api/public/mobile/call-note/request': typeof ApiPublicMobileCallNoteRequestRoute
   '/api/public/mobile/contacts/$id': typeof ApiPublicMobileContactsIdRouteWithChildren
+  '/api/public/mobile/contract-form/check': typeof ApiPublicMobileContractFormCheckRoute
+  '/api/public/mobile/contract-form/contact': typeof ApiPublicMobileContractFormContactRoute
+  '/api/public/mobile/contract-form/create': typeof ApiPublicMobileContractFormCreateRoute
+  '/api/public/mobile/contract-form/identity-scan': typeof ApiPublicMobileContractFormIdentityScanRoute
+  '/api/public/mobile/contract-form/properties': typeof ApiPublicMobileContractFormPropertiesRoute
+  '/api/public/mobile/contract-form/property': typeof ApiPublicMobileContractFormPropertyRoute
   '/api/public/mobile/contracts/$id': typeof ApiPublicMobileContractsIdRouteWithChildren
   '/api/public/mobile/habi/conversation': typeof ApiPublicMobileHabiConversationRoute
   '/api/public/mobile/habi/decision': typeof ApiPublicMobileHabiDecisionRoute
@@ -2610,6 +2673,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/contacts/$id/summary': typeof ApiPublicMobileContactsIdSummaryRoute
   '/api/public/mobile/contracts/$id/cancel': typeof ApiPublicMobileContractsIdCancelRoute
   '/api/public/mobile/contracts/$id/document': typeof ApiPublicMobileContractsIdDocumentRoute
+  '/api/public/mobile/contracts/$id/inventory': typeof ApiPublicMobileContractsIdInventoryRoute
   '/api/public/mobile/contracts/$id/send': typeof ApiPublicMobileContractsIdSendRoute
   '/api/public/mobile/contracts/$id/translation-review': typeof ApiPublicMobileContractsIdTranslationReviewRoute
   '/api/public/mobile/leads/$id/ai': typeof ApiPublicMobileLeadsIdAiRouteWithChildren
@@ -2842,6 +2906,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
   '/api/public/mobile/call-note': typeof ApiPublicMobileCallNoteRouteWithChildren
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
+  '/api/public/mobile/contract-form': typeof ApiPublicMobileContractFormRouteWithChildren
   '/api/public/mobile/contracts': typeof ApiPublicMobileContractsRouteWithChildren
   '/api/public/mobile/habi': typeof ApiPublicMobileHabiRouteWithChildren
   '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
@@ -2901,6 +2966,12 @@ export interface FileRoutesByTo {
   '/api/public/mobile/argus/types': typeof ApiPublicMobileArgusTypesRoute
   '/api/public/mobile/call-note/request': typeof ApiPublicMobileCallNoteRequestRoute
   '/api/public/mobile/contacts/$id': typeof ApiPublicMobileContactsIdRouteWithChildren
+  '/api/public/mobile/contract-form/check': typeof ApiPublicMobileContractFormCheckRoute
+  '/api/public/mobile/contract-form/contact': typeof ApiPublicMobileContractFormContactRoute
+  '/api/public/mobile/contract-form/create': typeof ApiPublicMobileContractFormCreateRoute
+  '/api/public/mobile/contract-form/identity-scan': typeof ApiPublicMobileContractFormIdentityScanRoute
+  '/api/public/mobile/contract-form/properties': typeof ApiPublicMobileContractFormPropertiesRoute
+  '/api/public/mobile/contract-form/property': typeof ApiPublicMobileContractFormPropertyRoute
   '/api/public/mobile/contracts/$id': typeof ApiPublicMobileContractsIdRouteWithChildren
   '/api/public/mobile/habi/conversation': typeof ApiPublicMobileHabiConversationRoute
   '/api/public/mobile/habi/decision': typeof ApiPublicMobileHabiDecisionRoute
@@ -2953,6 +3024,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/contacts/$id/summary': typeof ApiPublicMobileContactsIdSummaryRoute
   '/api/public/mobile/contracts/$id/cancel': typeof ApiPublicMobileContractsIdCancelRoute
   '/api/public/mobile/contracts/$id/document': typeof ApiPublicMobileContractsIdDocumentRoute
+  '/api/public/mobile/contracts/$id/inventory': typeof ApiPublicMobileContractsIdInventoryRoute
   '/api/public/mobile/contracts/$id/send': typeof ApiPublicMobileContractsIdSendRoute
   '/api/public/mobile/contracts/$id/translation-review': typeof ApiPublicMobileContractsIdTranslationReviewRoute
   '/api/public/mobile/leads/$id/ai': typeof ApiPublicMobileLeadsIdAiRouteWithChildren
@@ -3191,6 +3263,7 @@ export interface FileRoutesById {
   '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
   '/api/public/mobile/call-note': typeof ApiPublicMobileCallNoteRouteWithChildren
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
+  '/api/public/mobile/contract-form': typeof ApiPublicMobileContractFormRouteWithChildren
   '/api/public/mobile/contracts': typeof ApiPublicMobileContractsRouteWithChildren
   '/api/public/mobile/habi': typeof ApiPublicMobileHabiRouteWithChildren
   '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
@@ -3250,6 +3323,12 @@ export interface FileRoutesById {
   '/api/public/mobile/argus/types': typeof ApiPublicMobileArgusTypesRoute
   '/api/public/mobile/call-note/request': typeof ApiPublicMobileCallNoteRequestRoute
   '/api/public/mobile/contacts/$id': typeof ApiPublicMobileContactsIdRouteWithChildren
+  '/api/public/mobile/contract-form/check': typeof ApiPublicMobileContractFormCheckRoute
+  '/api/public/mobile/contract-form/contact': typeof ApiPublicMobileContractFormContactRoute
+  '/api/public/mobile/contract-form/create': typeof ApiPublicMobileContractFormCreateRoute
+  '/api/public/mobile/contract-form/identity-scan': typeof ApiPublicMobileContractFormIdentityScanRoute
+  '/api/public/mobile/contract-form/properties': typeof ApiPublicMobileContractFormPropertiesRoute
+  '/api/public/mobile/contract-form/property': typeof ApiPublicMobileContractFormPropertyRoute
   '/api/public/mobile/contracts/$id': typeof ApiPublicMobileContractsIdRouteWithChildren
   '/api/public/mobile/habi/conversation': typeof ApiPublicMobileHabiConversationRoute
   '/api/public/mobile/habi/decision': typeof ApiPublicMobileHabiDecisionRoute
@@ -3302,6 +3381,7 @@ export interface FileRoutesById {
   '/api/public/mobile/contacts/$id/summary': typeof ApiPublicMobileContactsIdSummaryRoute
   '/api/public/mobile/contracts/$id/cancel': typeof ApiPublicMobileContractsIdCancelRoute
   '/api/public/mobile/contracts/$id/document': typeof ApiPublicMobileContractsIdDocumentRoute
+  '/api/public/mobile/contracts/$id/inventory': typeof ApiPublicMobileContractsIdInventoryRoute
   '/api/public/mobile/contracts/$id/send': typeof ApiPublicMobileContractsIdSendRoute
   '/api/public/mobile/contracts/$id/translation-review': typeof ApiPublicMobileContractsIdTranslationReviewRoute
   '/api/public/mobile/leads/$id/ai': typeof ApiPublicMobileLeadsIdAiRouteWithChildren
@@ -3540,6 +3620,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/argus'
     | '/api/public/mobile/call-note'
     | '/api/public/mobile/contacts'
+    | '/api/public/mobile/contract-form'
     | '/api/public/mobile/contracts'
     | '/api/public/mobile/habi'
     | '/api/public/mobile/inbox-counts'
@@ -3599,6 +3680,12 @@ export interface FileRouteTypes {
     | '/api/public/mobile/argus/types'
     | '/api/public/mobile/call-note/request'
     | '/api/public/mobile/contacts/$id'
+    | '/api/public/mobile/contract-form/check'
+    | '/api/public/mobile/contract-form/contact'
+    | '/api/public/mobile/contract-form/create'
+    | '/api/public/mobile/contract-form/identity-scan'
+    | '/api/public/mobile/contract-form/properties'
+    | '/api/public/mobile/contract-form/property'
     | '/api/public/mobile/contracts/$id'
     | '/api/public/mobile/habi/conversation'
     | '/api/public/mobile/habi/decision'
@@ -3651,6 +3738,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/contacts/$id/summary'
     | '/api/public/mobile/contracts/$id/cancel'
     | '/api/public/mobile/contracts/$id/document'
+    | '/api/public/mobile/contracts/$id/inventory'
     | '/api/public/mobile/contracts/$id/send'
     | '/api/public/mobile/contracts/$id/translation-review'
     | '/api/public/mobile/leads/$id/ai'
@@ -3883,6 +3971,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/argus'
     | '/api/public/mobile/call-note'
     | '/api/public/mobile/contacts'
+    | '/api/public/mobile/contract-form'
     | '/api/public/mobile/contracts'
     | '/api/public/mobile/habi'
     | '/api/public/mobile/inbox-counts'
@@ -3942,6 +4031,12 @@ export interface FileRouteTypes {
     | '/api/public/mobile/argus/types'
     | '/api/public/mobile/call-note/request'
     | '/api/public/mobile/contacts/$id'
+    | '/api/public/mobile/contract-form/check'
+    | '/api/public/mobile/contract-form/contact'
+    | '/api/public/mobile/contract-form/create'
+    | '/api/public/mobile/contract-form/identity-scan'
+    | '/api/public/mobile/contract-form/properties'
+    | '/api/public/mobile/contract-form/property'
     | '/api/public/mobile/contracts/$id'
     | '/api/public/mobile/habi/conversation'
     | '/api/public/mobile/habi/decision'
@@ -3994,6 +4089,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/contacts/$id/summary'
     | '/api/public/mobile/contracts/$id/cancel'
     | '/api/public/mobile/contracts/$id/document'
+    | '/api/public/mobile/contracts/$id/inventory'
     | '/api/public/mobile/contracts/$id/send'
     | '/api/public/mobile/contracts/$id/translation-review'
     | '/api/public/mobile/leads/$id/ai'
@@ -4231,6 +4327,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/argus'
     | '/api/public/mobile/call-note'
     | '/api/public/mobile/contacts'
+    | '/api/public/mobile/contract-form'
     | '/api/public/mobile/contracts'
     | '/api/public/mobile/habi'
     | '/api/public/mobile/inbox-counts'
@@ -4290,6 +4387,12 @@ export interface FileRouteTypes {
     | '/api/public/mobile/argus/types'
     | '/api/public/mobile/call-note/request'
     | '/api/public/mobile/contacts/$id'
+    | '/api/public/mobile/contract-form/check'
+    | '/api/public/mobile/contract-form/contact'
+    | '/api/public/mobile/contract-form/create'
+    | '/api/public/mobile/contract-form/identity-scan'
+    | '/api/public/mobile/contract-form/properties'
+    | '/api/public/mobile/contract-form/property'
     | '/api/public/mobile/contracts/$id'
     | '/api/public/mobile/habi/conversation'
     | '/api/public/mobile/habi/decision'
@@ -4342,6 +4445,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/contacts/$id/summary'
     | '/api/public/mobile/contracts/$id/cancel'
     | '/api/public/mobile/contracts/$id/document'
+    | '/api/public/mobile/contracts/$id/inventory'
     | '/api/public/mobile/contracts/$id/send'
     | '/api/public/mobile/contracts/$id/translation-review'
     | '/api/public/mobile/leads/$id/ai'
@@ -4510,6 +4614,7 @@ export interface RootRouteChildren {
   ApiPublicMobileArgusRoute: typeof ApiPublicMobileArgusRouteWithChildren
   ApiPublicMobileCallNoteRoute: typeof ApiPublicMobileCallNoteRouteWithChildren
   ApiPublicMobileContactsRoute: typeof ApiPublicMobileContactsRouteWithChildren
+  ApiPublicMobileContractFormRoute: typeof ApiPublicMobileContractFormRouteWithChildren
   ApiPublicMobileContractsRoute: typeof ApiPublicMobileContractsRouteWithChildren
   ApiPublicMobileHabiRoute: typeof ApiPublicMobileHabiRouteWithChildren
   ApiPublicMobileInboxCountsRoute: typeof ApiPublicMobileInboxCountsRoute
@@ -5928,6 +6033,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileContactsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/contract-form': {
+      id: '/api/public/mobile/contract-form'
+      path: '/api/public/mobile/contract-form'
+      fullPath: '/api/public/mobile/contract-form'
+      preLoaderRoute: typeof ApiPublicMobileContractFormRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/contracts': {
       id: '/api/public/mobile/contracts'
       path: '/api/public/mobile/contracts'
@@ -6270,6 +6382,48 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/mobile/contacts/$id'
       preLoaderRoute: typeof ApiPublicMobileContactsIdRouteImport
       parentRoute: typeof ApiPublicMobileContactsRoute
+    }
+    '/api/public/mobile/contract-form/check': {
+      id: '/api/public/mobile/contract-form/check'
+      path: '/check'
+      fullPath: '/api/public/mobile/contract-form/check'
+      preLoaderRoute: typeof ApiPublicMobileContractFormCheckRouteImport
+      parentRoute: typeof ApiPublicMobileContractFormRoute
+    }
+    '/api/public/mobile/contract-form/contact': {
+      id: '/api/public/mobile/contract-form/contact'
+      path: '/contact'
+      fullPath: '/api/public/mobile/contract-form/contact'
+      preLoaderRoute: typeof ApiPublicMobileContractFormContactRouteImport
+      parentRoute: typeof ApiPublicMobileContractFormRoute
+    }
+    '/api/public/mobile/contract-form/create': {
+      id: '/api/public/mobile/contract-form/create'
+      path: '/create'
+      fullPath: '/api/public/mobile/contract-form/create'
+      preLoaderRoute: typeof ApiPublicMobileContractFormCreateRouteImport
+      parentRoute: typeof ApiPublicMobileContractFormRoute
+    }
+    '/api/public/mobile/contract-form/identity-scan': {
+      id: '/api/public/mobile/contract-form/identity-scan'
+      path: '/identity-scan'
+      fullPath: '/api/public/mobile/contract-form/identity-scan'
+      preLoaderRoute: typeof ApiPublicMobileContractFormIdentityScanRouteImport
+      parentRoute: typeof ApiPublicMobileContractFormRoute
+    }
+    '/api/public/mobile/contract-form/properties': {
+      id: '/api/public/mobile/contract-form/properties'
+      path: '/properties'
+      fullPath: '/api/public/mobile/contract-form/properties'
+      preLoaderRoute: typeof ApiPublicMobileContractFormPropertiesRouteImport
+      parentRoute: typeof ApiPublicMobileContractFormRoute
+    }
+    '/api/public/mobile/contract-form/property': {
+      id: '/api/public/mobile/contract-form/property'
+      path: '/property'
+      fullPath: '/api/public/mobile/contract-form/property'
+      preLoaderRoute: typeof ApiPublicMobileContractFormPropertyRouteImport
+      parentRoute: typeof ApiPublicMobileContractFormRoute
     }
     '/api/public/mobile/contracts/$id': {
       id: '/api/public/mobile/contracts/$id'
@@ -6626,6 +6780,13 @@ declare module '@tanstack/react-router' {
       path: '/document'
       fullPath: '/api/public/mobile/contracts/$id/document'
       preLoaderRoute: typeof ApiPublicMobileContractsIdDocumentRouteImport
+      parentRoute: typeof ApiPublicMobileContractsIdRoute
+    }
+    '/api/public/mobile/contracts/$id/inventory': {
+      id: '/api/public/mobile/contracts/$id/inventory'
+      path: '/inventory'
+      fullPath: '/api/public/mobile/contracts/$id/inventory'
+      preLoaderRoute: typeof ApiPublicMobileContractsIdInventoryRouteImport
       parentRoute: typeof ApiPublicMobileContractsIdRoute
     }
     '/api/public/mobile/contracts/$id/send': {
@@ -7384,9 +7545,40 @@ const ApiPublicMobileContactsRouteWithChildren =
     ApiPublicMobileContactsRouteChildren,
   )
 
+interface ApiPublicMobileContractFormRouteChildren {
+  ApiPublicMobileContractFormCheckRoute: typeof ApiPublicMobileContractFormCheckRoute
+  ApiPublicMobileContractFormContactRoute: typeof ApiPublicMobileContractFormContactRoute
+  ApiPublicMobileContractFormCreateRoute: typeof ApiPublicMobileContractFormCreateRoute
+  ApiPublicMobileContractFormIdentityScanRoute: typeof ApiPublicMobileContractFormIdentityScanRoute
+  ApiPublicMobileContractFormPropertiesRoute: typeof ApiPublicMobileContractFormPropertiesRoute
+  ApiPublicMobileContractFormPropertyRoute: typeof ApiPublicMobileContractFormPropertyRoute
+}
+
+const ApiPublicMobileContractFormRouteChildren: ApiPublicMobileContractFormRouteChildren =
+  {
+    ApiPublicMobileContractFormCheckRoute:
+      ApiPublicMobileContractFormCheckRoute,
+    ApiPublicMobileContractFormContactRoute:
+      ApiPublicMobileContractFormContactRoute,
+    ApiPublicMobileContractFormCreateRoute:
+      ApiPublicMobileContractFormCreateRoute,
+    ApiPublicMobileContractFormIdentityScanRoute:
+      ApiPublicMobileContractFormIdentityScanRoute,
+    ApiPublicMobileContractFormPropertiesRoute:
+      ApiPublicMobileContractFormPropertiesRoute,
+    ApiPublicMobileContractFormPropertyRoute:
+      ApiPublicMobileContractFormPropertyRoute,
+  }
+
+const ApiPublicMobileContractFormRouteWithChildren =
+  ApiPublicMobileContractFormRoute._addFileChildren(
+    ApiPublicMobileContractFormRouteChildren,
+  )
+
 interface ApiPublicMobileContractsIdRouteChildren {
   ApiPublicMobileContractsIdCancelRoute: typeof ApiPublicMobileContractsIdCancelRoute
   ApiPublicMobileContractsIdDocumentRoute: typeof ApiPublicMobileContractsIdDocumentRoute
+  ApiPublicMobileContractsIdInventoryRoute: typeof ApiPublicMobileContractsIdInventoryRoute
   ApiPublicMobileContractsIdSendRoute: typeof ApiPublicMobileContractsIdSendRoute
   ApiPublicMobileContractsIdTranslationReviewRoute: typeof ApiPublicMobileContractsIdTranslationReviewRoute
 }
@@ -7397,6 +7589,8 @@ const ApiPublicMobileContractsIdRouteChildren: ApiPublicMobileContractsIdRouteCh
       ApiPublicMobileContractsIdCancelRoute,
     ApiPublicMobileContractsIdDocumentRoute:
       ApiPublicMobileContractsIdDocumentRoute,
+    ApiPublicMobileContractsIdInventoryRoute:
+      ApiPublicMobileContractsIdInventoryRoute,
     ApiPublicMobileContractsIdSendRoute: ApiPublicMobileContractsIdSendRoute,
     ApiPublicMobileContractsIdTranslationReviewRoute:
       ApiPublicMobileContractsIdTranslationReviewRoute,
@@ -7959,6 +8153,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileArgusRoute: ApiPublicMobileArgusRouteWithChildren,
   ApiPublicMobileCallNoteRoute: ApiPublicMobileCallNoteRouteWithChildren,
   ApiPublicMobileContactsRoute: ApiPublicMobileContactsRouteWithChildren,
+  ApiPublicMobileContractFormRoute:
+    ApiPublicMobileContractFormRouteWithChildren,
   ApiPublicMobileContractsRoute: ApiPublicMobileContractsRouteWithChildren,
   ApiPublicMobileHabiRoute: ApiPublicMobileHabiRouteWithChildren,
   ApiPublicMobileInboxCountsRoute: ApiPublicMobileInboxCountsRoute,

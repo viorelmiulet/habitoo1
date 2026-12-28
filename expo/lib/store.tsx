@@ -74,7 +74,15 @@ import {
   updateMobileRequest,
   addMobileOwnerListingComment,
   cancelMobileContract,
+  checkMobileContractDraft,
+  createMobileContract,
   getMobileContract,
+  getMobileContractContact,
+  getMobileContractForm,
+  getMobileContractProperty,
+  listMobileContractProperties,
+  scanMobileContractIdentity,
+  updateMobileContractInventory,
   listMobileContracts,
   openMobileContractDocument,
   sendMobileContractForSignature,
@@ -107,8 +115,11 @@ import { emptyFields, type ExtraOutcome, type LocalityChoice, type PortalOutcome
 import { BackendUnavailableError, isBackendAvailable } from "./lovable-api";
 import { type PickedPhoto, sendPhoto } from "./photo-pick";
 import { ARGUS_CACHE_MS, type ArgusDetail, type ArgusFilters, type ArgusPage, type ArgusPlace, type ArgusPlaceKind, type ArgusPropertyType, argusSearchInput, type ArgusStatus, freshAnswer, NO_ARGUS_FILTERS, type OwnerTab } from "./argus";
+import { type ContractContactPrefill, type ContractDraft, type ContractForm, type ContractPropertyPrefill, type DocType, type DraftCheck, type IdentityScan, type InventoryItem, readContractForm, readPropertyPrefill, readScan } from "./contract-new";
+import type { IdPhoto } from "./id-photo-types";
 import { type ContractDetail, type ContractFilters, contractFilterInput, type ContractLink, type ContractList, contractProblem, NO_CONTRACT_FILTERS } from "./contracts";
 import { problemText, serverSentence } from "./problems";
+import { sampleContractCheck, sampleContractContact, sampleContractCreate, sampleContractForm, sampleContractInventory, sampleContractProperties, sampleContractProperty, sampleContractScan } from "./sample-data";
 import { sampleContractCancel, sampleContractDetail, sampleContractDocument, sampleContractList, sampleContractReview, sampleContractSend } from "./sample-data";
 import { isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleArgusContact, sampleArgusListing, sampleArgusPage, sampleArgusPlaces, sampleArgusStatus, sampleArgusTypes, sampleOwnerComments, sampleOwnerListing, sampleOwnerPage, sampleOwnerPlaces, sampleSuggestions, sampleSummary, sampleNotices, sampleNoticePage, sampleThread, sampleWhatsapp, sampleContactDetail,
   sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleStageCounts, sampleViewings } from "./sample-data";
@@ -292,6 +303,17 @@ type Store = {
   sendContract: (id: string, partyIds: string[]) => Promise<ContractLink[]>;
   setContractReview: (id: string, verified: boolean) => Promise<void>;
   cancelContract: (id: string) => Promise<void>;
+  /** „Contract nou”: the form with the site's types, choices and defaults; what it was opened from comes filled in. */
+  fetchContractForm: (from: { propertyId?: string; contactId?: string; leadId?: string }) => Promise<ContractForm>;
+  findContractProperties: (q: string) => Promise<{ id: string; label: string }[]>;
+  fetchContractProperty: (id: string) => Promise<ContractPropertyPrefill>;
+  fetchContractContact: (id: string) => Promise<ContractContactPrefill>;
+  /** Reads the ID from photographs held only in memory. Nothing of them is kept, here or in the CRM. */
+  scanContractIdentity: (ask: { contactId?: string; images: IdPhoto[]; certificate?: IdPhoto; docType?: DocType }) => Promise<IdentityScan>;
+  /** The final check: what stops the creation and what is good to know, without creating anything. */
+  checkContractDraft: (draft: ContractDraft) => Promise<DraftCheck>;
+  createContract: (draft: ContractDraft) => Promise<{ id: string; warning: string | null }>;
+  saveContractInventory: (id: string, items: InventoryItem[]) => Promise<void>;
   /** Which list of Anunțuri particulari is open: MAP Habitoo or Argus. Kept while the app is open. */
   ownerTab: OwnerTab;
   setOwnerTab: (tab: OwnerTab) => void;
@@ -1299,6 +1321,31 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
 
   // Contracte. Nothing a contract holds is kept here: each screen asks again, and the PDF address and the signing
   // links pass through to the screen that asked for them.
+  // Contract nou. The form is never kept here: it lives in its screen, so nothing typed from an ID outlives the screen.
+  const fetchContractForm = useCallback(async (from: { propertyId?: string; contactId?: string; leadId?: string }) => (isSampleData() ? sampleContractForm(from) : readContractForm(await getMobileContractForm(from))), []);
+  const findContractProperties = useCallback(async (q: string) => (isSampleData() ? sampleContractProperties(q) : (await listMobileContractProperties(q.trim() ? { q: q.trim() } : {})).properties), []);
+  const fetchContractProperty = useCallback(async (id: string) => {
+    if (!isSampleData()) return readPropertyPrefill(await getMobileContractProperty({ id }));
+    const found = sampleContractProperty(id);
+    if (!found) throw new Error("Sample property missing");
+    return found;
+  }, []);
+  const fetchContractContact = useCallback(async (id: string) => {
+    if (!isSampleData()) return getMobileContractContact({ id });
+    const found = sampleContractContact(id);
+    if (!found) throw new Error("Sample contact missing");
+    return found;
+  }, []);
+  const scanContractIdentity = useCallback(
+    async (ask: { contactId?: string; images: IdPhoto[]; certificate?: IdPhoto; docType?: DocType }) => (isSampleData() ? sampleContractScan() : readScan(await scanMobileContractIdentity(ask))),
+    [],
+  );
+  const checkContractDraft = useCallback(async (draft: ContractDraft) => (isSampleData() ? sampleContractCheck(draft) : checkMobileContractDraft(draft)), []);
+  const createContract = useCallback(async (draft: ContractDraft) => (isSampleData() ? sampleContractCreate(draft) : createMobileContract(draft)), []);
+  const saveContractInventory = useCallback(async (id: string, items: InventoryItem[]) => {
+    if (isSampleData()) sampleContractInventory(id, items);
+    else await updateMobileContractInventory({ id, items });
+  }, []);
   const [contractFilters, setContractFilters] = useState<ContractFilters>(NO_CONTRACT_FILTERS);
   useEffect(() => setContractFilters(NO_CONTRACT_FILTERS), [userId]);
   const fetchContracts = useCallback(async (filters: ContractFilters) => (isSampleData() ? sampleContractList(filters) : listMobileContracts(contractFilterInput(filters))), []);
@@ -1487,8 +1534,16 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       sendContract,
       setContractReview,
       cancelContract,
+      fetchContractForm,
+      findContractProperties,
+      fetchContractProperty,
+      fetchContractContact,
+      scanContractIdentity,
+      checkContractDraft,
+      createContract,
+      saveContractInventory,
     }),
-    [contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

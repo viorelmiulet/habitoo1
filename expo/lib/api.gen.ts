@@ -150,6 +150,228 @@ export function cancelMobileContract(input: CancelMobileContractInput): Promise<
   return api.post<CancelMobileContractOutput>(`/api/public/mobile/contracts/${encodeURIComponent(String(id))}/cancel`, rest);
 }
 
+export interface CheckMobileContractDraftInput {
+  kind: "rent_agreement" | "exclusive_representation" | "commission" | "loan_for_use" | "viewing";
+  templateId: string;
+  propertyId?: string;
+  leadId?: string;
+  secondLanguage?: string;
+  requestId?: string;
+  classic: {
+    manualPropertyAddress: string;
+    manualRooms: string;
+    destination: string;
+    durationMonths: string;
+    startDate: string;
+    rent: string;
+    currency: string;
+    deposit: string;
+    includeInventory: boolean;
+    /**
+     * @maxItems 100
+     */
+    inventory: {
+      name: string;
+      quantity: number;
+      condition: string;
+      notes: string;
+    }[];
+    commission: string;
+    negotiable: "DA" | "NU";
+    exclusiveProperty: {
+      locality: string;
+      street: string;
+      streetNumber: string;
+      county: string;
+      rooms: string;
+      layout: string;
+      floor: string;
+      comfort: string;
+      bathrooms: string;
+      balconies: string;
+      usableSurface: string;
+      price: string;
+      currency: string;
+    };
+  };
+  c5: {
+    locality: string;
+    copies: string;
+    clientCapacity: string;
+    transactionType: string;
+    commission: string;
+    durationMonths: string;
+    paymentMoment: string;
+    protectionMonths: string;
+    propertyAddress: string;
+    landBook: string;
+    cadastralNumber: string;
+    usePurpose: string;
+    loanIndefinite: boolean;
+    loanMonths: string;
+    startDate: string;
+    viewingDate: string;
+    /**
+     * @maxItems 100
+     */
+    viewingPropertyIds: string[];
+  };
+  parties: {
+    landlord?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    tenant?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    beneficiary?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    client?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    lender?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    borrower?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+  };
+}
+export interface CheckMobileContractDraftOutput {
+  problems: string[];
+  notes: string[];
+}
+/** Verificarea finală a unui contract nou: aceleași verificări ca la creare, fără să se creeze nimic. */
+export function checkMobileContractDraft(input: CheckMobileContractDraftInput): Promise<CheckMobileContractDraftOutput> {
+  return api.post<CheckMobileContractDraftOutput>(`/api/public/mobile/contract-form/check`, input);
+}
+
 export interface ConfirmMobileCallRequestInput {
   kind: "contact" | "lead";
   id: string;
@@ -320,6 +542,228 @@ export interface CreateMobileContactOutput {
 /** Adaugă un contact asignat agentului care îl creează. */
 export function createMobileContact(input: CreateMobileContactInput): Promise<CreateMobileContactOutput> {
   return api.post<CreateMobileContactOutput>(`/api/public/mobile/contacts`, input).then((data) => _knownEnums(data, {"props":{"type":{"enum":["owner","buyer","tenant","investor","agent","partner","developer","company"]},"requests":{"items":{"props":{"kind":{"enum":["buy","rent","invest"]}}}}}}) as CreateMobileContactOutput);
+}
+
+export interface CreateMobileContractInput {
+  kind: "rent_agreement" | "exclusive_representation" | "commission" | "loan_for_use" | "viewing";
+  templateId: string;
+  propertyId?: string;
+  leadId?: string;
+  secondLanguage?: string;
+  requestId?: string;
+  classic: {
+    manualPropertyAddress: string;
+    manualRooms: string;
+    destination: string;
+    durationMonths: string;
+    startDate: string;
+    rent: string;
+    currency: string;
+    deposit: string;
+    includeInventory: boolean;
+    /**
+     * @maxItems 100
+     */
+    inventory: {
+      name: string;
+      quantity: number;
+      condition: string;
+      notes: string;
+    }[];
+    commission: string;
+    negotiable: "DA" | "NU";
+    exclusiveProperty: {
+      locality: string;
+      street: string;
+      streetNumber: string;
+      county: string;
+      rooms: string;
+      layout: string;
+      floor: string;
+      comfort: string;
+      bathrooms: string;
+      balconies: string;
+      usableSurface: string;
+      price: string;
+      currency: string;
+    };
+  };
+  c5: {
+    locality: string;
+    copies: string;
+    clientCapacity: string;
+    transactionType: string;
+    commission: string;
+    durationMonths: string;
+    paymentMoment: string;
+    protectionMonths: string;
+    propertyAddress: string;
+    landBook: string;
+    cadastralNumber: string;
+    usePurpose: string;
+    loanIndefinite: boolean;
+    loanMonths: string;
+    startDate: string;
+    viewingDate: string;
+    /**
+     * @maxItems 100
+     */
+    viewingPropertyIds: string[];
+  };
+  parties: {
+    landlord?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    tenant?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    beneficiary?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    client?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    lender?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+    borrower?: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+      addressSource?: "act" | "certificat_domiciliu" | "manual";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+  };
+}
+export interface CreateMobileContractOutput {
+  id: string;
+  warning: string | null;
+}
+/** Creează contractul cu funcția de pe site. Cu a doua limbă, traducerea se face înainte de salvare; aceeași cerere retrimisă întoarce același contract. */
+export function createMobileContract(input: CreateMobileContractInput): Promise<CreateMobileContractOutput> {
+  return api.post<CreateMobileContractOutput>(`/api/public/mobile/contract-form/create`, input);
 }
 
 export interface CreateMobileLeadInput {
@@ -757,11 +1201,289 @@ export interface GetMobileContractOutput {
     refusal: string | null;
   };
   canCancel: boolean;
+  canEditInventory?: boolean;
+  inventoryConditions?: string[];
 }
 /** Fișa unui contract: datele principale, părțile cu starea semnăturii, a doua limbă și textul pentru citire. Fără date de act. */
 export function getMobileContract(input: GetMobileContractInput): Promise<GetMobileContractOutput> {
   const { id, ...rest } = input;
   return api.get<GetMobileContractOutput>(`/api/public/mobile/contracts/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"statusTone":{"enum":["neutral","success","warning","info","danger"]},"parties":{"items":{"props":{"state":{"enum":["signed","link","waiting"]}}}}}}) as GetMobileContractOutput);
+}
+
+export interface GetMobileContractContactInput {
+  id: string;
+}
+export interface GetMobileContractContactOutput {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  canAccessIdentity: boolean;
+  identity: {
+    fullName: string;
+    address: string;
+    citizenship: string;
+    idIssuer: string;
+    idIssuedOn: string;
+    birthDate: string;
+  } | null;
+  storedNote: string | null;
+}
+/** Contactul ales pentru o parte a contractului: numele, emailul, telefonul și datele din fișa lui care nu sunt numere de act. */
+export function getMobileContractContact(input: GetMobileContractContactInput): Promise<GetMobileContractContactOutput> {
+  return api.get<GetMobileContractContactOutput>(`/api/public/mobile/contract-form/contact` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface GetMobileContractFormInput {
+  propertyId?: string;
+  contactId?: string;
+  leadId?: string;
+}
+export interface GetMobileContractFormOutput {
+  kinds: {
+    kind: "rent_agreement" | "exclusive_representation" | "commission" | "loan_for_use" | "viewing" | "__unknown__";
+    label: string;
+    templates: {
+      id: string;
+      name: string;
+    }[];
+    note: string | null;
+    slots: {
+      target: "landlord" | "tenant" | "beneficiary" | "client" | "lender" | "borrower" | "__unknown__";
+      label: string;
+      title: string;
+      linkable: boolean;
+    }[];
+    inventory: boolean;
+    startTarget: "landlord" | "tenant" | "beneficiary" | "client" | "lender" | "borrower" | "__unknown__";
+  }[];
+  languages: {
+    code: string;
+    name: string;
+    nativeName: string;
+  }[];
+  noLanguageLabel: string;
+  choices: {
+    clientCapacities: string[];
+    transactionTypes: string[];
+    paymentMoments: string[];
+    usePurposes: string[];
+    inventoryConditions: string[];
+    docTypes: {
+      value: string;
+      label: string;
+      hint: string;
+    }[];
+    exclusiveProperty: {
+      value: string;
+      label: string;
+    }[];
+  };
+  defaults: {
+    classic: {
+      manualPropertyAddress: string;
+      manualRooms: string;
+      destination: string;
+      durationMonths: string;
+      startDate: string;
+      rent: string;
+      currency: string;
+      deposit: string;
+      includeInventory: boolean;
+      /**
+       * @maxItems 100
+       */
+      inventory: {
+        name: string;
+        quantity: number;
+        condition: string;
+        notes: string;
+      }[];
+      commission: string;
+      negotiable: "DA" | "NU" | "__unknown__";
+      exclusiveProperty: {
+        locality: string;
+        street: string;
+        streetNumber: string;
+        county: string;
+        rooms: string;
+        layout: string;
+        floor: string;
+        comfort: string;
+        bathrooms: string;
+        balconies: string;
+        usableSurface: string;
+        price: string;
+        currency: string;
+      };
+    };
+    c5: {
+      locality: string;
+      copies: string;
+      clientCapacity: string;
+      transactionType: string;
+      commission: string;
+      durationMonths: string;
+      paymentMoment: string;
+      protectionMonths: string;
+      propertyAddress: string;
+      landBook: string;
+      cadastralNumber: string;
+      usePurpose: string;
+      loanIndefinite: boolean;
+      loanMonths: string;
+      startDate: string;
+      viewingDate: string;
+      /**
+       * @maxItems 100
+       */
+      viewingPropertyIds: string[];
+    };
+    party: {
+      fullName: string;
+      email: string;
+      phone: string;
+      address: string;
+      cnp: string;
+      idSeries: string;
+      idNumber: string;
+      idIssuer: string;
+      idIssuedOn: string;
+      birthDate: string;
+      citizenship: string;
+      docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul" | "__unknown__";
+      addressSource?: "act" | "certificat_domiciliu" | "manual" | "__unknown__";
+      contactId?: string;
+      saveIdentity?: boolean;
+      scanned?: boolean;
+      /**
+       * @maxItems 20
+       */
+      pending?: string[];
+      needsAddress?: boolean;
+      scannedAddress?: string;
+    };
+  };
+  texts: {
+    scanPrivacy: string;
+    scanHint: string;
+    inventoryNote: string;
+    translationWait: string;
+  };
+  start: {
+    property: {
+      id: string;
+      label: string;
+      address: string;
+      classic: {
+        rent: string;
+        currency: string;
+        commission: string;
+        negotiable: "DA" | "NU" | "__unknown__";
+        exclusiveProperty: {
+          locality: string;
+          street: string;
+          streetNumber: string;
+          county: string;
+          rooms: string;
+          layout: string;
+          floor: string;
+          comfort: string;
+          bathrooms: string;
+          balconies: string;
+          usableSurface: string;
+          price: string;
+          currency: string;
+        };
+      };
+      c5: {
+        propertyAddress: string;
+        commission: {
+          sale: string;
+          rent: string;
+        };
+      };
+      owner: {
+        id: string;
+        fullName: string;
+        email: string;
+        phone: string;
+      } | null;
+    } | null;
+    contact: {
+      id: string;
+      fullName: string;
+      email: string;
+      phone: string;
+      canAccessIdentity: boolean;
+      identity: {
+        fullName: string;
+        address: string;
+        citizenship: string;
+        idIssuer: string;
+        idIssuedOn: string;
+        birthDate: string;
+      } | null;
+      storedNote: string | null;
+    } | null;
+    leadId: string | null;
+    person: {
+      fullName: string;
+      email: string;
+      phone: string;
+    } | null;
+  };
+}
+/** Formularul „Contract nou”: tipurile cu șabloanele și părțile lor, limbile, listele de alegeri și valorile implicite de pe site; cu o proprietate, un contact sau un lead, datele lor vin completate. */
+export function getMobileContractForm(input: GetMobileContractFormInput = {}): Promise<GetMobileContractFormOutput> {
+  return api.get<GetMobileContractFormOutput>(`/api/public/mobile/contract-form` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"kinds":{"items":{"props":{"kind":{"enum":["rent_agreement","exclusive_representation","commission","loan_for_use","viewing"]},"slots":{"items":{"props":{"target":{"enum":["landlord","tenant","beneficiary","client","lender","borrower"]}}}},"startTarget":{"enum":["landlord","tenant","beneficiary","client","lender","borrower"]}}}},"defaults":{"props":{"classic":{"props":{"negotiable":{"enum":["DA","NU"]}}},"party":{"props":{"docType":{"enum":["ci","cei","pasaport","permis_sedere","altul"]},"addressSource":{"enum":["act","certificat_domiciliu","manual"]}}}}},"start":{"props":{"property":{"anyOf":{"object":{"props":{"classic":{"props":{"negotiable":{"enum":["DA","NU"]}}}}}}}}}}}) as GetMobileContractFormOutput);
+}
+
+export interface GetMobileContractPropertyInput {
+  id: string;
+}
+export interface GetMobileContractPropertyOutput {
+  id: string;
+  label: string;
+  address: string;
+  classic: {
+    rent: string;
+    currency: string;
+    commission: string;
+    negotiable: "DA" | "NU" | "__unknown__";
+    exclusiveProperty: {
+      locality: string;
+      street: string;
+      streetNumber: string;
+      county: string;
+      rooms: string;
+      layout: string;
+      floor: string;
+      comfort: string;
+      bathrooms: string;
+      balconies: string;
+      usableSurface: string;
+      price: string;
+      currency: string;
+    };
+  };
+  c5: {
+    propertyAddress: string;
+    commission: {
+      sale: string;
+      rent: string;
+    };
+  };
+  owner: {
+    id: string;
+    fullName: string;
+    email: string;
+    phone: string;
+  } | null;
+}
+/** Ce completează alegerea unei proprietăți într-un contract nou, ca pe site: chiria, comisionul, datele imobilului și proprietarul din CRM. */
+export function getMobileContractProperty(input: GetMobileContractPropertyInput): Promise<GetMobileContractPropertyOutput> {
+  return api.get<GetMobileContractPropertyOutput>(`/api/public/mobile/contract-form/property` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"classic":{"props":{"negotiable":{"enum":["DA","NU"]}}}}}) as GetMobileContractPropertyOutput);
 }
 
 export interface GetMobileHabiInput {
@@ -1389,6 +2111,20 @@ export interface ListMobileContactsOutput {
 /** Contactele agenției, cele mai noi întâi, cu căutare după nume, telefon, email sau companie. */
 export function listMobileContacts(input: ListMobileContactsInput = {}): Promise<ListMobileContactsOutput> {
   return api.get<ListMobileContactsOutput>(`/api/public/mobile/contacts` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"contacts":{"items":{"props":{"type":{"enum":["owner","buyer","tenant","investor","agent","partner","developer","company"]}}}}}}) as ListMobileContactsOutput);
+}
+
+export interface ListMobileContractPropertiesInput {
+  q?: string;
+}
+export interface ListMobileContractPropertiesOutput {
+  properties: {
+    id: string;
+    label: string;
+  }[];
+}
+/** Proprietățile din care se alege la un contract nou: cele mai noi 100 nearhivate pe care apelantul le vede, cu căutare după titlu sau referință. */
+export function listMobileContractProperties(input: ListMobileContractPropertiesInput = {}): Promise<ListMobileContractPropertiesOutput> {
+  return api.get<ListMobileContractPropertiesOutput>(`/api/public/mobile/contract-form/properties` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface ListMobileContractsInput {
@@ -2040,6 +2776,51 @@ export function saveMobilePropertyTexts(input: SaveMobilePropertyTextsInput): Pr
   return api.patch<SaveMobilePropertyTextsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/texts`, rest);
 }
 
+export interface ScanMobileContractIdentityInput {
+  contactId?: string;
+  /**
+   * @maxItems 2
+   */
+  images: {
+    contentType: string;
+    base64: string;
+  }[];
+  certificate?: {
+    contentType: string;
+    base64: string;
+  };
+  docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+}
+export interface ScanMobileContractIdentityOutput {
+  read: boolean;
+  message: string | null;
+  values: {
+    fullName?: string;
+    cnp?: string;
+    idSeries?: string;
+    idNumber?: string;
+    idIssuer?: string;
+    idIssuedOn?: string;
+    birthDate?: string;
+    address?: string;
+    citizenship?: string;
+  };
+  docType: ("ci" | "cei" | "pasaport" | "permis_sedere" | "altul" | "__unknown__") | null;
+  addressSource: ("act" | "certificat_domiciliu" | "manual" | "__unknown__") | null;
+  verified: string[];
+  pending: {
+    field: string;
+    reasons: string[];
+  }[];
+  warnings: string[];
+  needsAddress: boolean;
+  needsAddressNote: string | null;
+}
+/** Citește actul de identitate din fotografii, cu aceeași citire ca pe site. Fotografiile rămân doar în memoria cererii; nimic nu se salvează. */
+export function scanMobileContractIdentity(input: ScanMobileContractIdentityInput): Promise<ScanMobileContractIdentityOutput> {
+  return api.post<ScanMobileContractIdentityOutput>(`/api/public/mobile/contract-form/identity-scan`, input).then((data) => _knownEnums(data, {"props":{"docType":{"anyOf":{"string":{"enum":["ci","cei","pasaport","permis_sedere","altul"]}}},"addressSource":{"anyOf":{"string":{"enum":["act","certificat_domiciliu","manual"]}}}}}) as ScanMobileContractIdentityOutput);
+}
+
 export interface SearchMobileArgusListingsInput {
   page?: number;
   transaction?: "sale" | "rent";
@@ -2458,6 +3239,27 @@ export interface UpdateMobileContactOutput {
 export function updateMobileContact(input: UpdateMobileContactInput): Promise<UpdateMobileContactOutput> {
   const { id, ...rest } = input;
   return api.patch<UpdateMobileContactOutput>(`/api/public/mobile/contacts/${encodeURIComponent(String(id))}`, rest).then((data) => _knownEnums(data, {"props":{"type":{"enum":["owner","buyer","tenant","investor","agent","partner","developer","company"]},"requests":{"items":{"props":{"kind":{"enum":["buy","rent","invest"]}}}}}}) as UpdateMobileContactOutput);
+}
+
+export interface UpdateMobileContractInventoryInput {
+  id: string;
+  /**
+   * @maxItems 100
+   */
+  items: {
+    name: string;
+    quantity: number;
+    condition: string;
+    notes: string;
+  }[];
+}
+export interface UpdateMobileContractInventoryOutput {
+  ok: boolean;
+}
+/** Salvează inventarul unui contract în lucru, după regula de pe site: doar cât contractul e ciornă și are anexa de inventar. */
+export function updateMobileContractInventory(input: UpdateMobileContractInventoryInput): Promise<UpdateMobileContractInventoryOutput> {
+  const { id, ...rest } = input;
+  return api.put<UpdateMobileContractInventoryOutput>(`/api/public/mobile/contracts/${encodeURIComponent(String(id))}/inventory`, rest);
 }
 
 export interface UpdateMobilePropertyInput {

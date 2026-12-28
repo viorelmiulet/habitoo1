@@ -928,6 +928,9 @@ export const ContractDetail = ContractSummary.extend({
   /** `possible`: există părți care pot primi link. `refusal`: de ce serverul ar refuza acum trimiterea. */
   send: z.object({ possible: z.boolean(), refusal: z.string().nullable() }),
   canCancel: z.boolean(),
+  /** MB4: inventarul unei ciorne se poate edita pe telefon; stările din listă vin cu fișa. Lipsesc pe un server mai vechi. */
+  canEditInventory: z.boolean().optional(),
+  inventoryConditions: z.array(z.string()).optional(),
 });
 
 /** Adresa temporară a PDF-ului; nu se păstrează. */
@@ -937,3 +940,136 @@ export const ContractSignLinks = z.object({
   links: z.array(z.object({ partyId: z.uuid(), fullName: z.string(), email: z.string().nullable(), url: z.string() })),
 });
 export const ContractReview = z.object({ verified: z.boolean(), verifiedByName: z.string().nullable(), verifiedAt: timestamp.nullable() });
+
+/* ----------------------------- Contract nou (MB4) ----------------------------- */
+// Datele de act (CNP, serie, număr) circulă doar în cererile de verificare și creare; nu apar în niciun răspuns.
+
+const short = (max: number) => z.string().max(max);
+export const ContractKindName = z.enum(["rent_agreement", "exclusive_representation", "commission", "loan_for_use", "viewing"]);
+export const ContractPartyTarget = z.enum(["landlord", "tenant", "beneficiary", "client", "lender", "borrower"]);
+const DocType = z.enum(["ci", "cei", "pasaport", "permis_sedere", "altul"]);
+const AddressSource = z.enum(["act", "certificat_domiciliu", "manual"]);
+
+export const ContractDraftParty = z.object({
+  fullName: short(160), email: short(200), phone: short(40), address: short(300), cnp: short(20), idSeries: short(10), idNumber: short(20),
+  idIssuer: short(120), idIssuedOn: short(20), birthDate: short(20), citizenship: short(80),
+  docType: DocType.optional(), addressSource: AddressSource.optional(),
+  contactId: z.uuid().optional(), saveIdentity: z.boolean().optional(),
+  scanned: z.boolean().optional(), pending: z.array(short(40)).max(20).optional(), needsAddress: z.boolean().optional(), scannedAddress: short(300).optional(),
+});
+
+export const ContractInventoryItem = z.object({ name: short(120), quantity: z.number().int().min(1).max(999), condition: short(40), notes: short(500) });
+
+const ExclusiveProperty = z.object({
+  locality: short(120), street: short(180), streetNumber: short(30), county: short(120), rooms: short(20), layout: short(120), floor: short(40),
+  comfort: short(80), bathrooms: short(20), balconies: short(20), usableSurface: short(30), price: short(40), currency: short(6),
+});
+export const ContractClassicForm = z.object({
+  manualPropertyAddress: short(300), manualRooms: short(20), destination: short(160), durationMonths: short(6), startDate: short(20),
+  rent: short(20), currency: short(6), deposit: short(20), includeInventory: z.boolean(), inventory: z.array(ContractInventoryItem).max(100),
+  commission: short(60), negotiable: z.enum(["DA", "NU"]), exclusiveProperty: ExclusiveProperty,
+});
+export const ContractC5Form = z.object({
+  locality: short(300), copies: short(4), clientCapacity: short(40), transactionType: short(20), commission: short(60), durationMonths: short(6),
+  paymentMoment: short(60), protectionMonths: short(6), propertyAddress: short(300), landBook: short(300), cadastralNumber: short(300),
+  usePurpose: short(40), loanIndefinite: z.boolean(), loanMonths: short(6), startDate: short(20), viewingDate: short(20),
+  viewingPropertyIds: z.array(z.uuid()).max(100),
+});
+
+/** Formularul completat pe telefon. Serverul îl transformă în cererea de creare cu regulile de pe site. */
+export const ContractDraft = z.object({
+  kind: ContractKindName,
+  templateId: z.uuid(),
+  propertyId: z.uuid().optional(),
+  leadId: z.uuid().optional(),
+  secondLanguage: short(10).optional(),
+  /** Aceeași cerere retrimisă păstrează identificatorul, ca să nu apară două contracte. */
+  requestId: z.uuid().optional(),
+  classic: ContractClassicForm,
+  c5: ContractC5Form,
+  parties: z.object({
+    landlord: ContractDraftParty.optional(), tenant: ContractDraftParty.optional(), beneficiary: ContractDraftParty.optional(),
+    client: ContractDraftParty.optional(), lender: ContractDraftParty.optional(), borrower: ContractDraftParty.optional(),
+  }),
+});
+
+export const ContractPropertyPrefill = z.object({
+  id: z.uuid(), label: z.string(), address: z.string(),
+  classic: z.object({ rent: z.string(), currency: z.string(), commission: z.string(), negotiable: z.enum(["DA", "NU"]), exclusiveProperty: ExclusiveProperty }),
+  c5: z.object({ propertyAddress: z.string(), commission: z.object({ sale: z.string(), rent: z.string() }) }),
+  /** Proprietarul din CRM, pentru partea „Proprietar” sau „Beneficiar”. */
+  owner: z.object({ id: z.uuid(), fullName: z.string(), email: z.string(), phone: z.string() }).nullable(),
+});
+
+export const ContractContactPrefill = z.object({
+  id: z.uuid(), fullName: z.string(), email: z.string(), phone: z.string(),
+  /** Apelantul are voie să citească și să salveze actul clientului. */
+  canAccessIdentity: z.boolean(),
+  /** Datele din fișa clientului care nu sunt numere de act; acelea se completează pe server, la creare. */
+  identity: z.object({ fullName: z.string(), address: z.string(), citizenship: z.string(), idIssuer: z.string(), idIssuedOn: z.string(), birthDate: z.string() }).nullable(),
+  storedNote: z.string().nullable(),
+});
+
+const Choice = z.object({ value: z.string(), label: z.string() });
+export const ContractForm = z.object({
+  kinds: z.array(z.object({
+    kind: ContractKindName, label: z.string(),
+    templates: z.array(z.object({ id: z.uuid(), name: z.string() })),
+    /** Ce are agentul de făcut înainte (seria de numerotare lipsă); `null` când nu e nimic. */
+    note: z.string().nullable(),
+    slots: z.array(z.object({ target: ContractPartyTarget, label: z.string(), title: z.string(), linkable: z.boolean() })),
+    inventory: z.boolean(),
+    startTarget: ContractPartyTarget,
+  })),
+  languages: z.array(z.object({ code: z.string(), name: z.string(), nativeName: z.string() })),
+  noLanguageLabel: z.string(),
+  choices: z.object({
+    clientCapacities: z.array(z.string()), transactionTypes: z.array(z.string()), paymentMoments: z.array(z.string()), usePurposes: z.array(z.string()),
+    inventoryConditions: z.array(z.string()),
+    docTypes: z.array(Choice.extend({ hint: z.string() })),
+    exclusiveProperty: z.array(Choice),
+  }),
+  defaults: z.object({ classic: ContractClassicForm, c5: ContractC5Form, party: ContractDraftParty }),
+  texts: z.object({ scanPrivacy: z.string(), scanHint: z.string(), inventoryNote: z.string(), translationWait: z.string() }),
+  start: z.object({
+    property: ContractPropertyPrefill.nullable(),
+    contact: ContractContactPrefill.nullable(),
+    leadId: z.uuid().nullable(),
+    /** Lead-ul fără contact în CRM: numele, emailul și telefonul lui. */
+    person: z.object({ fullName: z.string(), email: z.string(), phone: z.string() }).nullable(),
+  }),
+});
+
+export const ContractPropertyChoices = z.object({ properties: z.array(z.object({ id: z.uuid(), label: z.string() })) });
+
+const ScanImage = z.object({ contentType: short(100), base64: z.string().min(1).max(700_000) });
+export const ContractIdentityScanAsk = z.object({
+  contactId: z.uuid().optional(), images: z.array(ScanImage).max(2), certificate: ScanImage.optional(), docType: DocType.optional(),
+});
+export const ContractIdentityScan = z.object({
+  read: z.boolean(),
+  /** De ce nu a putut fi citit actul. */
+  message: z.string().nullable(),
+  values: z.object({
+    fullName: z.string().optional(), cnp: z.string().optional(), idSeries: z.string().optional(), idNumber: z.string().optional(), idIssuer: z.string().optional(),
+    idIssuedOn: z.string().optional(), birthDate: z.string().optional(), address: z.string().optional(), citizenship: z.string().optional(),
+  }),
+  docType: DocType.nullable(),
+  addressSource: AddressSource.nullable(),
+  /** Câmpurile luate din zona citibilă automat. */
+  verified: z.array(z.string()),
+  /** Câmpurile „de verificat”, cu motivul fiecăruia. */
+  pending: z.array(z.object({ field: z.string(), reasons: z.array(z.string()) })),
+  warnings: z.array(z.string()),
+  needsAddress: z.boolean(),
+  needsAddressNote: z.string().nullable(),
+});
+
+export const ContractDraftCheck = z.object({
+  /** Ce oprește crearea, în cuvintele de pe site. Gol = se poate crea. */
+  problems: z.array(z.string()),
+  /** Ce e bine de știut înainte de creare (nota GDPR, numerotarea, a doua limbă). */
+  notes: z.array(z.string()),
+});
+export const ContractCreated = z.object({ id: z.uuid(), warning: z.string().nullable() });
+export const ContractInventoryAsk = z.object({ id: z.uuid(), items: z.array(ContractInventoryItem).max(100) });

@@ -175,6 +175,7 @@ export default function PropertyScreen() {
             detail={detail ? (detail.portals.length === 0 ? "Nepublicat" : detail.portals.length === 1 ? "Un portal" : `${detail.portals.length} portaluri`) : null}
             onPress={() => router.push({ pathname: "/property-portals", params: { id: property.id } })}
           />
+          <NavRow label="Contract nou" detail="Cu datele proprietății" onPress={() => router.push({ pathname: "/contracts/new", params: { propertyId: property.id } })} />
           <NavRow label="Status" detail={statusName(property.status)} onPress={() => setPickStatus((open) => !open)} />
         </View>
         {pickStatus ? (

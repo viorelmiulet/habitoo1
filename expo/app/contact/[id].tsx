@@ -157,6 +157,9 @@ export default function ContactScreen() {
       <Button variant="tinted" className="mt-item min-h-[52px]" onPress={() => router.push({ pathname: "/request-form", params: { contactId: contact.id } })}>
         Adaugă o cerere
       </Button>
+      <Button variant="tinted" className="mt-stack min-h-[52px]" onPress={() => router.push({ pathname: "/contracts/new", params: { contactId: contact.id } })}>
+        Contract nou
+      </Button>
     </ScrollView>
   );
 }

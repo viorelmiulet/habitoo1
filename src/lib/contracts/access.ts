@@ -19,6 +19,16 @@ export async function contractAdmin() {
   return supabaseAdmin;
 }
 
+/** Agenția apelantului și dacă e administratorul ei. */
+export async function contractOrgContext(ctx: ContractCtx) {
+  const [{ data: org }, { data: isAdmin }] = await Promise.all([
+    ctx.supabase.rpc("current_org"),
+    ctx.supabase.rpc("is_org_admin"),
+  ]);
+  if (!org || typeof org !== "string") throw new Error("Agenția nu este configurată.");
+  return { orgId: org, isAdmin: isAdmin === true };
+}
+
 export async function contractAudit(params: {
   orgId: string;
   actorId: string;

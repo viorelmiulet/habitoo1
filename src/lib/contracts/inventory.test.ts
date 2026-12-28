@@ -109,7 +109,11 @@ describe("INV1: inventarul contractului", () => {
     expect(z.array(inventoryItemInput).parse(fresh)).toEqual(fresh);
     // Editarea și crearea folosesc aceeași validare, iar PDF-ul citește datele salvate.
     const source = readFileSync(new URL("../contracts.functions.ts", import.meta.url), "utf8");
-    expect(source.match(/z\.array\(inventoryItemInput\)/g)).toHaveLength(2);
+    // MB4: schema creării și a editării s-a mutat în `create-input.ts`, folosită de site și de aplicația de telefon.
+    const input = readFileSync(new URL("./create-input.ts", import.meta.url), "utf8");
+    expect(input.match(/z\.array\(inventoryItemInput\)/g)).toHaveLength(2);
+    expect(source).toContain("createContractInput.parse(data)");
+    expect(source).toContain("updateContractInventoryInput.parse(data)");
     expect(source).toContain("const inventoryItems = storedInventoryItems;");
   });
 
