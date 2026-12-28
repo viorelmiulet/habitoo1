@@ -1321,6 +1321,32 @@ export function decideMobileHabiAction(input: DecideMobileHabiActionInput): Prom
   return api.post<DecideMobileHabiActionOutput>(`/api/public/mobile/habi/decision`, input).then((data) => _knownEnums(data, {"props":{"approval":{"anyOf":{"object":{"props":{"source":{"enum":["crm","manager"]}}}}}}}) as DecideMobileHabiActionOutput);
 }
 
+export interface DeleteMobileFloorPlanInput {
+  id: string;
+}
+export interface DeleteMobileFloorPlanOutput {
+  ok: boolean;
+  message: string;
+}
+/** Șterge un plan 3D propriu, împreună cu schița și imaginea generată. */
+export function deleteMobileFloorPlan(input: DeleteMobileFloorPlanInput): Promise<DeleteMobileFloorPlanOutput> {
+  const { id, ...rest } = input;
+  return api.delete<DeleteMobileFloorPlanOutput>(`/api/public/mobile/floor-plans/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface DeleteMobileStudioItemInput {
+  id: string;
+}
+export interface DeleteMobileStudioItemOutput {
+  ok: boolean;
+  message: string;
+}
+/** Șterge un rezultat Studio AI propriu, împreună cu fișierele lui. */
+export function deleteMobileStudioItem(input: DeleteMobileStudioItemInput): Promise<DeleteMobileStudioItemOutput> {
+  const { id, ...rest } = input;
+  return api.delete<DeleteMobileStudioItemOutput>(`/api/public/mobile/studio/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface DraftMobileArgusApproachInput {
   id: string;
 }
@@ -1537,6 +1563,8 @@ export interface GetMobileAiOverviewOutput {
   autofillCost: number;
   callNoteEnabled: boolean;
   callNoteCost: number;
+  studioEnabled?: boolean;
+  floorPlannerEnabled?: boolean;
 }
 /** Creditele AI ale agenției în luna curentă, costurile și funcțiile AI pornite pentru agenție. */
 export function getMobileAiOverview(): Promise<GetMobileAiOverviewOutput> {
@@ -2429,6 +2457,30 @@ export function getMobileDevelopmentPortals(input: GetMobileDevelopmentPortalsIn
   return api.get<GetMobileDevelopmentPortalsOutput>(`/api/public/mobile/developments/${encodeURIComponent(String(id))}/portals` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
+export interface GetMobileFloorPlanInput {
+  id: string;
+}
+export interface GetMobileFloorPlanOutput {
+  item: {
+    id: string;
+    running: boolean;
+    done: boolean;
+    statusLabel: string;
+    tone: string;
+    error: string | null;
+    date: string;
+    mine: boolean;
+    canDelete: boolean;
+    outputUrl: string | null;
+    sourceUrl: string | null;
+  };
+}
+/** Starea unui plan 3D; unul întrerupt se închide ca eșuat și creditele se restituie, ca pe site. */
+export function getMobileFloorPlan(input: GetMobileFloorPlanInput): Promise<GetMobileFloorPlanOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobileFloorPlanOutput>(`/api/public/mobile/floor-plans/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface GetMobileGoalsOutput {
   canManage: boolean;
   description: string;
@@ -3006,6 +3058,54 @@ export function getMobileRequest(input: GetMobileRequestInput): Promise<GetMobil
   return api.get<GetMobileRequestOutput>(`/api/public/mobile/requests/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["buy","rent","invest"]}}}) as GetMobileRequestOutput);
 }
 
+export interface GetMobileStudioOutput {
+  enabled: boolean;
+  message: string | null;
+  configured: boolean;
+  configuredNote: string | null;
+  description: string;
+  note: string;
+  webNote: string;
+  credits: {
+    used: number;
+    limit: number;
+    remaining: number;
+    line: string;
+  } | null;
+  kinds: {
+    kind: string;
+    label: string;
+    hint: string;
+    placeholder: string;
+    promptLabel: string;
+    needsPhoto: boolean;
+    cost: number;
+    button: string;
+  }[];
+  items: {
+    id: string;
+    kind: string;
+    kindLabel: string;
+    video: boolean;
+    prompt: string;
+    running: boolean;
+    done: boolean;
+    statusLabel: string;
+    tone: string;
+    error: string | null;
+    date: string;
+    mine: boolean;
+    canDelete: boolean;
+    outputUrl: string | null;
+    sourceUrl: string | null;
+    compare: boolean;
+  }[];
+}
+/** Studio AI: operațiile cu indicațiile și costul lor, creditele rămase și rezultatele agenției, cu regulile de pe site. */
+export function getMobileStudio(): Promise<GetMobileStudioOutput> {
+  return api.get<GetMobileStudioOutput>(`/api/public/mobile/studio`);
+}
+
 export interface GetMobileWhatsappInboxOutput {
   connected: boolean;
   viaQr: boolean;
@@ -3275,6 +3375,31 @@ export interface ListMobileCallRequestsOutput {
 /** Cererile contactului sau ale lead-ului pe care agentul le poate completa dintr-o notiță de apel. */
 export function listMobileCallRequests(input: ListMobileCallRequestsInput): Promise<ListMobileCallRequestsOutput> {
   return api.get<ListMobileCallRequestsOutput>(`/api/public/mobile/call-note/request` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface ListMobileClipsInput {
+  page?: number;
+}
+export interface ListMobileClipsOutput {
+  clips: {
+    id: string;
+    title: string;
+    fileName: string;
+    line: string;
+    propertyId: string | null;
+    music: string;
+    musicDetail: string | null;
+    license: string | null;
+  }[];
+  total: number;
+  totalLabel: string;
+  nextPage: number | null;
+  note: string;
+  empty: string;
+}
+/** Clipurile mele: istoricul clipurilor generate de agent și muzica folosită, câte 24. */
+export function listMobileClips(input: ListMobileClipsInput = {}): Promise<ListMobileClipsOutput> {
+  return api.get<ListMobileClipsOutput>(`/api/public/mobile/clips` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface ListMobileCollaborationClientsInput {
@@ -3600,6 +3725,47 @@ export interface ListMobileDevelopmentUnitsOutput {
 export function listMobileDevelopmentUnits(input: ListMobileDevelopmentUnitsInput): Promise<ListMobileDevelopmentUnitsOutput> {
   const { id, ...rest } = input;
   return api.get<ListMobileDevelopmentUnitsOutput>(`/api/public/mobile/developments/${encodeURIComponent(String(id))}/units` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface ListMobileFloorPlansOutput {
+  enabled: boolean;
+  message: string | null;
+  description: string;
+  hint: string;
+  cost: number;
+  button: string;
+  busy: boolean;
+  runningNote: string;
+  resultNote: string;
+  deleteQuestion: {
+    title: string;
+    body: string;
+    confirm: string;
+  };
+  webNote: string;
+  credits: {
+    used: number;
+    limit: number;
+    remaining: number;
+    line: string;
+  } | null;
+  items: {
+    id: string;
+    running: boolean;
+    done: boolean;
+    statusLabel: string;
+    tone: string;
+    error: string | null;
+    date: string;
+    mine: boolean;
+    canDelete: boolean;
+    outputUrl: string | null;
+    sourceUrl: string | null;
+  }[];
+}
+/** Floor Planner: planurile 3D ale agenției, costul unei generări și creditele rămase. */
+export function listMobileFloorPlans(): Promise<ListMobileFloorPlansOutput> {
+  return api.get<ListMobileFloorPlansOutput>(`/api/public/mobile/floor-plans`);
 }
 
 export interface ListMobileLeadsInput {
@@ -4182,6 +4348,35 @@ export interface PublishMobilePropertyOutput {
 export function publishMobileProperty(input: PublishMobilePropertyInput): Promise<PublishMobilePropertyOutput> {
   const { id, ...rest } = input;
   return api.post<PublishMobilePropertyOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/portals`, rest);
+}
+
+export interface RefreshMobileStudioItemInput {
+  id: string;
+}
+export interface RefreshMobileStudioItemOutput {
+  item: {
+    id: string;
+    kind: string;
+    kindLabel: string;
+    video: boolean;
+    prompt: string;
+    running: boolean;
+    done: boolean;
+    statusLabel: string;
+    tone: string;
+    error: string | null;
+    date: string;
+    mine: boolean;
+    canDelete: boolean;
+    outputUrl: string | null;
+    sourceUrl: string | null;
+    compare: boolean;
+  };
+}
+/** Starea unei generări Studio AI; cât rulează un video, întreabă furnizorul și salvează rezultatul, ca pe site. */
+export function refreshMobileStudioItem(input: RefreshMobileStudioItemInput): Promise<RefreshMobileStudioItemOutput> {
+  const { id, ...rest } = input;
+  return api.post<RefreshMobileStudioItemOutput>(`/api/public/mobile/studio/${encodeURIComponent(String(id))}`, rest);
 }
 
 export interface RemoveMobileActivityInput {
@@ -4812,6 +5007,40 @@ export function startMobileContractSigning(input: StartMobileContractSigningInpu
   return api.post<StartMobileContractSigningOutput>(`/api/public/mobile/contracts/${encodeURIComponent(String(id))}/sign-here`, rest);
 }
 
+export interface StartMobileFloorPlanInput {
+  requestId: string;
+  sourcePath: string;
+}
+export interface StartMobileFloorPlanOutput {
+  item: {
+    id: string;
+    running: boolean;
+    done: boolean;
+    statusLabel: string;
+    tone: string;
+    error: string | null;
+    date: string;
+    mine: boolean;
+    canDelete: boolean;
+    outputUrl: string | null;
+    sourceUrl: string | null;
+  };
+  message: string;
+}
+/** Generează planul 3D din schița încărcată, cu regulile și costul de pe site; aceeași cheie de cerere nu pornește și nu costă a doua oară. */
+export function startMobileFloorPlan(input: StartMobileFloorPlanInput): Promise<StartMobileFloorPlanOutput> {
+  return api.post<StartMobileFloorPlanOutput>(`/api/public/mobile/floor-plans`, input);
+}
+
+export interface StartMobileFloorPlanUploadOutput {
+  path: string;
+  uploadUrl: string;
+}
+/** Pregătește încărcarea schiței pentru Floor Planner: întoarce adresa la care telefonul trimite fișierul. */
+export function startMobileFloorPlanUpload(): Promise<StartMobileFloorPlanUploadOutput> {
+  return api.post<StartMobileFloorPlanUploadOutput>(`/api/public/mobile/floor-plans/upload`);
+}
+
 export interface StartMobilePropertyPhotoInput {
   id: string;
 }
@@ -4823,6 +5052,47 @@ export interface StartMobilePropertyPhotoOutput {
 export function startMobilePropertyPhoto(input: StartMobilePropertyPhotoInput): Promise<StartMobilePropertyPhotoOutput> {
   const { id, ...rest } = input;
   return api.post<StartMobilePropertyPhotoOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/photos`, rest);
+}
+
+export interface StartMobileStudioInput {
+  requestId: string;
+  kind: "photo_enhance" | "photo_video" | "marketing_image";
+  prompt?: string;
+  sourcePath?: string;
+}
+export interface StartMobileStudioOutput {
+  item: {
+    id: string;
+    kind: string;
+    kindLabel: string;
+    video: boolean;
+    prompt: string;
+    running: boolean;
+    done: boolean;
+    statusLabel: string;
+    tone: string;
+    error: string | null;
+    date: string;
+    mine: boolean;
+    canDelete: boolean;
+    outputUrl: string | null;
+    sourceUrl: string | null;
+    compare: boolean;
+  };
+  message: string;
+}
+/** Pornește o generare Studio AI cu regulile, modelele și costul de pe site; aceeași cheie de cerere nu pornește și nu costă a doua oară. */
+export function startMobileStudio(input: StartMobileStudioInput): Promise<StartMobileStudioOutput> {
+  return api.post<StartMobileStudioOutput>(`/api/public/mobile/studio`, input);
+}
+
+export interface StartMobileStudioUploadOutput {
+  path: string;
+  uploadUrl: string;
+}
+/** Pregătește încărcarea fotografiei pentru Studio AI: întoarce adresa la care telefonul trimite fișierul. */
+export function startMobileStudioUpload(): Promise<StartMobileStudioUploadOutput> {
+  return api.post<StartMobileStudioUploadOutput>(`/api/public/mobile/studio/upload`);
 }
 
 export interface SuggestMobileListingInput {

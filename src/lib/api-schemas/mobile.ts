@@ -527,6 +527,9 @@ export const AiOverview = z.object({
   /** Notița de apel. */
   callNoteEnabled: z.boolean(),
   callNoteCost: z.number(),
+  /** Studio AI și Floor Planner: rândurile din „Mai mult” dispar când funcția e oprită pentru agenție, ca în meniul site-ului. */
+  studioEnabled: z.boolean().optional(),
+  floorPlannerEnabled: z.boolean().optional(),
 });
 
 export const DescriptionTone = z.enum(["professional", "warm", "premium"]);
@@ -1706,4 +1709,52 @@ export const Reports = z.object({
     empty: z.string().nullable(),
   }),
   webNote: z.string(),
+});
+
+// Studio AI, Floor Planner și „Clipurile mele” (MB10). Adresele fișierelor sunt temporare (o oră) și nu se păstrează pe telefon.
+const mediaCredits = z.object({ used: z.number(), limit: z.number(), remaining: z.number(), line: z.string() }).nullable();
+export const MediaAsk = z.object({ id: z.uuid() });
+export const MediaDone = z.object({ ok: z.boolean(), message: z.string() });
+export const MediaUpload = z.object({ path: z.string(), uploadUrl: z.string() });
+export const StudioItem = z.object({
+  id: z.uuid(), kind: z.string(), kindLabel: z.string(), video: z.boolean(), prompt: z.string(),
+  running: z.boolean(), done: z.boolean(), statusLabel: z.string(), tone: z.string(), error: z.string().nullable(), date: z.string(),
+  mine: z.boolean(), canDelete: z.boolean(), outputUrl: z.string().nullable(), sourceUrl: z.string().nullable(), compare: z.boolean(),
+});
+export const Studio = z.object({
+  enabled: z.boolean(), message: z.string().nullable(), configured: z.boolean(), configuredNote: z.string().nullable(),
+  description: z.string(), note: z.string(), webNote: z.string(), credits: mediaCredits,
+  kinds: z.array(z.object({ kind: z.string(), label: z.string(), hint: z.string(), placeholder: z.string(), promptLabel: z.string(), needsPhoto: z.boolean(), cost: z.number(), button: z.string() })),
+  items: z.array(StudioItem),
+});
+export const StudioStartAsk = z.object({
+  /** Cheia cererii: aceeași la o reîncercare, ca generarea să nu pornească și să nu coste de două ori. */
+  requestId: z.uuid(),
+  kind: z.enum(["photo_enhance", "photo_video", "marketing_image"]),
+  prompt: z.string().max(2000).optional(),
+  sourcePath: z.string().max(500).optional(),
+});
+export const StudioStarted = z.object({ item: StudioItem, message: z.string() });
+export const StudioOne = z.object({ item: StudioItem });
+
+export const FloorPlan = z.object({
+  id: z.uuid(), running: z.boolean(), done: z.boolean(), statusLabel: z.string(), tone: z.string(), error: z.string().nullable(), date: z.string(),
+  mine: z.boolean(), canDelete: z.boolean(), outputUrl: z.string().nullable(), sourceUrl: z.string().nullable(),
+});
+export const FloorPlans = z.object({
+  enabled: z.boolean(), message: z.string().nullable(), description: z.string(), hint: z.string(), cost: z.number(), button: z.string(), busy: z.boolean(),
+  runningNote: z.string(), resultNote: z.string(), deleteQuestion: z.object({ title: z.string(), body: z.string(), confirm: z.string() }), webNote: z.string(),
+  credits: mediaCredits, items: z.array(FloorPlan),
+});
+export const FloorPlanStartAsk = z.object({ requestId: z.uuid(), sourcePath: z.string().min(1).max(500) });
+export const FloorPlanStarted = z.object({ item: FloorPlan, message: z.string() });
+export const FloorPlanOne = z.object({ item: FloorPlan });
+
+export const ClipsAsk = z.object({ page: z.number().int().min(1).max(100000).optional() });
+export const Clips = z.object({
+  clips: z.array(z.object({
+    id: z.uuid(), title: z.string(), fileName: z.string(), line: z.string(), propertyId: z.uuid().nullable(),
+    music: z.string(), musicDetail: z.string().nullable(), license: z.string().nullable(),
+  })),
+  total: z.number(), totalLabel: z.string(), nextPage: z.number().nullable(), note: z.string(), empty: z.string(),
 });

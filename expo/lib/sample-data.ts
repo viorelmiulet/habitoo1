@@ -238,6 +238,8 @@ export const sampleAiOverview: AiOverview = {
   autofillCost: 5,
   callNoteEnabled: true,
   callNoteCost: 2,
+  studioEnabled: true,
+  floorPlannerEnabled: true,
 };
 
 export const sampleHabiStart: HabiStart = {

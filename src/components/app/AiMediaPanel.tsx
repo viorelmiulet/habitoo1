@@ -27,57 +27,14 @@ import {
   startAiMedia,
   type AiMediaItem,
 } from "@/lib/ai/media/media.functions";
+import { STUDIO_KIND_LABEL, STUDIO_KINDS, STUDIO_STATUS } from "@/lib/ai/media/studio";
 
 type Kind = AiMediaItem["kind"];
 
-const KINDS: {
-  kind: Kind;
-  label: string;
-  icon: typeof Wand2;
-  needsPhoto: boolean;
-  hint: string;
-  placeholder: string;
-}[] = [
-  {
-    kind: "photo_enhance",
-    label: "Îmbunătățire poză",
-    icon: Wand2,
-    needsPhoto: true,
-    hint: "Încarcă o fotografie a proprietății. Lasă instrucțiunea goală pentru o curățare naturală a luminii și a culorilor.",
-    placeholder: "ex. lumină naturală mai clară, fără să modifici camera",
-  },
-  {
-    kind: "photo_video",
-    label: "Video de prezentare",
-    icon: Video,
-    needsPhoto: true,
-    hint: "Dintr-o fotografie se creează un scurt video de prezentare. Durează de obicei 1–3 minute.",
-    placeholder: "ex. mișcare lentă de cameră prin living",
-  },
-  {
-    kind: "marketing_image",
-    label: "Imagine marketing",
-    icon: ImagePlus,
-    needsPhoto: false,
-    hint: "Descrie imaginea de care ai nevoie pentru postări sau materiale. Nu folosi această imagine ca fotografie a proprietății.",
-    placeholder: "ex. banner curat cu text „Casă nouă în Pipera”, tonuri calde",
-  },
-];
-
-const STATUS: Record<
-  AiMediaItem["status"],
-  { label: string; state: "pending" | "published" | "error" }
-> = {
-  running: { label: "În lucru", state: "pending" },
-  succeeded: { label: "Gata", state: "published" },
-  failed: { label: "Eșuat", state: "error" },
-};
-
-const KIND_LABEL: Record<Kind, string> = {
-  photo_enhance: "Îmbunătățire poză",
-  photo_video: "Video de prezentare",
-  marketing_image: "Imagine marketing",
-};
+const KIND_ICONS: Record<Kind, typeof Wand2> = { photo_enhance: Wand2, photo_video: Video, marketing_image: ImagePlus };
+const KINDS = STUDIO_KINDS.map((option) => ({ ...option, icon: KIND_ICONS[option.kind] }));
+const STATUS = STUDIO_STATUS;
+const KIND_LABEL = STUDIO_KIND_LABEL;
 
 export function AiMediaPanel() {
   const { data: session } = useCurrentUser();

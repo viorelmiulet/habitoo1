@@ -197,12 +197,14 @@ import { Route as ApiPublicMobileAgentsRouteImport } from './routes/api/public/m
 import { Route as ApiPublicMobileAiRouteImport } from './routes/api/public/mobile/ai'
 import { Route as ApiPublicMobileArgusRouteImport } from './routes/api/public/mobile/argus'
 import { Route as ApiPublicMobileCallNoteRouteImport } from './routes/api/public/mobile/call-note'
+import { Route as ApiPublicMobileClipsRouteImport } from './routes/api/public/mobile/clips'
 import { Route as ApiPublicMobileCollaborationRouteImport } from './routes/api/public/mobile/collaboration'
 import { Route as ApiPublicMobileCommissionsRouteImport } from './routes/api/public/mobile/commissions'
 import { Route as ApiPublicMobileContactsRouteImport } from './routes/api/public/mobile/contacts'
 import { Route as ApiPublicMobileContractFormRouteImport } from './routes/api/public/mobile/contract-form'
 import { Route as ApiPublicMobileContractsRouteImport } from './routes/api/public/mobile/contracts'
 import { Route as ApiPublicMobileDevelopmentsRouteImport } from './routes/api/public/mobile/developments'
+import { Route as ApiPublicMobileFloorPlansRouteImport } from './routes/api/public/mobile/floor-plans'
 import { Route as ApiPublicMobileGoalsRouteImport } from './routes/api/public/mobile/goals'
 import { Route as ApiPublicMobileHabiRouteImport } from './routes/api/public/mobile/habi'
 import { Route as ApiPublicMobileInboxCountsRouteImport } from './routes/api/public/mobile/inbox-counts'
@@ -218,6 +220,7 @@ import { Route as ApiPublicMobileOwnerPlacesRouteImport } from './routes/api/pub
 import { Route as ApiPublicMobilePropertiesRouteImport } from './routes/api/public/mobile/properties'
 import { Route as ApiPublicMobileReportsRouteImport } from './routes/api/public/mobile/reports'
 import { Route as ApiPublicMobileRequestsRouteImport } from './routes/api/public/mobile/requests'
+import { Route as ApiPublicMobileStudioRouteImport } from './routes/api/public/mobile/studio'
 import { Route as ApiPublicMobileViewingsRouteImport } from './routes/api/public/mobile/viewings'
 import { Route as ApiPublicMobileWhatsappRouteImport } from './routes/api/public/mobile/whatsapp'
 import { Route as ApiPublicOutreachUnsubscribeRouteImport } from './routes/api/public/outreach/unsubscribe'
@@ -271,6 +274,8 @@ import { Route as ApiPublicMobileContractFormPropertyRouteImport } from './route
 import { Route as ApiPublicMobileContractsIdRouteImport } from './routes/api/public/mobile/contracts.$id'
 import { Route as ApiPublicMobileDevelopmentsIdRouteImport } from './routes/api/public/mobile/developments.$id'
 import { Route as ApiPublicMobileDevelopmentsResyncRouteImport } from './routes/api/public/mobile/developments.resync'
+import { Route as ApiPublicMobileFloorPlansIdRouteImport } from './routes/api/public/mobile/floor-plans.$id'
+import { Route as ApiPublicMobileFloorPlansUploadRouteImport } from './routes/api/public/mobile/floor-plans.upload'
 import { Route as ApiPublicMobileHabiConversationRouteImport } from './routes/api/public/mobile/habi.conversation'
 import { Route as ApiPublicMobileHabiDecisionRouteImport } from './routes/api/public/mobile/habi.decision'
 import { Route as ApiPublicMobileHabiHistoryRouteImport } from './routes/api/public/mobile/habi.history'
@@ -279,6 +284,8 @@ import { Route as ApiPublicMobileMatchAlertsIdRouteImport } from './routes/api/p
 import { Route as ApiPublicMobileOwnerListingsIdRouteImport } from './routes/api/public/mobile/owner-listings.$id'
 import { Route as ApiPublicMobilePropertiesIdRouteImport } from './routes/api/public/mobile/properties.$id'
 import { Route as ApiPublicMobileRequestsIdRouteImport } from './routes/api/public/mobile/requests.$id'
+import { Route as ApiPublicMobileStudioIdRouteImport } from './routes/api/public/mobile/studio.$id'
+import { Route as ApiPublicMobileStudioUploadRouteImport } from './routes/api/public/mobile/studio.upload'
 import { Route as ApiPublicMobileViewingsIdRouteImport } from './routes/api/public/mobile/viewings.$id'
 import { Route as ApiPublicMobileWhatsappThreadRouteImport } from './routes/api/public/mobile/whatsapp.thread'
 import { Route as ApiPublicNeutralOfferMediaCodeIndexRouteImport } from './routes/api/public/neutral-offer-media.$code.$index'
@@ -1440,6 +1447,11 @@ const ApiPublicMobileCallNoteRoute = ApiPublicMobileCallNoteRouteImport.update({
   path: '/api/public/mobile/call-note',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileClipsRoute = ApiPublicMobileClipsRouteImport.update({
+  id: '/api/public/mobile/clips',
+  path: '/api/public/mobile/clips',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMobileCollaborationRoute =
   ApiPublicMobileCollaborationRouteImport.update({
     id: '/api/public/mobile/collaboration',
@@ -1473,6 +1485,12 @@ const ApiPublicMobileDevelopmentsRoute =
   ApiPublicMobileDevelopmentsRouteImport.update({
     id: '/api/public/mobile/developments',
     path: '/api/public/mobile/developments',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileFloorPlansRoute =
+  ApiPublicMobileFloorPlansRouteImport.update({
+    id: '/api/public/mobile/floor-plans',
+    path: '/api/public/mobile/floor-plans',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicMobileGoalsRoute = ApiPublicMobileGoalsRouteImport.update({
@@ -1555,6 +1573,11 @@ const ApiPublicMobileReportsRoute = ApiPublicMobileReportsRouteImport.update({
 const ApiPublicMobileRequestsRoute = ApiPublicMobileRequestsRouteImport.update({
   id: '/api/public/mobile/requests',
   path: '/api/public/mobile/requests',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMobileStudioRoute = ApiPublicMobileStudioRouteImport.update({
+  id: '/api/public/mobile/studio',
+  path: '/api/public/mobile/studio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicMobileViewingsRoute = ApiPublicMobileViewingsRouteImport.update({
@@ -1864,6 +1887,18 @@ const ApiPublicMobileDevelopmentsResyncRoute =
     path: '/resync',
     getParentRoute: () => ApiPublicMobileDevelopmentsRoute,
   } as any)
+const ApiPublicMobileFloorPlansIdRoute =
+  ApiPublicMobileFloorPlansIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicMobileFloorPlansRoute,
+  } as any)
+const ApiPublicMobileFloorPlansUploadRoute =
+  ApiPublicMobileFloorPlansUploadRouteImport.update({
+    id: '/upload',
+    path: '/upload',
+    getParentRoute: () => ApiPublicMobileFloorPlansRoute,
+  } as any)
 const ApiPublicMobileHabiConversationRoute =
   ApiPublicMobileHabiConversationRouteImport.update({
     id: '/conversation',
@@ -1910,6 +1945,17 @@ const ApiPublicMobileRequestsIdRoute =
     id: '/$id',
     path: '/$id',
     getParentRoute: () => ApiPublicMobileRequestsRoute,
+  } as any)
+const ApiPublicMobileStudioIdRoute = ApiPublicMobileStudioIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicMobileStudioRoute,
+} as any)
+const ApiPublicMobileStudioUploadRoute =
+  ApiPublicMobileStudioUploadRouteImport.update({
+    id: '/upload',
+    path: '/upload',
+    getParentRoute: () => ApiPublicMobileStudioRoute,
   } as any)
 const ApiPublicMobileViewingsIdRoute =
   ApiPublicMobileViewingsIdRouteImport.update({
@@ -2781,12 +2827,14 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
   '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
   '/api/public/mobile/call-note': typeof ApiPublicMobileCallNoteRouteWithChildren
+  '/api/public/mobile/clips': typeof ApiPublicMobileClipsRoute
   '/api/public/mobile/collaboration': typeof ApiPublicMobileCollaborationRouteWithChildren
   '/api/public/mobile/commissions': typeof ApiPublicMobileCommissionsRouteWithChildren
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
   '/api/public/mobile/contract-form': typeof ApiPublicMobileContractFormRouteWithChildren
   '/api/public/mobile/contracts': typeof ApiPublicMobileContractsRouteWithChildren
   '/api/public/mobile/developments': typeof ApiPublicMobileDevelopmentsRouteWithChildren
+  '/api/public/mobile/floor-plans': typeof ApiPublicMobileFloorPlansRouteWithChildren
   '/api/public/mobile/goals': typeof ApiPublicMobileGoalsRoute
   '/api/public/mobile/habi': typeof ApiPublicMobileHabiRouteWithChildren
   '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
@@ -2802,6 +2850,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/properties': typeof ApiPublicMobilePropertiesRouteWithChildren
   '/api/public/mobile/reports': typeof ApiPublicMobileReportsRoute
   '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
+  '/api/public/mobile/studio': typeof ApiPublicMobileStudioRouteWithChildren
   '/api/public/mobile/viewings': typeof ApiPublicMobileViewingsRouteWithChildren
   '/api/public/mobile/whatsapp': typeof ApiPublicMobileWhatsappRouteWithChildren
   '/api/public/outreach/unsubscribe': typeof ApiPublicOutreachUnsubscribeRoute
@@ -2865,6 +2914,8 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/contracts/$id': typeof ApiPublicMobileContractsIdRouteWithChildren
   '/api/public/mobile/developments/$id': typeof ApiPublicMobileDevelopmentsIdRouteWithChildren
   '/api/public/mobile/developments/resync': typeof ApiPublicMobileDevelopmentsResyncRoute
+  '/api/public/mobile/floor-plans/$id': typeof ApiPublicMobileFloorPlansIdRoute
+  '/api/public/mobile/floor-plans/upload': typeof ApiPublicMobileFloorPlansUploadRoute
   '/api/public/mobile/habi/conversation': typeof ApiPublicMobileHabiConversationRoute
   '/api/public/mobile/habi/decision': typeof ApiPublicMobileHabiDecisionRoute
   '/api/public/mobile/habi/history': typeof ApiPublicMobileHabiHistoryRoute
@@ -2873,6 +2924,8 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/owner-listings/$id': typeof ApiPublicMobileOwnerListingsIdRouteWithChildren
   '/api/public/mobile/properties/$id': typeof ApiPublicMobilePropertiesIdRouteWithChildren
   '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
+  '/api/public/mobile/studio/$id': typeof ApiPublicMobileStudioIdRoute
+  '/api/public/mobile/studio/upload': typeof ApiPublicMobileStudioUploadRoute
   '/api/public/mobile/viewings/$id': typeof ApiPublicMobileViewingsIdRoute
   '/api/public/mobile/whatsapp/thread': typeof ApiPublicMobileWhatsappThreadRoute
   '/api/public/neutral-offer-media/$code/$index': typeof ApiPublicNeutralOfferMediaCodeIndexRoute
@@ -3165,12 +3218,14 @@ export interface FileRoutesByTo {
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
   '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
   '/api/public/mobile/call-note': typeof ApiPublicMobileCallNoteRouteWithChildren
+  '/api/public/mobile/clips': typeof ApiPublicMobileClipsRoute
   '/api/public/mobile/collaboration': typeof ApiPublicMobileCollaborationRouteWithChildren
   '/api/public/mobile/commissions': typeof ApiPublicMobileCommissionsRouteWithChildren
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
   '/api/public/mobile/contract-form': typeof ApiPublicMobileContractFormRouteWithChildren
   '/api/public/mobile/contracts': typeof ApiPublicMobileContractsRouteWithChildren
   '/api/public/mobile/developments': typeof ApiPublicMobileDevelopmentsRouteWithChildren
+  '/api/public/mobile/floor-plans': typeof ApiPublicMobileFloorPlansRouteWithChildren
   '/api/public/mobile/goals': typeof ApiPublicMobileGoalsRoute
   '/api/public/mobile/habi': typeof ApiPublicMobileHabiRouteWithChildren
   '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
@@ -3186,6 +3241,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/properties': typeof ApiPublicMobilePropertiesRouteWithChildren
   '/api/public/mobile/reports': typeof ApiPublicMobileReportsRoute
   '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
+  '/api/public/mobile/studio': typeof ApiPublicMobileStudioRouteWithChildren
   '/api/public/mobile/viewings': typeof ApiPublicMobileViewingsRouteWithChildren
   '/api/public/mobile/whatsapp': typeof ApiPublicMobileWhatsappRouteWithChildren
   '/api/public/outreach/unsubscribe': typeof ApiPublicOutreachUnsubscribeRoute
@@ -3249,6 +3305,8 @@ export interface FileRoutesByTo {
   '/api/public/mobile/contracts/$id': typeof ApiPublicMobileContractsIdRouteWithChildren
   '/api/public/mobile/developments/$id': typeof ApiPublicMobileDevelopmentsIdRouteWithChildren
   '/api/public/mobile/developments/resync': typeof ApiPublicMobileDevelopmentsResyncRoute
+  '/api/public/mobile/floor-plans/$id': typeof ApiPublicMobileFloorPlansIdRoute
+  '/api/public/mobile/floor-plans/upload': typeof ApiPublicMobileFloorPlansUploadRoute
   '/api/public/mobile/habi/conversation': typeof ApiPublicMobileHabiConversationRoute
   '/api/public/mobile/habi/decision': typeof ApiPublicMobileHabiDecisionRoute
   '/api/public/mobile/habi/history': typeof ApiPublicMobileHabiHistoryRoute
@@ -3257,6 +3315,8 @@ export interface FileRoutesByTo {
   '/api/public/mobile/owner-listings/$id': typeof ApiPublicMobileOwnerListingsIdRouteWithChildren
   '/api/public/mobile/properties/$id': typeof ApiPublicMobilePropertiesIdRouteWithChildren
   '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
+  '/api/public/mobile/studio/$id': typeof ApiPublicMobileStudioIdRoute
+  '/api/public/mobile/studio/upload': typeof ApiPublicMobileStudioUploadRoute
   '/api/public/mobile/viewings/$id': typeof ApiPublicMobileViewingsIdRoute
   '/api/public/mobile/whatsapp/thread': typeof ApiPublicMobileWhatsappThreadRoute
   '/api/public/neutral-offer-media/$code/$index': typeof ApiPublicNeutralOfferMediaCodeIndexRoute
@@ -3555,12 +3615,14 @@ export interface FileRoutesById {
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
   '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
   '/api/public/mobile/call-note': typeof ApiPublicMobileCallNoteRouteWithChildren
+  '/api/public/mobile/clips': typeof ApiPublicMobileClipsRoute
   '/api/public/mobile/collaboration': typeof ApiPublicMobileCollaborationRouteWithChildren
   '/api/public/mobile/commissions': typeof ApiPublicMobileCommissionsRouteWithChildren
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
   '/api/public/mobile/contract-form': typeof ApiPublicMobileContractFormRouteWithChildren
   '/api/public/mobile/contracts': typeof ApiPublicMobileContractsRouteWithChildren
   '/api/public/mobile/developments': typeof ApiPublicMobileDevelopmentsRouteWithChildren
+  '/api/public/mobile/floor-plans': typeof ApiPublicMobileFloorPlansRouteWithChildren
   '/api/public/mobile/goals': typeof ApiPublicMobileGoalsRoute
   '/api/public/mobile/habi': typeof ApiPublicMobileHabiRouteWithChildren
   '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
@@ -3576,6 +3638,7 @@ export interface FileRoutesById {
   '/api/public/mobile/properties': typeof ApiPublicMobilePropertiesRouteWithChildren
   '/api/public/mobile/reports': typeof ApiPublicMobileReportsRoute
   '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
+  '/api/public/mobile/studio': typeof ApiPublicMobileStudioRouteWithChildren
   '/api/public/mobile/viewings': typeof ApiPublicMobileViewingsRouteWithChildren
   '/api/public/mobile/whatsapp': typeof ApiPublicMobileWhatsappRouteWithChildren
   '/api/public/outreach/unsubscribe': typeof ApiPublicOutreachUnsubscribeRoute
@@ -3639,6 +3702,8 @@ export interface FileRoutesById {
   '/api/public/mobile/contracts/$id': typeof ApiPublicMobileContractsIdRouteWithChildren
   '/api/public/mobile/developments/$id': typeof ApiPublicMobileDevelopmentsIdRouteWithChildren
   '/api/public/mobile/developments/resync': typeof ApiPublicMobileDevelopmentsResyncRoute
+  '/api/public/mobile/floor-plans/$id': typeof ApiPublicMobileFloorPlansIdRoute
+  '/api/public/mobile/floor-plans/upload': typeof ApiPublicMobileFloorPlansUploadRoute
   '/api/public/mobile/habi/conversation': typeof ApiPublicMobileHabiConversationRoute
   '/api/public/mobile/habi/decision': typeof ApiPublicMobileHabiDecisionRoute
   '/api/public/mobile/habi/history': typeof ApiPublicMobileHabiHistoryRoute
@@ -3647,6 +3712,8 @@ export interface FileRoutesById {
   '/api/public/mobile/owner-listings/$id': typeof ApiPublicMobileOwnerListingsIdRouteWithChildren
   '/api/public/mobile/properties/$id': typeof ApiPublicMobilePropertiesIdRouteWithChildren
   '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
+  '/api/public/mobile/studio/$id': typeof ApiPublicMobileStudioIdRoute
+  '/api/public/mobile/studio/upload': typeof ApiPublicMobileStudioUploadRoute
   '/api/public/mobile/viewings/$id': typeof ApiPublicMobileViewingsIdRoute
   '/api/public/mobile/whatsapp/thread': typeof ApiPublicMobileWhatsappThreadRoute
   '/api/public/neutral-offer-media/$code/$index': typeof ApiPublicNeutralOfferMediaCodeIndexRoute
@@ -3945,12 +4012,14 @@ export interface FileRouteTypes {
     | '/api/public/mobile/ai'
     | '/api/public/mobile/argus'
     | '/api/public/mobile/call-note'
+    | '/api/public/mobile/clips'
     | '/api/public/mobile/collaboration'
     | '/api/public/mobile/commissions'
     | '/api/public/mobile/contacts'
     | '/api/public/mobile/contract-form'
     | '/api/public/mobile/contracts'
     | '/api/public/mobile/developments'
+    | '/api/public/mobile/floor-plans'
     | '/api/public/mobile/goals'
     | '/api/public/mobile/habi'
     | '/api/public/mobile/inbox-counts'
@@ -3966,6 +4035,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties'
     | '/api/public/mobile/reports'
     | '/api/public/mobile/requests'
+    | '/api/public/mobile/studio'
     | '/api/public/mobile/viewings'
     | '/api/public/mobile/whatsapp'
     | '/api/public/outreach/unsubscribe'
@@ -4029,6 +4099,8 @@ export interface FileRouteTypes {
     | '/api/public/mobile/contracts/$id'
     | '/api/public/mobile/developments/$id'
     | '/api/public/mobile/developments/resync'
+    | '/api/public/mobile/floor-plans/$id'
+    | '/api/public/mobile/floor-plans/upload'
     | '/api/public/mobile/habi/conversation'
     | '/api/public/mobile/habi/decision'
     | '/api/public/mobile/habi/history'
@@ -4037,6 +4109,8 @@ export interface FileRouteTypes {
     | '/api/public/mobile/owner-listings/$id'
     | '/api/public/mobile/properties/$id'
     | '/api/public/mobile/requests/$id'
+    | '/api/public/mobile/studio/$id'
+    | '/api/public/mobile/studio/upload'
     | '/api/public/mobile/viewings/$id'
     | '/api/public/mobile/whatsapp/thread'
     | '/api/public/neutral-offer-media/$code/$index'
@@ -4329,12 +4403,14 @@ export interface FileRouteTypes {
     | '/api/public/mobile/ai'
     | '/api/public/mobile/argus'
     | '/api/public/mobile/call-note'
+    | '/api/public/mobile/clips'
     | '/api/public/mobile/collaboration'
     | '/api/public/mobile/commissions'
     | '/api/public/mobile/contacts'
     | '/api/public/mobile/contract-form'
     | '/api/public/mobile/contracts'
     | '/api/public/mobile/developments'
+    | '/api/public/mobile/floor-plans'
     | '/api/public/mobile/goals'
     | '/api/public/mobile/habi'
     | '/api/public/mobile/inbox-counts'
@@ -4350,6 +4426,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties'
     | '/api/public/mobile/reports'
     | '/api/public/mobile/requests'
+    | '/api/public/mobile/studio'
     | '/api/public/mobile/viewings'
     | '/api/public/mobile/whatsapp'
     | '/api/public/outreach/unsubscribe'
@@ -4413,6 +4490,8 @@ export interface FileRouteTypes {
     | '/api/public/mobile/contracts/$id'
     | '/api/public/mobile/developments/$id'
     | '/api/public/mobile/developments/resync'
+    | '/api/public/mobile/floor-plans/$id'
+    | '/api/public/mobile/floor-plans/upload'
     | '/api/public/mobile/habi/conversation'
     | '/api/public/mobile/habi/decision'
     | '/api/public/mobile/habi/history'
@@ -4421,6 +4500,8 @@ export interface FileRouteTypes {
     | '/api/public/mobile/owner-listings/$id'
     | '/api/public/mobile/properties/$id'
     | '/api/public/mobile/requests/$id'
+    | '/api/public/mobile/studio/$id'
+    | '/api/public/mobile/studio/upload'
     | '/api/public/mobile/viewings/$id'
     | '/api/public/mobile/whatsapp/thread'
     | '/api/public/neutral-offer-media/$code/$index'
@@ -4718,12 +4799,14 @@ export interface FileRouteTypes {
     | '/api/public/mobile/ai'
     | '/api/public/mobile/argus'
     | '/api/public/mobile/call-note'
+    | '/api/public/mobile/clips'
     | '/api/public/mobile/collaboration'
     | '/api/public/mobile/commissions'
     | '/api/public/mobile/contacts'
     | '/api/public/mobile/contract-form'
     | '/api/public/mobile/contracts'
     | '/api/public/mobile/developments'
+    | '/api/public/mobile/floor-plans'
     | '/api/public/mobile/goals'
     | '/api/public/mobile/habi'
     | '/api/public/mobile/inbox-counts'
@@ -4739,6 +4822,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties'
     | '/api/public/mobile/reports'
     | '/api/public/mobile/requests'
+    | '/api/public/mobile/studio'
     | '/api/public/mobile/viewings'
     | '/api/public/mobile/whatsapp'
     | '/api/public/outreach/unsubscribe'
@@ -4802,6 +4886,8 @@ export interface FileRouteTypes {
     | '/api/public/mobile/contracts/$id'
     | '/api/public/mobile/developments/$id'
     | '/api/public/mobile/developments/resync'
+    | '/api/public/mobile/floor-plans/$id'
+    | '/api/public/mobile/floor-plans/upload'
     | '/api/public/mobile/habi/conversation'
     | '/api/public/mobile/habi/decision'
     | '/api/public/mobile/habi/history'
@@ -4810,6 +4896,8 @@ export interface FileRouteTypes {
     | '/api/public/mobile/owner-listings/$id'
     | '/api/public/mobile/properties/$id'
     | '/api/public/mobile/requests/$id'
+    | '/api/public/mobile/studio/$id'
+    | '/api/public/mobile/studio/upload'
     | '/api/public/mobile/viewings/$id'
     | '/api/public/mobile/whatsapp/thread'
     | '/api/public/neutral-offer-media/$code/$index'
@@ -5038,12 +5126,14 @@ export interface RootRouteChildren {
   ApiPublicMobileAiRoute: typeof ApiPublicMobileAiRoute
   ApiPublicMobileArgusRoute: typeof ApiPublicMobileArgusRouteWithChildren
   ApiPublicMobileCallNoteRoute: typeof ApiPublicMobileCallNoteRouteWithChildren
+  ApiPublicMobileClipsRoute: typeof ApiPublicMobileClipsRoute
   ApiPublicMobileCollaborationRoute: typeof ApiPublicMobileCollaborationRouteWithChildren
   ApiPublicMobileCommissionsRoute: typeof ApiPublicMobileCommissionsRouteWithChildren
   ApiPublicMobileContactsRoute: typeof ApiPublicMobileContactsRouteWithChildren
   ApiPublicMobileContractFormRoute: typeof ApiPublicMobileContractFormRouteWithChildren
   ApiPublicMobileContractsRoute: typeof ApiPublicMobileContractsRouteWithChildren
   ApiPublicMobileDevelopmentsRoute: typeof ApiPublicMobileDevelopmentsRouteWithChildren
+  ApiPublicMobileFloorPlansRoute: typeof ApiPublicMobileFloorPlansRouteWithChildren
   ApiPublicMobileGoalsRoute: typeof ApiPublicMobileGoalsRoute
   ApiPublicMobileHabiRoute: typeof ApiPublicMobileHabiRouteWithChildren
   ApiPublicMobileInboxCountsRoute: typeof ApiPublicMobileInboxCountsRoute
@@ -5059,6 +5149,7 @@ export interface RootRouteChildren {
   ApiPublicMobilePropertiesRoute: typeof ApiPublicMobilePropertiesRouteWithChildren
   ApiPublicMobileReportsRoute: typeof ApiPublicMobileReportsRoute
   ApiPublicMobileRequestsRoute: typeof ApiPublicMobileRequestsRouteWithChildren
+  ApiPublicMobileStudioRoute: typeof ApiPublicMobileStudioRouteWithChildren
   ApiPublicMobileViewingsRoute: typeof ApiPublicMobileViewingsRouteWithChildren
   ApiPublicMobileWhatsappRoute: typeof ApiPublicMobileWhatsappRouteWithChildren
   ApiPublicOutreachUnsubscribeRoute: typeof ApiPublicOutreachUnsubscribeRoute
@@ -6463,6 +6554,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileCallNoteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/clips': {
+      id: '/api/public/mobile/clips'
+      path: '/api/public/mobile/clips'
+      fullPath: '/api/public/mobile/clips'
+      preLoaderRoute: typeof ApiPublicMobileClipsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/collaboration': {
       id: '/api/public/mobile/collaboration'
       path: '/api/public/mobile/collaboration'
@@ -6503,6 +6601,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/mobile/developments'
       fullPath: '/api/public/mobile/developments'
       preLoaderRoute: typeof ApiPublicMobileDevelopmentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/floor-plans': {
+      id: '/api/public/mobile/floor-plans'
+      path: '/api/public/mobile/floor-plans'
+      fullPath: '/api/public/mobile/floor-plans'
+      preLoaderRoute: typeof ApiPublicMobileFloorPlansRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/mobile/goals': {
@@ -6608,6 +6713,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/mobile/requests'
       fullPath: '/api/public/mobile/requests'
       preLoaderRoute: typeof ApiPublicMobileRequestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/studio': {
+      id: '/api/public/mobile/studio'
+      path: '/api/public/mobile/studio'
+      fullPath: '/api/public/mobile/studio'
+      preLoaderRoute: typeof ApiPublicMobileStudioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/mobile/viewings': {
@@ -6981,6 +7093,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileDevelopmentsResyncRouteImport
       parentRoute: typeof ApiPublicMobileDevelopmentsRoute
     }
+    '/api/public/mobile/floor-plans/$id': {
+      id: '/api/public/mobile/floor-plans/$id'
+      path: '/$id'
+      fullPath: '/api/public/mobile/floor-plans/$id'
+      preLoaderRoute: typeof ApiPublicMobileFloorPlansIdRouteImport
+      parentRoute: typeof ApiPublicMobileFloorPlansRoute
+    }
+    '/api/public/mobile/floor-plans/upload': {
+      id: '/api/public/mobile/floor-plans/upload'
+      path: '/upload'
+      fullPath: '/api/public/mobile/floor-plans/upload'
+      preLoaderRoute: typeof ApiPublicMobileFloorPlansUploadRouteImport
+      parentRoute: typeof ApiPublicMobileFloorPlansRoute
+    }
     '/api/public/mobile/habi/conversation': {
       id: '/api/public/mobile/habi/conversation'
       path: '/conversation'
@@ -7036,6 +7162,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/mobile/requests/$id'
       preLoaderRoute: typeof ApiPublicMobileRequestsIdRouteImport
       parentRoute: typeof ApiPublicMobileRequestsRoute
+    }
+    '/api/public/mobile/studio/$id': {
+      id: '/api/public/mobile/studio/$id'
+      path: '/$id'
+      fullPath: '/api/public/mobile/studio/$id'
+      preLoaderRoute: typeof ApiPublicMobileStudioIdRouteImport
+      parentRoute: typeof ApiPublicMobileStudioRoute
+    }
+    '/api/public/mobile/studio/upload': {
+      id: '/api/public/mobile/studio/upload'
+      path: '/upload'
+      fullPath: '/api/public/mobile/studio/upload'
+      preLoaderRoute: typeof ApiPublicMobileStudioUploadRouteImport
+      parentRoute: typeof ApiPublicMobileStudioRoute
     }
     '/api/public/mobile/viewings/$id': {
       id: '/api/public/mobile/viewings/$id'
@@ -8475,6 +8615,22 @@ const ApiPublicMobileDevelopmentsRouteWithChildren =
     ApiPublicMobileDevelopmentsRouteChildren,
   )
 
+interface ApiPublicMobileFloorPlansRouteChildren {
+  ApiPublicMobileFloorPlansIdRoute: typeof ApiPublicMobileFloorPlansIdRoute
+  ApiPublicMobileFloorPlansUploadRoute: typeof ApiPublicMobileFloorPlansUploadRoute
+}
+
+const ApiPublicMobileFloorPlansRouteChildren: ApiPublicMobileFloorPlansRouteChildren =
+  {
+    ApiPublicMobileFloorPlansIdRoute: ApiPublicMobileFloorPlansIdRoute,
+    ApiPublicMobileFloorPlansUploadRoute: ApiPublicMobileFloorPlansUploadRoute,
+  }
+
+const ApiPublicMobileFloorPlansRouteWithChildren =
+  ApiPublicMobileFloorPlansRoute._addFileChildren(
+    ApiPublicMobileFloorPlansRouteChildren,
+  )
+
 interface ApiPublicMobileHabiRouteChildren {
   ApiPublicMobileHabiConversationRoute: typeof ApiPublicMobileHabiConversationRoute
   ApiPublicMobileHabiDecisionRoute: typeof ApiPublicMobileHabiDecisionRoute
@@ -8673,6 +8829,21 @@ const ApiPublicMobileRequestsRouteChildren: ApiPublicMobileRequestsRouteChildren
 const ApiPublicMobileRequestsRouteWithChildren =
   ApiPublicMobileRequestsRoute._addFileChildren(
     ApiPublicMobileRequestsRouteChildren,
+  )
+
+interface ApiPublicMobileStudioRouteChildren {
+  ApiPublicMobileStudioIdRoute: typeof ApiPublicMobileStudioIdRoute
+  ApiPublicMobileStudioUploadRoute: typeof ApiPublicMobileStudioUploadRoute
+}
+
+const ApiPublicMobileStudioRouteChildren: ApiPublicMobileStudioRouteChildren = {
+  ApiPublicMobileStudioIdRoute: ApiPublicMobileStudioIdRoute,
+  ApiPublicMobileStudioUploadRoute: ApiPublicMobileStudioUploadRoute,
+}
+
+const ApiPublicMobileStudioRouteWithChildren =
+  ApiPublicMobileStudioRoute._addFileChildren(
+    ApiPublicMobileStudioRouteChildren,
   )
 
 interface ApiPublicMobileViewingsRouteChildren {
@@ -9012,6 +9183,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileAiRoute: ApiPublicMobileAiRoute,
   ApiPublicMobileArgusRoute: ApiPublicMobileArgusRouteWithChildren,
   ApiPublicMobileCallNoteRoute: ApiPublicMobileCallNoteRouteWithChildren,
+  ApiPublicMobileClipsRoute: ApiPublicMobileClipsRoute,
   ApiPublicMobileCollaborationRoute:
     ApiPublicMobileCollaborationRouteWithChildren,
   ApiPublicMobileCommissionsRoute: ApiPublicMobileCommissionsRouteWithChildren,
@@ -9021,6 +9193,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileContractsRoute: ApiPublicMobileContractsRouteWithChildren,
   ApiPublicMobileDevelopmentsRoute:
     ApiPublicMobileDevelopmentsRouteWithChildren,
+  ApiPublicMobileFloorPlansRoute: ApiPublicMobileFloorPlansRouteWithChildren,
   ApiPublicMobileGoalsRoute: ApiPublicMobileGoalsRoute,
   ApiPublicMobileHabiRoute: ApiPublicMobileHabiRouteWithChildren,
   ApiPublicMobileInboxCountsRoute: ApiPublicMobileInboxCountsRoute,
@@ -9037,6 +9210,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobilePropertiesRoute: ApiPublicMobilePropertiesRouteWithChildren,
   ApiPublicMobileReportsRoute: ApiPublicMobileReportsRoute,
   ApiPublicMobileRequestsRoute: ApiPublicMobileRequestsRouteWithChildren,
+  ApiPublicMobileStudioRoute: ApiPublicMobileStudioRouteWithChildren,
   ApiPublicMobileViewingsRoute: ApiPublicMobileViewingsRouteWithChildren,
   ApiPublicMobileWhatsappRoute: ApiPublicMobileWhatsappRouteWithChildren,
   ApiPublicOutreachUnsubscribeRoute: ApiPublicOutreachUnsubscribeRoute,

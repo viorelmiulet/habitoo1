@@ -1,4 +1,5 @@
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -6,6 +7,8 @@ import { Icon } from "@/components/app/Icon";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Text } from "@/components/ui/Text";
 import { readable } from "@/lib/layout";
+import type { AiOverview } from "@/lib/ai";
+import { moreRowShown } from "@/lib/media";
 import { MORE_GROUPS, MORE_TITLE, moreBadge, type MoreRow } from "@/lib/more";
 import { useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
@@ -13,7 +16,23 @@ import { useThemeColors } from "@/lib/theme";
 /** Everything the app can do beyond the bottom bar, grouped as the site's menu groups it. */
 export default function MoreScreen() {
   const insets = useSafeAreaInsets();
-  const { inbox } = useStore();
+  const { inbox, fetchAiOverview } = useStore();
+  // Studio AI and Floor Planner leave the list when the CRM says the agency has them switched off, as in the site's menu.
+  const [overview, setOverview] = useState<AiOverview | null>(lastOverview);
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      fetchAiOverview()
+        .then((answer) => {
+          lastOverview = answer;
+          if (live) setOverview(answer);
+        })
+        .catch(() => undefined);
+      return () => {
+        live = false;
+      };
+    }, [fetchAiOverview]),
+  );
   const badge = (row: MoreRow) => (row.badge === "whatsapp" ? moreBadge(inbox.whatsappConnected ? inbox.whatsapp : 0) : row.badge === "notifications" ? moreBadge(inbox.notifications) : null);
 
   return (
@@ -30,7 +49,7 @@ export default function MoreScreen() {
               </Text>
             ) : null}
             <View className="overflow-hidden rounded-[20px] bg-card pl-[14px] pr-[12px]">
-              {group.rows.map((row, i) => (
+              {group.rows.filter((row) => moreRowShown(row.key, overview)).map((row, i) => (
                 <View key={row.key}>
                   {i > 0 ? <View className="ml-[48px] h-[1px] bg-border" /> : null}
                   <Row row={row} badge={badge(row)} />
@@ -43,6 +62,9 @@ export default function MoreScreen() {
     </View>
   );
 }
+
+/** What the CRM last said about the AI functions, kept while the app is open so the rows do not blink. */
+let lastOverview: AiOverview | null = null;
 
 /** One function of the app: a round icon, its name, one line on what it holds, an unread count and a chevron. */
 function Row({ row, badge }: { row: MoreRow; badge: string | null }) {

@@ -41,10 +41,10 @@ async function settle(context: MediaContext, admin: any, row: any, output: strin
   }
   if (data?.length) await usage(admin, row, row.created_by, { success: !error, status: error ? "failed" : "succeeded", errorCode: error?.code, details: error?.details }, false);
 }
-export async function startMediaGeneration(context: MediaContext, admin: any, organizationId: string, input: { kind: AiMediaKind; prompt: string; sourcePath: string | null; sourceBytes?: number }) {
+export async function startMediaGeneration(context: MediaContext, admin: any, organizationId: string, input: { kind: AiMediaKind; prompt: string; sourcePath: string | null; sourceBytes?: number; id?: string | undefined }) {
   const settings = await loadAiMediaModelSettings();
   const model = { id: input.kind === "marketing_image" ? settings.image : input.kind === "photo_video" ? settings.video : input.kind === "floor_plan_3d" ? settings.floor_plan : AI_MEDIA_MODELS[input.kind].id };
-  const { data: row, error: insertError } = await context.supabase.from("ai_media_generations").insert({ organization_id: organizationId, created_by: context.userId, kind: input.kind, prompt: input.prompt, source_url: input.sourcePath, model: model.id, status: "running" }).select("*").single();
+  const { data: row, error: insertError } = await context.supabase.from("ai_media_generations").insert({ ...(input.id ? { id: input.id } : {}), organization_id: organizationId, created_by: context.userId, kind: input.kind, prompt: input.prompt, source_url: input.sourcePath, model: model.id, status: "running" }).select("*").single();
   if (insertError || !row) return { ok: false as const, message: parseAiCreditError(insertError?.message) ?? "Generarea nu a putut fi înregistrată." };
   try {
     await usage(admin, row, context.userId, { success: false, status: "running" }, true);

@@ -99,6 +99,17 @@ import {
   getMobileOwnerListing,
   allocateMobileDevelopmentUnits,
   createMobileAcp,
+  deleteMobileFloorPlan,
+  deleteMobileStudioItem,
+  getMobileFloorPlan,
+  getMobileStudio,
+  listMobileClips,
+  listMobileFloorPlans,
+  refreshMobileStudioItem,
+  startMobileFloorPlan,
+  startMobileFloorPlanUpload,
+  startMobileStudio,
+  startMobileStudioUpload,
   getMobileCommission,
   getMobileCommissionForm,
   getMobileCommissionReport,
@@ -164,6 +175,8 @@ import { type ContractDetail, type ContractFilters, contractFilterInput, type Co
 import { problemKind, problemText, serverSentence } from "./problems";
 import { sampleContractCheck, sampleContractContact, sampleContractCreate, sampleContractForm, sampleContractInventory, sampleContractProperties, sampleContractProperty, sampleContractScan } from "./sample-data";
 import { sampleAcp, sampleAcpCreate, sampleAcpForm, sampleAcpList, sampleAcpNewVersion, sampleAcpOverride, sampleAcpReport, sampleAcpReports, sampleAcpReportUrl, sampleAcpRerun, sampleAcpReview, sampleAcpVersions } from "./sample-data";
+import { sampleClips, sampleFloorPlan, sampleFloorPlanDelete, sampleFloorPlans, sampleFloorPlanStart, sampleStudio, sampleStudioDelete, sampleStudioRefresh, sampleStudioStart } from "./sample-media";
+import { type Clips, type FloorPlan, type FloorPlans, mediaProblem, type Studio, type StudioItem } from "./media";
 import { sampleCommission, sampleCommissionForm, sampleCommissionReport, sampleCommissions, sampleCommissionSave, sampleCommissionStatus, sampleGoals, sampleGoalSave, sampleReports } from "./sample-results";
 import { type CommissionDetail, type CommissionFilters, type CommissionForm, commissionListInput, type CommissionReport, commissionReportInput, type CommissionSave, type CommissionsPage, type CommissionStatus, type Currency, type Goals, type GoalSave, type ReportFilters, type Reports, reportsInput, resultsProblem } from "./results";
 import { type AcpDetail, type AcpForm, acpListInput, type AcpOverride, type AcpPage, acpProblem, type AcpReports, type AcpVersions } from "./acp";
@@ -400,6 +413,17 @@ type Store = {
   generateAcpReport: (versionId: string, includeAppendix: boolean) => Promise<{ ok: boolean; message: string }>;
   /** The server's temporary address of a report's PDF; handed to the screen that asked and kept nowhere. */
   openAcpReport: (reportId: string) => Promise<{ url: string }>;
+  /** Studio AI as the CRM sends it: operations with their cost, the credits left and the agency's results. Kept only by the screen. */
+  fetchStudio: () => Promise<Studio>;
+  /** Sends the photograph when there is one, then starts; the same `requestId` never starts or charges twice. */
+  startStudio: (input: { requestId: string; kind: string; prompt: string; photo: PickedPhoto | null }, onStage?: (stage: "upload" | "start") => void) => Promise<{ item: StudioItem; message: string }>;
+  refreshStudioItem: (id: string) => Promise<{ item: StudioItem }>;
+  deleteStudioItem: (id: string) => Promise<{ ok: boolean; message: string }>;
+  fetchFloorPlans: () => Promise<FloorPlans>;
+  startFloorPlan: (input: { requestId: string; photo: PickedPhoto }, onStage?: (stage: "upload" | "start") => void) => Promise<{ item: FloorPlan; message: string }>;
+  fetchFloorPlan: (id: string) => Promise<{ item: FloorPlan }>;
+  deleteFloorPlan: (id: string) => Promise<{ ok: boolean; message: string }>;
+  fetchClips: (page: number) => Promise<Clips>;
   contractFilters: ContractFilters;
   setContractFilters: (filters: ContractFilters) => void;
   /** The contracts the agent sees on the site too, with the filter choices and their names. */
@@ -469,6 +493,11 @@ export function ownerLoadProblem(error: unknown, what: "list" | "listing"): Owne
 /** Why an Ansambluri screen could not load. */
 export function resultsLoadProblem(error: unknown, what: Parameters<typeof resultsProblem>[1]): OwnerProblem {
   return resultsProblem(problemKind(error), what, serverSentence(error));
+}
+
+/** Why a Studio AI, Floor Planner or „Clipurile mele” screen could not load. */
+export function mediaLoadProblem(error: unknown, what: "studio" | "plans" | "clips"): OwnerProblem {
+  return mediaProblem(problemKind(error), what, serverSentence(error));
 }
 
 export function acpLoadProblem(error: unknown, what: "list" | "analysis" | "form" | "versions" | "reports"): OwnerProblem {
@@ -1515,6 +1544,34 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const fetchGoals = useCallback(async () => (isSampleData() ? sampleGoals() : getMobileGoals()), []);
   const saveGoal = useCallback(async (input: GoalSave) => (isSampleData() ? sampleGoalSave(input) : saveMobileGoal(input)), []);
   const fetchReports = useCallback(async (filters: ReportFilters) => (isSampleData() ? sampleReports(filters) : getMobileReports(reportsInput(filters))), []);
+  const fetchStudio = useCallback(async () => (isSampleData() ? sampleStudio() : getMobileStudio()), []);
+  const startStudio = useCallback(async (input: { requestId: string; kind: string; prompt: string; photo: PickedPhoto | null }, onStage?: (stage: "upload" | "start") => void) => {
+    if (isSampleData()) return sampleStudioStart({ requestId: input.requestId, kind: input.kind, prompt: input.prompt, photoUri: input.photo?.uri ?? null });
+    let sourcePath: string | undefined;
+    if (input.photo) {
+      onStage?.("upload");
+      const { path, uploadUrl } = await startMobileStudioUpload();
+      await sendPhoto(uploadUrl, input.photo);
+      sourcePath = path;
+    }
+    onStage?.("start");
+    const prompt = input.prompt.trim().slice(0, 2000);
+    return startMobileStudio({ requestId: input.requestId, kind: input.kind as "photo_enhance" | "photo_video" | "marketing_image", ...(prompt ? { prompt } : {}), ...(sourcePath ? { sourcePath } : {}) });
+  }, []);
+  const refreshStudioItem = useCallback(async (id: string) => (isSampleData() ? sampleStudioRefresh(id) : refreshMobileStudioItem({ id })), []);
+  const deleteStudioItem = useCallback(async (id: string) => (isSampleData() ? sampleStudioDelete(id) : deleteMobileStudioItem({ id })), []);
+  const fetchFloorPlans = useCallback(async () => (isSampleData() ? sampleFloorPlans() : listMobileFloorPlans()), []);
+  const startFloorPlan = useCallback(async (input: { requestId: string; photo: PickedPhoto }, onStage?: (stage: "upload" | "start") => void) => {
+    if (isSampleData()) return sampleFloorPlanStart({ requestId: input.requestId, photoUri: input.photo.uri });
+    onStage?.("upload");
+    const { path, uploadUrl } = await startMobileFloorPlanUpload();
+    await sendPhoto(uploadUrl, input.photo);
+    onStage?.("start");
+    return startMobileFloorPlan({ requestId: input.requestId, sourcePath: path });
+  }, []);
+  const fetchFloorPlan = useCallback(async (id: string) => (isSampleData() ? sampleFloorPlan(id) : getMobileFloorPlan({ id })), []);
+  const deleteFloorPlan = useCallback(async (id: string) => (isSampleData() ? sampleFloorPlanDelete(id) : deleteMobileFloorPlan({ id })), []);
+  const fetchClips = useCallback(async (page: number) => (isSampleData() ? sampleClips(page) : listMobileClips(page > 1 ? { page } : {})), []);
   const fetchAcpList = useCallback(async (q: string, offset: number, propertyId?: string | null) => (isSampleData() ? sampleAcpList(q, offset, propertyId) : listMobileAcp(acpListInput(q, offset, propertyId))), []);
   const fetchAcpForm = useCallback(async (q: string, propertyId?: string | null) => (isSampleData() ? sampleAcpForm(q, propertyId) : getMobileAcpForm({ ...(q.trim() ? { q: q.trim().slice(0, 100) } : {}), ...(propertyId ? { propertyId } : {}) })), []);
   const createAcp = useCallback(
@@ -1777,6 +1834,15 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       fetchGoals,
       saveGoal,
       fetchReports,
+      fetchStudio,
+      startStudio,
+      refreshStudioItem,
+      deleteStudioItem,
+      fetchFloorPlans,
+      startFloorPlan,
+      fetchFloorPlan,
+      deleteFloorPlan,
+      fetchClips,
       fetchAcpList,
       fetchAcpForm,
       createAcp,
@@ -1807,7 +1873,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       createContract,
       saveContractInventory,
     }),
-    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchCommissions, fetchCommission, fetchCommissionForm, saveCommission, setCommissionStatus, fetchCommissionReport, fetchGoals, saveGoal, fetchReports, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchCommissions, fetchCommission, fetchCommissionForm, saveCommission, setCommissionStatus, fetchCommissionReport, fetchGoals, saveGoal, fetchReports, fetchStudio, startStudio, refreshStudioItem, deleteStudioItem, fetchFloorPlans, startFloorPlan, fetchFloorPlan, deleteFloorPlan, fetchClips, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

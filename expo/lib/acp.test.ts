@@ -16,7 +16,7 @@ const sample = await import("./sample-data");
 
 test("„ACP” stă în „Mai mult”, la „Piață și marketing”, ca în meniul site-ului", () => {
   const group = MORE_GROUPS.find((g) => g.title === "Piață și marketing");
-  expect(group?.rows.at(-1)).toMatchObject({ key: "acp", label: "ACP", pathname: "/acp" });
+  expect(group?.rows.find((row) => row.key === "acp")).toMatchObject({ label: "ACP", pathname: "/acp" });
 });
 
 test("lista cere doar ce e completat", () => {

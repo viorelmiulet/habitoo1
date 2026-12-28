@@ -8,7 +8,7 @@ export interface MoreRow {
   /** One line on what the row opens. */
   detail: string;
   icon: IconName;
-  pathname: "/whatsapp" | "/habi" | "/notifications" | "/calendar" | "/owner-listings" | "/collaboration" | "/developments" | "/acp" | "/commissions" | "/reports" | "/goals" | "/contracts" | "/account" | "/notification-settings";
+  pathname: "/whatsapp" | "/habi" | "/notifications" | "/calendar" | "/owner-listings" | "/collaboration" | "/developments" | "/acp" | "/studio" | "/floor-planner" | "/clips" | "/commissions" | "/reports" | "/goals" | "/contracts" | "/account" | "/notification-settings";
   params?: Record<string, string>;
   /** Which unread count the row carries, when it has one. */
   badge?: "whatsapp" | "notifications";
@@ -33,7 +33,10 @@ export const MORE_GROUPS: MoreGroup[] = [
   },
   {
     title: "Proprietăți",
-    rows: [{ key: "developments", label: "Ansambluri", detail: "Unități, portaluri și alocare", icon: "house", pathname: "/developments" }],
+    rows: [
+      { key: "developments", label: "Ansambluri", detail: "Unități, portaluri și alocare", icon: "house", pathname: "/developments" },
+      { key: "clips", label: "Clipurile mele", detail: "Clipurile generate și muzica lor", icon: "camera", pathname: "/clips" },
+    ],
   },
   {
     title: "Organizare",
@@ -48,6 +51,8 @@ export const MORE_GROUPS: MoreGroup[] = [
       { key: "collaboration", label: "Colaborare", detail: "Oferte partenere, propuneri și mesaje", icon: "building", pathname: "/collaboration" },
       { key: "owner-listings", label: "Anunțuri particulari", detail: "MAP Habitoo și Argus: anunțuri de la proprietari", icon: "doc", pathname: "/owner-listings" },
       { key: "acp", label: "ACP", detail: "Analiza comparativă de piață și raport", icon: "list", pathname: "/acp" },
+      { key: "studio", label: "Studio AI", detail: "Îmbunătățire poză, video și imagini de marketing", icon: "sparkles", pathname: "/studio" },
+      { key: "floor-planner", label: "Floor Planner", detail: "Plan 3D din schița apartamentului", icon: "house", pathname: "/floor-planner" },
     ],
   },
   {

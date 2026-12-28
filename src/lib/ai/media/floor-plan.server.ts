@@ -50,14 +50,14 @@ export async function resolveFloorPlanOrganization(deps: FloorPlanDeps): Promise
 }
 
 /** Pornește planul 3D din schița încărcată. Refuzurile de mai jos vin înaintea rezervării creditelor. */
-export async function startFloorPlan(deps: FloorPlanDeps, input: { sourcePath: string | null }): Promise<{ ok: true; item: FloorPlanItem } | { ok: false; message: string }> {
+export async function startFloorPlan(deps: FloorPlanDeps, input: { sourcePath: string | null; id?: string | undefined }): Promise<{ ok: true; item: FloorPlanItem } | { ok: false; message: string }> {
   const resolved = await resolveFloorPlanOrganization(deps);
   if ("message" in resolved) return { ok: false, message: resolved.message };
   const source = await inspectFloorPlanSource(deps.supabase, resolved.organizationId, input.sourcePath);
   if (!source.ok) return { ok: false, message: source.message };
   // Inserarea rândului rezervă creditele (trigger); eșecul îl închide și le restituie.
   const result = await startMediaGeneration({ supabase: deps.supabase, userId: deps.userId }, deps.admin, resolved.organizationId, {
-    kind: FLOOR_PLAN_KIND, prompt: "", sourcePath: input.sourcePath, sourceBytes: source.bytes,
+    kind: FLOOR_PLAN_KIND, prompt: "", sourcePath: input.sourcePath, sourceBytes: source.bytes, ...(input.id ? { id: input.id } : {}),
   });
   if (!result.ok) return result;
   const { data: row, error } = await deps.supabase.from("ai_media_generations").select(COLUMNS).eq("id", result.id).single();

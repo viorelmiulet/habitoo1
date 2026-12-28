@@ -17,22 +17,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useCurrentUser } from "@/hooks/use-session";
 import { getMyAiCredits } from "@/lib/ai/credits/credits.functions";
-import { FLOOR_PLAN_MIME_TYPES, floorPlanFileError, type FloorPlanItem } from "@/lib/ai/media/floor-plan";
+import { FLOOR_PLAN_MIME_TYPES, FLOOR_PLAN_NOTE, FLOOR_PLAN_STATUS, floorPlanFileError, type FloorPlanItem } from "@/lib/ai/media/floor-plan";
 import { copyFloorPlanSketch, floorPlanDownloadUrl, readFloorPlanCost, uploadFloorPlanSketch } from "@/lib/ai/media/floor-plan-client";
 import { deleteFloorPlan3d, getFloorPlan3d, listFloorPlans3d, startFloorPlan3d } from "@/lib/ai/media/floor-plan.functions";
 import { cn } from "@/lib/utils";
 
-export const FLOOR_PLAN_NOTE = "Plan 3D orientativ, generat de AI din schiță. Verifică-l cu schița înainte de a-l folosi.";
+export { FLOOR_PLAN_NOTE };
 const PLANS_KEY = ["floor-plans"] as const;
 const CREDITS_KEY = ["floor-plan-credits"] as const;
 const POLL_MS = 5000;
 const ACCEPT = FLOOR_PLAN_MIME_TYPES.join(",");
 
-const STATUS: Record<FloorPlanItem["status"], { label: string; state: "pending" | "published" | "error" }> = {
-  running: { label: "În lucru", state: "pending" },
-  succeeded: { label: "Reușit", state: "published" },
-  failed: { label: "Eșuat", state: "error" },
-};
+const STATUS = FLOOR_PLAN_STATUS;
 const dateFormat = new Intl.DateTimeFormat("ro-RO", { dateStyle: "medium", timeStyle: "short" });
 const creditsLabel = (cost: number | null | undefined) => (cost == null ? "" : ` · ${cost} ${cost === 1 ? "credit" : "credite"}`);
 

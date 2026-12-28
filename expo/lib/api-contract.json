@@ -6182,6 +6182,84 @@
       }
     },
     {
+      "name": "deleteMobileFloorPlan",
+      "method": "DELETE",
+      "path": "/api/public/mobile/floor-plans/$id",
+      "file": "src/routes/api/public/mobile/floor-plans.$id.ts",
+      "summary": "Șterge un plan 3D propriu, împreună cu schița și imaginea generată.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deleteMobileStudioItem",
+      "method": "DELETE",
+      "path": "/api/public/mobile/studio/$id",
+      "file": "src/routes/api/public/mobile/studio.$id.ts",
+      "summary": "Șterge un rezultat Studio AI propriu, împreună cu fișierele lui.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "draftMobileArgusApproach",
       "method": "POST",
       "path": "/api/public/mobile/argus/listings/$id/approach",
@@ -7190,6 +7268,12 @@
           },
           "callNoteCost": {
             "type": "number"
+          },
+          "studioEnabled": {
+            "type": "boolean"
+          },
+          "floorPlannerEnabled": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -11955,6 +12039,113 @@
       }
     },
     {
+      "name": "getMobileFloorPlan",
+      "method": "GET",
+      "path": "/api/public/mobile/floor-plans/$id",
+      "file": "src/routes/api/public/mobile/floor-plans.$id.ts",
+      "summary": "Starea unui plan 3D; unul întrerupt se închide ca eșuat și creditele se restituie, ca pe site.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "item": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "running": {
+                "type": "boolean"
+              },
+              "done": {
+                "type": "boolean"
+              },
+              "statusLabel": {
+                "type": "string"
+              },
+              "tone": {
+                "type": "string"
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "date": {
+                "type": "string"
+              },
+              "mine": {
+                "type": "boolean"
+              },
+              "canDelete": {
+                "type": "boolean"
+              },
+              "outputUrl": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sourceUrl": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "running",
+              "done",
+              "statusLabel",
+              "tone",
+              "error",
+              "date",
+              "mine",
+              "canDelete",
+              "outputUrl",
+              "sourceUrl"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileGoals",
       "method": "GET",
       "path": "/api/public/mobile/goals",
@@ -15012,6 +15203,241 @@
       }
     },
     {
+      "name": "getMobileStudio",
+      "method": "GET",
+      "path": "/api/public/mobile/studio",
+      "file": "src/routes/api/public/mobile/studio.ts",
+      "summary": "Studio AI: operațiile cu indicațiile și costul lor, creditele rămase și rezultatele agenției, cu regulile de pe site.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "configured": {
+            "type": "boolean"
+          },
+          "configuredNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "webNote": {
+            "type": "string"
+          },
+          "credits": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "used": {
+                    "type": "number"
+                  },
+                  "limit": {
+                    "type": "number"
+                  },
+                  "remaining": {
+                    "type": "number"
+                  },
+                  "line": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "used",
+                  "limit",
+                  "remaining",
+                  "line"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "hint": {
+                  "type": "string"
+                },
+                "placeholder": {
+                  "type": "string"
+                },
+                "promptLabel": {
+                  "type": "string"
+                },
+                "needsPhoto": {
+                  "type": "boolean"
+                },
+                "cost": {
+                  "type": "number"
+                },
+                "button": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "label",
+                "hint",
+                "placeholder",
+                "promptLabel",
+                "needsPhoto",
+                "cost",
+                "button"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "kindLabel": {
+                  "type": "string"
+                },
+                "video": {
+                  "type": "boolean"
+                },
+                "prompt": {
+                  "type": "string"
+                },
+                "running": {
+                  "type": "boolean"
+                },
+                "done": {
+                  "type": "boolean"
+                },
+                "statusLabel": {
+                  "type": "string"
+                },
+                "tone": {
+                  "type": "string"
+                },
+                "error": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "date": {
+                  "type": "string"
+                },
+                "mine": {
+                  "type": "boolean"
+                },
+                "canDelete": {
+                  "type": "boolean"
+                },
+                "outputUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sourceUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "compare": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "kindLabel",
+                "video",
+                "prompt",
+                "running",
+                "done",
+                "statusLabel",
+                "tone",
+                "error",
+                "date",
+                "mine",
+                "canDelete",
+                "outputUrl",
+                "sourceUrl",
+                "compare"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "message",
+          "configured",
+          "configuredNote",
+          "description",
+          "note",
+          "webNote",
+          "credits",
+          "kinds",
+          "items"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileWhatsappInbox",
       "method": "GET",
       "path": "/api/public/mobile/whatsapp",
@@ -16264,6 +16690,130 @@
         },
         "required": [
           "requests"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobileClips",
+      "method": "GET",
+      "path": "/api/public/mobile/clips",
+      "file": "src/routes/api/public/mobile/clips.ts",
+      "summary": "Clipurile mele: istoricul clipurilor generate de agent și muzica folosită, câte 24.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "clips": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "fileName": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "string"
+                },
+                "propertyId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "music": {
+                  "type": "string"
+                },
+                "musicDetail": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "license": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "fileName",
+                "line",
+                "propertyId",
+                "music",
+                "musicDetail",
+                "license"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "totalLabel": {
+            "type": "string"
+          },
+          "nextPage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "empty": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clips",
+          "total",
+          "totalLabel",
+          "nextPage",
+          "note",
+          "empty"
         ],
         "additionalProperties": false
       }
@@ -17970,6 +18520,203 @@
           "units",
           "total",
           "nextOffset"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobileFloorPlans",
+      "method": "GET",
+      "path": "/api/public/mobile/floor-plans",
+      "file": "src/routes/api/public/mobile/floor-plans.ts",
+      "summary": "Floor Planner: planurile 3D ale agenției, costul unei generări și creditele rămase.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "cost": {
+            "type": "number"
+          },
+          "button": {
+            "type": "string"
+          },
+          "busy": {
+            "type": "boolean"
+          },
+          "runningNote": {
+            "type": "string"
+          },
+          "resultNote": {
+            "type": "string"
+          },
+          "deleteQuestion": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              },
+              "confirm": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "body",
+              "confirm"
+            ],
+            "additionalProperties": false
+          },
+          "webNote": {
+            "type": "string"
+          },
+          "credits": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "used": {
+                    "type": "number"
+                  },
+                  "limit": {
+                    "type": "number"
+                  },
+                  "remaining": {
+                    "type": "number"
+                  },
+                  "line": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "used",
+                  "limit",
+                  "remaining",
+                  "line"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "running": {
+                  "type": "boolean"
+                },
+                "done": {
+                  "type": "boolean"
+                },
+                "statusLabel": {
+                  "type": "string"
+                },
+                "tone": {
+                  "type": "string"
+                },
+                "error": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "date": {
+                  "type": "string"
+                },
+                "mine": {
+                  "type": "boolean"
+                },
+                "canDelete": {
+                  "type": "boolean"
+                },
+                "outputUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sourceUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "running",
+                "done",
+                "statusLabel",
+                "tone",
+                "error",
+                "date",
+                "mine",
+                "canDelete",
+                "outputUrl",
+                "sourceUrl"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "message",
+          "description",
+          "hint",
+          "cost",
+          "button",
+          "busy",
+          "runningNote",
+          "resultNote",
+          "deleteQuestion",
+          "webNote",
+          "credits",
+          "items"
         ],
         "additionalProperties": false
       }
@@ -20824,6 +21571,133 @@
       }
     },
     {
+      "name": "refreshMobileStudioItem",
+      "method": "POST",
+      "path": "/api/public/mobile/studio/$id",
+      "file": "src/routes/api/public/mobile/studio.$id.ts",
+      "summary": "Starea unei generări Studio AI; cât rulează un video, întreabă furnizorul și salvează rezultatul, ca pe site.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "item": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "kindLabel": {
+                "type": "string"
+              },
+              "video": {
+                "type": "boolean"
+              },
+              "prompt": {
+                "type": "string"
+              },
+              "running": {
+                "type": "boolean"
+              },
+              "done": {
+                "type": "boolean"
+              },
+              "statusLabel": {
+                "type": "string"
+              },
+              "tone": {
+                "type": "string"
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "date": {
+                "type": "string"
+              },
+              "mine": {
+                "type": "boolean"
+              },
+              "canDelete": {
+                "type": "boolean"
+              },
+              "outputUrl": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sourceUrl": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "compare": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "kindLabel",
+              "video",
+              "prompt",
+              "running",
+              "done",
+              "statusLabel",
+              "tone",
+              "error",
+              "date",
+              "mine",
+              "canDelete",
+              "outputUrl",
+              "sourceUrl",
+              "compare"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "removeMobileActivity",
       "method": "DELETE",
       "path": "/api/public/mobile/activities/$id",
@@ -23667,6 +24541,149 @@
       }
     },
     {
+      "name": "startMobileFloorPlan",
+      "method": "POST",
+      "path": "/api/public/mobile/floor-plans",
+      "file": "src/routes/api/public/mobile/floor-plans.ts",
+      "summary": "Generează planul 3D din schița încărcată, cu regulile și costul de pe site; aceeași cheie de cerere nu pornește și nu costă a doua oară.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "sourcePath": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "requestId",
+          "sourcePath"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "item": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "running": {
+                "type": "boolean"
+              },
+              "done": {
+                "type": "boolean"
+              },
+              "statusLabel": {
+                "type": "string"
+              },
+              "tone": {
+                "type": "string"
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "date": {
+                "type": "string"
+              },
+              "mine": {
+                "type": "boolean"
+              },
+              "canDelete": {
+                "type": "boolean"
+              },
+              "outputUrl": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sourceUrl": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "running",
+              "done",
+              "statusLabel",
+              "tone",
+              "error",
+              "date",
+              "mine",
+              "canDelete",
+              "outputUrl",
+              "sourceUrl"
+            ],
+            "additionalProperties": false
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "startMobileFloorPlanUpload",
+      "method": "POST",
+      "path": "/api/public/mobile/floor-plans/upload",
+      "file": "src/routes/api/public/mobile/floor-plans.upload.ts",
+      "summary": "Pregătește încărcarea schiței pentru Floor Planner: întoarce adresa la care telefonul trimite fișierul.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "uploadUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "startMobilePropertyPhoto",
       "method": "POST",
       "path": "/api/public/mobile/properties/$id/photos",
@@ -23687,6 +24704,180 @@
           "id"
         ]
       },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "uploadUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "startMobileStudio",
+      "method": "POST",
+      "path": "/api/public/mobile/studio",
+      "file": "src/routes/api/public/mobile/studio.ts",
+      "summary": "Pornește o generare Studio AI cu regulile, modelele și costul de pe site; aceeași cheie de cerere nu pornește și nu costă a doua oară.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "photo_enhance",
+              "photo_video",
+              "marketing_image"
+            ]
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "sourcePath": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "requestId",
+          "kind"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "item": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "kindLabel": {
+                "type": "string"
+              },
+              "video": {
+                "type": "boolean"
+              },
+              "prompt": {
+                "type": "string"
+              },
+              "running": {
+                "type": "boolean"
+              },
+              "done": {
+                "type": "boolean"
+              },
+              "statusLabel": {
+                "type": "string"
+              },
+              "tone": {
+                "type": "string"
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "date": {
+                "type": "string"
+              },
+              "mine": {
+                "type": "boolean"
+              },
+              "canDelete": {
+                "type": "boolean"
+              },
+              "outputUrl": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sourceUrl": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "compare": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "kindLabel",
+              "video",
+              "prompt",
+              "running",
+              "done",
+              "statusLabel",
+              "tone",
+              "error",
+              "date",
+              "mine",
+              "canDelete",
+              "outputUrl",
+              "sourceUrl",
+              "compare"
+            ],
+            "additionalProperties": false
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "startMobileStudioUpload",
+      "method": "POST",
+      "path": "/api/public/mobile/studio/upload",
+      "file": "src/routes/api/public/mobile/studio.upload.ts",
+      "summary": "Pregătește încărcarea fotografiei pentru Studio AI: întoarce adresa la care telefonul trimite fișierul.",
+      "public": false,
+      "input": null,
       "output": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -25953,7 +27144,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:ce78dbc03e45a2b55384d169851b74dd7efd0d0dc09f332c000d65565a71a378",
+    "src/lib/api-schemas/mobile.ts": "sha256:69b24daa3a007db7a2eb1535ee0f5f0d70516cabaa2317b5980aea3f60857613",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -26031,6 +27222,7 @@
     "src/lib/mobile-habi.server.ts": "sha256:f6299df83903c49455e9850686042f31d51a8c14fdf1d418f7d951a3df74cd68",
     "src/lib/mobile-habi.ts": "sha256:b0342bc06fc6d1cb88638b26907191254028e963cee92debf91055c80fe275e5",
     "src/lib/mobile-inbox.ts": "sha256:4e275ac80504a059b266d246346a058dda5b2f6833a8d4144f39a4622b708fe0",
+    "src/lib/mobile-media.server.ts": "sha256:b36628caf855c9f4a8b5aa5bd650942d5c7b0acbe48d4ed62c140a152816bfd8",
     "src/lib/mobile-owner-listings.server.ts": "sha256:def00446206f093281993bd02be07e5e4fab363593bf43d672a685b4608d4000",
     "src/lib/mobile-portals.server.ts": "sha256:77acc94fd6857ab64a90904f7496cf7b4fa1a4bd12dc1d5594f6baad2313cdb7",
     "src/lib/mobile-portals.ts": "sha256:4a5670c46477c22ffccbc32e267c561b3cca540f1618db848f6120347e7192d7",
@@ -26295,7 +27487,7 @@
     "src/routes/api/public/mobile/activities.$id.ts": "sha256:ffa58773ff4f9041787bee3ba3357de7a0332d960200545b45ecb95f7ba7e396",
     "src/routes/api/public/mobile/activities.ts": "sha256:da71cdb7168b8563009fd94f53e64bbd52f2ab417a237e435b4cbb5fc6f43bf6",
     "src/routes/api/public/mobile/agents.ts": "sha256:577ce903fa304ecacd55dd6b71501b3cff6e0bd6322ce1cb5934046e68e52bee",
-    "src/routes/api/public/mobile/ai.ts": "sha256:dd92743ddec7a2ea9de963a14d7112f5953849aaf0081e7edbe49450512aafd5",
+    "src/routes/api/public/mobile/ai.ts": "sha256:c940a2e0172f3d2893233cc0c7e8fff556771527bd0270214a6f7400254ec31a",
     "src/routes/api/public/mobile/argus.listings.$id.approach.ts": "sha256:e090cfa610cfdff65398392b04540164dd421a09c0c1f07e9f284ee1a1621f75",
     "src/routes/api/public/mobile/argus.listings.$id.contact.ts": "sha256:638d611fdccc86f373f08159dfd925046df70fe3808501f7d54f19afbb74abf9",
     "src/routes/api/public/mobile/argus.listings.$id.ts": "sha256:839376004e09ab58a193804820dd066fb830d2a662f9fb3518b2e5ae4d502db9",
@@ -26305,6 +27497,7 @@
     "src/routes/api/public/mobile/argus.types.ts": "sha256:416cc0e7ee5f423408a716bc23a96fe7f7c0b91ce69f6a510a712262db2b3387",
     "src/routes/api/public/mobile/call-note.request.ts": "sha256:c66adae94a2055ad9af5007c1baa22a3a048ddf0958c315b5f1de70cb5c7161e",
     "src/routes/api/public/mobile/call-note.ts": "sha256:d79fa56cf5108baa1a83ca08f4e27615314188412055b2c5c7f65753e4d70aab",
+    "src/routes/api/public/mobile/clips.ts": "sha256:a1cc39d68bf2b4b0db209e6facd92be8703371978a0561d08f923212d5823a8a",
     "src/routes/api/public/mobile/collaboration.clients.ts": "sha256:5828663b2aa252d6965d4a1d2285666fdb4a0449063193d1b72805c9be9585c7",
     "src/routes/api/public/mobile/collaboration.offers.$id.import.ts": "sha256:edf9c496451e313e092411b64f6fae74da9d9ae6d0950989b0085b8bc5c5ae45",
     "src/routes/api/public/mobile/collaboration.offers.$id.ts": "sha256:b76c630fd96d01cecc53c6017568bef7f6bee4604e4c00b6f9e022346fdc4379",
@@ -26345,6 +27538,9 @@
     "src/routes/api/public/mobile/developments.$id.units.ts": "sha256:1af45358ee40d6b4b5646048bf1dcecee52be2eed361da8f46d3be32b9683172",
     "src/routes/api/public/mobile/developments.resync.ts": "sha256:b68d25712a844968010b1eb29fb7037988f12b0cc41b33249dae825b22bddb02",
     "src/routes/api/public/mobile/developments.ts": "sha256:21603a5bb33928648f6bc32f9729970b78059add78c59c3da143beabbb7bcb2e",
+    "src/routes/api/public/mobile/floor-plans.$id.ts": "sha256:650c75bec3316a73a538f56ef84a98e0c9a46a9b6a5ff32279133a515cff564e",
+    "src/routes/api/public/mobile/floor-plans.ts": "sha256:e23cefc7ed56c7a39291a471bf278fc56cf8e74d9dd3eeaf80d27b7a6cbc5fa2",
+    "src/routes/api/public/mobile/floor-plans.upload.ts": "sha256:f5537ba59f23b161b99d01b5c0d563072d141eb3aba99370f9350bc1df600fea",
     "src/routes/api/public/mobile/goals.ts": "sha256:5175cd88918641c0e8a183a2acbd055419d1d59a8e13b9734b04883f5426d038",
     "src/routes/api/public/mobile/habi.conversation.ts": "sha256:267c4d402c8c614826bcb7fa8ead138095f3632b66d0df3e593a151226a11aaf",
     "src/routes/api/public/mobile/habi.decision.ts": "sha256:fa3c7e4b56b56b410613e87bb9d68fd6934cbd13b1430f8ca6f4438d72caa925",
@@ -26384,6 +27580,9 @@
     "src/routes/api/public/mobile/reports.ts": "sha256:cb57b21d0037f1069c3c117bfbd60f0531a705a0bf48ac8604c65a3241ef0d31",
     "src/routes/api/public/mobile/requests.$id.ts": "sha256:89294af269d1fe9101b31f4ab6b99fb5800b9a31964e07d3ad107470d6f8c2c9",
     "src/routes/api/public/mobile/requests.ts": "sha256:816b270dc3468efd635dcd91f1e18ef4c227524a4cba8c0ffc36825869092ff8",
+    "src/routes/api/public/mobile/studio.$id.ts": "sha256:b75d403469fbc515a3bb3607ba439ca67704a5e36670003074f7441be7aa4c2c",
+    "src/routes/api/public/mobile/studio.ts": "sha256:6eefa9b36dfafd68b995b23ee79af8adb6a6f504c1d870468dbd79278fdb239d",
+    "src/routes/api/public/mobile/studio.upload.ts": "sha256:9fb1b77f561ffd7ab5aba169f0d223e0d0f29d4939cb67bc483cc94746de4e1b",
     "src/routes/api/public/mobile/viewings.$id.ts": "sha256:2bfd0c6644d67545b5a9cbde0e0f343ae37ca3ff738bfbb4047e44f3de39e51b",
     "src/routes/api/public/mobile/viewings.ts": "sha256:1a2c3e97a26de638d734e61a0bed49e9a1290708a1297957d487ffb4729b6dba",
     "src/routes/api/public/mobile/whatsapp.thread.ts": "sha256:eca8272934a242e5a93f6a38c146ecc87a391648a520007a7e7f278d48eca0aa",

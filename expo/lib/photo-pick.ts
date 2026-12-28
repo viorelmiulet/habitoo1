@@ -58,6 +58,14 @@ export async function pickPhotos(source: PhotoSource): Promise<PickedPhoto[]> {
   return photos;
 }
 
+/** One photograph, from the library or the camera, as JPEG ready to send; null when the agent backs out. */
+export async function pickOnePhoto(source: PhotoSource): Promise<PickedPhoto | null> {
+  if (!picker) return null;
+  const result = source === "camera" ? await picker.launchCameraAsync({ mediaTypes: ["images"], quality: QUALITY }) : await picker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsMultipleSelection: false, quality: QUALITY });
+  const asset = result.canceled ? null : result.assets[0];
+  return asset ? prepare(asset.uri, asset.width, asset.height) : null;
+}
+
 /** Sends the file to the address the CRM prepared for it. */
 export async function sendPhoto(uploadUrl: string, photo: PickedPhoto): Promise<void> {
   const file = await (await fetch(photo.uri)).blob();

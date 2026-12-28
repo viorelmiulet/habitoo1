@@ -68,3 +68,11 @@ Look:
 - Furnish each room simply according to its function; if the function is unknown, leave the room empty.
 - Light wooden floors in rooms, tiles in kitchen and bathroom, white walls, soft daylight, plain white background.
 - No text, numbers, labels, dimensions, logos or watermarks anywhere in the image.`;
+
+/** Cuvintele paginii Floor Planner, folosite și de aplicația de telefon. */
+export const FLOOR_PLAN_NOTE = "Plan 3D orientativ, generat de AI din schiță. Verifică-l cu schița înainte de a-l folosi.";
+export const FLOOR_PLAN_STATUS: Record<FloorPlanItem["status"], { label: string; state: "pending" | "published" | "error" }> = {
+  running: { label: "În lucru", state: "pending" },
+  succeeded: { label: "Reușit", state: "published" },
+  failed: { label: "Eșuat", state: "error" },
+};

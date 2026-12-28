@@ -43,7 +43,7 @@ const card = (id: string, over: Partial<DevelopmentPortalCard> = {}): Developmen
 
 test("„Ansambluri” stă în „Mai mult”, sub „Proprietăți”, ca în meniul site-ului", () => {
   const group = MORE_GROUPS.find((g) => g.title === "Proprietăți");
-  expect(group?.rows.map((r) => [r.label, r.pathname])).toEqual([["Ansambluri", "/developments"]]);
+  expect(group?.rows[0]).toMatchObject({ label: "Ansambluri", pathname: "/developments" });
   expect(MORE_GROUPS.map((g) => g.title)).toEqual([null, "Proprietăți", "Organizare", "Piață și marketing", "Cont"]);
 });
 
