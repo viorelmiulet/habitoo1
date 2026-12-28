@@ -98,6 +98,18 @@ import {
   searchMobileArgusListings,
   getMobileOwnerListing,
   allocateMobileDevelopmentUnits,
+  createMobileAcp,
+  createMobileAcpVersion,
+  generateMobileAcpReport,
+  getMobileAcp,
+  getMobileAcpForm,
+  getMobileAcpReportUrl,
+  listMobileAcp,
+  listMobileAcpReports,
+  listMobileAcpVersions,
+  rerunMobileAcp,
+  reviewMobileAcpComparables,
+  setMobileAcpComparable,
   getMobileDevelopment,
   getMobileDevelopmentPortals,
   listMobileDevelopmentCandidates,
@@ -142,6 +154,8 @@ import type { IdPhoto } from "./id-photo-types";
 import { type ContractDetail, type ContractFilters, contractFilterInput, type ContractLink, type ContractList, contractProblem, NO_CONTRACT_FILTERS } from "./contracts";
 import { problemKind, problemText, serverSentence } from "./problems";
 import { sampleContractCheck, sampleContractContact, sampleContractCreate, sampleContractForm, sampleContractInventory, sampleContractProperties, sampleContractProperty, sampleContractScan } from "./sample-data";
+import { sampleAcp, sampleAcpCreate, sampleAcpForm, sampleAcpList, sampleAcpNewVersion, sampleAcpOverride, sampleAcpReport, sampleAcpReports, sampleAcpReportUrl, sampleAcpRerun, sampleAcpReview, sampleAcpVersions } from "./sample-data";
+import { type AcpDetail, type AcpForm, acpListInput, type AcpOverride, type AcpPage, acpProblem, type AcpReports, type AcpVersions } from "./acp";
 import { sampleDevelopment, sampleDevelopmentAllocate, sampleDevelopmentCandidates, sampleDevelopmentPortals, sampleDevelopmentPortalsSave, sampleDevelopmentResume, sampleDevelopments, sampleDevelopmentSave, sampleDevelopmentsResync, sampleDevelopmentStoria, sampleDevelopmentUnits } from "./sample-data";
 import { type DevelopmentCandidate, type DevelopmentDetail, type DevelopmentFilters, type DevelopmentForm, type DevelopmentPage, type DevelopmentPortals, developmentFilterInput, developmentProblem, type DevelopmentResync, type DevelopmentUnitsPage, NO_DEVELOPMENT_FILTERS } from "./developments";
 import { sampleCollabClients, sampleCollabImport, sampleCollabMessage, sampleCollabOffer, sampleCollabOffers, sampleCollabOverview, sampleCollabPropose, sampleCollabProposals, sampleCollabStatus, sampleCollabThread } from "./sample-data";
@@ -352,6 +366,19 @@ type Store = {
   /** Without `confirm` the answer is the question to ask; with it the allocation starts on the server. */
   allocateDevelopmentUnits: (id: string, propertyIds: string[], confirm: boolean) => Promise<{ started: boolean; message: string }>;
   resyncDevelopments: (mode: "check" | "start") => Promise<DevelopmentResync>;
+  fetchAcpList: (q: string, offset: number, propertyId?: string | null) => Promise<AcpPage>;
+  fetchAcpForm: (q: string, propertyId?: string | null) => Promise<AcpForm>;
+  createAcp: (input: { propertyId: string; title: string; sources: Record<string, boolean> }) => Promise<{ id: string; message: string }>;
+  fetchAcp: (id: string) => Promise<AcpDetail>;
+  rerunAcp: (id: string) => Promise<{ ok: boolean; message: string }>;
+  setAcpComparable: (id: string, key: string, override: AcpOverride) => Promise<{ ok: boolean; message: string }>;
+  reviewAcp: (id: string) => Promise<{ ok: boolean; message: string }>;
+  fetchAcpVersions: (id: string) => Promise<AcpVersions>;
+  createAcpVersion: (id: string) => Promise<{ id: string; ok: boolean; message: string }>;
+  fetchAcpReports: (id: string) => Promise<AcpReports>;
+  generateAcpReport: (versionId: string, includeAppendix: boolean) => Promise<{ ok: boolean; message: string }>;
+  /** The server's temporary address of a report's PDF; handed to the screen that asked and kept nowhere. */
+  openAcpReport: (reportId: string) => Promise<{ url: string }>;
   contractFilters: ContractFilters;
   setContractFilters: (filters: ContractFilters) => void;
   /** The contracts the agent sees on the site too, with the filter choices and their names. */
@@ -419,6 +446,10 @@ export function ownerLoadProblem(error: unknown, what: "list" | "listing"): Owne
 }
 
 /** Why an Ansambluri screen could not load. */
+export function acpLoadProblem(error: unknown, what: "list" | "analysis" | "form" | "versions" | "reports"): OwnerProblem {
+  return acpProblem(problemKind(error), what, serverSentence(error));
+}
+
 export function developmentLoadProblem(error: unknown, what: "list" | "development" | "portals" | "resync"): OwnerProblem {
   return developmentProblem(problemKind(error), what, serverSentence(error));
 }
@@ -1443,6 +1474,22 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const findDevelopmentCandidates = useCallback(async (id: string, q: string) => (isSampleData() ? sampleDevelopmentCandidates(q) : listMobileDevelopmentCandidates(q.trim() ? { id, q: q.trim().slice(0, 100) } : { id })), []);
   const allocateDevelopmentUnits = useCallback(async (id: string, propertyIds: string[], confirm: boolean) => (isSampleData() ? sampleDevelopmentAllocate(propertyIds, confirm) : allocateMobileDevelopmentUnits({ id, propertyIds, confirm })), []);
   const resyncDevelopments = useCallback(async (mode: "check" | "start") => (isSampleData() ? sampleDevelopmentsResync(mode) : resyncMobileDevelopments(mode === "start" ? { mode, confirm: true } : { mode })), []);
+  const fetchAcpList = useCallback(async (q: string, offset: number, propertyId?: string | null) => (isSampleData() ? sampleAcpList(q, offset, propertyId) : listMobileAcp(acpListInput(q, offset, propertyId))), []);
+  const fetchAcpForm = useCallback(async (q: string, propertyId?: string | null) => (isSampleData() ? sampleAcpForm(q, propertyId) : getMobileAcpForm({ ...(q.trim() ? { q: q.trim().slice(0, 100) } : {}), ...(propertyId ? { propertyId } : {}) })), []);
+  const createAcp = useCallback(
+    async (input: { propertyId: string; title: string; sources: Record<string, boolean> }) =>
+      isSampleData() ? sampleAcpCreate() : createMobileAcp({ propertyId: input.propertyId, sources: input.sources, ...(input.title.trim() ? { title: input.title.trim().slice(0, 200) } : {}) }),
+    [],
+  );
+  const fetchAcp = useCallback(async (id: string) => (isSampleData() ? sampleAcp(id) : getMobileAcp({ id })), []);
+  const rerunAcp = useCallback(async (id: string) => (isSampleData() ? sampleAcpRerun() : rerunMobileAcp({ id })), []);
+  const setAcpComparable = useCallback(async (id: string, key: string, override: AcpOverride) => (isSampleData() ? sampleAcpOverride(key, override) : setMobileAcpComparable({ id, key, override })), []);
+  const reviewAcp = useCallback(async (id: string) => (isSampleData() ? sampleAcpReview() : reviewMobileAcpComparables({ id })), []);
+  const fetchAcpVersions = useCallback(async (id: string) => (isSampleData() ? sampleAcpVersions(id) : listMobileAcpVersions({ id })), []);
+  const createAcpVersion = useCallback(async (id: string) => (isSampleData() ? sampleAcpNewVersion() : createMobileAcpVersion({ id })), []);
+  const fetchAcpReports = useCallback(async (id: string) => (isSampleData() ? sampleAcpReports(id) : listMobileAcpReports({ id })), []);
+  const generateAcpReport = useCallback(async (versionId: string, includeAppendix: boolean) => (isSampleData() ? sampleAcpReport(versionId) : generateMobileAcpReport({ id: versionId, ...(includeAppendix ? { includeAppendix: true } : {}) })), []);
+  const openAcpReport = useCallback(async (reportId: string) => (isSampleData() ? sampleAcpReportUrl() : getMobileAcpReportUrl({ reportId })), []);
 
   // Contracte. Nothing a contract holds is kept here: each screen asks again, and the PDF address and the signing
   // links pass through to the screen that asked for them.
@@ -1680,6 +1727,18 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       findDevelopmentCandidates,
       allocateDevelopmentUnits,
       resyncDevelopments,
+      fetchAcpList,
+      fetchAcpForm,
+      createAcp,
+      fetchAcp,
+      rerunAcp,
+      setAcpComparable,
+      reviewAcp,
+      fetchAcpVersions,
+      createAcpVersion,
+      fetchAcpReports,
+      generateAcpReport,
+      openAcpReport,
       contractFilters,
       setContractFilters,
       fetchContracts,
@@ -1698,7 +1757,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       createContract,
       saveContractInventory,
     }),
-    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

@@ -1394,3 +1394,122 @@ export const DevelopmentResync = z.object({
   question: z.string(),
   canStart: z.boolean(),
 });
+
+// ——— ACP (analiza comparativă de piață) ———
+const acpLine = z.object({ label: z.string(), value: z.string() });
+const acpBadge = z.object({ label: z.string(), tone: z.string() });
+
+export const AcpSummary = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  statusLabel: z.string(),
+  tone: z.string(),
+  /** Data, numărul de comparabile și mediana, scrise ca pe site. */
+  line: z.string(),
+  /** Valoarea estimată, gata scrisă; lipsește când analiza nu are una. */
+  value: z.string().nullable(),
+});
+export const AcpListAsk = z.object({
+  q: z.string().trim().max(100).optional(),
+  offset: z.number().int().min(0).max(100000).optional(),
+  /** Doar analizele unei proprietăți, pentru legătura din fișa ei. */
+  propertyId: z.uuid().optional(),
+});
+export const AcpPage = z.object({ analyses: z.array(AcpSummary), total: z.number(), nextOffset: z.number().nullable() });
+
+export const AcpFormAsk = z.object({ q: z.string().trim().max(100).optional(), propertyId: z.uuid().optional() });
+export const AcpForm = z.object({
+  properties: z.array(z.object({ id: z.uuid(), label: z.string(), title: z.string(), rows: z.array(acpLine) })),
+  sources: z.array(z.object({ key: z.string(), name: z.string(), description: z.string(), enabled: z.boolean() })),
+  note: z.string(),
+});
+export const AcpCreateAsk = z.object({
+  propertyId: z.uuid(),
+  title: z.string().trim().max(200).optional(),
+  sources: z.record(z.string().max(40), z.boolean()).optional(),
+});
+export const AcpCreated = z.object({ id: z.uuid(), message: z.string() });
+
+export const AcpAsk = z.object({ id: z.uuid() });
+export const AcpComparable = z.object({
+  key: z.string(),
+  title: z.string(),
+  imageUrl: z.string().nullable(),
+  url: z.string().nullable(),
+  badges: z.array(acpBadge),
+  source: z.string(),
+  facts: z.string(),
+  reason: z.string(),
+  review: z.string().nullable(),
+  time: z.string().nullable(),
+  price: z.string(),
+  listed: z.string(),
+  perSqm: z.string().nullable(),
+  score: z.number(),
+  selected: z.boolean(),
+  suspect: z.boolean(),
+  /** Ce poate cere agentul pentru comparabil, cu eticheta butonului de pe site. */
+  actions: z.array(z.object({ override: z.string(), label: z.string() })),
+  scores: z.array(acpLine),
+  adjustments: z.array(z.object({ label: z.string(), basis: z.string(), amount: z.string(), positive: z.boolean() })),
+  adjustmentsEmpty: z.string().nullable(),
+  adjustmentsTotal: z.string().nullable(),
+});
+export const AcpDetail = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  eyebrow: z.string(),
+  statusLabel: z.string(),
+  tone: z.string(),
+  description: z.string(),
+  badges: z.array(acpBadge),
+  error: z.string().nullable(),
+  /** Explicația de pe site când nu sunt destule comparabile pentru o estimare. */
+  notice: z.string().nullable(),
+  warning: z.object({ title: z.string(), causes: z.array(z.string()) }).nullable(),
+  /** Valoarea, prețul recomandat, prețul pe metru pătrat și încrederea, cu valorile serverului. */
+  result: z.array(z.object({ label: z.string(), value: z.string(), hint: z.string().nullable(), strong: z.boolean() })),
+  target: z.object({ propertyId: z.uuid().nullable(), title: z.string(), location: z.string().nullable(), snapshot: z.string().nullable(), rows: z.array(acpLine) }),
+  chart: z.object({ rows: z.array(z.object({ key: z.string(), title: z.string(), value: z.string(), share: z.number() })), note: z.string().nullable() }),
+  chartEmpty: z.string().nullable(),
+  comparablesNote: z.string(),
+  comparablesEmpty: z.string().nullable(),
+  comparables: z.array(AcpComparable),
+  sources: z.array(z.object({ name: z.string(), used: z.string(), outcome: z.string().nullable() })),
+  published: z.array(z.object({ title: z.string(), intro: z.string(), lines: z.array(acpLine), note: z.string().nullable() })),
+  explanation: z.array(z.string()),
+  weights: z.array(acpLine),
+  thresholds: z.string(),
+  notes: z.array(z.string()),
+  rerunLabel: z.string(),
+  /** „Verificare AI”: lipsește când funcția e oprită pentru agenție; costul este cel de pe site. */
+  review: z.object({ label: z.string(), cost: z.number(), note: z.string(), canRun: z.boolean() }).nullable(),
+  webNote: z.string(),
+});
+export const AcpOverrideAsk = z.object({ id: z.uuid(), key: z.string().min(1).max(120), override: z.enum(["include", "exclude", "auto"]) });
+export const AcpDone = z.object({ ok: z.boolean(), message: z.string() });
+
+export const AcpVersions = z.object({
+  currentId: z.uuid(),
+  latestId: z.uuid(),
+  note: z.string(),
+  historic: z.string().nullable(),
+  empty: z.string().nullable(),
+  newVersionLabel: z.string(),
+  versions: z.array(z.object({ id: z.uuid(), title: z.string(), current: z.boolean(), badges: z.array(acpBadge), line: z.string(), rows: z.array(acpLine) })),
+});
+/** Versiunea nouă se deschide și când rularea ei a eșuat, ca pe site; `ok` spune care e cazul. */
+export const AcpNewVersion = z.object({ id: z.uuid(), ok: z.boolean(), message: z.string() });
+
+export const AcpReports = z.object({
+  note: z.string(),
+  generateLabel: z.string(),
+  appendixLabel: z.string(),
+  empty: z.string(),
+  versions: z.array(z.object({ id: z.uuid(), label: z.string(), line: z.string() })),
+  reports: z.array(z.object({ id: z.uuid(), analysisId: z.uuid(), title: z.string(), line: z.string(), error: z.string().nullable(), stateLabel: z.string(), tone: z.string(), hasFile: z.boolean() })),
+});
+export const AcpReportAsk = z.object({ id: z.uuid(), includeAppendix: z.boolean().optional() });
+export const AcpReportUrlAsk = z.object({ reportId: z.uuid() });
+/** Adresa temporară a PDF-ului (10 minute); nu se păstrează pe telefon. */
+export const AcpReportUrl = z.object({ url: z.string() });

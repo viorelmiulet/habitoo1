@@ -191,6 +191,7 @@ import { Route as ApiPublicMailgunInboundRouteImport } from './routes/api/public
 import { Route as ApiPublicMarketListingsUpsertRouteImport } from './routes/api/public/market-listings/upsert'
 import { Route as ApiPublicMetaDataDeletionRouteImport } from './routes/api/public/meta/data-deletion'
 import { Route as ApiPublicMetaDeauthorizeRouteImport } from './routes/api/public/meta/deauthorize'
+import { Route as ApiPublicMobileAcpRouteImport } from './routes/api/public/mobile/acp'
 import { Route as ApiPublicMobileActivitiesRouteImport } from './routes/api/public/mobile/activities'
 import { Route as ApiPublicMobileAgentsRouteImport } from './routes/api/public/mobile/agents'
 import { Route as ApiPublicMobileAiRouteImport } from './routes/api/public/mobile/ai'
@@ -243,6 +244,9 @@ import { Route as ApiPublicFeedProperstarAgencyKeyRouteImport } from './routes/a
 import { Route as ApiPublicHomepitchV1PropertiesRouteImport } from './routes/api/public/homepitch/v1/properties'
 import { Route as ApiPublicListingsMediaIdRouteImport } from './routes/api/public/listings/media.$id'
 import { Route as ApiPublicMetaOauthCallbackRouteImport } from './routes/api/public/meta/oauth.callback'
+import { Route as ApiPublicMobileAcpIdRouteImport } from './routes/api/public/mobile/acp.$id'
+import { Route as ApiPublicMobileAcpFormRouteImport } from './routes/api/public/mobile/acp.form'
+import { Route as ApiPublicMobileAcpReportUrlRouteImport } from './routes/api/public/mobile/acp.report-url'
 import { Route as ApiPublicMobileActivitiesIdRouteImport } from './routes/api/public/mobile/activities.$id'
 import { Route as ApiPublicMobileArgusPlacesRouteImport } from './routes/api/public/mobile/argus.places'
 import { Route as ApiPublicMobileArgusSearchRouteImport } from './routes/api/public/mobile/argus.search'
@@ -307,6 +311,10 @@ import { Route as ApiPublicFeedProperstarAgencyOfficeIdRouteImport } from './rou
 import { Route as ApiPublicFeedProperstarChar91indexChar93IndexKeyRouteImport } from './routes/api/public/feed/properstar/[index]/$indexKey'
 import { Route as ApiPublicHomepitchV1AgentsMeRouteImport } from './routes/api/public/homepitch/v1/agents.me'
 import { Route as ApiPublicHomepitchV1PropertiesIdRouteImport } from './routes/api/public/homepitch/v1/properties.$id'
+import { Route as ApiPublicMobileAcpIdComparableRouteImport } from './routes/api/public/mobile/acp.$id.comparable'
+import { Route as ApiPublicMobileAcpIdReportsRouteImport } from './routes/api/public/mobile/acp.$id.reports'
+import { Route as ApiPublicMobileAcpIdReviewRouteImport } from './routes/api/public/mobile/acp.$id.review'
+import { Route as ApiPublicMobileAcpIdVersionsRouteImport } from './routes/api/public/mobile/acp.$id.versions'
 import { Route as ApiPublicMobileArgusListingsIdRouteImport } from './routes/api/public/mobile/argus.listings.$id'
 import { Route as ApiPublicMobileCollaborationOffersIdRouteImport } from './routes/api/public/mobile/collaboration.offers.$id'
 import { Route as ApiPublicMobileCollaborationProposalsIdRouteImport } from './routes/api/public/mobile/collaboration.proposals.$id'
@@ -1395,6 +1403,11 @@ const ApiPublicMetaDeauthorizeRoute =
     path: '/api/public/meta/deauthorize',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileAcpRoute = ApiPublicMobileAcpRouteImport.update({
+  id: '/api/public/mobile/acp',
+  path: '/api/public/mobile/acp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMobileActivitiesRoute =
   ApiPublicMobileActivitiesRouteImport.update({
     id: '/api/public/mobile/activities',
@@ -1686,6 +1699,22 @@ const ApiPublicMetaOauthCallbackRoute =
     id: '/api/public/meta/oauth/callback',
     path: '/api/public/meta/oauth/callback',
     getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileAcpIdRoute = ApiPublicMobileAcpIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicMobileAcpRoute,
+} as any)
+const ApiPublicMobileAcpFormRoute = ApiPublicMobileAcpFormRouteImport.update({
+  id: '/form',
+  path: '/form',
+  getParentRoute: () => ApiPublicMobileAcpRoute,
+} as any)
+const ApiPublicMobileAcpReportUrlRoute =
+  ApiPublicMobileAcpReportUrlRouteImport.update({
+    id: '/report-url',
+    path: '/report-url',
+    getParentRoute: () => ApiPublicMobileAcpRoute,
   } as any)
 const ApiPublicMobileActivitiesIdRoute =
   ApiPublicMobileActivitiesIdRouteImport.update({
@@ -2060,6 +2089,30 @@ const ApiPublicHomepitchV1PropertiesIdRoute =
     id: '/$id',
     path: '/$id',
     getParentRoute: () => ApiPublicHomepitchV1PropertiesRoute,
+  } as any)
+const ApiPublicMobileAcpIdComparableRoute =
+  ApiPublicMobileAcpIdComparableRouteImport.update({
+    id: '/comparable',
+    path: '/comparable',
+    getParentRoute: () => ApiPublicMobileAcpIdRoute,
+  } as any)
+const ApiPublicMobileAcpIdReportsRoute =
+  ApiPublicMobileAcpIdReportsRouteImport.update({
+    id: '/reports',
+    path: '/reports',
+    getParentRoute: () => ApiPublicMobileAcpIdRoute,
+  } as any)
+const ApiPublicMobileAcpIdReviewRoute =
+  ApiPublicMobileAcpIdReviewRouteImport.update({
+    id: '/review',
+    path: '/review',
+    getParentRoute: () => ApiPublicMobileAcpIdRoute,
+  } as any)
+const ApiPublicMobileAcpIdVersionsRoute =
+  ApiPublicMobileAcpIdVersionsRouteImport.update({
+    id: '/versions',
+    path: '/versions',
+    getParentRoute: () => ApiPublicMobileAcpIdRoute,
   } as any)
 const ApiPublicMobileArgusListingsIdRoute =
   ApiPublicMobileArgusListingsIdRouteImport.update({
@@ -2682,6 +2735,7 @@ export interface FileRoutesByFullPath {
   '/api/public/market-listings/upsert': typeof ApiPublicMarketListingsUpsertRoute
   '/api/public/meta/data-deletion': typeof ApiPublicMetaDataDeletionRoute
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
+  '/api/public/mobile/acp': typeof ApiPublicMobileAcpRouteWithChildren
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
@@ -2744,6 +2798,9 @@ export interface FileRoutesByFullPath {
   '/api/public/homepitch/v1/properties': typeof ApiPublicHomepitchV1PropertiesRouteWithChildren
   '/api/public/listings/media/$id': typeof ApiPublicListingsMediaIdRoute
   '/api/public/meta/oauth/callback': typeof ApiPublicMetaOauthCallbackRoute
+  '/api/public/mobile/acp/$id': typeof ApiPublicMobileAcpIdRouteWithChildren
+  '/api/public/mobile/acp/form': typeof ApiPublicMobileAcpFormRoute
+  '/api/public/mobile/acp/report-url': typeof ApiPublicMobileAcpReportUrlRoute
   '/api/public/mobile/activities/$id': typeof ApiPublicMobileActivitiesIdRoute
   '/api/public/mobile/argus/places': typeof ApiPublicMobileArgusPlacesRoute
   '/api/public/mobile/argus/search': typeof ApiPublicMobileArgusSearchRoute
@@ -2809,6 +2866,10 @@ export interface FileRoutesByFullPath {
   '/api/public/feed/properstar/index/$indexKey': typeof ApiPublicFeedProperstarChar91indexChar93IndexKeyRoute
   '/api/public/homepitch/v1/agents/me': typeof ApiPublicHomepitchV1AgentsMeRoute
   '/api/public/homepitch/v1/properties/$id': typeof ApiPublicHomepitchV1PropertiesIdRoute
+  '/api/public/mobile/acp/$id/comparable': typeof ApiPublicMobileAcpIdComparableRoute
+  '/api/public/mobile/acp/$id/reports': typeof ApiPublicMobileAcpIdReportsRoute
+  '/api/public/mobile/acp/$id/review': typeof ApiPublicMobileAcpIdReviewRoute
+  '/api/public/mobile/acp/$id/versions': typeof ApiPublicMobileAcpIdVersionsRoute
   '/api/public/mobile/argus/listings/$id': typeof ApiPublicMobileArgusListingsIdRouteWithChildren
   '/api/public/mobile/collaboration/offers/$id': typeof ApiPublicMobileCollaborationOffersIdRouteWithChildren
   '/api/public/mobile/collaboration/proposals/$id': typeof ApiPublicMobileCollaborationProposalsIdRouteWithChildren
@@ -3052,6 +3113,7 @@ export interface FileRoutesByTo {
   '/api/public/market-listings/upsert': typeof ApiPublicMarketListingsUpsertRoute
   '/api/public/meta/data-deletion': typeof ApiPublicMetaDataDeletionRoute
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
+  '/api/public/mobile/acp': typeof ApiPublicMobileAcpRouteWithChildren
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
@@ -3114,6 +3176,9 @@ export interface FileRoutesByTo {
   '/api/public/homepitch/v1/properties': typeof ApiPublicHomepitchV1PropertiesRouteWithChildren
   '/api/public/listings/media/$id': typeof ApiPublicListingsMediaIdRoute
   '/api/public/meta/oauth/callback': typeof ApiPublicMetaOauthCallbackRoute
+  '/api/public/mobile/acp/$id': typeof ApiPublicMobileAcpIdRouteWithChildren
+  '/api/public/mobile/acp/form': typeof ApiPublicMobileAcpFormRoute
+  '/api/public/mobile/acp/report-url': typeof ApiPublicMobileAcpReportUrlRoute
   '/api/public/mobile/activities/$id': typeof ApiPublicMobileActivitiesIdRoute
   '/api/public/mobile/argus/places': typeof ApiPublicMobileArgusPlacesRoute
   '/api/public/mobile/argus/search': typeof ApiPublicMobileArgusSearchRoute
@@ -3179,6 +3244,10 @@ export interface FileRoutesByTo {
   '/api/public/feed/properstar/index/$indexKey': typeof ApiPublicFeedProperstarChar91indexChar93IndexKeyRoute
   '/api/public/homepitch/v1/agents/me': typeof ApiPublicHomepitchV1AgentsMeRoute
   '/api/public/homepitch/v1/properties/$id': typeof ApiPublicHomepitchV1PropertiesIdRoute
+  '/api/public/mobile/acp/$id/comparable': typeof ApiPublicMobileAcpIdComparableRoute
+  '/api/public/mobile/acp/$id/reports': typeof ApiPublicMobileAcpIdReportsRoute
+  '/api/public/mobile/acp/$id/review': typeof ApiPublicMobileAcpIdReviewRoute
+  '/api/public/mobile/acp/$id/versions': typeof ApiPublicMobileAcpIdVersionsRoute
   '/api/public/mobile/argus/listings/$id': typeof ApiPublicMobileArgusListingsIdRouteWithChildren
   '/api/public/mobile/collaboration/offers/$id': typeof ApiPublicMobileCollaborationOffersIdRouteWithChildren
   '/api/public/mobile/collaboration/proposals/$id': typeof ApiPublicMobileCollaborationProposalsIdRouteWithChildren
@@ -3428,6 +3497,7 @@ export interface FileRoutesById {
   '/api/public/market-listings/upsert': typeof ApiPublicMarketListingsUpsertRoute
   '/api/public/meta/data-deletion': typeof ApiPublicMetaDataDeletionRoute
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
+  '/api/public/mobile/acp': typeof ApiPublicMobileAcpRouteWithChildren
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
@@ -3490,6 +3560,9 @@ export interface FileRoutesById {
   '/api/public/homepitch/v1/properties': typeof ApiPublicHomepitchV1PropertiesRouteWithChildren
   '/api/public/listings/media/$id': typeof ApiPublicListingsMediaIdRoute
   '/api/public/meta/oauth/callback': typeof ApiPublicMetaOauthCallbackRoute
+  '/api/public/mobile/acp/$id': typeof ApiPublicMobileAcpIdRouteWithChildren
+  '/api/public/mobile/acp/form': typeof ApiPublicMobileAcpFormRoute
+  '/api/public/mobile/acp/report-url': typeof ApiPublicMobileAcpReportUrlRoute
   '/api/public/mobile/activities/$id': typeof ApiPublicMobileActivitiesIdRoute
   '/api/public/mobile/argus/places': typeof ApiPublicMobileArgusPlacesRoute
   '/api/public/mobile/argus/search': typeof ApiPublicMobileArgusSearchRoute
@@ -3555,6 +3628,10 @@ export interface FileRoutesById {
   '/api/public/feed/properstar/index/$indexKey': typeof ApiPublicFeedProperstarChar91indexChar93IndexKeyRoute
   '/api/public/homepitch/v1/agents/me': typeof ApiPublicHomepitchV1AgentsMeRoute
   '/api/public/homepitch/v1/properties/$id': typeof ApiPublicHomepitchV1PropertiesIdRoute
+  '/api/public/mobile/acp/$id/comparable': typeof ApiPublicMobileAcpIdComparableRoute
+  '/api/public/mobile/acp/$id/reports': typeof ApiPublicMobileAcpIdReportsRoute
+  '/api/public/mobile/acp/$id/review': typeof ApiPublicMobileAcpIdReviewRoute
+  '/api/public/mobile/acp/$id/versions': typeof ApiPublicMobileAcpIdVersionsRoute
   '/api/public/mobile/argus/listings/$id': typeof ApiPublicMobileArgusListingsIdRouteWithChildren
   '/api/public/mobile/collaboration/offers/$id': typeof ApiPublicMobileCollaborationOffersIdRouteWithChildren
   '/api/public/mobile/collaboration/proposals/$id': typeof ApiPublicMobileCollaborationProposalsIdRouteWithChildren
@@ -3804,6 +3881,7 @@ export interface FileRouteTypes {
     | '/api/public/market-listings/upsert'
     | '/api/public/meta/data-deletion'
     | '/api/public/meta/deauthorize'
+    | '/api/public/mobile/acp'
     | '/api/public/mobile/activities'
     | '/api/public/mobile/agents'
     | '/api/public/mobile/ai'
@@ -3866,6 +3944,9 @@ export interface FileRouteTypes {
     | '/api/public/homepitch/v1/properties'
     | '/api/public/listings/media/$id'
     | '/api/public/meta/oauth/callback'
+    | '/api/public/mobile/acp/$id'
+    | '/api/public/mobile/acp/form'
+    | '/api/public/mobile/acp/report-url'
     | '/api/public/mobile/activities/$id'
     | '/api/public/mobile/argus/places'
     | '/api/public/mobile/argus/search'
@@ -3931,6 +4012,10 @@ export interface FileRouteTypes {
     | '/api/public/feed/properstar/index/$indexKey'
     | '/api/public/homepitch/v1/agents/me'
     | '/api/public/homepitch/v1/properties/$id'
+    | '/api/public/mobile/acp/$id/comparable'
+    | '/api/public/mobile/acp/$id/reports'
+    | '/api/public/mobile/acp/$id/review'
+    | '/api/public/mobile/acp/$id/versions'
     | '/api/public/mobile/argus/listings/$id'
     | '/api/public/mobile/collaboration/offers/$id'
     | '/api/public/mobile/collaboration/proposals/$id'
@@ -4174,6 +4259,7 @@ export interface FileRouteTypes {
     | '/api/public/market-listings/upsert'
     | '/api/public/meta/data-deletion'
     | '/api/public/meta/deauthorize'
+    | '/api/public/mobile/acp'
     | '/api/public/mobile/activities'
     | '/api/public/mobile/agents'
     | '/api/public/mobile/ai'
@@ -4236,6 +4322,9 @@ export interface FileRouteTypes {
     | '/api/public/homepitch/v1/properties'
     | '/api/public/listings/media/$id'
     | '/api/public/meta/oauth/callback'
+    | '/api/public/mobile/acp/$id'
+    | '/api/public/mobile/acp/form'
+    | '/api/public/mobile/acp/report-url'
     | '/api/public/mobile/activities/$id'
     | '/api/public/mobile/argus/places'
     | '/api/public/mobile/argus/search'
@@ -4301,6 +4390,10 @@ export interface FileRouteTypes {
     | '/api/public/feed/properstar/index/$indexKey'
     | '/api/public/homepitch/v1/agents/me'
     | '/api/public/homepitch/v1/properties/$id'
+    | '/api/public/mobile/acp/$id/comparable'
+    | '/api/public/mobile/acp/$id/reports'
+    | '/api/public/mobile/acp/$id/review'
+    | '/api/public/mobile/acp/$id/versions'
     | '/api/public/mobile/argus/listings/$id'
     | '/api/public/mobile/collaboration/offers/$id'
     | '/api/public/mobile/collaboration/proposals/$id'
@@ -4549,6 +4642,7 @@ export interface FileRouteTypes {
     | '/api/public/market-listings/upsert'
     | '/api/public/meta/data-deletion'
     | '/api/public/meta/deauthorize'
+    | '/api/public/mobile/acp'
     | '/api/public/mobile/activities'
     | '/api/public/mobile/agents'
     | '/api/public/mobile/ai'
@@ -4611,6 +4705,9 @@ export interface FileRouteTypes {
     | '/api/public/homepitch/v1/properties'
     | '/api/public/listings/media/$id'
     | '/api/public/meta/oauth/callback'
+    | '/api/public/mobile/acp/$id'
+    | '/api/public/mobile/acp/form'
+    | '/api/public/mobile/acp/report-url'
     | '/api/public/mobile/activities/$id'
     | '/api/public/mobile/argus/places'
     | '/api/public/mobile/argus/search'
@@ -4676,6 +4773,10 @@ export interface FileRouteTypes {
     | '/api/public/feed/properstar/index/$indexKey'
     | '/api/public/homepitch/v1/agents/me'
     | '/api/public/homepitch/v1/properties/$id'
+    | '/api/public/mobile/acp/$id/comparable'
+    | '/api/public/mobile/acp/$id/reports'
+    | '/api/public/mobile/acp/$id/review'
+    | '/api/public/mobile/acp/$id/versions'
     | '/api/public/mobile/argus/listings/$id'
     | '/api/public/mobile/collaboration/offers/$id'
     | '/api/public/mobile/collaboration/proposals/$id'
@@ -4855,6 +4956,7 @@ export interface RootRouteChildren {
   ApiPublicMarketListingsUpsertRoute: typeof ApiPublicMarketListingsUpsertRoute
   ApiPublicMetaDataDeletionRoute: typeof ApiPublicMetaDataDeletionRoute
   ApiPublicMetaDeauthorizeRoute: typeof ApiPublicMetaDeauthorizeRoute
+  ApiPublicMobileAcpRoute: typeof ApiPublicMobileAcpRouteWithChildren
   ApiPublicMobileActivitiesRoute: typeof ApiPublicMobileActivitiesRouteWithChildren
   ApiPublicMobileAgentsRoute: typeof ApiPublicMobileAgentsRoute
   ApiPublicMobileAiRoute: typeof ApiPublicMobileAiRoute
@@ -6240,6 +6342,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMetaDeauthorizeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/acp': {
+      id: '/api/public/mobile/acp'
+      path: '/api/public/mobile/acp'
+      fullPath: '/api/public/mobile/acp'
+      preLoaderRoute: typeof ApiPublicMobileAcpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/activities': {
       id: '/api/public/mobile/activities'
       path: '/api/public/mobile/activities'
@@ -6603,6 +6712,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/meta/oauth/callback'
       preLoaderRoute: typeof ApiPublicMetaOauthCallbackRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/acp/$id': {
+      id: '/api/public/mobile/acp/$id'
+      path: '/$id'
+      fullPath: '/api/public/mobile/acp/$id'
+      preLoaderRoute: typeof ApiPublicMobileAcpIdRouteImport
+      parentRoute: typeof ApiPublicMobileAcpRoute
+    }
+    '/api/public/mobile/acp/form': {
+      id: '/api/public/mobile/acp/form'
+      path: '/form'
+      fullPath: '/api/public/mobile/acp/form'
+      preLoaderRoute: typeof ApiPublicMobileAcpFormRouteImport
+      parentRoute: typeof ApiPublicMobileAcpRoute
+    }
+    '/api/public/mobile/acp/report-url': {
+      id: '/api/public/mobile/acp/report-url'
+      path: '/report-url'
+      fullPath: '/api/public/mobile/acp/report-url'
+      preLoaderRoute: typeof ApiPublicMobileAcpReportUrlRouteImport
+      parentRoute: typeof ApiPublicMobileAcpRoute
     }
     '/api/public/mobile/activities/$id': {
       id: '/api/public/mobile/activities/$id'
@@ -7051,6 +7181,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/homepitch/v1/properties/$id'
       preLoaderRoute: typeof ApiPublicHomepitchV1PropertiesIdRouteImport
       parentRoute: typeof ApiPublicHomepitchV1PropertiesRoute
+    }
+    '/api/public/mobile/acp/$id/comparable': {
+      id: '/api/public/mobile/acp/$id/comparable'
+      path: '/comparable'
+      fullPath: '/api/public/mobile/acp/$id/comparable'
+      preLoaderRoute: typeof ApiPublicMobileAcpIdComparableRouteImport
+      parentRoute: typeof ApiPublicMobileAcpIdRoute
+    }
+    '/api/public/mobile/acp/$id/reports': {
+      id: '/api/public/mobile/acp/$id/reports'
+      path: '/reports'
+      fullPath: '/api/public/mobile/acp/$id/reports'
+      preLoaderRoute: typeof ApiPublicMobileAcpIdReportsRouteImport
+      parentRoute: typeof ApiPublicMobileAcpIdRoute
+    }
+    '/api/public/mobile/acp/$id/review': {
+      id: '/api/public/mobile/acp/$id/review'
+      path: '/review'
+      fullPath: '/api/public/mobile/acp/$id/review'
+      preLoaderRoute: typeof ApiPublicMobileAcpIdReviewRouteImport
+      parentRoute: typeof ApiPublicMobileAcpIdRoute
+    }
+    '/api/public/mobile/acp/$id/versions': {
+      id: '/api/public/mobile/acp/$id/versions'
+      path: '/versions'
+      fullPath: '/api/public/mobile/acp/$id/versions'
+      preLoaderRoute: typeof ApiPublicMobileAcpIdVersionsRouteImport
+      parentRoute: typeof ApiPublicMobileAcpIdRoute
     }
     '/api/public/mobile/argus/listings/$id': {
       id: '/api/public/mobile/argus/listings/$id'
@@ -7833,6 +7991,38 @@ const AgentiiRouteChildren: AgentiiRouteChildren = {
 
 const AgentiiRouteWithChildren =
   AgentiiRoute._addFileChildren(AgentiiRouteChildren)
+
+interface ApiPublicMobileAcpIdRouteChildren {
+  ApiPublicMobileAcpIdComparableRoute: typeof ApiPublicMobileAcpIdComparableRoute
+  ApiPublicMobileAcpIdReportsRoute: typeof ApiPublicMobileAcpIdReportsRoute
+  ApiPublicMobileAcpIdReviewRoute: typeof ApiPublicMobileAcpIdReviewRoute
+  ApiPublicMobileAcpIdVersionsRoute: typeof ApiPublicMobileAcpIdVersionsRoute
+}
+
+const ApiPublicMobileAcpIdRouteChildren: ApiPublicMobileAcpIdRouteChildren = {
+  ApiPublicMobileAcpIdComparableRoute: ApiPublicMobileAcpIdComparableRoute,
+  ApiPublicMobileAcpIdReportsRoute: ApiPublicMobileAcpIdReportsRoute,
+  ApiPublicMobileAcpIdReviewRoute: ApiPublicMobileAcpIdReviewRoute,
+  ApiPublicMobileAcpIdVersionsRoute: ApiPublicMobileAcpIdVersionsRoute,
+}
+
+const ApiPublicMobileAcpIdRouteWithChildren =
+  ApiPublicMobileAcpIdRoute._addFileChildren(ApiPublicMobileAcpIdRouteChildren)
+
+interface ApiPublicMobileAcpRouteChildren {
+  ApiPublicMobileAcpIdRoute: typeof ApiPublicMobileAcpIdRouteWithChildren
+  ApiPublicMobileAcpFormRoute: typeof ApiPublicMobileAcpFormRoute
+  ApiPublicMobileAcpReportUrlRoute: typeof ApiPublicMobileAcpReportUrlRoute
+}
+
+const ApiPublicMobileAcpRouteChildren: ApiPublicMobileAcpRouteChildren = {
+  ApiPublicMobileAcpIdRoute: ApiPublicMobileAcpIdRouteWithChildren,
+  ApiPublicMobileAcpFormRoute: ApiPublicMobileAcpFormRoute,
+  ApiPublicMobileAcpReportUrlRoute: ApiPublicMobileAcpReportUrlRoute,
+}
+
+const ApiPublicMobileAcpRouteWithChildren =
+  ApiPublicMobileAcpRoute._addFileChildren(ApiPublicMobileAcpRouteChildren)
 
 interface ApiPublicMobileActivitiesRouteChildren {
   ApiPublicMobileActivitiesIdRoute: typeof ApiPublicMobileActivitiesIdRoute
@@ -8676,6 +8866,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMarketListingsUpsertRoute: ApiPublicMarketListingsUpsertRoute,
   ApiPublicMetaDataDeletionRoute: ApiPublicMetaDataDeletionRoute,
   ApiPublicMetaDeauthorizeRoute: ApiPublicMetaDeauthorizeRoute,
+  ApiPublicMobileAcpRoute: ApiPublicMobileAcpRouteWithChildren,
   ApiPublicMobileActivitiesRoute: ApiPublicMobileActivitiesRouteWithChildren,
   ApiPublicMobileAgentsRoute: ApiPublicMobileAgentsRoute,
   ApiPublicMobileAiRoute: ApiPublicMobileAiRoute,

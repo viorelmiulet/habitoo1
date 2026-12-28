@@ -15,6 +15,7 @@ import { type OwnerComment, type OwnerFilters, type OwnerListing, type OwnerList
 import type { ContractContactPrefill, ContractDraft, ContractForm, ContractPropertyPrefill, DraftCheck, IdentityScan, InventoryItem } from "./contract-new";
 import type { ContractDetail, ContractFilters, ContractLink, ContractList } from "./contracts";
 import type { Viewing } from "./schedule";
+import type { AcpDetail, AcpForm, AcpPage, AcpReports, AcpVersions } from "./acp";
 import type { Development, DevelopmentCandidate, DevelopmentDetail, DevelopmentFilters, DevelopmentForm, DevelopmentPage, DevelopmentPortals, DevelopmentResync, DevelopmentUnitsPage } from "./developments";
 import { type CollabClient, type CollabFilters, type CollabImportResult, type CollabOffer, type CollabOfferDetail, type CollabOfferPage, type CollabOverview, type CollabProposal, type CollabProposals, type CollabThread, collabNumber } from "./collaboration";
 
@@ -1139,3 +1140,167 @@ export function sampleDevelopmentsResync(mode: "check" | "start"): DevelopmentRe
     warning: "1 copie va fi ștearsă, fiindcă originalul ei a fost șters, și va fi retrasă de pe portaluri.", question, canStart: true,
   };
 }
+
+// ---------- ACP ----------
+// Invented analyses. Every value is written text, as the CRM sends it: nothing is computed here; an excluded
+// comparable only changes its labels, so the screens can be seen without a server.
+
+const ACP_NOTE = "Interpretarea AI, compararea a două versiuni și aplicarea prețului recomandat se fac pe site.";
+const ACP_SOURCES = [
+  { key: "own_properties", name: "Proprietățile mele", description: "Portofoliul agenției tale, inclusiv istoricul de prețuri.", enabled: true },
+  { key: "collaboration", name: "Colaborare", description: "Ofertele deschise colaborării de către agențiile partenere.", enabled: true },
+  { key: "portal", name: "Portaluri", description: "Oferte de piață — particulari și agenții.", enabled: true },
+];
+const ACP_SCORES = [["Locație (25%)", "100"], ["Suprafață utilă (20%)", "94"], ["Număr camere (15%)", "100"], ["Distanță (10%)", "88"], ["Etaj (10%)", "80"], ["An construcție (5%)", "90"], ["Stare (5%)", "100"], ["Dotări (5%)", "60"], ["Alte criterii (5%)", "60"]].map(([label, value]) => ({ label: label!, value: value! }));
+type SampleAcpState = { selected: boolean; manual: "include" | "exclude" | null };
+let acpState: Record<string, SampleAcpState> = { a: { selected: true, manual: null }, b: { selected: true, manual: null }, c: { selected: true, manual: null }, d: { selected: false, manual: null } };
+let acpReviewed = false;
+let acpVersion = 2;
+let acpCreated = 0;
+let acpReports: AcpReports["reports"] = [];
+
+const ACP_IDS = { flat: id(1300), thin: id(1301), old: id(1302) };
+const ACP_PROPERTIES: AcpForm["properties"] = [
+  { id: id(1310), label: "HB-1024 · Apartament 2 camere, Parcul Teilor", title: "Apartament 2 camere, Parcul Teilor", rows: [["Camere", "2"], ["Suprafață utilă", "54 mp"], ["Etaj", "3"], ["Zonă", "Parcul Teilor"], ["An construcție", "2015"], ["Stare", "finisat"], ["Preț", "125.000 EUR"], ["Preț / mp", "2.315 EUR"]].map(([label, value]) => ({ label: label!, value: value! })) },
+  { id: id(1311), label: "HB-1031 · Casă cu grădină, Centru", title: "Casă cu grădină, Centru", rows: [["Camere", "4"], ["Suprafață utilă", "—"], ["Etaj", "—"], ["Zonă", "Centru"], ["An construcție", "—"], ["Stare", "—"], ["Preț", "—"], ["Preț / mp", "—"]].map(([label, value]) => ({ label: label!, value: value! })) },
+  { id: id(1312), label: "HB-1040 · Garsonieră lângă universitate, cu balcon și loc de parcare", title: "Garsonieră lângă universitate, cu balcon și loc de parcare", rows: [["Camere", "1"], ["Suprafață utilă", "31 mp"], ["Etaj", "5"], ["Zonă", "Universitate"], ["An construcție", "1984"], ["Stare", "renovat"], ["Preț", "62.000 EUR"], ["Preț / mp", "2.000 EUR"]].map(([label, value]) => ({ label: label!, value: value! })) },
+];
+
+export function sampleAcpList(q: string, offset: number, propertyId?: string | null): AcpPage {
+  const all: AcpPage["analyses"] = [
+    ...Array.from({ length: acpCreated }, (_, i) => ({ id: id(1320 + i), title: "ACP · Analiză nouă de exemplu", statusLabel: "Finalizată", tone: "success", line: "28.12.2026 · 8 comparabile · median 2.230 EUR/mp", value: "120.400 EUR" })),
+    { id: ACP_IDS.flat, title: "ACP · Apartament 2 camere, Parcul Teilor", statusLabel: "Finalizată", tone: "success", line: "27.12.2026 · 8 comparabile · median 2.230 EUR/mp", value: "120.400 EUR" },
+    { id: ACP_IDS.thin, title: "ACP · Casă cu grădină, Centru", statusLabel: "Finalizată", tone: "success", line: "20.12.2026 · 0 comparabile", value: null },
+    { id: ACP_IDS.old, title: "ACP · Garsonieră lângă universitate, cu balcon și loc de parcare", statusLabel: "Ciornă", tone: "neutral", line: "02.12.2026 · 3 comparabile", value: null },
+  ];
+  const term = q.trim().toLowerCase();
+  const found = all.filter((a) => (!term || a.title.toLowerCase().includes(term)) && (!propertyId || a.id === ACP_IDS.flat || a.id.startsWith(id(1320).slice(0, 30))));
+  return { analyses: offset === 0 ? found : [], total: found.length, nextOffset: null };
+}
+
+export function sampleAcpForm(q: string, propertyId?: string | null): AcpForm {
+  const term = q.trim().toLowerCase();
+  const chosen = ACP_PROPERTIES.find((p) => p.id === propertyId);
+  const rest = ACP_PROPERTIES.filter((p) => p !== chosen && (!term || p.label.toLowerCase().includes(term)));
+  return { properties: chosen ? [chosen, ...rest] : rest, sources: ACP_SOURCES, note: "Motorul rulează imediat: selectează comparabilele, aplică ajustările și calculează statisticile, determinist și fără AI." };
+}
+
+export function sampleAcpCreate(): { id: string; message: string } {
+  acpCreated += 1;
+  return { id: id(1320 + acpCreated - 1), message: "Analiză finalizată" };
+}
+
+function sampleAcpComparable(key: string, title: string, score: number, price: string, tier: string, tone: string, photo: string | null): AcpDetail["comparables"][number] {
+  const state = acpState[key] ?? { selected: false, manual: null };
+  const suspect = acpReviewed && key === "c";
+  const badges = [{ label: tier, tone }];
+  if (suspect) badges.push({ label: "Suspect (AI)", tone: "warning" });
+  else if (acpReviewed && state.selected) badges.push({ label: "OK (AI)", tone: "success" });
+  if (state.manual) badges.push({ label: state.manual === "include" ? "Inclus manual" : "Exclus manual", tone: "info" });
+  return {
+    key, title, imageUrl: photo, url: key === "d" ? null : "https://example.com/anunt", badges,
+    source: `${key === "a" ? "Proprietățile mele" : "Piață"} · Parcul Teilor, Orașul Exemplu`, facts: "2 camere · 52 mp · etaj 2 · 2014 · finisat",
+    reason: state.manual ? (state.selected ? "Inclus manual de utilizator." : "Exclus manual de utilizator.") : state.selected ? `Scor ${score}: folosit în calcul.` : `Scor ${score}: sub pragul de 70.`,
+    review: suspect && state.selected ? "Verificare AI: Prețul este mult sub celelalte oferte din zonă." : null,
+    time: key === "b" ? "Ajustare în timp: 115.000 EUR din T2 2026 × 1.02 = 117.300 EUR la T4 2026 (indice național)." : null,
+    price, listed: "preț listat 118.000 EUR", perSqm: "2.230 EUR/mp ajustat", score, selected: state.selected, suspect: suspect && state.selected,
+    actions: [state.selected ? { override: "exclude", label: "Exclude" } : { override: "include", label: "Include" }, ...(state.manual ? [{ override: "auto", label: "Revino la automat" }] : [])],
+    scores: ACP_SCORES,
+    adjustments: key === "d" ? [] : [{ label: "Suprafață utilă", basis: "2 mp în plus la proprietatea ta", amount: "+4.200 EUR", positive: true }, { label: "Etaj", basis: "un etaj diferență", amount: "-1.770 EUR", positive: false }],
+    adjustmentsEmpty: key === "d" ? "Nicio ajustare: caracteristicile sunt echivalente sau datele lipsesc." : null,
+    adjustmentsTotal: key === "d" ? null : "Total ajustări: +2.430 EUR (2.06%)",
+  };
+}
+
+export function sampleAcp(acpId: string): AcpDetail {
+  const thin = acpId === ACP_IDS.thin;
+  const flat = cover(require("../assets/sample-new-flat.jpg"));
+  const room = cover(require("../assets/sample-living-room.jpg"));
+  const comparables = thin ? [] : [
+    sampleAcpComparable("a", "Apartament 2 camere, bloc nou, Parcul Teilor", 93, "120.430 EUR", "Comparabil direct", "success", flat),
+    sampleAcpComparable("b", "Apartament decomandat cu vedere spre parc și loc de parcare subteran", 88, "121.900 EUR", "Comparabil direct", "success", room),
+    sampleAcpComparable("c", "Apartament 2 camere, etaj intermediar", 76, "104.000 EUR", "Comparabil secundar", "info", null),
+    sampleAcpComparable("d", "Apartament 3 camere, altă zonă", 61, "139.000 EUR", "Exclus din analiza principală", "neutral", null),
+  ];
+  const used = comparables.filter((c) => c.selected);
+  return {
+    id: acpId, title: thin ? "ACP · Casă cu grădină, Centru" : "ACP · Apartament 2 camere, Parcul Teilor", eyebrow: `ACP · versiunea ${thin ? 1 : acpVersion}`, statusLabel: "Finalizată", tone: "success",
+    description: "Ultima rulare: 27 dec. 2026, 10:12. Toate scorurile sunt deterministe și reproductibile.",
+    badges: [{ label: `${used.length} comparabile folosite`, tone: "neutral" }, { label: "Metodologie v5 · cu ajustare în timp", tone: "neutral" }, ...(thin ? [] : [{ label: "Încredere 72/100", tone: "success" }])],
+    error: null,
+    notice: thin ? "Nu există suficiente comparabile pentru o estimare. Adaugă proprietăți similare sau configurează surse de piață, apoi recalculează." : null,
+    warning: thin ? null : { title: "Estimarea diferă cu -12% față de prețul de listare (137.000 EUR). Verifică comparabilele.", causes: ["Un comparabil are prețul mult sub celelalte."] },
+    result: thin
+      ? [{ label: "Valoare estimată · Calcul ACP", value: "—", hint: "interval indisponibil", strong: true }, { label: "Preț recomandat · Calcul ACP", value: "—", hint: "include marja de negociere", strong: false }, { label: "Median preț / mp · Calcul ACP", value: "—", hint: null, strong: false }, { label: "Încredere", value: "—", hint: null, strong: false }]
+      : [
+          { label: "Valoare estimată · Calcul ACP", value: "120.400 EUR", hint: "interval 114.000 EUR – 126.500 EUR", strong: true },
+          { label: "Preț recomandat · Calcul ACP", value: "124.000 EUR", hint: "include marja de negociere", strong: false },
+          { label: "Median preț / mp · Calcul ACP", value: "2.230 EUR/mp", hint: "medie 2.190 EUR/mp", strong: false },
+          { label: "Încredere", value: "72/100", hint: "cantitate 60 · calitate 80 · dispersie 75", strong: false },
+        ],
+    target: { propertyId: null, title: thin ? "Casă cu grădină, Centru" : "Apartament 2 camere, Parcul Teilor", location: thin ? "Centru, Orașul Exemplu" : "Parcul Teilor, Orașul Exemplu", snapshot: "Snapshot din 27 dec. 2026, 10:12.", rows: (thin ? ACP_PROPERTIES[1]! : ACP_PROPERTIES[0]!).rows.filter((row) => row.label !== "Zonă") },
+    chart: { rows: used.map((c, i) => ({ key: c.key, title: c.title, value: ["2.230 EUR", "2.257 EUR", "1.925 EUR", "2.100 EUR"][i] ?? "2.100 EUR", share: [96, 97, 83, 90][i] ?? 90 })), note: used.length ? "Mediana comparabilelor: 2.230 EUR/mp · prețul actual al proprietății: 2.315 EUR/mp" : null },
+    chartEmpty: used.length === 0 ? "Nu există comparabile folosite. Include manual comparabile sau adaugă surse noi." : null,
+    comparablesNote: acpReviewed && !thin ? "Verificare AI din 28 dec. 2026, 09:40: 1 suspecte. Nimic nu se exclude automat — tu decizi, iar analiza se recalculează după decizia ta." : "Ordonate după scorul de similaritate. Poți include sau exclude manual orice comparabil — analiza se recalculează.",
+    comparablesEmpty: thin ? "Nu s-a găsit niciun candidat în sursele selectate. Verifică dacă există proprietăți similare în același oraș și cu același tip de tranzacție." : null,
+    comparables, sources: [],
+    published: thin ? [] : [{ title: "Prețuri medii în zonă", intro: "Statistici publicate de Sursă Exemplu, citite la 27.12.2026. Sunt informative: nu intră în estimarea noastră.", lines: [{ label: "Preț mediu / mp", value: "2.180 EUR" }, { label: "Oferte active", value: "146" }], note: null }],
+    explanation: thin ? ["Nu am găsit candidați în sursele alese."] : ["Am găsit 12 candidați în sursele alese.", "Am păstrat comparabilele cu scor de cel puțin 70 de puncte.", "Am adus fiecare preț la caracteristicile proprietății tale.", "Valoarea estimată este mediana prețurilor ajustate pe metru pătrat, înmulțită cu suprafața."],
+    weights: [["Locație", "25%"], ["Suprafață utilă", "20%"], ["Număr camere", "15%"], ["Distanță", "10%"], ["Etaj", "10%"], ["An construcție", "5%"], ["Stare", "5%"], ["Dotări", "5%"], ["Alte criterii", "5%"]].map(([label, value]) => ({ label: label!, value: value! })),
+    thresholds: "Peste 85 puncte: comparabil direct. Între 70 și 85: secundar. Sub 70: exclus automat.",
+    notes: thin ? [] : ["Puține comparabile directe."],
+    rerunLabel: "Recalculează",
+    review: { label: "Verificare AI", cost: 2, note: "Verificarea AI consumă 2 credite AI. Nimic nu se exclude automat — tu decizi.", canRun: used.length > 0 },
+    webNote: ACP_NOTE,
+  };
+}
+
+export function sampleAcpRerun(): { ok: boolean; message: string } {
+  acpReviewed = false;
+  return { ok: true, message: "Analiză recalculată" };
+}
+
+export function sampleAcpOverride(key: string, override: "include" | "exclude" | "auto"): { ok: boolean; message: string } {
+  const automatic: Record<string, boolean> = { a: true, b: true, c: true, d: false };
+  acpState = { ...acpState, [key]: override === "auto" ? { selected: automatic[key] ?? false, manual: null } : { selected: override === "include", manual: override } };
+  acpReviewed = false;
+  return { ok: true, message: "Comparabil actualizat" };
+}
+
+export function sampleAcpReview(): { ok: boolean; message: string } {
+  acpReviewed = true;
+  return { ok: true, message: "Verificare AI: 1 comparabile suspecte. Decizi tu dacă le excluzi." };
+}
+
+export function sampleAcpVersions(acpId: string): AcpVersions {
+  const rows = (value: string, confidence: string) => [{ label: "Comparabile", value: "3/8" }, { label: "Valoare", value }, { label: "Preț recomandat", value: "124.000 EUR" }, { label: "Încredere", value: confidence }];
+  const versions = Array.from({ length: acpVersion }, (_, i) => acpVersion - i).map((n) => ({
+    id: n === acpVersion ? ACP_IDS.flat : id(1340 + n), title: `Versiunea ${n}`, current: n === acpVersion && acpId === ACP_IDS.flat || (n !== acpVersion && acpId === id(1340 + n)),
+    badges: [...(n === acpVersion && acpId === ACP_IDS.flat || (n !== acpVersion && acpId === id(1340 + n)) ? [{ label: "Afișată", tone: "info" }] : []), { label: "Metodologie v5 · cu ajustare în timp", tone: "neutral" }],
+    line: `Date piață la data de ${20 + n} dec. 2026, 10:12 · Ana Exemplu`, rows: rows(n === acpVersion ? "120.400 EUR" : "118.900 EUR", n === acpVersion ? "72/100" : "68/100"),
+  }));
+  const current = versions.find((v) => v.current)?.id ?? ACP_IDS.flat;
+  return {
+    currentId: current, latestId: ACP_IDS.flat, note: "Fiecare versiune este un snapshot istoric: nu se recalculează automat. Recalcularea creează o versiune nouă.",
+    historic: current !== ACP_IDS.flat ? "Vizualizezi un snapshot istoric. Există o versiune mai nouă a acestei analize." : null, empty: null, newVersionLabel: "Recalculează cu date actuale", versions,
+  };
+}
+
+export function sampleAcpNewVersion(): { id: string; ok: boolean; message: string } {
+  acpVersion += 1;
+  acpReviewed = false;
+  return { id: ACP_IDS.flat, ok: true, message: `Versiunea ${acpVersion} a fost creată` };
+}
+
+export function sampleAcpReports(acpId: string): AcpReports {
+  const versions = sampleAcpVersions(acpId).versions.map((v) => ({ id: v.id, label: `${v.title}${v.id === acpId ? " (curentă)" : ""} · ${(v.line.split(" · ")[0] ?? "").replace("Date piață la data de ", "")}`, line: `${v.line.split(" · ")[0]} · 3 comparabile folosite` }));
+  return { note: "PDF profesional generat din snapshot-ul versiunii selectate. Cifrele rămân identice și peste luni.", generateLabel: "Generează raport PDF", appendixLabel: "Include anexa tehnică", empty: "Nu există încă rapoarte pentru versiunea selectată.", versions, reports: acpReports };
+}
+
+export function sampleAcpReport(versionId: string): { ok: boolean; message: string } {
+  const n = acpReports.filter((r) => r.analysisId === versionId).length + 1;
+  acpReports = [{ id: id(1360 + acpReports.length), analysisId: versionId, title: `Raport nr. ${n} · versiunea ${versionId === ACP_IDS.flat ? acpVersion : 1}`, line: "Generat 28 dec. 2026, 09:45 · date piață 27 dec. 2026, 10:12", error: null, stateLabel: "Disponibil", tone: "success", hasFile: true }, ...acpReports];
+  return { ok: true, message: "Raport generat" };
+}
+
+export const sampleAcpReportUrl = (): { url: string } => ({ url: "https://example.com/raport-acp.pdf" });

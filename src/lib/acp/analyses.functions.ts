@@ -888,10 +888,8 @@ const createSchema = z.object({
 });
 
 /** Creează analiza (snapshot al proprietății) și rulează imediat motorul. */
-export const createAcpAnalysis = createServerFn({ method: "POST" })
-  .middleware([requireActiveOrgAuth])
-  .inputValidator((data: unknown) => createSchema.parse(data))
-  .handler(async ({ context, data }): Promise<{ analysisId: string }> => {
+/** Nucleul `createAcpAnalysis`: aceeași regulă pentru site și pentru aplicația de telefon. */
+export async function createAcpAnalysisCore({ context, data }: { context: unknown; data: z.infer<typeof createSchema> }): Promise<{ analysisId: string }> {
     const actor = await loadActor(context as AuthContext);
     const admin = await loadAdmin();
 
@@ -1027,13 +1025,16 @@ export const createAcpAnalysis = createServerFn({ method: "POST" })
     });
 
     return { analysisId: created.id };
-  });
+}
+
+export const createAcpAnalysis = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((data: unknown) => createSchema.parse(data))
+  .handler(createAcpAnalysisCore);
 
 /** Recalculează o analiză existentă, păstrând deciziile manuale. */
-export const rerunAcpAnalysis = createServerFn({ method: "POST" })
-  .middleware([requireActiveOrgAuth])
-  .inputValidator((data: unknown) => z.object({ analysisId: z.string().uuid() }).parse(data))
-  .handler(async ({ context, data }): Promise<{ ok: true }> => {
+/** Nucleul `rerunAcpAnalysis`: aceeași regulă pentru site și pentru aplicația de telefon. */
+export async function rerunAcpAnalysisCore({ context, data }: { context: unknown; data: { analysisId: string } }): Promise<{ ok: true }> {
     const actor = await loadActor(context as AuthContext);
     const admin = await loadAdmin();
     await recalculate(admin, actor, data.analysisId);
@@ -1044,21 +1045,16 @@ export const rerunAcpAnalysis = createServerFn({ method: "POST" })
       analysisId: data.analysisId,
     });
     return { ok: true };
-  });
+}
+
+export const rerunAcpAnalysis = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((data: unknown) => z.object({ analysisId: z.string().uuid() }).parse(data))
+  .handler(rerunAcpAnalysisCore);
 
 /** Include sau exclude manual un comparabil, apoi recalculează analiza. */
-export const setAcpComparableOverride = createServerFn({ method: "POST" })
-  .middleware([requireActiveOrgAuth])
-  .inputValidator((data: unknown) =>
-    z
-      .object({
-        analysisId: z.string().uuid(),
-        comparableKey: z.string().min(1).max(120),
-        override: z.enum(["include", "exclude", "auto"]),
-      })
-      .parse(data),
-  )
-  .handler(async ({ context, data }): Promise<{ ok: true }> => {
+/** Nucleul `setAcpComparableOverride`: aceeași regulă pentru site și pentru aplicația de telefon. */
+export async function setAcpComparableOverrideCore({ context, data }: { context: unknown; data: { analysisId: string; comparableKey: string; override: "include" | "exclude" | "auto" } }): Promise<{ ok: true }> {
     const actor = await loadActor(context as AuthContext);
     const admin = await loadAdmin();
     const analysis = await loadAnalysis(admin, actor, data.analysisId);
@@ -1076,7 +1072,20 @@ export const setAcpComparableOverride = createServerFn({ method: "POST" })
       details: { comparableKey: data.comparableKey, override: data.override },
     });
     return { ok: true };
-  });
+}
+
+export const setAcpComparableOverride = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        analysisId: z.string().uuid(),
+        comparableKey: z.string().min(1).max(120),
+        override: z.enum(["include", "exclude", "auto"]),
+      })
+      .parse(data),
+  )
+  .handler(setAcpComparableOverrideCore);
 
 type AnalysisRow = {
   engine_version?: number | null;
@@ -1313,10 +1322,8 @@ export type AcpAnalysisView = {
 };
 
 /** Detaliul complet al unei analize, cu imagini semnate pentru comparabile. */
-export const getAcpAnalysis = createServerFn({ method: "POST" })
-  .middleware([requireActiveOrgAuth])
-  .inputValidator((data: unknown) => z.object({ analysisId: z.string().uuid() }).parse(data))
-  .handler(async ({ context, data }): Promise<AcpAnalysisView> => {
+/** Nucleul `getAcpAnalysis`: aceeași regulă pentru site și pentru aplicația de telefon. */
+export async function getAcpAnalysisCore({ context, data }: { context: unknown; data: { analysisId: string } }): Promise<AcpAnalysisView> {
     const actor = await loadActor(context as AuthContext);
     const admin = await loadAdmin();
 
@@ -1511,7 +1518,12 @@ export const getAcpAnalysis = createServerFn({ method: "POST" })
         };
       }),
     };
-  });
+}
+
+export const getAcpAnalysis = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((data: unknown) => z.object({ analysisId: z.string().uuid() }).parse(data))
+  .handler(getAcpAnalysisCore);
 
 // ==================== Faza 3, Etapa 2: versionare + comparație ====================
 
@@ -1708,20 +1720,14 @@ async function enforceVersionRateLimit(
 }
 
 /** Lista versiunilor unei analize (root + toate versiunile derivate). */
-export const listAcpVersions = createServerFn({ method: "POST" })
-  .middleware([requireActiveOrgAuth])
-  .inputValidator((data: unknown) => z.object({ analysisId: z.string().uuid() }).parse(data))
-  .handler(
-    async ({
-      context,
-      data,
-    }): Promise<{
+/** Nucleul `listAcpVersions`: aceeași regulă pentru site și pentru aplicația de telefon. */
+export async function listAcpVersionsCore({ context, data }: { context: unknown; data: { analysisId: string } }): Promise<{
       rootAnalysisId: string;
       currentId: string;
       currentVersion: number;
       latestVersionId: string;
       versions: AcpVersionListItem[];
-    }> => {
+    }> {
       const actor = await loadActor(context as AuthContext);
       const admin = await loadAdmin();
       const current = await loadVersionRow(admin, actor, data.analysisId);
@@ -1742,8 +1748,12 @@ export const listAcpVersions = createServerFn({ method: "POST" })
         latestVersionId: versions[0]?.id ?? current.id,
         versions,
       };
-    },
-  );
+}
+
+export const listAcpVersions = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((data: unknown) => z.object({ analysisId: z.string().uuid() }).parse(data))
+  .handler(listAcpVersionsCore);
 
 /** Comparație deterministă între două versiuni ale aceleiași analize. */
 export const compareAcpVersions = createServerFn({ method: "POST" })
@@ -1848,20 +1858,14 @@ async function insertNextVersionRow(
  * aceeași proprietate țintă, aceleași surse și aceleași decizii manuale.
  * Versiunea anterioară rămâne intactă (snapshot istoric).
  */
-export const recalculateAcpAsNewVersion = createServerFn({ method: "POST" })
-  .middleware([requireActiveOrgAuth])
-  .inputValidator((data: unknown) => z.object({ analysisId: z.string().uuid() }).parse(data))
-  .handler(
-    async ({
-      context,
-      data,
-    }): Promise<{
+/** Nucleul `recalculateAcpAsNewVersion`: aceeași regulă pentru site și pentru aplicația de telefon. */
+export async function recalculateAcpAsNewVersionCore({ context, data }: { context: unknown; data: { analysisId: string } }): Promise<{
       analysisId: string;
       version: number;
       rootAnalysisId: string;
       ok: boolean;
       errorMessage: string | null;
-    }> => {
+    }> {
       const actor = await loadActor(context as AuthContext);
       const admin = await loadAdmin();
       const source = await loadVersionRow(admin, actor, data.analysisId);
@@ -1967,6 +1971,10 @@ export const recalculateAcpAsNewVersion = createServerFn({ method: "POST" })
         ok: true,
         errorMessage: null,
       };
-    },
-  );
+}
+
+export const recalculateAcpAsNewVersion = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((data: unknown) => z.object({ analysisId: z.string().uuid() }).parse(data))
+  .handler(recalculateAcpAsNewVersionCore);
 

@@ -453,10 +453,8 @@ export type AcpAiReviewResult =
  * Trimite proprietatea și comparabilele selectate la AI și salvează verdictele
  * la versiunea curentă a analizei. Nu exclude nimic și nu recalculează.
  */
-export const reviewAcpComparables = createServerFn({ method: "POST" })
-  .middleware([requireActiveOrgAuth])
-  .inputValidator((data: unknown) => z.object({ analysisId: z.string().uuid() }).parse(data))
-  .handler(async ({ context, data }): Promise<AcpAiReviewResult> => {
+/** Nucleul `reviewAcpComparables`: aceeași regulă pentru site și pentru aplicația de telefon. */
+export async function reviewAcpComparablesCore({ context, data }: { context: unknown; data: { analysisId: string } }): Promise<AcpAiReviewResult> {
     const userId = (context as AuthContext).userId;
     const admin = await loadAdmin();
     const organizationId = await loadOrganizationId(admin, userId);
@@ -590,4 +588,9 @@ export const reviewAcpComparables = createServerFn({ method: "POST" })
       review,
       suspectCount: Object.values(out.items).filter((i) => i.verdict === "suspect").length,
     };
-  });
+}
+
+export const reviewAcpComparables = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((data: unknown) => z.object({ analysisId: z.string().uuid() }).parse(data))
+  .handler(reviewAcpComparablesCore);

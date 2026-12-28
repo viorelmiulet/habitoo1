@@ -447,10 +447,8 @@ function toListItem(row: Record<string, unknown>): AcpReportListItem {
 }
 
 /** Rapoartele generate pentru toată descendența unei analize (root + versiuni). */
-export const listAcpReports = createServerFn({ method: "POST" })
-  .middleware([requireActiveOrgAuth])
-  .inputValidator((data: unknown) => z.object({ analysisId: z.string().uuid() }).parse(data))
-  .handler(async ({ context, data }): Promise<{ reports: AcpReportListItem[] }> => {
+/** Nucleul `listAcpReports`: aceeași regulă pentru site și pentru aplicația de telefon. */
+export async function listAcpReportsCore({ context, data }: { context: unknown; data: { analysisId: string } }): Promise<{ reports: AcpReportListItem[] }> {
     const actor = await loadActor(context as AuthContext);
     const admin = await loadAdmin();
     const { data: current, error } = await admin
@@ -473,7 +471,12 @@ export const listAcpReports = createServerFn({ method: "POST" })
       .order("created_at", { ascending: false });
     if (listError) throw listError;
     return { reports: (rows ?? []).map((r) => toListItem(r as Record<string, unknown>)) };
-  });
+}
+
+export const listAcpReports = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((data: unknown) => z.object({ analysisId: z.string().uuid() }).parse(data))
+  .handler(listAcpReportsCore);
 
 /** Numărul următor de raport pentru versiunea dată (constrângere unică pe analysis_id+version). */
 async function insertReportRow(
@@ -702,31 +705,27 @@ async function loadGenerator(
 }
 
 /** Generează raportul PDF pentru o versiune ACP și îl salvează în storage privat. */
-export const generateAcpReport = createServerFn({ method: "POST" })
-  .middleware([requireActiveOrgAuth])
-  .inputValidator((data: unknown) =>
-    z.object({ analysisId: z.string().uuid(), includeAppendix: z.boolean().optional() }).parse(data),
-  )
-  .handler(
-    async ({
-      context,
-      data,
-    }): Promise<{ report: AcpReportListItem | null; ok: boolean; errorMessage: string | null }> => {
+/** Nucleul `generateAcpReport`: aceeași regulă pentru site și pentru aplicația de telefon. */
+export async function generateAcpReportCore({ context, data }: { context: unknown; data: { analysisId: string; includeAppendix?: boolean | undefined } }): Promise<{ report: AcpReportListItem | null; ok: boolean; errorMessage: string | null }> {
       const actor = await loadActor(context as AuthContext);
       const { canReadAcpSourceDiagnostics } = await import("./source-visibility");
       return await generateAcpReportForVersion(actor, data.analysisId, {
         includeAppendix: data.includeAppendix === true,
         showSourceDiagnostics: await canReadAcpSourceDiagnostics(context as never),
       });
-    },
-  );
+}
+
+export const generateAcpReport = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((data: unknown) =>
+    z.object({ analysisId: z.string().uuid(), includeAppendix: z.boolean().optional() }).parse(data),
+  )
+  .handler(generateAcpReportCore);
 
 
 /** Link temporar semnat către PDF-ul unui raport, cu audit la accesare. */
-export const acpReportUrl = createServerFn({ method: "POST" })
-  .middleware([requireActiveOrgAuth])
-  .inputValidator((data: unknown) => z.object({ reportId: z.string().uuid() }).parse(data))
-  .handler(async ({ context, data }): Promise<{ url: string | null }> => {
+/** Nucleul `acpReportUrl`: aceeași regulă pentru site și pentru aplicația de telefon. */
+export async function acpReportUrlCore({ context, data }: { context: unknown; data: { reportId: string } }): Promise<{ url: string | null }> {
     const actor = await loadActor(context as AuthContext);
     const admin = await loadAdmin();
     const { data: report, error } = await admin
@@ -783,4 +782,9 @@ export const acpReportUrl = createServerFn({ method: "POST" })
     });
 
     return { url: signed?.signedUrl ?? null };
-  });
+}
+
+export const acpReportUrl = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((data: unknown) => z.object({ reportId: z.string().uuid() }).parse(data))
+  .handler(acpReportUrlCore);

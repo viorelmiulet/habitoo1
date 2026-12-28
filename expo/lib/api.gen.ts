@@ -460,6 +460,36 @@ export function correctMobileListingText(input: CorrectMobileListingTextInput): 
   return api.post<CorrectMobileListingTextOutput>(`/api/public/mobile/ai`, input);
 }
 
+export interface CreateMobileAcpInput {
+  propertyId: string;
+  title?: string;
+  sources?: {
+    [k: string]: boolean | undefined;
+  };
+}
+export interface CreateMobileAcpOutput {
+  id: string;
+  message: string;
+}
+/** Creează analiza pentru o proprietate din portofoliu și rulează imediat motorul site-ului; o apăsare repetată primește aceeași analiză. */
+export function createMobileAcp(input: CreateMobileAcpInput): Promise<CreateMobileAcpOutput> {
+  return api.post<CreateMobileAcpOutput>(`/api/public/mobile/acp`, input);
+}
+
+export interface CreateMobileAcpVersionInput {
+  id: string;
+}
+export interface CreateMobileAcpVersionOutput {
+  id: string;
+  ok: boolean;
+  message: string;
+}
+/** „Recalculează cu date actuale”: o versiune nouă a analizei; cea veche rămâne neschimbată. */
+export function createMobileAcpVersion(input: CreateMobileAcpVersionInput): Promise<CreateMobileAcpVersionOutput> {
+  const { id, ...rest } = input;
+  return api.post<CreateMobileAcpVersionOutput>(`/api/public/mobile/acp/${encodeURIComponent(String(id))}/versions`, rest);
+}
+
 export interface CreateMobileActivityInput {
   kind: "call" | "meeting" | "viewing" | "task" | "email" | "followup" | "note";
   title: string;
@@ -1021,6 +1051,179 @@ export interface DraftMobileOwnerApproachOutput {
 export function draftMobileOwnerApproach(input: DraftMobileOwnerApproachInput): Promise<DraftMobileOwnerApproachOutput> {
   const { id, ...rest } = input;
   return api.post<DraftMobileOwnerApproachOutput>(`/api/public/mobile/owner-listings/${encodeURIComponent(String(id))}/approach`, rest);
+}
+
+export interface GenerateMobileAcpReportInput {
+  id: string;
+  includeAppendix?: boolean;
+}
+export interface GenerateMobileAcpReportOutput {
+  ok: boolean;
+  message: string;
+}
+/** Generează raportul PDF al versiunii alese, cu generatorul site-ului. */
+export function generateMobileAcpReport(input: GenerateMobileAcpReportInput): Promise<GenerateMobileAcpReportOutput> {
+  const { id, ...rest } = input;
+  return api.post<GenerateMobileAcpReportOutput>(`/api/public/mobile/acp/${encodeURIComponent(String(id))}/reports`, rest);
+}
+
+export interface GetMobileAcpInput {
+  id: string;
+}
+export interface GetMobileAcpOutput {
+  id: string;
+  title: string;
+  eyebrow: string;
+  statusLabel: string;
+  tone: string;
+  description: string;
+  badges: {
+    label: string;
+    tone: string;
+  }[];
+  error: string | null;
+  notice: string | null;
+  warning: {
+    title: string;
+    causes: string[];
+  } | null;
+  result: {
+    label: string;
+    value: string;
+    hint: string | null;
+    strong: boolean;
+  }[];
+  target: {
+    propertyId: string | null;
+    title: string;
+    location: string | null;
+    snapshot: string | null;
+    rows: {
+      label: string;
+      value: string;
+    }[];
+  };
+  chart: {
+    rows: {
+      key: string;
+      title: string;
+      value: string;
+      share: number;
+    }[];
+    note: string | null;
+  };
+  chartEmpty: string | null;
+  comparablesNote: string;
+  comparablesEmpty: string | null;
+  comparables: {
+    key: string;
+    title: string;
+    imageUrl: string | null;
+    url: string | null;
+    badges: {
+      label: string;
+      tone: string;
+    }[];
+    source: string;
+    facts: string;
+    reason: string;
+    review: string | null;
+    time: string | null;
+    price: string;
+    listed: string;
+    perSqm: string | null;
+    score: number;
+    selected: boolean;
+    suspect: boolean;
+    actions: {
+      override: string;
+      label: string;
+    }[];
+    scores: {
+      label: string;
+      value: string;
+    }[];
+    adjustments: {
+      label: string;
+      basis: string;
+      amount: string;
+      positive: boolean;
+    }[];
+    adjustmentsEmpty: string | null;
+    adjustmentsTotal: string | null;
+  }[];
+  sources: {
+    name: string;
+    used: string;
+    outcome: string | null;
+  }[];
+  published: {
+    title: string;
+    intro: string;
+    lines: {
+      label: string;
+      value: string;
+    }[];
+    note: string | null;
+  }[];
+  explanation: string[];
+  weights: {
+    label: string;
+    value: string;
+  }[];
+  thresholds: string;
+  notes: string[];
+  rerunLabel: string;
+  review: {
+    label: string;
+    cost: number;
+    note: string;
+    canRun: boolean;
+  } | null;
+  webNote: string;
+}
+/** Rezultatul unei analize: valori, încredere, explicații și comparabile, scrise de server ca pe site. */
+export function getMobileAcp(input: GetMobileAcpInput): Promise<GetMobileAcpOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobileAcpOutput>(`/api/public/mobile/acp/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetMobileAcpFormInput {
+  q?: string;
+  propertyId?: string;
+}
+export interface GetMobileAcpFormOutput {
+  properties: {
+    id: string;
+    label: string;
+    title: string;
+    rows: {
+      label: string;
+      value: string;
+    }[];
+  }[];
+  sources: {
+    key: string;
+    name: string;
+    description: string;
+    enabled: boolean;
+  }[];
+  note: string;
+}
+/** „Analiză nouă”: proprietățile de ales, cu rândurile lor, și sursele de comparabile de pe site. */
+export function getMobileAcpForm(input: GetMobileAcpFormInput = {}): Promise<GetMobileAcpFormOutput> {
+  return api.get<GetMobileAcpFormOutput>(`/api/public/mobile/acp/form` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface GetMobileAcpReportUrlInput {
+  reportId: string;
+}
+export interface GetMobileAcpReportUrlOutput {
+  url: string;
+}
+/** Adresa temporară (10 minute) a PDF-ului unui raport, pentru deschidere sau distribuire. */
+export function getMobileAcpReportUrl(input: GetMobileAcpReportUrlInput): Promise<GetMobileAcpReportUrlOutput> {
+  return api.post<GetMobileAcpReportUrlOutput>(`/api/public/mobile/acp/report-url`, input);
 }
 
 export interface GetMobileAiOverviewOutput {
@@ -2301,6 +2504,89 @@ export function importMobileOwnerListing(input: ImportMobileOwnerListingInput): 
   return api.post<ImportMobileOwnerListingOutput>(`/api/public/mobile/owner-listings/${encodeURIComponent(String(id))}/import`, rest);
 }
 
+export interface ListMobileAcpInput {
+  q?: string;
+  offset?: number;
+  propertyId?: string;
+}
+export interface ListMobileAcpOutput {
+  analyses: {
+    id: string;
+    title: string;
+    statusLabel: string;
+    tone: string;
+    line: string;
+    value: string | null;
+  }[];
+  total: number;
+  nextOffset: number | null;
+}
+/** Analizele comparative pe care le vede agentul, cele mai noi primele, cu căutare după titlu, câte 30. */
+export function listMobileAcp(input: ListMobileAcpInput = {}): Promise<ListMobileAcpOutput> {
+  return api.get<ListMobileAcpOutput>(`/api/public/mobile/acp` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface ListMobileAcpReportsInput {
+  id: string;
+}
+export interface ListMobileAcpReportsOutput {
+  note: string;
+  generateLabel: string;
+  appendixLabel: string;
+  empty: string;
+  versions: {
+    id: string;
+    label: string;
+    line: string;
+  }[];
+  reports: {
+    id: string;
+    analysisId: string;
+    title: string;
+    line: string;
+    error: string | null;
+    stateLabel: string;
+    tone: string;
+    hasFile: boolean;
+  }[];
+}
+/** Rapoartele PDF ale analizei și versiunile pentru care se poate genera unul. */
+export function listMobileAcpReports(input: ListMobileAcpReportsInput): Promise<ListMobileAcpReportsOutput> {
+  const { id, ...rest } = input;
+  return api.get<ListMobileAcpReportsOutput>(`/api/public/mobile/acp/${encodeURIComponent(String(id))}/reports` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface ListMobileAcpVersionsInput {
+  id: string;
+}
+export interface ListMobileAcpVersionsOutput {
+  currentId: string;
+  latestId: string;
+  note: string;
+  historic: string | null;
+  empty: string | null;
+  newVersionLabel: string;
+  versions: {
+    id: string;
+    title: string;
+    current: boolean;
+    badges: {
+      label: string;
+      tone: string;
+    }[];
+    line: string;
+    rows: {
+      label: string;
+      value: string;
+    }[];
+  }[];
+}
+/** Versiunile unei analize, cu rândurile de pe site. */
+export function listMobileAcpVersions(input: ListMobileAcpVersionsInput): Promise<ListMobileAcpVersionsOutput> {
+  const { id, ...rest } = input;
+  return api.get<ListMobileAcpVersionsOutput>(`/api/public/mobile/acp/${encodeURIComponent(String(id))}/versions` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface ListMobileActivitiesInput {
   from?: string;
   to?: string;
@@ -3300,6 +3586,19 @@ export function requestMobileDevelopmentStoria(input: RequestMobileDevelopmentSt
   return api.post<RequestMobileDevelopmentStoriaOutput>(`/api/public/mobile/developments/${encodeURIComponent(String(id))}/storia`, rest);
 }
 
+export interface RerunMobileAcpInput {
+  id: string;
+}
+export interface RerunMobileAcpOutput {
+  ok: boolean;
+  message: string;
+}
+/** Recalculează analiza, păstrând deciziile manuale, după regulile site-ului. */
+export function rerunMobileAcp(input: RerunMobileAcpInput): Promise<RerunMobileAcpOutput> {
+  const { id, ...rest } = input;
+  return api.post<RerunMobileAcpOutput>(`/api/public/mobile/acp/${encodeURIComponent(String(id))}`, rest);
+}
+
 export interface ResumeMobileDevelopmentPortalInput {
   id: string;
   portalKey: string;
@@ -3338,6 +3637,19 @@ export interface ResyncMobileDevelopmentsOutput {
 /** Resincronizarea ansamblurilor: verificarea doar numără, pornirea cere confirmare și folosește cozile existente. */
 export function resyncMobileDevelopments(input: ResyncMobileDevelopmentsInput): Promise<ResyncMobileDevelopmentsOutput> {
   return api.post<ResyncMobileDevelopmentsOutput>(`/api/public/mobile/developments/resync`, input);
+}
+
+export interface ReviewMobileAcpComparablesInput {
+  id: string;
+}
+export interface ReviewMobileAcpComparablesOutput {
+  ok: boolean;
+  message: string;
+}
+/** Verificarea AI a comparabilelor folosite, cu regula și costul de pe site; o cerere repetată nu consumă a doua oară. */
+export function reviewMobileAcpComparables(input: ReviewMobileAcpComparablesInput): Promise<ReviewMobileAcpComparablesOutput> {
+  const { id, ...rest } = input;
+  return api.post<ReviewMobileAcpComparablesOutput>(`/api/public/mobile/acp/${encodeURIComponent(String(id))}/review`, rest);
 }
 
 export interface SaveMobileAutofillInput {
@@ -3601,6 +3913,21 @@ export interface SendMobileWhatsappTextOutput {
 /** Trimite un mesaj text de pe numărul agentului, cu aceleași limite ca pe site; întoarce conversația la zi. */
 export function sendMobileWhatsappText(input: SendMobileWhatsappTextInput): Promise<SendMobileWhatsappTextOutput> {
   return api.post<SendMobileWhatsappTextOutput>(`/api/public/mobile/whatsapp/thread`, input).then((data) => _knownEnums(data, {"props":{"messages":{"items":{"props":{"status":{"enum":["pending","sent","delivered","read","failed"]}}}}}}) as SendMobileWhatsappTextOutput);
+}
+
+export interface SetMobileAcpComparableInput {
+  id: string;
+  key: string;
+  override: "include" | "exclude" | "auto";
+}
+export interface SetMobileAcpComparableOutput {
+  ok: boolean;
+  message: string;
+}
+/** Include, exclude sau readuce la automat un comparabil, apoi recalculează analiza. */
+export function setMobileAcpComparable(input: SetMobileAcpComparableInput): Promise<SetMobileAcpComparableOutput> {
+  const { id, ...rest } = input;
+  return api.post<SetMobileAcpComparableOutput>(`/api/public/mobile/acp/${encodeURIComponent(String(id))}/comparable`, rest);
 }
 
 export interface SetMobileCollaborationProposalStatusInput {

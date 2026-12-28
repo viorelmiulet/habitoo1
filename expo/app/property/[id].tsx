@@ -176,6 +176,7 @@ export default function PropertyScreen() {
             onPress={() => router.push({ pathname: "/property-portals", params: { id: property.id } })}
           />
           <NavRow label="Contract nou" detail="Cu datele proprietății" onPress={() => router.push({ pathname: "/contracts/new", params: { propertyId: property.id } })} />
+          <NavRow label="ACP" detail="Analiza de piață" onPress={() => router.push({ pathname: "/acp", params: { propertyId: property.id, propertyTitle: property.title } })} />
           <NavRow label="Status" detail={statusName(property.status)} onPress={() => setPickStatus((open) => !open)} />
         </View>
         {pickStatus ? (
