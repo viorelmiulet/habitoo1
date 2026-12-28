@@ -140,7 +140,7 @@ export function sampleFloorPlanStart(input: { requestId: string; photoUri: strin
   const item = plan(input.requestId, { running: true, done: false, statusLabel: "În lucru", tone: "warning", date: "acum", canDelete: false, outputUrl: null, sourceUrl: input.photoUri });
   waits.set(item.id, 1);
   plans = [item, ...list];
-  return { item, message: "Generarea este deja pornită. Rezultatul apare aici când este gata." };
+  return { item, message: "Generarea a pornit. Rezultatul apare aici când este gata." };
 }
 
 export function sampleFloorPlan(key: string): { item: FloorPlan } {

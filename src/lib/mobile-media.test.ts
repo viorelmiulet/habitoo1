@@ -65,6 +65,8 @@ function client(userId: string | null) {
       const all = rows().filter((r) => sees(r) && filters.every((f) => f(r)));
       if (write?.kind === "update") {
         const allowed = all.filter((r) => userId === null || table !== "ai_media_generations" || r["created_by"] === userId);
+        // Ca triggerul bazei de date: o generare eșuată nu mai poate fi redeschisă.
+        if (table === "ai_media_generations" && write.values["status"] && write.values["status"] !== "failed" && allowed.some((r) => r["status"] === "failed")) return { data: null, error: { code: "P0001", message: "Pornește o generare nouă." } };
         for (const r of allowed) {
           // Restituirea creditelor la eșec, ca triggerul bazei de date.
           if (table === "ai_media_generations" && r["status"] === "running" && write.values["status"] === "failed") world.used[r["organization_id"]] = (world.used[r["organization_id"]] ?? 0) - COST[r["kind"]]!;
@@ -290,6 +292,46 @@ describe("Studio AI pe telefon", () => {
     expect((await m.mobileStudioRefresh(client(U.ana), U.ana, G.video)).item).toMatchObject({ running: true });
     expect(mocks.read).toHaveBeenCalledTimes(1);
     expect(used()).toBe(90);
+  });
+
+  it("regula de 5 minute întoarce creditele o singură dată, iar rezultatul venit mai târziu nu le mai consumă", async () => {
+    const m = await load();
+    let arrive!: (value: unknown) => void;
+    mocks.studio.mockImplementationOnce(() => new Promise((resolve) => { arrive = resolve; }));
+    const ask = { requestId: id(510), kind: "photo_enhance" as const, sourcePath: PHOTO };
+    const started = m.mobileStudioStart(client(U.ana), U.ana, ask);
+    await vi.waitFor(() => expect(mocks.studio).toHaveBeenCalledTimes(1));
+    expect(row(id(510))).toMatchObject({ status: "running" });
+    expect(used()).toBe(110);
+
+    // Sub 5 minute nu se închide nimic.
+    expect((await m.mobileStudioRefresh(client(U.ana), U.ana, id(510))).item).toMatchObject({ running: true });
+    expect(used()).toBe(110);
+
+    // Peste 5 minute: două întrebări sosite deodată și încă una după ele întorc creditele o singură dată.
+    row(id(510))["created_at"] = minutesAgo(6);
+    const both = await Promise.all([m.mobileStudioRefresh(client(U.ana), U.ana, id(510)), m.mobileStudioRefresh(client(U.ana), U.ana, id(510))]);
+    for (const answer of both) expect(StudioOne.parse(answer).item).toMatchObject({ running: false, statusLabel: "Eșuat", error: FLOOR_PLAN_MESSAGES.interrupted });
+    expect(used()).toBe(100);
+    expect((await m.mobileStudioRefresh(client(U.ana), U.ana, id(510))).item).toMatchObject({ running: false, statusLabel: "Eșuat" });
+    expect(used()).toBe(100);
+    expect(table("ai_usage_events")).toHaveLength(1);
+    expect(table("ai_usage_events")[0]).toMatchObject({ success: false });
+
+    // Rezultatul furnizorului sosește abia acum: generarea rămâne eșuată, fără rezultat și fără consum.
+    arrive({ id: null, status: "succeeded", outputUrl: "https://provider.test/image" });
+    expect((await started).item).toMatchObject({ id: id(510), running: false, done: false, statusLabel: "Eșuat" });
+    expect(row(id(510))).toMatchObject({ status: "failed", output_url: null, error: FLOOR_PLAN_MESSAGES.interrupted });
+    expect(used()).toBe(100);
+    expect(table("ai_usage_events")).toHaveLength(1);
+    expect(table("ai_usage_events")[0]).toMatchObject({ success: false });
+
+    // Aceeași cerere reluată nu pornește a doua oară și nu consumă.
+    const again = await m.mobileStudioStart(client(U.ana), U.ana, ask);
+    expect(again).toMatchObject({ message: FLOOR_PLAN_MESSAGES.interrupted, item: { id: id(510), statusLabel: "Eșuat" } });
+    expect(mocks.studio).toHaveBeenCalledTimes(1);
+    expect(world.inserts).toBe(1);
+    expect(used()).toBe(100);
   });
 
   it("ștergerea: doar rezultatul propriu, cu fișierele lui; al colegului și al altei agenții rămân neatinse", async () => {

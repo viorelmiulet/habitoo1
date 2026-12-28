@@ -131,7 +131,7 @@ export function Warning({ children }: { children: string }) {
 }
 
 /** The question before a bulk operation: nothing starts until the agent says yes, and „Renunță” changes nothing. */
-export function ConfirmModal({ question, warning, confirm, busy, onConfirm, onCancel }: { question: string | null; warning?: string | null; confirm: string; busy?: boolean; onConfirm: () => void; onCancel: () => void }) {
+export function ConfirmModal({ question, warning, confirm, busy, busyLabel, onConfirm, onCancel }: { question: string | null; warning?: string | null; confirm: string; busy?: boolean; busyLabel?: string; onConfirm: () => void; onCancel: () => void }) {
   // While the sheet fades out its words stay, so it never shows as an empty card.
   const last = useRef({ question: "", warning: warning ?? null });
   if (question !== null) last.current = { question, warning: warning ?? null };
@@ -145,7 +145,7 @@ export function ConfirmModal({ question, warning, confirm, busy, onConfirm, onCa
           </Text>
           {last.current.warning ? <Warning>{last.current.warning}</Warning> : null}
           <Button className="min-h-[52px]" disabled={busy} onPress={onConfirm}>
-            {busy ? "Se pornește…" : confirm}
+            {busy ? (busyLabel ?? "Se pornește…") : confirm}
           </Button>
           <Button variant="tinted" className="min-h-[48px]" disabled={busy} onPress={onCancel}>
             {DEVELOPMENT_CANCEL}

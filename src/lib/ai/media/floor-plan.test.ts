@@ -134,7 +134,7 @@ describe("Floor Planner: liste, stare și ștergere", () => {
     expect(plans.items.map((item) => item.createdByMe)).toEqual([false, true]);
     expect(plans.items[1]).toMatchObject({ status: "succeeded", outputUrl: expect.stringContaining("p1.png"), sourceUrl: expect.stringContaining("r1.jpg") });
     // Lista Studio AI din aplicație folosește aceeași interogare, pe domeniul „studio”.
-    expect(readFileSync(new URL("./media.functions.ts", import.meta.url), "utf8")).toContain('mediaHistoryQuery(context.supabase, ROW_COLUMNS, "studio")');
+    expect(readFileSync(new URL("./studio.server.ts", import.meta.url), "utf8")).toContain('mediaHistoryQuery(context.supabase, ROW_COLUMNS, "studio")');
   });
   it("starea se citește doar pentru planuri", async () => {
     const f = setup({ rows: rows() });

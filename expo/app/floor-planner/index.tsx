@@ -236,7 +236,7 @@ export default function FloorPlannerScreen() {
           )}
         />
       )}
-      <ConfirmModal question={toDelete ? (plans?.deleteQuestion.title ?? null) : null} warning={plans?.deleteQuestion.body ?? null} confirm={plans?.deleteQuestion.confirm ?? "Șterge planul"} busy={deleting} onConfirm={remove} onCancel={() => setToDelete(null)} />
+      <ConfirmModal question={toDelete ? (plans?.deleteQuestion.title ?? null) : null} warning={plans?.deleteQuestion.body ?? null} confirm={plans?.deleteQuestion.confirm ?? "Șterge planul"} busy={deleting} busyLabel="Se șterge…" onConfirm={remove} onCancel={() => setToDelete(null)} />
     </View>
   );
 }

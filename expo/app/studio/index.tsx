@@ -271,7 +271,7 @@ export default function StudioScreen() {
           renderItem={({ item }) => <StudioCard item={item} onOpen={open} onShare={share} onDelete={setToDelete} />}
         />
       )}
-      <ConfirmModal question={toDelete ? STUDIO_DELETE.question : null} warning={STUDIO_DELETE.warning} confirm={STUDIO_DELETE.confirm} busy={deleting} onConfirm={remove} onCancel={() => setToDelete(null)} />
+      <ConfirmModal question={toDelete ? STUDIO_DELETE.question : null} warning={STUDIO_DELETE.warning} confirm={STUDIO_DELETE.confirm} busy={deleting} busyLabel="Se șterge…" onConfirm={remove} onCancel={() => setToDelete(null)} />
     </KeyboardAvoidingView>
   );
 }
