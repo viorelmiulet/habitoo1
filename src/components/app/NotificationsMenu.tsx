@@ -1,33 +1,19 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Bell,
-  CalendarClock,
-  CheckCheck,
-  Sparkles,
-  Target,
-  UserPlus,
-  type LucideIcon,
-} from "lucide-react";
+import { Bell, CheckCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastError } from "@/lib/errors";
 import { safeInternalPath } from "@/lib/host";
+import { notificationDisplay } from "@/lib/notification-display";
+import { NotificationToneIcon } from "@/components/app/NotificationTone";
 import { cn } from "@/lib/utils";
 import { PulseBadge, useFreshKeys, useIncreaseTick } from "@/components/motion";
 import { STAGGER_STEP_MS } from "@/components/motion/tokens";
 import type { CSSProperties } from "react";
-
-const typeIcon: Record<string, LucideIcon> = {
-  lead: UserPlus,
-  match: Sparkles,
-  activity: CalendarClock,
-  followup: CalendarClock,
-  goal: Target,
-};
 
 function relativeShort(value: string) {
   const diffMin = Math.round((Date.now() - new Date(value).getTime()) / 60_000);
@@ -181,7 +167,7 @@ export function NotificationsMenu({ userId, triggerClassName }: { userId: string
           ) : (
             <ul className="divide-y divide-border">
               {recent.data.map((n) => {
-                const Icon = typeIcon[n.type] ?? Bell;
+                const shown = notificationDisplay(n);
                 const href = safeInternalPath(n.link);
                 const isUnread = !n.read_at;
                 return (
@@ -203,33 +189,24 @@ export function NotificationsMenu({ userId, triggerClassName }: { userId: string
                         if (href) navigate({ to: href });
                       }}
                     >
-                      <span
-                        className={cn(
-                          "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg",
-                          isUnread
-                            ? "bg-primary/10 text-primary"
-                            : "bg-muted text-muted-foreground",
-                        )}
-                      >
-                        <Icon className="size-4" />
-                      </span>
+                      <NotificationToneIcon tone={shown.tone} type={n.type} className="mt-0.5 size-8 rounded-lg" />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-start justify-between gap-2">
                           <span
                             className={cn(
-                              "line-clamp-1 text-sm",
+                              "line-clamp-2 text-sm leading-snug [overflow-wrap:anywhere]",
                               isUnread ? "font-semibold" : "font-medium",
                             )}
                           >
-                            {n.title}
+                            {shown.title}
                           </span>
                           <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
                             {relativeShort(n.created_at)}
                           </span>
                         </span>
-                        {n.body ? (
-                          <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground">
-                            {n.body}
+                        {shown.detail ? (
+                          <span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                            {shown.detail}
                           </span>
                         ) : null}
                       </span>

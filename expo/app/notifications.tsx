@@ -22,12 +22,14 @@ import {
   NOTICE_TABS,
   nextNoticeOffset,
   type NoticeTab,
+  NOTICE_TONE_LABEL,
+  noticeDisplay,
   noticeEntries,
-  noticeIcon,
   noticeLeadId,
   noticesFor,
   noticeTime,
   noticeTone,
+  noticeToneIcon,
   portalAfterRead,
   type PortalDay,
   portalNotices,
@@ -308,22 +310,25 @@ export default function NotificationsScreen() {
           }
           const item = row.notice;
           const route = noticeRoute(item.opens) ?? collabNoticeRoute(item);
-          const toneName = item.read ? null : (noticeTone(item.kind) ?? "copper");
-          const tone = toneName ? tones[toneName] : null;
+          const shown = noticeDisplay(item);
+          // A success is green and an error red, read or not; other news keep the colour of their kind while unread.
+          const toneName = shown.tone === "success" ? "green" : item.read ? null : (noticeTone(item.kind) ?? "copper");
+          const tone = shown.tone === "error" ? { circle: chrome.danger, icon: colors.destructive } : toneName ? tones[toneName] : null;
+          const toneWord = NOTICE_TONE_LABEL[shown.tone];
           const leadId = noticeLeadId(item);
           const lead = leadId ? leadOf(leadId) : null;
           const phone = lead?.phone?.trim() || null;
-          const label = `${item.read ? "" : "Necitită. "}${item.title}${item.body ? `. ${item.body}` : ""}`;
+          const label = `${item.read ? "" : "Necitită. "}${toneWord ? `${toneWord}: ` : ""}${shown.title}${shown.detail ? `. ${shown.detail}` : ""}`;
           const body = (
             <>
               <View className="h-[40px] w-[40px] items-center justify-center rounded-full" style={{ backgroundColor: tone ? tone.circle : colors.secondary }}>
-                <Icon name={noticeIcon(item.kind)} size={20} color={tone ? tone.icon : colors.mutedForeground} weight={1.9} />
+                <Icon name={noticeToneIcon(shown.tone, item.kind)} size={20} color={tone ? tone.icon : colors.mutedForeground} weight={1.9} />
               </View>
               <View className="min-w-0 flex-1">
-                <Text className={cn("text-[15.5px] leading-[21px] text-foreground", item.read ? "font-ms" : "font-mb")}>{item.title}</Text>
-                {item.body ? (
-                  <Text className="font-m text-[13.5px] leading-[18px] text-muted-foreground" numberOfLines={3}>
-                    {item.body}
+                <Text className={cn("text-[15.5px] leading-[21px] text-foreground", item.read ? "font-ms" : "font-mb")}>{shown.title}</Text>
+                {shown.detail ? (
+                  <Text className="font-m text-[13.5px] leading-[18px] text-muted-foreground" numberOfLines={5}>
+                    {shown.detail}
                   </Text>
                 ) : null}
                 <Text className="font-ms text-[12.5px] leading-[18px] text-muted-foreground">

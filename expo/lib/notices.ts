@@ -222,6 +222,29 @@ export function noticeTone(kind: Notice["kind"]): WaitingTone | null {
   return null;
 }
 
+export type NoticeToneName = "success" | "error" | "info" | "neutral";
+/** The tone in words, read out before the title: tone is never told by colour alone. */
+export const NOTICE_TONE_LABEL: Record<NoticeToneName, string> = { success: "Reușită", error: "Eroare", info: "Informare", neutral: "" };
+
+/**
+ * What a notification shows: the CRM's short title, detail and tone (the same rule as the site's bell). An older
+ * server sends none, so the saved title and text are shown as they are; a tone the app does not know is neutral.
+ */
+export function noticeDisplay(notice: Pick<Notice, "title" | "body" | "display">): { title: string; detail: string | null; tone: NoticeToneName } {
+  const sent = notice.display;
+  if (!sent || typeof sent.title !== "string" || !sent.title.trim()) return { title: notice.title, detail: notice.body?.trim() || null, tone: "neutral" };
+  const tone = sent.tone === "success" || sent.tone === "error" || sent.tone === "info" ? sent.tone : "neutral";
+  return { title: sent.title.trim(), detail: sent.detail?.trim() || null, tone };
+}
+
+/** The icon says the tone by its shape: a tick for a success, a warning triangle for an error; other news keep their kind's icon. */
+export function noticeToneIcon(tone: NoticeToneName, kind: Notice["kind"]): IconName {
+  if (tone === "success") return "checkcircle";
+  if (tone === "error") return "alert";
+  if (tone === "info" && (kind === "portal" || kind === "other")) return "info";
+  return noticeIcon(kind);
+}
+
 /** The app's own line icon of a notification (components/app/Icon.tsx). */
 export function noticeIcon(kind: Notice["kind"]): IconName {
   if (kind === "lead") return "userplus";

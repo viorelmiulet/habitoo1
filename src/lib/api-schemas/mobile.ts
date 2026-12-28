@@ -2,6 +2,7 @@
 import { z } from "zod/v4";
 
 import { NOTIFICATION_FILTERS, PORTAL_DAY_KINDS } from "@/lib/mobile-inbox";
+import { NOTIFICATION_TONES } from "@/lib/notification-display";
 
 export const MOBILE_PAGE_SIZE = 30;
 
@@ -406,6 +407,8 @@ export const Notification = z.object({
   webUrl: z.string().nullable(),
   /** Notificare de colaborare: propunerea la care se referă (`null` la cele vechi, fără propunere în legătură). */
   collaboration: z.object({ proposalId: z.uuid().nullable() }).nullable().optional(),
+  /** Cum se arată notificarea: titlu scurt, detaliu și ton, din regula comună cu site-ul. `title` și `body` rămân textul salvat. */
+  display: z.object({ title: z.string(), detail: z.string().nullable(), tone: z.enum(NOTIFICATION_TONES) }).optional(),
 });
 
 export const ListNotificationsInput = z.object({

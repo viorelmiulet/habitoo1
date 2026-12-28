@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CalendarClock, CheckCheck, Flame, Sparkles } from "lucide-react";
+import { Bell, CheckCheck } from "lucide-react";
 import { toastError } from "@/lib/errors";
 import { PageHeader } from "@/components/app/PageHeader";
 import { ListSkeleton } from "@/components/app/LoadingState";
@@ -15,6 +15,8 @@ import { useCurrentUser } from "@/hooks/use-session";
 import { formatDateTime } from "@/lib/format";
 import { appHead } from "@/components/app/app-head";
 import { safeInternalPath } from "@/lib/host";
+import { notificationDisplay } from "@/lib/notification-display";
+import { NotificationLeadFlame, NotificationToneIcon } from "@/components/app/NotificationTone";
 
 export const Route = createFileRoute("/_authenticated/app/notifications")({
   head: () => { const title = "Habitoo CRM — notificări"; const description = "Alertele utilizatorului despre lead-uri, activități și evenimentele din CRM."; const head = appHead(title); return { ...head, meta: [...head.meta, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }; },
@@ -61,15 +63,8 @@ function NotificationsPage() {
   const unread = notifications.filter((n) => !n.read_at);
   const read = notifications.filter((n) => n.read_at);
 
-  const iconFor = (type: string | null) => {
-    if (type === "match") return Sparkles;
-    if (type === "activity" || type === "calendar") return CalendarClock;
-    if (type === "lead") return Flame;
-    return Bell;
-  };
-
   const renderItem = (n: (typeof notifications)[number]) => {
-    const Icon = iconFor(n.type ?? null);
+    const shown = notificationDisplay(n);
     const isUnread = !n.read_at;
     return (
       <li
@@ -81,17 +76,11 @@ function NotificationsPage() {
         }${isFresh(n.id) ? " msg-in" : ""}`}
       >
         {isUnread ? <span aria-hidden className="absolute left-1.5 top-1/2 size-2 -translate-y-1/2 rounded-full bg-gold sm:left-2" /> : null}
-        <span
-          className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl ${
-            isUnread ? "bg-gold-tint text-gold-dark" : "bg-muted text-muted-foreground"
-          }`}
-        >
-          <Icon className="size-4" aria-hidden />
-        </span>
+        <NotificationToneIcon tone={shown.tone} type={n.type} leadIcon={NotificationLeadFlame} className="mt-0.5 size-9 rounded-xl" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className={isUnread ? "font-semibold" : "font-semibold text-muted-foreground"}>
-              {safeInternalPath(n.link) ? <Link to={safeInternalPath(n.link) ?? "/app/notifications"} className="hover:underline">{n.title}</Link> : n.title}
+            <p className={`min-w-0 [overflow-wrap:anywhere] ${isUnread ? "font-semibold" : "font-semibold text-muted-foreground"}`}>
+              {safeInternalPath(n.link) ? <Link to={safeInternalPath(n.link) ?? "/app/notifications"} className="hover:underline">{shown.title}</Link> : shown.title}
             </p>
             {isUnread ? (
               <StatusBadge tone="primary" dot>
@@ -99,8 +88,8 @@ function NotificationsPage() {
               </StatusBadge>
             ) : null}
           </div>
-          {n.body ? (
-            <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">{n.body}</p>
+          {shown.detail ? (
+            <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{shown.detail}</p>
           ) : null}
           <p className="mt-1 text-[13px] text-muted-foreground">{formatDateTime(n.created_at)}</p>
         </div>

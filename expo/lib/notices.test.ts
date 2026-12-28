@@ -6,6 +6,7 @@ import {
   entryRows,
   nextNoticeOffset,
   noticeDayTitle,
+  noticeDisplay,
   noticeEntries,
   noticeIcon,
   noticeLeadId,
@@ -13,6 +14,8 @@ import {
   noticesFor,
   noticeTime,
   noticeTone,
+  noticeToneIcon,
+  NOTICE_TONE_LABEL,
   portalAfterRead,
   portalNotices,
   portalSummary,
@@ -288,5 +291,32 @@ describe("portalurile, pe zile, printre notificări", () => {
     expect(portalSummary("main", { total: 5, unread: 2 }, [])).toBeNull();
     expect(portalSummary("main", { total: 5, unread: 2 }, null)).not.toBeNull();
     expect(portalSummary("main", { total: 5, unread: 2 })).not.toBeNull();
+  });
+});
+
+describe("titlul scurt, detaliul și tonul unei notificări (NT1)", () => {
+  const long = notice("n", { kind: "portal", title: "Anunțul „Garsonieră „de lux” pentru investiție | Comision 0%: mutare imediată” este publicat pe Housera" });
+  test("se arată ce trimite CRM-ul, iar textul salvat rămâne neatins", () => {
+    const sent = { ...long, display: { title: "Publicat pe Housera", detail: "Garsonieră „de lux” pentru investiție | Comision 0%: mutare imediată", tone: "success" as const } };
+    expect(noticeDisplay(sent)).toEqual({ title: "Publicat pe Housera", detail: "Garsonieră „de lux” pentru investiție | Comision 0%: mutare imediată", tone: "success" });
+    expect(sent.title).toBe(long.title);
+  });
+  test("un server mai vechi, fără câmp: titlul și textul întregi, ton neutru", () => {
+    expect(noticeDisplay(long)).toEqual({ title: long.title, detail: null, tone: "neutral" });
+    expect(noticeDisplay(notice("v", { title: "Lead nou", body: "  Mesaj  " }))).toEqual({ title: "Lead nou", detail: "Mesaj", tone: "neutral" });
+  });
+  test("titlu gol sau ton necunoscut de la server: nimic nu se pierde", () => {
+    expect(noticeDisplay({ ...long, body: "Text", display: { title: "  ", detail: null, tone: "info" } })).toEqual({ title: long.title, detail: "Text", tone: "neutral" });
+    expect(noticeDisplay({ ...long, display: { title: "Ceva nou", detail: " ", tone: "__unknown__" } }).tone).toBe("neutral");
+    expect(noticeDisplay({ ...long, display: { title: "Ceva nou", detail: " ", tone: "__unknown__" } }).detail).toBeNull();
+  });
+  test("tonul se vede și din forma pictogramei și se spune în cuvinte", () => {
+    expect(noticeToneIcon("success", "portal")).toBe("checkcircle");
+    expect(noticeToneIcon("error", "portal")).toBe("alert");
+    expect(noticeToneIcon("info", "portal")).toBe("info");
+    expect(noticeToneIcon("info", "match")).toBe("sparkles");
+    expect(noticeToneIcon("info", "lead")).toBe("userplus");
+    expect(noticeToneIcon("neutral", "portal")).toBe("globe");
+    expect(NOTICE_TONE_LABEL).toMatchObject({ success: "Reușită", error: "Eroare", info: "Informare" });
   });
 });
