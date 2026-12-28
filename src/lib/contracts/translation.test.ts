@@ -173,7 +173,8 @@ describe("BI2: valori traduse și texte fixe", () => {
       { name: "Lampadar din sufragerie ~en", quantity: 2, condition: "Uzata ~en", notes: `zgariat, anuntat la ${ANA.phone} ~en` },
     ]);
     // Textele libere pleacă într-o cerere separată, cu marcaje în locul valorilor.
-    const free = JSON.parse(requests.at(-1)!.user) as Record<string, string>;
+    // BI4: părțile se cer în paralel, deci cererea se caută după conținut, nu după ordine.
+    const free = JSON.parse(requests.find((request) => request.user.includes("Lampadar din sufragerie"))!.user) as Record<string, string>;
     expect(Object.values(free).sort()).toEqual(["Lampadar din sufragerie", "locuinta pentru [[V", "zgariat, anuntat la [[V"].map((start) =>
       Object.values(free).find((text) => text.startsWith(start))).sort());
     expect(Object.values(free)).toHaveLength(3);
@@ -243,8 +244,10 @@ describe("BI2: verificarea traducerii", () => {
     expect((error as ContractTranslationError).deviation).toBe(deviation);
     expect((error as ContractTranslationError).message).toContain("Traducerea în limba engleză nu a trecut verificarea");
     expect(item.personal.filter((value) => (error as Error).message.includes(value))).toEqual([]);
-    // Prima parte a documentului: o încercare și o singură reluare, apoi refuz.
-    expect(requests).toHaveLength(2);
+    // BI4: părțile se cer în paralel; fiecare are o încercare și o singură reluare, apoi refuz.
+    const tries = new Map<string, number>();
+    for (const request of requests) tries.set(request.user, (tries.get(request.user) ?? 0) + 1);
+    expect(Math.max(...tries.values())).toBe(2);
     expect(stored.size).toBe(0);
   });
 
@@ -302,7 +305,7 @@ describe("BI2: traduceri păstrate", () => {
     const result = await translateContractDocument(input(fixture("commission", { templateBody: changed })), deps);
     // Textul contractului se traduce din nou (plus valorile scrise liber); textele fixe și nota GDPR rămân cele păstrate.
     expect(requests).toHaveLength(calls + 2);
-    expect(requests.at(-2)!.user).toContain("Clientul primeste un exemplar tiparit in 3 zile.");
+    expect(requests.slice(calls).some((request) => request.user.includes("Clientul primeste un exemplar tiparit in 3 zile."))).toBe(true);
     expect(result.body.translated).toContain("7.4. Clientul primeste un exemplar tiparit in 3 zile. ~en");
   });
 });

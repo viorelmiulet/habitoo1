@@ -17,14 +17,19 @@ import { documentText, printedContractNumber } from "@/lib/contracts/numbering";
 import { c3ContractFields } from "@/lib/contracts/c3-fields";
 import { contractTemplateVars, mergeStoredIdentity } from "@/lib/contracts/template-vars";
 import { inventoryItemInput, storedInventoryItems } from "@/lib/contracts/inventory";
+import { CONTRACT_LANGUAGE_CODES } from "@/lib/contracts/languages";
+import { isBilingualContract, readStoredTranslation } from "@/lib/contracts/bilingual";
+import { newContractText, translationForSavedBody, type ContractBodySource } from "@/lib/contracts/bilingual-create";
+import type { ContractTranslation } from "@/lib/contracts/translation";
+import {
+  applyTranslationCorrections, contractDataAfter, retranslateBody, retranslateInventory, signatureSendRefusal, translationReview,
+  withoutTranslationReview, type CorrectionIssue,
+} from "@/lib/contracts/translation-edit";
 import {
   CONTRACT_KINDS,
   PARTY_ROLES,
   contractKindLabels,
   partyRoleLabels,
-  renderExclusiveRepresentation,
-  renderRentalAgreement,
-  renderTemplate,
   maskCnp,
 } from "@/lib/contracts/templates";
 
@@ -343,6 +348,30 @@ function isoDate(value: string | undefined) {
   return null;
 }
 
+/** BI4: furnizorul AI și tabelul de traduceri se încarcă doar când un contract are a doua limbă. */
+function lazyTranslationDeps(userId: string) {
+  const real = import("@/lib/contracts/translation.server").then((module) => module.realTranslationDeps({ userId }));
+  return {
+    ai: async (request) => (await real).ai(request),
+    hash: async (text) => (await real).hash(text),
+    cacheGet: async (key) => (await real).cacheGet(key),
+    cachePut: async (key, segments) => (await real).cachePut(key, segments),
+  } satisfies import("@/lib/contracts/translation").TranslationDeps;
+}
+
+/** Mesajul traducerii refuzate ajunge la agent ca text simplu (fără valori din contract). */
+async function translated<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof Error && error.name === "ContractTranslationError") throw new Error(error.message);
+    throw error;
+  }
+}
+
+const snapshotOf = (data: unknown) =>
+  data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : {};
+
 export const createContract = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
@@ -372,6 +401,10 @@ export const createContract = createServerFn({ method: "POST" })
         fields: c3ContractFields.optional(),
         viewingPropertyIds: z.array(uuid).max(100).optional(),
         parties: z.array(partyInput).min(1).max(6),
+        /** BI4: a doua limbă a contractului; lipsa ei = contract doar în română, exact ca până acum. */
+        secondLanguage: z.enum(CONTRACT_LANGUAGE_CODES).optional(),
+        /** BI4: aceeași cerere trimisă de două ori dă același contract. */
+        requestId: uuid.optional(),
       })
       .parse(data),
   )
@@ -382,6 +415,14 @@ export const createContract = createServerFn({ method: "POST" })
     }
     const { orgId } = await orgContext(ctx);
     const db = await admin();
+    const createdBefore = async () => {
+      if (!data.requestId) return null;
+      const { data: found } = await db.from("contracts").select("id")
+        .eq("organization_id", orgId).eq("data->>createRequestId", data.requestId).maybeSingle();
+      return found ? { id: found.id as string, identityWarning: null as string | null } : null;
+    };
+    const already = await createdBefore();
+    if (already) return already;
     const { encryptPii } = await import("@/lib/contracts/crypto.server");
     const { assertContactIdentityAccess, identityPartyValues } = await import("@/lib/contracts/contact-identity.server");
     const identities = new Map<string, Database["public"]["Tables"]["contact_identities"]["Row"]>();
@@ -440,9 +481,9 @@ export const createContract = createServerFn({ method: "POST" })
     const { data: gdprTemplates } = await db.from("contract_templates")
       .select("id,kind,organization_id,is_active,body")
       .eq("kind", "gdpr_notice").or(`organization_id.is.null,organization_id.eq.${orgId}`);
+    const gdprVars = { ...vars, "contract.data": vars["contract.data"] ?? new Date().toLocaleDateString("ro-RO") };
     const gdprNotice = buildGdprNoticeSnapshot({
-      kind: data.kind, parties, templates: gdprTemplates ?? [], orgId,
-      vars: { ...vars, "contract.data": vars["contract.data"] ?? new Date().toLocaleDateString("ro-RO") },
+      kind: data.kind, parties, templates: gdprTemplates ?? [], orgId, vars: gdprVars,
     });
 
     const landlord = parties.find((p) => p.role === "landlord");
@@ -469,9 +510,9 @@ export const createContract = createServerFn({ method: "POST" })
         : "";
     const rentalRooms = data.propertyId ? property?.rooms : data.manualRooms;
     const exclusiveProperty = data.exclusiveProperty;
-    const body =
+    const bodySource: ContractBodySource =
       data.kind === "exclusive_representation" && beneficiary
-        ? renderExclusiveRepresentation({
+        ? { type: "exclusive", values: {
             contractNumber,
             signingDate,
             agencyLegalName: org?.legal_name,
@@ -497,9 +538,9 @@ export const createContract = createServerFn({ method: "POST" })
             negotiable: data.negotiable,
             commission: data.commission,
             durationMonths: data.durationMonths,
-          })
+          } }
         : data.kind === "rent_agreement" && landlord && tenant
-        ? renderRentalAgreement({
+        ? { type: "rental", values: {
             signingDate,
             landlord,
             tenant,
@@ -511,8 +552,20 @@ export const createContract = createServerFn({ method: "POST" })
             rent: price,
             currency,
             deposit: data.deposit,
-          })
-        : renderTemplate(template.body, vars);
+          } }
+        : { type: "template", body: template.body, vars };
+    const inventoryForContract = data.includeInventory ? (data.inventory ?? []) : [];
+    // BI4: traducerea se face înainte de salvare; dacă nu reușește, contractul nu se creează.
+    const { pickGdprTemplate, GDPR_NOTICE_STANDARD_BODY } = await import("@/lib/contracts/gdpr-notice");
+    const { body, translation } = await translated(() => newContractText({
+      source: bodySource,
+      language: data.secondLanguage,
+      gdpr: gdprNotice ? {
+        template: pickGdprTemplate(gdprTemplates ?? [], orgId)?.body ?? GDPR_NOTICE_STANDARD_BODY,
+        vars: gdprVars, body: gdprNotice.body,
+      } : null,
+      inventory: data.includeInventory === true ? inventoryForContract : null,
+    }, () => lazyTranslationDeps(ctx.userId))); // furnizorul AI se încarcă doar pentru contractele bilingve
 
     const title = data.title ?? (
       data.kind === "rent_agreement" && !data.propertyId
@@ -565,10 +618,12 @@ export const createContract = createServerFn({ method: "POST" })
               : null,
           inventory: {
             included: data.includeInventory === true,
-            items: data.includeInventory ? (data.inventory ?? []) : [],
+            items: inventoryForContract,
             propertyAddress,
             handoverDate: data.startDate ?? null,
           },
+          ...(data.requestId ? { createRequestId: data.requestId } : {}),
+          ...(translation ? { secondLanguage: translation.language, translation } : {}),
         } as never,
         price,
         currency,
@@ -577,13 +632,28 @@ export const createContract = createServerFn({ method: "POST" })
         created_by: ctx.userId,
         assigned_to: ctx.userId,
       } as never)
-      .select("id,number")
+      .select("id,number,body,data")
       .single();
     if (error) {
+      // BI4: aceeași cerere a creat deja contractul (a doua apăsare sau reîncercare).
+      if (error.message.includes("contracts_create_request_uidx")) {
+        const existing = await createdBefore();
+        if (existing) return existing;
+      }
       if (error.message.includes("contracts_org_contract_number_uidx")) {
         throw new Error("Numărul contractului este deja folosit în agenția ta.");
       }
       throw new Error(error.message);
+    }
+
+    if (translation) {
+      // Numărul pus de baza de date în text ajunge și în rândurile traducerii.
+      const aligned = translationForSavedBody(translation, contract.body);
+      if (aligned) {
+        await db.from("contracts")
+          .update({ data: { ...(contract.data as Record<string, unknown>), translation: aligned } as never })
+          .eq("id", contract.id);
+      }
     }
 
     const rows = parties.map((p, index) => ({
@@ -640,7 +710,10 @@ export const createContract = createServerFn({ method: "POST" })
       actorId: ctx.userId,
       action: "contract.created",
       entityId: contract.id,
-      values: { kind: data.kind, property_id: data.propertyId ?? null, parties: rows.length },
+      values: {
+        kind: data.kind, property_id: data.propertyId ?? null, parties: rows.length,
+        ...(translation ? { second_language: translation.language } : {}),
+      },
     });
 
     return { id: contract.id, identityWarning };
@@ -659,12 +732,36 @@ export const updateContractBody = createServerFn({ method: "POST" })
     if (contract.status !== "draft") {
       throw new Error("Contractul a fost deja trimis la semnat și nu mai poate fi modificat.");
     }
+    // Contractele doar în română se salvează exact ca până acum.
+    if (!isBilingualContract(contract.data)) {
+      const { error } = await db
+        .from("contracts")
+        .update({ body: data.body, title: data.title })
+        .eq("id", data.id);
+      if (error) throw new Error(error.message);
+      await audit({ orgId, actorId: ctx.userId, action: "contract.updated", entityId: data.id });
+      return { ok: true };
+    }
+    // BI4: se retraduc numai paragrafele schimbate; corecturile agentului la celelalte rămân.
+    const stored = readStoredTranslation(contract.data);
+    if (!stored) throw new Error("Traducerea contractului lipsește sau nu mai poate fi citită. Textul nu a fost salvat.");
+    const { contractKnownValues } = await import("@/lib/contracts/bilingual.server");
+    const known = await contractKnownValues(contract);
+    const result = await translated(() => retranslateBody(
+      { translation: stored as ContractTranslation, body: data.body, known }, lazyTranslationDeps(ctx.userId),
+    ));
+    const snapshot = snapshotOf(contract.data);
+    const changed = result.changed || result.body !== contract.body;
+    const nextData = contractDataAfter(snapshot, result.translation, changed);
     const { error } = await db
       .from("contracts")
-      .update({ body: data.body, title: data.title })
-      .eq("id", data.id);
+      .update({ body: result.body, title: data.title, data: nextData as never })
+      .eq("id", data.id).eq("status", "draft");
     if (error) throw new Error(error.message);
-    await audit({ orgId, actorId: ctx.userId, action: "contract.updated", entityId: data.id });
+    await audit({
+      orgId, actorId: ctx.userId, action: "contract.updated", entityId: data.id,
+      values: { retranslated_paragraphs: result.retranslated, translation_review_cleared: changed && translationReview(snapshot) !== null },
+    });
     return { ok: true };
   });
 
@@ -692,20 +789,108 @@ export const updateContractInventory = createServerFn({ method: "POST" })
     if (currentInventory["included"] !== true) {
       throw new Error("Acest document nu include o anexă de inventar.");
     }
-    const nextData = {
+    let nextData: Record<string, unknown> = {
       ...snapshot,
       inventory: { ...currentInventory, items: data.items },
     };
-    const { error } = await db.from("contracts").update({ data: nextData as never }).eq("id", data.id);
+    let retranslated: number | null = null;
+    if (isBilingualContract(contract.data)) {
+      // BI4: se retraduc numai obiectele schimbate, iar bifa de verificare se anulează.
+      const stored = readStoredTranslation(contract.data);
+      if (!stored) throw new Error("Traducerea contractului lipsește sau nu mai poate fi citită. Inventarul nu a fost salvat.");
+      const { contractKnownValues } = await import("@/lib/contracts/bilingual.server");
+      const known = await contractKnownValues(contract);
+      const result = await translated(() => retranslateInventory(
+        { translation: stored as ContractTranslation, items: data.items, known }, lazyTranslationDeps(ctx.userId),
+      ));
+      retranslated = result.retranslated;
+      nextData = contractDataAfter(nextData, result.translation, true);
+    }
+    const { error } = await db.from("contracts").update({ data: nextData as never }).eq("id", data.id).eq("status", "draft");
     if (error) throw new Error(error.message);
     await audit({
       orgId,
       actorId: ctx.userId,
       action: "contract.inventory.updated",
       entityId: data.id,
-      values: { item_count: data.items.length },
+      values: { item_count: data.items.length, ...(retranslated === null ? {} : { retranslated_texts: retranslated }) },
     });
     return { ok: true };
+  });
+
+/* ------------------------------------------------------------------ */
+/* BI4: corectarea și verificarea traducerii                           */
+/* ------------------------------------------------------------------ */
+
+const correctionInput = z.discriminatedUnion("section", [
+  z.object({ section: z.literal("body"), index: z.number().int().min(0).max(5000), translated: z.string().max(20000) }),
+  z.object({ section: z.literal("gdprNotice"), index: z.number().int().min(0).max(5000), translated: z.string().max(20000) }),
+  z.object({
+    section: z.literal("inventory"), index: z.number().int().min(0).max(100),
+    field: z.enum(["name", "notes"]), translated: z.string().max(2000),
+  }),
+]);
+
+export const saveContractTranslation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z.object({ id: uuid, corrections: z.array(correctionInput).min(1).max(600) }).parse(data),
+  )
+  .handler(async ({ data, context }): Promise<{ ok: true; changed: number } | { ok: false; issues: CorrectionIssue[] }> => {
+    const ctx = context as unknown as Ctx;
+    const { contract, orgId, db } = await loadContract(ctx, data.id);
+    if (contract.status !== "draft") {
+      throw new Error("Contractul a fost deja trimis la semnat, iar traducerea nu mai poate fi modificată.");
+    }
+    const stored = readStoredTranslation(contract.data);
+    if (!stored) throw new Error("Acest contract nu are o traducere care poate fi corectată.");
+    const result = applyTranslationCorrections(stored as ContractTranslation, data.corrections);
+    if (result.issues.length) return { ok: false, issues: result.issues };
+    if (result.changed === 0) return { ok: true, changed: 0 };
+    const snapshot = snapshotOf(contract.data);
+    const { error } = await db.from("contracts")
+      .update({ data: contractDataAfter(snapshot, result.translation, true) as never })
+      .eq("id", data.id).eq("status", "draft");
+    if (error) throw new Error(error.message);
+    // Jurnalul notează doar câte paragrafe s-au corectat, niciodată textul lor.
+    await audit({
+      orgId, actorId: ctx.userId, action: "contract.translation_corrected", entityId: data.id,
+      values: { corrected: result.changed, translation_review_cleared: translationReview(snapshot) !== null },
+    });
+    return { ok: true, changed: result.changed };
+  });
+
+export const setContractTranslationReview = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ id: uuid, verified: z.boolean() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const ctx = context as unknown as Ctx;
+    const { contract, orgId, db } = await loadContract(ctx, data.id);
+    if (contract.status !== "draft") {
+      throw new Error("Contractul a fost deja trimis la semnat, iar verificarea traducerii nu mai poate fi schimbată.");
+    }
+    const stored = readStoredTranslation(contract.data);
+    if (!stored) throw new Error("Acest contract nu are o traducere de verificat.");
+    const snapshot = snapshotOf(contract.data);
+    let review: ReturnType<typeof translationReview> = null;
+    if (data.verified) {
+      const { data: profile } = await db.from("profiles").select("full_name,email").eq("id", ctx.userId).maybeSingle();
+      review = {
+        verifiedBy: ctx.userId,
+        verifiedByName: profile?.full_name?.trim() || profile?.email || "Agent",
+        verifiedAt: new Date().toISOString(),
+      };
+    }
+    const nextData = review ? { ...snapshot, translationReview: review } : withoutTranslationReview(snapshot);
+    const { error } = await db.from("contracts").update({ data: nextData as never }).eq("id", data.id).eq("status", "draft");
+    if (error) throw new Error(error.message);
+    await audit({
+      orgId, actorId: ctx.userId,
+      action: data.verified ? "contract.translation_verified" : "contract.translation_verification_removed",
+      entityId: data.id,
+      values: { language: stored.language, ...(review ? { verified_by_name: review.verifiedByName, verified_at: review.verifiedAt } : {}) },
+    });
+    return { review };
   });
 
 export const cancelContract = createServerFn({ method: "POST" })
@@ -1052,6 +1237,9 @@ export const sendForSignature = createServerFn({ method: "POST" })
     const ctx = context as unknown as Ctx;
     const { contract, orgId, db } = await loadContract(ctx, data.id);
     if (contract.status === "cancelled") throw new Error("Contractul este anulat.");
+    // BI4: un contract bilingv pleacă la semnat numai cu traducerea verificată de agent.
+    const refusal = signatureSendRefusal(contract.data);
+    if (refusal) throw new Error(refusal);
     const { newSignatureToken, sha256Hex } = await import("@/lib/contracts/crypto.server");
 
     // PDF-ul curent, ca semnatarul să vadă exact documentul pe care semnează.

@@ -50,12 +50,13 @@ export class MarkerBook {
   }
 
   /** Valorile care se înlocuiesc cu marcaj dacă apar într-un text scris liber, cele lungi primele. */
-  personalValues(): string[] {
+  personalValues(strict = false): string[] {
     const found = new Set<string>(this.nameWords);
     for (const value of this.fixedByValue.keys()) {
       const text = value.trim();
       if (text.includes("{{")) continue;
-      if (/^\d+$/.test(text) ? text.length >= 6 : text.length >= 4) found.add(text);
+      // BI4: la retraducerea unui paragraf schimbat nu mai există randarea cu marcaje, deci se caută orice valoare cunoscută.
+      if (strict ? text.length >= 2 : /^\d+$/.test(text) ? text.length >= 6 : text.length >= 4) found.add(text);
     }
     return [...found].sort((a, b) => b.length - a.length);
   }
@@ -145,8 +146,8 @@ export function markedGdprNotice(body: string, vars: TemplateVars, book: MarkerB
  * Înlocuiește cu marcaj orice valoare din contract apărută într-un text (în afara marcajelor
  * existente). Cu `ignoreCase`, forma găsită devine o valoare nouă, ca textul să se refacă exact.
  */
-export function scrubPersonalValues(text: string, book: MarkerBook, ignoreCase: boolean): string {
-  const values = book.personalValues();
+export function scrubPersonalValues(text: string, book: MarkerBook, ignoreCase: boolean, strict = false): string {
+  const values = book.personalValues(strict);
   if (!values.length) return text;
   const pattern = new RegExp(
     `(?<![\\p{L}\\p{N}])(?:${values.map(escapeRegExp).join("|")})(?![\\p{L}\\p{N}])`, ignoreCase ? "giu" : "gu");

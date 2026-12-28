@@ -3053,6 +3053,13 @@
       "when": 1798443180724,
       "tag": "0435_bi2_contract_translations",
       "breakpoints": true
+    },
+    {
+      "idx": 436,
+      "version": "7",
+      "when": 1798445195649,
+      "tag": "0436_bi4_contract_create_request",
+      "breakpoints": true
     }
   ]
 }

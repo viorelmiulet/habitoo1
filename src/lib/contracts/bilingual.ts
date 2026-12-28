@@ -35,7 +35,7 @@ export type ContractPdfTranslation = {
   subtitle?: string | null;
 };
 
-const paragraph = z.object({ ro: z.string(), translated: z.string() });
+const paragraph = z.object({ ro: z.string(), translated: z.string(), values: z.array(z.string()).max(200).optional() });
 const translatedText = z.object({ paragraphs: z.array(paragraph).min(1).max(5000) });
 const inventorySource = z.object({ name: z.string(), condition: z.string(), location: z.string().optional(), notes: z.string() });
 const storedTranslation = z.object({
@@ -46,7 +46,7 @@ const storedTranslation = z.object({
   inventory: z.object({
     items: z.array(z.object({
       name: z.string(), quantity: z.number(), condition: z.string(), location: z.string().optional(), notes: z.string(),
-      source: inventorySource,
+      source: inventorySource, values: z.array(z.string()).max(200).optional(),
     })).max(100),
   }).nullish(),
   labels: z.record(z.string(), z.string()),
@@ -91,10 +91,10 @@ function alignLine(source: TranslatedParagraph, actual: string, labels: Record<s
     if (value === undefined) return all;
     return name === "serie_numar" ? translatedPrintedNumber(value, labels) : value;
   });
-  return { ro: actual, translated };
+  return { ...source, ro: actual, translated };
 }
 
-function alignText(source: TranslatedParagraph[], actual: string[], labels: Record<string, string>): TranslatedParagraph[] | null {
+export function alignText(source: TranslatedParagraph[], actual: string[], labels: Record<string, string>): TranslatedParagraph[] | null {
   const wanted = withoutTrailingBlanks(actual, (line) => line);
   const given = withoutTrailingBlanks(source, (row) => row.ro);
   if (wanted.length !== given.length) return null;
@@ -106,6 +106,22 @@ function alignText(source: TranslatedParagraph[], actual: string[], labels: Reco
     out.push(aligned);
   }
   return out;
+}
+
+export type StoredContractTranslation = z.infer<typeof storedTranslation>;
+const record = (data: unknown) => (data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : {});
+
+/** BI4: contractul este bilingv când `data.secondLanguage` sau `data.translation` există. */
+export function isBilingualContract(data: unknown): boolean {
+  const { secondLanguage, translation } = record(data);
+  return (secondLanguage !== undefined && secondLanguage !== null && secondLanguage !== "") || (translation !== undefined && translation !== null);
+}
+
+/** Traducerea salvată, pentru pagina contractului și pentru corecturi; `null` dacă lipsește sau nu are forma așteptată. */
+export function readStoredTranslation(data: unknown): (StoredContractTranslation & { language: ContractLanguageCode }) | null {
+  const parsed = storedTranslation.safeParse(record(data)["translation"]);
+  if (!parsed.success || !isContractLanguageCode(parsed.data.language)) return null;
+  return parsed.data as StoredContractTranslation & { language: ContractLanguageCode };
 }
 
 export type ContractBilingualInput = {
@@ -142,7 +158,10 @@ export function contractBilingual(input: ContractBilingualInput): ContractPdfTra
   const rows = withoutTrailingBlanks(stored.body.paragraphs, (row) => row.ro);
   const clause = rows.at(-1);
   if (!clause || clause.ro !== prevalenceClause(language) || blank(clause.translated)) throw new ContractBilingualError("body");
-  const body = alignText(rows.slice(0, -1), lines(input.body), labels);
+  // BI4: textul salvat se termină cu clauza de prevalență; fără ea (BI3) rândurile sunt aceleași.
+  const saved = withoutTrailingBlanks(lines(input.body), (line) => line);
+  const savedBody = saved.at(-1) === clause.ro ? saved.slice(0, -1) : saved;
+  const body = alignText(rows.slice(0, -1), savedBody, labels);
   if (!body || !body.length) throw new ContractBilingualError("body");
 
   let gdprNotice: TranslatedParagraph[] | null = null;

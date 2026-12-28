@@ -116,7 +116,11 @@ describe("INV1: inventarul contractului", () => {
   it("pagina contractului arată locația doar la inventarele vechi care o au", () => {
     const page = readFileSync(new URL("../../routes/_authenticated/app.contracts.$id.tsx", import.meta.url), "utf8");
     expect(page).toContain("const inventoryLocations = inventoryHasLocations(inventoryItems);");
-    expect(page).toContain("{inventoryLocations ? <TableHead>Locație</TableHead> : null}");
+    // BI4: tabelul inventarului s-a mutat în componenta lui; pagina îi dă aceeași regulă.
+    const view = readFileSync(new URL("../../components/app/contracts/ContractInventoryView.tsx", import.meta.url), "utf8");
+    expect(page).toContain("showLocations={inventoryLocations}");
+    expect(view).toContain("{showLocations ? <TableHead>Locație</TableHead> : null}");
+    expect(view).toContain("{showLocations ? <TableCell>{item.location || \"—\"}</TableCell> : null}");
     expect(page).toContain("setInventoryDraft(withoutInventoryLocations(inventoryItems));");
   });
 

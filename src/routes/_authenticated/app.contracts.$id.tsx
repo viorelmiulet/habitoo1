@@ -2,7 +2,7 @@ import { StatusButton } from "@/components/motion";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Ban,
   Copy,
@@ -10,6 +10,7 @@ import {
   EyeOff,
   FileDown,
   FileSignature,
+  Languages,
   Loader2,
   PenLine,
   Send,
@@ -24,8 +25,12 @@ import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { InventoryEditor } from "@/components/app/contracts/InventoryEditor";
 import { ContractBodyPreview } from "@/components/app/contracts/ContractBodyPreview";
 import { ContractCheckPanel } from '@/components/app/contracts/ContractCheckPanel';
+import { BilingualText } from "@/components/app/contracts/BilingualText";
+import { ContractInventoryView } from "@/components/app/contracts/ContractInventoryView";
+import { alignText, isBilingualContract, readStoredTranslation } from "@/lib/contracts/bilingual";
+import { contractLanguage } from "@/lib/contracts/languages";
+import { languageLabel, translationReview, TRANSLATION_NOT_VERIFIED, type CorrectionIssue, type TranslationCorrection } from "@/lib/contracts/translation-edit";
 import { gdprNoticeAttached } from "@/lib/contracts/gdpr-notice";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -41,7 +46,9 @@ import {
   contractDocumentUrl,
   generateContractPdf,
   getContract,
+  saveContractTranslation,
   sendForSignature,
+  setContractTranslationReview,
   updateContractBody,
   updateContractInventory,
 } from "@/lib/contracts.functions";
@@ -61,6 +68,13 @@ function ContractDetailPage() {
   const runSend = useServerFn(sendForSignature);
   const runCancel = useServerFn(cancelContract);
   const runDocUrl = useServerFn(contractDocumentUrl);
+  const runTranslationSave = useServerFn(saveContractTranslation);
+  const runReview = useServerFn(setContractTranslationReview);
+  // BI4: corecturile traducerii, după cheia „secțiune:rând[:câmp]”.
+  const [correcting, setCorrecting] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [issues, setIssues] = useState<CorrectionIssue[]>([]);
+  const reviewing = useRef(false);
 
   const [reveal, setReveal] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -104,6 +118,42 @@ function ContractDetailPage() {
       invalidate();
     },
     onError: (e: Error) => toastError(e),
+  });
+
+  const saveTranslation = useMutation({
+    mutationFn: () => {
+      const corrections = Object.entries(drafts).map(([key, translated]): TranslationCorrection => {
+        const [section, index, field] = key.split(":");
+        return section === "inventory"
+          ? { section, index: Number(index), field: field === "notes" ? "notes" : "name", translated }
+          : { section: section === "gdprNotice" ? "gdprNotice" : "body", index: Number(index), translated };
+      });
+      if (!corrections.length) return Promise.resolve({ ok: true as const, changed: 0 });
+      return runTranslationSave({ data: { id, corrections } });
+    },
+    onSuccess: (result) => {
+      if (!result.ok) {
+        setIssues(result.issues);
+        toast.error("Traducerea nu a fost salvată: corectează rândurile marcate.");
+        return;
+      }
+      toast.success(result.changed ? "Traducere actualizată. Verificarea trebuie bifată din nou." : "Nicio schimbare în traducere.");
+      setIssues([]);
+      setDrafts({});
+      setCorrecting(false);
+      invalidate();
+    },
+    onError: (e: Error) => toastError(e),
+  });
+
+  const review = useMutation({
+    mutationFn: (verified: boolean) => runReview({ data: { id, verified } }),
+    onSuccess: (_result, verified) => {
+      toast.success(verified ? "Traducerea a fost marcată ca verificată." : "Verificarea traducerii a fost scoasă.");
+      invalidate();
+    },
+    onError: (e: Error) => toastError(e),
+    onSettled: () => { reviewing.current = false; },
   });
 
   const pdf = useMutation({
@@ -170,6 +220,34 @@ function ContractDetailPage() {
   const inventoryLocations = inventoryHasLocations(inventoryItems);
   const unsigned = parties.filter((p) => !p.signedAt);
   const editable = contract.status === "draft";
+  // BI4: contract bilingv — eticheta, paragrafele față în față și verificarea traducerii.
+  const bilingual = isBilingualContract(contract.data);
+  const translation = bilingual ? readStoredTranslation(contract.data) : null;
+  const language = contractLanguage(translation?.language);
+  const bodyRows = translation
+    ? alignText(translation.body.paragraphs, contract.body.replace(/\r\n/g, "\n").split("\n"), translation.labels)
+    : null;
+  const gdprBody = gdprNoticeAttached(contract.data);
+  const gdprRows = translation?.gdprNotice && gdprBody
+    ? alignText(translation.gdprNotice.paragraphs, gdprBody.replace(/\r\n/g, "\n").split("\n"), translation.labels)
+    : null;
+  const translatedItems = translation?.inventory?.items ?? [];
+  const translatedItem = (item: InventoryItem, index: number) => {
+    const found = translatedItems[index];
+    return found && found.source.name === item.name && found.source.condition === item.condition && found.source.notes === item.notes ? found : null;
+  };
+  const reviewed = translationReview(contract.data);
+  const sendBlocked = bilingual && !reviewed;
+  const editFor = (section: "body" | "gdprNotice") => correcting ? {
+    drafts: Object.fromEntries(Object.entries(drafts).flatMap(([key, text]) => {
+      const [name, index] = key.split(":");
+      return name === section ? [[Number(index), text]] : [];
+    })),
+    onChange: (index: number, text: string) => setDrafts((current) => ({ ...current, [`${section}:${index}`]: text })),
+    issues: Object.fromEntries(issues.filter((item) => item.section === section).map((item) => [item.index, item.message])),
+  } : undefined;
+  const inventoryIssue = (index: number, field: "name" | "notes") =>
+    issues.find((item) => item.section === "inventory" && item.index === index && item.field === field)?.message;
 
   return (
     <div className="space-y-5">
@@ -181,9 +259,14 @@ function ContractDetailPage() {
         title={contract.title}
         description={`${contract.number ? `${contract.number} · ` : ""}${contract.docNumber != null ? `${printedContractNumber(contract.docSeries, contract.docNumber)} · ` : ""}Creat la ${formatDateTime(contract.createdAt)}${contract.signedAt ? ` · semnat la ${formatDateTime(contract.signedAt)}` : ""}`}
         meta={
-          <StatusBadge dot tone={contractStatusTone[contract.status] ?? "neutral"}>
-            {contractStatusLabels[contract.status] ?? contract.status}
-          </StatusBadge>
+          <>
+            <StatusBadge dot tone={contractStatusTone[contract.status] ?? "neutral"}>
+              {contractStatusLabels[contract.status] ?? contract.status}
+            </StatusBadge>
+            {bilingual ? (
+              <StatusBadge tone="info">{languageLabel(translation?.language) ?? "Bilingv"}</StatusBadge>
+            ) : null}
+          </>
         }
         actions={
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap [&>*]:h-11 [&>*]:w-full sm:[&>*]:h-10 sm:[&>*]:w-auto">
@@ -199,8 +282,18 @@ function ContractDetailPage() {
               PDF
             </Button>
             {editable ? (
-              <Button data-tour="contract-edit" aria-pressed={editing} variant="outline" onClick={() => setEditing((v) => !v)}>
+              <Button data-tour="contract-edit" aria-pressed={editing} variant="outline" disabled={correcting} onClick={() => setEditing((v) => !v)}>
                 <PenLine className="size-4" /> {editing ? "Renunță" : "Editează textul"}
+              </Button>
+            ) : null}
+            {editable && translation && language && bodyRows ? (
+              <Button
+                aria-pressed={correcting}
+                variant="outline"
+                disabled={editing || editingInventory || saveTranslation.isPending}
+                onClick={() => { setCorrecting((v) => !v); setDrafts({}); setIssues([]); }}
+              >
+                <Languages className="size-4" /> {correcting ? "Renunță la corecturi" : "Corectează traducerea"}
               </Button>
             ) : null}
             {contract.status !== "cancelled" && contract.status !== "signed" ? (
@@ -221,9 +314,23 @@ function ContractDetailPage() {
               <StatusButton size="sm" onClick={() => save.mutate()} disabled={save.isPending} pending={save.isPending} failed={save.isError}>
                 Salvează
               </StatusButton>
+            ) : correcting ? (
+              <StatusButton size="sm" onClick={() => saveTranslation.mutate()} disabled={saveTranslation.isPending} pending={saveTranslation.isPending} failed={saveTranslation.isError}>
+                Salvează traducerea
+              </StatusButton>
             ) : null
           }
         >
+          {bilingual && !bodyRows ? (
+            <p role="alert" className="mb-3 rounded-[12px] border border-gold/40 bg-gold-tint p-3 text-sm">
+              Traducerea acestui contract lipsește sau nu mai corespunde textului. Salvează din nou textul românesc ca să fie retradus.
+            </p>
+          ) : null}
+          {correcting && issues.length > 0 ? (
+            <ul role="alert" className="mb-3 space-y-1 rounded-[12px] border border-destructive/40 bg-danger-tint p-3 text-sm text-destructive">
+              {issues.map((item) => <li key={`${item.section}:${item.index}:${item.field ?? ""}`}>{item.message}</li>)}
+            </ul>
+          ) : null}
           {editing ? (
             <div className="space-y-3">
               <Input value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -232,14 +339,25 @@ function ContractDetailPage() {
                 onChange={(e) => setBody(e.target.value)}
                 className="min-h-[520px] font-mono text-xs"
               />
+              {bilingual ? (
+                <p className="text-[13px] text-muted-foreground">
+                  La salvare se retraduc doar paragrafele pe care le-ai schimbat. Corecturile făcute la celelalte rămân, iar „Am verificat traducerea” trebuie bifată din nou.
+                </p>
+              ) : null}
             </div>
+          ) : bodyRows && language ? (
+            <BilingualText dataTour="contract-body" rows={bodyRows} language={language} edit={editFor("body")} />
           ) : (
             <ContractBodyPreview body={contract.body} />
           )}
         </SectionCard>
-        {gdprNoticeAttached(contract.data) ? (
+        {gdprBody ? (
           <SectionCard title="Notă de informare GDPR" description="Anexă la final, pe pagină nouă, semnată pentru primire de fiecare parte.">
-            <ContractBodyPreview body={gdprNoticeAttached(contract.data) ?? ""} />
+            {gdprRows && language ? (
+              <BilingualText rows={gdprRows} language={language} edit={editFor("gdprNotice")} />
+            ) : (
+              <ContractBodyPreview body={gdprBody} />
+            )}
           </SectionCard>
         ) : null}
 
@@ -251,6 +369,7 @@ function ContractDetailPage() {
                 <Button
                   size="sm"
                   variant="outline"
+                  disabled={correcting}
                   onClick={() => {
                     if (editingInventory) {
                       setEditingInventory(false);
@@ -272,45 +391,53 @@ function ContractDetailPage() {
                     Salvează inventarul
                   </Button>
                 </div>
-              ) : <>
-                <div className="hidden overflow-hidden rounded-[14px] border border-border md:block">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="hover:bg-transparent">
-                        <TableHead>Denumire</TableHead>
-                        <TableHead>Cant.</TableHead>
-                        <TableHead>Stare</TableHead>
-                        {inventoryLocations ? <TableHead>Locație</TableHead> : null}
-                        <TableHead>Observații</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {inventoryItems.map((item, index) => (
-                        <TableRow key={`${item.name}-${index}`} className="h-12">
-                          <TableCell className="font-semibold">{item.name}</TableCell>
-                          <TableCell>{item.quantity}</TableCell>
-                          <TableCell>{item.condition}</TableCell>
-                          {inventoryLocations ? <TableCell>{item.location || "—"}</TableCell> : null}
-                          <TableCell>{item.notes || "—"}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                <ul className="space-y-2 md:hidden">
-                  {inventoryItems.map((item, index) => (
-                    <li key={`${item.name}-${index}`} className="min-h-12 min-w-0 rounded-[12px] border border-border bg-card p-3">
-                      <p className="text-sm font-semibold break-words">{item.name}</p>
-                      <p className="text-[13px] text-muted-foreground break-words">{item.quantity} · {item.condition}{item.location ? ` · ${item.location}` : ""}</p>
-                      {item.notes ? <p className="text-[13px] text-muted-foreground break-words">{item.notes}</p> : null}
-                    </li>
-                  ))}
-                </ul>
-              </>}
+              ) : (
+                <ContractInventoryView
+                  items={inventoryItems}
+                  showLocations={inventoryLocations}
+                  languageCode={language?.code}
+                  translated={translation ? translatedItem : undefined}
+                  correction={correcting ? {
+                    value: (index, field) => drafts[`inventory:${index}:${field}`],
+                    onChange: (index, field, text) => setDrafts((current) => ({ ...current, [`inventory:${index}:${field}`]: text })),
+                    issue: inventoryIssue,
+                  } : undefined}
+                />
+              )}
             </SectionCard>
           ) : null}
 
         <div className="space-y-5">
+          {bilingual ? (
+            <SectionCard title="Traducere" icon={Languages} description={languageLabel(translation?.language) ?? undefined}>
+              <div className="flex items-start gap-3">
+                <Checkbox
+                  id="translation-verified"
+                  className="mt-0.5"
+                  checked={reviewed !== null}
+                  disabled={!editable || !translation || correcting || editing || review.isPending}
+                  onCheckedChange={(checked) => {
+                    if (reviewing.current) return;
+                    reviewing.current = true;
+                    review.mutate(checked === true);
+                  }}
+                />
+                <div className="min-w-0">
+                  <label htmlFor="translation-verified" className="text-sm font-semibold">Am verificat traducerea</label>
+                  <p className="text-[13px] text-muted-foreground break-words">
+                    {reviewed
+                      ? `Verificată de ${reviewed.verifiedByName} la ${formatDateTime(reviewed.verifiedAt)}.`
+                      : editable
+                        ? "Citește traducerea și bifează. Fără bifă, contractul nu poate fi trimis la semnat. Orice schimbare a textului sau a traducerii o anulează."
+                        : "Traducerea nu a fost verificată."}
+                  </p>
+                  {!editable ? (
+                    <p className="text-[13px] text-muted-foreground">După trimiterea la semnat, textul și traducerea nu mai pot fi schimbate.</p>
+                  ) : null}
+                </div>
+              </div>
+            </SectionCard>
+          ) : null}
           <SectionCard
             title="Părți semnatare"
             action={
@@ -376,7 +503,7 @@ function ContractDetailPage() {
                 data-tour="contract-send"
                 className="mt-4 h-11 w-full sm:h-10"
                 onClick={() => send.mutate()}
-                disabled={selected.length === 0 || send.isPending}
+                disabled={selected.length === 0 || send.isPending || sendBlocked}
               >
                 {send.isPending ? (
                   <Loader2 className="size-4 animate-spin" />
@@ -385,6 +512,9 @@ function ContractDetailPage() {
                 )}
                 Trimite la semnat
               </Button>
+            ) : null}
+            {sendBlocked && unsigned.length > 0 && contract.status !== "cancelled" ? (
+              <p className="mt-2 text-[13px] text-muted-foreground">{TRANSLATION_NOT_VERIFIED}</p>
             ) : null}
           </SectionCard>
 

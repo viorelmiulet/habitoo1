@@ -141,7 +141,11 @@ export function translationSystemPrompt(language: ContractLanguageCode): string 
 }
 
 export type TranslationAiRequest = { system: string; user: string; language: ContractLanguageCode };
+/** BI4: limita de timp a unei traduceri întregi (toate părțile, cerute în paralel). */
+export const TRANSLATION_TIME_LIMIT_MS = 90_000;
 export type TranslationDeps = {
+  /** Doar pentru teste: altă limită de timp decât `TRANSLATION_TIME_LIMIT_MS`. */
+  timeLimitMs?: number;
   /** Întoarce textul brut al răspunsului; aruncă dacă AI-ul nu este disponibil. */
   ai(request: TranslationAiRequest): Promise<string>;
   hash(text: string): Promise<string>;
@@ -217,12 +221,18 @@ async function translateUnit(
   );
 }
 
-export type TranslatedParagraph = { ro: string; translated: string };
+/**
+ * BI4: `values` sunt valorile din contract (nume, acte, adrese, numere) din acest paragraf;
+ * rămân pe contract, lângă text, și spun ce nu are voie să dispară la o corectură.
+ */
+export type TranslatedParagraph = { ro: string; translated: string; values?: string[] };
 export type TranslatedText = { ro: string; translated: string; paragraphs: TranslatedParagraph[] };
 export type TranslatedInventoryItem = {
   name: string; quantity: number; condition: string; location?: string; notes: string;
   /** BI3: textele românești traduse, ca PDF-ul să recunoască un inventar schimbat după traducere. */
   source: { name: string; condition: string; location?: string; notes: string };
+  /** BI4: valorile din contract apărute în textele scrise liber ale obiectului. */
+  values?: string[];
 };
 export type ContractTranslation = {
   language: ContractLanguageCode;
@@ -237,6 +247,44 @@ export type ContractTranslation = {
 /** Pune valorile într-un text fix tradus: `fillDocumentText(labels.page, "1", "3")`. */
 export function fillDocumentText(text: string, ...values: string[]): string {
   return text.replace(/\[\[V(\d+)\]\]/g, (marker, index: string) => values[Number(index) - 1] ?? marker);
+}
+
+/** BI4: traduce rânduri fără păstrare în tabel (texte scrise sau schimbate de agent). */
+export const translateLines = (lines: readonly string[], language: ContractLanguageCode, deps: TranslationDeps) =>
+  translateUnit(lines, language, deps, false);
+
+/** Textele fixe și valorile din liste, după cheie; vin din tabelul de traduceri când există. */
+export async function translateFixedTexts(language: ContractLanguageCode, deps: TranslationDeps): Promise<Map<string, string>> {
+  const fixed = await translateUnit(FIXED_ENTRIES.map(([, text]) => text), language, deps, true);
+  return new Map(FIXED_ENTRIES.map(([key], index) => [key, fixed[index]!]));
+}
+export const vocabularyTranslation = (fixed: Map<string, string>, text: string) => fixed.get(vocabularyKey(text));
+export const isVocabularyText = (text: string) => VOCABULARY_KEYS.has(vocabularyKey(text));
+
+/** Oprește traducerea la limita de timp, cu un mesaj fără text din contract. */
+export async function withinTimeLimit<T>(work: Promise<T>, deps: Pick<TranslationDeps, "timeLimitMs">): Promise<T> {
+  const limit = deps.timeLimitMs ?? TRANSLATION_TIME_LIMIT_MS;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new ContractTranslationError(
+      "unavailable",
+      `Traducerea a durat mai mult de ${Math.round(limit / 1000)} de secunde și a fost oprită. Nimic nu a fost salvat; încearcă din nou.`,
+    )), limit);
+  });
+  work.catch(() => undefined);
+  try { return await Promise.race([work, expired]); } finally { clearTimeout(timer); }
+}
+
+/** Valorile din contract dintr-un rând cu marcaje, inclusiv cele din textele libere pe care le cuprinde. */
+export function lineValues(line: string, book: MarkerBook): string[] {
+  const found = new Set<string>();
+  const collect = (text: string) => { for (const marker of text.match(/\[\[V\d+\]\]/g) ?? []) { const value = book.values.get(marker); if (value) found.add(value); } };
+  collect(line);
+  for (const marker of line.match(/\[\[T\d+\]\]/g) ?? []) {
+    const text = book.texts.get(marker);
+    if (text) collect(scrubPersonalValues(text, book, true));
+  }
+  return [...found];
 }
 
 export type ContractTranslationInput = {
@@ -268,12 +316,13 @@ export async function translateContractDocument(input: ContractTranslationInput,
   const free = loose.filter((text) => !VOCABULARY_KEYS.has(vocabularyKey(text)));
   const freeSources = free.map((text) => scrubPersonalValues(text, book, true));
 
-  const fixed = await translateUnit(FIXED_ENTRIES.map(([, text]) => text), language, deps, true);
-  const fixedByKey = new Map(FIXED_ENTRIES.map(([key], index) => [key, fixed[index]!]));
-  const bodyTranslated = await translateUnit(bodyLines, language, deps, true);
-  const noticeTranslated = noticeLines ? await translateUnit(noticeLines, language, deps, true) : null;
-  // Textele scrise liber nu se păstrează niciodată.
-  const freeTranslated = freeSources.length ? await translateUnit(freeSources, language, deps, false) : [];
+  // BI4: părțile se cer în paralel, cu o singură limită de timp. Textele scrise liber nu se păstrează niciodată.
+  const [fixedByKey, bodyTranslated, noticeTranslated, freeTranslated] = await withinTimeLimit(Promise.all([
+    translateFixedTexts(language, deps),
+    translateUnit(bodyLines, language, deps, true),
+    noticeLines ? translateUnit(noticeLines, language, deps, true) : Promise.resolve(null),
+    freeSources.length ? translateUnit(freeSources, language, deps, false) : Promise.resolve([] as string[]),
+  ]), deps);
   const freeByText = new Map(free.map((text, index) => [text, freeTranslated[index]!]));
 
   const translateLoose = (text: string) => {
@@ -285,7 +334,10 @@ export async function translateContractDocument(input: ContractTranslationInput,
     return text === undefined ? undefined : translateLoose(text);
   });
   const pair = (lines: string[], translated: string[]): TranslatedText => {
-    const paragraphs = lines.map((line, index) => ({ ro: restoreRomanian(line, book), translated: finish(translated[index]!) }));
+    const paragraphs = lines.map((line, index) => {
+      const values = lineValues(line, book);
+      return { ro: restoreRomanian(line, book), translated: finish(translated[index]!), ...(values.length ? { values } : {}) };
+    });
     return {
       ro: paragraphs.map((paragraph) => paragraph.ro).join("\n"),
       translated: paragraphs.map((paragraph) => paragraph.translated).join("\n"),
@@ -307,6 +359,10 @@ export async function translateContractDocument(input: ContractTranslationInput,
             ...(item.location ? { location: finish(translateLoose(item.location)) } : {}),
             notes: item.notes.trim() ? finish(translateLoose(item.notes)) : "",
             source: { name: item.name, condition: item.condition, ...(item.location ? { location: item.location } : {}), notes: item.notes },
+            ...(() => {
+              const values = [...new Set([item.name, item.location ?? "", item.notes].flatMap((text) => lineValues(scrubPersonalValues(text, book, true), book)))];
+              return values.length ? { values } : {};
+            })(),
           })),
         }
       : null,

@@ -48,6 +48,8 @@ import { getContractNumberSeries } from "@/lib/contracts/numbering.functions";
 import { identityContactId } from "@/lib/contracts/c6";
 import { getContactIdentity } from "@/lib/contracts/contact-identity.functions";
 import { C5Fields } from "./C5Fields";
+import { ContractLanguageSelect } from "./ContractLanguageSelect";
+import type { ContractLanguageCode } from "@/lib/contracts/languages";
 import {
   buildC5Request,
   C5_PARTY_SLOTS,
@@ -130,6 +132,18 @@ export function NewContractDialog({
   });
   const [identityAccess, setIdentityAccess] = useState<Record<string, boolean>>({});
   const [templateId, setTemplateId] = useState("");
+  // BI4: a doua limbă, opțională; gol = contract doar în română.
+  const [secondLanguage, setSecondLanguage] = useState<ContractLanguageCode | "">("");
+  const creating = useRef(false);
+  const lastRequest = useRef<{ payload: string; id: string } | null>(null);
+  type CreateInput = Record<string, unknown>;
+  /** Aceeași cerere retrimisă păstrează același identificator, ca serverul să nu creeze două contracte. */
+  const runCreateOnce = ({ data }: { data: CreateInput }) => {
+    const full = { ...data, ...(secondLanguage ? { secondLanguage } : {}) };
+    const payload = JSON.stringify(full);
+    if (lastRequest.current?.payload !== payload) lastRequest.current = { payload, id: crypto.randomUUID() };
+    return runCreate({ data: { ...full, requestId: lastRequest.current.id } });
+  };
   const [selectedProperty, setSelectedProperty] = useState(propertyId ?? "");
   const [manualPropertyAddress, setManualPropertyAddress] = useState("");
   const [manualRooms, setManualRooms] = useState("");
@@ -350,7 +364,7 @@ export function NewContractDialog({
           if (party.cnp && !isValidCnp(party.cnp))
             throw new Error(`CNP-ul pentru ${party.fullName} nu este valid.`);
         const request = buildC5Request(c5Kind, c5Form, withMeta, partyPayload(agentParty()));
-        return runCreate({
+        return runCreateOnce({
           data: {
             templateId: activeTemplate,
             propertyId: selectedProperty || undefined,
@@ -383,7 +397,7 @@ export function NewContractDialog({
               },
               { ...beneficiary, ...identityMeta("beneficiary") },
             ];
-      return runCreate({
+      return runCreateOnce({
         data: {
           templateId: activeTemplate,
           kind: documentKind,
@@ -560,6 +574,9 @@ export function NewContractDialog({
                 ))}
               </SelectContent>
             </Select>
+          </div>
+          <div className="sm:col-span-2">
+            <ContractLanguageSelect value={secondLanguage} onChange={setSecondLanguage} disabled={create.isPending} />
           </div>
           <div className="space-y-1.5">
             <Label>Proprietate</Label>
@@ -884,16 +901,26 @@ export function NewContractDialog({
             ))}
           </ul>
         ) : null}
+        {create.isError && secondLanguage ? (
+          <p role="alert" className="rounded-[12px] border border-destructive/40 bg-danger-tint p-3 text-sm text-destructive">
+            Contractul nu a fost creat. {create.error instanceof Error ? create.error.message : ""} Datele completate au rămas în fereastră.
+          </p>
+        ) : null}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Anulează
           </Button>
           <Button
-            onClick={() => create.mutate()}
+            onClick={() => {
+              // O a doua apăsare, cât prima cerere e în lucru, nu pornește nimic.
+              if (creating.current) return;
+              creating.current = true;
+              create.mutate(undefined, { onSettled: () => { creating.current = false; } });
+            }}
             disabled={create.isPending || blockers.length > 0}
           >
-            {create.isPending ? <Loader2 className="size-4 animate-spin" /> : null} Creează
-            contractul
+            {create.isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+            {create.isPending && secondLanguage ? "Se traduce contractul…" : "Creează contractul"}
           </Button>
         </DialogFooter>
       </DialogContent>
