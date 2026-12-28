@@ -1,5 +1,7 @@
 import { StatusButton } from "@/components/motion";
-import { currentPeriod, goalsBoard, goalTone } from "@/lib/goals-progress";
+import { currentPeriod, goalsBoard, goalTone, periodRange } from "@/lib/goals-progress";
+import { goalWindow, readGoalData } from "@/lib/results-read";
+import { QueryError } from "@/components/app/QueryError";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -55,24 +57,17 @@ function GoalsPage() {
   const [editing, setEditing] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
 
-  const { data, isLoading } = useQuery({
+  // Rândurile se citesc toate, pe pagini, cu aceeași citire ca pe telefon; o pagină necitită dă eroare, nu cifre incomplete.
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["goals-data"],
     queryFn: async () => {
-      const [goals, profiles, properties, leads, activities] = await Promise.all([
+      const [goals, profiles] = await Promise.all([
         supabase.from("goals").select("*").order("period", { ascending: false }),
         supabase.from("profiles").select("id,full_name"),
-        supabase.from("properties").select("id,created_at,assigned_to"),
-        supabase.from("leads").select("id,created_at,assigned_to,stage,value"),
-        supabase.from("activities").select("id,starts_at,assigned_to,kind"),
       ]);
       if (goals.error) throw goals.error;
-      return {
-        goals: goals.data ?? [],
-        profiles: profiles.data ?? [],
-        properties: properties.data ?? [],
-        leads: leads.data ?? [],
-        activities: activities.data ?? [],
-      };
+      const rows = await readGoalData(supabase, goalWindow(goals.data ?? [], periodRange));
+      return { goals: goals.data ?? [], profiles: profiles.data ?? [], ...rows };
     },
   });
 
@@ -186,6 +181,10 @@ function GoalsPage() {
 
       {isLoading ? (
         <CardGridSkeleton count={6} />
+      ) : isError ? (
+        <div className="panel rounded-[14px]">
+          <QueryError error={error} onRetry={() => void refetch()} />
+        </div>
       ) : computed.length === 0 ? (
         <div className="panel rounded-[14px]">
           <EmptyState

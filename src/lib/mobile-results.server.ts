@@ -49,14 +49,12 @@ import {
   type PropertyName,
 } from "@/lib/mobile-results";
 import { romaniaClock } from "@/lib/report-clock";
-import { reportSummary, type PeriodOption, type ReportData } from "@/lib/reports-summary";
+import { reportSummary, type PeriodOption } from "@/lib/reports-summary";
+import { goalWindow, readGoalData, readReportData } from "@/lib/results-read";
 
 type Db = SupabaseClient<Database>;
 const PROPERTY_FIELDS =
   "id,reference,title,city,transaction_kind,property_type,owner_contact_id,price,sale_price,rent_price,currency,sale_currency,rent_currency,commission,assigned_to" as const;
-/** Câte rânduri citește cel mult un raport dintr-un tabel; peste atât cifrele ar cere un calcul în baza de date. */
-const REPORT_ROWS_CAP = 50_000;
-
 /** Cine cere, în ce agenție și dacă e administratorul ei pentru comisioane — aceeași regulă ca garda din baza de date. */
 async function commissionScope(db: Db, userId: string): Promise<CommissionScope> {
   const { data: orgId } = await db.rpc("current_org");
@@ -235,18 +233,6 @@ export async function mobileCommissionReport(db: Db, userId: string, input: { pr
 
 // ───────────────────────── Obiective și Rapoarte ─────────────────────────
 
-/** Toate rândurile pe care le vede cel care cere, pagină cu pagină, în ordine stabilă. */
-async function readAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
-  const rows: T[] = [];
-  for (let offset = 0; offset < REPORT_ROWS_CAP; offset += 1000) {
-    const { data, error } = await page(offset, offset + 999);
-    if (error) throw error;
-    rows.push(...(data ?? []));
-    if ((data?.length ?? 0) < 1000) break;
-  }
-  return rows;
-}
-
 /** Luna unui obiectiv, pe ora României (pe site e ora browserului agentului). */
 function monthRange(period: string) {
   const [y, m] = period.split("-").map(Number);
@@ -264,18 +250,8 @@ export async function mobileGoals(db: Db, userId: string, now: Date = new Date()
   const isAdmin = admin === true;
   const all = (goalsAnswer.data ?? []) as GoalRow[];
   const visible = isAdmin ? all : all.filter((g) => g.user_id === userId || !g.user_id);
-  const data = { properties: [], leads: [], activities: [] } as { properties: { created_at: string; assigned_to: string | null }[]; leads: { created_at: string; assigned_to: string | null; stage: string | null; value: number | null }[]; activities: { starts_at: string; assigned_to: string | null; kind: string | null }[] };
-  const ranges = visible.map((g) => monthRange(g.period)).filter((r) => Number.isFinite(r.start.getTime()) && Number.isFinite(r.end.getTime()));
-  if (ranges.length > 0) {
-    // Se citesc doar lunile în care există obiective; cifrele sunt aceleași, cu mai puține rânduri.
-    const from = new Date(Math.min(...ranges.map((r) => r.start.getTime()))).toISOString();
-    const to = new Date(Math.max(...ranges.map((r) => r.end.getTime()))).toISOString();
-    [data.properties, data.leads, data.activities] = await Promise.all([
-      readAll((a, b) => db.from("properties").select("id,created_at,assigned_to").gte("created_at", from).lt("created_at", to).order("id").range(a, b)),
-      readAll((a, b) => db.from("leads").select("id,created_at,assigned_to,stage,value").gte("created_at", from).lt("created_at", to).order("id").range(a, b)),
-      readAll((a, b) => db.from("activities").select("id,starts_at,assigned_to,kind").gte("starts_at", from).lt("starts_at", to).order("id").range(a, b)),
-    ]);
-  }
+  // Se citesc doar lunile în care există obiective; cifrele sunt aceleași, cu mai puține rânduri.
+  const data = await readGoalData(db, goalWindow(visible, monthRange));
   const p = romaniaClock.parts(now);
   const board = toMobileGoals(all, data, { userId, isAdmin, profiles: profilesAnswer.data ?? [], period: `${p.year}-${String(p.month + 1).padStart(2, "0")}`, rangeOf: monthRange });
   return { ...board, key: isAdmin ? crypto.randomUUID() : null };
@@ -316,13 +292,7 @@ export async function mobileGoalSave(db: Db, userId: string, input: { id?: strin
 export async function mobileReports(db: Db, userId: string, input: { period?: PeriodOption | undefined; from?: string | undefined; to?: string | undefined; agentId?: string | undefined; source?: string | undefined; txKind?: string | undefined }, now: Date = new Date()) {
   await assertMobileOrgActive(userId);
   const ask = { period: input.period ?? "6months", from: input.from ?? "", to: input.to ?? "", agentId: input.agentId || "all", source: input.source || "all", txKind: input.txKind || "all" };
-  const [properties, leads, activities, profiles] = await Promise.all([
-    readAll((a, b) => db.from("properties").select("id,status,assigned_to,transaction_kind,created_at,updated_at").order("id").range(a, b)),
-    readAll((a, b) => db.from("leads").select("id,stage,source,assigned_to,created_at").order("id").range(a, b)),
-    readAll((a, b) => db.from("activities").select("id,kind,assigned_to,starts_at").order("id").range(a, b)),
-    db.from("profiles").select("id,full_name"),
-  ]);
-  const data: ReportData = { properties, leads, activities, profiles: profiles.data ?? [] };
+  const data = await readReportData(db);
   const summary = reportSummary(data, ask, now, romaniaClock);
   return toMobileReports(summary, ask, data.profiles, (date) => dayOf(romaniaClock.parts(date)));
 }

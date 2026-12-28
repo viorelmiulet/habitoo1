@@ -260,14 +260,16 @@ export function AiMediaPanel() {
                         </a>
                       </Button>
                     ) : null}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => remove.mutate(item.id)}
-                      disabled={remove.isPending || item.status === "running"}
-                    >
-                      <Trash2 className="mr-1.5 size-4" /> Șterge
-                    </Button>
+                    {item.canDelete ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => remove.mutate(item.id)}
+                        disabled={remove.isPending || item.status === "running"}
+                      >
+                        <Trash2 className="mr-1.5 size-4" /> Șterge
+                      </Button>
+                    ) : null}
                   </div>
                 </li>
               ))}

@@ -27261,7 +27261,7 @@
     "src/lib/mobile-portals.ts": "sha256:4a5670c46477c22ffccbc32e267c561b3cca540f1618db848f6120347e7192d7",
     "src/lib/mobile-property.ts": "sha256:f80c0ef63fa50f7cf3c1ad1122c2c67c2ca3fd150c18d0dda00d890900c868ec",
     "src/lib/mobile-publishing-extras.ts": "sha256:f60ef88a19e426819d4cc8eb72c8b689b22e6df6122dd165a5ffa8e13462870b",
-    "src/lib/mobile-results.server.ts": "sha256:edc2a150471ffe161530a00ad59a28be567bc19c8620f00d8ebf124516ee3e26",
+    "src/lib/mobile-results.server.ts": "sha256:d0e6fec14d129a9bd6e4609865c41a05535e4a2685e1ade4da396bb0fdbc8b12",
     "src/lib/neutral-image.ts": "sha256:c7498c97b6bc81c8d1f228bc74dac097d993f21bfd57a63167b648967d760d24",
     "src/lib/notification-display.ts": "sha256:a2f13007f44340fad55edc0d73160316fcb991d8e06aba4d9ef7e2bd861f4782",
     "src/lib/org-access.server.ts": "sha256:feea7cf37117c98e8968baaabdf8e8ec7588f46033ed79ae77703c504596a26c",

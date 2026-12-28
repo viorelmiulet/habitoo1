@@ -42,6 +42,8 @@ import { downloadCsv } from "@/lib/crm";
 import { formatMoney } from "@/lib/format";
 import { transactionLabels } from "@/lib/labels";
 import { reportSummary, type PeriodOption } from "@/lib/reports-summary";
+import { readReportData } from "@/lib/results-read";
+import { QueryError } from "@/components/app/QueryError";
 import { appHead } from "@/components/app/app-head";
 import { TeamPortfolioReport } from "@/components/app/dashboard/TeamPortfolioReport";
 import { useCurrentUser } from "@/hooks/use-session";
@@ -70,26 +72,10 @@ function ReportsPage() {
   const [source, setSource] = useState("all");
   const [txKind, setTxKind] = useState("all");
 
-  const { data } = useQuery({
+  // Toate rândurile, pe pagini, cu aceeași citire ca pe telefon; o pagină necitită dă eroare, nu cifre incomplete.
+  const { data, isError, error, refetch } = useQuery({
     queryKey: ["reports-data"],
-    queryFn: async () => {
-      const [properties, leads, activities, profiles] = await Promise.all([
-        supabase
-          .from("properties")
-          .select(
-            "id,status,price,currency,city,assigned_to,transaction_kind,created_at,updated_at,source",
-          ),
-        supabase.from("leads").select("id,stage,source,assigned_to,created_at,value"),
-        supabase.from("activities").select("id,kind,done,status,assigned_to,starts_at"),
-        supabase.from("profiles").select("id,full_name"),
-      ]);
-      return {
-        properties: properties.data ?? [],
-        leads: leads.data ?? [],
-        activities: activities.data ?? [],
-        profiles: profiles.data ?? [],
-      };
-    },
+    queryFn: () => readReportData(supabase),
   });
 
   const {
@@ -119,6 +105,10 @@ function ReportsPage() {
 
       {isAgencyAdmin && view === "team" ? (
         <TeamPortfolioReport />
+      ) : isError ? (
+        <div className="panel rounded-[14px]">
+          <QueryError error={error} onRetry={() => void refetch()} />
+        </div>
       ) : (
       <>
 

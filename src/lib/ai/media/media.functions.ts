@@ -19,6 +19,8 @@ export type AiMediaItem = {
   /** Link semnat, valabil o oră; `null` cât timp generarea rulează. */
   outputUrl: string | null;
   sourceUrl: string | null;
+  /** Cel care cere a creat generarea (sau este superadministrator), deci o poate șterge. */
+  canDelete: boolean;
 };
 
 /** Starea configurării furnizorilor, fără să expună cheile. */
