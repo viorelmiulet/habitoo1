@@ -98,7 +98,7 @@ export function markedRentalAgreement(values: RentalAgreementValues, book: Marke
 
 export function markedExclusiveRepresentation(values: ExclusiveRepresentationValues, book: MarkerBook): MarkedText {
   const marked = {
-    ...markScalars(book, values, ["layout", "comfort", "negotiable"], ["agencyLegalName", "legalRepresentative"]),
+    ...markScalars(book, values, ["layout", "comfort", "negotiable", "legalRepresentativeTitle"], ["agencyLegalName", "legalRepresentative"]),
     beneficiary: markPerson(book, values.beneficiary),
   } as ExclusiveRepresentationValues;
   return { ro: renderExclusiveRepresentation(values), marked: renderExclusiveRepresentation(marked) };

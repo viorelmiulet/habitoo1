@@ -168,7 +168,7 @@ describe("BI2: valori traduse și texte fixe", () => {
     const result = await translateContractDocument(input(item), deps);
     expect(result.body.translated).toContain(`locuinta pentru ${ION.name} si familia ~en`);
     expect(result.body.translated).toContain("română ~en");
-    expect(result.inventory!.items).toEqual([
+    expect(result.inventory!.items).toMatchObject([
       { name: "Frigider ~en", quantity: 1, condition: "Nou ~en", notes: "" },
       { name: "Lampadar din sufragerie ~en", quantity: 2, condition: "Uzata ~en", notes: `zgariat, anuntat la ${ANA.phone} ~en` },
     ]);

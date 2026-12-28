@@ -909,13 +909,41 @@ export async function renderAndStorePdf(contractId: string, actorId: string | nu
     kind: contract.kind, data: contract.data, parties: decryptedIds,
     signingStarted: (parties ?? []).some((p) => p.signed_at),
   });
+  const pdfInventory = (() => {
+    const rawInventory = snapshot["inventory"];
+    if (!rawInventory || typeof rawInventory !== "object" || Array.isArray(rawInventory)) return null;
+    const record = rawInventory as Record<string, unknown>;
+    if (record["included"] !== true) return null;
+    return {
+      propertyAddress: typeof record["propertyAddress"] === "string" ? record["propertyAddress"] : "",
+      handoverDate: typeof record["handoverDate"] === "string" ? record["handoverDate"] : "",
+      items: inventoryItems(record["items"]),
+    };
+  })();
+  const printedDate = new Date().toLocaleDateString("ro-RO");
+  const documentBody = documentText(contract.body, contract.number);
+  // BI3: un contract marcat bilingv fără traducere validă dă eroare, nu un PDF doar în română.
+  const { contractBilingual, translatedSubtitle } = await import("@/lib/contracts/bilingual");
+  const translation = contractBilingual({
+    data: contract.data, body: documentBody, gdprBody, inventoryItems: pdfInventory?.items ?? null,
+  });
+  const bilingual = translation && {
+    ...translation,
+    subtitle: templateOwnHeading ? null : contract.doc_number != null
+      ? translatedSubtitle(translation.labels, {
+          kind: contract.kind,
+          printedNumber: printedContractNumber(contract.doc_series, contract.doc_number),
+          signingDate: typeof snapshot["signingDate"] === "string" ? snapshot["signingDate"] : "__________",
+        })
+      : translatedSubtitle(translation.labels, { kind: contract.kind, generatedOn: printedDate }),
+  };
   const bytes = await buildContractPdf({
     gdprNotice: gdprBody ? { body: gdprBody, signers: gdprNoticeSigners(pdfParties) } : null,
     title: templateOwnHeading ? "" : documentText(contract.title, contract.number),
     subtitle: templateOwnHeading ? null : contract.doc_number != null
       ? `${printedContractNumber(contract.doc_series, contract.doc_number)} / ${typeof snapshot["signingDate"] === "string" ? snapshot["signingDate"] : "__________"}`
-      : `${contractKindLabels[contract.kind] ?? "Contract"} · generat la ${new Date().toLocaleDateString("ro-RO")}`,
-    body: documentText(contract.body, contract.number),
+      : `${contractKindLabels[contract.kind] ?? "Contract"} · generat la ${printedDate}`,
+    body: documentBody,
     agency: {
       name: org?.name ?? "Agenție",
       legalName: org?.legal_name ?? null,
@@ -930,17 +958,8 @@ export async function renderAndStorePdf(contractId: string, actorId: string | nu
     parties: pdfParties,
     rentalAgreement: contract.kind === "rent_agreement",
     exclusiveRepresentation: contract.kind === "exclusive_representation",
-    inventory: (() => {
-      const rawInventory = snapshot["inventory"];
-      if (!rawInventory || typeof rawInventory !== "object" || Array.isArray(rawInventory)) return null;
-      const record = rawInventory as Record<string, unknown>;
-      if (record["included"] !== true) return null;
-      return {
-        propertyAddress: typeof record["propertyAddress"] === "string" ? record["propertyAddress"] : "",
-        handoverDate: typeof record["handoverDate"] === "string" ? record["handoverDate"] : "",
-        items: inventoryItems(record["items"]),
-      };
-    })(),
+    inventory: pdfInventory,
+    translation: bilingual,
   });
 
   const signedCount = (parties ?? []).filter((p) => p.signed_at).length;

@@ -44,6 +44,10 @@ export const CONTRACT_DOCUMENT_TEXTS = {
   signedProof: "Semnat electronic olograf la [[V1]]",
   signedIp: "IP [[V1]]",
   page: "Pagina [[V1]] din [[V2]]",
+  // BI3: numărul tipărit al contractului și subtitlul documentului.
+  "number.series": "seria [[V1]] nr. [[V2]]",
+  "number.plain": "nr. [[V1]]",
+  generatedAt: "generat la [[V1]]",
   inventoryTitle: "ANEXA 1 - INVENTAR IMOBIL",
   inventoryIntro: "Inventar al bunurilor aflate in imobilul situat in [[V1]], predate de proprietar chiriasului la data inceperii contractului de inchiriere.",
   ...Object.fromEntries(INVENTORY_PDF_LABELS.map((label) => [`inventoryColumn.${label}`, label])),
@@ -215,7 +219,11 @@ async function translateUnit(
 
 export type TranslatedParagraph = { ro: string; translated: string };
 export type TranslatedText = { ro: string; translated: string; paragraphs: TranslatedParagraph[] };
-export type TranslatedInventoryItem = { name: string; quantity: number; condition: string; location?: string; notes: string };
+export type TranslatedInventoryItem = {
+  name: string; quantity: number; condition: string; location?: string; notes: string;
+  /** BI3: textele românești traduse, ca PDF-ul să recunoască un inventar schimbat după traducere. */
+  source: { name: string; condition: string; location?: string; notes: string };
+};
 export type ContractTranslation = {
   language: ContractLanguageCode;
   promptVersion: number;
@@ -298,6 +306,7 @@ export async function translateContractDocument(input: ContractTranslationInput,
             condition: finish(translateLoose(item.condition)),
             ...(item.location ? { location: finish(translateLoose(item.location)) } : {}),
             notes: item.notes.trim() ? finish(translateLoose(item.notes)) : "",
+            source: { name: item.name, condition: item.condition, ...(item.location ? { location: item.location } : {}), notes: item.notes },
           })),
         }
       : null,
