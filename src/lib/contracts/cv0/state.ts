@@ -11,7 +11,11 @@ const fresh = () => ({
   /** Emailurile cu documentul final (simulate). */
   finalEmails: [] as { template: string; to: string; data: Record<string, unknown>; key: string | undefined }[],
   finalEmailAnswer: (() => ({ sent: true })) as (to: string) => { sent: boolean },
-  ai: { mode: "sensible" as AiMode, calls: [] as { language: string; user: string }[] },
+  ai: {
+    mode: "sensible" as AiMode, calls: [] as { language: string; user: string; system: string }[],
+    /** CR1: strică răspunsul traducătorului (paragraf → traducere); primește numărul cererii și instrucțiunea ei. */
+    spoil: null as null | ((answer: Record<string, string>, call: number, system: string) => Record<string, string>),
+  },
   usage: [] as Record<string, unknown>[],
   /** Răspunsul simulat al registrului ANAF, după CUI. */
   anaf: { calls: [] as number[], answer: ((_cui: number) => ({ found: [], notFound: [] })) as (cui: number) => unknown },

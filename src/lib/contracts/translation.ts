@@ -91,20 +91,46 @@ export class ContractTranslationError extends Error {
 const withoutMarkers = (text: string) => text.replace(MARKER_PATTERN, " ");
 const sorted = (list: string[]) => [...list].sort().join("\u0001");
 const markersOf = (text: string) => sorted(text.match(MARKER_PATTERN) ?? []);
-const numbersOf = (text: string) => sorted(withoutMarkers(text).match(/\d+(?:[.,/]\d+)*/g) ?? []);
-/** Litere de punct („lit. b)”, „a)”) și numerale romane de capitol („cap. III”). */
-const referencesOf = (text: string) => sorted([
-  ...(withoutMarkers(text).match(/(?<![\p{L}\p{N}])[a-z]\)/gu) ?? []),
-  ...(withoutMarkers(text).match(/(?<![\p{L}\p{N}])(?=[IVX]{2,})X{0,3}(?:IX|IV|V?I{0,3})(?![\p{L}\p{N}])/gu) ?? []),
-]);
+/** CR1: virgula și punctul dintr-un număr se socotesc la fel („2,5” = „2.5”, „1.500” = „1,500”); cifrele rămân obligatorii. */
+const numbersOf = (text: string) => sorted((withoutMarkers(text).match(/\d+(?:[.,/]\d+)*/g) ?? []).map((found) => found.replace(/,/g, ".")));
+/** Miile despărțite prin spațiu („1 500”), cum se scriu în unele limbi, citite ca un singur număr. */
+const groupedNumbersOf = (text: string) => numbersOf(withoutMarkers(text)
+  .replace(/(?<![\d.,/])\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)/g, (found) => found.replace(/[ \u00a0\u202f]/g, ".")));
+const sameNumbers = (source: string, translated: string) =>
+  numbersOf(source) === numbersOf(translated) || groupedNumbersOf(source) === groupedNumbersOf(translated);
+
+/**
+ * Litere de punct („lit. b)”, „a)”, „lit. (b)”). CR1: litera din paranteza lipită de un cuvânt
+ * („Domnul(a)”, „owner(s)”) este o formă a cuvântului, nu o trimitere.
+ */
+const lettersOf = (text: string) => sorted(withoutMarkers(text).match(/(?<![\p{L}\p{N}])(?<!\p{L}\()[a-z]\)/gu) ?? []);
+/** Numerale romane de capitol („cap. III”), de la două litere în sus. */
+const romansOf = (text: string) => withoutMarkers(text).match(/(?<![\p{L}\p{N}])(?=[IVX]{2,})X{0,3}(?:IX|IV|V?I{0,3})(?![\p{L}\p{N}])/gu) ?? [];
+/**
+ * CR1: cuvinte obișnuite care, scrise cu majuscule, arată ca un numeral roman („VI” = „noi” sau „vă”, „XI” = „ce”).
+ * Traducerea poate avea mai multe decât textul românesc, niciodată mai puține.
+ */
+const ROMAN_LOOKING_WORDS: Partial<Record<ContractLanguageCode, readonly string[]>> = {
+  da: ["VI"], no: ["VI"], sv: ["VI"], it: ["VI"], mt: ["XI"],
+};
+function sameRomans(source: string, translated: string, language: ContractLanguageCode): boolean {
+  const words = ROMAN_LOOKING_WORDS[language] ?? [];
+  const tally = (list: string[]) => list.reduce((map, numeral) => map.set(numeral, (map.get(numeral) ?? 0) + 1), new Map<string, number>());
+  const [wanted, found] = [tally(romansOf(source)), tally(romansOf(translated))];
+  for (const numeral of new Set([...wanted.keys(), ...found.keys()])) {
+    const [a, b] = [wanted.get(numeral) ?? 0, found.get(numeral) ?? 0];
+    if (words.includes(numeral) ? b < a : a !== b) return false;
+  }
+  return true;
+}
 const count = (text: string, needle: string) => text.split(needle).length - 1;
 
 /** Verificarea unui paragraf tradus, fără AI. `null` = corespunde. */
 export function segmentDeviation(source: string, translated: unknown, language: ContractLanguageCode): TranslationDeviation | null {
   if (typeof translated !== "string" || withoutMarkers(translated).trim() === "") return "empty";
   if (markersOf(source) !== markersOf(translated)) return "markers";
-  if (numbersOf(source) !== numbersOf(translated)) return "numbers";
-  if (referencesOf(source) !== referencesOf(translated)) return "references";
+  if (!sameNumbers(source, translated)) return "numbers";
+  if (lettersOf(source) !== lettersOf(translated) || !sameRomans(source, translated, language)) return "references";
   if (count(source, "\n") !== count(translated, "\n") || count(source, "|") !== count(translated, "|")
     || source.startsWith("• ") !== translated.startsWith("• ")) return "structure";
   if (language === "sr" && /[\u0400-\u04ff]/.test(translated)) return "script";
@@ -140,6 +166,26 @@ export function translationSystemPrompt(language: ContractLanguageCode): string 
   ].filter(Boolean).join("\n");
 }
 
+/** CR1: motivul respingerii, spus modelului la reluare; fără text sau valori din contract. */
+const REASON_FOR_MODEL: Record<TranslationDeviation, string> = {
+  paragraphs: "the paragraph was missing from the answer",
+  empty: "the paragraph was left empty or untranslated",
+  markers: "a [[V#]] or [[T#]] token was missing, altered or repeated a different number of times",
+  numbers: "a number written with digits was missing, changed or spelled out in words",
+  references: "an enumeration letter such as a) or a Roman numeral such as III was missing, changed or written in another alphabet",
+  structure: "the leading bullet, the table bars or the line breaks of the paragraph changed",
+  script: "the text was not written in the Latin alphabet",
+};
+/** Instrucțiunea reluării: aceeași ca la prima încercare, plus motivul fiecărui paragraf respins. */
+export function translationCorrectionPrompt(language: ContractLanguageCode, reasons: ReadonlyMap<number, TranslationDeviation>): string {
+  return [
+    translationSystemPrompt(language),
+    "Correction round: an automatic check rejected your previous translation of the paragraphs below. Reason for each paragraph number:",
+    ...[...reasons].map(([paragraph, deviation]) => `${paragraph}: ${REASON_FOR_MODEL[deviation]}`),
+    "Translate only these paragraphs again, in full, following every rule above and fixing the stated problem. Answer with exactly the same keys.",
+  ].join("\n");
+}
+
 export type TranslationAiRequest = { system: string; user: string; language: ContractLanguageCode };
 /** BI4: limita de timp a unei traduceri întregi (toate părțile, cerute în paralel). */
 export const TRANSLATION_TIME_LIMIT_MS = 90_000;
@@ -153,14 +199,14 @@ export type TranslationDeps = {
   cachePut(key: { hash: string; language: ContractLanguageCode; promptVersion: number }, segments: string[]): Promise<void>;
 };
 
-function parseAnswer(raw: string, size: number): unknown {
+function parseAnswer(raw: string, keys: readonly string[]): unknown[] | null {
   const text = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   let parsed: unknown;
   try { parsed = JSON.parse(text); } catch { return null; }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
   const record = parsed as Record<string, unknown>;
-  if (Object.keys(record).length !== size) return null;
-  return Array.from({ length: size }, (_unused, index) => record[String(index + 1)]);
+  if (Object.keys(record).length !== keys.length) return null;
+  return keys.map((key) => record[key]);
 }
 
 /** Traduce o parte a documentului; liniile fără litere (goale, separatoare) se copiază. */
@@ -196,21 +242,34 @@ async function translateUnit(
     const cached = await deps.cacheGet(key).catch(() => null);
     if (cached && !translationDeviation(sources, cached, language)) return place(cached);
   }
-  const request: TranslationAiRequest = {
-    system: translationSystemPrompt(language),
-    user: JSON.stringify(Object.fromEntries(sources.map((source, index) => [String(index + 1), source]))),
-    language,
-  };
   let last: { deviation: TranslationDeviation; paragraph: number } | null = null;
-  // O încercare și o singură reluare.
+  const accepted = new Map<number, string>();
+  let pending = sources.map((_source, index) => index);
+  let system = translationSystemPrompt(language);
+  // O încercare și o singură reluare. CR1: când verificarea respinge doar câteva paragrafe, reluarea le cere
+  // numai pe acelea, cu motivul spus modelului; paragrafele primite rămân.
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const answer = parseAnswer(await deps.ai(request), sources.length);
-    last = translationDeviation(sources, answer, language);
-    if (!last) {
-      const translated = answer as string[];
+    const keys = pending.map((index) => String(index + 1));
+    const request: TranslationAiRequest = {
+      system, language, user: JSON.stringify(Object.fromEntries(pending.map((index) => [String(index + 1), sources[index]!]))),
+    };
+    const answer = parseAnswer(await deps.ai(request), keys);
+    if (!answer) { last = { deviation: "paragraphs", paragraph: 0 }; continue; }
+    const rejected = new Map<number, TranslationDeviation>();
+    pending.forEach((index, position) => {
+      const deviation = segmentDeviation(sources[index]!, answer[position], language);
+      if (deviation) rejected.set(index + 1, deviation);
+      else accepted.set(index, answer[position] as string);
+    });
+    if (!rejected.size) {
+      const translated = sources.map((_source, index) => accepted.get(index)!);
       if (keep) await deps.cachePut(key, translated).catch(() => undefined);
       return place(translated);
     }
+    const [paragraph, deviation] = [...rejected][0]!;
+    last = { deviation, paragraph };
+    pending = [...rejected.keys()].map((number) => number - 1);
+    system = translationCorrectionPrompt(language, rejected);
   }
   const name = contractLanguage(language)!.name.toLowerCase();
   const where = last!.paragraph ? ` (paragraful ${last!.paragraph})` : "";

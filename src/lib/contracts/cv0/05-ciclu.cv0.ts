@@ -303,17 +303,11 @@ defect(
   (answer) => { expect(answer).toMatch(/semnat/i); },
 );
 
-defect(
-  { area: AREA, scenario: "Contractul anulat nu eliberează numărul: următorul contract de același fel primește numărul următor, iar altul cu numărul lui este refuzat", verdict: "merge greșit", code: "D01", file: "drizzle/migrations/0025_c1_contract_numbering.sql, 0232_c2_document_numbering.sql",
-    reason: "indexul unic pe agenție și număr ține și contractele anulate" },
-  async (say) => {
-    const first = await mustCreate(AGENT_A, await requestFor("exclusive_representation"));
-    await cancel(first);
-    const { createOnSite } = await import("./world");
-    const made = await createOnSite(AGENT_A, await requestFor("commission"));
-    expect(made).toEqual({ refused: "Numărul contractului este deja folosit în agenția ta." });
-    say("Numărul contractului este deja folosit în agenția ta.");
-    return made;
-  },
-  (made) => { expect(made).toHaveProperty("id"); },
-);
+works(AREA, "Contractul anulat își păstrează numărul: următorul de același fel primește numărul următor, iar alt tip nu este oprit de el", async (say) => {
+  const first = await mustCreate(AGENT_A, await requestFor("exclusive_representation"));
+  await cancel(first);
+  const commission = await contract(await mustCreate(AGENT_A, await requestFor("commission")));
+  const next = await contract(await mustCreate(AGENT_A, await requestFor("exclusive_representation")));
+  expect([(await contract(first)).doc_number, commission.doc_number, next.doc_number]).toEqual([1, 1, 2]);
+  say("Comisionul primește „nr. 1”, iar următoarea reprezentare „nr. 2”.");
+});

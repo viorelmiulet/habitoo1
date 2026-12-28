@@ -3060,6 +3060,13 @@
       "when": 1798445195649,
       "tag": "0436_bi4_contract_create_request",
       "breakpoints": true
+    },
+    {
+      "idx": 437,
+      "version": "7",
+      "when": 1798492594856,
+      "tag": "0437_cr1_contract_number_per_kind_series",
+      "breakpoints": true
     }
   ]
 }

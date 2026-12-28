@@ -5,7 +5,7 @@ import { defaultC5Form } from "../c5";
 import { defaultClassicForm, emptyNewContractParty, type NewContractDraft, type NewContractParty } from "../new-contract";
 import { send, sign } from "./life";
 import { cv0, db } from "./state";
-import { AGENT_A, ANA, DAN, ION, MARA, P1, P2, actAs, contract, defect, flat, mustCreate, partiesOf, pdfText, requestFor, seed, templateId, useWorld, works, type Person } from "./world";
+import { AGENT_A, ANA, DAN, ION, MARA, P1, P2, actAs, contract, createOnSite, flat, mustCreate, partiesOf, pdfText, requestFor, seed, templateId, useWorld, withSameNumber, works, type Person } from "./world";
 
 useWorld("09-telefon");
 beforeEach(seed);
@@ -78,7 +78,7 @@ for (const [kind, label] of KINDS) {
   }
 }
 
-for (const [kind, label, language] of [["commission", "Comision", "en"], ["viewing", "Vizionare", "uk"], ["loan_for_use", "Comodat", "fr"], ["rent_agreement", "Închiriere", "hu"]] as const) {
+for (const [kind, label, language] of [["commission", "Comision", "en"], ["viewing", "Vizionare", "uk"], ["loan_for_use", "Comodat", "fr"], ["rent_agreement", "Închiriere", "hu"], ["exclusive_representation", "Reprezentare exclusivă", "en"]] as const) {
   works(AREA, `${label} bilingv (${language}) de pe telefon: aceeași traducere ca pe site`, async (say) => {
     const site = await contract(await mustCreate(AGENT_A, await requestFor(kind, { language })));
     await seed();
@@ -91,30 +91,25 @@ for (const [kind, label, language] of [["commission", "Comision", "en"], ["viewi
   });
 }
 
-defect(
-  { area: AREA, scenario: "Reprezentare exclusivă bilingvă de pe telefon", verdict: "nu merge", code: "D02", file: "src/lib/contracts/translation.ts (referencesOf)",
-    reason: "aceeași verificare a traducerii refuză contractul și de pe telefon" },
-  async (say) => {
-    const made = await createOnPhone(await phoneDraft("exclusive_representation", { language: "en" }));
-    expect(made).toHaveProperty("refused");
-    say(`${(made as { status: number }).status}: ${(made as { refused: string }).refused}`);
-    return made;
-  },
-  (made) => { expect(made).toHaveProperty("id"); },
-);
+works(AREA, "Al doilea tip de contract de pe telefon, în aceeași agenție (comision după reprezentare): se creează, tot cu nr. 1", async (say) => {
+  expect(await createOnPhone(await phoneDraft("exclusive_representation"))).toHaveProperty("id");
+  const made = await createOnPhone(await phoneDraft("commission"));
+  expect(made).toHaveProperty("id");
+  expect((await contract((made as { id: string }).id)).doc_number).toBe(1);
+  say("Contract creat, „nr. 1”.");
+});
 
-defect(
-  { area: AREA, scenario: "Al doilea tip de contract de pe telefon, în aceeași agenție (comision după reprezentare)", verdict: "nu merge", code: "D01", file: "drizzle/migrations/0025_c1_contract_numbering.sql, 0232_c2_document_numbering.sql; src/lib/mobile-contract-new.ts",
-    reason: "numărul 1 este deja luat de celălalt tip; pe telefon agentul nu primește nici măcar propoziția de pe site" },
-  async (say) => {
-    expect(await createOnPhone(await phoneDraft("exclusive_representation"))).toHaveProperty("id");
-    const made = await createOnPhone(await phoneDraft("commission"));
-    expect(made).toHaveProperty("refused");
-    say(`${(made as { status: number }).status}: ${(made as { refused: string }).refused}`);
-    return made;
-  },
-  (made) => { expect(made).toHaveProperty("id"); },
-);
+works(AREA, "Număr ocupat, de pe telefon: aceeași propoziție ca pe site", async (say) => {
+  const TAKEN = "Numărul contractului este deja folosit în agenția ta.";
+  await withSameNumber(async () => {
+    const site = await createOnSite(AGENT_A, await requestFor("commission"));
+    expect(site).toHaveProperty("id");
+    expect(await createOnSite(AGENT_A, await requestFor("commission"))).toEqual({ refused: TAKEN });
+    expect(await createOnPhone(await phoneDraft("commission"))).toEqual({ status: 409, refused: TAKEN });
+  });
+  expect(await db().sql("select id from contracts")).toHaveLength(1);
+  say(`409: ${TAKEN}`);
+});
 
 /* ---------------- verificări și refuzuri pe telefon ---------------- */
 

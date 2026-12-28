@@ -19,6 +19,10 @@ import { lazyTranslationDeps, translated } from "@/lib/contracts/translation-laz
 export type ContractWriteDeps = { translation: (userId: string) => TranslationDeps };
 const realDeps: ContractWriteDeps = { translation: lazyTranslationDeps };
 
+/** CR1: numărul tipărit este unic pe agenție, tip, serie și număr (`contracts_c2_document_number_uidx`). */
+export const CONTRACT_NUMBER_TAKEN = "Numărul contractului este deja folosit în agenția ta.";
+export const CONTRACT_PROPERTY_MISSING = "Proprietatea nu a fost găsită în agenția ta.";
+
 function isoDate(value: string | undefined) {
   const raw = (value ?? "").trim();
   if (!raw) return null;
@@ -82,6 +86,8 @@ export async function createContractCore(ctx: ContractCtx, data: CreateContractI
           .maybeSingle()
       ).data
     : null;
+  // CR1: contractul nu se leagă de o proprietate care nu este a agenției celui care cere.
+  if (data.propertyId && !property) throw new Error(CONTRACT_PROPERTY_MISSING);
 
   const client = parties.find((p) => p.role !== "agent") ?? parties[0];
   if (!client) throw new Error("Adaugă cel puțin o parte contractantă.");
@@ -266,9 +272,7 @@ export async function createContractCore(ctx: ContractCtx, data: CreateContractI
       const existing = await createdBefore();
       if (existing) return existing;
     }
-    if (error.message.includes("contracts_org_contract_number_uidx")) {
-      throw new Error("Numărul contractului este deja folosit în agenția ta.");
-    }
+    if (error.message.includes("contracts_c2_document_number_uidx")) throw new Error(CONTRACT_NUMBER_TAKEN);
     throw new Error(error.message);
   }
 

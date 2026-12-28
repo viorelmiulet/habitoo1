@@ -7,7 +7,7 @@ import { CONTRACT_KINDS, contractKindLabels, type ContractKind } from "../templa
 import { segmentDeviation } from "../translation";
 import { cv0 } from "./state";
 import { CV0_LANGUAGES, REAL_LINES, fillRealLine, withoutValues, type Cv0Language } from "./translator";
-import { ADMIN_A, AGENT_A, ANA, DAN, ION, MARA, actAs, contract, createOnSite, defect, flat, keepPdf, partiesOf, pdfOf, pdfPages, requestFor, seed, useWorld, works } from "./world";
+import { ADMIN_A, AGENT_A, ANA, DAN, ION, MARA, actAs, contract, createOnSite, flat, keepPdf, partiesOf, pdfOf, pdfPages, requestFor, seed, useWorld, works } from "./world";
 
 useWorld("01-tipuri");
 const AREA = "1 Tipuri × persoane × limbi";
@@ -66,32 +66,14 @@ describe("crearea și PDF-ul, pe toate combinațiile", () => {
       });
       for (const language of CV0_LANGUAGES) {
         const scenario = `${contractKindLabels[kind]} · ${who} · română + ${LANGUAGE_NAME[language]}`;
-        if (kind !== "exclusive_representation") {
-          works(AREA, scenario, async (say) => {
-            const run = await fullRun(kind, persons, language);
-            expect(run).not.toHaveProperty("refused");
-            // Nicio valoare din contract nu a plecat spre traducător.
-            const sent = cv0.ai.calls.map((call) => call.user).join("\n");
-            for (const p of [ANA, ION, MARA, DAN]) for (const secret of [p.fullName, p.cnp, p.idNumber, p.address, p.email]) expect(sent).not.toContain(secret);
-            say(`Contract bilingv creat; PDF de ${(run as { pages: number }).pages} pagini.`);
-          });
-          continue;
-        }
-        defect(
-          { area: AREA, scenario, verdict: "nu merge", code: "D02", file: "src/lib/contracts/translation.ts",
-            reason: "„(a)” din „Domnul(a)” este luat drept trimitere la litera a), deci orice traducere firească a rândului este refuzată" },
-          async (say) => {
-            const run = await fullRun(kind, persons, language);
-            expect(run).toHaveProperty("refused");
-            const refused = (run as { refused: string }).refused;
-            expect(refused).toMatch(new RegExp(`^Traducerea în limba ${LANGUAGE_NAME[language]} nu a trecut verificarea: o trimitere la un articol, punct sau capitol diferă \\(paragraful \\d+\\)\\. Contractul nu a fost tradus; încearcă din nou sau creează contractul doar în română\\.$`));
-            // O încercare și o reluare a părții cu textul contractului, apoi refuz; nimic nu s-a salvat.
-            expect(await (await import("./state")).db().sql("select id from contracts")).toHaveLength(0);
-            say(refused);
-            return refused;
-          },
-          (refused) => { expect(refused).toBeUndefined(); },
-        );
+        works(AREA, scenario, async (say) => {
+          const run = await fullRun(kind, persons, language);
+          expect(run).not.toHaveProperty("refused");
+          // Nicio valoare din contract nu a plecat spre traducător.
+          const sent = cv0.ai.calls.map((call) => call.user).join("\n");
+          for (const p of [ANA, ION, MARA, DAN]) for (const secret of [p.fullName, p.cnp, p.idNumber, p.address, p.email]) expect(sent).not.toContain(secret);
+          say(`Contract bilingv creat; PDF de ${(run as { pages: number }).pages} pagini.`);
+        });
       }
     }
   }
@@ -134,6 +116,45 @@ describe("traducătorul indisponibil sau cu răspuns greșit", () => {
     expect(await (await import("./state")).db().sql("select id from contracts")).toHaveLength(0);
     say((made as { refused: string }).refused);
   });
+  const lostLetter = (answer: Record<string, string>) => Object.fromEntries(Object.entries(answer).map(([key, text]) => [key, text.startsWith("• a) ") ? text.replace("• a) ", "• ") : text]));
+  const corrections = () => cv0.ai.calls.filter((call) => call.system.includes("Correction round"));
+  const REFERENCE_REASON = "an enumeration letter such as a) or a Roman numeral such as III was missing, changed or written in another alphabet";
+
+  works(AREA, "Paragrafe respinse, apoi corectate: reluarea cere doar acele paragrafe, cu motivul, și păstrează restul", async (say) => {
+    await seed();
+    cv0.ai.spoil = (answer, _call, system) => (system.includes("Correction round") ? answer : lostLetter(answer));
+    const made = await createOnSite(AGENT_A, await requestFor("exclusive_representation", { language: "en" }));
+    expect(made).toHaveProperty("id");
+    const again = corrections();
+    expect(again).toHaveLength(1);
+    const asked = JSON.parse(again[0]!.user) as Record<string, string>;
+    // Textul are două paragrafe „• a)”; restul de peste 50 nu se mai cer.
+    expect(Object.values(asked)).toHaveLength(2);
+    for (const [key, text] of Object.entries(asked)) {
+      expect(text).toMatch(/^• a\) /);
+      expect(again[0]!.system).toContain(`${key}: ${REFERENCE_REASON}`);
+    }
+    // Motivul nu poartă nimic din contract.
+    for (const p of [ANA, ION, MARA, DAN]) for (const secret of [p.fullName, p.cnp, p.idNumber, p.address, p.email]) expect(again[0]!.system + again[0]!.user).not.toContain(secret);
+    const rows = ((await contract((made as { id: string }).id)).data["translation"] as { body: { paragraphs: { ro: string; translated: string }[] } }).body.paragraphs;
+    const fixed = rows.filter((row) => row.ro.startsWith("• a) "));
+    expect(fixed).toHaveLength(2);
+    for (const row of fixed) expect(row.translated).toMatch(/^• a\) \p{L}/u);
+    expect(rows.filter((row) => /\p{L}/u.test(row.ro) && !/\p{L}/u.test(row.translated))).toEqual([]);
+    say("Contract bilingv creat; a doua cerere a cuprins doar cele două paragrafe respinse.");
+  });
+
+  works(AREA, "O trimitere pierdută cu adevărat și la reluare: contractul nu se creează", async (say) => {
+    await seed();
+    cv0.ai.spoil = lostLetter;
+    const made = await createOnSite(AGENT_A, await requestFor("exclusive_representation", { language: "en" }));
+    expect((made as { refused: string }).refused).toMatch(/^Traducerea în limba engleză nu a trecut verificarea: o trimitere la un articol, punct sau capitol diferă \(paragraful \d+\)\. Contractul nu a fost tradus; încearcă din nou sau creează contractul doar în română\.$/);
+    expect(corrections()).toHaveLength(1);
+    expect(Object.keys(JSON.parse(corrections()[0]!.user) as object)).toHaveLength(2);
+    expect(await (await import("./state")).db().sql("select id from contracts")).toHaveLength(0);
+    say((made as { refused: string }).refused);
+  });
+
   works(AREA, "A doua creare în aceeași limbă refolosește traducerea păstrată a textelor fixe", async (say) => {
     await seed();
     await createOnSite(AGENT_A, await requestFor("loan_for_use", { language: "hu" }));
@@ -181,12 +202,6 @@ describe("verificarea traducerii pe rânduri reale", () => {
         const verdict = expectedDeviation(line.id, language, form);
         if (verdict === null) {
           works(AREA, scenario, async (say) => { expect(check()).toBeNull(); say("Traducerea este acceptată."); });
-        } else if (verdict.defect) {
-          defect(
-            { area: AREA, scenario, verdict: "nu merge", code: verdict.defect, file: "src/lib/contracts/translation.ts", reason: verdict.reason },
-            async (say) => { const found = check(); expect(found).toBe(verdict.deviation); say(`Traducere corectă refuzată: ${verdict.says}.`); return found; },
-            (found) => { expect(found).toBeNull(); },
-          );
         } else {
           works(AREA, `${scenario} (refuz după regulă)`, async (say) => { expect(check()).toBe(verdict.deviation); say(`Refuzată, cum cere instrucțiunea: ${verdict.says}.`); });
         }
@@ -195,19 +210,15 @@ describe("verificarea traducerii pe rânduri reale", () => {
   }
 });
 
-type Expected = { deviation: string; says: string; defect?: string; reason: string } | null;
+type Expected = { deviation: string; says: string; reason: string } | null;
 function expectedDeviation(lineId: string, language: Cv0Language, form: "strict" | "natural"): Expected {
   const references = "o trimitere la un articol, punct sau capitol diferă";
-  if (lineId === "A-domnul(a)") return { deviation: "references", says: references, defect: "D02", reason: "„(a)” din „Domnul(a)” este numărat ca literă de punct" };
+  // CR1 (D02, D09 reparate): litera din paranteza lipită de un cuvânt — „Domnul(a)”, „tenant(s)”, „bérlő(k)” — nu este trimitere.
   if (form === "strict") return null;
   if (lineId === "B-litera-a)") return language === "en" ? null : { deviation: "references", says: references, reason: "litera de punct scrisă cu alfabet chirilic" };
   if (lineId === "D-punctul-VI") return { deviation: "numbers", says: "un număr diferă față de textul românesc", reason: "numeralul roman a fost scris cu cifre" };
   if (lineId === "E-procent") return null;
   if (lineId === "F-5-zile") return { deviation: "numbers", says: "un număr diferă față de textul românesc", reason: "numărul a fost scris în litere" };
-  if (lineId === "G-30-zile-plural") {
-    return language === "uk" || language === "bg" ? null
-      : { deviation: "references", says: references, defect: "D09", reason: "pluralul scris „(s)”, „(k)” sau „(ont)” este numărat ca literă de punct, doar în limbile cu alfabet latin" };
-  }
   if (lineId === "H-lit-b)-GDPR") return language === "en" ? null : { deviation: "references", says: references, reason: "litera de punct scrisă cu alfabet chirilic sau între ghilimele" };
   return null;
 }

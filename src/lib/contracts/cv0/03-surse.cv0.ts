@@ -3,9 +3,9 @@
 import { beforeEach, expect } from "vitest";
 import { encryptPii } from "../crypto.server";
 import { propertyPrefill, NEW_CONTRACT_PROPERTY_COLUMNS, type NewContractProperty } from "../new-contract";
-import { db } from "./state";
+import { cv0, db } from "./state";
 import {
-  ADMIN_A, AGENT_A, ANA, C_ANA, C_COLLEAGUE, ION, P1, P2, P3_RON, P_B, P_COLLEAGUE, ORG_A, actAs, contract, createOnSite, defect, flat, mustCreate,
+  ADMIN_A, AGENT_A, ANA, C_ANA, C_COLLEAGUE, ION, P1, P2, P3_RON, P_B, P_COLLEAGUE, actAs, contract, createOnSite, defect, flat, mustCreate,
   partiesOf, pdfOf, requestFor, seed, useWorld, works,
 } from "./world";
 
@@ -88,23 +88,18 @@ works(AREA, "Comodat: adresa completă scrisă în formular, cartea funciară ș
   say("Fără spații necompletate.");
 });
 
-defect(
-  { area: AREA, scenario: "Contract creat cu identificatorul unei proprietăți din altă agenție", verdict: "merge greșit", code: "D10", file: "src/lib/contracts/create.server.ts",
-    reason: "proprietatea negăsită în agenție nu oprește crearea: contractul rămâne legat de proprietatea altei agenții, iar PDF-ul lui se atașează la ea" },
-  async (say) => {
-    const made = await createOnSite(AGENT_A, await requestFor("commission", { propertyId: P_B }));
-    expect(made).toHaveProperty("id");
-    const row = await contract((made as { id: string }).id);
-    expect((row as unknown as { property_id: string }).property_id).toBe(P_B);
-    expect(row.body).not.toContain("Str. Străină");
-    await pdfOf(row.id);
-    const attached = await db().sql<{ organization_id: string }>("select organization_id from documents where entity_type = 'property' and entity_id = $1", [P_B]);
-    expect(attached).toEqual([{ organization_id: ORG_A }]);
-    say("Contract creat, cu imobilul de completat de mână; nu apare niciun mesaj.");
-    return made;
-  },
-  (made) => { expect(made).toHaveProperty("refused"); },
-);
+works(AREA, "Contract cerut cu identificatorul unei proprietăți din altă agenție: crearea este oprită", async (say) => {
+  const MISSING = "Proprietatea nu a fost găsită în agenția ta.";
+  for (const kind of ["commission", "rent_agreement", "exclusive_representation", "loan_for_use"] as const) {
+    expect(await createOnSite(AGENT_A, await requestFor(kind, { propertyId: P_B })), kind).toEqual({ refused: MISSING });
+  }
+  // La fel pentru un identificator care nu există și pentru contractul bilingv: nu se cere nicio traducere.
+  expect(await createOnSite(AGENT_A, await requestFor("commission", { propertyId: "00000000-0000-4000-8000-000000009999", language: "en" }))).toEqual({ refused: MISSING });
+  expect(cv0.ai.calls).toHaveLength(0);
+  expect(await db().sql("select id from contracts")).toEqual([]);
+  expect(await db().sql("select id from documents where entity_id = $1", [P_B])).toEqual([]);
+  say(MISSING);
+});
 
 works(AREA, "Agentul creează contract de comision pe proprietatea unui coleg, pe care nu o vede în listă", async (say) => {
   const row = await contract(await mustCreate(AGENT_A, await requestFor("commission", { propertyId: P_COLLEAGUE })));

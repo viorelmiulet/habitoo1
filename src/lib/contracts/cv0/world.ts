@@ -80,7 +80,7 @@ export async function seed() {
     alter sequence public.contract_number_seq restart with 1001;`);
   d.storage.files.clear();
   d.storage.failUpload = null;
-  cv0.signEmails.length = 0; cv0.finalEmails.length = 0; cv0.usage.length = 0; cv0.ai.calls.length = 0; cv0.ai.mode = "sensible";
+  cv0.signEmails.length = 0; cv0.finalEmails.length = 0; cv0.usage.length = 0; cv0.ai.calls.length = 0; cv0.ai.mode = "sensible"; cv0.ai.spoil = null;
   cv0.finalEmailAnswer = () => ({ sent: true });
   const insert = async (table: string, rows: Record<string, unknown>[]) => {
     const { error } = await d.admin.from(table).insert(rows);
@@ -184,6 +184,19 @@ export async function createOnSite(userId: string, input: unknown): Promise<{ id
     return { id: made.id, warning: made.identityWarning };
   } catch (error) {
     return { refused: error instanceof Error ? error.message : String(error) };
+  }
+}
+/**
+ * CR1: pune două cereri pe același număr tipărit, ca și cum blocarea rândului agenției nu le-ar fi așezat una după
+ * alta. Un declanșator de probă, rulat după cel real, dă fiecărui contract de comision numărul 1.
+ */
+export async function withSameNumber<T>(run: () => Promise<T>): Promise<T> {
+  await db().pg.exec(`
+    create or replace function public.cv0_same_number() returns trigger language plpgsql as $$
+    begin if new.kind = 'commission' then new.doc_number := 1; end if; return new; end $$;
+    create trigger contracts_zz_cv0_same_number before insert on public.contracts for each row execute function public.cv0_same_number();`);
+  try { return await run(); } finally {
+    await db().pg.exec("drop trigger contracts_zz_cv0_same_number on public.contracts; drop function public.cv0_same_number();");
   }
 }
 export async function mustCreate(userId: string, input: unknown): Promise<string> {

@@ -2,14 +2,13 @@
 // număr de început mai mare, două cereri simultane, agenții diferite.
 import { beforeEach, expect } from "vitest";
 import { cv0, db } from "./state";
-import { ADMIN_A, ADMIN_B, AGENT_A, P_B, actAs, contract, createOnSite, defect, flat, mustCreate, pdfOf, requestFor, seed, useWorld, works } from "./world";
+import { ADMIN_A, ADMIN_B, AGENT_A, P_B, actAs, contract, createOnSite, flat, mustCreate, pdfOf, requestFor, seed, useWorld, withSameNumber, works } from "./world";
 
 useWorld("02-numerotare");
 beforeEach(seed);
 const AREA = "2 Numerotare";
 const TAKEN = "Numărul contractului este deja folosit în agenția ta.";
-const D01 = { code: "D01", file: "drizzle/migrations/0025_exclusive_representation_contract.sql (indexul contracts_org_contract_number_uidx), 0232_contracts_c2_document_number_series.sql", verdict: "nu merge" as const };
-const D01_REASON = "indexul unic pe agenție și număr nu ține seama de tip și de serie";
+// CR1 (D01 reparat): numărul tipărit este unic pe agenție, tip, serie și număr; indexul vechi, pe agenție și număr, a fost scos.
 
 async function saveSeries(userId: string, kind: string, series: string, nextNumber: number): Promise<string | null> {
   actAs(userId);
@@ -36,22 +35,14 @@ works(AREA, "Primul contract de comision al agenției primește nr. 1, fără se
 });
 
 for (const second of ["exclusive_representation", "viewing"] as const) {
-  defect(
-    { ...D01, area: AREA, scenario: `Primul contract de ${second === "viewing" ? "vizionare" : "reprezentare exclusivă"}, după un contract de comision cu nr. 1`, reason: D01_REASON },
-    async (say) => {
-      await mustCreate(AGENT_A, await requestFor("commission"));
-      const made = await createOnSite(AGENT_A, await requestFor(second));
-      expect(made).toEqual({ refused: TAKEN });
-      // A doua și a treia încercare sunt refuzate la fel: nimic nu deblochează agentul.
-      expect(await createOnSite(AGENT_A, await requestFor(second))).toEqual({ refused: TAKEN });
-      expect(await createOnSite(ADMIN_A, await requestFor(second))).toEqual({ refused: TAKEN });
-      expect(await count()).toBe(1);
-      expect(await db().sql("select kind, next_number from contract_number_series order by kind")).toEqual([{ kind: "commission", next_number: 2 }]);
-      say(TAKEN);
-      return made;
-    },
-    (made) => { expect(made).toHaveProperty("id"); },
-  );
+  works(AREA, `Primul contract de ${second === "viewing" ? "vizionare" : "reprezentare exclusivă"}, după un contract de comision cu nr. 1, primește tot nr. 1`, async (say) => {
+    await mustCreate(AGENT_A, await requestFor("commission"));
+    const made = await printed(await mustCreate(AGENT_A, await requestFor(second)));
+    expect([made.series, made.number]).toEqual(["", 1]);
+    expect(await count()).toBe(2);
+    expect(await db().sql("select kind, next_number from contract_number_series order by kind")).toEqual([{ kind: "commission", next_number: 2 }, { kind: second, next_number: 2 }]);
+    say("Creat cu „nr. 1”; fiecare tip are numerotarea lui.");
+  });
 }
 
 works(AREA, "Închirierea și comodatul nu au număr tipărit și nu se lovesc de numerele altor tipuri", async (say) => {
@@ -63,17 +54,14 @@ works(AREA, "Închirierea și comodatul nu au număr tipărit și nu se lovesc d
   say("Create; au doar numărul intern, care nu se tipărește.");
 });
 
-defect(
-  { ...D01, area: AREA, scenario: "Mai multe tipuri în aceeași zi: trei contracte de comision, apoi unul de vizionare", reason: D01_REASON },
-  async (say) => {
-    for (let i = 0; i < 3; i += 1) await mustCreate(AGENT_A, await requestFor("commission"));
-    const made = await createOnSite(AGENT_A, await requestFor("viewing"));
-    expect(made).toEqual({ refused: TAKEN });
-    say(TAKEN);
-    return made;
-  },
-  (made) => { expect(made).toHaveProperty("id"); },
-);
+works(AREA, "Mai multe tipuri în aceeași zi: trei contracte de comision, apoi unul de vizionare și unul de reprezentare", async (say) => {
+  for (let i = 0; i < 3; i += 1) await mustCreate(AGENT_A, await requestFor("commission"));
+  const viewing = await printed(await mustCreate(AGENT_A, await requestFor("viewing")));
+  const exclusive = await printed(await mustCreate(AGENT_A, await requestFor("exclusive_representation")));
+  const fourth = await printed(await mustCreate(AGENT_A, await requestFor("commission")));
+  expect([viewing.number, exclusive.number, fourth.number]).toEqual([1, 1, 4]);
+  say("Vizionarea și reprezentarea primesc „nr. 1”, comisionul următor „nr. 4”.");
+});
 
 works(AREA, "Număr de început mai mare pentru al doilea tip (ocolire): contractul se creează", async (say) => {
   await mustCreate(AGENT_A, await requestFor("commission"));
@@ -83,33 +71,25 @@ works(AREA, "Număr de început mai mare pentru al doilea tip (ocolire): contrac
   say("Reprezentarea exclusivă primește nr. 100.");
 });
 
-defect(
-  { ...D01, area: AREA, scenario: "Două tipuri ajung la același număr mai târziu (comisionul ajunge la nr. 100, folosit de reprezentare)", reason: D01_REASON },
-  async (say) => {
-    expect(await saveSeries(ADMIN_A, "exclusive_representation", "", 100)).toBeNull();
-    await mustCreate(AGENT_A, await requestFor("exclusive_representation"));
-    // Setarea este primită fără avertisment, deși numărul nu va putea fi folosit.
-    expect(await saveSeries(ADMIN_A, "commission", "", 100)).toBeNull();
-    const made = await createOnSite(AGENT_A, await requestFor("commission"));
-    expect(made).toEqual({ refused: TAKEN });
-    say(TAKEN);
-    return made;
-  },
-  (made) => { expect(made).toHaveProperty("id"); },
-);
+works(AREA, "Două tipuri ajung la același număr mai târziu (comisionul ajunge la nr. 100, folosit de reprezentare)", async (say) => {
+  expect(await saveSeries(ADMIN_A, "exclusive_representation", "", 100)).toBeNull();
+  await mustCreate(AGENT_A, await requestFor("exclusive_representation"));
+  expect(await saveSeries(ADMIN_A, "commission", "", 100)).toBeNull();
+  const made = await printed(await mustCreate(AGENT_A, await requestFor("commission")));
+  expect(made.number).toBe(100);
+  say("Ambele au „nr. 100”, fiecare în tipul lui.");
+});
 
-defect(
-  { ...D01, area: AREA, scenario: "Serie nouă „MVA” la comision, după un contract de comision fără serie cu nr. 1", reason: D01_REASON },
-  async (say) => {
-    await mustCreate(AGENT_A, await requestFor("commission"));
-    expect(await saveSeries(ADMIN_A, "commission", "MVA", 1)).toBeNull();
-    const made = await createOnSite(AGENT_A, await requestFor("commission"));
-    expect(made).toEqual({ refused: TAKEN });
-    say(TAKEN);
-    return made;
-  },
-  (made) => { expect(made).toHaveProperty("id"); },
-);
+works(AREA, "Serie schimbată: serie nouă „MVA” la comision, după un contract de comision fără serie cu nr. 1", async (say) => {
+  await mustCreate(AGENT_A, await requestFor("commission"));
+  expect(await saveSeries(ADMIN_A, "commission", "MVA", 1)).toBeNull();
+  const made = await printed(await mustCreate(AGENT_A, await requestFor("commission")));
+  expect([made.series, made.number]).toEqual(["MVA", 1]);
+  expect(made.body.split("\n")[1]).toMatch(/^seria MVA nr\. 1 din /);
+  // Înapoi la numerotarea fără serie: numărul 1 al ei rămâne ocupat.
+  expect(await saveSeries(ADMIN_A, "commission", "", 1)).toBe("Numărul de început trebuie să fie mai mare decât 1 (ultimul număr folosit în această serie).");
+  say("Tipărit „seria MVA nr. 1”, lângă vechiul „nr. 1” fără serie.");
+});
 
 works(AREA, "Serie „MVA” de la primul contract", async (say) => {
   expect(await saveSeries(ADMIN_A, "commission", " MVA ", 1)).toBeNull();
@@ -142,17 +122,27 @@ works(AREA, "Contract anulat: numărul lui nu se refolosește în același tip",
   say("Următorul contract de comision primește nr. 2.");
 });
 
-defect(
-  { ...D01, area: AREA, scenario: "Contract de comision anulat cu nr. 1, apoi primul contract de reprezentare exclusivă", reason: `${D01_REASON}; nici contractul anulat nu eliberează numărul` },
-  async (say) => {
-    await cancel(AGENT_A, await mustCreate(AGENT_A, await requestFor("commission")));
-    const made = await createOnSite(AGENT_A, await requestFor("exclusive_representation"));
-    expect(made).toEqual({ refused: TAKEN });
-    say(TAKEN);
-    return made;
-  },
-  (made) => { expect(made).toHaveProperty("id"); },
-);
+works(AREA, "Contract de comision anulat cu nr. 1: primul contract de reprezentare exclusivă se creează, iar numărul anulat rămâne ocupat", async (say) => {
+  await cancel(AGENT_A, await mustCreate(AGENT_A, await requestFor("commission")));
+  const exclusive = await printed(await mustCreate(AGENT_A, await requestFor("exclusive_representation")));
+  const commission = await printed(await mustCreate(AGENT_A, await requestFor("commission")));
+  expect([exclusive.number, commission.number]).toEqual([1, 2]);
+  // Nici administratorul nu poate reporni seria de la numărul contractului anulat.
+  expect(await saveSeries(ADMIN_A, "commission", "", 1)).toBe("Numărul de început trebuie să fie mai mare decât 2 (ultimul număr folosit în această serie).");
+  say("Reprezentarea primește „nr. 1”; comisionul următor „nr. 2”, nu numărul contractului anulat.");
+});
+
+works(AREA, "Două cereri cu același număr, în același tip și aceeași serie: a doua este refuzată cu propoziția despre număr", async (say) => {
+  await withSameNumber(async () => {
+    expect(await createOnSite(AGENT_A, await requestFor("commission"))).toHaveProperty("id");
+    expect(await createOnSite(ADMIN_A, await requestFor("commission"))).toEqual({ refused: TAKEN });
+    // Alt tip, cu același număr 1, nu este atins de regulă.
+    expect(await createOnSite(AGENT_A, await requestFor("viewing"))).toHaveProperty("id");
+  });
+  expect((await db().sql<{ kind: string; doc_number: number }>("select kind, doc_number from contracts order by kind")))
+    .toEqual([{ kind: "commission", doc_number: 1 }, { kind: "viewing", doc_number: 1 }]);
+  say(TAKEN);
+});
 
 works(AREA, "Două cereri de creare pornite în același moment primesc numere diferite", async (say) => {
   const [a, b] = await Promise.all([createOnSite(AGENT_A, await requestFor("commission")), createOnSite(ADMIN_A, await requestFor("commission"))]);

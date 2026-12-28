@@ -49,12 +49,11 @@ for (const [kind, label] of KINDS) {
 
 for (const [kind, label] of KINDS) {
   const language = LANGUAGE[kind]!;
-  if (kind === "exclusive_representation") continue; // refuzat la creare în orice limbă (D02) — vezi 01-tipuri
   for (const persons of [1, 2] as const) {
     works(AREA, `${label}, bilingv (${language}), ${persons === 1 ? "o persoană" : "două persoane"} pe parte, semnat de toți`, async (say) => {
       const { text, parties } = await signedPdf(kind, persons, language);
       const all = flat(text);
-      for (const party of parties) expect(all, party.full_name).toContain(party.full_name);
+      for (const party of parties) if (!(kind === "exclusive_representation" && party.role === "agent")) expect(all, party.full_name).toContain(party.full_name);
       expect(all).toMatch(/SEMNĂTURI \/ \S+/); // un singur titlu, în ambele limbi
       expect(all.match(/SEMNĂTURI \//g)).toHaveLength(1);
       expect(all).toContain(`Română ${LANGUAGE_NAME[language]}`);
@@ -64,19 +63,6 @@ for (const [kind, label] of KINDS) {
     });
   }
 }
-
-defect(
-  { area: AREA, scenario: "Reprezentare exclusivă, bilingv: PDF", verdict: "nu merge", code: "D02", file: "src/lib/contracts/translation.ts (referencesOf)",
-    reason: "contractul bilingv de reprezentare nu se poate crea, deci nu există PDF bilingv pentru acest tip" },
-  async (say) => {
-    const { createOnSite } = await import("./world");
-    const made = await createOnSite(AGENT_A, await requestFor("exclusive_representation", { language: "bg" }));
-    expect(made).toHaveProperty("refused");
-    say((made as { refused: string }).refused);
-    return made;
-  },
-  (made) => { expect(made).toHaveProperty("id"); },
-);
 
 works(AREA, "Semnarea nu mută textul pe alte pagini: același număr de pagini înainte și după semnături", async (say) => {
   for (const [kind] of KINDS) {

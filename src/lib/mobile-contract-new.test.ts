@@ -249,9 +249,14 @@ describe("accesul", () => {
     expect(form.start).toEqual({ property: null, contact: null, leadId: null, person: null });
     expect(form.kinds.find((k) => k.kind === "rent_agreement")!.templates.map((t) => t.id)).toEqual([T.foreign, T.rent]);
     expect(await refused(mobileContractCreate(caller.db, STRANGER, draft({ ...DRAFTS["rent_agreement"]!(), templateId: T.agencyRent })))).toEqual({ status: 409, message: "Șablonul nu aparține agenției tale." });
-    // Proprietatea altei agenții nu ajunge în contract: se cere adresa de mână, ca la un contract fără proprietate.
-    const created = await mobileContractCreate(caller.db, STRANGER, draft({ ...DRAFTS["rent_agreement"]!(), classic: { ...defaultClassicForm(), manualPropertyAddress: "Adresă proprie" } }));
-    expect(String(store["contracts"]!.find((c) => c["id"] === created.id)!["body"])).not.toContain("Nicăieri");
+    // CR1: proprietatea altei agenții oprește crearea, cu aceeași propoziție ca pe site, chiar și cu adresa scrisă de mână.
+    const foreign = draft({ ...DRAFTS["rent_agreement"]!(), classic: { ...defaultClassicForm(), manualPropertyAddress: "Adresă proprie" } });
+    expect(await refused(mobileContractCreate(caller.db, STRANGER, foreign))).toEqual({ status: 409, message: "Proprietatea nu a fost găsită în agenția ta." });
+    expect(store["contracts"]).toEqual([]);
+    // Fără proprietate, cu adresa de mână, contractul se creează.
+    const { propertyId: _dropped, ...own } = foreign;
+    const created = await mobileContractCreate(caller.db, STRANGER, own as typeof foreign);
+    expect(String(store["contracts"]!.find((c) => c["id"] === created.id)!["body"])).toContain("Adresă proprie");
   });
 });
 
