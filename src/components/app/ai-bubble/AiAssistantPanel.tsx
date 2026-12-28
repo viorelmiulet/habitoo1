@@ -22,7 +22,7 @@ import {
 import { LISTING_CHECK_EVENT } from "@/components/app/listing-check-event";
 import { AiRobot } from "./AiRobot";
 import { HabiRing, HabiTyping, TypedAnswer } from "./HabiMotion";
-import { setAssistantBusy } from "./assistant-store";
+import { setAssistantBusy, takeAssistantDraft, useAssistantDraft } from "./assistant-store";
 import {
   getAiConversation,
   listAiConversations,
@@ -110,6 +110,16 @@ export function AiAssistantPanel({
   const [error, setError] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
+
+  // Text pregătit din căutarea din bara de sus: ajunge în câmp, fără să fie trimis.
+  const draft = useAssistantDraft();
+  useEffect(() => {
+    if (draft === null) return;
+    const text = takeAssistantDraft();
+    if (text === null) return;
+    setInput(text.slice(0, 4000));
+    setShowHistory(false);
+  }, [draft]);
 
   const historyOpen = open && showHistory;
   const conversations = useQuery({

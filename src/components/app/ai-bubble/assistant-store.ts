@@ -7,6 +7,8 @@ import { useSyncExternalStore } from "react";
 let open = false;
 let busy = false;
 let lastHref: string | null = null;
+let available = false;
+let draft: string | null = null;
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -38,6 +40,45 @@ export function openAssistant() {
   setAssistantOpen(true);
 }
 
+/** Bula e montată și asistentul e pornit pe agenție: alte părți ale paginii îl pot deschide. */
+export function setAssistantAvailable(next: boolean) {
+  if (available === next) return;
+  available = next;
+  emit();
+}
+
+export function useAssistantAvailable(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => available,
+    () => false,
+  );
+}
+
+/** Deschide panoul cu un text pregătit în câmpul de mesaj. Textul nu se trimite. */
+export function openAssistantWith(text: string) {
+  draft = text;
+  open = true;
+  emit();
+}
+
+export function useAssistantDraft(): string | null {
+  return useSyncExternalStore(
+    subscribe,
+    () => draft,
+    () => null,
+  );
+}
+
+/** Panoul ia textul pregătit o singură dată. */
+export function takeAssistantDraft(): string | null {
+  const text = draft;
+  if (text === null) return null;
+  draft = null;
+  emit();
+  return text;
+}
+
 /** Ultima pagină obișnuită din /app, folosită de linkurile vechi. */
 export function rememberAssistantPage(href: string) {
   lastHref = href;
@@ -67,5 +108,7 @@ export function resetAssistantStore() {
   open = false;
   busy = false;
   lastHref = null;
+  available = false;
+  draft = null;
   emit();
 }

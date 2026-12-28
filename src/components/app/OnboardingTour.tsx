@@ -197,7 +197,7 @@ export function OnboardingTourProvider({ user, children, openMenu, closeMenu }: 
     const listener = (event: Event) => {
       const target = visibleTarget(step.selector);
       if (!target || !(event.target instanceof Node) || !target.contains(event.target)) return;
-      if (step.event === "input" && (!(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) || !acceptsGuideInput(event.target.value))) return;
+      if (step.event === "input" && (!(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) || !acceptsGuideInput(event.target.value, step.minChars))) return;
       completeInteraction();
     };
     const event = step.event ?? "click";

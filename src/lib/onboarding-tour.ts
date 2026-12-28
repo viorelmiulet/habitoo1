@@ -8,6 +8,8 @@ export type TourStep = {
   selector?: string;
   mode?: "explain" | "do" | "show";
   event?: "click" | "input";
+  /** La un pas de scriere: câte caractere trebuie scrise ca pasul să fie făcut (implicit unul). */
+  minChars?: number;
   hint?: string;
   confirmation?: string;
   show?: "team-invite" | "team-invite-cancel" | "commission-new" | "commission-cancel" | "commission-reports" | "goal-new" | "goal-cancel" | "settings-profile" | "settings-agency" | "settings-branding" | "settings-portals" | "settings-integrations" | "settings-promotion" | "menu" | "portfolio" | "clients" | "management" | "filters" | "publish" | "details" | "contacts-cards" | "contact-requests" | "contact-leads" | "contact-activities" | "contact-documents" | "contact-notes" | "contact-timeline" | "request-create" | "request-leads" | "request-activities" | "contract-create" | "contract-edit" | "activity-reschedule" | "calendar-day" | "calendar-create" | "matching-direction" | "support-create" | "map-filters" | "map-places" | "acp-adjustments" | "studio-video" | "studio-marketing" | "studio-enhance" | "topbar-search-open" | "topbar-search-close" | "topbar-add-open";
@@ -327,7 +329,7 @@ export function stepsForUser(guide: GuideDefinition, role: AppRole, features: Ai
 export function accessibleGuides(guides: GuideDefinition[], role: AppRole, features: AiFeatureMap): GuideDefinition[] {
   return guides.filter((g) => g.roles.includes(role) && (!g.feature || features[g.feature]));
 }
-export function acceptsGuideInput(value: string): boolean { return value.trim().length > 0; }
+export function acceptsGuideInput(value: string, minChars = 1): boolean { return value.trim().length >= Math.max(1, minChars); }
 export function canShowAutomatically(autoStart: boolean, progress: { guide_id: string }[], id: string): boolean {
   return autoStart && !progress.some((p) => p.guide_id === id);
 }

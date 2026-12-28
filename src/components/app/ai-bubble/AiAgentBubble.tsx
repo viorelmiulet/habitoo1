@@ -11,7 +11,7 @@ import { assistantPageContext, isLegacyAssistantPath } from "@/lib/ai/assistant/
 import { AiAssistantPanel } from "./AiAssistantPanel";
 import { AiRobot } from "./AiRobot";
 import { HabiRing, HabiTyping } from "./HabiMotion";
-import { rememberAssistantPage, setAssistantOpen, useAssistantBusy, useAssistantOpen } from "./assistant-store";
+import { rememberAssistantPage, setAssistantAvailable, setAssistantOpen, useAssistantBusy, useAssistantOpen } from "./assistant-store";
 
 export function AiAgentBubble() {
   const location = useLocation();
@@ -24,7 +24,13 @@ export function AiAgentBubble() {
     if (!isLegacyAssistantPath(pathname)) rememberAssistantPage(href);
   }, [pathname, href]);
 
-  if (!isEnabled("ai_assistant")) return null;
+  const enabled = isEnabled("ai_assistant");
+  useEffect(() => {
+    setAssistantAvailable(enabled);
+    return () => setAssistantAvailable(false);
+  }, [enabled]);
+
+  if (!enabled) return null;
   const page = assistantPageContext(pathname, location.search as Record<string, unknown>);
   return (
     <>

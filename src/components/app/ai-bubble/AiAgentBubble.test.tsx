@@ -45,7 +45,7 @@ vi.mock("@/lib/ai/agents/marketing/marketing-client", () => ({ generateMarketing
 
 import { AiAgentBubble } from "./AiAgentBubble";
 import { LegacyAssistantRedirect } from "./LegacyAssistantRedirect";
-import { resetAssistantStore } from "./assistant-store";
+import { openAssistantWith, resetAssistantStore } from "./assistant-store";
 
 const PROPERTY = "11111111-2222-4333-8444-555555555555";
 const LEAD = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
@@ -137,6 +137,20 @@ describe("bula asistentului AI", () => {
     expect(panel()?.querySelector("h2")?.textContent).toContain("Habi – asistentul AI");
     expect(panel()?.textContent).toContain("Salut, sunt Habi. Cu ce te ajut?");
     expect(document.body.textContent).not.toMatch(/Agentul AI|Asistent AI/);
+  });
+
+  it("textul venit din căutare ajunge în câmpul lui Habi și nu se trimite", async () => {
+    await mount(<AiAgentBubble />);
+    expect(panel()).toBeNull();
+    await act(async () => {
+      openAssistantWith("vile în Corbeanca");
+    });
+    expect(panel()).not.toBeNull();
+    const field = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Mesaj pentru Habi – asistentul AI"]');
+    expect(field?.value).toBe("vile în Corbeanca");
+    for (const call of [m.send, m.ask, m.runPlan, m.generate]) expect(call).not.toHaveBeenCalled();
+    expect(panel()?.textContent).toContain("Salut, sunt Habi. Cu ce te ajut?");
+    expect(document.querySelectorAll("button[disabled]").length).toBe(0);
   });
 
   it("cât lucrează, panoul arată „Habi scrie…”", async () => {
