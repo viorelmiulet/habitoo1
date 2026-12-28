@@ -1,0 +1,306 @@
+/**
+ * BI2: traducerea întregului contract în a doua limbă, fără date personale trimise la AI.
+ * Modul pur: AI-ul, tabelul de traduceri și amprenta vin prin `TranslationDeps`.
+ *
+ * Documentul se traduce pe părți: textele fixe ale documentului (aceleași pentru toate
+ * contractele), textul contractului și nota GDPR (păstrate după amprenta textului cu marcaje)
+ * și textele scrise liber de agent (traduse de fiecare dată, niciodată păstrate).
+ */
+import { documentLabels } from "./c3-fields";
+import { GDPR_RECEIPT_LINE } from "./gdpr-notice";
+import { INVENTORY_PDF_LABELS } from "./inventory";
+import { contractLanguage, type ContractLanguageCode } from "./languages";
+import {
+  CONTRACT_KINDS, DEFAULT_INVENTORY_ITEMS, INVENTORY_CONDITIONS, contractKindLabels, partyRoleLabels,
+  type InventoryItem,
+} from "./templates";
+import {
+  MARKER_PATTERN, MarkerBook, restoreMarkers, restoreRomanian, scrubPersonalValues, type MarkedText,
+} from "./translation-markers";
+import { propertyTypeLabels } from "@/lib/labels";
+
+/** Se schimbă la orice modificare a instrucțiunii: traducerile păstrate cu versiunea veche nu se mai folosesc. */
+export const TRANSLATION_PROMPT_VERSION = 1;
+
+export function prevalenceClause(language: ContractLanguageCode): string {
+  const name = contractLanguage(language)!.name.toLowerCase();
+  return `Prezentul contract a fost întocmit în limba română și în limba ${name}. În caz de neconcordanță între cele două versiuni, prevalează versiunea în limba română.`;
+}
+
+/** Textele fixe ale documentului; `[[V1]]`, `[[V2]]` sunt locurile valorilor (adresă, dată, număr). */
+export const CONTRACT_DOCUMENT_TEXTS = {
+  "title.rent_agreement": "CONTRACT DE INCHIRIERE",
+  "title.exclusive_representation": "CONTRACT DE REPREZENTARE EXCLUSIVA",
+  ...Object.fromEntries(CONTRACT_KINDS.filter((kind) => kind !== "rent_agreement" && kind !== "exclusive_representation")
+    .map((kind) => [`title.${kind}`, contractKindLabels[kind]!])),
+  ...Object.fromEntries(Object.entries(partyRoleLabels).map(([role, label]) => [`role.${role}`, label])),
+  "role.provider": "PRESTATOR",
+  "role.beneficiary": "BENEFICIAR",
+  "role.landlord.signature": "PROPRIETAR",
+  "role.tenant.signature": "CHIRIAS",
+  signedElectronically: "(Semnat electronic)",
+  signatures: "SEMNĂTURI",
+  signature: "Semnătura",
+  signedProof: "Semnat electronic olograf la [[V1]]",
+  signedIp: "IP [[V1]]",
+  page: "Pagina [[V1]] din [[V2]]",
+  inventoryTitle: "ANEXA 1 - INVENTAR IMOBIL",
+  inventoryIntro: "Inventar al bunurilor aflate in imobilul situat in [[V1]], predate de proprietar chiriasului la data inceperii contractului de inchiriere.",
+  ...Object.fromEntries(INVENTORY_PDF_LABELS.map((label) => [`inventoryColumn.${label}`, label])),
+  inventoryTotal: "Total articole inventariate: [[V1]]",
+  inventoryClosing: "Prezentul inventar a fost intocmit in 2 (doua) exemplare, cate unul pentru fiecare parte, si face parte integranta din contractul de inchiriere.",
+  gdprReceipt: GDPR_RECEIPT_LINE,
+} as Record<string, string>;
+
+/** Valorile din liste fixe: se traduc o singură dată pe limbă, odată cu textele documentului. */
+export const CONTRACT_VOCABULARY: readonly string[] = [...new Set([
+  "vânzător", "cumpărător", "proprietar care închiriază", "chiriaș", "vânzare", "închiriere",
+  ...Object.values(documentLabels), ...Object.values(propertyTypeLabels), "DA", "NU",
+  ...INVENTORY_CONDITIONS, ...DEFAULT_INVENTORY_ITEMS.map((item) => item.name), "română",
+])];
+const vocabularyKey = (text: string) => `vocab.${text.trim().toLocaleLowerCase("ro")}`;
+const VOCABULARY_KEYS = new Set(CONTRACT_VOCABULARY.map(vocabularyKey));
+const FIXED_ENTRIES: [string, string][] = [
+  ...Object.entries(CONTRACT_DOCUMENT_TEXTS),
+  ...[...new Map(CONTRACT_VOCABULARY.map((text) => [vocabularyKey(text), text])).entries()],
+];
+
+export type TranslationDeviation = "paragraphs" | "empty" | "markers" | "numbers" | "references" | "structure" | "script";
+const DEVIATION_TEXT: Record<TranslationDeviation, string> = {
+  paragraphs: "numărul sau ordinea paragrafelor diferă",
+  empty: "un paragraf a rămas netradus",
+  markers: "o valoare din contract lipsește sau apare de alt număr de ori",
+  numbers: "un număr diferă față de textul românesc",
+  references: "o trimitere la un articol, punct sau capitol diferă",
+  structure: "forma unui paragraf (listă, tabel) diferă",
+  script: "textul nu este scris cu alfabetul cerut",
+};
+
+/** Mesajele nu conțin niciodată text sau valori din contract. */
+export class ContractTranslationError extends Error {
+  constructor(readonly code: "deviation" | "unavailable" | "internal", message: string, readonly deviation?: TranslationDeviation) {
+    super(message);
+    this.name = "ContractTranslationError";
+  }
+}
+
+const withoutMarkers = (text: string) => text.replace(MARKER_PATTERN, " ");
+const sorted = (list: string[]) => [...list].sort().join("\u0001");
+const markersOf = (text: string) => sorted(text.match(MARKER_PATTERN) ?? []);
+const numbersOf = (text: string) => sorted(withoutMarkers(text).match(/\d+(?:[.,/]\d+)*/g) ?? []);
+/** Litere de punct („lit. b)”, „a)”) și numerale romane de capitol („cap. III”). */
+const referencesOf = (text: string) => sorted([
+  ...(withoutMarkers(text).match(/(?<![\p{L}\p{N}])[a-z]\)/gu) ?? []),
+  ...(withoutMarkers(text).match(/(?<![\p{L}\p{N}])(?=[IVX]{2,})X{0,3}(?:IX|IV|V?I{0,3})(?![\p{L}\p{N}])/gu) ?? []),
+]);
+const count = (text: string, needle: string) => text.split(needle).length - 1;
+
+/** Verificarea unui paragraf tradus, fără AI. `null` = corespunde. */
+export function segmentDeviation(source: string, translated: unknown, language: ContractLanguageCode): TranslationDeviation | null {
+  if (typeof translated !== "string" || withoutMarkers(translated).trim() === "") return "empty";
+  if (markersOf(source) !== markersOf(translated)) return "markers";
+  if (numbersOf(source) !== numbersOf(translated)) return "numbers";
+  if (referencesOf(source) !== referencesOf(translated)) return "references";
+  if (count(source, "\n") !== count(translated, "\n") || count(source, "|") !== count(translated, "|")
+    || source.startsWith("• ") !== translated.startsWith("• ")) return "structure";
+  if (language === "sr" && /[\u0400-\u04ff]/.test(translated)) return "script";
+  return null;
+}
+
+/** Verifică răspunsul întreg: aceleași paragrafe, în aceeași ordine, fiecare corespunzător. */
+export function translationDeviation(
+  sources: readonly string[], translated: unknown, language: ContractLanguageCode,
+): { deviation: TranslationDeviation; paragraph: number } | null {
+  if (!Array.isArray(translated) || translated.length !== sources.length) return { deviation: "paragraphs", paragraph: 0 };
+  for (const [index, source] of sources.entries()) {
+    const deviation = segmentDeviation(source, translated[index], language);
+    if (deviation) return { deviation, paragraph: index + 1 };
+  }
+  return null;
+}
+
+export function translationSystemPrompt(language: ContractLanguageCode): string {
+  const target = contractLanguage(language)!;
+  return [
+    `You are a legal translator. Translate the paragraphs of a Romanian contract into ${target.nativeName} (language code "${language}").`,
+    "Rules:",
+    "1. Faithful legal translation of every paragraph, complete and literal in meaning. Add nothing, omit nothing, summarize nothing, explain nothing.",
+    "2. Do not adapt the contract to the law of any other country. The contract is governed by Romanian law; keep references to Romanian laws recognizable (for example Codul civil → the Romanian Civil Code, Legea nr. 129/2019 → Law no. 129/2019) and never replace them with foreign equivalents.",
+    "3. Tokens of the form [[V1]] or [[T1]] stand for values that are filled in later. Copy each token exactly, the same number of times, in the fitting place. Never translate, alter, merge or drop a token.",
+    "4. Keep every number as digits, exactly as written, including article, paragraph and law numbers, and keep enumeration letters such as a), b) and Roman numerals such as III unchanged, in Latin letters.",
+    "5. Keep the form of each paragraph: a leading bullet \"• \", table bars \"|\" and blank-line fill-ins like __________ stay as they are.",
+    "6. Romanian text may be written without diacritics; translate it normally.",
+    language === "sr" ? "7. Write Serbian in the Latin alphabet (latinica), never in Cyrillic." : "",
+    "Input: a JSON object whose keys are paragraph numbers and whose values are Romanian paragraphs.",
+    "Output: only a JSON object with exactly the same keys, each value being the translation of that paragraph. No comments, no code fences.",
+  ].filter(Boolean).join("\n");
+}
+
+export type TranslationAiRequest = { system: string; user: string; language: ContractLanguageCode };
+export type TranslationDeps = {
+  /** Întoarce textul brut al răspunsului; aruncă dacă AI-ul nu este disponibil. */
+  ai(request: TranslationAiRequest): Promise<string>;
+  hash(text: string): Promise<string>;
+  cacheGet(key: { hash: string; language: ContractLanguageCode; promptVersion: number }): Promise<string[] | null>;
+  cachePut(key: { hash: string; language: ContractLanguageCode; promptVersion: number }, segments: string[]): Promise<void>;
+};
+
+function parseAnswer(raw: string, size: number): unknown {
+  const text = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  let parsed: unknown;
+  try { parsed = JSON.parse(text); } catch { return null; }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  const record = parsed as Record<string, unknown>;
+  if (Object.keys(record).length !== size) return null;
+  return Array.from({ length: size }, (_unused, index) => record[String(index + 1)]);
+}
+
+/** Traduce o parte a documentului; liniile fără litere (goale, separatoare) se copiază. */
+async function translateUnit(
+  lines: readonly string[], language: ContractLanguageCode, deps: TranslationDeps, keep: boolean,
+): Promise<string[]> {
+  const positions = lines.flatMap((line, index) => (/\p{L}/u.test(withoutMarkers(line)) ? [index] : []));
+  // Marcajele se renumerotează în ordinea apariției: același text dă aceeași amprentă,
+  // oricare ar fi ordinea în care au fost înregistrate valorile contractului.
+  const canonical = new Map<string, string>();
+  const original = new Map<string, string>();
+  const counters = { V: 0, T: 0 };
+  const sources = positions.map((index) => lines[index]!.replace(MARKER_PATTERN, (marker) => {
+    let renamed = canonical.get(marker);
+    if (!renamed) {
+      const type = marker[2] as "V" | "T";
+      renamed = `[[${type}${(counters[type] += 1)}]]`;
+      canonical.set(marker, renamed);
+      original.set(renamed, marker);
+    }
+    return renamed;
+  }));
+  const place = (translated: string[]) => {
+    const out = [...lines];
+    positions.forEach((position, index) => {
+      out[position] = translated[index]!.replace(MARKER_PATTERN, (marker) => original.get(marker) ?? marker);
+    });
+    return out;
+  };
+  if (!sources.length) return [...lines];
+  const key = { hash: await deps.hash(JSON.stringify(sources)), language, promptVersion: TRANSLATION_PROMPT_VERSION };
+  if (keep) {
+    const cached = await deps.cacheGet(key).catch(() => null);
+    if (cached && !translationDeviation(sources, cached, language)) return place(cached);
+  }
+  const request: TranslationAiRequest = {
+    system: translationSystemPrompt(language),
+    user: JSON.stringify(Object.fromEntries(sources.map((source, index) => [String(index + 1), source]))),
+    language,
+  };
+  let last: { deviation: TranslationDeviation; paragraph: number } | null = null;
+  // O încercare și o singură reluare.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const answer = parseAnswer(await deps.ai(request), sources.length);
+    last = translationDeviation(sources, answer, language);
+    if (!last) {
+      const translated = answer as string[];
+      if (keep) await deps.cachePut(key, translated).catch(() => undefined);
+      return place(translated);
+    }
+  }
+  const name = contractLanguage(language)!.name.toLowerCase();
+  const where = last!.paragraph ? ` (paragraful ${last!.paragraph})` : "";
+  throw new ContractTranslationError(
+    "deviation",
+    `Traducerea în limba ${name} nu a trecut verificarea: ${DEVIATION_TEXT[last!.deviation]}${where}. Contractul nu a fost tradus; încearcă din nou sau creează contractul doar în română.`,
+    last!.deviation,
+  );
+}
+
+export type TranslatedParagraph = { ro: string; translated: string };
+export type TranslatedText = { ro: string; translated: string; paragraphs: TranslatedParagraph[] };
+export type TranslatedInventoryItem = { name: string; quantity: number; condition: string; location?: string; notes: string };
+export type ContractTranslation = {
+  language: ContractLanguageCode;
+  promptVersion: number;
+  body: TranslatedText;
+  gdprNotice: TranslatedText | null;
+  inventory: { items: TranslatedInventoryItem[] } | null;
+  /** Textele fixe ale documentului, după cheile din `CONTRACT_DOCUMENT_TEXTS`. */
+  labels: Record<string, string>;
+};
+
+/** Pune valorile într-un text fix tradus: `fillDocumentText(labels.page, "1", "3")`. */
+export function fillDocumentText(text: string, ...values: string[]): string {
+  return text.replace(/\[\[V(\d+)\]\]/g, (marker, index: string) => values[Number(index) - 1] ?? marker);
+}
+
+export type ContractTranslationInput = {
+  language: ContractLanguageCode;
+  /** Registrul de marcaje folosit la randarea textelor de mai jos. */
+  book: MarkerBook;
+  body: MarkedText;
+  gdprNotice?: MarkedText | null;
+  inventory?: { items: readonly InventoryItem[] } | null;
+};
+
+export async function translateContractDocument(input: ContractTranslationInput, deps: TranslationDeps): Promise<ContractTranslation> {
+  const { language, book } = input;
+  if (!contractLanguage(language)) throw new ContractTranslationError("internal", "Limba aleasă nu este disponibilă pentru contracte.");
+  const internal = () => new ContractTranslationError("internal", "Textul contractului nu a putut fi pregătit pentru traducere. Contractul nu a fost tradus.");
+
+  const prepare = (text: MarkedText, clause: string | null) => {
+    if (restoreRomanian(text.marked, book) !== text.ro) throw internal();
+    const scrubbed = scrubPersonalValues(text.marked, book, false);
+    if (restoreRomanian(scrubbed, book) !== text.ro) throw internal();
+    return clause ? `${scrubbed}\n\n${clause}`.split("\n") : scrubbed.split("\n");
+  };
+  const bodyLines = prepare(input.body, prevalenceClause(language));
+  const noticeLines = input.gdprNotice ? prepare(input.gdprNotice, null) : null;
+
+  /* Textele de tradus care nu vin din șablon: din liste fixe sau scrise liber. */
+  const inventoryTexts = (input.inventory?.items ?? []).flatMap((item) => [item.name, item.condition, item.location ?? "", item.notes]);
+  const loose = [...new Set([...book.texts.values(), ...inventoryTexts].map((text) => text.trim()).filter((text) => /\p{L}/u.test(text)))];
+  const free = loose.filter((text) => !VOCABULARY_KEYS.has(vocabularyKey(text)));
+  const freeSources = free.map((text) => scrubPersonalValues(text, book, true));
+
+  const fixed = await translateUnit(FIXED_ENTRIES.map(([, text]) => text), language, deps, true);
+  const fixedByKey = new Map(FIXED_ENTRIES.map(([key], index) => [key, fixed[index]!]));
+  const bodyTranslated = await translateUnit(bodyLines, language, deps, true);
+  const noticeTranslated = noticeLines ? await translateUnit(noticeLines, language, deps, true) : null;
+  // Textele scrise liber nu se păstrează niciodată.
+  const freeTranslated = freeSources.length ? await translateUnit(freeSources, language, deps, false) : [];
+  const freeByText = new Map(free.map((text, index) => [text, freeTranslated[index]!]));
+
+  const translateLoose = (text: string) => {
+    const trimmed = text.trim();
+    return fixedByKey.get(vocabularyKey(trimmed)) ?? freeByText.get(trimmed) ?? text;
+  };
+  const finish = (line: string) => restoreMarkers(line, book, (marker) => {
+    const text = book.texts.get(marker);
+    return text === undefined ? undefined : translateLoose(text);
+  });
+  const pair = (lines: string[], translated: string[]): TranslatedText => {
+    const paragraphs = lines.map((line, index) => ({ ro: restoreRomanian(line, book), translated: finish(translated[index]!) }));
+    return {
+      ro: paragraphs.map((paragraph) => paragraph.ro).join("\n"),
+      translated: paragraphs.map((paragraph) => paragraph.translated).join("\n"),
+      paragraphs,
+    };
+  };
+
+  return {
+    language,
+    promptVersion: TRANSLATION_PROMPT_VERSION,
+    body: pair(bodyLines, bodyTranslated),
+    gdprNotice: noticeLines && noticeTranslated ? pair(noticeLines, noticeTranslated) : null,
+    inventory: input.inventory
+      ? {
+          items: input.inventory.items.map((item) => ({
+            name: finish(translateLoose(item.name)),
+            quantity: item.quantity,
+            condition: finish(translateLoose(item.condition)),
+            ...(item.location ? { location: finish(translateLoose(item.location)) } : {}),
+            notes: item.notes.trim() ? finish(translateLoose(item.notes)) : "",
+          })),
+        }
+      : null,
+    labels: Object.fromEntries(Object.keys(CONTRACT_DOCUMENT_TEXTS).map((key) => [key, fixedByKey.get(key)!])),
+  };
+}

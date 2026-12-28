@@ -3046,6 +3046,13 @@
       "when": 1798364678957,
       "tag": "0434_ex2_storia_unit_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 435,
+      "version": "7",
+      "when": 1798443180724,
+      "tag": "0435_bi2_contract_translations",
+      "breakpoints": true
     }
   ]
 }

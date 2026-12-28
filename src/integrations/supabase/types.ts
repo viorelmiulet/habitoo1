@@ -3518,6 +3518,34 @@ export type Database = {
           },
         ]
       }
+      contract_translations: {
+        Row: {
+          created_at: string
+          id: string
+          language: string
+          prompt_version: number
+          segments: NonNullable<Json>
+          source_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          language: string
+          prompt_version: number
+          segments: NonNullable<Json>
+          source_hash: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          language?: string
+          prompt_version?: number
+          segments?: NonNullable<Json>
+          source_hash?: string
+        }
+        Relationships: []
+      }
       contracts: {
         Row: {
           assigned_to: string | null

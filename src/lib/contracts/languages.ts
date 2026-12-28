@@ -29,7 +29,7 @@ export const CONTRACT_LANGUAGES = [
   { code: "pl", name: "Polonă", nativeName: "Polski" },
   { code: "pt", name: "Portugheză", nativeName: "Português" },
   { code: "ru", name: "Rusă", nativeName: "Русский" },
-  { code: "sr", name: "Sârbă", nativeName: "Српски" },
+  { code: "sr", name: "Sârbă", nativeName: "Srpski" },
   { code: "sk", name: "Slovacă", nativeName: "Slovenčina" },
   { code: "sl", name: "Slovenă", nativeName: "Slovenščina" },
   { code: "es", name: "Spaniolă", nativeName: "Español" },

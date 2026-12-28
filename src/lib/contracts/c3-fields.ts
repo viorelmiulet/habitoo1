@@ -22,7 +22,7 @@ export function c3FieldVariables(fields: z.infer<typeof c3ContractFields>): Temp
     "proprietate.cadastral": fields.cadastralNumber,
   };
 }
-const documentLabels: Record<string, string> = { ci: "CI", cei: "carte electronică de identitate", pasaport: "pașaport", permis_sedere: "permis de ședere", altul: "alt act" };
+export const documentLabels: Record<string, string> = { ci: "CI", cei: "carte electronică de identitate", pasaport: "pașaport", permis_sedere: "permis de ședere", altul: "alt act" };
 export function partyTemplateVariables(prefix: string, party?: {
   fullName: string; cnp?: string; docType?: string; idSeries?: string; idNumber?: string;
   idIssuer?: string; idIssuedOn?: string; address?: string; phone?: string; citizenship?: string;
