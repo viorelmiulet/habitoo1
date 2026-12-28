@@ -1,3 +1,4 @@
+import { displayLocality } from "@/lib/locality-name";
 import { AiBonusCreditsEditor } from "@/components/app/ai/AiBonusCreditsEditor";
 import { ImmofluxConnectionPanel } from "@/components/superadmin/ImmofluxConnectionPanel";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -93,7 +94,7 @@ function AgencyDetail({ org }: { org: Tables<"organizations"> }) {
             <DetailRow label="Reprezentant">{org.legal_representative ? `${org.legal_representative}${org.legal_representative_title ? ` (${org.legal_representative_title})` : ""}` : null}</DetailRow>
             <DetailRow label="Email">{org.email}</DetailRow>
             <DetailRow label="Telefon">{org.phone}</DetailRow>
-            <DetailRow label="Adresă">{[org.city, org.postal_code].filter(Boolean).join(", ") || null}</DetailRow>
+            <DetailRow label="Adresă">{[displayLocality(org.city), org.postal_code].filter(Boolean).join(", ") || null}</DetailRow>
             <DetailRow label="Înscrisă">{formatDate(org.created_at)}</DetailRow>
           </dl>
         </DetailCard>

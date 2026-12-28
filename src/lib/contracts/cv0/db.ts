@@ -18,7 +18,7 @@ export const REAL_MIGRATIONS = [
   "0231_contracts_c1_number_assignment_identities.sql", "0232_contracts_c2_document_number_series.sql",
   "0233_contracts_c3_standard_templates.sql", "0234_contracts_c3_combined_printed_number.sql", "0235_contracts_c7_gdpr_notice.sql",
   "0420_enr1_registration_requires_anaf_company.sql", "0435_bi2_contract_translations.sql", "0436_bi4_contract_create_request.sql",
-  "0437_cr1_contract_number_per_kind_series.sql",
+  "0437_cr1_contract_number_per_kind_series.sql", "0438_cr5_company_change_notice.sql",
 ] as const;
 
 const q = (name: string) => {
@@ -230,11 +230,12 @@ export async function openCv0Db() {
           update(value: unknown) { op = "update"; payload = rowsOf(value); return builder; },
           delete() { op = "delete"; return builder; },
           eq(column: string, value: unknown) { where.push((bind) => `${ref(column)} = ${bind(value)}`); return builder; },
+          gt(column: string, value: unknown) { where.push((bind) => `${ref(column)} > ${bind(value)}`); return builder; },
           neq(column: string, value: unknown) { where.push((bind) => `${ref(column)} <> ${bind(value)}`); return builder; },
           ilike(column: string, pattern: string) { where.push((bind) => `${ref(column)} ilike ${bind(pattern)}`); return builder; },
           is(column: string, value: null | boolean) { where.push(() => `${ref(column)} is ${value === null ? "null" : String(value)}`); return builder; },
           in(column: string, values: unknown[]) { where.push((bind) => (values.length ? `${ref(column)} in (${values.map((v) => bind(v)).join(", ")})` : "false")); return builder; },
-          not(column: string, operator: string, raw: string) { const inner = condition(column, operator, raw); where.push((bind) => `not (${inner(bind)})`); return builder; },
+          not(column: string, operator: string, raw: string | null) { const inner = condition(column, operator, String(raw)); where.push((bind) => `not (${inner(bind)})`); return builder; },
           or(text: string) {
             const parts = text.split(",").map((part) => { const [column, operator, ...rest] = part.split("."); return condition(column!, operator!, rest.join(".")); });
             where.push((bind) => `(${parts.map((part) => part(bind)).join(" or ")})`);

@@ -1,3 +1,4 @@
+import { displayLocality } from "@/lib/locality-name";
 import { publicHead } from "@/components/marketing/public-head";
 import type { loadAgencyPage } from "@/lib/public-profiles.server";
 import { agencyIndexable, agencyJsonLd, agencyPagePath, PROFILE_OFFERS_PAGE_SIZE } from "./agency-seo";
@@ -9,7 +10,7 @@ type AgencyPageData = NonNullable<Awaited<ReturnType<typeof loadAgencyPage>>>;
  * a profile that is not indexable (no offers, no current access) stays out of the index but its links are followed.
  */
 export function agencyPageHead(agency: AgencyPageData["agency"], offers: AgencyPageData["offers"]) {
-  const where = agency.city ? ` din ${agency.city}` : "";
+  const where = agency.city ? ` din ${displayLocality(agency.city)}` : "";
   const suffix = offers.page > 1 ? ` – pagina ${offers.page}` : "";
   const description = agency.metaDescription ?? agency.description?.slice(0, 160) ?? `Ofertele imobiliare ale agenției ${agency.name}${where}.`;
   return publicHead({

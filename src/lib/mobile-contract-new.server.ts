@@ -1,6 +1,7 @@
 // MB4 — operațiile „Contract nou” ale aplicației de telefon. Fiecare verifică agenția activă, apoi cheamă ce cheamă
 // și pagina web: `createContractCore`, `updateContractInventoryCore`, `scanIdentityCore`. CNP-ul, seria și numărul
 // actului trec doar prin cererea de verificare și de creare; nu se scriu în jurnal și nu apar în mesaje sau răspunsuri.
+import { displayLocality } from "@/lib/locality-name";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod/v4";
 
@@ -111,7 +112,7 @@ export async function mobileContractForm(db: Db, userId: string, ask: { property
       ...mobileContractFormChoices({
         templates: (templates ?? []).map((t) => ({ id: t.id, kind: t.kind, name: t.name, isPlatform: t.organization_id === null })),
         series: seriesError ? null : (series ?? []),
-        agencyCity: org?.city ?? null,
+        agencyCity: displayLocality(org?.city),
         readiness,
       }),
       start: {

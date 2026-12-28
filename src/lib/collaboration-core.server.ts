@@ -12,6 +12,7 @@
  *  - propunerile și mesajele sunt protejate suplimentar de RLS: le văd doar
  *    cele două agenții implicate.
  */
+import { displayLocality } from "@/lib/locality-name";
 import { buildSearchPlaces, type SearchPlaceOption } from "./search-places";
 import { COLLABORATION_COPY_EXCLUSION, isDevelopmentCopy, PARTNER_OFFERS_PAGE_SIZE, PARTNER_OFFER_SORTS } from "@/lib/partner-offers";
 import {
@@ -80,7 +81,7 @@ async function participatingOrgIds(
     if (org.collaboration_enabled === false) continue;
     if (org.archived_at) continue;
     if (org.status !== "active" && org.status !== "trial") continue;
-    map.set(org.id, { name: org.name, city: org.city ?? null, logoPath: org.logo_path });
+    map.set(org.id, { name: org.name, city: displayLocality(org.city), logoPath: org.logo_path });
   }
   return map;
 }

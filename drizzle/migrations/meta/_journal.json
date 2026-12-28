@@ -3067,6 +3067,13 @@
       "when": 1798492594856,
       "tag": "0437_cr1_contract_number_per_kind_series",
       "breakpoints": true
+    },
+    {
+      "idx": 438,
+      "version": "7",
+      "when": 1798500556786,
+      "tag": "0438_cr5_company_change_notice",
+      "breakpoints": true
     }
   ]
 }

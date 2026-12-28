@@ -1,3 +1,4 @@
+import { displayLocality } from "@/lib/locality-name";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -241,7 +242,7 @@ function AgencyOverviewPage() {
                           {(() => { const b = orgStatusBadge({ status: org.status, is_trial: org.isTrial, archived_at: org.archivedAt }); return <StatusBadge tone={b.tone}>{b.label}</StatusBadge>; })()}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {org.city ?? "—"} · creată la {formatDate(org.createdAt)}
+                          {displayLocality(org.city) ?? "—"} · creată la {formatDate(org.createdAt)}
                         </p>
                       </div>
                     </div>

@@ -1,3 +1,4 @@
+import { displayLocality } from "@/lib/locality-name";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { GDPR_NOTICE_INFO, shouldAttachGdprNotice } from "@/lib/contracts/gdpr-notice";
@@ -128,13 +129,13 @@ export function NewContractDialog({
   const runIdentity = useServerFn(getContactIdentity);
   const [documentKind, setDocumentKind] = useState<DocumentKind>("rent_agreement");
   const c5Kind = isC5Kind(documentKind) ? documentKind : null;
-  const [c5Form, setC5Form] = useState<C5Form>(() => defaultC5Form(currentUser?.organization?.city));
+  const [c5Form, setC5Form] = useState<C5Form>(() => defaultC5Form(displayLocality(currentUser?.organization?.city)));
   const [c5Parties, setC5Parties] = useState<Record<C5Target, PartyForm>>({
     client: emptyParty("client"),
     lender: emptyParty("lender"),
     borrower: emptyParty("borrower"),
   });
-  const agencyCity = currentUser?.organization?.city;
+  const agencyCity = displayLocality(currentUser?.organization?.city);
   useEffect(() => {
     if (agencyCity) setC5Form((current) => (current.locality ? current : { ...current, locality: agencyCity }));
   }, [agencyCity]);

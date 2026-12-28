@@ -3,6 +3,8 @@
  * imobilului, comisionul, sumele și literele ș/ț. Modul pur, folosit de server, de fereastra „Document nou” și de PDF.
  */
 
+import { displayLocality, localityNames, localityParts } from "@/lib/locality-name";
+
 const BUCHAREST = "Europe/Bucharest";
 const clockFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: BUCHAREST, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
@@ -62,9 +64,14 @@ export function agencySeat(org: SeatSource | null | undefined): string | null {
   const county = filled(org?.county) ? org.county.trim() : "";
   if (isBucharest(city) || isBucharest(county)) return /bucure/.test(fold(address)) ? address : `București, ${address}`;
   const parts = places(address);
-  const hasCity = !city || parts.includes(fold(city));
+  // CR5: satul și comuna se tipăresc o singură dată; o valoare veche „X Com. Y” este citită ca „X, com. Y”.
+  const named = new Set([...parts, ...address.split(",").flatMap((part) => localityNames(part.trim()))]);
+  const { village, commune } = localityParts(displayLocality(city));
+  const place = village && commune
+    ? [named.has(fold(village)) ? null : village, named.has(fold(commune)) ? null : `com. ${commune}`].filter(Boolean).join(", ")
+    : !city || named.has(fold(city)) ? "" : (displayLocality(city) ?? city);
   const hasCounty = !county || address.split(",").some((part) => /^\s*jud/i.test(part) && fold(part.trim().replace(PLACE_PREFIX, "")) === fold(county));
-  return [address, hasCity ? null : city, hasCounty ? null : `jud. ${county}`].filter(Boolean).join(", ");
+  return [address, place || null, hasCounty ? null : `jud. ${county}`].filter(Boolean).join(", ");
 }
 
 /** Adresa imobilului cu localitatea și județul, fără repetări. */

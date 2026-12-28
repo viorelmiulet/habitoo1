@@ -3,6 +3,7 @@
  * cardul cererii și alegerea valorilor din detalii. Funcții pure, fără pagină
  * și fără bază de date; afișează doar ce este deja salvat.
  */
+import { displayLocality } from "@/lib/locality-name";
 import { formatDate } from "@/lib/format";
 import { COMPANY_STATUS_LABEL, normalizeCui } from "@/lib/company-lookup";
 
@@ -76,7 +77,7 @@ export function companyDetailsValues(input: {
   if (org) {
     return {
       registeredAddress: org.registered_address ?? null,
-      city: org.city ?? null,
+      city: displayLocality(org.city),
       county: org.county ?? null,
       postalCode: org.postal_code ?? null,
       companyStatus: org.company_status ?? null,

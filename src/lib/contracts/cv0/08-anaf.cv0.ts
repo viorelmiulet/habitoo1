@@ -3,7 +3,7 @@
 // localități și sectoare, diacritice vechi, și efectul asupra contractelor noi și a celor existente.
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { cv0, db } from "./state";
-import { ADMIN_A, AGENT_A, CUI_A, ORG_A, actAs, contract, defect, flat, mustCreate, pdfOf, requestFor, seed, useWorld, validCui, works } from "./world";
+import { ADMIN_A, AGENT_A, CUI_A, ORG_A, actAs, contract, flat, mustCreate, pdfOf, requestFor, seed, useWorld, validCui, works } from "./world";
 import { refusal } from "./life";
 
 useWorld("08-anaf");
@@ -146,31 +146,33 @@ works(AREA, "Municipiu și oraș: „Mun. Cluj-Napoca” / „CLUJ”, „Orş. 
   say("„Cluj-Napoca”, „Cluj”; „Voluntari”, „Ilfov”.");
 });
 
-defect(
-  { area: AREA, scenario: "Sat care ține de o comună: „Sat Dudu Com. Chiajna”, județul Ilfov", verdict: "merge greșit", code: "D20", file: "src/lib/company-lookup.ts (cleanLocality)",
-    reason: "se scoate doar primul cuvânt („Sat”), iar orașul agenției devine „Dudu Com. Chiajna”" },
-  async (say) => {
-    cv0.anaf.answer = () => anafBody({ locality: "Sat Dudu Com. Chiajna", county: "ILFOV", street: "Str. Rezervelor", number: "56", details: "" });
-    const company = (await lookup(NEW_CUI)).company!;
-    expect(company).toMatchObject({ city: "Dudu Com. Chiajna", county: "Ilfov", address: "Str. Rezervelor, nr. 56" });
-    say("Oraș: „Dudu Com. Chiajna”; sediu: „Str. Rezervelor, nr. 56” (fără localitate)");
-    return company;
-  },
-  (company) => { expect(["Dudu", "Chiajna", "Dudu, comuna Chiajna"]).toContain(company.city); },
-);
+// CR5 (D20): satul și comuna se despart corect.
+works(AREA, "Sat care ține de o comună: „Sat Dudu Com. Chiajna”, județul Ilfov → „Dudu, com. Chiajna”", async (say) => {
+  cv0.anaf.answer = () => anafBody({ locality: "Sat Dudu Com. Chiajna", county: "ILFOV", street: "Str. Rezervelor", number: "56", details: "" });
+  const company = (await lookup(NEW_CUI)).company!;
+  expect(company).toMatchObject({ city: "Dudu, com. Chiajna", county: "Ilfov", address: "Str. Rezervelor, nr. 56" });
+  const { agencySeat } = await import("@/lib/contracts/printed");
+  expect(agencySeat({ registered_address: company.address, city: company.city, county: company.county })).toBe("Str. Rezervelor, nr. 56, Dudu, com. Chiajna, jud. Ilfov");
+  say("Oraș: „Dudu, com. Chiajna”; sediu tipărit: „Str. Rezervelor, nr. 56, Dudu, com. Chiajna, jud. Ilfov”");
+});
 
-defect(
-  { area: AREA, scenario: "Localitate cu „de” în nume: „Orş. Roşiori de Vede”", verdict: "merge greșit", code: "D20", file: "src/lib/company-lookup.ts (titleCase)",
-    reason: "fiecare cuvânt primește majusculă: „Roșiori De Vede”" },
-  async (say) => {
-    cv0.anaf.answer = () => anafBody({ locality: "Orş. Roşiori de Vede", county: "TELEORMAN" });
+works(AREA, "Sat și comună cu același nume, cuvinte de legătură și cratime: „Floreşti Com. Floreşti”, „Herghelia Com. Ceuaşu De Câmpie”, „Băleni-Români Com. Băleni”", async (say) => {
+  const seen: string[] = [];
+  for (const [locality, expected] of [["FLOREŞTI COM. FLOREŞTI", "Florești"], ["Sat Herghelia Com. Ceuaşu De Câmpie", "Herghelia, com. Ceuașu de Câmpie"], ["BĂLENI-ROMÂNI COM. BĂLENI", "Băleni-Români, com. Băleni"]] as const) {
+    await db().pg.exec("truncate public.company_lookup_cache; truncate public.rate_limit_hits");
+    cv0.anaf.answer = () => anafBody({ locality, county: "CLUJ" });
     const city = (await lookup(NEW_CUI)).company!.city;
-    expect(city).toBe("Roșiori De Vede");
-    say("Oraș: „Roșiori De Vede”");
-    return city;
-  },
-  (city) => { expect(city).toMatch(/de Vede$/); },
-);
+    expect(city, locality).toBe(expected);
+    seen.push(`„${city}”`);
+  }
+  say(seen.join(", "));
+});
+
+works(AREA, "Localitate cu „de” în nume: „Orş. Roşiori de Vede” → „Roșiori de Vede”", async (say) => {
+  cv0.anaf.answer = () => anafBody({ locality: "Orş. Roşiori de Vede", county: "TELEORMAN" });
+  expect((await lookup(NEW_CUI)).company!.city).toBe("Roșiori de Vede");
+  say("Oraș: „Roșiori de Vede”");
+});
 
 works(AREA, "Diacritice vechi de la ANAF (ş, ţ): „Mun. Timişoara”, „TIMIŞ”, „ŞTEFAN ŢIRIAC CONSTRUCŢII SRL” ajung cu virgulă (ș, ț)", async (say) => {
   cv0.anaf.answer = () => anafBody({ name: "ŞTEFAN ŢIRIAC CONSTRUCŢII SRL", locality: "Mun. Timişoara", county: "TIMIŞ", street: "Str. Mărăşeşti" });
@@ -219,32 +221,27 @@ works(AREA, "ANAF indisponibil la prima deschidere: agenția rămâne neverifica
   say("Fără mesaj pe ecran; a doua zi verificarea reușește.");
 });
 
-defect(
-  { area: AREA, scenario: "Datele deja verificate nu se mai actualizează niciodată singure: firma devine radiată la ANAF după un an", verdict: "merge greșit", code: "D21", file: "src/lib/company-lookup.ts (shouldSyncOrg)",
-    reason: "după prima verificare reușită, aplicația nu mai întreabă ANAF decât dacă administratorul apasă „Reîncarcă datele din ANAF”: starea „activă” și denumirea veche rămân pe veci" },
-  async (say) => {
-    at("2027-01-10T08:00:00Z");
-    agencyAnswer();
-    expect((await sync()).status).toBe("verified");
-    at("2028-02-15T08:00:00Z");
-    agencyAnswer({ name: "AGENTIA FICTIVA NORD IMOBILIARE SRL - IN LICHIDARE", struck: "2028-01-05" });
-    const calls = cv0.anaf.calls.length;
-    const later = await sync();
-    expect(later.status).toBe("skipped");
-    expect(cv0.anaf.calls).toHaveLength(calls);
-    const now = await org();
-    expect(now).toMatchObject({ company_status: "activa", legal_name: "AGENTIA FICTIVA NORD IMOBILIARE SRL" });
-    say("După 13 luni: stare „activă”, verificată la 10.01.2027; ANAF nu a mai fost întrebat.");
-    return now;
-  },
-  (now) => { expect(now["company_status"]).toBe("radiata"); },
-);
+// CR5 (D21): verificarea automată, o dată la 30 de zile, ține starea fiscală la zi.
+works(AREA, "Firma devine radiată la ANAF după un an: verificarea automată actualizează singură starea, iar denumirea rămâne cea salvată", async (say) => {
+  at("2027-01-10T08:00:00Z");
+  agencyAnswer();
+  expect((await sync()).status).toBe("verified");
+  at("2028-02-15T01:05:00Z");
+  agencyAnswer({ name: "AGENTIA FICTIVA NORD IMOBILIARE SRL - IN LICHIDARE", struck: "2028-01-05" });
+  const { recheckCompanies } = await import("@/lib/company-recheck.server");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  await recheckCompanies(supabaseAdmin, { sleep: async () => undefined });
+  const now = await org();
+  expect(now).toMatchObject({ company_status: "radiata", legal_name: "AGENTIA FICTIVA NORD IMOBILIARE SRL" });
+  expect(new Date(now["company_verified_at"] as string).toISOString()).toBe("2028-02-15T01:05:00.000Z");
+  say("După 13 luni: stare „radiată”, verificată la 15.02.2028; denumirea nu s-a schimbat singură.");
+});
 
 /* ---------------- „Reîncarcă datele din ANAF” ---------------- */
 
 works(AREA, "„Reîncarcă datele din ANAF”, fără nicio diferență", async (say) => {
   agencyAnswer();
-  expect(await preview()).toEqual({ ok: true, diffs: [], status: "activa" });
+  expect(await preview()).toMatchObject({ ok: true, diffs: [], status: "activa" });
   say("Nicio diferență de aplicat.");
 });
 
@@ -400,20 +397,15 @@ works(AREA, "Reîncărcare cerută de un agent", async (say) => {
   say("Doar adminul agenției poate actualiza datele firmei.");
 });
 
-defect(
-  { area: AREA, scenario: "„Reîncarcă datele din ANAF” la mai puțin de 24 de ore după o căutare: date schimbate între timp la ANAF", verdict: "merge greșit", code: "D23", file: "src/lib/company-lookup.ts (fetchCompany), src/lib/company-lookup.functions.ts",
-    reason: "butonul „Reîncarcă” citește din cache-ul de 24 de ore, nu de la ANAF: arată „nicio diferență” deși datele s-au schimbat" },
-  async (say) => {
-    at("2027-01-10T08:00:00Z");
-    agencyAnswer();
-    await preview();
-    at("2027-01-10T15:00:00Z");
-    agencyAnswer({ name: "AGENTIA FICTIVA NORD GRUP SRL" });
-    const seen = await preview();
-    expect(seen).toEqual({ ok: true, diffs: [], status: "activa" });
-    expect(cv0.anaf.calls).toHaveLength(1);
-    say("Nicio diferență (ANAF nu a fost întrebat a doua oară).");
-    return seen;
-  },
-  (seen) => { expect(seen.diffs).toHaveLength(1); },
-);
+// CR5 (D23): „Reîncarcă” întreabă ANAF din nou, nu răspunsul păstrat 24 de ore.
+works(AREA, "„Reîncarcă datele din ANAF” la mai puțin de 24 de ore după o căutare: date schimbate între timp la ANAF", async (say) => {
+  at("2027-01-10T08:00:00Z");
+  agencyAnswer();
+  await preview();
+  at("2027-01-10T15:00:00Z");
+  agencyAnswer({ name: "AGENTIA FICTIVA NORD GRUP SRL" });
+  const seen = await preview();
+  expect(seen.diffs!.map((diff) => `${diff.label}: ${diff.next}`)).toEqual(["Denumire legală: AGENTIA FICTIVA NORD GRUP SRL"]);
+  expect(cv0.anaf.calls).toHaveLength(2);
+  say("O diferență: denumirea nouă (ANAF a fost întrebat din nou).");
+});

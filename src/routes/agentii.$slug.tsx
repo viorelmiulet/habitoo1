@@ -1,3 +1,4 @@
+import { displayLocality } from "@/lib/locality-name";
 import { Reveal } from "@/components/motion";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { PublicLayout } from "@/components/marketing/PublicLayout";
@@ -56,7 +57,7 @@ function AgencyProfilePage() {
             </div>
             <div className="min-w-0">
               <h1 className="break-words font-display text-4xl font-semibold text-navy sm:text-5xl">{agency.name}</h1>
-              {agency.city ? <p className="mt-3 text-lg text-muted-foreground">{agency.city}</p> : null}
+              {agency.city ? <p className="mt-3 text-lg text-muted-foreground">{displayLocality(agency.city)}</p> : null}
               <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
                 {agency.phone ? <a href={`tel:${agency.phone.replace(/\s+/g, "")}`} className="font-semibold underline">{agency.phone}</a> : null}
                 {agency.email ? <a href={`mailto:${agency.email}`} className="font-semibold underline">{agency.email}</a> : null}

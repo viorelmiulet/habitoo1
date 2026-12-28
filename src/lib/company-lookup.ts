@@ -1,6 +1,7 @@
 // Căutarea firmei după CUI în registrul public ANAF (PlatitorTvaRest v9).
 // Modul pur: normalizare, cifră de control, parser, reguli de completare. Apelul extern e injectat.
 import { commaDiacriticsDeep } from "@/lib/contracts/printed";
+import { cleanLocality, titleCasePlace } from "@/lib/locality-name";
 
 export type CompanyStatus = "activa" | "inactiva" | "radiata";
 
@@ -43,6 +44,14 @@ export const COMPANY_STATUS_LABEL: Record<CompanyStatus, string> = {
 export const ANAF_URL = "https://webservicesp.anaf.ro/api/PlatitorTvaRest/v9/tva";
 export const ANAF_TIMEOUT_MS = 8000;
 export const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+/** „Reîncarcă datele din ANAF” întreabă registrul din nou, cel mult o dată la 5 minute pentru o agenție. */
+export const RELOAD_MIN_INTERVAL_MS = 5 * 60 * 1000;
+/** Verificarea automată: o dată la 30 de zile; după un eșec se reîncearcă în altă zi. */
+export const RECHECK_EVERY_MS = 30 * 24 * 60 * 60 * 1000;
+export const RECHECK_RETRY_MS = 20 * 60 * 60 * 1000;
+export const RECHECK_BATCH = 20;
+/** Pauza minimă între două întrebări către ANAF. */
+export const ANAF_GAP_MS = 1500;
 export const LOOKUP_RATE_LIMIT = { limit: 10, windowSeconds: 60 };
 
 /** Elimină „RO", spații, puncte; `null` dacă nu rămân 2–10 cifre. */
@@ -74,18 +83,9 @@ const str = (v: unknown): string | null => {
   return s ? s : null;
 };
 
-const titleCase = (s: string) =>
-  s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, p: string, c: string) => p + c.toUpperCase());
+const titleCase = titleCasePlace;
 
-/** „MUN. CLUJ-NAPOCA" → „Cluj-Napoca"; „SECTOR 1" rămâne cu București. */
-export function cleanLocality(raw: string | null): string | null {
-  if (!raw) return null;
-  const v = raw
-    .replace(/^(MUN\.?|MUNICIPIUL|ORŞ\.?|ORȘ\.?|ORS\.?|ORAŞ(UL)?|ORAȘ(UL)?|ORAS(UL)?|COM\.?|COMUNA|SAT)\s+/i, "")
-    .trim();
-  if (/^SECTOR(UL)?\s*\d/i.test(v)) return "București";
-  return v ? titleCase(v) : null;
-}
+export { cleanLocality };
 
 export function cleanCounty(raw: string | null): string | null {
   if (!raw) return null;
@@ -181,14 +181,22 @@ export type LookupDeps = {
   cuiTaken: (cui: string) => Promise<boolean>;
 };
 
-/** Datele firmei (din cache 24h sau ANAF). Nu atinge rate limit-ul când CUI-ul e invalid. */
+/**
+ * Datele firmei (din răspunsul păstrat sau de la ANAF). Nu atinge rate limit-ul când CUI-ul e invalid.
+ * `maxAgeMs` spune cât de vechi poate fi răspunsul păstrat: 24 de ore la înscriere (implicit), 5 minute la
+ * „Reîncarcă”, 0 la verificarea automată (întreabă mereu ANAF). `fetchedAt` este momentul răspunsului ANAF.
+ */
 export async function fetchCompany(
   deps: Omit<LookupDeps, "rateAllow" | "cuiTaken">,
   cui: string,
-): Promise<{ ok: true; company: CompanyInfo } | { ok: false; reason: "not_found" | "unavailable" }> {
-  const cached = await deps.cacheGet(cui);
-  if (cached && deps.now().getTime() - new Date(cached.fetchedAt).getTime() < CACHE_TTL_MS) {
-    return cached.found && cached.result ? { ok: true, company: cached.result } : { ok: false, reason: "not_found" };
+  options: { maxAgeMs?: number } = {},
+): Promise<{ ok: true; company: CompanyInfo; fetchedAt: string } | { ok: false; reason: "not_found" | "unavailable" }> {
+  const maxAge = options.maxAgeMs ?? CACHE_TTL_MS;
+  const cached = maxAge > 0 ? await deps.cacheGet(cui) : null;
+  if (cached && deps.now().getTime() - new Date(cached.fetchedAt).getTime() < maxAge) {
+    return cached.found && cached.result
+      ? { ok: true, company: cached.result, fetchedAt: new Date(cached.fetchedAt).toISOString() }
+      : { ok: false, reason: "not_found" };
   }
   let body: unknown;
   try {
@@ -201,7 +209,7 @@ export async function fetchCompany(
   }
   const company = parseAnafResponse(body, cui);
   await deps.cachePut(cui, Boolean(company), company);
-  return company ? { ok: true, company } : { ok: false, reason: "not_found" };
+  return company ? { ok: true, company, fetchedAt: deps.now().toISOString() } : { ok: false, reason: "not_found" };
 }
 
 export async function lookupCompany(deps: LookupDeps, raw: string): Promise<LookupResult> {
@@ -268,6 +276,47 @@ export function diffOrgWithCompany(org: OrgCompanyRow, c: CompanyInfo): CompanyD
   }
   return out;
 }
+
+const hash = (text: string) => {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+};
+
+/** Amprenta unui răspuns ANAF: aplicarea folosește exact răspunsul arătat în previzualizare. */
+export function companyFingerprint(c: CompanyInfo): string {
+  return hash(
+    JSON.stringify([c.cui, c.legalName, c.tradeRegistryNumber, c.address, c.postalCode, c.county, c.city, c.status, c.inactiveSince ?? null]),
+  );
+}
+
+/** Amprenta diferențelor despre care adminul a fost anunțat; `null` când nu există diferențe. */
+export function noticeFingerprint(diffs: CompanyDiff[]): string | null {
+  return diffs.length ? hash(diffs.map((d) => `${d.field}=${d.next}`).join("|")) : null;
+}
+
+/** Verificarea automată: agenție cu CUI valid, neverificată în ultimele 30 de zile și neîncercată azi. */
+export function recheckDue(
+  org: { cui?: string | null; company_verified_at?: string | null; company_sync_attempted_at?: string | null },
+  now: Date,
+): boolean {
+  if (!validateCui(org.cui ?? "")) return false;
+  const since = (iso: string | null | undefined) => (iso ? now.getTime() - new Date(iso).getTime() : Number.POSITIVE_INFINITY);
+  return since(org.company_verified_at) >= RECHECK_EVERY_MS && since(org.company_sync_attempted_at) >= RECHECK_RETRY_MS;
+}
+
+export const COMPANY_NOTICES = {
+  changed: { title: "Datele firmei s-au schimbat la ANAF", body: "Verifică-le în Setări → Agenție." },
+  inactiva: {
+    title: "Firma agenției apare inactivă fiscal la ANAF",
+    body: "Poți lucra în continuare, dar verifică situația firmei. Detalii în Setări → Agenție.",
+  },
+  radiata: {
+    title: "Firma agenției apare radiată la ANAF",
+    body: "Nu se mai pot crea contracte noi și ciornele nu se mai pot trimite la semnat. Detalii în Setări → Agenție.",
+  },
+} as const;
+export const COMPANY_NOTICE_LINK = "/app/settings?tab=agency";
 
 /** Sincronizarea se reîncearcă cel mult o dată pe zi cât firma e neverificată. */
 export function shouldSyncOrg(

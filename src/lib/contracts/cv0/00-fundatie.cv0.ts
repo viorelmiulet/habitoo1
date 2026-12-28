@@ -11,7 +11,7 @@ useWorld("00-fundatie");
 const md5 = (text: string) => createHash("md5").update(text).digest("hex");
 
 it("migrările reale se aplică și dau indexurile și declanșatoarele bazei de date a aplicației", async () => {
-  expect(REAL_MIGRATIONS).toHaveLength(15);
+  expect(REAL_MIGRATIONS).toHaveLength(16);
   const indexes = (await db().sql<{ indexname: string }>("select indexname from pg_indexes where schemaname = 'public' and tablename = 'contracts' order by 1")).map((r) => r.indexname);
   // Lista citită din catalogul bazei de date a aplicației la 28.12.2026 (doar structură), după CR1: fără indexul vechi pe agenție și număr.
   expect(indexes).toEqual([

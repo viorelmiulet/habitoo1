@@ -1,4 +1,5 @@
 // Datele agenției din „Setări → Agenție”: aceleași validări și aceleași coloane pentru site și pentru telefon.
+import { displayLocality } from "@/lib/locality-name";
 import { AGENCY_FIELD_LABELS, validateRequiredAgencyField } from "@/lib/agency-public-data";
 
 export type AgencyIdentityForm = {
@@ -51,7 +52,7 @@ export function agencyIdentityPatch(form: AgencyIdentityForm) {
 export function agencyIdentityForm(org: Partial<Record<keyof AgencyIdentityForm, string | null>> | null | undefined): AgencyIdentityForm {
   return {
     name: org?.name ?? "",
-    city: org?.city ?? "",
+    city: displayLocality(org?.city) ?? "",
     postal_code: org?.postal_code ?? "",
     phone: org?.phone ?? "",
     email: org?.email ?? "",

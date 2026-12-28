@@ -1,3 +1,4 @@
+import { displayLocality } from "@/lib/locality-name";
 import { StatusButton } from "@/components/motion";
 import { AGENCY_COMMISSION_MAX_LENGTH, agencyCommissionDefaultsPatch } from "@/lib/property-commission";
 import { COMMISSION_VAT_OPTIONS, commissionVatChoice, commissionVatPatch } from "@/lib/agency-commission-vat";
@@ -197,7 +198,7 @@ function SettingsPage() {
   });
   const buildOrgForm = () => ({
     name: user?.organization?.name ?? "",
-    city: user?.organization?.city ?? "",
+    city: displayLocality(user?.organization?.city) ?? "",
     postal_code: user?.organization?.postal_code ?? "",
 
     phone: user?.organization?.phone ?? "",

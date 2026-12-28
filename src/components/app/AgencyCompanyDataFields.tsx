@@ -10,9 +10,10 @@ import { toastError } from "@/lib/errors";
 import { completeAgencyCompanyData } from "@/lib/agency-public-data.functions";
 import { applyAnafReload, previewAnafReload } from "@/lib/company-lookup.functions";
 import type { CompanyDiff } from "@/lib/company-lookup";
+import { roDateTime } from "@/lib/contracts/printed";
 import { currentUserQueryKey } from "@/hooks/use-session";
 
-type Org = { legal_name: string | null; cui: string | null; trade_registry_number: string | null };
+type Org = { legal_name: string | null; cui: string | null; trade_registry_number: string | null; company_verified_at?: string | null };
 
 const FIELDS = [
   { key: "legal_name", label: "Denumire legală" },
@@ -38,24 +39,40 @@ export function AgencyCompanyDataFields({ org, canEdit }: { org: Org | null; can
   const preview = useServerFn(previewAnafReload);
   const apply = useServerFn(applyAnafReload);
   const [diffs, setDiffs] = useState<CompanyDiff[] | null>(null);
+  const [version, setVersion] = useState<string | null>(null);
+  const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const reload = useMutation({
     mutationFn: () => preview(),
     onSuccess: (r) => {
-      if (!r.ok) toast.error(r.message);
-      else if (r.diffs.length === 0) toast.success("Datele sunt deja la zi cu ANAF.");
-      else setDiffs(r.diffs);
+      if (!r.ok) return void toast.error(r.message);
+      setVersion(r.version);
+      setCheckedAt(r.verifiedAt);
+      // Starea fiscală și data verificării s-au salvat deja, chiar fără diferențe.
+      void queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
+      if (r.diffs.length === 0) {
+        setDiffs(null);
+        toast.success("Datele sunt deja la zi cu ANAF.");
+      } else setDiffs(r.diffs);
     },
     onError: (e: Error) => toastError(e),
   });
   const confirm = useMutation({
-    mutationFn: () => apply({ data: { fields: (diffs ?? []).map((d) => d.field) } }),
-    onSuccess: () => {
-      setDiffs(null);
+    mutationFn: () => apply({ data: { fields: (diffs ?? []).map((d) => d.field), ...(version ? { version } : {}) } }),
+    onSuccess: (r) => {
       void queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
+      if (!r.ok) {
+        setVersion(r.version);
+        setCheckedAt(r.verifiedAt);
+        setDiffs(r.diffs.length ? r.diffs : null);
+        toast.info("Datele de la ANAF s-au schimbat între timp. Verifică din nou diferențele.");
+        return;
+      }
+      setDiffs(null);
       toast.success("Datele firmei au fost actualizate din ANAF.");
     },
     onError: (e: Error) => toastError(e),
   });
+  const verifiedAt = checkedAt ?? org?.company_verified_at ?? null;
   const empty = FIELDS.filter((f) => !String(org?.[f.key] ?? "").trim());
   return (
     <div id="company-data" className="space-y-3 rounded-md border p-3 text-sm">
@@ -78,6 +95,11 @@ export function AgencyCompanyDataFields({ org, canEdit }: { org: Org | null; can
           >
             {reload.isPending ? "Se verifică…" : "Reîncarcă datele din ANAF"}
           </Button>
+          {verifiedAt ? (
+            <p data-testid="anaf-verified-at" className="text-xs text-muted-foreground">
+              Verificat la ANAF: {roDateTime(new Date(verifiedAt)).slice(0, -3)}
+            </p>
+          ) : null}
           {diffs ? (
             <div data-testid="anaf-diff" className="space-y-2 rounded-md border border-border p-3">
               <p className="font-medium">Diferențe față de ANAF</p>
