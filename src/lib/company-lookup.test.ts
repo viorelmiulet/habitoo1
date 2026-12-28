@@ -69,7 +69,7 @@ describe("parser", () => {
   });
   it("structura plată, oraș din adresă, inactivă", () => {
     const c = parseAnafResponse(FLAT, "18547290")!;
-    expect(c).toMatchObject({ legalName: "FLAT SRL", city: "Iaşi", county: "Iaşi", status: "inactiva", vatPayer: false });
+    expect(c).toMatchObject({ legalName: "FLAT SRL", city: "Iași", county: "Iași", status: "inactiva", vatPayer: false });
   });
   it("radiată", () => {
     const b = structuredClone(NESTED);

@@ -347,7 +347,7 @@ describe("crearea, pe fiecare tip", () => {
     const caller = asAgent();
     const exclusive = await mobileContractCreate(caller.db, AGENT, DRAFTS["exclusive_representation"]!());
     const saved = store["contracts"]!.find((c) => c["id"] === exclusive.id)!;
-    expect(saved).toMatchObject({ price: 120000, commission: "3" });
+    expect(saved).toMatchObject({ price: 120000, commission: "3%" });
     expect((saved["data"] as Row)["negotiable"]).toBe("DA");
     expect((saved["data"] as Row)["gdprNotice"]).not.toBeNull();
     expect((await mobileContractCheck(caller.db, AGENT, DRAFTS["commission"]!())).notes).toEqual(["Se anexează nota de informare GDPR"]);

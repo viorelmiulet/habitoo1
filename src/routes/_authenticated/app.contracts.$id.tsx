@@ -24,6 +24,7 @@ import { StatusBadge } from "@/components/app/StatusBadge";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { InventoryEditor } from "@/components/app/contracts/InventoryEditor";
 import { ContractBodyPreview } from "@/components/app/contracts/ContractBodyPreview";
+import { commaDiacritics } from "@/lib/contracts/printed";
 import { ContractCheckPanel } from '@/components/app/contracts/ContractCheckPanel';
 import { BilingualText } from "@/components/app/contracts/BilingualText";
 import { ContractInventoryView } from "@/components/app/contracts/ContractInventoryView";
@@ -256,7 +257,7 @@ function ContractDetailPage() {
         backTo="/app/contracts"
         backLabel="Toate documentele"
         eyebrow={`${contractKindLabels[contract.kind] ?? "Document"}${contract.propertyReference ? ` · ${contract.propertyReference}` : ""}`}
-        title={contract.title}
+        title={commaDiacritics(contract.title)}
         description={`${contract.number ? `${contract.number} · ` : ""}${contract.docNumber != null ? `${printedContractNumber(contract.docSeries, contract.docNumber)} · ` : ""}Creat la ${formatDateTime(contract.createdAt)}${contract.signedAt ? ` · semnat la ${formatDateTime(contract.signedAt)}` : ""}`}
         meta={
           <>
@@ -468,7 +469,7 @@ function ContractDetailPage() {
                       />
                     ) : null}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{p.fullName}</p>
+                      <p className="truncate text-sm font-semibold">{commaDiacritics(p.fullName)}</p>
                       <p className="text-[13px] text-muted-foreground">{p.roleLabel}</p>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {p.cnp ? `CNP ${p.cnp}` : "CNP nespecificat"}

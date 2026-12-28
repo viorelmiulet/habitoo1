@@ -1,3 +1,5 @@
+import { roAmount } from "./printed";
+
 export type ViewingProperty = { reference: string | null; address: string | null; price: number | null; currency: string | null };
 export type ContractBodyBlock = { type: "text"; text: string } | { type: "table"; rows: string[][] };
 const cell = (value: string | null) => (value ?? "__________").replace(/[|\r\n]/g, " ");
@@ -5,7 +7,7 @@ const cell = (value: string | null) => (value ?? "__________").replace(/[|\r\n]/
 /** Plain-text, editable table representation, never HTML. */
 export function viewingTable(properties: ViewingProperty[]): string {
   return ["| Referință | Adresă | Preț |", "| --- | --- | --- |", ...properties.map((p) =>
-    `| ${cell(p.reference)} | ${cell(p.address)} | ${p.price == null ? "__________" : `${p.price.toLocaleString("ro-RO")} ${cell(p.currency)}`} |`)].join("\n");
+    `| ${cell(p.reference)} | ${cell(p.address)} | ${p.price == null ? "__________" : `${roAmount(p.price)} ${cell(p.currency)}`} |`)].join("\n");
 }
 
 /** Shared safe parser for the preview and PDF; no raw HTML is rendered. */

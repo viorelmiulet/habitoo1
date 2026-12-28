@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { compareContractValues,checkContractBody,type CheckValue,type ContractCheckIssue } from './check';
+import { printedCommission } from './printed';
 const object=(v:unknown):Record<string,unknown>=>v && typeof v==='object' && !Array.isArray(v)?v as Record<string,unknown>:{};
 const value=(v:unknown):string|number|null=>typeof v==='string' || typeof v==='number'?v:null;
 export async function checkContractSources(db:SupabaseClient<Database>,c:Database['public']['Tables']['contracts']['Row']):Promise<{issues:ContractCheckIssue[];checked:number}>{
@@ -14,7 +15,7 @@ export async function checkContractSources(db:SupabaseClient<Database>,c:Databas
     else values.push(
       {field:'price',label:'Preț',contract:c.price,reference:p.price,source:'proprietatea asociată'},
       {field:'currency',label:'Monedă',contract:c.currency,reference:p.currency,source:'proprietatea asociată'},
-      {field:'commission',label:'Comision',contract:c.commission,reference:p.commission,source:'proprietatea asociată',required:['commission','exclusive_representation'].includes(c.kind)},
+      {field:'commission',label:'Comision',contract:c.commission,reference:p.commission==null?null:printedCommission(p.commission),source:'proprietatea asociată',required:['commission','exclusive_representation'].includes(c.kind)},
       {field:'propertyAddress',label:'Adresă proprietate',contract:value(fields['propertyAddress']??object(d['rental'])['propertyAddress']),reference:object(d['rental'])['propertyAddress']?[p.address,p.city,p.county].filter(Boolean).join(', '):p.address,source:'proprietatea asociată',required:c.kind!=='exclusive_representation'},
       {field:'surface',label:'Suprafață',contract:value(exclusive['usableSurface']??exclusive['surface']??fields['surface'])??bodyNumber(c.body,/(?:suprafa[tț]a(?:\s+util[aă])?)\s*(?:de|:)?\s*([\d.,]+)/i),reference:p.usable_surface??p.surface,source:'proprietatea asociată'}
     );

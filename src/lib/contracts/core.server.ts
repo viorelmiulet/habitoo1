@@ -8,6 +8,7 @@
  * scriu în jurnal.
  */
 import { contractAudit as audit, loadContract, type ContractCtx } from "@/lib/contracts/access";
+import { COMPANY_STRUCK_OFF_SEND, companyStruckOff } from "@/lib/contracts/agency-readiness";
 import { readStoredTranslation } from "@/lib/contracts/bilingual";
 import { joinedNames } from "@/lib/contracts/co-parties";
 import { statusAfterLinkRequest } from "@/lib/contracts/sign-document";
@@ -307,6 +308,11 @@ export async function sendForSignatureCore(
   const inPerson = data.delivery === "in_person";
   const { contract, orgId, db } = await loadContract(ctx, data.id);
   if (contract.status === "cancelled") throw new Error(CONTRACT_CANCELLED);
+  // CR2: o ciornă nu pleacă la semnat dacă firma agenției apare radiată; contractele deja trimise se pot semna.
+  if (contract.status === "draft") {
+    const { data: company } = await db.from("organizations").select("company_status").eq("id", orgId).maybeSingle();
+    if (companyStruckOff(company)) throw new Error(COMPANY_STRUCK_OFF_SEND);
+  }
   // BI4: un contract bilingv pleacă la semnat numai cu traducerea verificată de agent.
   const refusal = signatureSendRefusal(contract.data);
   if (refusal) throw new Error(refusal);

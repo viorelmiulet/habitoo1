@@ -57,7 +57,11 @@ export function mobileContractFormChoices(input: {
   series: { kind: string; series: string | null }[] | null;
   agencyCity: string | null;
   now?: Date;
+  /** CR2: ce oprește sau însoțește un contract nou; ajunge în nota fiecărui tip, pe care telefonul o arată deja. */
+  readiness?: { blocked: string | null; warning: string | null; templates: Record<string, string> } | undefined;
 }) {
+  const note = (...parts: (string | null | undefined)[]) => parts.filter((part): part is string => Boolean(part)).join(" ") || null;
+  const sorted = (kind: string) => input.templates.filter((template) => template.kind === kind).sort((a, b) => Number(a.isPlatform) - Number(b.isPlatform));
   return {
     kinds: newContractKinds().map(({ kind, label }) => ({
       kind,
@@ -67,7 +71,11 @@ export function mobileContractFormChoices(input: {
         .filter((template) => template.kind === kind)
         .sort((a, b) => Number(a.isPlatform) - Number(b.isPlatform))
         .map((template) => ({ id: template.id, name: `${template.name}${template.isPlatform ? " · Habitoo" : ""}` })),
-      note: numberedKind(kind) && input.series !== null && !input.series.some((row) => row.kind === kind && row.series) ? NUMBER_SERIES_NOTE : null,
+      note: note(
+        input.readiness?.blocked ?? (sorted(kind)[0] ? input.readiness?.templates[sorted(kind)[0]!.id] : null),
+        input.readiness?.warning,
+        numberedKind(kind) && input.series !== null && !input.series.some((row) => row.kind === kind && row.series) ? NUMBER_SERIES_NOTE : null,
+      ),
       slots: newContractSlots(kind).map(({ target, label: slotLabel, title, linkable }) => {
         // DP2: a doua persoană, cu denumirile din fereastra de pe site, doar unde regula comună o admite.
         const { add, title: secondTitle, label: secondLabel, linkable: secondLinkable } = SECOND_PERSON[target];

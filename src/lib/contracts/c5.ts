@@ -1,3 +1,4 @@
+import { roDate } from "./printed";
 import type { PartyRole } from "./templates";
 
 export const C5_KINDS = ["commission", "loan_for_use", "viewing"] as const;
@@ -43,7 +44,8 @@ export type C5Form = {
   viewingPropertyIds: string[];
 };
 
-export const todayRo = (now = new Date()) => now.toLocaleDateString("ro-RO", { day: "2-digit", month: "2-digit", year: "numeric" });
+/** CR2: ziua de azi pe ora României, oriunde ar fi deschisă fereastra. */
+export const todayRo = (now = new Date()) => roDate(now);
 
 export function defaultC5Form(agencyCity?: string | null, now = new Date()): C5Form {
   return {

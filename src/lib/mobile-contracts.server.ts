@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { apiError } from "@/lib/api-route";
 import { CONTRACT_NOT_FOUND } from "@/lib/contracts/access";
+import { COMPANY_STRUCK_OFF_SEND } from "@/lib/contracts/agency-readiness";
 import { TRANSLATION_NOT_VERIFIED } from "@/lib/contracts/translation-edit";
 import { assertMobileOrgActive } from "@/lib/mobile-api.server";
 import {
@@ -26,7 +27,7 @@ async function ruled<T>(run: () => Promise<T>): Promise<T> {
     const core = await import("@/lib/contracts/core.server");
     if (message === CONTRACT_NOT_FOUND) throw apiError(404, message);
     if (problem instanceof Error && problem.name === "ContractBilingualError") throw apiError(409, message);
-    if ([core.CONTRACT_CANCELLED, TRANSLATION_NOT_VERIFIED, core.TRANSLATION_REVIEW_LOCKED, core.TRANSLATION_REVIEW_MISSING].includes(message)) throw apiError(409, message);
+    if ([core.CONTRACT_CANCELLED, COMPANY_STRUCK_OFF_SEND, TRANSLATION_NOT_VERIFIED, core.TRANSLATION_REVIEW_LOCKED, core.TRANSLATION_REVIEW_MISSING].includes(message)) throw apiError(409, message);
     if (message === core.CONTRACT_DOCUMENT_INVALID) throw apiError(400, message);
     if (message === core.CONTRACTS_UNREADABLE) throw apiError(500, message);
     throw problem;

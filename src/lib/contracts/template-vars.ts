@@ -2,6 +2,7 @@ import type { z } from "zod";
 import { c3FieldVariables, partyTemplateVariables, type c3ContractFields } from "./c3-fields";
 import { secondPerson } from "./co-parties";
 import { contractNumberVariables } from "./numbering";
+import { agencySeat, fullPropertyAddress, printedCommission, roAmount, roDate } from "./printed";
 import { viewingTable, type ViewingProperty } from "./viewing-table";
 import { propertyTypeLabels } from "@/lib/labels";
 import type { TemplateVars } from "./templates";
@@ -16,7 +17,7 @@ type Nullable<T> = { [K in keyof T]?: T[K] | null };
 /** Shared variable map for generic (template-rendered) contracts; pure so tests use the real mapping. */
 export function contractTemplateVars(input: {
   kind: string;
-  org?: Nullable<{ name: string; legal_name: string; cui: string; trade_registry_number: string; material_address: string; phone: string; email: string; legal_representative: string }> | null;
+  org?: Nullable<{ name: string; legal_name: string; cui: string; trade_registry_number: string; material_address: string; registered_address: string; city: string; county: string; phone: string; email: string; legal_representative: string }> | null;
   profile?: Nullable<{ full_name: string; phone: string; email: string }> | null;
   property?: Nullable<{ title: string; reference: string; address: string; city: string; county: string; surface: number; rooms: number; price: number; property_type: string }> | null;
   client: Party;
@@ -29,6 +30,8 @@ export function contractTemplateVars(input: {
   startDate?: string;
   fields?: z.infer<typeof c3ContractFields>;
   viewingProperties: ViewingProperty[];
+  /** CR2: `false` când șablonul agenției scrie el localitatea și județul lângă adresă. */
+  propertyPlace?: boolean;
 }): TemplateVars {
   const { org, profile, property, client, parties } = input;
   // DP1: a doua persoană a unei părți are aceleași variabile, cu „2” la numele grupului; fără ea, harta e cea de până acum.
@@ -41,7 +44,7 @@ export function contractTemplateVars(input: {
     "agentie.denumire_legala": org?.legal_name,
     "agentie.cui": org?.cui,
     "agentie.registru": org?.trade_registry_number,
-    "agentie.adresa": org?.material_address,
+    "agentie.adresa": agencySeat(org),
     "agentie.telefon": org?.phone,
     "agentie.email": org?.email,
     "agentie.reprezentant": org?.legal_representative,
@@ -50,12 +53,12 @@ export function contractTemplateVars(input: {
     "agent.email": profile?.email,
     "proprietate.titlu": property?.title,
     "proprietate.referinta": property?.reference,
-    "proprietate.adresa": input.fields?.propertyAddress || property?.address,
+    "proprietate.adresa": input.fields?.propertyAddress || (input.kind !== "commission" || input.propertyPlace === false ? property?.address : fullPropertyAddress(property) || undefined),
     "proprietate.localitate": property?.city,
     "proprietate.judet": property?.county,
     "proprietate.suprafata": property?.surface,
     "proprietate.camere": property?.rooms,
-    "proprietate.pret": property?.price,
+    "proprietate.pret": roAmount(property?.price),
     "proprietate.tip": property?.property_type ? propertyTypeLabels[property.property_type] ?? property.property_type : undefined,
     "client.nume": client.fullName,
     "client.cnp": client.cnp,
@@ -68,10 +71,10 @@ export function contractTemplateVars(input: {
     "client.telefon": client.phone,
     "client.email": client.email,
     ...contractNumberVariables(input.kind),
-    "contract.data": new Date().toLocaleDateString("ro-RO"),
-    "contract.pret": input.price ?? "",
+    "contract.data": roDate(),
+    "contract.pret": roAmount(input.price) ?? "",
     "contract.moneda": input.currency,
-    "contract.comision": input.commission ?? "",
+    "contract.comision": printedCommission(input.commission),
     "contract.durata": input.durationDays ?? "",
     ...partyTemplateVariables("client", client),
     ...partyTemplateVariables("comodant", parties.find((p) => p.role === "lender")),

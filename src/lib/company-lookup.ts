@@ -1,5 +1,6 @@
 // Căutarea firmei după CUI în registrul public ANAF (PlatitorTvaRest v9).
 // Modul pur: normalizare, cifră de control, parser, reguli de completare. Apelul extern e injectat.
+import { commaDiacriticsDeep } from "@/lib/contracts/printed";
 
 export type CompanyStatus = "activa" | "inactiva" | "radiata";
 
@@ -154,7 +155,8 @@ export function parseAnafResponse(body: unknown, cui: string): CompanyInfo | nul
   if (!legalName) return null;
   const address = str(g["adresa"]);
   const fromText = parseAddressText(address);
-  return {
+  // CR2: ş/ţ cu sedilă de la ANAF devin ș/ț înainte de a fi arătate sau salvate.
+  return commaDiacriticsDeep({
     cui,
     legalName,
     tradeRegistryNumber: str(g["nrRegCom"]),
@@ -166,7 +168,7 @@ export function parseAnafResponse(body: unknown, cui: string): CompanyInfo | nul
     status: statusFrom(g, inactive),
     inactiveSince: statusFrom(g, inactive) === "inactiva" ? str(inactive["dataInactivare"]) : null,
     vatPayer: vat["scpTVA"] === true,
-  };
+  });
 }
 
 export type LookupDeps = {

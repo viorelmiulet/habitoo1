@@ -14,7 +14,7 @@ export function checkContractBody(body:string,values:{field:string;label:string;
   const normalized=norm(body);
   return values.flatMap(v=>{
     if(v.value===null || norm(v.value)==='')return [];
-    const present=typeof v.value==='number'?new RegExp(`(^|[^0-9])${String(v.value).replace('.', '[.,]')}([^0-9]|$)`).test(body.replace(/(?<=\d)[.\s](?=\d{3}(?:\D|$))/g,'')):normalized.includes(norm(v.value));
+    const present=typeof v.value==='number'?new RegExp(`(^|[^0-9])${String(v.value).replace('.', '[.,]')}${Number.isInteger(v.value)?'(?:[.,]0+)?':'0*'}([^0-9]|$)`).test(body.replace(/(?<=\d)[.\s](?=\d{3}(?:\D|$))/g,'')):normalized.includes(norm(v.value));
     return present?[]:[{field:v.field,source:'textul contractului',kind:'mismatch' as const,message:`${v.label}: valoarea din datele contractului nu apare în textul documentului.`}];
   });
 }

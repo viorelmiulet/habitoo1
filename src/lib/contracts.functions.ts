@@ -173,6 +173,14 @@ export const listContracts = createServerFn({ method: "GET" })
 const snapshotOf = (data: unknown) =>
   data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : {};
 
+/** CR2: ce oprește sau însoțește un contract nou (date ale agenției lipsă, firmă radiată sau inactivă). */
+export const getContractReadiness = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { contractReadinessCore } = await import("@/lib/contracts/readiness.server");
+    return contractReadinessCore(context as unknown as Ctx);
+  });
+
 export const createContract = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => createContractInput.parse(data))
@@ -322,7 +330,7 @@ export async function renderAndStorePdf(contractId: string, actorId: string | nu
     .order("sign_order");
   const { data: org } = await db
     .from("organizations")
-    .select("name,legal_name,cui,trade_registry_number,material_address,material_phone,material_email,material_website,phone,email,logo_path,legal_representative,legal_representative_title")
+    .select("name,legal_name,cui,trade_registry_number,material_address,registered_address,city,county,material_phone,material_email,material_website,phone,email,logo_path,legal_representative,legal_representative_title")
     .eq("id", contract.organization_id)
     .maybeSingle();
 
@@ -405,7 +413,8 @@ export async function renderAndStorePdf(contractId: string, actorId: string | nu
       items: inventoryItems(record["items"]),
     };
   })();
-  const printedDate = new Date().toLocaleDateString("ro-RO");
+  const { agencySeat, roDate } = await import("@/lib/contracts/printed");
+  const printedDate = roDate();
   const documentBody = documentText(contract.body, contract.number);
   // BI3: un contract marcat bilingv fără traducere validă dă eroare, nu un PDF doar în română.
   const { contractBilingual, translatedSubtitle } = await import("@/lib/contracts/bilingual");
@@ -434,7 +443,7 @@ export async function renderAndStorePdf(contractId: string, actorId: string | nu
       legalName: org?.legal_name ?? null,
       cui: org?.cui ?? null,
       registry: org?.trade_registry_number ?? null,
-      address: org?.material_address ?? null,
+      address: agencySeat(org),
       phone: org?.phone ?? null,
       email: org?.email ?? null,
       website: org?.material_website ?? null,

@@ -161,29 +161,23 @@ defect(
 
 defect(
   { area: AREA, scenario: "Localitate cu „de” în nume: „Orş. Roşiori de Vede”", verdict: "merge greșit", code: "D20", file: "src/lib/company-lookup.ts (titleCase)",
-    reason: "fiecare cuvânt primește majusculă: „Roşiori De Vede”" },
+    reason: "fiecare cuvânt primește majusculă: „Roșiori De Vede”" },
   async (say) => {
     cv0.anaf.answer = () => anafBody({ locality: "Orş. Roşiori de Vede", county: "TELEORMAN" });
     const city = (await lookup(NEW_CUI)).company!.city;
-    expect(city).toBe("Roşiori De Vede");
-    say("Oraș: „Roşiori De Vede”");
+    expect(city).toBe("Roșiori De Vede");
+    say("Oraș: „Roșiori De Vede”");
     return city;
   },
   (city) => { expect(city).toMatch(/de Vede$/); },
 );
 
-defect(
-  { area: AREA, scenario: "Diacritice vechi de la ANAF (ş, ţ): „Mun. Timişoara”, „TIMIŞ”, „ŞTEFAN ŢIRIAC CONSTRUCŢII SRL”", verdict: "merge greșit", code: "D14", file: "src/lib/company-lookup.ts (parseAnafResponse)",
-    reason: "denumirea, orașul și județul se salvează cu sedilă, cum vin de la ANAF; doar „București” este corectat" },
-  async (say) => {
-    cv0.anaf.answer = () => anafBody({ name: "ŞTEFAN ŢIRIAC CONSTRUCŢII SRL", locality: "Mun. Timişoara", county: "TIMIŞ", street: "Str. Mărăşeşti" });
-    const company = (await lookup(NEW_CUI)).company!;
-    expect(company).toMatchObject({ legalName: "ŞTEFAN ŢIRIAC CONSTRUCŢII SRL", city: "Timişoara", county: "Timiş", address: "Str. Mărăşeşti, nr. 10, Bl. A1" });
-    say("„ŞTEFAN ŢIRIAC CONSTRUCŢII SRL”, „Timişoara”, „Timiş”, „Str. Mărăşeşti”");
-    return company;
-  },
-  (company) => { expect(company).toMatchObject({ legalName: "ȘTEFAN ȚIRIAC CONSTRUCȚII SRL", city: "Timișoara", county: "Timiș" }); },
-);
+works(AREA, "Diacritice vechi de la ANAF (ş, ţ): „Mun. Timişoara”, „TIMIŞ”, „ŞTEFAN ŢIRIAC CONSTRUCŢII SRL” ajung cu virgulă (ș, ț)", async (say) => {
+  cv0.anaf.answer = () => anafBody({ name: "ŞTEFAN ŢIRIAC CONSTRUCŢII SRL", locality: "Mun. Timişoara", county: "TIMIŞ", street: "Str. Mărăşeşti" });
+  const company = (await lookup(NEW_CUI)).company!;
+  expect(company).toMatchObject({ legalName: "ȘTEFAN ȚIRIAC CONSTRUCȚII SRL", city: "Timișoara", county: "Timiș", address: "Str. Mărășești, nr. 10, Bl. A1" });
+  say("„ȘTEFAN ȚIRIAC CONSTRUCȚII SRL”, „Timișoara”, „Timiș”, „Str. Mărășești”");
+});
 
 /* ---------------- completarea automată la prima deschidere ---------------- */
 
@@ -272,21 +266,16 @@ works(AREA, "„Reîncarcă datele din ANAF”: denumire și sediu schimbate —
   say("5 diferențe afișate; aplicate cele 2 bifate, cu valorile vechi păstrate în jurnal.");
 });
 
-defect(
-  { area: AREA, scenario: "După „Reîncarcă datele din ANAF” cu sediul schimbat, un contract nou", verdict: "merge greșit", code: "D08", file: "src/lib/company-lookup.ts (diffOrgWithCompany), src/lib/contracts/create.server.ts",
-    reason: "reîncărcarea schimbă sediul social, dar contractul tipărește ca sediu adresa biroului, pe care reîncărcarea nu o atinge: sediul vechi rămâne în contractele noi" },
-  async (say) => {
-    await db().pg.query("update organizations set material_address = registered_address where id = $1", [ORG_A]); // agenție cu biroul la sediu, cum o completează prima verificare
-    agencyAnswer({ street: "Bd. Mutării", number: "7", details: "Et. 4" });
-    await apply((await preview()).diffs!.map((diff) => diff.field));
-    expect(await org()).toMatchObject({ registered_address: "Sector 3, Bd. Mutării, nr. 7, Et. 4", material_address: "Sector 3, Str. Sediului, nr. 10, Bl. A1" });
-    const body = (await contract(await mustCreate(AGENT_A, await requestFor("commission")))).body;
-    expect(body).toContain("cu sediul în Sector 3, Str. Sediului, nr. 10, Bl. A1,");
-    say("Contract nou: „…cu sediul în Sector 3, Str. Sediului, nr. 10, Bl. A1…” (sediul de la ANAF este acum Bd. Mutării nr. 7)");
-    return body;
-  },
-  (body) => { expect(body).toContain("Bd. Mutării"); },
-);
+works(AREA, "După „Reîncarcă datele din ANAF” cu sediul schimbat, un contract nou tipărește sediul nou", async (say) => {
+  await db().pg.query("update organizations set material_address = registered_address where id = $1", [ORG_A]); // agenție cu biroul la sediu, cum o completează prima verificare
+  agencyAnswer({ street: "Bd. Mutării", number: "7", details: "Et. 4" });
+  await apply((await preview()).diffs!.map((diff) => diff.field));
+  expect(await org()).toMatchObject({ registered_address: "Sector 3, Bd. Mutării, nr. 7, Et. 4", material_address: "Sector 3, Str. Sediului, nr. 10, Bl. A1" });
+  const body = (await contract(await mustCreate(AGENT_A, await requestFor("commission")))).body;
+  expect(body).toContain("cu sediul în București, Sector 3, Bd. Mutării, nr. 7, Et. 4,");
+  expect(body).not.toContain("Str. Sediului");
+  say("Contract nou: „…cu sediul în București, Sector 3, Bd. Mutării, nr. 7, Et. 4…”");
+});
 
 works(AREA, "Denumire schimbată prin reîncărcare: contractul nou o folosește, cel existent își păstrează textul", async (say) => {
   const old = await mustCreate(AGENT_A, await requestFor("commission"));
@@ -320,22 +309,68 @@ works(AREA, "Reîncărcare când firma a devenit inactivă fiscal: starea se sal
   say("Stare „inactivă” din 07.11.2026.");
 });
 
-defect(
-  { area: AREA, scenario: "Agenție a cărei firmă apare radiată la ANAF: contract nou", verdict: "merge greșit", code: "D22", file: "src/lib/contracts/create.server.ts",
-    reason: "starea firmei (inactivă sau radiată) nu este folosită nicăieri la contracte: contractul se creează și pleacă la semnat fără niciun avertisment" },
-  async (say) => {
-    agencyAnswer({ struck: "2026-12-01" });
-    expect((await preview()).status).toBe("radiata");
-    await apply([]);
-    expect((await org())["company_status"]).toBe("radiata");
-    const { createOnSite } = await import("./world");
-    const made = await createOnSite(AGENT_A, await requestFor("commission"));
-    expect(made).toMatchObject({ warning: null });
-    say("Contract creat fără niciun mesaj.");
-    return made;
-  },
-  (made) => { expect(JSON.stringify(made)).toMatch(/radiat/i); },
-);
+const STRUCK_CREATE = "Firma agenției apare radiată la ANAF, de aceea nu se pot crea contracte noi.";
+const STRUCK_SEND = "Firma agenției apare radiată la ANAF, de aceea ciornele nu se pot trimite la semnat.";
+const INACTIVE = "Firma agenției apare inactivă fiscal la ANAF. Poți continua, dar verifică situația firmei înainte de semnare.";
+const readiness = async (userId = AGENT_A) => {
+  actAs(userId);
+  const { getContractReadiness } = await import("@/lib/contracts.functions");
+  return (getContractReadiness as unknown as () => Promise<{ blocked: string | null; warning: string | null; templates: Record<string, string> }>)();
+};
+const strike = async () => { agencyAnswer({ struck: "2026-12-01" }); expect((await preview()).status).toBe("radiata"); await apply([]); expect((await org())["company_status"]).toBe("radiata"); };
+
+works(AREA, "Agenție a cărei firmă apare radiată la ANAF: niciun contract nou, la niciun tip, cu motivul spus", async (say) => {
+  await strike();
+  expect((await readiness()).blocked).toBe(STRUCK_CREATE); // de la deschiderea ferestrei „Document nou”
+  const { createOnSite } = await import("./world");
+  for (const kind of ["commission", "viewing", "loan_for_use", "exclusive_representation", "rent_agreement"] as const) {
+    expect(await createOnSite(AGENT_A, await requestFor(kind)), kind).toEqual({ refused: STRUCK_CREATE });
+    expect(await createOnSite(ADMIN_A, await requestFor(kind, { language: "en" })), kind).toEqual({ refused: STRUCK_CREATE });
+  }
+  expect(await db().sql("select id from contracts")).toEqual([]);
+  say(STRUCK_CREATE);
+});
+
+works(AREA, "Firmă radiată: ciorna creată înainte nu mai pleacă la semnat", async (say) => {
+  const id = await mustCreate(AGENT_A, await requestFor("commission"));
+  await strike();
+  const { send } = await import("./life");
+  expect(await refusal(() => send(id))).toBe(STRUCK_SEND);
+  expect((await contract(id)).status).toBe("draft");
+  expect(await db().sql("select id from contract_signature_tokens")).toEqual([]);
+  expect(cv0.signEmails).toEqual([]);
+  say(STRUCK_SEND);
+});
+
+works(AREA, "Firmă radiată după trimiterea la semnat: contractul trimis se poate semna, iar linkul se poate retrimite", async (say) => {
+  const id = await mustCreate(AGENT_A, await requestFor("commission"));
+  const { send, sign } = await import("./life");
+  const links = await send(id);
+  await strike();
+  const again = await send(id);
+  expect(again).toHaveLength(links.length);
+  for (const [index, link] of again.entries()) await sign(link.token, index + 1);
+  expect((await contract(id)).status).toBe("signed");
+  say("Semnat de toate părțile.");
+});
+
+works(AREA, "Firmă inactivă fiscal: avertisment vizibil, contractul se creează și pleacă la semnat", async (say) => {
+  agencyAnswer({ inactive: "2026-11-07" });
+  await apply([]);
+  expect(await readiness()).toMatchObject({ blocked: null, warning: INACTIVE });
+  actAs(AGENT_A);
+  const { createContract } = await import("@/lib/contracts.functions");
+  const made = await (createContract as unknown as (input: { data: unknown }) => Promise<{ id: string; companyWarning: string | null }>)({ data: await requestFor("commission") });
+  expect(made.companyWarning).toBe(INACTIVE);
+  const { send } = await import("./life");
+  expect((await send(made.id)).length).toBeGreaterThan(0);
+  say(INACTIVE);
+});
+
+works(AREA, "Firmă activă: niciun avertisment despre starea firmei", async (say) => {
+  expect(await readiness()).toMatchObject({ blocked: null, warning: null });
+  say("Niciun mesaj.");
+});
 
 works(AREA, "Reîncărcare când ANAF nu răspunde", async (say) => {
   cv0.anaf.answer = () => 503;

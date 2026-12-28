@@ -187,3 +187,74 @@ works(AREA, "Contract bilingv de pe telefon fără bifa de verificare: nu pleac�
   expect((await mobileContractSend(supabase, AGENT_A, id, parties)).links).toHaveLength(2);
   say(refused!.message);
 });
+
+/* ---------------- CR2: aceleași reguli și mesaje pe telefon, prin răspunsul serverului ---------------- */
+
+type PhoneForm = { kinds: { kind: string; note: string | null }[] };
+async function phoneForm(userId = AGENT_A): Promise<PhoneForm> {
+  const { supabase } = actAs(userId);
+  const { mobileContractForm } = await import("@/lib/mobile-contract-new.server");
+  return (await mobileContractForm(supabase, userId, {})) as unknown as PhoneForm;
+}
+async function phoneCheck(draft: NewContractDraft, userId = AGENT_A) {
+  const { supabase } = actAs(userId);
+  const { mobileContractCheck } = await import("@/lib/mobile-contract-new.server");
+  return mobileContractCheck(supabase, userId, draft as never);
+}
+const noteOf = (form: PhoneForm, kind: Kind) => form.kinds.find((row) => row.kind === kind)!.note ?? "";
+
+works(AREA, "Agenție fără reprezentant legal, de pe telefon: mesajul apare în formular, la verificare și la creare", async (say) => {
+  await db().pg.query("update organizations set legal_representative = null where id = $1", [(await import("./world")).ORG_A]);
+  const message = "Contractul nu poate fi creat: din datele agenției lipsește reprezentantul legal. Cere administratorului să completeze în Setări → Agenție.";
+  const form = await phoneForm();
+  expect(noteOf(form, "commission")).toContain(message);
+  expect(noteOf(form, "exclusive_representation")).toContain(message);
+  for (const kind of ["viewing", "loan_for_use", "rent_agreement"] as const) expect(noteOf(form, kind), kind).not.toContain("datele agenției");
+  expect((await phoneCheck(await phoneDraft("commission"))).problems[0]).toBe(message);
+  expect(await createOnPhone(await phoneDraft("commission"))).toEqual({ status: 409, refused: message });
+  expect((await createOnPhone(await phoneDraft("viewing")) as { id?: string }).id).toBeTruthy();
+  const admin = (await phoneForm((await import("./world")).ADMIN_A));
+  expect(noteOf(admin, "commission")).toContain("lipsește reprezentantul legal. Completează în Setări → Agenție.");
+  say(message);
+});
+
+works(AREA, "Firmă radiată, de pe telefon: contract nou refuzat și ciornă netrimisă la semnat, cu motivul", async (say) => {
+  const id = await mustCreate(AGENT_A, await requestFor("commission"));
+  await db().pg.query("update organizations set company_status = 'radiata' where id = $1", [(await import("./world")).ORG_A]);
+  const create = "Firma agenției apare radiată la ANAF, de aceea nu se pot crea contracte noi.";
+  const sendRefusal = "Firma agenției apare radiată la ANAF, de aceea ciornele nu se pot trimite la semnat.";
+  expect(noteOf(await phoneForm(), "rent_agreement")).toContain(create);
+  expect((await phoneCheck(await phoneDraft("rent_agreement"))).problems[0]).toBe(create);
+  expect(await createOnPhone(await phoneDraft("rent_agreement"))).toEqual({ status: 409, refused: create });
+  const { supabase } = actAs(AGENT_A);
+  const parties = await partiesOf(id);
+  const { mobileContractSend, mobileContractSignHere } = await phone();
+  expect(await refusedBy(() => (mobileContractSend as never as (...args: unknown[]) => Promise<unknown>)(supabase, AGENT_A, id, parties.map((party) => party.id)))).toEqual({ status: 409, message: sendRefusal });
+  expect(await refusedBy(() => (mobileContractSignHere as never as (...args: unknown[]) => Promise<unknown>)(supabase, AGENT_A, id, parties.find((party) => party.role === "client")!.id))).toEqual({ status: 409, message: sendRefusal });
+  expect((await contract(id)).status).toBe("draft");
+  say(`${create} · ${sendRefusal}`);
+});
+
+works(AREA, "Firmă inactivă fiscal, de pe telefon: avertisment în formular, la verificare și după creare; contractul se creează", async (say) => {
+  await db().pg.query("update organizations set company_status = 'inactiva' where id = $1", [(await import("./world")).ORG_A]);
+  const warning = "Firma agenției apare inactivă fiscal la ANAF. Poți continua, dar verifică situația firmei înainte de semnare.";
+  expect(noteOf(await phoneForm(), "commission")).toContain(warning);
+  const checked = await phoneCheck(await phoneDraft("commission"));
+  expect(checked.problems).toEqual([]);
+  expect(checked.notes).toContain(warning);
+  const made = await createOnPhone(await phoneDraft("commission"));
+  expect(made).toMatchObject({ warning });
+  say(warning);
+});
+
+works(AREA, "Aceleași date tipărite de pe telefon ca de pe site: sediu, comision, sume și adresa imobilului", async (say) => {
+  const commission = await contract((await createOnPhone(await phoneDraft("commission")) as { id: string }).id);
+  expect(commission.body).toContain("cu sediul în București, Sector 3, Str. Sediului, nr. 10, Bl. A1,");
+  expect(commission.body).toContain("situat în Str. Nicăieri nr. 11, Orașul Test, Județul Demo (referința HB-TEST-77)");
+  const exclusive = await contract((await createOnPhone(await phoneDraft("exclusive_representation")) as { id: string }).id);
+  expect(exclusive.body).toContain("este de 3% din valoarea imobilului, fiind datorat");
+  expect(exclusive.body).toContain("Pretul de vanzare propus: 98.765,50 EUR");
+  const rent = await contract((await createOnPhone(await phoneDraft("rent_agreement")) as { id: string }).id);
+  expect(rent.body).toContain("este de 450,50 EUR/luna.");
+  say("Sediul social, „3%”, „98.765,50 EUR”, „450,50 EUR/luna”.");
+});

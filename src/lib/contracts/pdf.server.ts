@@ -10,6 +10,7 @@ import type { ContractPdfTranslation } from "./bilingual";
 import { contractLanguage, type ContractLanguageCode } from "./languages";
 import type { InventoryItem } from "./templates";
 import { inventoryHasLocations, inventoryPdfColumns, inventoryPdfRow } from "./inventory";
+import { commaDiacritics, commaDiacriticsDeep, roDateTime } from "./printed";
 import { contractBodyBlocks } from "./viewing-table";
 
 export type ContractPdfParty = {
@@ -161,9 +162,35 @@ export async function buildContractPdf(input: ContractPdfInput): Promise<Uint8Ar
   return (await buildContractPdfWithLayout(input)).bytes;
 }
 
+/**
+ * CR2: la afișare, ş/ţ cu sedilă din textul românesc devin ș/ț. Datele salvate rămân cum sunt, iar coloana celei
+ * de-a doua limbi nu se atinge (în turcă „ş” este litera corectă).
+ */
+function romanianLetters(input: ContractPdfInput): ContractPdfInput {
+  // Un text dat direct în a doua limbă (fără traducere pe rânduri) nu este românesc: rămâne neatins.
+  if (input.secondLanguage && !input.translation) return input;
+  const ro = <T,>(value: T): T => commaDiacriticsDeep(value);
+  const rows = <R extends { ro: string }>(list: R[]): R[] => list.map((row) => ({ ...row, ro: commaDiacritics(row.ro) }));
+  const person = (party: ContractPdfParty): ContractPdfParty => ({ ...party, fullName: commaDiacritics(party.fullName), details: ro(party.details), roleLabel: commaDiacritics(party.roleLabel) });
+  return {
+    ...input,
+    title: commaDiacritics(input.title),
+    subtitle: input.subtitle ? commaDiacritics(input.subtitle) : input.subtitle,
+    body: commaDiacritics(input.body),
+    agency: ro(input.agency),
+    parties: input.parties.map(person),
+    gdprNotice: input.gdprNotice ? { body: commaDiacritics(input.gdprNotice.body), signers: input.gdprNotice.signers.map(person) } : input.gdprNotice,
+    inventory: input.inventory ? { ...input.inventory, propertyAddress: commaDiacritics(input.inventory.propertyAddress), items: ro(input.inventory.items) } : input.inventory,
+    translation: input.translation
+      ? { ...input.translation, body: rows(input.translation.body), gdprNotice: input.translation.gdprNotice ? rows(input.translation.gdprNotice) : input.translation.gdprNotice }
+      : input.translation,
+  };
+}
+
 export async function buildContractPdfWithLayout(
-  input: ContractPdfInput,
+  raw: ContractPdfInput,
 ): Promise<{ bytes: Uint8Array; layout: ContractPdfLayout }> {
+  const input = romanianLetters(raw);
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
 
@@ -645,14 +672,14 @@ export async function buildContractPdfWithLayout(
       }
       page.drawRectangle({ x, y: top - 98, width: columnWidth, height: 0.8, color: MUTED });
       const proof = [
-        `Semnat electronic olograf la ${new Date(party.signature.signedAt).toLocaleString("ro-RO")}`,
+        `Semnat electronic olograf la ${roDateTime(new Date(party.signature.signedAt))}`,
         party.signature.ip ? `IP ${party.signature.ip}` : null,
       ]
         .filter(Boolean)
         .join(" · ");
       const translatedProof = bi
         ? [
-            fill(label("signedProof"), new Date(party.signature.signedAt).toLocaleString("ro-RO")),
+            fill(label("signedProof"), roDateTime(new Date(party.signature.signedAt))),
             party.signature.ip ? fill(label("signedIp"), party.signature.ip) : null,
           ].filter(Boolean).join(" · ")
         : null;

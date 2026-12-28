@@ -61,18 +61,27 @@ works(AREA, "Închiriere cu adresă scrisă de mână și fără număr de camer
   say("„imobilul format din __________ camera/camere”; creat fără avertisment.");
 });
 
-defect(
-  { area: AREA, scenario: "Comision cu proprietate din CRM: adresa imobilului din contract", verdict: "merge greșit", code: "D05", file: "src/lib/contracts/template-vars.ts, src/lib/contracts/c5.ts",
-    reason: "la comision se tipărește doar strada proprietății, fără localitate și județ (adresa completă se trimite numai la comodat)" },
-  async (say) => {
-    const row = await contract(await mustCreate(AGENT_A, await requestFor("commission")));
-    const text = line(row.body, /^2\.1\./);
-    expect(text).toContain("privind imobilul Apartament situat în Str. Nicăieri nr. 11 (referința HB-TEST-77)");
-    say("„…imobilul Apartament situat în Str. Nicăieri nr. 11 (referința HB-TEST-77)…”");
-    return text;
-  },
-  (text) => { expect(text).toContain("Orașul Test"); },
-);
+works(AREA, "Comision cu proprietate din CRM: adresa imobilului are localitatea și județul", async (say) => {
+  const row = await contract(await mustCreate(AGENT_A, await requestFor("commission")));
+  expect(line(row.body, /^2\.1\./)).toContain("privind imobilul Apartament situat în Str. Nicăieri nr. 11, Orașul Test, Județul Demo (referința HB-TEST-77)");
+  say("„…imobilul Apartament situat în Str. Nicăieri nr. 11, Orașul Test, Județul Demo (referința HB-TEST-77)…”");
+});
+
+works(AREA, "Comision bilingv cu proprietate din CRM: aceeași adresă completă în ambele coloane", async (say) => {
+  const row = await contract(await mustCreate(AGENT_A, await requestFor("commission", { language: "en" })));
+  expect(line(row.body, /^2\.1\./)).toContain("situat în Str. Nicăieri nr. 11, Orașul Test, Județul Demo (referința HB-TEST-77)");
+  // Adresa este o valoare a contractului: apare la fel în rândul românesc și în cel tradus.
+  expect(JSON.stringify(row.data["translation"]).match(/Str\. Nicăieri nr\. 11, Orașul Test, Județul Demo \(/g)!.length).toBeGreaterThanOrEqual(2);
+  expect((await pdfOf(row.id)).text).toContain("Județul Demo");
+  say("Adresa completă apare în română și în engleză.");
+});
+
+works(AREA, "Proprietate a cărei adresă spune deja localitatea: nu se repetă", async (say) => {
+  await db().pg.query("update properties set address = 'Str. Nicăieri nr. 11, Orașul Test' where id = $1", [P1]);
+  const row = await contract(await mustCreate(AGENT_A, await requestFor("commission")));
+  expect(line(row.body, /^2\.1\./)).toContain("situat în Str. Nicăieri nr. 11, Orașul Test, Județul Demo (referința");
+  say("„Str. Nicăieri nr. 11, Orașul Test, Județul Demo”");
+});
 
 works(AREA, "Comision fără proprietate: imobilul rămâne de completat de mână", async (say) => {
   const row = await contract(await mustCreate(AGENT_A, await requestFor("commission", { propertyId: null })));
@@ -103,7 +112,7 @@ works(AREA, "Contract cerut cu identificatorul unei proprietăți din altă agen
 
 works(AREA, "Agentul creează contract de comision pe proprietatea unui coleg, pe care nu o vede în listă", async (say) => {
   const row = await contract(await mustCreate(AGENT_A, await requestFor("commission", { propertyId: P_COLLEAGUE })));
-  expect(line(row.body, /^2\.1\./)).toContain("Str. Colegei nr. 1 (referința HB-TEST-80)");
+  expect(line(row.body, /^2\.1\./)).toContain("Str. Colegei nr. 1, Orașul Test, Județul Demo (referința HB-TEST-80)");
   say("Contract creat cu datele proprietății colegei (proprietatea se citește cu clientul de server).");
 });
 
@@ -155,63 +164,53 @@ works(AREA, "Date de act lipsă: contractul se creează cu spații de completat 
 
 /* ---------------- comisionul ---------------- */
 
-// Câmpul gol ia comisionul proprietății, așa cum este scris pe ea („3”).
-const COMMISSION_FORMS: [string, string][] = [["3", "3."], ["3%", "3%."], ["3% + TVA", "3% + TVA."], ["2.000 EUR", "2.000 EUR."], ["", "3."]];
+// CR2: „3”, „3%” și „3 %” se tipăresc „3%”; câmpul gol ia comisionul proprietății („3”), tot ca „3%”.
+const COMMISSION_FORMS: [string, string][] = [["3", "3%."], ["3%", "3%."], ["3 %", "3%."], ["3% + TVA", "3% + TVA."], ["3 % + TVA", "3% + TVA."], ["2.000 EUR", "2.000 EUR."], ["", "3%."]];
 for (const [typed, printed] of COMMISSION_FORMS) {
-  const scenario = `Comision scris „${typed || "(gol)"}” la contractul de comision`;
-  const run = async () => {
-    const row = await contract(await mustCreate(AGENT_A, await requestFor("commission", { commission: typed })));
-    const text = line(row.body, /^4\.1\./);
-    expect(text).toBe(`4.1. Pentru serviciile prestate, clientul plătește intermediarului un comision de ${printed}`);
-    return { text, commission: row.commission };
-  };
-  if (printed === "3.") {
-    defect(
-      { area: AREA, scenario, verdict: "merge greșit", code: "D06", file: "src/lib/contracts/create.server.ts, src/lib/contracts/c5.ts",
-        reason: typed ? "un comision scris doar ca număr se tipărește fără „%” și fără nicio unitate" : "câmpul gol ia comisionul proprietății așa cum e scris pe ea („3”), fără „%”" },
-      async (say) => { const seen = await run(); say("„…un comision de 3.”"); return seen; },
-      (seen) => { expect(seen.text).toMatch(/comision de 3\s?%/); },
-    );
-  } else {
-    works(AREA, scenario, async (say) => { await run(); say(`„…un comision de ${printed}”${typed ? "" : " — creat fără avertisment"}`); });
+  for (const language of [undefined, "en"] as const) {
+    works(AREA, `Comision scris „${typed || "(gol)"}” la contractul de comision${language ? ", bilingv" : ""}`, async (say) => {
+      const row = await contract(await mustCreate(AGENT_A, await requestFor("commission", { commission: typed, ...(language ? { language } : {}) })));
+      expect(line(row.body, /^4\.1\./)).toBe(`4.1. Pentru serviciile prestate, clientul plătește intermediarului un comision de ${printed}`);
+      expect(row.commission).toBe(printed.slice(0, -1));
+      say(`„…un comision de ${printed}”`);
+    });
   }
 }
 
-const EXCLUSIVE_FORMS: [string, string, boolean][] = [["3", "3%", true], ["3%", "3%%", false], ["3% + TVA", "3% + TVA%", false], ["2000 EUR", "2000 EUR%", false], ["", "__________%", true]];
-for (const [typed, printed, fine] of EXCLUSIVE_FORMS) {
-  const scenario = `Comision scris „${typed || "(gol)"}” la reprezentarea exclusivă`;
-  const run = async () => {
-    const row = await contract(await mustCreate(AGENT_A, await requestFor("exclusive_representation", { commission: typed })));
-    const text = line(row.body, /^1\. Comisionul perceput/);
-    expect(text).toContain(`este de ${printed} din valoarea imobilului`);
-    return text;
-  };
-  if (fine) works(AREA, scenario, async (say) => { await run(); say(`„…este de ${printed} din valoarea imobilului”${typed ? "" : " — creat fără avertisment"}`); });
-  else {
-    defect(
-      { area: AREA, scenario, verdict: "merge greșit", code: "D04", file: "src/lib/contracts/templates.ts (renderExclusiveRepresentation)", reason: "textul adaugă mereu „% din valoarea imobilului” după ce a scris agentul" },
-      async (say) => { const text = await run(); say(`„…este de ${printed} din valoarea imobilului”`); return text; },
-      (text) => { expect(text).not.toMatch(/%%|TVA%|EUR%/); },
-    );
+works(AREA, "Vizionare cu comisionul scris „3”: se tipărește „3%”", async (say) => {
+  const row = await contract(await mustCreate(AGENT_A, await requestFor("viewing", { commission: "3" })));
+  expect(line(row.body, /^3\.1\./)).toMatch(/un comision de 3%\.$/);
+  say("„…un comision de 3%.”");
+});
+
+const EXCLUSIVE_FORMS: [string, string][] = [
+  ["3", "este de 3% din valoarea imobilului, fiind datorat"], ["3%", "este de 3% din valoarea imobilului, fiind datorat"], ["3 %", "este de 3% din valoarea imobilului, fiind datorat"],
+  ["3% + TVA", "este de 3% + TVA din valoarea imobilului, fiind datorat"], ["2000 EUR", "este de 2000 EUR, fiind datorat"], ["", "este de __________% din valoarea imobilului, fiind datorat"],
+];
+for (const [typed, sentence] of EXCLUSIVE_FORMS) {
+  for (const language of [undefined, "en"] as const) {
+    works(AREA, `Comision scris „${typed || "(gol)"}” la reprezentarea exclusivă${language ? ", bilingv" : ""}`, async (say) => {
+      const row = await contract(await mustCreate(AGENT_A, await requestFor("exclusive_representation", { commission: typed, ...(language ? { language } : {}) })));
+      const text = line(row.body, /^1\. Comisionul perceput/);
+      expect(text).toContain(sentence);
+      expect(text).not.toMatch(/%%|TVA%|EUR%/);
+      const pdf = flat((await pdfOf(row.id)).text);
+      if (!language) expect(pdf).toContain(sentence); // în PDF-ul bilingv propoziția se rupe pe coloane
+      expect(pdf).not.toMatch(/%%|TVA%|EUR%/);
+      say(`„…${sentence}…”`);
+    });
   }
 }
 
-defect(
-  { area: AREA, scenario: "Reprezentare exclusivă completată din proprietate, când proprietatea are comisionul „3% + TVA”", verdict: "merge greșit", code: "D04", file: "src/lib/contracts/new-contract.ts (propertyPrefill), src/components/app/contracts/NewContractDialog.tsx",
-    reason: "comisionul proprietății se copiază neschimbat în câmp, iar textul îi adaugă încă un „%”" },
-  async (say) => {
-    actAs(AGENT_A);
-    const { data } = await db().as(AGENT_A).from("properties").select(NEW_CONTRACT_PROPERTY_COLUMNS).eq("id", P2).maybeSingle();
-    const prefill = propertyPrefill(data as unknown as NewContractProperty);
-    expect(prefill.classic.commission).toBe("3% + TVA");
-    const row = await contract(await mustCreate(AGENT_A, await requestFor("exclusive_representation", { propertyId: P2, commission: prefill.classic.commission })));
-    const text = line(row.body, /^1\. Comisionul perceput/);
-    expect(text).toContain("este de 3% + TVA% din valoarea imobilului");
-    say("„…este de 3% + TVA% din valoarea imobilului”");
-    return text;
-  },
-  (text) => { expect(text).not.toContain("TVA%"); },
-);
+works(AREA, "Reprezentare exclusivă completată din proprietate, când proprietatea are comisionul „3% + TVA”", async (say) => {
+  actAs(AGENT_A);
+  const { data } = await db().as(AGENT_A).from("properties").select(NEW_CONTRACT_PROPERTY_COLUMNS).eq("id", P2).maybeSingle();
+  const prefill = propertyPrefill(data as unknown as NewContractProperty);
+  expect(prefill.classic.commission).toBe("3% + TVA");
+  const row = await contract(await mustCreate(AGENT_A, await requestFor("exclusive_representation", { propertyId: P2, commission: prefill.classic.commission })));
+  expect(line(row.body, /^1\. Comisionul perceput/)).toContain("este de 3% + TVA din valoarea imobilului, fiind datorat");
+  say("„…este de 3% + TVA din valoarea imobilului…”");
+});
 
 /* ---------------- durată, dată, preț, monedă ---------------- */
 
@@ -227,32 +226,50 @@ works(AREA, "Reprezentare exclusivă fără durată: rămâne spațiu de complet
   say("„…valabil pe o durata de __________ luni.”; creat fără avertisment.");
 });
 
-defect(
-  { area: AREA, scenario: "Preț cu zecimale (chirie 450,50 EUR; preț de vânzare 98.765,50 EUR)", verdict: "merge greșit", code: "D07", file: "src/lib/contracts/templates.ts, src/lib/contracts/create.server.ts",
-    reason: "sumele se tipăresc cum le dă calculatorul (punct zecimal, fără separator de mii, „450.5”), iar tabelul de vizionare le scrie altfel" },
-  async (say) => {
-    const rent = await contract(await mustCreate(AGENT_A, await requestFor("rent_agreement")));
-    const exclusive = await contract(await mustCreate(AGENT_A, await requestFor("exclusive_representation")));
-    expect(rent.body).toContain("este de 450.5 EUR/luna.");
-    expect(exclusive.body).toContain("Pretul de vanzare propus: 98765.5 EUR");
-    say("„450.5 EUR/luna”, „98765.5 EUR”");
-    return { rent: rent.body, exclusive: exclusive.body };
-  },
-  (seen) => { expect(seen.rent).toContain("450,50 EUR/luna"); expect(seen.exclusive).toContain("98.765,50 EUR"); },
-);
+for (const language of [undefined, "en"] as const) {
+  works(AREA, `Sume cu zecimale (chirie 450,50 EUR; garanție 900 EUR; preț de vânzare 98.765,50 EUR)${language ? ", bilingv" : ""}`, async (say) => {
+    const options = language ? { language } : {};
+    const rent = await contract(await mustCreate(AGENT_A, await requestFor("rent_agreement", options)));
+    const exclusive = await contract(await mustCreate(AGENT_A, await requestFor("exclusive_representation", options)));
+    expect(rent.body).toContain("este de 450,50 EUR/luna.");
+    expect(rent.body).toContain("Garantia in valoare de 900 EUR s-a achitat");
+    expect(exclusive.body).toContain("Pretul de vanzare propus: 98.765,50 EUR");
+    expect(rent.price).toBe(450.5); // suma păstrată pe contract rămâne număr
+    for (const row of [rent, exclusive]) expect((await pdfOf(row.id)).text).not.toMatch(/450\.5|98765\.5/);
+    say("„450,50 EUR/luna”, „900 EUR”, „98.765,50 EUR”");
+  });
+}
+
+works(AREA, "Aceeași sumă se scrie la fel în text și în tabelul de vizionare", async (say) => {
+  const viewing = await contract(await mustCreate(AGENT_A, await requestFor("viewing")));
+  const exclusive = await contract(await mustCreate(AGENT_A, await requestFor("exclusive_representation")));
+  expect(viewing.body).toContain("| 98.765,50 EUR |");
+  expect(viewing.body).toContain("| 87.000 EUR |");
+  expect(exclusive.body).toContain("98.765,50 EUR");
+  say("„98.765,50 EUR” în tabel și în text; „87.000 EUR”.");
+});
+
+works(AREA, "Verificarea dinaintea semnării găsește în text prețul scris românește și comisionul cu „%”", async (say) => {
+  const id = await mustCreate(AGENT_A, await requestFor("exclusive_representation"));
+  const messages = (await checkBeforeSigning(AGENT_A, id))!.issues.map((issue) => issue.message);
+  expect(messages).not.toContain("Preț: valoarea din datele contractului nu apare în textul documentului.");
+  expect(messages).not.toContain("Comision: valoarea din datele contractului nu apare în textul documentului.");
+  expect(messages).not.toContain("Comision: nu corespunde cu proprietatea asociată.");
+  say("Fără alarme noi pentru preț și comision.");
+});
 
 works(AREA, "Închiriere pe o proprietate în RON, fără monedă aleasă: moneda vine din proprietate", async (say) => {
   const row = await contract(await mustCreate(AGENT_A, await requestFor("rent_agreement", { propertyId: P3_RON, overrides: { currency: undefined, price: undefined } })));
-  expect(row.body).toContain("este de 450000 RON/luna.");
+  expect(row.body).toContain("este de 450.000 RON/luna.");
   expect(row.currency).toBe("RON");
-  say("„450000 RON/luna” (prețul și moneda proprietății).");
+  say("„450.000 RON/luna” (prețul și moneda proprietății).");
 });
 
 works(AREA, "Vizionare cu două imobile: tabelul are referința, adresa și prețul fiecăruia", async (say) => {
   const row = await contract(await mustCreate(AGENT_A, await requestFor("viewing")));
   const rows = row.body.split("\n").filter((text) => text.startsWith("| HB-"));
   expect(rows).toHaveLength(2);
-  expect(rows[0]).toMatch(/^\| HB-TEST-77 \| Str\. Nicăieri nr\. 11 \| 98\.765,5 EUR \|$/);
+  expect(rows[0]).toBe("| HB-TEST-77 | Str. Nicăieri nr. 11, Orașul Test, Județul Demo | 98.765,50 EUR |");
   say(rows[0]!);
 });
 

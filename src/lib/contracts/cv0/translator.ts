@@ -139,15 +139,15 @@ export const REAL_LINES: RealLine[] = [
   },
   {
     id: "E-procent", from: "exclusive_representation",
-    ro: "1. Comisionul perceput de catre Prestator pentru activitatile realizate este de §% din valoarea imobilului, fiind datorat de catre Beneficiar.",
+    ro: "1. Comisionul perceput de catre Prestator pentru activitatile realizate este de § din valoarea imobilului, fiind datorat de catre Beneficiar.",
     strict: {
-      en: "1. The commission charged by the Provider for the activities performed is {1}% of the value of the property and is payable by the Beneficiary.",
-      fr: "1. La commission perçue par le Prestataire pour les activités réalisées est de {1}% de la valeur du bien et est due par le Bénéficiaire.",
-      uk: "1. Комісія, яку стягує Виконавець за виконану діяльність, становить {1}% від вартості нерухомості та сплачується Бенефіціаром.",
-      hu: "1. A Szolgáltató által az elvégzett tevékenységekért felszámított jutalék az ingatlan értékének {1}%-a, amelyet a Kedvezményezett fizet meg.",
-      bg: "1. Комисионата, начислявана от Изпълнителя за извършените дейности, е {1}% от стойността на имота и се дължи от Бенефициента.",
+      en: "1. The commission charged by the Provider for the activities performed is {1} of the value of the property and is payable by the Beneficiary.",
+      fr: "1. La commission perçue par le Prestataire pour les activités réalisées est de {1} de la valeur du bien et est due par le Bénéficiaire.",
+      uk: "1. Комісія, яку стягує Виконавець за виконану діяльність, становить {1} від вартості нерухомості та сплачується Бенефіціаром.",
+      hu: "1. A Szolgáltató által az elvégzett tevékenységekért felszámított jutalék az ingatlan értékének {1}-a, amelyet a Kedvezményezett fizet meg.",
+      bg: "1. Комисионата, начислявана от Изпълнителя за извършените дейности, е {1} от стойността на имота и се дължи от Бенефициента.",
     },
-    natural: { fr: "1. La commission perçue par le Prestataire pour les activités réalisées est de {1} % de la valeur du bien et est due par le Bénéficiaire." },
+    // CR2: procentul face parte din valoarea comisionului („3%”), deci nu mai stă în textul tradus.
   },
   {
     id: "F-5-zile", from: "rent_agreement",

@@ -102,6 +102,8 @@ export async function mobileContractForm(db: Db, userId: string, ask: { property
       db.from("contract_number_series").select("kind,series"),
       ask.leadId ? db.from("leads").select("id,contact_id,property_id,name,email,phone").eq("id", ask.leadId).is("deleted_at", null).maybeSingle().then((r) => r.data) : Promise.resolve(null),
     ]);
+    const { contractReadinessCore } = await import("@/lib/contracts/readiness.server");
+    const readiness = await contractReadinessCore(ctx);
     const propertyId = ask.propertyId ?? lead?.property_id ?? null;
     const contactId = ask.contactId ?? lead?.contact_id ?? null;
     const [property, contact] = await Promise.all([propertyId ? propertyAnswer(db, propertyId) : null, contactId ? contactAnswer(db, contactId) : null]);
@@ -110,6 +112,7 @@ export async function mobileContractForm(db: Db, userId: string, ask: { property
         templates: (templates ?? []).map((t) => ({ id: t.id, kind: t.kind, name: t.name, isPlatform: t.organization_id === null })),
         series: seriesError ? null : (series ?? []),
         agencyCity: org?.city ?? null,
+        readiness,
       }),
       start: {
         property, contact, leadId: lead?.id ?? null,
@@ -200,7 +203,12 @@ export async function mobileContractCheck(db: Db, userId: string, phone: PhoneDr
   const draft = asDraft(phone);
   const ctx: Ctx = { supabase: db, userId };
   return ruled(async () => {
-    const { problems } = await requestOf(ctx, draft);
+    const { problems: formProblems } = await requestOf(ctx, draft);
+    // CR2: aceleași opriri ca la creare, spuse înainte: firma radiată și datele agenției pe care tipul le tipărește.
+    const { contractReadinessCore } = await import("@/lib/contracts/readiness.server");
+    const readiness = await contractReadinessCore(ctx);
+    const agencyProblem = readiness.blocked ?? (draft.templateId ? readiness.templates[draft.templateId] : undefined);
+    const problems = agencyProblem ? [agencyProblem, ...formProblems] : formProblems;
     const linked = [draft.parties.client?.contactId, secondOf(draft, "client")?.contactId].filter((id): id is string => Boolean(id));
     const stored = new Set<string>();
     for (const id of linked) {
@@ -209,6 +217,7 @@ export async function mobileContractCheck(db: Db, userId: string, phone: PhoneDr
     }
     const language = contractLanguage(draft.secondLanguage);
     const notes = [
+      readiness.warning,
       newContractGdprNote(draft, (id) => stored.has(id)),
       language ? `Contractul va fi în română și în ${language.name.toLowerCase()}. Durează mai mult, pentru că se traduce tot textul.` : null,
     ].filter((note): note is string => note !== null);
@@ -225,7 +234,7 @@ export async function mobileContractCreate(db: Db, userId: string, phone: PhoneD
     if (!request || problems.length > 0) throw apiError(422, problems[0] ?? MOBILE_CONTRACT_INVALID);
     const { createContractCore } = await import("@/lib/contracts/create.server");
     const created = await createContractCore(ctx, request);
-    return { id: created.id, warning: created.identityWarning };
+    return { id: created.id, warning: [created.identityWarning, created.companyWarning].filter(Boolean).join(" ") || null };
   });
 }
 

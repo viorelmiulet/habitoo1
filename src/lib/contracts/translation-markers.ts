@@ -6,6 +6,7 @@
  * Modul pur.
  */
 import { renderGdprNotice } from "./gdpr-notice";
+import { commissionIsSum, printedCommission } from "./printed";
 import {
   renderExclusiveRepresentation, renderRentalAgreement, renderTemplate,
   type ExclusiveRepresentationValues, type RentalAgreementValues, type TemplateVars,
@@ -99,7 +100,10 @@ export function markedRentalAgreement(values: RentalAgreementValues, book: Marke
   return { ro: renderRentalAgreement(values), marked: renderRentalAgreement(marked) };
 }
 
-export function markedExclusiveRepresentation(values: ExclusiveRepresentationValues, book: MarkerBook): MarkedText {
+export function markedExclusiveRepresentation(input: ExclusiveRepresentationValues, book: MarkerBook): MarkedText {
+  // CR2: marcajul ține comisionul așa cum se tipărește, ca textul românesc să se refacă exact din cel marcat.
+  const commission = printedCommission(input.commission);
+  const values: ExclusiveRepresentationValues = { ...input, commission, commissionIsSum: input.commissionIsSum ?? commissionIsSum(commission) };
   const marked = {
     ...markScalars(book, values, ["layout", "comfort", "negotiable", "legalRepresentativeTitle"], ["agencyLegalName", "legalRepresentative"]),
     beneficiary: markPerson(book, values.beneficiary),

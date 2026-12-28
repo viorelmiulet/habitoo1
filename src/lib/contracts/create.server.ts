@@ -5,10 +5,12 @@
  */
 import type { Database } from "@/integrations/supabase/types";
 import { contractAdmin, contractAudit as audit, contractOrgContext, loadContract, type ContractCtx } from "@/lib/contracts/access";
+import { agencyDataGaps, agencyDataRefusal, COMPANY_INACTIVE_WARNING, COMPANY_STRUCK_OFF_CREATE, companyInactive, companyStruckOff } from "@/lib/contracts/agency-readiness";
 import { isBilingualContract, readStoredTranslation } from "@/lib/contracts/bilingual";
 import { newContractText, translationForSavedBody, type ContractBodySource } from "@/lib/contracts/bilingual-create";
 import { DUPLICATE_CNP, TOO_MANY_PERSONS, repeatedCnp, secondPerson, templateForSecondPersons, tooManyPersons } from "@/lib/contracts/co-parties";
 import type { CreateContractInput, UpdateContractInventoryInput } from "@/lib/contracts/create-input";
+import { agencySeat, commaDiacriticsDeep, commissionIsSum, fullPropertyAddress, printedCommission, roAmount, roDate } from "@/lib/contracts/printed";
 import { contractTemplateVars, mergeStoredIdentity } from "@/lib/contracts/template-vars";
 import { contractKindLabels } from "@/lib/contracts/templates";
 import type { ContractTranslation, TranslationDeps } from "@/lib/contracts/translation";
@@ -32,19 +34,21 @@ function isoDate(value: string | undefined) {
   return null;
 }
 
-export async function createContractCore(ctx: ContractCtx, data: CreateContractInput, deps: ContractWriteDeps = realDeps) {
+export async function createContractCore(ctx: ContractCtx, input: CreateContractInput, deps: ContractWriteDeps = realDeps) {
+  // CR2: ş/ţ cu sedilă devin ș/ț în tot ce intră în contractul nou; datele deja salvate nu se rescriu.
+  const data = commaDiacriticsDeep(input);
   if (data.kind === "rent_agreement" && !data.propertyId && !data.manualPropertyAddress) {
     throw new Error("Completează adresa imobilului.");
   }
   // DP1: cel mult două persoane pe aceeași parte.
   if (tooManyPersons(data.parties)) throw new Error(TOO_MANY_PERSONS);
-  const { orgId } = await contractOrgContext(ctx);
+  const { orgId, isAdmin } = await contractOrgContext(ctx);
   const db = await contractAdmin();
   const createdBefore = async () => {
     if (!data.requestId) return null;
     const { data: found } = await db.from("contracts").select("id")
       .eq("organization_id", orgId).eq("data->>createRequestId", data.requestId).maybeSingle();
-    return found ? { id: found.id as string, identityWarning: null as string | null } : null;
+    return found ? { id: found.id as string, identityWarning: null as string | null, companyWarning: null as string | null } : null;
   };
   const already = await createdBefore();
   if (already) return already;
@@ -52,7 +56,7 @@ export async function createContractCore(ctx: ContractCtx, data: CreateContractI
   const { assertContactIdentityAccess, identityPartyValues } = await import("@/lib/contracts/contact-identity.server");
   const identities = new Map<string, Database["public"]["Tables"]["contact_identities"]["Row"]>();
   const defaultClientIndex = data.parties.findIndex((p) => p.role === (data.kind === "rent_agreement" ? "tenant" : "seller"));
-  const parties = await Promise.all(data.parties.map(async (p, index) => {
+  const mergedParties = await Promise.all(data.parties.map(async (p, index) => {
     const contactId = p.contactId ?? (index === defaultClientIndex ? data.contactId : undefined);
     if (!contactId) return p;
     await assertContactIdentityAccess(ctx.supabase, contactId);
@@ -63,28 +67,34 @@ export async function createContractCore(ctx: ContractCtx, data: CreateContractI
     // C6: valorile din fereastră câștigă; identitatea salvată completează doar câmpurile goale.
     return { ...mergeStoredIdentity(p, { ...identityPartyValues(identity), docType: identity.doc_type }), contactId } as typeof p & { contactId: string };
   }));
+  const parties = commaDiacriticsDeep(mergedParties);
   // DP1: același CNP nu poate apărea de două ori în contract, nici completat din fișa clientului. Mesajul nu îl arată.
   if (repeatedCnp(parties)) throw new Error(DUPLICATE_CNP);
 
-  const [{ data: template }, { data: org }, { data: profile }] = await Promise.all([
+  const [{ data: template }, { data: orgRow }, { data: profileRow }] = await Promise.all([
     db.from("contract_templates").select("*").eq("id", data.templateId).maybeSingle(),
     db.from("organizations").select("*").eq("id", orgId).maybeSingle(),
     db.from("profiles").select("full_name,phone,email").eq("id", ctx.userId).maybeSingle(),
   ]);
+  const org = commaDiacriticsDeep(orgRow);
+  const profile = commaDiacriticsDeep(profileRow);
   if (!template) throw new Error("Șablonul nu există.");
   if (template.organization_id !== null && template.organization_id !== orgId) {
     throw new Error("Șablonul nu aparține agenției tale.");
   }
 
+  // CR2: firma radiată la ANAF nu mai creează contracte.
+  if (companyStruckOff(org)) throw new Error(COMPANY_STRUCK_OFF_CREATE);
+
   const property = data.propertyId
-    ? (
+    ? commaDiacriticsDeep((
         await db
           .from("properties")
           .select("id,title,property_type,reference,address,city,county,street,street_number,rooms,layout,floor,floor_label,comfort,bathrooms,balconies,usable_surface,surface,price,currency,commission,negotiable")
           .eq("id", data.propertyId)
           .eq("organization_id", orgId)
           .maybeSingle()
-      ).data
+      ).data)
     : null;
   // CR1: contractul nu se leagă de o proprietate care nu este a agenției celui care cere.
   if (data.propertyId && !property) throw new Error(CONTRACT_PROPERTY_MISSING);
@@ -93,24 +103,34 @@ export async function createContractCore(ctx: ContractCtx, data: CreateContractI
   if (!client) throw new Error("Adaugă cel puțin o parte contractantă.");
   const price = data.price ?? property?.price ?? null;
   const currency = data.currency ?? property?.currency ?? "EUR";
-  const commission = data.commission ?? property?.commission ?? null;
+  // CR2: „3”, „3%” și „3 %” se tipăresc „3%”; sumele fixe rămân sume.
+  const commission = printedCommission(data.commission ?? property?.commission) || null;
   const viewingIds = [...new Set(data.viewingPropertyIds ?? [])];
   const { data: viewingRows, error: viewingError } = viewingIds.length
-    ? await ctx.supabase.from("properties").select("id,reference,address,price,currency").eq("organization_id",orgId).in("id",viewingIds)
+    ? await ctx.supabase.from("properties").select("id,reference,address,city,county,price,currency").eq("organization_id",orgId).in("id",viewingIds)
     : { data: [], error: null };
   if (viewingError || viewingRows?.length !== viewingIds.length) throw new Error("Imobilele alese pentru vizionare nu au putut fi citite.");
-  const viewingProperties = viewingIds.flatMap((id) => { const row = viewingRows?.find((p) => p.id === id); return row ? [row] : []; });
+  const viewingProperties = viewingIds.flatMap((id) => { const row = viewingRows?.find((p) => p.id === id);
+    // CR2: adresa imobilului vizionat cu localitatea și județul.
+    return row ? [{ id: row.id, reference: row.reference, address: commaDiacriticsDeep(fullPropertyAddress(row)) || row.address, price: row.price, currency: row.currency }] : [];
+  });
 
   const vars = contractTemplateVars({
     kind: data.kind, org, profile, property, client, parties, price, currency, commission,
     durationDays: data.durationDays, durationMonths: data.durationMonths, startDate: data.startDate,
     fields: data.fields, viewingProperties,
+    propertyPlace: !/\{\{\s*proprietate\.(localitate|judet)\s*\}\}/i.test(template.body),
   });
   const { buildGdprNoticeSnapshot } = await import("@/lib/contracts/gdpr-notice");
   const { data: gdprTemplates } = await db.from("contract_templates")
     .select("id,kind,organization_id,is_active,body")
     .eq("kind", "gdpr_notice").or(`organization_id.is.null,organization_id.eq.${orgId}`);
-  const gdprVars = { ...vars, "contract.data": vars["contract.data"] ?? new Date().toLocaleDateString("ro-RO") };
+  // CR2: datele agenției pe care acest tip le tipărește trebuie să existe; altfel contractul nu se creează.
+  const { pickGdprTemplate, GDPR_NOTICE_STANDARD_BODY } = await import("@/lib/contracts/gdpr-notice");
+  const gdprTemplateBody = pickGdprTemplate(gdprTemplates ?? [], orgId)?.body ?? GDPR_NOTICE_STANDARD_BODY;
+  const agencyRefusal = agencyDataRefusal(agencyDataGaps({ kind: data.kind, org, templateBody: template.body, gdprBody: gdprTemplateBody }), isAdmin);
+  if (agencyRefusal) throw new Error(agencyRefusal);
+  const gdprVars = { ...vars, "contract.data": vars["contract.data"] ?? roDate() };
   const gdprNotice = buildGdprNoticeSnapshot({
     kind: data.kind, parties, templates: gdprTemplates ?? [], orgId, vars: gdprVars,
   });
@@ -131,21 +151,23 @@ export async function createContractCore(ctx: ContractCtx, data: CreateContractI
   if (data.kind === "viewing" && viewingProperties.length < 1)
     throw new Error("Alege cel puțin un imobil vizionat.");
   const contractNumber = data.kind === "exclusive_representation" ? "{{contract.numar}}" : "";
-  const signingDate = new Date().toLocaleDateString("ro-RO");
+  const signingDate = roDate();
   const propertyAddress = data.propertyId
-    ? [property?.address, property?.city, property?.county].filter(Boolean).join(", ")
+    ? fullPropertyAddress(property)
     : data.kind === "rent_agreement"
       ? data.manualPropertyAddress ?? ""
       : "";
   const rentalRooms = data.propertyId ? property?.rooms : data.manualRooms;
   const exclusiveProperty = data.exclusiveProperty;
+  const exclusiveCommission = printedCommission(data.commission);
+  const agencyAddress = agencySeat(org);
   const bodySource: ContractBodySource =
     data.kind === "exclusive_representation" && beneficiary
       ? { type: "exclusive", values: {
           contractNumber,
           signingDate,
           agencyLegalName: org?.legal_name,
-          agencyAddress: org?.material_address,
+          agencyAddress,
           tradeRegistryNumber: org?.trade_registry_number,
           agencyCui: org?.cui,
           legalRepresentative: org?.legal_representative,
@@ -163,10 +185,11 @@ export async function createContractCore(ctx: ContractCtx, data: CreateContractI
           bathrooms: exclusiveProperty?.bathrooms,
           balconies: exclusiveProperty?.balconies,
           usableSurface: exclusiveProperty?.usableSurface,
-          price: exclusiveProperty?.price,
+          price: roAmount(exclusiveProperty?.price) ?? exclusiveProperty?.price,
           currency: exclusiveProperty?.currency,
           negotiable: data.negotiable,
-          commission: data.commission,
+          commission: exclusiveCommission,
+          commissionIsSum: commissionIsSum(exclusiveCommission),
           durationMonths: data.durationMonths,
         } }
       : data.kind === "rent_agreement" && landlord && tenant
@@ -181,19 +204,18 @@ export async function createContractCore(ctx: ContractCtx, data: CreateContractI
           destination: data.destination,
           durationMonths: data.durationMonths,
           startDate: data.startDate,
-          rent: price,
+          rent: roAmount(price),
           currency,
-          deposit: data.deposit,
+          deposit: roAmount(data.deposit),
         } }
       : { type: "template", body: templateForSecondPersons(template.body, data.kind, parties), vars };
   const inventoryForContract = data.includeInventory ? (data.inventory ?? []) : [];
   // BI4: traducerea se face înainte de salvare; dacă nu reușește, contractul nu se creează.
-  const { pickGdprTemplate, GDPR_NOTICE_STANDARD_BODY } = await import("@/lib/contracts/gdpr-notice");
   const { body, translation } = await translated(() => newContractText({
     source: bodySource,
     language: data.secondLanguage,
     gdpr: gdprNotice ? {
-      template: pickGdprTemplate(gdprTemplates ?? [], orgId)?.body ?? GDPR_NOTICE_STANDARD_BODY,
+      template: gdprTemplateBody,
       vars: gdprVars, body: gdprNotice.body,
     } : null,
     inventory: data.includeInventory === true ? inventoryForContract : null,
@@ -226,7 +248,7 @@ export async function createContractCore(ctx: ContractCtx, data: CreateContractI
           legalName: org?.legal_name ?? null,
           cui: org?.cui ?? null,
           registry: org?.trade_registry_number ?? null,
-          address: org?.material_address ?? null,
+          address: agencyAddress,
           phone: org?.phone ?? null,
           email: org?.email ?? null,
           website: org?.material_website ?? null,
@@ -346,7 +368,8 @@ export async function createContractCore(ctx: ContractCtx, data: CreateContractI
     },
   });
 
-  return { id: contract.id, identityWarning };
+  // CR2: firma inactivă fiscal poate continua, cu avertisment.
+  return { id: contract.id, identityWarning, companyWarning: companyInactive(org) ? COMPANY_INACTIVE_WARNING : null };
 }
 
 export async function updateContractInventoryCore(ctx: ContractCtx, data: UpdateContractInventoryInput, deps: ContractWriteDeps = realDeps) {

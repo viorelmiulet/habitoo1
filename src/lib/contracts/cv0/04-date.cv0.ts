@@ -23,30 +23,31 @@ works(AREA, "Contract creat la prânz, ora României (15.01.2027, 12:00): data d
   say("15.01.2027");
 });
 
-for (const [label, iso, wrong, right] of [
-  ["iarna, la 00:30 ora României (16.01.2027)", "2027-01-15T22:30:00Z", "15.01.2027", "16.01.2027"],
-  ["iarna, la 01:59 ora României (16.01.2027)", "2027-01-15T23:59:00Z", "15.01.2027", "16.01.2027"],
-  ["vara, la 02:30 ora României (16.07.2027)", "2027-07-15T23:30:00Z", "15.07.2027", "16.07.2027"],
-  ["în noaptea de Anul Nou, la 00:10 ora României (01.01.2027)", "2026-12-31T22:10:00Z", "31.12.2026", "01.01.2027"],
+// CR2: data contractului este ziua de pe ora României, vara și iarna, la toate tipurile, simplu și bilingv.
+for (const [label, iso, right, utcDay] of [
+  ["iarna, la miezul nopții, ora României (16.01.2027, 00:00)", "2027-01-15T22:00:00Z", "16.01.2027", "15.01.2027"],
+  ["iarna, la 00:30 ora României (16.01.2027)", "2027-01-15T22:30:00Z", "16.01.2027", "15.01.2027"],
+  ["iarna, la 01:59 ora României (16.01.2027)", "2027-01-15T23:59:00Z", "16.01.2027", "15.01.2027"],
+  ["iarna, cu un minut înainte de miezul nopții (15.01.2027, 23:59)", "2027-01-15T21:59:00Z", "15.01.2027", "16.01.2027"],
+  ["vara, la miezul nopții, ora României (16.07.2027, 00:00)", "2027-07-15T21:00:00Z", "16.07.2027", "15.07.2027"],
+  ["vara, la 02:30 ora României (16.07.2027)", "2027-07-15T23:30:00Z", "16.07.2027", "15.07.2027"],
+  ["vara, cu un minut înainte de miezul nopții (15.07.2027, 23:59)", "2027-07-15T20:59:00Z", "15.07.2027", "16.07.2027"],
+  ["în noaptea de Anul Nou, la 00:10 ora României (01.01.2027)", "2026-12-31T22:10:00Z", "01.01.2027", "31.12.2026"],
 ] as const) {
-  defect(
-    { area: AREA, scenario: `Contract creat ${label}: data tipărită în contract`, verdict: "merge greșit", code: "D03", file: "src/lib/contracts/create.server.ts, src/lib/contracts/template-vars.ts",
-      reason: "data contractului se ia după ceasul serverului (UTC), nu după ora României: între miezul nopții și ora 2 (3 vara) apare ziua precedentă" },
-    async (say) => {
+  for (const language of [undefined, "en"] as const) {
+    works(AREA, `Contract creat ${label}: data tipărită în contract${language ? ", bilingv" : ""}`, async (say) => {
       at(iso);
-      const seen: Record<string, string> = {};
       for (const kind of KINDS) {
         await seed();
-        const row = await contract(await mustCreate(AGENT_A, await requestFor(kind)));
-        const pdf = await pdfOf(row.id);
-        seen[kind] = flat(pdf.text);
-        expect(seen[kind], kind).toContain(wrong);
+        const row = await contract(await mustCreate(AGENT_A, await requestFor(kind, language ? { language } : {})));
+        const text = flat((await pdfOf(row.id)).text);
+        expect(text, kind).toContain(right);
+        expect(text, kind).not.toContain(utcDay);
+        expect(row.data["signingDate"], kind).toBe(right);
       }
-      say(`În contract apare ${wrong} în loc de ${right}, la toate cele 5 tipuri.`);
-      return seen;
-    },
-    (seen) => { for (const kind of KINDS) expect(seen[kind], kind).toContain(right); },
-  );
+      say(`${right}, la toate cele 5 tipuri.`);
+    });
+  }
 }
 
 works(AREA, "Contract creat la 02:05 ora României, iarna (16.01.2027): data este corectă", async (say) => {
@@ -56,41 +57,45 @@ works(AREA, "Contract creat la 02:05 ora României, iarna (16.01.2027): data est
   say("16.01.2027");
 });
 
-defect(
-  { area: AREA, scenario: "Semnare la 00:30 ora României (16.01.2027): data și ora de sub semnătură", verdict: "merge greșit", code: "D03", file: "src/lib/contracts/pdf.server.ts",
-    reason: "ora semnării se tipărește după ceasul serverului (UTC), cu două sau trei ore în urmă și, noaptea, cu ziua precedentă" },
-  async (say) => {
-    at("2027-01-10T10:00:00Z");
-    const id = await mustCreate(AGENT_A, await requestFor("commission"));
-    const links = await send(id);
-    at("2027-01-15T22:30:00Z");
-    await sign(links[0]!.token);
-    const row = await contract(id);
-    const text = flat(pdfText(db().storage.files.get(`contract-documents/${row.document_path}`)!));
-    expect(text).toContain("Semnat electronic olograf la 15.01.2027, 22:30:00");
-    say("„Semnat electronic olograf la 15.01.2027, 22:30:00” (ora României era 16.01.2027, 00:30)");
-    return text;
-  },
-  (text) => { expect(text).toMatch(/Semnat electronic olograf la 16\.01\.2027, 00:30/); },
-);
+works(AREA, "Semnare la 00:30 ora României, iarna (16.01.2027): data și ora de sub semnătură", async (say) => {
+  at("2027-01-10T10:00:00Z");
+  const id = await mustCreate(AGENT_A, await requestFor("commission"));
+  const links = await send(id);
+  at("2027-01-15T22:30:00Z");
+  await sign(links[0]!.token);
+  const row = await contract(id);
+  const text = flat(pdfText(db().storage.files.get(`contract-documents/${row.document_path}`)!));
+  expect(text).toContain("Semnat electronic olograf la 16.01.2027, 00:30:00");
+  expect(text).not.toContain("22:30:00");
+  say("„Semnat electronic olograf la 16.01.2027, 00:30:00”");
+});
 
-defect(
-  { area: AREA, scenario: "Semnare la ora 15:00, ora României, vara (10.07.2027)", verdict: "merge greșit", code: "D03", file: "src/lib/contracts/pdf.server.ts",
-    reason: "ora semnării se tipărește după ceasul serverului (UTC), cu două sau trei ore în urmă și, noaptea, cu ziua precedentă" },
-  async (say) => {
-    at("2027-07-10T08:00:00Z");
-    const id = await mustCreate(AGENT_A, await requestFor("commission"));
-    const links = await send(id);
-    at("2027-07-10T12:00:00Z");
-    await sign(links[0]!.token);
-    const row = await contract(id);
-    const text = flat(pdfText(db().storage.files.get(`contract-documents/${row.document_path}`)!));
-    expect(text).toContain("Semnat electronic olograf la 10.07.2027, 12:00:00");
-    say("„Semnat electronic olograf la 10.07.2027, 12:00:00” (ora României era 15:00)");
-    return text;
-  },
-  (text) => { expect(text).toContain("10.07.2027, 15:00"); },
-);
+works(AREA, "Semnare la ora 15:00, ora României, vara (10.07.2027)", async (say) => {
+  at("2027-07-10T08:00:00Z");
+  const id = await mustCreate(AGENT_A, await requestFor("commission"));
+  const links = await send(id);
+  at("2027-07-10T12:00:00Z");
+  await sign(links[0]!.token);
+  const row = await contract(id);
+  const text = flat(pdfText(db().storage.files.get(`contract-documents/${row.document_path}`)!));
+  expect(text).toContain("Semnat electronic olograf la 10.07.2027, 15:00:00");
+  say("„Semnat electronic olograf la 10.07.2027, 15:00:00”");
+});
+
+works(AREA, "Semnare la miezul nopții vara (16.07.2027, 00:00), contract bilingv: aceeași oră în ambele limbi", async (say) => {
+  at("2027-07-10T08:00:00Z");
+  const id = await mustCreate(AGENT_A, await requestFor("commission", { language: "en" }));
+  const { reviewTranslation } = await import("./life");
+  await reviewTranslation(id);
+  const links = await send(id);
+  at("2027-07-15T21:00:00Z");
+  await sign(links[0]!.token);
+  const row = await contract(id);
+  const text = flat(pdfText(db().storage.files.get(`contract-documents/${row.document_path}`)!));
+  expect(text.match(/16\.07\.2027, 00:00:00/g)).toHaveLength(2);
+  expect(text).not.toContain("21:00:00");
+  say("„16.07.2027, 00:00:00” în română și în engleză.");
+});
 
 defect(
   { area: AREA, scenario: "Data din contract nu se schimbă la semnare: contract creat pe 10, semnat de toate părțile pe 15", verdict: "merge greșit", code: "D13", file: "src/lib/contracts/create.server.ts, src/lib/contracts.functions.ts",
@@ -135,21 +140,49 @@ works(AREA, "Diacritice corecte (ș, ț, ă, î, â) în nume și adresă: apar 
   say("„Ștefan Țuțuianu-Sârbu”, „Str. Șoimului nr. 2, Țăndărei”");
 });
 
-defect(
-  { area: AREA, scenario: "Diacritice vechi cu sedilă (ş, ţ) în nume și adresă, cum vin din unele acte scanate sau din ANAF", verdict: "merge greșit", code: "D14", file: "src/lib/contracts/create.server.ts, src/lib/contracts/pdf.server.ts",
-    reason: "literele cu sedilă rămân cum au fost scrise; în același contract stau lângă cele corecte, iar căutarea după nume nu le mai găsește" },
-  async (say) => {
-    const id = await mustCreate(AGENT_A, await requestFor("commission", { first: { fullName: "Ştefan Ţuţuianu", address: "Str. Şoimului nr. 2, Ţăndărei" } }));
+for (const language of [undefined, "en"] as const) {
+  works(AREA, `Diacritice vechi cu sedilă (ş, ţ) în nume și adresă: contractul nou le scrie cu virgulă (ș, ț)${language ? ", bilingv" : ""}`, async (say) => {
+    const id = await mustCreate(AGENT_A, await requestFor("commission", { first: { fullName: "Ştefan Ţuţuianu", address: "Str. Şoimului nr. 2, Ţăndărei" }, ...(language ? { language } : {}) }));
+    const row = await contract(id);
     const pdf = await pdfOf(id);
-    keepPdf("04-diacritice-vechi", pdf.bytes);
-    const text = flat(pdf.text);
-    expect(text).toContain("Ştefan Ţuţuianu");
-    expect((await partiesOf(id)).find((p) => p.role === "client")!.full_name).toBe("Ştefan Ţuţuianu");
-    say("În contract și în PDF: „Ştefan Ţuţuianu”, „Str. Şoimului nr. 2, Ţăndărei” (cu sedilă)");
-    return text;
-  },
-  (text) => { expect(text).toContain("Ștefan Țuțuianu"); },
-);
+    keepPdf(`04-diacritice-vechi${language ? "-bilingv" : ""}`, pdf.bytes);
+    for (const text of [row.body, flat(pdf.text)]) {
+      expect(text).toContain("Ștefan Țuțuianu");
+      expect(text).toContain("Str. Șoimului nr. 2, Țăndărei");
+      expect(text).not.toMatch(/[\u015E\u015F\u0162\u0163]/);
+    }
+    expect((await partiesOf(id)).find((p) => p.role === "client")!.full_name).toBe("Ștefan Țuțuianu");
+    say("„Ștefan Țuțuianu”, „Str. Șoimului nr. 2, Țăndărei”");
+  });
+}
+
+works(AREA, "Agenție cu denumirea și sediul scrise cu sedilă: contractul nou le tipărește cu virgulă, datele agenției rămân cum erau", async (say) => {
+  await db().pg.query("update organizations set legal_name = 'AGENŢIA FICTIVĂ ŞTEFAN SRL', registered_address = 'Sector 3, Str. Mărăşeşti, nr. 10' where id = $1", [(await import("./world")).ORG_A]);
+  const row = await contract(await mustCreate(AGENT_A, await requestFor("commission")));
+  expect(row.body).toContain("1.1. AGENȚIA FICTIVĂ ȘTEFAN SRL, cu sediul în București, Sector 3, Str. Mărășești, nr. 10,");
+  const saved = await db().sql<{ legal_name: string }>("select legal_name from organizations where id = $1", [(await import("./world")).ORG_A]);
+  expect(saved[0]!.legal_name).toBe("AGENŢIA FICTIVĂ ŞTEFAN SRL");
+  say("În contract: „AGENȚIA FICTIVĂ ȘTEFAN SRL … Str. Mărășești”; în datele agenției nu s-a schimbat nimic.");
+});
+
+works(AREA, "Contract vechi, salvat cu sedilă: la afișare și în PDF apare cu virgulă, iar textul salvat rămâne neschimbat", async (say) => {
+  const id = await mustCreate(AGENT_A, await requestFor("commission"));
+  const before = (await contract(id)).body.replace("Ana-Maria Exemplu", "Ştefan Ţuţuianu");
+  await db().pg.query("update contracts set body = $2 where id = $1", [id, before]);
+  await db().pg.query("update contract_parties set full_name = 'Ştefan Ţuţuianu' where contract_id = $1 and role = 'client'", [id]);
+  const text = flat((await pdfOf(id)).text);
+  expect(text).toContain("Ștefan Țuțuianu");
+  expect(text).not.toMatch(/[\u015E\u015F\u0162\u0163]/);
+  expect((await contract(id)).body).toBe(before);
+  expect((await partiesOf(id)).find((p) => p.role === "client")!.full_name).toBe("Ştefan Ţuţuianu");
+  const { toMobileContractDetail } = await import("@/lib/mobile-contracts");
+  const { getContractCore } = await import("../core.server");
+  const { actAs } = await import("./world");
+  const detail = toMobileContractDetail((await getContractCore(actAs(AGENT_A), { id, revealIdData: false })) as never);
+  expect(JSON.stringify(detail.parties)).toContain("Ștefan Țuțuianu");
+  expect(JSON.stringify(detail.text)).not.toMatch(/[\u015E\u015F\u0162\u0163]/);
+  say("PDF și telefon: „Ștefan Țuțuianu”; în baza de date textul a rămas cum a fost salvat.");
+});
 
 works(AREA, "Valori lipsă (client fără act, fără proprietate, fără comision): rămân spații de completat, nimic „undefined” sau „null”", async (say) => {
   for (const kind of KINDS) {

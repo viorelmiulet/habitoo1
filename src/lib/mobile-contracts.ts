@@ -7,6 +7,7 @@ import type { ContractDetail, ContractListRow } from "@/lib/contracts/core.serve
 import { gdprNoticeAttached } from "@/lib/contracts/gdpr-notice";
 import { contractLanguage } from "@/lib/contracts/languages";
 import { printedContractNumber } from "@/lib/contracts/numbering";
+import { commaDiacritics } from "@/lib/contracts/printed";
 import { CONTRACT_KINDS, CONTRACT_STATUSES, INVENTORY_CONDITIONS, contractKindLabels, contractStatusLabels, contractStatusTone } from "@/lib/contracts/templates";
 import { languageLabel, signatureSendRefusal, translationReview } from "@/lib/contracts/translation-edit";
 
@@ -43,7 +44,7 @@ const numberLine = (number: string | null, series: string | null, docNumber: num
 export function toMobileContractSummary(row: ContractListRow) {
   return {
     id: row.id,
-    title: row.title,
+    title: commaDiacritics(row.title),
     kind: row.kind,
     kindLabel: contractKindLabels[row.kind] ?? row.kind,
     status: row.status,
@@ -89,7 +90,8 @@ function textRows(pairs: readonly { ro: string; translated: string | null }[]): 
   return out;
 }
 
-const romanianOnly = (text: string) => textRows(lines(text).map((ro) => ({ ro, translated: null })));
+// CR2: la afișare, ş/ţ cu sedilă din textul românesc devin ș/ț; textul salvat rămâne neschimbat.
+const romanianOnly = (text: string) => textRows(lines(commaDiacritics(text)).map((ro) => ({ ro, translated: null })));
 
 /** Părțile care pot primi link acum: nesemnate, cât contractul nu e anulat (ca bifele de pe site). */
 export const mobileContractSendable = (detail: ContractDetail): string[] =>
@@ -170,7 +172,7 @@ export function toMobileContractDetail(detail: ContractDetail) {
       return {
         id: party.id,
         roleLabel: party.roleLabel,
-        fullName: party.fullName,
+        fullName: commaDiacritics(party.fullName),
         email: party.email,
         phone: party.phone,
         state,

@@ -29,6 +29,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { isValidCnp, type InventoryItem, type PartyRole } from "@/lib/contracts/templates";
 import {
   createContract,
+  getContractReadiness,
   listTemplates,
 } from "@/lib/contracts.functions";
 import {
@@ -122,6 +123,7 @@ export function NewContractDialog({
   const { data: currentUser } = useCurrentUser();
   const fetchTemplates = useServerFn(listTemplates);
   const fetchNumberSeries = useServerFn(getContractNumberSeries);
+  const fetchReadiness = useServerFn(getContractReadiness);
   const runCreate = useServerFn(createContract);
   const runIdentity = useServerFn(getContactIdentity);
   const [documentKind, setDocumentKind] = useState<DocumentKind>("rent_agreement");
@@ -207,6 +209,13 @@ export function NewContractDialog({
     queryFn: () => fetchNumberSeries(),
     enabled: open,
   });
+  // CR2: datele agenției lipsă și starea firmei se văd de la deschiderea ferestrei, nu abia la creare.
+  const readiness = useQuery({
+    queryKey: ["contract-readiness", currentUser?.organization?.id],
+    queryFn: () => fetchReadiness(),
+    enabled: open,
+    staleTime: 0,
+  });
   const rentalTemplates = useMemo(
     () => (templates.data ?? []).filter((item) => item.kind === "rent_agreement"),
     [templates.data],
@@ -231,6 +240,7 @@ export function NewContractDialog({
   const activeTemplate = kindTemplates.some((item) => item.id === templateId)
     ? templateId
     : kindTemplates[0]?.id || "";
+  const agencyProblem = readiness.data?.blocked ?? (activeTemplate ? readiness.data?.templates?.[activeTemplate] : undefined) ?? null;
 
   const properties = useQuery({
     queryKey: ["contract-properties"],
@@ -492,9 +502,10 @@ export function NewContractDialog({
         },
       });
     },
-    onSuccess: ({ id, identityWarning }) => {
+    onSuccess: ({ id, identityWarning, companyWarning }) => {
       toast.success("Contract creat.");
       if (identityWarning) toast.warning(identityWarning, { duration: 12000 });
+      if (companyWarning) toast.warning(companyWarning, { duration: 12000 });
       onOpenChange(false);
       navigate({ to: "/app/contracts/$id", params: { id } });
     },
@@ -674,6 +685,17 @@ export function NewContractDialog({
             Alege documentul, completează datele și verifică informațiile citite din act.
           </DialogDescription>
         </DialogHeader>
+        {agencyProblem ? (
+          <p role="alert" className="rounded-[12px] border border-destructive/40 bg-danger-tint p-3 text-sm text-destructive">
+            {agencyProblem}
+          </p>
+        ) : null}
+        {readiness.data?.warning && !readiness.data.blocked ? (
+          <p role="status" className="flex items-start gap-1.5 rounded-[12px] border border-gold/40 bg-gold-tint p-3 text-sm text-foreground">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            {readiness.data.warning}
+          </p>
+        ) : null}
         {(documentKind === "exclusive_representation" || documentKind === "commission" || documentKind === "viewing") && numberSeries.isSuccess && !numberSeries.data.some((row) => row.kind === documentKind && row.series) ? (
           <p className="text-sm text-muted-foreground">Setează seria în Setări → Numerotare contracte</p>
         ) : null}
@@ -1081,7 +1103,7 @@ export function NewContractDialog({
               creating.current = true;
               create.mutate(undefined, { onSettled: () => { creating.current = false; } });
             }}
-            disabled={create.isPending || blockers.length > 0}
+            disabled={create.isPending || blockers.length > 0 || agencyProblem !== null}
           >
             {create.isPending ? <Loader2 className="size-4 animate-spin" /> : null}
             {create.isPending && secondLanguage ? "Se traduce contractul…" : "Creează contractul"}

@@ -4,6 +4,7 @@
  */
 
 import { LANDLORD_CREDITORS_CLAUSE, jointNameSentence, solidarityClause } from "./co-parties";
+import { commissionIsSum, printedCommission } from "./printed";
 
 export const CONTRACT_KINDS = [
   "rent_agreement",
@@ -141,6 +142,8 @@ export type ExclusiveRepresentationValues = {
   currency?: string | null;
   negotiable?: "DA" | "NU" | string | null;
   commission?: string | number | null;
+  /** CR2: comisionul este o sumă fixă, deci nu se raportează la valoarea imobilului; fără el se deduce din text. */
+  commissionIsSum?: boolean | null;
   durationMonths?: string | number | null;
 };
 
@@ -168,6 +171,17 @@ function beneficiaryIdentity(person: Record<string, unknown>) {
   const series = clean(person.idSeries, "");
   const number = clean(person.idNumber);
   return series ? `posesor al C.I. seria ${series} , nr. ${number}` : `posesor al C.I. nr. ${number}`;
+}
+
+const VALUE_MARKER = /^\[\[[VT]\d+\]\]$/;
+/** CR2: comisionul cu un singur „%”; „din valoarea imobilului” numai la procent. Marcajul de traducere trece neschimbat. */
+function exclusiveCommission(values: ExclusiveRepresentationValues): string {
+  const raw = clean(values.commission, "");
+  if (!raw) return "__________% din valoarea imobilului";
+  const marker = VALUE_MARKER.test(raw);
+  const printed = marker ? raw : printedCommission(raw);
+  const sum = values.commissionIsSum ?? (marker ? false : commissionIsSum(printed));
+  return sum ? printed : `${printed} din valoarea imobilului`;
 }
 
 /** Textul juridic furnizat pentru contractul de reprezentare exclusivă, fără titlu și subtitlu. */
@@ -208,7 +222,7 @@ IV. OBLIGATIILE BENEFICIARULUI
 • sa achite Prestatorului comisionul conform punctului V.
 
 V. COMISIONUL
-1. Comisionul perceput de catre Prestator pentru activitatile realizate este de ${clean(values.commission)}% din valoarea imobilului, fiind datorat de catre Beneficiar.
+1. Comisionul perceput de catre Prestator pentru activitatile realizate este de ${exclusiveCommission(values)}, fiind datorat de catre Beneficiar.
 2. Comisionul va fi platit Prestatorului in baza actului aditional ce se va incheia intre Beneficiar si Prestator la data la care Beneficiarul va semna oricare din conventiile de tipul celor prevazute mai sus si avand ca obiect imobilul.
 3. Prestatorul este indreptatit sa incaseze de la Beneficiar comisionul stabilit in prezentul contract inclusiv in situatia in care actul aditional prevazut la art. 2 de la pct. V nu este semnat din culpa exclusiva a Beneficiarului.
 4. Beneficiarul va achita comisionul cel tarziu in ziua incheierii tranzactiei.

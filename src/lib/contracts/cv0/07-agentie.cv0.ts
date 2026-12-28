@@ -2,7 +2,7 @@
 // tip: ce se tipărește când lipsesc și dacă agentul este avertizat.
 import { beforeEach, expect } from "vitest";
 import { db } from "./state";
-import { AGENT_A, ORG_A, actAs, contract, createOnSite, defect, flat, mustCreate, pdfOf, requestFor, seed, useWorld, works } from "./world";
+import { ADMIN_A, AGENT_A, ORG_A, actAs, contract, createOnSite, defect, flat, mustCreate, pdfOf, requestFor, seed, templateId, useWorld, works } from "./world";
 
 useWorld("07-agentie");
 beforeEach(seed);
@@ -17,22 +17,43 @@ async function preSignMessages(contractId: string) {
   return (result?.issues ?? []).map((issue) => issue.message);
 }
 
+const SEAT = "București, Sector 3, Str. Sediului, nr. 10, Bl. A1";
+// CR2: „cu sediul în” = sediul social, cu localitatea și județul, la toate tipurile care îl tipăresc, simplu și bilingv.
 for (const [kind, label] of AGENCY_KINDS) {
-  defect(
-    { area: AREA, scenario: `${label}: „cu sediul în” pentru agenție`, verdict: "merge greșit", code: "D08", file: "src/lib/contracts/create.server.ts, src/lib/contracts/template-vars.ts, src/lib/contracts/gdpr-notice.ts",
-      reason: "ca sediu se tipărește adresa biroului (material_address), fără localitate și județ, nu sediul social înregistrat (registered_address)" },
-    async (say) => {
-      const row = await contract(await mustCreate(AGENT_A, await requestFor(kind)));
-      const line = agencyLine(row.body);
-      expect(line).toMatch(/cu sediul [iî]n Bd\. Inventat nr\. 3, et\. 2, birou 5,/);
-      expect(row.body).not.toContain("Str. Sediului");
+  for (const language of [undefined, "en"] as const) {
+    works(AREA, `${label}: „cu sediul în” este sediul social, cu localitatea${language ? ", bilingv" : ""}`, async (say) => {
+      const row = await contract(await mustCreate(AGENT_A, await requestFor(kind, language ? { language } : {})));
+      expect(agencyLine(row.body)).toMatch(new RegExp(`cu sediul [iî]n ${SEAT},`));
+      expect(row.body).not.toContain("Bd. Inventat");
+      expect((row.data["agency"] as { address: string }).address).toBe(SEAT); // și în datele păstrate pe contract
       const pdf = flat((await pdfOf(row.id)).text);
-      expect(pdf).toContain("cu sediul în Bd. Inventat nr. 3, et. 2, birou 5, e-mail"); // și în nota GDPR
-      say("„…cu sediul în Bd. Inventat nr. 3, et. 2, birou 5…” (sediul social este „Sector 3, Str. Sediului, nr. 10, Bl. A1”, București)");
-      return line;
-    },
-    (line) => { expect(line).toContain("Str. Sediului"); expect(line).toContain("București"); },
-  );
+      expect((row.data["gdprNotice"] as { body: string }).body).toContain(`cu sediul în ${SEAT}, e-mail`); // și în nota GDPR
+      if (!language) expect(pdf).toContain(`cu sediul în ${SEAT}, e-mail`); // în PDF-ul bilingv propoziția se rupe pe coloane
+      expect(pdf.slice(0, 200)).toContain(SEAT); // și în antet
+      expect(pdf).not.toContain("Bd. Inventat");
+      say(`„…cu sediul în ${SEAT}…”`);
+    });
+  }
+}
+
+const SEATS: [string, Record<string, string | null>, string][] = [
+  ["în București", { registered_address: "Sector 3, Str. Sediului, nr. 10, Bl. A1", city: "București", county: "București" }, "București, Sector 3, Str. Sediului, nr. 10, Bl. A1"],
+  ["într-un oraș", { registered_address: "Str. Plăsmuită, nr. 8", city: "Cluj-Napoca", county: "Cluj" }, "Str. Plăsmuită, nr. 8, Cluj-Napoca, jud. Cluj"],
+  ["într-un sat", { registered_address: "Str. Rezervelor, nr. 56", city: "Dudu", county: "Ilfov" }, "Str. Rezervelor, nr. 56, Dudu, jud. Ilfov"],
+  ["într-un sat, cu localitatea și județul scrise deja în sediu", { registered_address: "Sat Dudu, Com. Chiajna, Str. Rezervelor, nr. 56, Jud. Ilfov", city: "Dudu", county: "Ilfov" }, "Sat Dudu, Com. Chiajna, Str. Rezervelor, nr. 56, Jud. Ilfov"],
+  ["fără sediu social, doar cu adresa biroului", { registered_address: null, city: "Cluj-Napoca", county: "Cluj" }, "Bd. Inventat nr. 3, et. 2, birou 5, Cluj-Napoca, jud. Cluj"],
+];
+for (const [label, fields, seat] of SEATS) {
+  works(AREA, `Agenție cu sediul ${label}: „cu sediul în” la toate tipurile care îl tipăresc`, async (say) => {
+    for (const [kind] of AGENCY_KINDS) {
+      await seed();
+      await db().pg.query("update organizations set registered_address = $2, city = $3, county = $4 where id = $1", [ORG_A, fields["registered_address"], fields["city"], fields["county"]]);
+      const row = await contract(await mustCreate(AGENT_A, await requestFor(kind)));
+      expect(agencyLine(row.body), kind).toMatch(new RegExp(`cu sediul [iî]n ${seat.replace(/[.]/g, "\\.")},`));
+      expect(flat((await pdfOf(row.id)).text), kind).toContain(`cu sediul în ${seat}, e-mail`);
+    }
+    say(`„…cu sediul în ${seat}…”`);
+  });
 }
 
 works(AREA, "Comodat și închiriere: agenția nu este parte; datele ei apar doar în antetul paginii", async (say) => {
@@ -41,58 +62,88 @@ works(AREA, "Comodat și închiriere: agenția nu este parte; datele ei apar doa
     const row = await contract(await mustCreate(AGENT_A, await requestFor(kind)));
     expect(row.body, kind).not.toMatch(/AGENTIA FICTIVA|cu sediul/);
     const pdf = flat((await pdfOf(row.id)).text);
-    expect(pdf, kind).toContain("AGENTIA FICTIVA NORD IMOBILIARE SRL CUI RO99000174 · J40/9999/2020 Bd. Inventat nr. 3, et. 2, birou 5");
+    expect(pdf, kind).toContain(`AGENTIA FICTIVA NORD IMOBILIARE SRL CUI RO99000174 · J40/9999/2020 ${SEAT}`);
   }
-  say("Antet: denumirea legală, CUI, nr. de înregistrare, adresa biroului, telefon și email.");
+  say("Antet: denumirea legală, CUI, nr. de înregistrare, sediul social, telefon și email.");
 });
 
-const MISSING: [string, string, Record<string, RegExp | null>][] = [
-  ["legal_representative", "Reprezentant legal lipsă", { commission: /reprezentată de __________, în calitate de intermediar/, viewing: null, exclusive_representation: /reprezentata prin __________ in calitate de administrator/ }],
-  ["legal_representative_title", "Funcția reprezentantului lipsă", { commission: null, viewing: null, exclusive_representation: /reprezentata prin Maria Inventată in calitate de __________/ }],
-  ["material_address", "Adresa biroului (tipărită ca sediu) lipsă", { commission: /cu sediul în __________,/, viewing: /cu sediul în __________,/, exclusive_representation: /cu sediul in __________,/ }],
-  ["cui", "CUI lipsă", { commission: /CUI __________,/, viewing: /CUI __________,/, exclusive_representation: /C\.U\.I\. __________,/ }],
-  ["trade_registry_number", "Număr de înregistrare lipsă", { commission: /sub nr\. __________,/, viewing: null, exclusive_representation: /sub nr\. __________,/ }],
-  ["legal_name", "Denumirea legală lipsă", { commission: /^1\.1\. __________, cu sediul/, viewing: /^1\.1\. __________, cu sediul/, exclusive_representation: /^__________, cu sediul/ }],
+// CR2: datele agenției pe care tipul le tipărește (în text sau în nota GDPR anexată) trebuie să existe; altfel
+// contractul nu se creează, iar mesajul numește ce lipsește. `null` = tipul nu tipărește acel câmp.
+const MISSING: [string[], string, Record<string, string | null>][] = [
+  [["legal_representative"], "Reprezentant legal lipsă", { commission: "lipsește reprezentantul legal", viewing: null, exclusive_representation: "lipsește reprezentantul legal" }],
+  [["legal_representative_title"], "Funcția reprezentantului lipsă", { commission: null, viewing: null, exclusive_representation: "lipsește funcția reprezentantului legal" }],
+  [["registered_address", "material_address"], "Sediul social și adresa biroului lipsă", { commission: "lipsește sediul", viewing: "lipsește sediul", exclusive_representation: "lipsește sediul" }],
+  [["material_address"], "Doar adresa biroului lipsă", { commission: null, viewing: null, exclusive_representation: null }],
+  [["cui"], "CUI lipsă", { commission: "lipsește CUI-ul", viewing: "lipsește CUI-ul", exclusive_representation: "lipsește CUI-ul" }],
+  [["trade_registry_number"], "Număr de înregistrare lipsă", { commission: "lipsește numărul de la Registrul Comerțului", viewing: "lipsește numărul de la Registrul Comerțului", exclusive_representation: "lipsește numărul de la Registrul Comerțului" }],
+  [["legal_name"], "Denumirea legală lipsă", { commission: "lipsește denumirea legală", viewing: "lipsește denumirea legală", exclusive_representation: "lipsește denumirea legală" }],
+  [["legal_representative", "cui"], "CUI și reprezentant legal lipsă", { commission: "lipsesc CUI-ul, reprezentantul legal", viewing: "lipsește CUI-ul", exclusive_representation: "lipsesc CUI-ul, reprezentantul legal" }],
 ];
-for (const [field, label, expected] of MISSING) {
+const readiness = async (userId: string) => {
+  actAs(userId);
+  const { getContractReadiness } = await import("@/lib/contracts.functions");
+  return (getContractReadiness as unknown as () => Promise<{ blocked: string | null; warning: string | null; templates: Record<string, string> }>)();
+};
+for (const [fields, label, expected] of MISSING) {
   for (const [kind, kindLabel] of AGENCY_KINDS) {
-    const pattern = expected[kind];
-    if (!pattern) {
-      works(AREA, `${label} — ${kindLabel}: câmpul nu se tipărește la acest tip`, async (say) => {
-        await without(field);
+    const gap = expected[kind];
+    if (!gap) {
+      works(AREA, `${label} — ${kindLabel}: câmpul nu se tipărește la acest tip, contractul se creează`, async (say) => {
+        for (const field of fields) await without(field);
         const row = await contract(await mustCreate(AGENT_A, await requestFor(kind)));
         expect(agencyLine(row.body)).not.toContain("__________");
-        say("Nu apare în textul contractului.");
+        expect((await pdfOf(row.id)).text).not.toMatch(/sediul în _{3,}|Comerțului _{3,}/);
+        expect((await readiness(AGENT_A)).templates[await templateId(kind)]).toBeUndefined();
+        say("Contract creat, fără spații goale în datele agenției.");
       });
       continue;
     }
-    defect(
-      { area: AREA, scenario: `${label} — ${kindLabel}`, verdict: "merge greșit", code: "D18", file: "src/lib/contracts/create.server.ts",
-        reason: "contractul se creează cu spațiu gol în datele agenției și fără niciun avertisment; agentul află doar dacă rulează verificarea dinaintea semnării, care numește numai CUI-ul" },
-      async (say) => {
-        await without(field);
-        const made = await createOnSite(AGENT_A, await requestFor(kind));
-        expect(made).toMatchObject({ warning: null });
-        const row = await contract((made as { id: string }).id);
-        const line = agencyLine(row.body);
-        expect(line).toMatch(pattern);
-        const messages = await preSignMessages(row.id);
-        expect(messages).toContain("Textul documentului conține spații necompletate.");
-        // Verificarea numește doar CUI-ul; pentru celelalte date ale agenției nu spune ce lipsește.
-        const named = messages.filter((message) => /agenți/i.test(message));
-        expect(named).toEqual(field === "cui" ? ["CUI agenție: câmp gol în contract."] : []);
-        say(`Creat fără avertisment, cu „__________” în datele agenției. La verificarea dinaintea semnării: „Textul documentului conține spații necompletate.”${field === "cui" ? " · „CUI agenție: câmp gol în contract.”" : ""}`);
-        return made;
-      },
-      (made) => { expect(JSON.stringify(made)).toMatch(/agenți/i); },
-    );
+    for (const [userId, who, hint] of [[AGENT_A, "agent", "Cere administratorului să completeze în Setări → Agenție."], [ADMIN_A, "administrator", "Completează în Setări → Agenție."]] as const) {
+      works(AREA, `${label} — ${kindLabel}, văzut de ${who}`, async (say) => {
+        for (const field of fields) await without(field);
+        const message = `Contractul nu poate fi creat: din datele agenției ${gap}. ${hint}`;
+        // De la deschiderea ferestrei „Document nou”…
+        expect((await readiness(userId)).templates[await templateId(kind)]).toBe(message);
+        // …și la creare, simplu și bilingv, fără ca vreun contract să rămână în urmă.
+        expect(await createOnSite(userId, await requestFor(kind))).toEqual({ refused: message });
+        expect(await createOnSite(userId, await requestFor(kind, { language: "en" }))).toEqual({ refused: message });
+        expect(await db().sql("select id from contracts")).toEqual([]);
+        say(message);
+      });
+    }
   }
 }
+
+works(AREA, "Date ale agenției lipsă: comodatul și închirierea, care nu le tipăresc, nu sunt oprite", async (say) => {
+  for (const field of ["legal_representative", "legal_representative_title", "cui", "trade_registry_number", "legal_name"]) await without(field);
+  for (const kind of ["loan_for_use", "rent_agreement"] as const) {
+    expect((await readiness(AGENT_A)).templates[await templateId(kind)], kind).toBeUndefined();
+    const row = await contract(await mustCreate(AGENT_A, await requestFor(kind)));
+    expect(row.body, kind).not.toMatch(/AGENTIA FICTIVA|cu sediul/);
+  }
+  say("Create fără mesaj.");
+});
+
+works(AREA, "Agenție cu toate datele: fereastra „Document nou” nu arată niciun mesaj", async (say) => {
+  expect(await readiness(AGENT_A)).toEqual({ blocked: null, warning: null, templates: {} });
+  say("Niciun mesaj.");
+});
+
+works(AREA, "Șablon propriu al agenției care nu tipărește reprezentantul legal: nu este oprit, cel standard da", async (say) => {
+  await without("legal_representative");
+  const { error, data } = await db().admin.from("contract_templates")
+    .insert({ organization_id: ORG_A, kind: "loan_for_use", name: "Comodat propriu", body: "CONTRACT\n{{agentie.denumire_legala}}, cu sediul în {{agentie.adresa}}, și {{comodant.nume}}.", is_active: true }).select("id").single();
+  expect(error).toBeNull();
+  const seen = await readiness(AGENT_A);
+  expect(seen.templates[(data as { id: string }).id]).toBeUndefined();
+  expect(seen.templates[await templateId("commission")]).toContain("lipsește reprezentantul legal");
+  say("Mesajul apare doar la tipul care tipărește câmpul lipsă.");
+});
 
 works(AREA, "Antetul PDF-ului când lipsesc CUI-ul și numărul de înregistrare: rândul lor dispare, fără spații goale", async (say) => {
   await without("cui"); await without("trade_registry_number");
   const pdf = flat((await pdfOf(await mustCreate(AGENT_A, await requestFor("rent_agreement")))).text);
-  expect(pdf).toContain("AGENTIA FICTIVA NORD IMOBILIARE SRL Bd. Inventat nr. 3, et. 2, birou 5");
+  expect(pdf).toContain(`AGENTIA FICTIVA NORD IMOBILIARE SRL ${SEAT}`);
   say("Antetul rămâne curat.");
 });
 
@@ -101,12 +152,12 @@ defect(
     reason: "textul contractului rămâne cel de la creare, dar antetul și subsolul PDF-ului iau datele de azi ale agenției: același document arată două denumiri și două adrese" },
   async (say) => {
     const id = await mustCreate(AGENT_A, await requestFor("commission"));
-    await db().pg.query("update organizations set legal_name = 'ALT NUME FICTIV IMOBILIARE SRL', material_address = 'Str. Mutată nr. 99', name = 'Alt Nume Fictiv' where id = $1", [ORG_A]);
+    await db().pg.query("update organizations set legal_name = 'ALT NUME FICTIV IMOBILIARE SRL', registered_address = 'Sector 2, Str. Mutată nr. 99', name = 'Alt Nume Fictiv' where id = $1", [ORG_A]);
     const pdf = flat((await pdfOf(id)).text);
-    expect(pdf).toContain("1.1. AGENTIA FICTIVA NORD IMOBILIARE SRL, cu sediul în Bd. Inventat nr. 3");
+    expect(pdf).toContain("1.1. AGENTIA FICTIVA NORD IMOBILIARE SRL, cu sediul în București, Sector 3, Str. Sediului");
     expect(pdf.slice(0, 120)).toContain("ALT NUME FICTIV IMOBILIARE SRL");
     expect(pdf).toContain("Str. Mutată nr. 99");
-    say("Antet: „ALT NUME FICTIV IMOBILIARE SRL … Str. Mutată nr. 99”; în text: „AGENTIA FICTIVA NORD IMOBILIARE SRL, cu sediul în Bd. Inventat nr. 3…”");
+    say("Antet: „ALT NUME FICTIV IMOBILIARE SRL … Str. Mutată nr. 99”; în text: „AGENTIA FICTIVA NORD IMOBILIARE SRL, cu sediul în București, Sector 3, Str. Sediului…”");
     return pdf;
   },
   (pdf) => { expect(pdf.slice(0, 120)).toContain("AGENTIA FICTIVA NORD IMOBILIARE SRL"); },

@@ -27,7 +27,8 @@ const OUT = process.env["DP1_OUT"];
 const TODAY: Record<ContractKind, string> = {
   rent_agreement: "55584cf7b29a0a0d1c4d5ce74b6b85fdfa49bfa999e1f5c9309fb250f9d795cc",
   exclusive_representation: "7964d585577fafc09ab832770138ca955fb0b4edc58919c351d20774dbace505",
-  commission: "b32254dc983de08ed22d36003c81b6361a64531b1893ebeed2ee7c2ad945a2bd",
+  // CR2: adresa imobilului are acum și localitatea și județul (singura diferență față de textul dinainte).
+  commission: "d220ef4509f50dca2ff3e01fcfe039ce5b56ccb2a7f38f2f2af9fa6b157e15d3",
   loan_for_use: "d7ccc1f1f6c10292d4ac8d9aad324083227ca1840ca2fdd9b0914bf5eb965328",
   viewing: "1e0a3e6929cae37c9f596e15409a072bcc3fafdb80f317d678b97dddb1e1dc83",
 };
@@ -345,5 +346,13 @@ describe("PDF cu patru semnatari", () => {
     await save("comision-gdpr", result.bytes);
     expect(result.layout.slots).toHaveLength(3);
     expect(gdprNoticeSigners(list).map((party) => party.fullName)).toEqual([ANA.fullName, MARA.fullName]);
+  });
+});
+
+describe("CR2: amprenta contractului de comision", () => {
+  it("față de textul dinainte s-a schimbat doar adresa imobilului, care are acum localitatea și județul", () => {
+    const text = textOf("commission");
+    expect(text).toContain(`situat în ${ADDRESS}, Orasul Test, Judetul Demo (referința HB-TEST-77)`);
+    expect(sha(text.replace(`${ADDRESS}, Orasul Test, Judetul Demo (referința`, `${ADDRESS} (referința`))).toBe("b32254dc983de08ed22d36003c81b6361a64531b1893ebeed2ee7c2ad945a2bd");
   });
 });
