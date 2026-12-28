@@ -1,5 +1,6 @@
 /** Reguli pure pentru Notificări și WhatsApp în aplicația de telefon (testate fără bază de date). */
 import { safeInternalPath } from "@/lib/host";
+import { phonePageUrl } from "@/lib/mobile-links";
 import { isWithinWhatsappWindow, WHATSAPP_NO_PHONE_MESSAGE, WHATSAPP_WINDOW_EXPIRED_MESSAGE, type WhatsappConversationView, type WhatsappTarget } from "@/lib/whatsapp/templates";
 
 /** Notificările arătate agentului: aceleași ca pe site (nerezolvate, fără raportul de publicare). */
@@ -74,7 +75,7 @@ export function notificationCollaboration(link: string | null | undefined): { pr
 /** Adresa de pe site a unei notificări fără ecran pe telefon. */
 export function notificationWebUrl(base: string, link: string | null | undefined): string | null {
   const path = safeInternalPath(link);
-  return path ? `${base.replace(/\/+$/, "")}${path}` : null;
+  return path ? phonePageUrl(base, path) : null;
 }
 
 export type MobileWhatsappStatus = "pending" | "sent" | "delivered" | "read" | "failed";

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
 import { apiGet, apiHandlers } from "@/lib/api-route";
+import { phoneLinkBase, phonePageUrl } from "@/lib/mobile-links";
 
 export const Route = createFileRoute("/api/public/mobile/links")({
   server: {
@@ -12,8 +13,8 @@ export const Route = createFileRoute("/api/public/mobile/links")({
         public: true,
         output: z.object({ forgotPasswordUrl: z.string(), webAppUrl: z.string(), privacyUrl: z.string() }),
         handler: async ({ request }) => {
-          const base = (process.env["LOVABLE_SITE_URL"] || new URL(request.url).origin).replace(/\/+$/, "");
-          return { forgotPasswordUrl: `${base}/forgot-password`, webAppUrl: `${base}/login`, privacyUrl: `${base}/politica-de-confidentialitate` };
+          const base = phoneLinkBase(request);
+          return { forgotPasswordUrl: phonePageUrl(base, "/forgot-password"), webAppUrl: phonePageUrl(base, "/login"), privacyUrl: phonePageUrl(base, "/politica-de-confidentialitate") };
         },
       }),
     ),

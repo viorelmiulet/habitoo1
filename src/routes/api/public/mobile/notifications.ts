@@ -3,6 +3,7 @@ import { z } from "zod/v4";
 
 import { ListNotificationsInput, ListNotificationsOutput } from "@/lib/api-schemas/mobile";
 import { apiGet, apiHandlers, apiPost } from "@/lib/api-route";
+import { phoneLinkBase } from "@/lib/mobile-links";
 import {
   NON_PORTAL_NOTIFICATION_FILTER,
   NOTIFICATION_TYPE_FILTER,
@@ -121,7 +122,7 @@ export const Route = createFileRoute("/api/public/mobile/notifications")({
             portalDays(),
           ]);
           if (list.error) throw list.error;
-          const base = process.env["LOVABLE_SITE_URL"] || new URL(request.url).origin;
+          const base = phoneLinkBase(request);
           const rows = list.data ?? [];
           return {
             notifications: rows.slice(0, NOTIFICATIONS_PAGE).map((row) => {

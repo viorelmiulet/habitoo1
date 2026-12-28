@@ -3,6 +3,7 @@ import { z } from "zod/v4";
 
 import { PortalOutcome, PropertyPortals, PublishingExtraOutcome } from "@/lib/api-schemas/mobile";
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
+import { phoneLinkBase } from "@/lib/mobile-links";
 import { mobilePortalRefusal, mobilePortalRows, mobilePortalRules } from "@/lib/mobile-portals";
 import { loadMobileExtrasState, loadMobilePortalContext, mobileExtraSavers } from "@/lib/mobile-portals.server";
 import { applyMobileExtras, mobileExtraRows } from "@/lib/mobile-publishing-extras";
@@ -40,8 +41,8 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id/portals"
             loadMobilePortalContext({ organizationId, propertyId: input.id, userId }),
             import("@/lib/property-completeness.server").then((module) => module.loadPropertyCompleteness(supabase as never, input.id)),
           ]);
-          // Logo-urile sunt fișierele site-ului: adresa lui publică, altfel gazda care a răspuns.
-          const origin = process.env["LOVABLE_SITE_URL"] || new URL(request.url).origin;
+          // Logo-urile sunt fișierele site-ului, de la adresa comună a linkurilor trimise către telefon.
+          const origin = phoneLinkBase(request);
           const blocked = matrix.contactBlocks?.[input.id] ?? null;
           const extras = await loadMobileExtrasState({ supabase, userId, organizationId, agentOnly, propertyId: input.id }, matrix.canManage);
           return {

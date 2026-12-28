@@ -3,6 +3,7 @@ import { z } from "zod/v4";
 
 import { DevelopmentPortals, DevelopmentPortalsSave, DevelopmentPortalsSaved } from "@/lib/api-schemas/mobile";
 import { apiGet, apiHandlers, apiPost } from "@/lib/api-route";
+import { phoneLinkBase } from "@/lib/mobile-links";
 
 export const Route = createFileRoute("/api/public/mobile/developments/$id/portals")({
   server: {
@@ -14,7 +15,7 @@ export const Route = createFileRoute("/api/public/mobile/developments/$id/portal
         output: DevelopmentPortals,
         handler: async ({ input, supabase, userId, request }) => {
           const m = await import("@/lib/mobile-developments.server");
-          return m.mobileDevelopmentPortals(supabase, userId, input.id, process.env["LOVABLE_SITE_URL"] || new URL(request.url).origin);
+          return m.mobileDevelopmentPortals(supabase, userId, input.id, phoneLinkBase(request));
         },
       }),
       apiPost({
