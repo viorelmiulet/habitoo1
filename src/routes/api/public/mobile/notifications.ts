@@ -7,6 +7,7 @@ import {
   NON_PORTAL_NOTIFICATION_FILTER,
   NOTIFICATION_TYPE_FILTER,
   NOTIFICATIONS_PAGE,
+  notificationCollaboration,
   notificationKind,
   notificationOpens,
   notificationWebUrl,
@@ -131,6 +132,7 @@ export const Route = createFileRoute("/api/public/mobile/notifications")({
                 read: Boolean(row.read_at),
                 opens,
                 webUrl: opens ? null : notificationWebUrl(base, row.link),
+                collaboration: notificationCollaboration(row.link),
               };
             }),
             hasMore: rows.length > NOTIFICATIONS_PAGE,

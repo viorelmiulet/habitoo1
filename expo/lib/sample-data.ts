@@ -15,6 +15,7 @@ import { type OwnerComment, type OwnerFilters, type OwnerListing, type OwnerList
 import type { ContractContactPrefill, ContractDraft, ContractForm, ContractPropertyPrefill, DraftCheck, IdentityScan, InventoryItem } from "./contract-new";
 import type { ContractDetail, ContractFilters, ContractLink, ContractList } from "./contracts";
 import type { Viewing } from "./schedule";
+import { type CollabClient, type CollabFilters, type CollabImportResult, type CollabOffer, type CollabOfferDetail, type CollabOfferPage, type CollabOverview, type CollabProposal, type CollabProposals, type CollabThread, collabNumber } from "./collaboration";
 
 let on = false;
 const listeners = new Set<() => void>();
@@ -159,6 +160,7 @@ export function sampleNotices(now = new Date()): Notice[] {
     { id: id(601), kind: "lead", title: "Lead nou: Cristina Mostră", body: "2 camere lângă parc, până la 100.000 €", createdAt: ago(18), read: false, opens: { screen: "lead", id: id(306) }, webUrl: null },
     { id: id(602), kind: "match", title: "Potrivire nouă pentru Ioana Model", body: "Apartament 3 camere, vedere spre parc", createdAt: ago(140), read: false, opens: { screen: "request", id: id(501) }, webUrl: null },
     { id: id(603), kind: "portal", title: "Anunț publicat", body: "Garsonieră renovată lângă metrou", createdAt: ago(60 * 27), read: true, opens: { screen: "property", id: id(102) }, webUrl: null },
+    { id: id(607), kind: "other", title: "Propunere de colaborare primită", body: "Agenția Model propune un client pentru „Apartament 3 camere, vedere spre parc”.", createdAt: ago(60 * 3), read: false, opens: null, webUrl: null, collaboration: { proposalId: id(952) } },
     { id: id(604), kind: "activity", title: "Vizionare mâine la 11:00", body: "Apartament 2 camere, bloc nou", createdAt: ago(60 * 29), read: true, opens: null, webUrl: null },
     { id: id(605), kind: "portal", title: "Anunț actualizat", body: "Apartament 3 camere, vedere spre parc", createdAt: ago(60 * 52), read: true, opens: { screen: "portals", id: id(101) }, webUrl: null },
     { id: id(606), kind: "portal", title: "Anunț publicat", body: "Apartament 2 camere, bloc nou", createdAt: ago(60 * 75), read: true, opens: { screen: "portals", id: id(104) }, webUrl: null },
@@ -802,4 +804,152 @@ export function sampleContractCreate(draft: ContractDraft): { id: string; warnin
 
 export function sampleContractInventory(contractId: string, items: InventoryItem[]) {
   changeSample(contractId, (c) => ({ ...c, inventory: items.map((item) => ({ ...item, translatedName: null, translatedCondition: null, translatedNotes: null })) }));
+}
+
+// Colaborare: made-up partner agencies, offers and proposals. Held in memory, so a proposal, a message or a status
+// change made in a screenshot stays until the app restarts.
+const COLLAB_PLACES = [
+  { value: '{"kind":"city","county":"exemplu","city":"orasul exemplu","zone":""}', label: "Orașul Exemplu — Exemplu", count: 4 },
+  { value: '{"kind":"zone","county":"exemplu","city":"orasul exemplu","zone":"parcul teilor"}', label: "Parcul Teilor — Orașul Exemplu", count: 2 },
+  { value: '{"kind":"zone","county":"exemplu","city":"orasul exemplu","zone":"centru"}', label: "Centru — Orașul Exemplu", count: 2 },
+];
+const COLLAB_AGENCIES = [{ id: id(971), name: "Agenția Model" }, { id: id(972), name: "Imobiliare Mostră" }];
+type SampleCollabOffer = CollabOffer & { deal: "sale" | "rent"; type: string; agencyId: string; zone: string; detail: Pick<CollabOfferDetail, "bathrooms" | "floor" | "buildYear" | "reference" | "terms" | "description">; photos: (string | null)[] };
+let collabOffers: SampleCollabOffer[] | null = null;
+function sampleCollab(): SampleCollabOffer[] {
+  const park = cover(require("../assets/sample-living-room.jpg"));
+  const studio = cover(require("../assets/sample-studio.jpg"));
+  const house = cover(require("../assets/sample-house.jpg"));
+  const flat = cover(require("../assets/sample-new-flat.jpg"));
+  const offer = (n: number, over: Partial<SampleCollabOffer> & Pick<SampleCollabOffer, "title" | "price" | "zone">): SampleCollabOffer => ({
+    id: id(930 + n), currency: "EUR", typeLabel: "Apartament", type: "apartment", transactionLabel: "Vânzare", deal: "sale", rooms: 2, surface: 54, place: `${over.zone}, Orașul Exemplu, Exemplu`,
+    commissionPercent: 1.5, agencyName: "Agenția Model", agencyId: id(971), agencyLogoUrl: null, photoUrl: flat, imported: false, myProposals: 0, photos: [flat, park],
+    detail: { bathrooms: 1, floor: 3, buildYear: 2016, reference: `HB-21${n}`, terms: "Comisionul se împarte la semnarea antecontractului.", description: "Apartament luminos, cu balcon și loc de parcare. Bloc nou, aproape de parc și de mijloacele de transport." },
+    ...over,
+  });
+  collabOffers ??= [
+    offer(1, { title: "Apartament 2 camere, Parcul Teilor", price: 96000, zone: "Parcul Teilor", myProposals: 1 }),
+    offer(2, { title: "Casă 4 camere cu grădină", price: 245000, zone: "Centru", typeLabel: "Casă / Vilă", type: "house", rooms: 4, surface: 160, commissionPercent: 2, agencyName: "Imobiliare Mostră", agencyId: id(972), photoUrl: house, photos: [house, park] }),
+    offer(3, { title: "Garsonieră mobilată lângă metrou", price: 380, zone: "Centru", typeLabel: "Garsonieră", type: "studio", transactionLabel: "Închiriere", deal: "rent", rooms: 1, surface: 32, commissionPercent: null, photoUrl: null, photos: [] }),
+    offer(4, { title: "Apartament 3 camere decomandat, vedere spre parc și două balcoane", price: 138500, zone: "Parcul Teilor", rooms: 3, surface: 78, agencyName: "Imobiliare Mostră", agencyId: id(972), imported: true, photoUrl: park, photos: [park, flat, studio] }),
+  ];
+  return collabOffers;
+}
+const stripCollab = ({ deal: _d, type: _t, agencyId: _a, zone: _z, detail: _x, photos: _p, ...offer }: SampleCollabOffer): CollabOffer => offer;
+
+export function sampleCollabOverview(): CollabOverview {
+  return {
+    participating: true, notice: null,
+    intro: "Proprietăți deschise spre colaborare de alte agenții Habitoo.",
+    types: [{ value: "apartment", label: "Apartament" }, { value: "house", label: "Casă / Vilă" }, { value: "studio", label: "Garsonieră" }],
+    transactions: [{ value: "all", label: "Vânzare și închiriere" }, { value: "sale", label: "Vânzare" }, { value: "rent", label: "Închiriere" }],
+    sorts: [{ value: "newest", label: "Cele mai noi" }, { value: "price-asc", label: "Preț crescător" }, { value: "price-desc", label: "Preț descrescător" }, { value: "commission-desc", label: "Comision descrescător" }],
+    agencies: COLLAB_AGENCIES, places: COLLAB_PLACES,
+  };
+}
+
+/** The made-up offers, narrowed and sorted the way the server does it, so the filters can be tried in a screenshot. */
+export function sampleCollabOffers(filters: CollabFilters, offset: number): CollabOfferPage {
+  const q = filters.q.trim().toLowerCase();
+  const min = collabNumber(filters.priceMin), max = collabNumber(filters.priceMax), rooms = collabNumber(filters.roomsMin), surface = collabNumber(filters.surfaceMin);
+  const found = sampleCollab().filter((o) =>
+    (!q || `${o.title} ${o.place}`.toLowerCase().includes(q)) &&
+    (!filters.transaction || o.deal === filters.transaction) &&
+    (!filters.propertyType || o.type === filters.propertyType) &&
+    (filters.places.length === 0 || filters.places.some((p) => p.label.startsWith("Orașul") || o.zone === p.label.split(" — ")[0])) &&
+    (min === null || (o.price ?? 0) >= min) && (max === null || (o.price ?? 0) <= max) &&
+    (rooms === null || (o.rooms ?? 0) >= rooms) && (surface === null || (o.surface ?? 0) >= surface) &&
+    (!filters.agency || o.agencyId === filters.agency.id));
+  const by: Record<string, (a: SampleCollabOffer, b: SampleCollabOffer) => number> = {
+    "price-asc": (a, b) => (a.price ?? 0) - (b.price ?? 0), "price-desc": (a, b) => (b.price ?? 0) - (a.price ?? 0), "commission-desc": (a, b) => (b.commissionPercent ?? -1) - (a.commissionPercent ?? -1),
+  };
+  const sort = by[filters.sort];
+  return { offers: offset === 0 ? (sort ? [...found].sort(sort) : found).map(stripCollab) : [], total: found.length, nextOffset: null };
+}
+
+let collabImports: Record<string, NonNullable<CollabOfferDetail["imported"]>> = {};
+export function sampleCollabOffer(offerId: string): CollabOfferDetail {
+  const found = sampleCollab().find((o) => o.id === offerId) ?? sampleCollab()[0]!;
+  const { agencyLogoUrl: _logo, photoUrl: _photo, imported, myProposals: _mine, ...base } = stripCollab(found);
+  const colleague = imported ? { propertyId: id(104), reference: "HB-1042", importedByName: "Radu Coleg", importedByMe: false, importedAt: ago(3), canOpen: false } : null;
+  return { ...base, ...found.detail, images: found.photos.filter((url): url is string => url !== null), imported: collabImports[found.id] ?? colleague };
+}
+
+/** A second press finds the import the first one made: the same listing, not another. */
+export function sampleCollabImport(offerId: string): CollabImportResult {
+  const existing = collabImports[offerId];
+  if (existing) return { ...existing, created: false, photos: 0 };
+  const state = { propertyId: id(101), reference: "HB-2077", importedByName: "Ana Exemplu", importedByMe: true, importedAt: new Date().toISOString(), canOpen: true };
+  collabImports = { ...collabImports, [offerId]: state };
+  const offer = sampleCollab().find((o) => o.id === offerId);
+  if (offer) offer.imported = true;
+  return { ...state, created: true, photos: 4 };
+}
+
+export function sampleCollabClients(q: string): CollabClient[] {
+  const all: CollabClient[] = [
+    { kind: "contact", id: id(401), label: "Ioana Model" },
+    { kind: "contact", id: id(402), label: "Radu Test" },
+    { kind: "lead", id: id(306), label: "Cristina Mostră" },
+  ];
+  const term = q.trim().toLowerCase();
+  return term ? all.filter((c) => c.label.toLowerCase().includes(term)) : all;
+}
+
+let collabThreads: CollabThread[] | null = null;
+function sampleThreads(): CollabThread[] {
+  const base = { propertyCity: "Orașul Exemplu", propertyCurrency: "EUR", canChangeStatus: true, statuses: SAMPLE_COLLAB_STATUSES.map(({ value, label }) => ({ value, label })) };
+  collabThreads ??= [
+    { ...base, id: id(951), propertyTitle: "Apartament 2 camere, Parcul Teilor", propertyPrice: 96000, commissionPercent: 1.5, status: "accepted", statusLabel: "Acceptată", statusTone: "success", clientLabel: "Ioana Model",
+      message: "Clienta are creditul aprobat și poate vizita în weekend.", createdAt: ago(2, 9), updatedAt: ago(0, 9), ownerAgencyName: "Agenția Model", requesterAgencyName: "Agenția Exemplu", requesterAgentName: "Ana Exemplu",
+      direction: "outgoing", messageCount: 2, photoUrl: sampleCollab()[0]!.photoUrl,
+      messages: [
+        { id: id(961), body: "Bună ziua, putem programa o vizionare sâmbătă la 11:00?", createdAt: ago(1, 14), senderName: "Ana Exemplu", agencyName: "Agenția Exemplu", mine: true },
+        { id: id(962), body: "Bună ziua, sâmbătă la 11:00 este în regulă. Vă aștept la adresă.", createdAt: ago(0, 9), senderName: "Mihai Model", agencyName: "Agenția Model", mine: false },
+      ] },
+    { ...base, id: id(952), propertyTitle: "Apartament 3 camere, vedere spre parc", propertyPrice: 142000, commissionPercent: 2, status: "pending", statusLabel: "În așteptare", statusTone: "info", clientLabel: "Dan Mostră",
+      message: null, createdAt: ago(0, 8), updatedAt: ago(0, 8), ownerAgencyName: "Agenția Exemplu", requesterAgencyName: "Agenția Model", requesterAgentName: "Mihai Model",
+      direction: "incoming", messageCount: 0, photoUrl: null, messages: [] },
+  ];
+  return collabThreads;
+}
+const SAMPLE_COLLAB_STATUSES = [
+  { value: "pending", label: "În așteptare", tone: "info" }, { value: "accepted", label: "Acceptată", tone: "success" }, { value: "viewing", label: "Vizionare programată", tone: "primary" },
+  { value: "declined", label: "Refuzată", tone: "danger" }, { value: "closed", label: "Închisă", tone: "neutral" },
+] as const;
+const summary = ({ messages: _m, canChangeStatus: _c, statuses: _s, ...p }: CollabThread): CollabProposal => p;
+
+export function sampleCollabProposals(): CollabProposals {
+  const all = sampleThreads().map(summary);
+  const incoming = all.filter((p) => p.direction === "incoming");
+  return { outgoing: all.filter((p) => p.direction === "outgoing"), incoming, incomingPending: incoming.filter((p) => p.status === "pending").length };
+}
+export function sampleCollabThread(proposalId: string): CollabThread {
+  return sampleThreads().find((t) => t.id === proposalId) ?? sampleThreads()[0]!;
+}
+const putThread = (next: CollabThread): CollabThread => {
+  collabThreads = sampleThreads().map((t) => (t.id === next.id ? next : t));
+  return next;
+};
+export function sampleCollabMessage(proposalId: string, body: string): CollabThread {
+  const thread = sampleCollabThread(proposalId);
+  const now = new Date().toISOString();
+  return putThread({ ...thread, updatedAt: now, messageCount: thread.messageCount + 1, messages: [...thread.messages, { id: id(9000 + thread.messages.length), body, createdAt: now, senderName: "Ana Exemplu", agencyName: "Agenția Exemplu", mine: true }] });
+}
+export function sampleCollabStatus(proposalId: string, status: string): CollabThread {
+  const found = SAMPLE_COLLAB_STATUSES.find((s) => s.value === status) ?? SAMPLE_COLLAB_STATUSES[0];
+  return putThread({ ...sampleCollabThread(proposalId), status: found.value, statusLabel: found.label, statusTone: found.tone });
+}
+export function sampleCollabPropose(offerId: string, client: CollabClient, message: string): string {
+  const offer = sampleCollab().find((o) => o.id === offerId) ?? sampleCollab()[0]!;
+  const now = new Date().toISOString();
+  const thread: CollabThread = {
+    id: id(953 + sampleThreads().length), propertyTitle: offer.title, propertyCity: "Orașul Exemplu", propertyPrice: offer.price, propertyCurrency: offer.currency, commissionPercent: offer.commissionPercent,
+    status: "pending", statusLabel: "În așteptare", statusTone: "info", clientLabel: client.label, message: message.trim() || null, createdAt: now, updatedAt: now, ownerAgencyName: offer.agencyName,
+    requesterAgencyName: "Agenția Exemplu", requesterAgentName: "Ana Exemplu", direction: "outgoing", messageCount: 0, photoUrl: offer.photoUrl, messages: [], canChangeStatus: true,
+    statuses: SAMPLE_COLLAB_STATUSES.map(({ value, label }) => ({ value, label })),
+  };
+  collabThreads = [thread, ...sampleThreads()];
+  offer.myProposals += 1;
+  return thread.id;
 }

@@ -12,6 +12,7 @@ import { useNow } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { type Notice, noticeRoute } from "@/lib/inbox";
+import { collabNoticeRoute } from "@/lib/collaboration";
 import { readable } from "@/lib/layout";
 import {
   type ChatNotice,
@@ -138,7 +139,7 @@ export default function NotificationsScreen() {
 
   const open = (notice: Notice) => {
     if (!notice.read) markRead(notice);
-    const route = noticeRoute(notice.opens);
+    const route = noticeRoute(notice.opens) ?? collabNoticeRoute(notice);
     if (route) router.push(route as Href);
     else if (notice.webUrl) Linking.openURL(notice.webUrl).catch(() => toast.show({ message: "Pagina nu a putut fi deschisă" }));
   };
@@ -306,7 +307,7 @@ export default function NotificationsScreen() {
             );
           }
           const item = row.notice;
-          const route = noticeRoute(item.opens);
+          const route = noticeRoute(item.opens) ?? collabNoticeRoute(item);
           const toneName = item.read ? null : (noticeTone(item.kind) ?? "copper");
           const tone = toneName ? tones[toneName] : null;
           const leadId = noticeLeadId(item);

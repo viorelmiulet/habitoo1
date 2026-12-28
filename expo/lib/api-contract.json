@@ -2176,6 +2176,61 @@
       }
     },
     {
+      "name": "createMobileCollaborationProposal",
+      "method": "POST",
+      "path": "/api/public/mobile/collaboration/proposals",
+      "file": "src/routes/api/public/mobile/collaboration.proposals.ts",
+      "summary": "Propune un client al agentului pe o ofertă parteneră; agenția sursă vede doar numele clientului.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "offerId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "lead"
+            ]
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "offerId",
+          "kind",
+          "clientId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "createMobileContact",
       "method": "POST",
       "path": "/api/public/mobile/contacts",
@@ -5173,6 +5228,649 @@
           "canConnect",
           "approachEnabled",
           "approachCost"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileCollaboration",
+      "method": "GET",
+      "path": "/api/public/mobile/collaboration",
+      "file": "src/routes/api/public/mobile/collaboration.ts",
+      "summary": "Colaborare: dacă agenția participă și alegerile din filtre (tipuri, agenții, locuri, sortări), ca pe site.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "participating": {
+            "type": "boolean"
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "intro": {
+            "type": "string"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "sorts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "agencies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "value",
+                "label",
+                "count"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "participating",
+          "notice",
+          "intro",
+          "types",
+          "transactions",
+          "sorts",
+          "agencies",
+          "places"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileCollaborationOffer",
+      "method": "GET",
+      "path": "/api/public/mobile/collaboration/offers/$id",
+      "file": "src/routes/api/public/mobile/collaboration.offers.$id.ts",
+      "summary": "Fișa unei oferte partenere: pozele și datele pe care le arată site-ul, plus importul activ al agenției.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "typeLabel": {
+            "type": "string"
+          },
+          "transactionLabel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rooms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "surface": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "place": {
+            "type": "string"
+          },
+          "commissionPercent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agencyName": {
+            "type": "string"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bathrooms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "buildYear": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "imported": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "propertyId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "reference": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "importedByName": {
+                    "type": "string"
+                  },
+                  "importedByMe": {
+                    "type": "boolean"
+                  },
+                  "importedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                  },
+                  "canOpen": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "propertyId",
+                  "reference",
+                  "importedByName",
+                  "importedByMe",
+                  "importedAt",
+                  "canOpen"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "price",
+          "currency",
+          "typeLabel",
+          "transactionLabel",
+          "rooms",
+          "surface",
+          "place",
+          "commissionPercent",
+          "agencyName",
+          "images",
+          "bathrooms",
+          "floor",
+          "buildYear",
+          "reference",
+          "terms",
+          "description",
+          "imported"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileCollaborationProposal",
+      "method": "GET",
+      "path": "/api/public/mobile/collaboration/proposals/$id",
+      "file": "src/routes/api/public/mobile/collaboration.proposals.$id.ts",
+      "summary": "O propunere a agenției, cu discuția ei și stările care se pot alege.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "propertyTitle": {
+            "type": "string"
+          },
+          "propertyCity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "propertyPrice": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "propertyCurrency": {
+            "type": "string"
+          },
+          "commissionPercent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "viewing",
+              "declined",
+              "closed"
+            ]
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "statusTone": {
+            "type": "string",
+            "enum": [
+              "info",
+              "success",
+              "primary",
+              "danger",
+              "neutral"
+            ]
+          },
+          "clientLabel": {
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "ownerAgencyName": {
+            "type": "string"
+          },
+          "requesterAgencyName": {
+            "type": "string"
+          },
+          "requesterAgentName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "outgoing",
+              "incoming"
+            ]
+          },
+          "messageCount": {
+            "type": "number"
+          },
+          "photoUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "body": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                },
+                "senderName": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "agencyName": {
+                  "type": "string"
+                },
+                "mine": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "body",
+                "createdAt",
+                "senderName",
+                "agencyName",
+                "mine"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "canChangeStatus": {
+            "type": "boolean"
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "accepted",
+                    "viewing",
+                    "declined",
+                    "closed"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "propertyTitle",
+          "propertyCity",
+          "propertyPrice",
+          "propertyCurrency",
+          "commissionPercent",
+          "status",
+          "statusLabel",
+          "statusTone",
+          "clientLabel",
+          "message",
+          "createdAt",
+          "updatedAt",
+          "ownerAgencyName",
+          "requesterAgencyName",
+          "requesterAgentName",
+          "direction",
+          "messageCount",
+          "photoUrl",
+          "messages",
+          "canChangeStatus",
+          "statuses"
         ],
         "additionalProperties": false
       }
@@ -10062,6 +10760,84 @@
       }
     },
     {
+      "name": "importMobileCollaborationOffer",
+      "method": "POST",
+      "path": "/api/public/mobile/collaboration/offers/$id/import",
+      "file": "src/routes/api/public/mobile/collaboration.offers.$id.import.ts",
+      "summary": "Importă oferta în portofoliul agentului, după confirmare; un import deja făcut de agenție întoarce anunțul existent.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "confirm": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "confirm"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "propertyId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "importedByName": {
+            "type": "string"
+          },
+          "importedByMe": {
+            "type": "boolean"
+          },
+          "importedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "canOpen": {
+            "type": "boolean"
+          },
+          "created": {
+            "type": "boolean"
+          },
+          "photos": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "propertyId",
+          "reference",
+          "importedByName",
+          "importedByMe",
+          "importedAt",
+          "canOpen",
+          "created",
+          "photos"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "importMobileOwnerListing",
       "method": "POST",
       "path": "/api/public/mobile/owner-listings/$id/import",
@@ -10599,6 +11375,642 @@
         },
         "required": [
           "requests"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobileCollaborationClients",
+      "method": "GET",
+      "path": "/api/public/mobile/collaboration/clients",
+      "file": "src/routes/api/public/mobile/collaboration.clients.ts",
+      "summary": "Contactele și lead-urile deschise ale agentului, pentru alegerea clientului propus.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "clients": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "contact",
+                    "lead"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "clients"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobileCollaborationOffers",
+      "method": "GET",
+      "path": "/api/public/mobile/collaboration/offers",
+      "file": "src/routes/api/public/mobile/collaboration.offers.ts",
+      "summary": "Ofertele partenere, cu filtrele și sortarea de pe site, câte 24.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "places": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 400
+            }
+          },
+          "propertyType": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "transaction": {
+            "type": "string",
+            "enum": [
+              "all",
+              "sale",
+              "rent"
+            ]
+          },
+          "priceMin": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priceMax": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "roomsMin": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 30
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "surfaceMin": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agencyId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "newest",
+              "price-asc",
+              "price-desc",
+              "commission-desc"
+            ]
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "offers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "price": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "typeLabel": {
+                  "type": "string"
+                },
+                "transactionLabel": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "rooms": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "surface": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "place": {
+                  "type": "string"
+                },
+                "commissionPercent": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "agencyName": {
+                  "type": "string"
+                },
+                "agencyLogoUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "photoUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "imported": {
+                  "type": "boolean"
+                },
+                "myProposals": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "price",
+                "currency",
+                "typeLabel",
+                "transactionLabel",
+                "rooms",
+                "surface",
+                "place",
+                "commissionPercent",
+                "agencyName",
+                "agencyLogoUrl",
+                "photoUrl",
+                "imported",
+                "myProposals"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "nextOffset": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "offers",
+          "total",
+          "nextOffset"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobileCollaborationProposals",
+      "method": "GET",
+      "path": "/api/public/mobile/collaboration/proposals",
+      "file": "src/routes/api/public/mobile/collaboration.proposals.ts",
+      "summary": "Propunerile trimise și cererile primite ale agenției, cele mai recente întâi.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "outgoing": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "propertyTitle": {
+                  "type": "string"
+                },
+                "propertyCity": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "propertyPrice": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "propertyCurrency": {
+                  "type": "string"
+                },
+                "commissionPercent": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "accepted",
+                    "viewing",
+                    "declined",
+                    "closed"
+                  ]
+                },
+                "statusLabel": {
+                  "type": "string"
+                },
+                "statusTone": {
+                  "type": "string",
+                  "enum": [
+                    "info",
+                    "success",
+                    "primary",
+                    "danger",
+                    "neutral"
+                  ]
+                },
+                "clientLabel": {
+                  "type": "string"
+                },
+                "message": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                },
+                "ownerAgencyName": {
+                  "type": "string"
+                },
+                "requesterAgencyName": {
+                  "type": "string"
+                },
+                "requesterAgentName": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "outgoing",
+                    "incoming"
+                  ]
+                },
+                "messageCount": {
+                  "type": "number"
+                },
+                "photoUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "propertyTitle",
+                "propertyCity",
+                "propertyPrice",
+                "propertyCurrency",
+                "commissionPercent",
+                "status",
+                "statusLabel",
+                "statusTone",
+                "clientLabel",
+                "message",
+                "createdAt",
+                "updatedAt",
+                "ownerAgencyName",
+                "requesterAgencyName",
+                "requesterAgentName",
+                "direction",
+                "messageCount",
+                "photoUrl"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "incoming": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "propertyTitle": {
+                  "type": "string"
+                },
+                "propertyCity": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "propertyPrice": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "propertyCurrency": {
+                  "type": "string"
+                },
+                "commissionPercent": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "accepted",
+                    "viewing",
+                    "declined",
+                    "closed"
+                  ]
+                },
+                "statusLabel": {
+                  "type": "string"
+                },
+                "statusTone": {
+                  "type": "string",
+                  "enum": [
+                    "info",
+                    "success",
+                    "primary",
+                    "danger",
+                    "neutral"
+                  ]
+                },
+                "clientLabel": {
+                  "type": "string"
+                },
+                "message": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                },
+                "ownerAgencyName": {
+                  "type": "string"
+                },
+                "requesterAgencyName": {
+                  "type": "string"
+                },
+                "requesterAgentName": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "outgoing",
+                    "incoming"
+                  ]
+                },
+                "messageCount": {
+                  "type": "number"
+                },
+                "photoUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "propertyTitle",
+                "propertyCity",
+                "propertyPrice",
+                "propertyCurrency",
+                "commissionPercent",
+                "status",
+                "statusLabel",
+                "statusTone",
+                "clientLabel",
+                "message",
+                "createdAt",
+                "updatedAt",
+                "ownerAgencyName",
+                "requesterAgencyName",
+                "requesterAgentName",
+                "direction",
+                "messageCount",
+                "photoUrl"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "incomingPending": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "outgoing",
+          "incoming",
+          "incomingPending"
         ],
         "additionalProperties": false
       }
@@ -11705,6 +13117,34 @@
                   "anyOf": [
                     {
                       "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "collaboration": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "proposalId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "proposalId"
+                      ],
+                      "additionalProperties": false
                     },
                     {
                       "type": "null"
@@ -13042,6 +14482,263 @@
           "url",
           "signed",
           "validMinutes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "postMobileCollaborationMessage",
+      "method": "POST",
+      "path": "/api/public/mobile/collaboration/proposals/$id/messages",
+      "file": "src/routes/api/public/mobile/collaboration.proposals.$id.messages.ts",
+      "summary": "Scrie un mesaj în discuția propunerii; întoarce discuția la zi.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "propertyTitle": {
+            "type": "string"
+          },
+          "propertyCity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "propertyPrice": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "propertyCurrency": {
+            "type": "string"
+          },
+          "commissionPercent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "viewing",
+              "declined",
+              "closed"
+            ]
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "statusTone": {
+            "type": "string",
+            "enum": [
+              "info",
+              "success",
+              "primary",
+              "danger",
+              "neutral"
+            ]
+          },
+          "clientLabel": {
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "ownerAgencyName": {
+            "type": "string"
+          },
+          "requesterAgencyName": {
+            "type": "string"
+          },
+          "requesterAgentName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "outgoing",
+              "incoming"
+            ]
+          },
+          "messageCount": {
+            "type": "number"
+          },
+          "photoUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "body": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                },
+                "senderName": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "agencyName": {
+                  "type": "string"
+                },
+                "mine": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "body",
+                "createdAt",
+                "senderName",
+                "agencyName",
+                "mine"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "canChangeStatus": {
+            "type": "boolean"
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "accepted",
+                    "viewing",
+                    "declined",
+                    "closed"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "propertyTitle",
+          "propertyCity",
+          "propertyPrice",
+          "propertyCurrency",
+          "commissionPercent",
+          "status",
+          "statusLabel",
+          "statusTone",
+          "clientLabel",
+          "message",
+          "createdAt",
+          "updatedAt",
+          "ownerAgencyName",
+          "requesterAgencyName",
+          "requesterAgentName",
+          "direction",
+          "messageCount",
+          "photoUrl",
+          "messages",
+          "canChangeStatus",
+          "statuses"
         ],
         "additionalProperties": false
       }
@@ -14893,6 +16590,268 @@
           "canWrite",
           "notice",
           "messages"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "setMobileCollaborationProposalStatus",
+      "method": "POST",
+      "path": "/api/public/mobile/collaboration/proposals/$id/status",
+      "file": "src/routes/api/public/mobile/collaboration.proposals.$id.status.ts",
+      "summary": "Schimbă starea propunerii, după regulile de pe site; întoarce propunerea la zi.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "viewing",
+              "declined",
+              "closed"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "propertyTitle": {
+            "type": "string"
+          },
+          "propertyCity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "propertyPrice": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "propertyCurrency": {
+            "type": "string"
+          },
+          "commissionPercent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "viewing",
+              "declined",
+              "closed"
+            ]
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "statusTone": {
+            "type": "string",
+            "enum": [
+              "info",
+              "success",
+              "primary",
+              "danger",
+              "neutral"
+            ]
+          },
+          "clientLabel": {
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "ownerAgencyName": {
+            "type": "string"
+          },
+          "requesterAgencyName": {
+            "type": "string"
+          },
+          "requesterAgentName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "outgoing",
+              "incoming"
+            ]
+          },
+          "messageCount": {
+            "type": "number"
+          },
+          "photoUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "body": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                },
+                "senderName": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "agencyName": {
+                  "type": "string"
+                },
+                "mine": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "body",
+                "createdAt",
+                "senderName",
+                "agencyName",
+                "mine"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "canChangeStatus": {
+            "type": "boolean"
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "accepted",
+                    "viewing",
+                    "declined",
+                    "closed"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "propertyTitle",
+          "propertyCity",
+          "propertyPrice",
+          "propertyCurrency",
+          "commissionPercent",
+          "status",
+          "statusLabel",
+          "statusTone",
+          "clientLabel",
+          "message",
+          "createdAt",
+          "updatedAt",
+          "ownerAgencyName",
+          "requesterAgencyName",
+          "requesterAgentName",
+          "direction",
+          "messageCount",
+          "photoUrl",
+          "messages",
+          "canChangeStatus",
+          "statuses"
         ],
         "additionalProperties": false
       }
@@ -17111,13 +19070,13 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:51c00f059f519d2fc079d82a7ace1b62b3ec7b12e057d7742c7532fd1d467c08",
+    "src/lib/api-schemas/mobile.ts": "sha256:6c45cc285fb4cb7b22bc1b41b68c03adf349642596fbad23a8c5fe29fe45ec6d",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
     "src/lib/collaboration-import.server.ts": "sha256:655ec803f6a845275a313363a071b3b9d0968bb71892fd56675f27173228db78",
     "src/lib/collaboration-import.ts": "sha256:09eb42365f2677f54ec1f55d8ac2efa26b8509b346fdd7315422d4d55ffee6a6",
-    "src/lib/collaboration.functions.ts": "sha256:a945a5821eb9144704e363d87ff1bb4133e8010a5c0406d1538e3afc11f65f81",
+    "src/lib/collaboration.functions.ts": "sha256:187457b79f65cde904d0a774c7b6adc26a08cb85c7039018a341f72d8fdf289b",
     "src/lib/collector/engine.server.ts": "sha256:f63ca9024b0d08bc7f4375ef987b5f9d2847e38696ce0d809863f08738ad3063",
     "src/lib/commissions-rates.server.ts": "sha256:19562a6fe5e5225b88e6c84639c5854b1ccb4c6faabe59b9e368ec4187c81b3d",
     "src/lib/company-lookup.ts": "sha256:c73f54f1c8983b1bc4e58f7a3ecb20c4f1ac4772cd5fc210959073cfd73a9719",
@@ -17181,11 +19140,12 @@
     "src/lib/mobile-api.ts": "sha256:ee3958eef8a6ca99b955e7533d4812aa3bca7f0761d8ef15b4ae5b3ba3d14dc0",
     "src/lib/mobile-argus.server.ts": "sha256:ddff192a5c09381c2f72c4126edcc18e1cc3cbb4055aad85305f6233ec4f7ebc",
     "src/lib/mobile-autofill.ts": "sha256:e5f775d14cf61c91320d445babc19baeb1a675e7dc446df0dfd8df10f2ef993a",
+    "src/lib/mobile-collaboration.server.ts": "sha256:10686483ed92b4895e3fc12662463bfbd43bec358595a2772cf91810b9e19cd5",
     "src/lib/mobile-contract-new.server.ts": "sha256:2d9daa413fafa3d8770b134b6db9118b77f7a4b96a375121544ea748654d4a80",
     "src/lib/mobile-contracts.server.ts": "sha256:2140759cea2f3e899c8dfd9ec777b7e856d68c34d11e85bdf08d51c6f8809df8",
     "src/lib/mobile-habi.server.ts": "sha256:f6299df83903c49455e9850686042f31d51a8c14fdf1d418f7d951a3df74cd68",
     "src/lib/mobile-habi.ts": "sha256:b0342bc06fc6d1cb88638b26907191254028e963cee92debf91055c80fe275e5",
-    "src/lib/mobile-inbox.ts": "sha256:1342c28b18057c93845ee69cd2874c560843fd3c158bf84fb114bfefc77c3c97",
+    "src/lib/mobile-inbox.ts": "sha256:4e275ac80504a059b266d246346a058dda5b2f6833a8d4144f39a4622b708fe0",
     "src/lib/mobile-owner-listings.server.ts": "sha256:def00446206f093281993bd02be07e5e4fab363593bf43d672a685b4608d4000",
     "src/lib/mobile-portals.server.ts": "sha256:77acc94fd6857ab64a90904f7496cf7b4fa1a4bd12dc1d5594f6baad2313cdb7",
     "src/lib/mobile-portals.ts": "sha256:4a5670c46477c22ffccbc32e267c561b3cca540f1618db848f6120347e7192d7",
@@ -17451,6 +19411,15 @@
     "src/routes/api/public/mobile/argus.types.ts": "sha256:416cc0e7ee5f423408a716bc23a96fe7f7c0b91ce69f6a510a712262db2b3387",
     "src/routes/api/public/mobile/call-note.request.ts": "sha256:c66adae94a2055ad9af5007c1baa22a3a048ddf0958c315b5f1de70cb5c7161e",
     "src/routes/api/public/mobile/call-note.ts": "sha256:d79fa56cf5108baa1a83ca08f4e27615314188412055b2c5c7f65753e4d70aab",
+    "src/routes/api/public/mobile/collaboration.clients.ts": "sha256:5828663b2aa252d6965d4a1d2285666fdb4a0449063193d1b72805c9be9585c7",
+    "src/routes/api/public/mobile/collaboration.offers.$id.import.ts": "sha256:edf9c496451e313e092411b64f6fae74da9d9ae6d0950989b0085b8bc5c5ae45",
+    "src/routes/api/public/mobile/collaboration.offers.$id.ts": "sha256:b76c630fd96d01cecc53c6017568bef7f6bee4604e4c00b6f9e022346fdc4379",
+    "src/routes/api/public/mobile/collaboration.offers.ts": "sha256:b479efec7c14b2a2103e4f53084870be84e31717ed55500ffab791bb868dc08d",
+    "src/routes/api/public/mobile/collaboration.proposals.$id.messages.ts": "sha256:08c9edeed4a84115367abd3fc4f115497ee3ed7a04861944f1881b6563ddf706",
+    "src/routes/api/public/mobile/collaboration.proposals.$id.status.ts": "sha256:039f1504e592d9bdbaa5782089280b3e56d88b9b119e492cdc45b205899bb356",
+    "src/routes/api/public/mobile/collaboration.proposals.$id.ts": "sha256:03d2ae925d90660d89804fb5e14418c56f63f6726474686a7f2ef112ddffeece",
+    "src/routes/api/public/mobile/collaboration.proposals.ts": "sha256:f59e413ab322c5d41ff5603a071b90740639cdf9f0b5b3137ee1d24e65ceced5",
+    "src/routes/api/public/mobile/collaboration.ts": "sha256:757d1592e39d03e0b3f242689ffaa90aee646395845862e1d357bfdc4c7c93c5",
     "src/routes/api/public/mobile/contacts.$id.summary.ts": "sha256:e37205c9468e2a3b2c01bd1894e8e3e90bcdabddb1ea461cd52f2bad15a5d1aa",
     "src/routes/api/public/mobile/contacts.$id.ts": "sha256:640283f270605a2cd01fd45772110035d3dd5244cd9a709f1b978192973b0ddc",
     "src/routes/api/public/mobile/contacts.ts": "sha256:0b2f6e89fe2910c3261ef2230291cb995f24197cf6860149dd426308e65485a8",
@@ -17487,7 +19456,7 @@
     "src/routes/api/public/mobile/match-alerts.ts": "sha256:2788019cb4ddb8696f10832a9935ac09f40792639d121b7b5588bddd6e6de4d6",
     "src/routes/api/public/mobile/matches.ts": "sha256:5cdbbd4b5bce598e4a506c63639806816f4e2f5747cb1335ea422abf447bef88",
     "src/routes/api/public/mobile/me.ts": "sha256:6d0006b5909a84092418a58f1844cf8601add49ed39983684253312ffaeaf8f2",
-    "src/routes/api/public/mobile/notifications.ts": "sha256:ff300a09d6092dde2895841025613b8454d289daf7e87d27f2f5799222c2e0e5",
+    "src/routes/api/public/mobile/notifications.ts": "sha256:ee2a04629f7a50db0c93620d55abaed23c1dce2817624499126de7bbee0e972d",
     "src/routes/api/public/mobile/owner-listings.$id.approach.ts": "sha256:80557e95cefd46ffa6db2cd8b716badd92b63b784de3661db7c3db931c7c7351",
     "src/routes/api/public/mobile/owner-listings.$id.comments.ts": "sha256:8218a8f2fc04c8c911d5ad192444903801e5cc36f727523a4bcfc65a01f88fab",
     "src/routes/api/public/mobile/owner-listings.$id.import.ts": "sha256:4c51b17feacd914cd81774421e65723058db2d11896cc8a86fd1ecd135a631a0",

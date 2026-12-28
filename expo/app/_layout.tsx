@@ -142,6 +142,11 @@ export default function RootLayout() {
                         <Stack.Screen name="owner-listings/[id]" options={{ title: "Anunț" }} />
                         <Stack.Screen name="owner-listings/argus-filters" options={{ title: "Filtre Argus" }} />
                         <Stack.Screen name="owner-listings/argus/[id]" options={{ title: "Anunț Argus" }} />
+                        <Stack.Screen name="collaboration/index" options={{ title: "Colaborare" }} />
+                        <Stack.Screen name="collaboration/filters" options={{ title: "Filtre" }} />
+                        <Stack.Screen name="collaboration/offer/[id]" options={{ title: "Ofertă" }} />
+                        <Stack.Screen name="collaboration/propose" options={{ title: "Propune unui client" }} />
+                        <Stack.Screen name="collaboration/proposal/[id]" options={{ title: "Propunere" }} />
                         <Stack.Screen name="contracts/index" options={{ title: "Contracte" }} />
                         <Stack.Screen name="contracts/[id]" options={{ title: "Contract" }} />
                         <Stack.Screen name="contracts/new" options={{ title: "Contract nou" }} />

@@ -404,6 +404,8 @@ export const Notification = z.object({
   opens: NotificationOpens.nullable(),
   /** Pagina de pe site a notificării, când telefonul nu are ecranul ei. */
   webUrl: z.string().nullable(),
+  /** Notificare de colaborare: propunerea la care se referă (`null` la cele vechi, fără propunere în legătură). */
+  collaboration: z.object({ proposalId: z.uuid().nullable() }).nullable().optional(),
 });
 
 export const ListNotificationsInput = z.object({
@@ -1077,3 +1079,139 @@ export const ContractDraftCheck = z.object({
 });
 export const ContractCreated = z.object({ id: z.uuid(), warning: z.string().nullable() });
 export const ContractInventoryAsk = z.object({ id: z.uuid(), items: z.array(ContractInventoryItem).max(100) });
+
+/* ---------- MB6: Colaborare între agenții ---------- */
+
+const CollaborationOption = z.object({ value: z.string(), label: z.string() });
+export const CollaborationStatus = z.enum(["pending", "accepted", "viewing", "declined", "closed"]);
+
+export const CollaborationOverview = z.object({
+  /** Agenția participă la Colaborare; altfel ofertele lipsesc și rămân doar propunerile începute. */
+  participating: z.boolean(),
+  /** Explicația de pe site pentru agenția care nu participă. */
+  notice: z.object({ title: z.string(), text: z.string() }).nullable(),
+  intro: z.string(),
+  types: z.array(CollaborationOption),
+  transactions: z.array(CollaborationOption),
+  sorts: z.array(CollaborationOption),
+  agencies: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  /** Județele, localitățile și zonele care au oferte; `value` se trimite înapoi neschimbat în filtrul `places`. */
+  places: z.array(z.object({ value: z.string(), label: z.string(), count: z.number() })),
+});
+
+export const CollaborationOfferFilters = z.object({
+  q: z.string().trim().max(120).optional(),
+  places: z.array(z.string().max(400)).max(30).optional(),
+  propertyType: z.string().trim().max(40).optional(),
+  transaction: z.enum(["all", "sale", "rent"]).optional(),
+  priceMin: z.number().nonnegative().nullable().optional(),
+  priceMax: z.number().nonnegative().nullable().optional(),
+  roomsMin: z.number().int().min(0).max(30).nullable().optional(),
+  surfaceMin: z.number().nonnegative().nullable().optional(),
+  agencyId: z.uuid().optional(),
+  sort: z.enum(["newest", "price-asc", "price-desc", "commission-desc"]).optional(),
+  offset: z.number().int().min(0).max(100000).optional(),
+});
+
+export const CollaborationOfferSummary = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  price: z.number().nullable(),
+  currency: z.string(),
+  typeLabel: z.string(),
+  transactionLabel: z.string().nullable(),
+  rooms: z.number().nullable(),
+  surface: z.number().nullable(),
+  /** Zonă, localitate, județ — ca pe site. */
+  place: z.string(),
+  commissionPercent: z.number().nullable(),
+  agencyName: z.string(),
+  agencyLogoUrl: z.string().nullable(),
+  photoUrl: z.string().nullable(),
+  /** Agenția mea are un import activ al ofertei. */
+  imported: z.boolean(),
+  myProposals: z.number(),
+});
+
+export const CollaborationOfferPage = z.object({
+  offers: z.array(CollaborationOfferSummary),
+  total: z.number(),
+  /** De unde continuă lista; `null` la capăt. */
+  nextOffset: z.number().nullable(),
+});
+
+export const CollaborationImportState = z.object({
+  propertyId: z.uuid(),
+  reference: z.string().nullable(),
+  importedByName: z.string(),
+  importedByMe: z.boolean(),
+  importedAt: timestamp,
+  /** Anunțul importat e în portofoliul pe care îl vede agentul. */
+  canOpen: z.boolean(),
+});
+
+export const CollaborationOfferDetail = CollaborationOfferSummary.omit({ imported: true, myProposals: true, photoUrl: true, agencyLogoUrl: true }).extend({
+  images: z.array(z.string()),
+  bathrooms: z.number().nullable(),
+  floor: z.number().nullable(),
+  buildYear: z.number().nullable(),
+  reference: z.string().nullable(),
+  terms: z.string().nullable(),
+  description: z.string().nullable(),
+  /** Importul activ al agenției mele; `null` când oferta se poate importa. */
+  imported: CollaborationImportState.nullable(),
+});
+
+export const CollaborationImportAsk = z.object({ id: z.uuid(), confirm: z.boolean() });
+export const CollaborationImportResult = CollaborationImportState.extend({
+  /** `false` = agenția avea deja un import activ; nu s-a creat un al doilea anunț. */
+  created: z.boolean(),
+  photos: z.number(),
+});
+
+export const CollaborationClients = z.object({
+  clients: z.array(z.object({ kind: z.enum(["contact", "lead"]), id: z.uuid(), label: z.string() })),
+});
+
+export const CollaborationProposalAsk = z.object({
+  offerId: z.uuid(),
+  kind: z.enum(["contact", "lead"]),
+  clientId: z.uuid(),
+  message: z.string().trim().max(2000).optional(),
+});
+
+export const CollaborationProposalSummary = z.object({
+  id: z.uuid(),
+  propertyTitle: z.string(),
+  propertyCity: z.string().nullable(),
+  propertyPrice: z.number().nullable(),
+  propertyCurrency: z.string(),
+  commissionPercent: z.number().nullable(),
+  status: CollaborationStatus,
+  statusLabel: z.string(),
+  statusTone: z.enum(["info", "success", "primary", "danger", "neutral"]),
+  clientLabel: z.string(),
+  message: z.string().nullable(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+  ownerAgencyName: z.string(),
+  requesterAgencyName: z.string(),
+  requesterAgentName: z.string().nullable(),
+  /** Propunere trimisă de agenția mea sau primită pe un anunț al ei. */
+  direction: z.enum(["outgoing", "incoming"]),
+  messageCount: z.number(),
+  photoUrl: z.string().nullable(),
+});
+
+export const CollaborationProposals = z.object({
+  outgoing: z.array(CollaborationProposalSummary),
+  incoming: z.array(CollaborationProposalSummary),
+  incomingPending: z.number(),
+});
+
+export const CollaborationProposalDetail = CollaborationProposalSummary.extend({
+  messages: z.array(z.object({ id: z.uuid(), body: z.string(), createdAt: timestamp, senderName: z.string().nullable(), agencyName: z.string(), mine: z.boolean() })),
+  canChangeStatus: z.boolean(),
+  /** Stările care se pot alege, în ordinea de pe site. */
+  statuses: z.array(z.object({ value: CollaborationStatus, label: z.string() })),
+});

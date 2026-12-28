@@ -490,6 +490,20 @@ export function createMobileActivity(input: CreateMobileActivityInput): Promise<
   return api.post<CreateMobileActivityOutput>(`/api/public/mobile/activities`, input).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["call","meeting","viewing","task","email","followup","note"]},"status":{"enum":["planned","done","cancelled"]}}}) as CreateMobileActivityOutput);
 }
 
+export interface CreateMobileCollaborationProposalInput {
+  offerId: string;
+  kind: "contact" | "lead";
+  clientId: string;
+  message?: string;
+}
+export interface CreateMobileCollaborationProposalOutput {
+  id: string;
+}
+/** Propune un client al agentului pe o ofertă parteneră; agenția sursă vede doar numele clientului. */
+export function createMobileCollaborationProposal(input: CreateMobileCollaborationProposalInput): Promise<CreateMobileCollaborationProposalOutput> {
+  return api.post<CreateMobileCollaborationProposalOutput>(`/api/public/mobile/collaboration/proposals`, input);
+}
+
 export interface CreateMobileContactInput {
   firstName: string;
   lastName?: string;
@@ -1073,6 +1087,120 @@ export interface GetMobileArgusStatusOutput {
 /** Starea filei Argus pentru agenția apelantului: conectat sau nu, cine îl poate conecta și costul mesajului de abordare. Fără cheie și fără token. */
 export function getMobileArgusStatus(): Promise<GetMobileArgusStatusOutput> {
   return api.get<GetMobileArgusStatusOutput>(`/api/public/mobile/argus`);
+}
+
+export interface GetMobileCollaborationOutput {
+  participating: boolean;
+  notice: {
+    title: string;
+    text: string;
+  } | null;
+  intro: string;
+  types: {
+    value: string;
+    label: string;
+  }[];
+  transactions: {
+    value: string;
+    label: string;
+  }[];
+  sorts: {
+    value: string;
+    label: string;
+  }[];
+  agencies: {
+    id: string;
+    name: string;
+  }[];
+  places: {
+    value: string;
+    label: string;
+    count: number;
+  }[];
+}
+/** Colaborare: dacă agenția participă și alegerile din filtre (tipuri, agenții, locuri, sortări), ca pe site. */
+export function getMobileCollaboration(): Promise<GetMobileCollaborationOutput> {
+  return api.get<GetMobileCollaborationOutput>(`/api/public/mobile/collaboration`);
+}
+
+export interface GetMobileCollaborationOfferInput {
+  id: string;
+}
+export interface GetMobileCollaborationOfferOutput {
+  id: string;
+  title: string;
+  price: number | null;
+  currency: string;
+  typeLabel: string;
+  transactionLabel: string | null;
+  rooms: number | null;
+  surface: number | null;
+  place: string;
+  commissionPercent: number | null;
+  agencyName: string;
+  images: string[];
+  bathrooms: number | null;
+  floor: number | null;
+  buildYear: number | null;
+  reference: string | null;
+  terms: string | null;
+  description: string | null;
+  imported: {
+    propertyId: string;
+    reference: string | null;
+    importedByName: string;
+    importedByMe: boolean;
+    importedAt: string;
+    canOpen: boolean;
+  } | null;
+}
+/** Fișa unei oferte partenere: pozele și datele pe care le arată site-ul, plus importul activ al agenției. */
+export function getMobileCollaborationOffer(input: GetMobileCollaborationOfferInput): Promise<GetMobileCollaborationOfferOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobileCollaborationOfferOutput>(`/api/public/mobile/collaboration/offers/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetMobileCollaborationProposalInput {
+  id: string;
+}
+export interface GetMobileCollaborationProposalOutput {
+  id: string;
+  propertyTitle: string;
+  propertyCity: string | null;
+  propertyPrice: number | null;
+  propertyCurrency: string;
+  commissionPercent: number | null;
+  status: "pending" | "accepted" | "viewing" | "declined" | "closed" | "__unknown__";
+  statusLabel: string;
+  statusTone: "info" | "success" | "primary" | "danger" | "neutral" | "__unknown__";
+  clientLabel: string;
+  message: string | null;
+  createdAt: string;
+  updatedAt: string;
+  ownerAgencyName: string;
+  requesterAgencyName: string;
+  requesterAgentName: string | null;
+  direction: "outgoing" | "incoming" | "__unknown__";
+  messageCount: number;
+  photoUrl: string | null;
+  messages: {
+    id: string;
+    body: string;
+    createdAt: string;
+    senderName: string | null;
+    agencyName: string;
+    mine: boolean;
+  }[];
+  canChangeStatus: boolean;
+  statuses: {
+    value: "pending" | "accepted" | "viewing" | "declined" | "closed" | "__unknown__";
+    label: string;
+  }[];
+}
+/** O propunere a agenției, cu discuția ei și stările care se pot alege. */
+export function getMobileCollaborationProposal(input: GetMobileCollaborationProposalInput): Promise<GetMobileCollaborationProposalOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobileCollaborationProposalOutput>(`/api/public/mobile/collaboration/proposals/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"status":{"enum":["pending","accepted","viewing","declined","closed"]},"statusTone":{"enum":["info","success","primary","danger","neutral"]},"direction":{"enum":["outgoing","incoming"]},"statuses":{"items":{"props":{"value":{"enum":["pending","accepted","viewing","declined","closed"]}}}}}}) as GetMobileCollaborationProposalOutput);
 }
 
 export interface GetMobileContactInput {
@@ -1974,6 +2102,26 @@ export function getMobileWhatsappThread(input: GetMobileWhatsappThreadInput = {}
   return api.get<GetMobileWhatsappThreadOutput>(`/api/public/mobile/whatsapp/thread` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"messages":{"items":{"props":{"status":{"enum":["pending","sent","delivered","read","failed"]}}}}}}) as GetMobileWhatsappThreadOutput);
 }
 
+export interface ImportMobileCollaborationOfferInput {
+  id: string;
+  confirm: boolean;
+}
+export interface ImportMobileCollaborationOfferOutput {
+  propertyId: string;
+  reference: string | null;
+  importedByName: string;
+  importedByMe: boolean;
+  importedAt: string;
+  canOpen: boolean;
+  created: boolean;
+  photos: number;
+}
+/** Importă oferta în portofoliul agentului, după confirmare; un import deja făcut de agenție întoarce anunțul existent. */
+export function importMobileCollaborationOffer(input: ImportMobileCollaborationOfferInput): Promise<ImportMobileCollaborationOfferOutput> {
+  const { id, ...rest } = input;
+  return api.post<ImportMobileCollaborationOfferOutput>(`/api/public/mobile/collaboration/offers/${encodeURIComponent(String(id))}/import`, rest);
+}
+
 export interface ImportMobileOwnerListingInput {
   id: string;
   consent: boolean;
@@ -2091,6 +2239,113 @@ export interface ListMobileCallRequestsOutput {
 /** Cererile contactului sau ale lead-ului pe care agentul le poate completa dintr-o notiță de apel. */
 export function listMobileCallRequests(input: ListMobileCallRequestsInput): Promise<ListMobileCallRequestsOutput> {
   return api.get<ListMobileCallRequestsOutput>(`/api/public/mobile/call-note/request` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface ListMobileCollaborationClientsInput {
+  q?: string;
+}
+export interface ListMobileCollaborationClientsOutput {
+  clients: {
+    kind: "contact" | "lead" | "__unknown__";
+    id: string;
+    label: string;
+  }[];
+}
+/** Contactele și lead-urile deschise ale agentului, pentru alegerea clientului propus. */
+export function listMobileCollaborationClients(input: ListMobileCollaborationClientsInput = {}): Promise<ListMobileCollaborationClientsOutput> {
+  return api.get<ListMobileCollaborationClientsOutput>(`/api/public/mobile/collaboration/clients` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"clients":{"items":{"props":{"kind":{"enum":["contact","lead"]}}}}}}) as ListMobileCollaborationClientsOutput);
+}
+
+export interface ListMobileCollaborationOffersInput {
+  q?: string;
+  /**
+   * @maxItems 30
+   */
+  places?: string[];
+  propertyType?: string;
+  transaction?: "all" | "sale" | "rent";
+  priceMin?: number | null;
+  priceMax?: number | null;
+  roomsMin?: number | null;
+  surfaceMin?: number | null;
+  agencyId?: string;
+  sort?: "newest" | "price-asc" | "price-desc" | "commission-desc";
+  offset?: number;
+}
+export interface ListMobileCollaborationOffersOutput {
+  offers: {
+    id: string;
+    title: string;
+    price: number | null;
+    currency: string;
+    typeLabel: string;
+    transactionLabel: string | null;
+    rooms: number | null;
+    surface: number | null;
+    place: string;
+    commissionPercent: number | null;
+    agencyName: string;
+    agencyLogoUrl: string | null;
+    photoUrl: string | null;
+    imported: boolean;
+    myProposals: number;
+  }[];
+  total: number;
+  nextOffset: number | null;
+}
+/** Ofertele partenere, cu filtrele și sortarea de pe site, câte 24. */
+export function listMobileCollaborationOffers(input: ListMobileCollaborationOffersInput = {}): Promise<ListMobileCollaborationOffersOutput> {
+  return api.get<ListMobileCollaborationOffersOutput>(`/api/public/mobile/collaboration/offers` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface ListMobileCollaborationProposalsOutput {
+  outgoing: {
+    id: string;
+    propertyTitle: string;
+    propertyCity: string | null;
+    propertyPrice: number | null;
+    propertyCurrency: string;
+    commissionPercent: number | null;
+    status: "pending" | "accepted" | "viewing" | "declined" | "closed" | "__unknown__";
+    statusLabel: string;
+    statusTone: "info" | "success" | "primary" | "danger" | "neutral" | "__unknown__";
+    clientLabel: string;
+    message: string | null;
+    createdAt: string;
+    updatedAt: string;
+    ownerAgencyName: string;
+    requesterAgencyName: string;
+    requesterAgentName: string | null;
+    direction: "outgoing" | "incoming" | "__unknown__";
+    messageCount: number;
+    photoUrl: string | null;
+  }[];
+  incoming: {
+    id: string;
+    propertyTitle: string;
+    propertyCity: string | null;
+    propertyPrice: number | null;
+    propertyCurrency: string;
+    commissionPercent: number | null;
+    status: "pending" | "accepted" | "viewing" | "declined" | "closed" | "__unknown__";
+    statusLabel: string;
+    statusTone: "info" | "success" | "primary" | "danger" | "neutral" | "__unknown__";
+    clientLabel: string;
+    message: string | null;
+    createdAt: string;
+    updatedAt: string;
+    ownerAgencyName: string;
+    requesterAgencyName: string;
+    requesterAgentName: string | null;
+    direction: "outgoing" | "incoming" | "__unknown__";
+    messageCount: number;
+    photoUrl: string | null;
+  }[];
+  incomingPending: number;
+}
+/** Propunerile trimise și cererile primite ale agenției, cele mai recente întâi. */
+export function listMobileCollaborationProposals(): Promise<ListMobileCollaborationProposalsOutput> {
+  return api.get<ListMobileCollaborationProposalsOutput>(`/api/public/mobile/collaboration/proposals`).then((data) => _knownEnums(data, {"props":{"outgoing":{"items":{"props":{"status":{"enum":["pending","accepted","viewing","declined","closed"]},"statusTone":{"enum":["info","success","primary","danger","neutral"]},"direction":{"enum":["outgoing","incoming"]}}}},"incoming":{"items":{"props":{"status":{"enum":["pending","accepted","viewing","declined","closed"]},"statusTone":{"enum":["info","success","primary","danger","neutral"]},"direction":{"enum":["outgoing","incoming"]}}}}}}) as ListMobileCollaborationProposalsOutput);
 }
 
 export interface ListMobileContactsInput {
@@ -2310,6 +2565,9 @@ export interface ListMobileNotificationsOutput {
       id: string | null;
     } | null;
     webUrl: string | null;
+    collaboration?: {
+      proposalId: string | null;
+    } | null;
   }[];
   hasMore: boolean;
   unread: number;
@@ -2589,6 +2847,50 @@ export interface OpenMobileContractDocumentOutput {
 export function openMobileContractDocument(input: OpenMobileContractDocumentInput): Promise<OpenMobileContractDocumentOutput> {
   const { id, ...rest } = input;
   return api.post<OpenMobileContractDocumentOutput>(`/api/public/mobile/contracts/${encodeURIComponent(String(id))}/document`, rest);
+}
+
+export interface PostMobileCollaborationMessageInput {
+  id: string;
+  body: string;
+}
+export interface PostMobileCollaborationMessageOutput {
+  id: string;
+  propertyTitle: string;
+  propertyCity: string | null;
+  propertyPrice: number | null;
+  propertyCurrency: string;
+  commissionPercent: number | null;
+  status: "pending" | "accepted" | "viewing" | "declined" | "closed" | "__unknown__";
+  statusLabel: string;
+  statusTone: "info" | "success" | "primary" | "danger" | "neutral" | "__unknown__";
+  clientLabel: string;
+  message: string | null;
+  createdAt: string;
+  updatedAt: string;
+  ownerAgencyName: string;
+  requesterAgencyName: string;
+  requesterAgentName: string | null;
+  direction: "outgoing" | "incoming" | "__unknown__";
+  messageCount: number;
+  photoUrl: string | null;
+  messages: {
+    id: string;
+    body: string;
+    createdAt: string;
+    senderName: string | null;
+    agencyName: string;
+    mine: boolean;
+  }[];
+  canChangeStatus: boolean;
+  statuses: {
+    value: "pending" | "accepted" | "viewing" | "declined" | "closed" | "__unknown__";
+    label: string;
+  }[];
+}
+/** Scrie un mesaj în discuția propunerii; întoarce discuția la zi. */
+export function postMobileCollaborationMessage(input: PostMobileCollaborationMessageInput): Promise<PostMobileCollaborationMessageOutput> {
+  const { id, ...rest } = input;
+  return api.post<PostMobileCollaborationMessageOutput>(`/api/public/mobile/collaboration/proposals/${encodeURIComponent(String(id))}/messages`, rest).then((data) => _knownEnums(data, {"props":{"status":{"enum":["pending","accepted","viewing","declined","closed"]},"statusTone":{"enum":["info","success","primary","danger","neutral"]},"direction":{"enum":["outgoing","incoming"]},"statuses":{"items":{"props":{"value":{"enum":["pending","accepted","viewing","declined","closed"]}}}}}}) as PostMobileCollaborationMessageOutput);
 }
 
 export interface PrepareMobileMatchAlertDraftInput {
@@ -2979,6 +3281,50 @@ export interface SendMobileWhatsappTextOutput {
 /** Trimite un mesaj text de pe numărul agentului, cu aceleași limite ca pe site; întoarce conversația la zi. */
 export function sendMobileWhatsappText(input: SendMobileWhatsappTextInput): Promise<SendMobileWhatsappTextOutput> {
   return api.post<SendMobileWhatsappTextOutput>(`/api/public/mobile/whatsapp/thread`, input).then((data) => _knownEnums(data, {"props":{"messages":{"items":{"props":{"status":{"enum":["pending","sent","delivered","read","failed"]}}}}}}) as SendMobileWhatsappTextOutput);
+}
+
+export interface SetMobileCollaborationProposalStatusInput {
+  id: string;
+  status: "pending" | "accepted" | "viewing" | "declined" | "closed";
+}
+export interface SetMobileCollaborationProposalStatusOutput {
+  id: string;
+  propertyTitle: string;
+  propertyCity: string | null;
+  propertyPrice: number | null;
+  propertyCurrency: string;
+  commissionPercent: number | null;
+  status: "pending" | "accepted" | "viewing" | "declined" | "closed" | "__unknown__";
+  statusLabel: string;
+  statusTone: "info" | "success" | "primary" | "danger" | "neutral" | "__unknown__";
+  clientLabel: string;
+  message: string | null;
+  createdAt: string;
+  updatedAt: string;
+  ownerAgencyName: string;
+  requesterAgencyName: string;
+  requesterAgentName: string | null;
+  direction: "outgoing" | "incoming" | "__unknown__";
+  messageCount: number;
+  photoUrl: string | null;
+  messages: {
+    id: string;
+    body: string;
+    createdAt: string;
+    senderName: string | null;
+    agencyName: string;
+    mine: boolean;
+  }[];
+  canChangeStatus: boolean;
+  statuses: {
+    value: "pending" | "accepted" | "viewing" | "declined" | "closed" | "__unknown__";
+    label: string;
+  }[];
+}
+/** Schimbă starea propunerii, după regulile de pe site; întoarce propunerea la zi. */
+export function setMobileCollaborationProposalStatus(input: SetMobileCollaborationProposalStatusInput): Promise<SetMobileCollaborationProposalStatusOutput> {
+  const { id, ...rest } = input;
+  return api.post<SetMobileCollaborationProposalStatusOutput>(`/api/public/mobile/collaboration/proposals/${encodeURIComponent(String(id))}/status`, rest).then((data) => _knownEnums(data, {"props":{"status":{"enum":["pending","accepted","viewing","declined","closed"]},"statusTone":{"enum":["info","success","primary","danger","neutral"]},"direction":{"enum":["outgoing","incoming"]},"statuses":{"items":{"props":{"value":{"enum":["pending","accepted","viewing","declined","closed"]}}}}}}) as SetMobileCollaborationProposalStatusOutput);
 }
 
 export interface SetMobileContractTranslationReviewInput {

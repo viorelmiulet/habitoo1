@@ -61,6 +61,16 @@ export function notificationOpens(link: string | null | undefined): Notification
   return null;
 }
 
+/** Notificarea duce la pagina Colaborare a site-ului: propunerea din legătură, când există (cele vechi nu o au). */
+export function notificationCollaboration(link: string | null | undefined): { proposalId: string | null } | null {
+  const path = safeInternalPath(link);
+  if (!path) return null;
+  const [route = "", query = ""] = path.split("?");
+  if (route !== "/app/collaboration") return null;
+  const id = new URLSearchParams(query).get("propunere");
+  return { proposalId: id && new RegExp(`^${UUID}$`, "i").test(id) ? id.toLowerCase() : null };
+}
+
 /** Adresa de pe site a unei notificări fără ecran pe telefon. */
 export function notificationWebUrl(base: string, link: string | null | undefined): string | null {
   const path = safeInternalPath(link);

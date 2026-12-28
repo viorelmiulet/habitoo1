@@ -196,6 +196,7 @@ import { Route as ApiPublicMobileAgentsRouteImport } from './routes/api/public/m
 import { Route as ApiPublicMobileAiRouteImport } from './routes/api/public/mobile/ai'
 import { Route as ApiPublicMobileArgusRouteImport } from './routes/api/public/mobile/argus'
 import { Route as ApiPublicMobileCallNoteRouteImport } from './routes/api/public/mobile/call-note'
+import { Route as ApiPublicMobileCollaborationRouteImport } from './routes/api/public/mobile/collaboration'
 import { Route as ApiPublicMobileContactsRouteImport } from './routes/api/public/mobile/contacts'
 import { Route as ApiPublicMobileContractFormRouteImport } from './routes/api/public/mobile/contract-form'
 import { Route as ApiPublicMobileContractsRouteImport } from './routes/api/public/mobile/contracts'
@@ -246,6 +247,9 @@ import { Route as ApiPublicMobileArgusPlacesRouteImport } from './routes/api/pub
 import { Route as ApiPublicMobileArgusSearchRouteImport } from './routes/api/public/mobile/argus.search'
 import { Route as ApiPublicMobileArgusTypesRouteImport } from './routes/api/public/mobile/argus.types'
 import { Route as ApiPublicMobileCallNoteRequestRouteImport } from './routes/api/public/mobile/call-note.request'
+import { Route as ApiPublicMobileCollaborationClientsRouteImport } from './routes/api/public/mobile/collaboration.clients'
+import { Route as ApiPublicMobileCollaborationOffersRouteImport } from './routes/api/public/mobile/collaboration.offers'
+import { Route as ApiPublicMobileCollaborationProposalsRouteImport } from './routes/api/public/mobile/collaboration.proposals'
 import { Route as ApiPublicMobileContactsIdRouteImport } from './routes/api/public/mobile/contacts.$id'
 import { Route as ApiPublicMobileContractFormCheckRouteImport } from './routes/api/public/mobile/contract-form.check'
 import { Route as ApiPublicMobileContractFormContactRouteImport } from './routes/api/public/mobile/contract-form.contact'
@@ -301,6 +305,8 @@ import { Route as ApiPublicFeedProperstarChar91indexChar93IndexKeyRouteImport } 
 import { Route as ApiPublicHomepitchV1AgentsMeRouteImport } from './routes/api/public/homepitch/v1/agents.me'
 import { Route as ApiPublicHomepitchV1PropertiesIdRouteImport } from './routes/api/public/homepitch/v1/properties.$id'
 import { Route as ApiPublicMobileArgusListingsIdRouteImport } from './routes/api/public/mobile/argus.listings.$id'
+import { Route as ApiPublicMobileCollaborationOffersIdRouteImport } from './routes/api/public/mobile/collaboration.offers.$id'
+import { Route as ApiPublicMobileCollaborationProposalsIdRouteImport } from './routes/api/public/mobile/collaboration.proposals.$id'
 import { Route as ApiPublicMobileContactsIdSummaryRouteImport } from './routes/api/public/mobile/contacts.$id.summary'
 import { Route as ApiPublicMobileContractsIdCancelRouteImport } from './routes/api/public/mobile/contracts.$id.cancel'
 import { Route as ApiPublicMobileContractsIdDocumentRouteImport } from './routes/api/public/mobile/contracts.$id.document'
@@ -352,6 +358,9 @@ import { Route as ApiPublicSitesV1PropertiesIdRouteImport } from './routes/api/p
 import { Route as ApiPublicExtensionV1ListingsIdFacebookPostsRouteImport } from './routes/api/public/extension/v1/listings/$id/facebook-posts'
 import { Route as ApiPublicMobileArgusListingsIdApproachRouteImport } from './routes/api/public/mobile/argus.listings.$id.approach'
 import { Route as ApiPublicMobileArgusListingsIdContactRouteImport } from './routes/api/public/mobile/argus.listings.$id.contact'
+import { Route as ApiPublicMobileCollaborationOffersIdImportRouteImport } from './routes/api/public/mobile/collaboration.offers.$id.import'
+import { Route as ApiPublicMobileCollaborationProposalsIdMessagesRouteImport } from './routes/api/public/mobile/collaboration.proposals.$id.messages'
+import { Route as ApiPublicMobileCollaborationProposalsIdStatusRouteImport } from './routes/api/public/mobile/collaboration.proposals.$id.status'
 import { Route as ApiPublicMobileLeadsIdAiRequestRouteImport } from './routes/api/public/mobile/leads.$id.ai.request'
 import { Route as ApiPublicMobilePropertiesIdPhotosPhotoIdRouteImport } from './routes/api/public/mobile/properties.$id.photos.$photoId'
 import { Route as ApiPublicPartnerV1LeadsIdMessagesRouteImport } from './routes/api/public/partner/v1/leads.$id.messages'
@@ -1403,6 +1412,12 @@ const ApiPublicMobileCallNoteRoute = ApiPublicMobileCallNoteRouteImport.update({
   path: '/api/public/mobile/call-note',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileCollaborationRoute =
+  ApiPublicMobileCollaborationRouteImport.update({
+    id: '/api/public/mobile/collaboration',
+    path: '/api/public/mobile/collaboration',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileContactsRoute = ApiPublicMobileContactsRouteImport.update({
   id: '/api/public/mobile/contacts',
   path: '/api/public/mobile/contacts',
@@ -1686,6 +1701,24 @@ const ApiPublicMobileCallNoteRequestRoute =
     id: '/request',
     path: '/request',
     getParentRoute: () => ApiPublicMobileCallNoteRoute,
+  } as any)
+const ApiPublicMobileCollaborationClientsRoute =
+  ApiPublicMobileCollaborationClientsRouteImport.update({
+    id: '/clients',
+    path: '/clients',
+    getParentRoute: () => ApiPublicMobileCollaborationRoute,
+  } as any)
+const ApiPublicMobileCollaborationOffersRoute =
+  ApiPublicMobileCollaborationOffersRouteImport.update({
+    id: '/offers',
+    path: '/offers',
+    getParentRoute: () => ApiPublicMobileCollaborationRoute,
+  } as any)
+const ApiPublicMobileCollaborationProposalsRoute =
+  ApiPublicMobileCollaborationProposalsRouteImport.update({
+    id: '/proposals',
+    path: '/proposals',
+    getParentRoute: () => ApiPublicMobileCollaborationRoute,
   } as any)
 const ApiPublicMobileContactsIdRoute =
   ApiPublicMobileContactsIdRouteImport.update({
@@ -2007,6 +2040,18 @@ const ApiPublicMobileArgusListingsIdRoute =
     path: '/listings/$id',
     getParentRoute: () => ApiPublicMobileArgusRoute,
   } as any)
+const ApiPublicMobileCollaborationOffersIdRoute =
+  ApiPublicMobileCollaborationOffersIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicMobileCollaborationOffersRoute,
+  } as any)
+const ApiPublicMobileCollaborationProposalsIdRoute =
+  ApiPublicMobileCollaborationProposalsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicMobileCollaborationProposalsRoute,
+  } as any)
 const ApiPublicMobileContactsIdSummaryRoute =
   ApiPublicMobileContactsIdSummaryRouteImport.update({
     id: '/summary',
@@ -2312,6 +2357,24 @@ const ApiPublicMobileArgusListingsIdContactRoute =
     path: '/contact',
     getParentRoute: () => ApiPublicMobileArgusListingsIdRoute,
   } as any)
+const ApiPublicMobileCollaborationOffersIdImportRoute =
+  ApiPublicMobileCollaborationOffersIdImportRouteImport.update({
+    id: '/import',
+    path: '/import',
+    getParentRoute: () => ApiPublicMobileCollaborationOffersIdRoute,
+  } as any)
+const ApiPublicMobileCollaborationProposalsIdMessagesRoute =
+  ApiPublicMobileCollaborationProposalsIdMessagesRouteImport.update({
+    id: '/messages',
+    path: '/messages',
+    getParentRoute: () => ApiPublicMobileCollaborationProposalsIdRoute,
+  } as any)
+const ApiPublicMobileCollaborationProposalsIdStatusRoute =
+  ApiPublicMobileCollaborationProposalsIdStatusRouteImport.update({
+    id: '/status',
+    path: '/status',
+    getParentRoute: () => ApiPublicMobileCollaborationProposalsIdRoute,
+  } as any)
 const ApiPublicMobileLeadsIdAiRequestRoute =
   ApiPublicMobileLeadsIdAiRequestRouteImport.update({
     id: '/request',
@@ -2561,6 +2624,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
   '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
   '/api/public/mobile/call-note': typeof ApiPublicMobileCallNoteRouteWithChildren
+  '/api/public/mobile/collaboration': typeof ApiPublicMobileCollaborationRouteWithChildren
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
   '/api/public/mobile/contract-form': typeof ApiPublicMobileContractFormRouteWithChildren
   '/api/public/mobile/contracts': typeof ApiPublicMobileContractsRouteWithChildren
@@ -2621,6 +2685,9 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/argus/search': typeof ApiPublicMobileArgusSearchRoute
   '/api/public/mobile/argus/types': typeof ApiPublicMobileArgusTypesRoute
   '/api/public/mobile/call-note/request': typeof ApiPublicMobileCallNoteRequestRoute
+  '/api/public/mobile/collaboration/clients': typeof ApiPublicMobileCollaborationClientsRoute
+  '/api/public/mobile/collaboration/offers': typeof ApiPublicMobileCollaborationOffersRouteWithChildren
+  '/api/public/mobile/collaboration/proposals': typeof ApiPublicMobileCollaborationProposalsRouteWithChildren
   '/api/public/mobile/contacts/$id': typeof ApiPublicMobileContactsIdRouteWithChildren
   '/api/public/mobile/contract-form/check': typeof ApiPublicMobileContractFormCheckRoute
   '/api/public/mobile/contract-form/contact': typeof ApiPublicMobileContractFormContactRoute
@@ -2677,6 +2744,8 @@ export interface FileRoutesByFullPath {
   '/api/public/homepitch/v1/agents/me': typeof ApiPublicHomepitchV1AgentsMeRoute
   '/api/public/homepitch/v1/properties/$id': typeof ApiPublicHomepitchV1PropertiesIdRoute
   '/api/public/mobile/argus/listings/$id': typeof ApiPublicMobileArgusListingsIdRouteWithChildren
+  '/api/public/mobile/collaboration/offers/$id': typeof ApiPublicMobileCollaborationOffersIdRouteWithChildren
+  '/api/public/mobile/collaboration/proposals/$id': typeof ApiPublicMobileCollaborationProposalsIdRouteWithChildren
   '/api/public/mobile/contacts/$id/summary': typeof ApiPublicMobileContactsIdSummaryRoute
   '/api/public/mobile/contracts/$id/cancel': typeof ApiPublicMobileContractsIdCancelRoute
   '/api/public/mobile/contracts/$id/document': typeof ApiPublicMobileContractsIdDocumentRoute
@@ -2728,6 +2797,9 @@ export interface FileRoutesByFullPath {
   '/api/public/extension/v1/listings/$id/facebook-posts': typeof ApiPublicExtensionV1ListingsIdFacebookPostsRoute
   '/api/public/mobile/argus/listings/$id/approach': typeof ApiPublicMobileArgusListingsIdApproachRoute
   '/api/public/mobile/argus/listings/$id/contact': typeof ApiPublicMobileArgusListingsIdContactRoute
+  '/api/public/mobile/collaboration/offers/$id/import': typeof ApiPublicMobileCollaborationOffersIdImportRoute
+  '/api/public/mobile/collaboration/proposals/$id/messages': typeof ApiPublicMobileCollaborationProposalsIdMessagesRoute
+  '/api/public/mobile/collaboration/proposals/$id/status': typeof ApiPublicMobileCollaborationProposalsIdStatusRoute
   '/api/public/mobile/leads/$id/ai/request': typeof ApiPublicMobileLeadsIdAiRequestRoute
   '/api/public/mobile/properties/$id/photos/$photoId': typeof ApiPublicMobilePropertiesIdPhotosPhotoIdRoute
   '/api/public/partner/v1/leads/$id/messages': typeof ApiPublicPartnerV1LeadsIdMessagesRoute
@@ -2913,6 +2985,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
   '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
   '/api/public/mobile/call-note': typeof ApiPublicMobileCallNoteRouteWithChildren
+  '/api/public/mobile/collaboration': typeof ApiPublicMobileCollaborationRouteWithChildren
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
   '/api/public/mobile/contract-form': typeof ApiPublicMobileContractFormRouteWithChildren
   '/api/public/mobile/contracts': typeof ApiPublicMobileContractsRouteWithChildren
@@ -2973,6 +3046,9 @@ export interface FileRoutesByTo {
   '/api/public/mobile/argus/search': typeof ApiPublicMobileArgusSearchRoute
   '/api/public/mobile/argus/types': typeof ApiPublicMobileArgusTypesRoute
   '/api/public/mobile/call-note/request': typeof ApiPublicMobileCallNoteRequestRoute
+  '/api/public/mobile/collaboration/clients': typeof ApiPublicMobileCollaborationClientsRoute
+  '/api/public/mobile/collaboration/offers': typeof ApiPublicMobileCollaborationOffersRouteWithChildren
+  '/api/public/mobile/collaboration/proposals': typeof ApiPublicMobileCollaborationProposalsRouteWithChildren
   '/api/public/mobile/contacts/$id': typeof ApiPublicMobileContactsIdRouteWithChildren
   '/api/public/mobile/contract-form/check': typeof ApiPublicMobileContractFormCheckRoute
   '/api/public/mobile/contract-form/contact': typeof ApiPublicMobileContractFormContactRoute
@@ -3029,6 +3105,8 @@ export interface FileRoutesByTo {
   '/api/public/homepitch/v1/agents/me': typeof ApiPublicHomepitchV1AgentsMeRoute
   '/api/public/homepitch/v1/properties/$id': typeof ApiPublicHomepitchV1PropertiesIdRoute
   '/api/public/mobile/argus/listings/$id': typeof ApiPublicMobileArgusListingsIdRouteWithChildren
+  '/api/public/mobile/collaboration/offers/$id': typeof ApiPublicMobileCollaborationOffersIdRouteWithChildren
+  '/api/public/mobile/collaboration/proposals/$id': typeof ApiPublicMobileCollaborationProposalsIdRouteWithChildren
   '/api/public/mobile/contacts/$id/summary': typeof ApiPublicMobileContactsIdSummaryRoute
   '/api/public/mobile/contracts/$id/cancel': typeof ApiPublicMobileContractsIdCancelRoute
   '/api/public/mobile/contracts/$id/document': typeof ApiPublicMobileContractsIdDocumentRoute
@@ -3080,6 +3158,9 @@ export interface FileRoutesByTo {
   '/api/public/extension/v1/listings/$id/facebook-posts': typeof ApiPublicExtensionV1ListingsIdFacebookPostsRoute
   '/api/public/mobile/argus/listings/$id/approach': typeof ApiPublicMobileArgusListingsIdApproachRoute
   '/api/public/mobile/argus/listings/$id/contact': typeof ApiPublicMobileArgusListingsIdContactRoute
+  '/api/public/mobile/collaboration/offers/$id/import': typeof ApiPublicMobileCollaborationOffersIdImportRoute
+  '/api/public/mobile/collaboration/proposals/$id/messages': typeof ApiPublicMobileCollaborationProposalsIdMessagesRoute
+  '/api/public/mobile/collaboration/proposals/$id/status': typeof ApiPublicMobileCollaborationProposalsIdStatusRoute
   '/api/public/mobile/leads/$id/ai/request': typeof ApiPublicMobileLeadsIdAiRequestRoute
   '/api/public/mobile/properties/$id/photos/$photoId': typeof ApiPublicMobilePropertiesIdPhotosPhotoIdRoute
   '/api/public/partner/v1/leads/$id/messages': typeof ApiPublicPartnerV1LeadsIdMessagesRoute
@@ -3271,6 +3352,7 @@ export interface FileRoutesById {
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
   '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
   '/api/public/mobile/call-note': typeof ApiPublicMobileCallNoteRouteWithChildren
+  '/api/public/mobile/collaboration': typeof ApiPublicMobileCollaborationRouteWithChildren
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
   '/api/public/mobile/contract-form': typeof ApiPublicMobileContractFormRouteWithChildren
   '/api/public/mobile/contracts': typeof ApiPublicMobileContractsRouteWithChildren
@@ -3331,6 +3413,9 @@ export interface FileRoutesById {
   '/api/public/mobile/argus/search': typeof ApiPublicMobileArgusSearchRoute
   '/api/public/mobile/argus/types': typeof ApiPublicMobileArgusTypesRoute
   '/api/public/mobile/call-note/request': typeof ApiPublicMobileCallNoteRequestRoute
+  '/api/public/mobile/collaboration/clients': typeof ApiPublicMobileCollaborationClientsRoute
+  '/api/public/mobile/collaboration/offers': typeof ApiPublicMobileCollaborationOffersRouteWithChildren
+  '/api/public/mobile/collaboration/proposals': typeof ApiPublicMobileCollaborationProposalsRouteWithChildren
   '/api/public/mobile/contacts/$id': typeof ApiPublicMobileContactsIdRouteWithChildren
   '/api/public/mobile/contract-form/check': typeof ApiPublicMobileContractFormCheckRoute
   '/api/public/mobile/contract-form/contact': typeof ApiPublicMobileContractFormContactRoute
@@ -3387,6 +3472,8 @@ export interface FileRoutesById {
   '/api/public/homepitch/v1/agents/me': typeof ApiPublicHomepitchV1AgentsMeRoute
   '/api/public/homepitch/v1/properties/$id': typeof ApiPublicHomepitchV1PropertiesIdRoute
   '/api/public/mobile/argus/listings/$id': typeof ApiPublicMobileArgusListingsIdRouteWithChildren
+  '/api/public/mobile/collaboration/offers/$id': typeof ApiPublicMobileCollaborationOffersIdRouteWithChildren
+  '/api/public/mobile/collaboration/proposals/$id': typeof ApiPublicMobileCollaborationProposalsIdRouteWithChildren
   '/api/public/mobile/contacts/$id/summary': typeof ApiPublicMobileContactsIdSummaryRoute
   '/api/public/mobile/contracts/$id/cancel': typeof ApiPublicMobileContractsIdCancelRoute
   '/api/public/mobile/contracts/$id/document': typeof ApiPublicMobileContractsIdDocumentRoute
@@ -3438,6 +3525,9 @@ export interface FileRoutesById {
   '/api/public/extension/v1/listings/$id/facebook-posts': typeof ApiPublicExtensionV1ListingsIdFacebookPostsRoute
   '/api/public/mobile/argus/listings/$id/approach': typeof ApiPublicMobileArgusListingsIdApproachRoute
   '/api/public/mobile/argus/listings/$id/contact': typeof ApiPublicMobileArgusListingsIdContactRoute
+  '/api/public/mobile/collaboration/offers/$id/import': typeof ApiPublicMobileCollaborationOffersIdImportRoute
+  '/api/public/mobile/collaboration/proposals/$id/messages': typeof ApiPublicMobileCollaborationProposalsIdMessagesRoute
+  '/api/public/mobile/collaboration/proposals/$id/status': typeof ApiPublicMobileCollaborationProposalsIdStatusRoute
   '/api/public/mobile/leads/$id/ai/request': typeof ApiPublicMobileLeadsIdAiRequestRoute
   '/api/public/mobile/properties/$id/photos/$photoId': typeof ApiPublicMobilePropertiesIdPhotosPhotoIdRoute
   '/api/public/partner/v1/leads/$id/messages': typeof ApiPublicPartnerV1LeadsIdMessagesRoute
@@ -3629,6 +3719,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/ai'
     | '/api/public/mobile/argus'
     | '/api/public/mobile/call-note'
+    | '/api/public/mobile/collaboration'
     | '/api/public/mobile/contacts'
     | '/api/public/mobile/contract-form'
     | '/api/public/mobile/contracts'
@@ -3689,6 +3780,9 @@ export interface FileRouteTypes {
     | '/api/public/mobile/argus/search'
     | '/api/public/mobile/argus/types'
     | '/api/public/mobile/call-note/request'
+    | '/api/public/mobile/collaboration/clients'
+    | '/api/public/mobile/collaboration/offers'
+    | '/api/public/mobile/collaboration/proposals'
     | '/api/public/mobile/contacts/$id'
     | '/api/public/mobile/contract-form/check'
     | '/api/public/mobile/contract-form/contact'
@@ -3745,6 +3839,8 @@ export interface FileRouteTypes {
     | '/api/public/homepitch/v1/agents/me'
     | '/api/public/homepitch/v1/properties/$id'
     | '/api/public/mobile/argus/listings/$id'
+    | '/api/public/mobile/collaboration/offers/$id'
+    | '/api/public/mobile/collaboration/proposals/$id'
     | '/api/public/mobile/contacts/$id/summary'
     | '/api/public/mobile/contracts/$id/cancel'
     | '/api/public/mobile/contracts/$id/document'
@@ -3796,6 +3892,9 @@ export interface FileRouteTypes {
     | '/api/public/extension/v1/listings/$id/facebook-posts'
     | '/api/public/mobile/argus/listings/$id/approach'
     | '/api/public/mobile/argus/listings/$id/contact'
+    | '/api/public/mobile/collaboration/offers/$id/import'
+    | '/api/public/mobile/collaboration/proposals/$id/messages'
+    | '/api/public/mobile/collaboration/proposals/$id/status'
     | '/api/public/mobile/leads/$id/ai/request'
     | '/api/public/mobile/properties/$id/photos/$photoId'
     | '/api/public/partner/v1/leads/$id/messages'
@@ -3981,6 +4080,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/ai'
     | '/api/public/mobile/argus'
     | '/api/public/mobile/call-note'
+    | '/api/public/mobile/collaboration'
     | '/api/public/mobile/contacts'
     | '/api/public/mobile/contract-form'
     | '/api/public/mobile/contracts'
@@ -4041,6 +4141,9 @@ export interface FileRouteTypes {
     | '/api/public/mobile/argus/search'
     | '/api/public/mobile/argus/types'
     | '/api/public/mobile/call-note/request'
+    | '/api/public/mobile/collaboration/clients'
+    | '/api/public/mobile/collaboration/offers'
+    | '/api/public/mobile/collaboration/proposals'
     | '/api/public/mobile/contacts/$id'
     | '/api/public/mobile/contract-form/check'
     | '/api/public/mobile/contract-form/contact'
@@ -4097,6 +4200,8 @@ export interface FileRouteTypes {
     | '/api/public/homepitch/v1/agents/me'
     | '/api/public/homepitch/v1/properties/$id'
     | '/api/public/mobile/argus/listings/$id'
+    | '/api/public/mobile/collaboration/offers/$id'
+    | '/api/public/mobile/collaboration/proposals/$id'
     | '/api/public/mobile/contacts/$id/summary'
     | '/api/public/mobile/contracts/$id/cancel'
     | '/api/public/mobile/contracts/$id/document'
@@ -4148,6 +4253,9 @@ export interface FileRouteTypes {
     | '/api/public/extension/v1/listings/$id/facebook-posts'
     | '/api/public/mobile/argus/listings/$id/approach'
     | '/api/public/mobile/argus/listings/$id/contact'
+    | '/api/public/mobile/collaboration/offers/$id/import'
+    | '/api/public/mobile/collaboration/proposals/$id/messages'
+    | '/api/public/mobile/collaboration/proposals/$id/status'
     | '/api/public/mobile/leads/$id/ai/request'
     | '/api/public/mobile/properties/$id/photos/$photoId'
     | '/api/public/partner/v1/leads/$id/messages'
@@ -4338,6 +4446,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/ai'
     | '/api/public/mobile/argus'
     | '/api/public/mobile/call-note'
+    | '/api/public/mobile/collaboration'
     | '/api/public/mobile/contacts'
     | '/api/public/mobile/contract-form'
     | '/api/public/mobile/contracts'
@@ -4398,6 +4507,9 @@ export interface FileRouteTypes {
     | '/api/public/mobile/argus/search'
     | '/api/public/mobile/argus/types'
     | '/api/public/mobile/call-note/request'
+    | '/api/public/mobile/collaboration/clients'
+    | '/api/public/mobile/collaboration/offers'
+    | '/api/public/mobile/collaboration/proposals'
     | '/api/public/mobile/contacts/$id'
     | '/api/public/mobile/contract-form/check'
     | '/api/public/mobile/contract-form/contact'
@@ -4454,6 +4566,8 @@ export interface FileRouteTypes {
     | '/api/public/homepitch/v1/agents/me'
     | '/api/public/homepitch/v1/properties/$id'
     | '/api/public/mobile/argus/listings/$id'
+    | '/api/public/mobile/collaboration/offers/$id'
+    | '/api/public/mobile/collaboration/proposals/$id'
     | '/api/public/mobile/contacts/$id/summary'
     | '/api/public/mobile/contracts/$id/cancel'
     | '/api/public/mobile/contracts/$id/document'
@@ -4505,6 +4619,9 @@ export interface FileRouteTypes {
     | '/api/public/extension/v1/listings/$id/facebook-posts'
     | '/api/public/mobile/argus/listings/$id/approach'
     | '/api/public/mobile/argus/listings/$id/contact'
+    | '/api/public/mobile/collaboration/offers/$id/import'
+    | '/api/public/mobile/collaboration/proposals/$id/messages'
+    | '/api/public/mobile/collaboration/proposals/$id/status'
     | '/api/public/mobile/leads/$id/ai/request'
     | '/api/public/mobile/properties/$id/photos/$photoId'
     | '/api/public/partner/v1/leads/$id/messages'
@@ -4626,6 +4743,7 @@ export interface RootRouteChildren {
   ApiPublicMobileAiRoute: typeof ApiPublicMobileAiRoute
   ApiPublicMobileArgusRoute: typeof ApiPublicMobileArgusRouteWithChildren
   ApiPublicMobileCallNoteRoute: typeof ApiPublicMobileCallNoteRouteWithChildren
+  ApiPublicMobileCollaborationRoute: typeof ApiPublicMobileCollaborationRouteWithChildren
   ApiPublicMobileContactsRoute: typeof ApiPublicMobileContactsRouteWithChildren
   ApiPublicMobileContractFormRoute: typeof ApiPublicMobileContractFormRouteWithChildren
   ApiPublicMobileContractsRoute: typeof ApiPublicMobileContractsRouteWithChildren
@@ -6039,6 +6157,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileCallNoteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/collaboration': {
+      id: '/api/public/mobile/collaboration'
+      path: '/api/public/mobile/collaboration'
+      fullPath: '/api/public/mobile/collaboration'
+      preLoaderRoute: typeof ApiPublicMobileCollaborationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/contacts': {
       id: '/api/public/mobile/contacts'
       path: '/api/public/mobile/contacts'
@@ -6388,6 +6513,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/mobile/call-note/request'
       preLoaderRoute: typeof ApiPublicMobileCallNoteRequestRouteImport
       parentRoute: typeof ApiPublicMobileCallNoteRoute
+    }
+    '/api/public/mobile/collaboration/clients': {
+      id: '/api/public/mobile/collaboration/clients'
+      path: '/clients'
+      fullPath: '/api/public/mobile/collaboration/clients'
+      preLoaderRoute: typeof ApiPublicMobileCollaborationClientsRouteImport
+      parentRoute: typeof ApiPublicMobileCollaborationRoute
+    }
+    '/api/public/mobile/collaboration/offers': {
+      id: '/api/public/mobile/collaboration/offers'
+      path: '/offers'
+      fullPath: '/api/public/mobile/collaboration/offers'
+      preLoaderRoute: typeof ApiPublicMobileCollaborationOffersRouteImport
+      parentRoute: typeof ApiPublicMobileCollaborationRoute
+    }
+    '/api/public/mobile/collaboration/proposals': {
+      id: '/api/public/mobile/collaboration/proposals'
+      path: '/proposals'
+      fullPath: '/api/public/mobile/collaboration/proposals'
+      preLoaderRoute: typeof ApiPublicMobileCollaborationProposalsRouteImport
+      parentRoute: typeof ApiPublicMobileCollaborationRoute
     }
     '/api/public/mobile/contacts/$id': {
       id: '/api/public/mobile/contacts/$id'
@@ -6774,6 +6920,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileArgusListingsIdRouteImport
       parentRoute: typeof ApiPublicMobileArgusRoute
     }
+    '/api/public/mobile/collaboration/offers/$id': {
+      id: '/api/public/mobile/collaboration/offers/$id'
+      path: '/$id'
+      fullPath: '/api/public/mobile/collaboration/offers/$id'
+      preLoaderRoute: typeof ApiPublicMobileCollaborationOffersIdRouteImport
+      parentRoute: typeof ApiPublicMobileCollaborationOffersRoute
+    }
+    '/api/public/mobile/collaboration/proposals/$id': {
+      id: '/api/public/mobile/collaboration/proposals/$id'
+      path: '/$id'
+      fullPath: '/api/public/mobile/collaboration/proposals/$id'
+      preLoaderRoute: typeof ApiPublicMobileCollaborationProposalsIdRouteImport
+      parentRoute: typeof ApiPublicMobileCollaborationProposalsRoute
+    }
     '/api/public/mobile/contacts/$id/summary': {
       id: '/api/public/mobile/contacts/$id/summary'
       path: '/summary'
@@ -7130,6 +7290,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/mobile/argus/listings/$id/contact'
       preLoaderRoute: typeof ApiPublicMobileArgusListingsIdContactRouteImport
       parentRoute: typeof ApiPublicMobileArgusListingsIdRoute
+    }
+    '/api/public/mobile/collaboration/offers/$id/import': {
+      id: '/api/public/mobile/collaboration/offers/$id/import'
+      path: '/import'
+      fullPath: '/api/public/mobile/collaboration/offers/$id/import'
+      preLoaderRoute: typeof ApiPublicMobileCollaborationOffersIdImportRouteImport
+      parentRoute: typeof ApiPublicMobileCollaborationOffersIdRoute
+    }
+    '/api/public/mobile/collaboration/proposals/$id/messages': {
+      id: '/api/public/mobile/collaboration/proposals/$id/messages'
+      path: '/messages'
+      fullPath: '/api/public/mobile/collaboration/proposals/$id/messages'
+      preLoaderRoute: typeof ApiPublicMobileCollaborationProposalsIdMessagesRouteImport
+      parentRoute: typeof ApiPublicMobileCollaborationProposalsIdRoute
+    }
+    '/api/public/mobile/collaboration/proposals/$id/status': {
+      id: '/api/public/mobile/collaboration/proposals/$id/status'
+      path: '/status'
+      fullPath: '/api/public/mobile/collaboration/proposals/$id/status'
+      preLoaderRoute: typeof ApiPublicMobileCollaborationProposalsIdStatusRouteImport
+      parentRoute: typeof ApiPublicMobileCollaborationProposalsIdRoute
     }
     '/api/public/mobile/leads/$id/ai/request': {
       id: '/api/public/mobile/leads/$id/ai/request'
@@ -7534,6 +7715,90 @@ const ApiPublicMobileCallNoteRouteChildren: ApiPublicMobileCallNoteRouteChildren
 const ApiPublicMobileCallNoteRouteWithChildren =
   ApiPublicMobileCallNoteRoute._addFileChildren(
     ApiPublicMobileCallNoteRouteChildren,
+  )
+
+interface ApiPublicMobileCollaborationOffersIdRouteChildren {
+  ApiPublicMobileCollaborationOffersIdImportRoute: typeof ApiPublicMobileCollaborationOffersIdImportRoute
+}
+
+const ApiPublicMobileCollaborationOffersIdRouteChildren: ApiPublicMobileCollaborationOffersIdRouteChildren =
+  {
+    ApiPublicMobileCollaborationOffersIdImportRoute:
+      ApiPublicMobileCollaborationOffersIdImportRoute,
+  }
+
+const ApiPublicMobileCollaborationOffersIdRouteWithChildren =
+  ApiPublicMobileCollaborationOffersIdRoute._addFileChildren(
+    ApiPublicMobileCollaborationOffersIdRouteChildren,
+  )
+
+interface ApiPublicMobileCollaborationOffersRouteChildren {
+  ApiPublicMobileCollaborationOffersIdRoute: typeof ApiPublicMobileCollaborationOffersIdRouteWithChildren
+}
+
+const ApiPublicMobileCollaborationOffersRouteChildren: ApiPublicMobileCollaborationOffersRouteChildren =
+  {
+    ApiPublicMobileCollaborationOffersIdRoute:
+      ApiPublicMobileCollaborationOffersIdRouteWithChildren,
+  }
+
+const ApiPublicMobileCollaborationOffersRouteWithChildren =
+  ApiPublicMobileCollaborationOffersRoute._addFileChildren(
+    ApiPublicMobileCollaborationOffersRouteChildren,
+  )
+
+interface ApiPublicMobileCollaborationProposalsIdRouteChildren {
+  ApiPublicMobileCollaborationProposalsIdMessagesRoute: typeof ApiPublicMobileCollaborationProposalsIdMessagesRoute
+  ApiPublicMobileCollaborationProposalsIdStatusRoute: typeof ApiPublicMobileCollaborationProposalsIdStatusRoute
+}
+
+const ApiPublicMobileCollaborationProposalsIdRouteChildren: ApiPublicMobileCollaborationProposalsIdRouteChildren =
+  {
+    ApiPublicMobileCollaborationProposalsIdMessagesRoute:
+      ApiPublicMobileCollaborationProposalsIdMessagesRoute,
+    ApiPublicMobileCollaborationProposalsIdStatusRoute:
+      ApiPublicMobileCollaborationProposalsIdStatusRoute,
+  }
+
+const ApiPublicMobileCollaborationProposalsIdRouteWithChildren =
+  ApiPublicMobileCollaborationProposalsIdRoute._addFileChildren(
+    ApiPublicMobileCollaborationProposalsIdRouteChildren,
+  )
+
+interface ApiPublicMobileCollaborationProposalsRouteChildren {
+  ApiPublicMobileCollaborationProposalsIdRoute: typeof ApiPublicMobileCollaborationProposalsIdRouteWithChildren
+}
+
+const ApiPublicMobileCollaborationProposalsRouteChildren: ApiPublicMobileCollaborationProposalsRouteChildren =
+  {
+    ApiPublicMobileCollaborationProposalsIdRoute:
+      ApiPublicMobileCollaborationProposalsIdRouteWithChildren,
+  }
+
+const ApiPublicMobileCollaborationProposalsRouteWithChildren =
+  ApiPublicMobileCollaborationProposalsRoute._addFileChildren(
+    ApiPublicMobileCollaborationProposalsRouteChildren,
+  )
+
+interface ApiPublicMobileCollaborationRouteChildren {
+  ApiPublicMobileCollaborationClientsRoute: typeof ApiPublicMobileCollaborationClientsRoute
+  ApiPublicMobileCollaborationOffersRoute: typeof ApiPublicMobileCollaborationOffersRouteWithChildren
+  ApiPublicMobileCollaborationProposalsRoute: typeof ApiPublicMobileCollaborationProposalsRouteWithChildren
+}
+
+const ApiPublicMobileCollaborationRouteChildren: ApiPublicMobileCollaborationRouteChildren =
+  {
+    ApiPublicMobileCollaborationClientsRoute:
+      ApiPublicMobileCollaborationClientsRoute,
+    ApiPublicMobileCollaborationOffersRoute:
+      ApiPublicMobileCollaborationOffersRouteWithChildren,
+    ApiPublicMobileCollaborationProposalsRoute:
+      ApiPublicMobileCollaborationProposalsRouteWithChildren,
+  }
+
+const ApiPublicMobileCollaborationRouteWithChildren =
+  ApiPublicMobileCollaborationRoute._addFileChildren(
+    ApiPublicMobileCollaborationRouteChildren,
   )
 
 interface ApiPublicMobileContactsIdRouteChildren {
@@ -8175,6 +8440,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileAiRoute: ApiPublicMobileAiRoute,
   ApiPublicMobileArgusRoute: ApiPublicMobileArgusRouteWithChildren,
   ApiPublicMobileCallNoteRoute: ApiPublicMobileCallNoteRouteWithChildren,
+  ApiPublicMobileCollaborationRoute:
+    ApiPublicMobileCollaborationRouteWithChildren,
   ApiPublicMobileContactsRoute: ApiPublicMobileContactsRouteWithChildren,
   ApiPublicMobileContractFormRoute:
     ApiPublicMobileContractFormRouteWithChildren,

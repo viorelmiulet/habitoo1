@@ -97,6 +97,16 @@ import {
   listMobileArgusPropertyTypes,
   searchMobileArgusListings,
   getMobileOwnerListing,
+  getMobileCollaboration,
+  getMobileCollaborationOffer,
+  getMobileCollaborationProposal,
+  importMobileCollaborationOffer,
+  listMobileCollaborationClients,
+  listMobileCollaborationOffers,
+  listMobileCollaborationProposals,
+  createMobileCollaborationProposal,
+  postMobileCollaborationMessage,
+  setMobileCollaborationProposalStatus,
   importMobileOwnerListing,
   listMobileOwnerListingComments,
   listMobileOwnerListings,
@@ -119,8 +129,10 @@ import { ARGUS_CACHE_MS, type ArgusDetail, type ArgusFilters, type ArgusPage, ty
 import { type ContractContactPrefill, type ContractDraft, type ContractForm, type ContractPropertyPrefill, type DocType, type DraftCheck, type IdentityScan, type InventoryItem, readContractForm, readPropertyPrefill, readScan } from "./contract-new";
 import type { IdPhoto } from "./id-photo-types";
 import { type ContractDetail, type ContractFilters, contractFilterInput, type ContractLink, type ContractList, contractProblem, NO_CONTRACT_FILTERS } from "./contracts";
-import { problemText, serverSentence } from "./problems";
+import { problemKind, problemText, serverSentence } from "./problems";
 import { sampleContractCheck, sampleContractContact, sampleContractCreate, sampleContractForm, sampleContractInventory, sampleContractProperties, sampleContractProperty, sampleContractScan } from "./sample-data";
+import { sampleCollabClients, sampleCollabImport, sampleCollabMessage, sampleCollabOffer, sampleCollabOffers, sampleCollabOverview, sampleCollabPropose, sampleCollabProposals, sampleCollabStatus, sampleCollabThread } from "./sample-data";
+import { type CollabClient, type CollabFilters, collabFilterInput, type CollabImportResult, type CollabOfferDetail, type CollabOfferPage, type CollabOverview, collabProblem, type CollabProposals, type CollabTab, type CollabThread, NO_COLLAB_FILTERS } from "./collaboration";
 import { sampleContractCancel, sampleContractDetail, sampleContractDocument, sampleContractList, sampleContractReview, sampleContractSend, sampleContractSignHere } from "./sample-data";
 import { isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleArgusContact, sampleArgusListing, sampleArgusPage, sampleArgusPlaces, sampleArgusStatus, sampleArgusTypes, sampleOwnerComments, sampleOwnerListing, sampleOwnerPage, sampleOwnerPlaces, sampleSuggestions, sampleSummary, sampleNotices, sampleNoticePage, sampleThread, sampleWhatsapp, sampleContactDetail,
   sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleStageCounts, sampleViewings } from "./sample-data";
@@ -293,6 +305,24 @@ type Store = {
   /** Imports the listing as a draft. `consent` is the agent's answer to „Ai obținut acordul proprietarului?”. */
   importOwnerListing: (id: string, consent: boolean) => Promise<{ propertyId: string; created: boolean; skippedPhotos: number }>;
   /** Contracte: the search and filters of the list, kept while the app is open. */
+  /** Colaborare. The offers' filters and the open list are kept while the app is open; nothing of another agency is kept here. */
+  collabFilters: CollabFilters;
+  setCollabFilters: (filters: CollabFilters) => void;
+  collabTab: CollabTab;
+  setCollabTab: (tab: CollabTab) => void;
+  /** Whether the agency takes part, and the choices of the filters, as on the site. The last answer stays in memory for the filters screen. */
+  collabOverview: CollabOverview | null;
+  fetchCollaboration: () => Promise<CollabOverview>;
+  fetchCollabOffers: (filters: CollabFilters, offset: number) => Promise<CollabOfferPage>;
+  fetchCollabOffer: (id: string) => Promise<CollabOfferDetail>;
+  /** Asked only after the agent confirmed. A second press answers with the import the agency already has. */
+  importCollabOffer: (id: string) => Promise<CollabImportResult>;
+  findCollabClients: (q: string) => Promise<CollabClient[]>;
+  fetchCollabProposals: () => Promise<CollabProposals>;
+  proposeCollabClient: (offerId: string, client: CollabClient, message: string) => Promise<string>;
+  fetchCollabThread: (id: string) => Promise<CollabThread>;
+  sendCollabMessage: (id: string, body: string) => Promise<CollabThread>;
+  setCollabStatus: (id: string, status: CollabThread["status"]) => Promise<CollabThread>;
   contractFilters: ContractFilters;
   setContractFilters: (filters: ContractFilters) => void;
   /** The contracts the agent sees on the site too, with the filter choices and their names. */
@@ -357,6 +387,11 @@ export function ownerLoadProblem(error: unknown, what: "list" | "listing"): Owne
   if (error instanceof ApiError) return ownerProblem(ownerProblemKind(error.status), what, serverSentence(error));
   // No answer at all: the request never reached the CRM.
   return ownerProblem(ownerProblemKind(null), what);
+}
+
+/** Why a Colaborare screen could not load. */
+export function collabLoadProblem(error: unknown, what: "offers" | "offer" | "proposals" | "proposal"): OwnerProblem {
+  return collabProblem(problemKind(error), what, serverSentence(error));
 }
 
 /** Why a Contracte screen could not load. */
@@ -1322,6 +1357,42 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     [reload],
   );
 
+  // Colaborare. Each screen asks again; only the filters and the open list are remembered.
+  const [collabFilters, setCollabFilters] = useState<CollabFilters>(NO_COLLAB_FILTERS);
+  const [collabTab, setCollabTab] = useState<CollabTab>("offers");
+  const [collabOverview, setCollabOverview] = useState<CollabOverview | null>(null);
+  const fetchCollaboration = useCallback(async () => {
+    const overview = isSampleData() ? sampleCollabOverview() : await getMobileCollaboration();
+    setCollabOverview(overview);
+    return overview;
+  }, []);
+  const fetchCollabOffers = useCallback(async (filters: CollabFilters, offset: number) => (isSampleData() ? sampleCollabOffers(filters, offset) : listMobileCollaborationOffers(collabFilterInput(filters, offset))), []);
+  const fetchCollabOffer = useCallback(async (id: string) => (isSampleData() ? sampleCollabOffer(id) : getMobileCollaborationOffer({ id })), []);
+  const importCollabOffer = useCallback(
+    async (id: string) => {
+      if (isSampleData()) return sampleCollabImport(id);
+      const result = await importMobileCollaborationOffer({ id, confirm: true });
+      if (result.created) reload();
+      return result;
+    },
+    [reload],
+  );
+  const findCollabClients = useCallback(async (q: string) => (isSampleData() ? sampleCollabClients(q) : (await listMobileCollaborationClients(q.trim() ? { q: q.trim().slice(0, 80) } : {})).clients), []);
+  const fetchCollabProposals = useCallback(async () => (isSampleData() ? sampleCollabProposals() : listMobileCollaborationProposals()), []);
+  const proposeCollabClient = useCallback(async (offerId: string, client: CollabClient, message: string) => {
+    if (isSampleData()) return sampleCollabPropose(offerId, client, message);
+    const text = message.trim();
+    return (await createMobileCollaborationProposal({ offerId, kind: client.kind === "lead" ? "lead" : "contact", clientId: client.id, ...(text ? { message: text } : {}) })).id;
+  }, []);
+  const fetchCollabThread = useCallback(async (id: string) => (isSampleData() ? sampleCollabThread(id) : getMobileCollaborationProposal({ id })), []);
+  const sendCollabMessage = useCallback(async (id: string, body: string) => (isSampleData() ? sampleCollabMessage(id, body) : postMobileCollaborationMessage({ id, body })), []);
+  const setCollabStatus = useCallback(async (id: string, status: CollabThread["status"]) => {
+    if (isSampleData()) return sampleCollabStatus(id, status);
+    // A status this build does not know is never sent back.
+    if (status === "__unknown__") throw new Error("unknown status");
+    return setMobileCollaborationProposalStatus({ id, status });
+  }, []);
+
   // Contracte. Nothing a contract holds is kept here: each screen asks again, and the PDF address and the signing
   // links pass through to the screen that asked for them.
   // Contract nou. The form is never kept here: it lives in its screen, so nothing typed from an ID outlives the screen.
@@ -1530,6 +1601,21 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       fetchArgusPlaces,
       fetchArgusTypes,
       draftArgusApproach,
+      collabFilters,
+      setCollabFilters,
+      collabTab,
+      setCollabTab,
+      collabOverview,
+      fetchCollaboration,
+      fetchCollabOffers,
+      fetchCollabOffer,
+      importCollabOffer,
+      findCollabClients,
+      fetchCollabProposals,
+      proposeCollabClient,
+      fetchCollabThread,
+      sendCollabMessage,
+      setCollabStatus,
       contractFilters,
       setContractFilters,
       fetchContracts,
@@ -1548,7 +1634,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       createContract,
       saveContractInventory,
     }),
-    [fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

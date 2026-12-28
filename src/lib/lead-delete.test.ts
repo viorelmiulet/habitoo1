@@ -78,7 +78,7 @@ describe("lead-urile șterse dispar și din citirile de pe server", () => {
     "src/lib/ai/tools/executors.server.ts",
     "src/lib/ai/agents/crm/tools.server.ts",
     "src/lib/ai/agents/crm/runtime.server.ts",
-    "src/lib/collaboration.functions.ts",
+    "src/lib/collaboration-core.server.ts",
   ])("%s filtrează deleted_at", (p) => {
     const src = readFileSync(p, "utf8");
     const selects = src.match(/\.from\("leads"\)\n\s*\.select\([^\n]*\)\n\s*\.is\("deleted_at", null\)/g) ?? [];
