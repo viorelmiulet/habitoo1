@@ -332,10 +332,22 @@ export function portalMessageExpiry(sentAt: string): string {
   return new Date(from.getTime() + PORTAL_MESSAGE_RETENTION_DAYS * 86_400_000).toISOString();
 }
 
+/** Ce s-a întâmplat cu un mesaj vechi recuperat (LD2); fără datele clientului. */
+export type StoriaRecoveryOutcome =
+  | { kind: "new" | "added"; leadId: string; label: string }
+  | { kind: "unmatched" | "duplicate" };
+
+export type StoriaRecoveryOptions = {
+  /** Data recuperării, cum apare în notă („28.12.2026”). */
+  on: string;
+  report: (outcome: StoriaRecoveryOutcome) => void;
+};
+
 export async function processStoriaMessage(
   admin: Admin,
   shape: StoriaEventShape,
   eventId: string | null = null,
+  recovery: StoriaRecoveryOptions | null = null,
 ): Promise<StoriaProcessResult> {
   const message = readMessagePayload(shape);
   if (!message.body && !message.senderName && !message.email && !message.phone) {
@@ -349,6 +361,7 @@ export async function processStoriaMessage(
   const match: StoriaMessageTarget | null =
     (await matchListing(admin, shape)) ?? (await matchStoriaDevelopmentTarget(admin, shape));
   if (!match) {
+    recovery?.report({ kind: "unmatched" });
     // Nu ghicim agenția: mesajul merge doar în lista SuperAdmin de atribuire.
     return saveUnmatchedStoriaMessage(admin, {
       webhookEventId: eventId,
@@ -363,7 +376,10 @@ export async function processStoriaMessage(
   const sentAt = message.sentAt ?? now;
   const bodyText = message.body ? message.body.slice(0, 4000) : null;
   const development = match.development ? ` pentru ansamblul „${match.development.name}”` : "";
-  const noteLine = [`Mesaj Storia.ro (${sentAt})${development}`, bodyText].filter(Boolean).join(":\n");
+  const recoveredLabel = match.development ? `Ansamblul „${match.development.name}”` : match.propertyTitle;
+  const noteLine =
+    [`Mesaj Storia.ro (${sentAt})${development}`, bodyText].filter(Boolean).join(":\n") +
+    (recovery ? `\nRecuperat din Storia pe ${recovery.on}` : "");
 
   // Idempotență la nivel de mesaj: dacă OLX reîncearcă aceeași notificare,
   // indexul unic pe (portal, organizație, id mesaj) oprește efectele repetate
@@ -374,7 +390,7 @@ export async function processStoriaMessage(
   // conversație, în maximum 10 minute → ignorat (fără lead, fără notificare).
   if (message.conversationId && bodyText) {
     const since = new Date(new Date(sentAt).getTime() - STORIA_DUPLICATE_WINDOW_MS).toISOString();
-    const { data: dup } = await admin
+    const sameText = admin
       .from("portal_messages")
       .select("id")
       .eq("portal", "storia")
@@ -383,7 +399,12 @@ export async function processStoriaMessage(
       .eq("body", bodyText)
       .gte("sent_at", since)
       .limit(1);
+    // Recuperare: rândul propriu al mesajului, rămas de la o încercare oprită, nu este o dublură a lui însuși.
+    const { data: dup } = await (recovery && externalMessageId
+      ? sameText.neq("external_message_id", externalMessageId)
+      : sameText);
     if (dup && dup.length) {
+      recovery?.report({ kind: "duplicate" });
       return { processed: true, note: "mesaj Storia duplicat (același text, aceeași conversație) — ignorat" };
     }
   }
@@ -408,17 +429,31 @@ export async function processStoriaMessage(
       .select("id")
       .maybeSingle();
     if (inserted.error) {
-      if (inserted.error.code === "23505") {
+      if (inserted.error.code !== "23505") throw inserted.error;
+      // Recuperare (o singură rulare odată): un mesaj salvat la o încercare care s-a oprit înainte de lead
+      // nu este o dublură; se continuă cu rândul lui. Altfel lead-ul nu ar mai fi creat niciodată.
+      const orphan = recovery
+        ? (
+            await admin
+              .from("portal_messages")
+              .select("id, lead_id")
+              .eq("portal", "storia")
+              .eq("organization_id", match.organizationId)
+              .eq("external_message_id", externalMessageId)
+              .maybeSingle()
+          ).data
+        : null;
+      if (orphan && !orphan.lead_id) messageRowId = orphan.id;
+      else {
         // Aceeași notificare reluată de OLX: nu atingem lead-ul (nume,
         // telefon, email rămân ale cumpărătorului care l-a creat).
+        recovery?.report({ kind: "duplicate" });
         return {
           processed: true,
           note: `mesaj Storia deja înregistrat (id ${externalMessageId}) — reîncercare ignorată`,
         };
       }
-      throw inserted.error;
-    }
-    messageRowId = inserted.data?.id ?? null;
+    } else messageRowId = inserted.data?.id ?? null;
   }
 
   const messageKey = externalMessageId ?? messageRowId ?? `${sentAt}:${name}`;
@@ -434,21 +469,26 @@ export async function processStoriaMessage(
   if (conversationLeadId) {
     const { data: lead } = await admin
       .from("leads")
-      .select("notes")
+      .select(recovery ? "notes, stage, last_interaction_at" : "notes")
       .eq("id", conversationLeadId)
       .maybeSingle();
+    const current = lead as unknown as { notes: string | null; stage?: string; last_interaction_at?: string | null } | null;
+    // Recuperare: data ultimei interacțiuni nu merge înapoi, iar etapa din istoric rămâne cea de acum.
+    const moveForward =
+      !recovery || !current?.last_interaction_at || Date.parse(sentAt) > Date.parse(current.last_interaction_at);
     await admin
       .from("leads")
       .update({
-        last_interaction_at: sentAt,
-        notes: [lead?.notes, noteLine].filter(Boolean).join("\n---\n").slice(0, 8000),
+        ...(moveForward ? { last_interaction_at: sentAt } : {}),
+        notes: [current?.notes, noteLine].filter(Boolean).join("\n---\n").slice(0, 8000),
       })
       .eq("id", conversationLeadId);
     await admin.from("lead_events").insert({
       organization_id: match.organizationId,
       lead_id: conversationLeadId,
-      to_stage: "new",
+      to_stage: (recovery ? (current?.stage ?? "new") : "new") as never,
       note: noteLine.slice(0, 2000),
+      ...(recovery ? { created_at: sentAt } : {}),
     });
     if (messageRowId) {
       await admin.from("portal_messages").update({ lead_id: conversationLeadId }).eq("id", messageRowId);
@@ -467,6 +507,10 @@ export async function processStoriaMessage(
         expires_at: portalMessageExpiry(sentAt),
       });
     }
+    if (recovery) {
+      // Fără notificare și fără email pe mesaj: agentul primește un singur rezumat la final.
+      recovery.report({ kind: "added", leadId: conversationLeadId, label: recoveredLabel });
+    } else
     await notifyAgentOfStoriaMessage(admin, {
       organizationId: match.organizationId,
       assignedTo: match.assignedTo,
@@ -503,6 +547,7 @@ export async function processStoriaMessage(
     notificationBody: match.development
       ? `${name} a trimis un mesaj pentru ansamblul „${match.development.name}”.`
       : `${name} a trimis un mesaj pentru „${match.propertyTitle}”.`,
+    ...(recovery ? { backfill: { at: sentAt } } : {}),
     auditAction: "storia.message_lead_created",
     auditValues: {
       property_id: match.propertyId,
@@ -510,8 +555,15 @@ export async function processStoriaMessage(
       transaction_id: shape.transactionId,
       message_id: message.messageId,
       assigned_to: match.assignedTo,
+      ...(recovery ? { recovered: true } : {}),
     },
   });
+  if (recovery) {
+    recovery.report({ kind: outcome.created ? "new" : "added", leadId: outcome.leadId, label: recoveredLabel });
+    return outcome.created
+      ? { processed: true, note: `lead nou din mesaj Storia (${outcome.leadId})` }
+      : { processed: true, note: `mesaj Storia adăugat pe lead-ul existent ${outcome.leadId}` };
+  }
   // Lead nou: notificarea în aplicație o face deja `ingestPortalLead`;
   // mesaj ulterior pe lead existent: notificăm explicit. Email în ambele cazuri.
   await notifyAgentOfStoriaMessage(admin, {

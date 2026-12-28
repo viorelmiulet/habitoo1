@@ -16,6 +16,7 @@ import { EmptyState } from "@/components/app/EmptyState";
 import { Input } from "@/components/ui/input";
 import { appHead } from "@/components/app/app-head";
 import { StoriaUnmatchedCard } from "@/components/superadmin/StoriaUnmatchedCard";
+import { StoriaBlockedCard } from "@/components/superadmin/StoriaBlockedCard";
 import { ImospotSettingsCard } from "@/components/superadmin/ImospotSettingsCard";
 import { ActivationNoticeSettingsCard } from "@/components/superadmin/ActivationNoticeSettingsCard";
 import { PortalRelayCard } from "@/components/superadmin/PortalRelayCard";
@@ -103,6 +104,8 @@ function PortalSettingsPage() {
       <div className="mt-6">
         <StoriaUnmatchedCard />
       </div>
+
+      <StoriaBlockedCard />
 
       <div className="mt-6 space-y-6">
         <ImospotSettingsCard portal="imospot" />

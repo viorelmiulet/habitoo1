@@ -31,14 +31,15 @@ async function unitTarget(admin: Admin, unit: UnitRow): Promise<StoriaMessageTar
   return {
     organizationId: data.organization_id,
     propertyId: data.id,
-    assignedTo: data.assigned_to,
+    // LD2: apartamentul ajunge la agentul lui; fără agent activ, la administratorul agenției.
+    assignedTo: await unitRecipient(admin, data.organization_id, data.assigned_to),
     propertyTitle: data.title,
     externalId: unit.external_uuid,
   };
 }
 
-/** Agentul ansamblului dacă este activ în agenție; altfel primul administrator activ al agenției. */
-async function developmentRecipient(admin: Admin, organizationId: string, assignedTo: string | null): Promise<string | null> {
+/** Agentul unității dacă este activ în agenție; altfel administratorul agenției. */
+async function unitRecipient(admin: Admin, organizationId: string, assignedTo: string | null): Promise<string | null> {
   if (assignedTo) {
     const { data } = await admin
       .from("profiles")
@@ -47,6 +48,11 @@ async function developmentRecipient(admin: Admin, organizationId: string, assign
       .maybeSingle();
     if (data && data.is_active !== false && data.organization_id === organizationId) return data.id;
   }
+  return agencyAdmin(admin, organizationId);
+}
+
+/** Un administrator activ al agenției, ales mereu la fel (primul după identificator). */
+async function agencyAdmin(admin: Admin, organizationId: string): Promise<string | null> {
   const { data: roles } = await admin
     .from("user_roles")
     .select("user_id")
@@ -110,7 +116,7 @@ export async function matchStoriaDevelopmentTarget(
       if (page.external_uuid?.toLowerCase() !== shape.advertUuid) continue;
       const { data: dev } = await admin
         .from("developments")
-        .select("id, organization_id, name, assigned_to")
+        .select("id, organization_id, name")
         .eq("id", page.development_id)
         .is("deleted_at", null)
         .maybeSingle();
@@ -118,7 +124,8 @@ export async function matchStoriaDevelopmentTarget(
       return {
         organizationId: dev.organization_id,
         propertyId: null,
-        assignedTo: await developmentRecipient(admin, dev.organization_id, dev.assigned_to),
+        // LD2: pagina ansamblului merge direct la administratorul agenției, nu la agentul ansamblului.
+        assignedTo: await agencyAdmin(admin, dev.organization_id),
         propertyTitle: `ansamblul ${dev.name}`,
         externalId: page.external_uuid,
         development: { id: dev.id, name: dev.name },

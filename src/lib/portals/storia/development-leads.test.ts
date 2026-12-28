@@ -16,183 +16,8 @@ import { insertPortalMessageOnce } from "../portal-message-insert.server";
 import { processStoriaMessage, processStoriaNotification, readEventShape } from "./leads.server";
 import { STORIA_REPLY_NOTE } from "./reply-note";
 
-type Row = Record<string, unknown>;
+import { CLIENT, CLIENT_MAIL, ORG, P_FREE, P_LEFT, U_FREE, U_LEFT, OTHER, P_PLAIN, P_UNIT, TEXT, UNKNOWN, U_DEV, U_DEV_FREE, U_DEV_OFF, U_GONE, U_MOVED, U_PLAIN, U_RENT, U_SALE, payload, world, type Row } from "./test-db";
 
-/** Indexurile unice parțiale ale bazei reale: `ON CONFLICT` pe coloanele lor este refuzat (42P10). */
-const PARTIAL_UNIQUE: Record<string, string[]> = {
-  portal_unmatched_messages: ["portal", "external_message_id"],
-  portal_messages: ["portal", "organization_id", "external_message_id"],
-};
-const NO_CONSTRAINT = {
-  code: "42P10",
-  message: "there is no unique or exclusion constraint matching the ON CONFLICT specification",
-};
-
-function fakeDb(seed: Record<string, Row[]>, broken: Record<string, Row> = {}) {
-  const tables: Record<string, Row[]> = {};
-  for (const [k, v] of Object.entries(seed)) tables[k] = v.map((r) => ({ ...r }));
-  let seq = 0;
-  const rows = (t: string) => (tables[t] ??= []);
-  const like = (v: unknown, pattern: string) => {
-    const re = new RegExp(
-      "^" + pattern.split("%").map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$",
-      "i",
-    );
-    return typeof v === "string" && re.test(v);
-  };
-  const from = (table: string) => {
-    const filters: ((r: Row) => boolean)[] = [];
-    let op: "select" | "insert" | "update" | "upsert" = "select";
-    let payload: Row | null = null;
-    let conflict: string | null = null;
-    let lim = Infinity;
-    const run = () => {
-      if (broken[table] && op !== "select") return { data: null, error: broken[table] };
-      if (op === "insert" || op === "upsert") {
-        const partial = PARTIAL_UNIQUE[table];
-        if (op === "upsert" && conflict && partial && conflict.split(",").map((c) => c.trim()).join() === partial.join())
-          return { data: null, error: NO_CONSTRAINT };
-        const row: Row = { id: `${table}-${++seq}`, ...payload! };
-        if (partial && row["external_message_id"] != null && rows(table).some((r) => partial.every((c) => r[c] === row[c])))
-          return { data: null, error: { code: "23505", message: `duplicate key value violates unique constraint "${table}_key"`, details: `Key = (${String(row["sender_name"])})` } };
-        if (rows(table).some((r) => r["id"] === row["id"]))
-          return op === "upsert" ? { data: null, error: null } : { data: null, error: { code: "23505", message: "duplicate key" } };
-        rows(table).push(row);
-        return { data: [row], error: null };
-      }
-      const hit = rows(table).filter((r) => filters.every((f) => f(r)));
-      if (op === "update") {
-        hit.forEach((r) => Object.assign(r, payload));
-        return { data: hit, error: null };
-      }
-      return { data: hit.slice(0, lim), error: null };
-    };
-    const api: Record<string, unknown> = {
-      select: () => api,
-      insert: (r: Row) => ((op = "insert"), (payload = r), api),
-      upsert: (r: Row, o?: { onConflict?: string }) => ((op = "upsert"), (payload = r), (conflict = o?.onConflict ?? null), api),
-      update: (r: Row) => ((op = "update"), (payload = r), api),
-      eq: (k: string, v: unknown) => (filters.push((r) => r[k] === v), api),
-      neq: (k: string, v: unknown) => (filters.push((r) => r[k] !== v), api),
-      in: (k: string, v: unknown[]) => (filters.push((r) => v.includes(r[k])), api),
-      is: (k: string, v: unknown) => (filters.push((r) => (r[k] ?? null) === v), api),
-      gte: (k: string, v: string) => (filters.push((r) => String(r[k]) >= v), api),
-      ilike: (k: string, p: string) => (filters.push((r) => like(r[k], p)), api),
-      or: (expr: string) => {
-        const parts = expr.split(",").map((p) => {
-          const [k, , ...rest] = p.split(".");
-          return { k: k!, p: rest.join(".") };
-        });
-        filters.push((r) => parts.some(({ k, p }) => like(r[k], p)));
-        return api;
-      },
-      not: (k: string, o: string, v: unknown) => {
-        if (o === "is") filters.push((r) => (r[k] ?? null) !== v);
-        else filters.push((r) => !String(v).slice(1, -1).split(",").includes(String(r[k])));
-        return api;
-      },
-      order: () => api,
-      limit: (n: number) => ((lim = n), api),
-      maybeSingle: async () => {
-        const res = run();
-        return { data: res.data?.[0] ?? null, error: res.error };
-      },
-      single: async () => {
-        const res = run();
-        return { data: res.data?.[0] ?? null, error: res.error };
-      },
-      then: (ok: (v: unknown) => void, bad?: (e: unknown) => void) => Promise.resolve(run()).then(ok, bad),
-    };
-    return api;
-  };
-  return { admin: { from, rpc: async () => ({ data: null, error: null }) } as never, tables };
-}
-
-const ORG = "org-fictiv";
-const OTHER = "org-alta";
-const P_UNIT = "11111111-1111-4111-8111-111111111111";
-const P_GONE = "22222222-2222-4222-8222-222222222222";
-const P_MOVED = "33333333-3333-4333-8333-333333333333";
-const P_PLAIN = "44444444-4444-4444-8444-444444444444";
-const U_SALE = "aaaaaaa1-0000-4000-8000-000000000001";
-const U_RENT = "aaaaaaa1-0000-4000-8000-000000000002";
-const U_GONE = "aaaaaaa1-0000-4000-8000-000000000003";
-const U_MOVED = "aaaaaaa1-0000-4000-8000-000000000004";
-const U_PLAIN = "aaaaaaa1-0000-4000-8000-000000000005";
-const U_DEV = "bbbbbbb1-0000-4000-8000-000000000001";
-const U_DEV_FREE = "bbbbbbb1-0000-4000-8000-000000000002";
-const U_DEV_OFF = "bbbbbbb1-0000-4000-8000-000000000003";
-const UNKNOWN = "cccccccc-0000-4000-8000-000000000009";
-const CLIENT = "Persoana Fictiva";
-const CLIENT_MAIL = "persoana@example.test";
-const TEXT = "Text fictiv de la client";
-
-function world(unitStatus = "published", broken: Record<string, Row> = {}) {
-  return fakeDb(
-    {
-      properties: [
-        { id: P_UNIT, organization_id: ORG, assigned_to: "agent-unitate", title: "Unitate A12", deleted_at: null },
-        { id: P_GONE, organization_id: ORG, assigned_to: "agent-unitate", title: "Unitate ștearsă", deleted_at: "2026-11-01T00:00:00Z" },
-        { id: P_MOVED, organization_id: OTHER, assigned_to: "agent-alt", title: "Unitate mutată", deleted_at: null },
-        { id: P_PLAIN, organization_id: ORG, assigned_to: "agent-obisnuit", title: "Apartament obișnuit", deleted_at: null },
-      ],
-      portal_listings: [
-        { organization_id: ORG, property_id: P_PLAIN, portal: "storia", external_id: `SALE:${U_PLAIN}`, public_url: null },
-      ],
-      storia_development_units: [
-        { id: "u1", property_id: P_UNIT, organization_id: ORG, transaction_kind: "sale", external_uuid: U_SALE, status: unitStatus, public_url: "https://www.storia.ro/ro/oferta/unitate-a12-IDINUx.html" },
-        { id: "u2", property_id: P_UNIT, organization_id: ORG, transaction_kind: "rent", external_uuid: U_RENT, status: unitStatus, public_url: null },
-        { id: "u3", property_id: P_GONE, organization_id: ORG, transaction_kind: "sale", external_uuid: U_GONE, status: "published", public_url: null },
-        { id: "u4", property_id: P_MOVED, organization_id: ORG, transaction_kind: "sale", external_uuid: U_MOVED, status: "published", public_url: null },
-      ],
-      development_portal_publications: [
-        { id: "d1", development_id: "dev-1", organization_id: ORG, portal: "storia", external_uuid: U_DEV, status: "published" },
-        { id: "d2", development_id: "dev-2", organization_id: ORG, portal: "storia", external_uuid: U_DEV_FREE, status: "published" },
-        { id: "d3", development_id: "dev-3", organization_id: ORG, portal: "storia", external_uuid: U_DEV_OFF, status: "expired" },
-        { id: "d4", development_id: "dev-1", organization_id: ORG, portal: "housera", external_uuid: UNKNOWN, status: "published" },
-      ],
-      developments: [
-        { id: "dev-1", organization_id: ORG, name: "Ansamblul Fictiv Nord", assigned_to: "agent-ansamblu", deleted_at: null },
-        { id: "dev-2", organization_id: ORG, name: "Ansamblul Fictiv Sud", assigned_to: null, deleted_at: null },
-        { id: "dev-3", organization_id: ORG, name: "Ansamblul Fictiv Est", assigned_to: "agent-plecat", deleted_at: null },
-      ],
-      profiles: [
-        { id: "agent-ansamblu", organization_id: ORG, is_active: true, email: "agent@example.test" },
-        { id: "agent-plecat", organization_id: ORG, is_active: false, email: null },
-        { id: "admin-inactiv", organization_id: ORG, is_active: false, email: null },
-        { id: "admin-zeta", organization_id: ORG, is_active: true, email: null },
-      ],
-      user_roles: [
-        { user_id: "super-1", role: "superadmin", organization_id: null },
-        { user_id: "admin-inactiv", role: "agency_admin", organization_id: ORG },
-        { user_id: "admin-zeta", role: "agency_admin", organization_id: ORG },
-        { user_id: "admin-alt", role: "agency_admin", organization_id: OTHER },
-      ],
-    },
-    broken,
-  );
-}
-
-let msg = 1000;
-function payload(uuid: string, over: Record<string, unknown> = {}) {
-  const id = (over["id"] as number | undefined) ?? ++msg;
-  return {
-    flow: "incoming_message",
-    event_type: "incoming_message_success",
-    object_id: uuid,
-    transaction_id: `tx-${id}`,
-    data: {
-      conversation_id: `conv-${uuid}`,
-      id,
-      uuid,
-      message: TEXT,
-      sender_name: CLIENT,
-      sender_email: CLIENT_MAIL,
-      created_at: "2026-12-20T10:00:00+0200",
-      ...over,
-    },
-  };
-}
 const run = (admin: never, body: unknown) => processStoriaMessage(admin, readEventShape(body)!, null);
 
 beforeEach(() => sendEmail.mockClear());
@@ -223,7 +48,7 @@ describe("mesaj pe o unitate din contul de dezvoltator", () => {
         expect(tables["notifications"]![0]!["body"]).toContain("Unitate A12");
         expect(tables["portal_unmatched_messages"] ?? []).toHaveLength(0);
         // Nimic nu se scrie în tabelele publicării.
-        expect(tables["storia_development_units"]!.every((u) => u["status"] === status || u["id"] === "u3" || u["id"] === "u4")).toBe(true);
+        expect(tables["storia_development_units"]!.filter((u) => u["property_id"] === P_UNIT).every((u) => u["status"] === status)).toBe(true);
       });
     }
   }
@@ -253,16 +78,31 @@ describe("mesaj pe o unitate din contul de dezvoltator", () => {
   });
 });
 
+describe("unitate fără agent activ", () => {
+  it("unitate fără agent: lead pe proprietate, la administratorul agenției", async () => {
+    const { admin, tables } = world();
+    await run(admin, payload(U_FREE));
+    expect(tables["leads"]![0]).toMatchObject({ property_id: P_FREE, assigned_to: "admin-zeta" });
+  });
+
+  it("unitate cu agent inactiv: tot la administrator", async () => {
+    const { admin, tables } = world();
+    await run(admin, payload(U_LEFT));
+    expect(tables["leads"]![0]).toMatchObject({ property_id: P_LEFT, assigned_to: "admin-zeta" });
+  });
+});
+
 describe("mesaj pe pagina ansamblului", () => {
-  it("cu agent activ: lead fără proprietate, cu numele ansamblului în notă și în notificare", async () => {
+  it("cu agent al ansamblului: lead fără proprietate, la administratorul agenției, cu numele ansamblului în notă și în notificare", async () => {
     const { admin, tables } = world();
     const res = await run(admin, payload(U_DEV));
     expect(res.note).toMatch(/lead nou/);
     const lead = tables["leads"]![0]!;
-    expect(lead).toMatchObject({ organization_id: ORG, property_id: null, assigned_to: "agent-ansamblu" });
+    expect(lead).toMatchObject({ organization_id: ORG, property_id: null, assigned_to: "admin-zeta" });
     expect(String(lead["notes"])).toContain("ansamblul „Ansamblul Fictiv Nord”");
     expect(tables["portal_messages"]![0]).toMatchObject({ property_id: null, lead_id: lead["id"] });
-    const notice = tables["notifications"]!.find((n) => n["user_id"] === "agent-ansamblu")!;
+    expect(tables["notifications"]!.some((n) => n["user_id"] === "agent-ansamblu")).toBe(false);
+    const notice = tables["notifications"]!.find((n) => n["user_id"] === "admin-zeta")!;
     expect(notice["body"]).toContain("ansamblul „Ansamblul Fictiv Nord”");
     expect(tables["audit_logs"]![0]!["new_values"]).toMatchObject({ development_id: "dev-1", property_id: null });
     expect(String(tables["lead_events"]![0]!["note"])).toContain("Ansamblul Fictiv Nord");
@@ -273,10 +113,10 @@ describe("mesaj pe pagina ansamblului", () => {
     await run(admin, payload(U_DEV));
     await run(admin, payload(U_DEV, { message: "Încă un text fictiv" }));
     expect(tables["leads"]).toHaveLength(1);
-    expect(tables["notifications"]!.filter((n) => n["user_id"] === "agent-ansamblu")).toHaveLength(2);
+    expect(tables["notifications"]!.filter((n) => n["user_id"] === "admin-zeta")).toHaveLength(2);
   });
 
-  it("fără agent: ajunge la administratorul activ al agenției", async () => {
+  it("fără agent al ansamblului: ajunge la administratorul activ al agenției", async () => {
     const { admin, tables } = world();
     await run(admin, payload(U_DEV_FREE));
     expect(tables["leads"]![0]).toMatchObject({ property_id: null, assigned_to: "admin-zeta" });

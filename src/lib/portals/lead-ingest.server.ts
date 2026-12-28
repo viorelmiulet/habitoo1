@@ -34,6 +34,11 @@ export type IngestPortalLeadInput = {
   notificationBody: string;
   auditAction: string;
   auditValues: Record<string, unknown>;
+  /**
+   * Mesaj vechi recuperat: lead-ul și istoricul poartă data mesajului, agentul nu este notificat pe loc, iar un lead
+   * existent își păstrează etapa și data ultimei interacțiuni dacă aceasta este mai nouă. Absent = comportarea obișnuită.
+   */
+  backfill?: { at: string };
 };
 
 export async function ingestPortalLead(
@@ -64,7 +69,7 @@ export async function ingestPortalLead(
   // Același expeditor (email, apoi telefon, apoi nume), aceeași proprietate, lead deschis.
   const base = admin
     .from("leads")
-    .select("id, notes")
+    .select(input.backfill ? "id, notes, stage, last_interaction_at" : "id, notes")
     .eq("organization_id", match.organizationId)
     .eq("source", input.source)
     .not("stage", "in", "(won,lost)")
@@ -79,12 +84,30 @@ export async function ingestPortalLead(
   ).maybeSingle();
 
   if (existing.data) {
-    const leadId = existing.data.id;
+    const found = existing.data as unknown as { id: string; notes: string | null; stage?: string; last_interaction_at?: string | null };
+    const leadId = found.id;
+    const notes = [found.notes, input.noteLine].filter(Boolean).join("\n---\n").slice(0, 8000);
+    if (input.backfill) {
+      const newer = !found.last_interaction_at || Date.parse(input.backfill.at) > Date.parse(found.last_interaction_at);
+      await admin
+        .from("leads")
+        .update({ notes, ...(newer ? { last_interaction_at: input.backfill.at } : {}) })
+        .eq("id", leadId);
+      await admin.from("lead_events").insert({
+        organization_id: match.organizationId,
+        lead_id: leadId,
+        to_stage: (found.stage ?? "new") as never,
+        note: input.noteLine.slice(0, 2000),
+        created_at: input.backfill.at,
+      });
+      await attachMessageToLead(leadId);
+      return { leadId, created: false };
+    }
     await admin
       .from("leads")
       .update({
         last_interaction_at: input.now,
-        notes: [existing.data.notes, input.noteLine].filter(Boolean).join("\n---\n").slice(0, 8000),
+        notes,
       })
       .eq("id", leadId);
     await admin.from("lead_events").insert({
@@ -110,6 +133,7 @@ export async function ingestPortalLead(
       notes: input.noteLine,
       assigned_to: match.assignedTo,
       last_interaction_at: input.sentAt,
+      ...(input.backfill ? { created_at: input.backfill.at } : {}),
     })
     .select("id")
     .single();
@@ -120,11 +144,12 @@ export async function ingestPortalLead(
     lead_id: lead.id,
     to_stage: "new",
     note: input.createdEventNote,
+    ...(input.backfill ? { created_at: input.backfill.at } : {}),
   });
 
   await attachMessageToLead(lead.id);
 
-  if (match.assignedTo) {
+  if (match.assignedTo && !input.backfill) {
     await admin.from("notifications").insert({
       organization_id: match.organizationId,
       user_id: match.assignedTo,
