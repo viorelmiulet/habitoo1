@@ -6,6 +6,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { CONTRACT_FONT_BOLD_B64, CONTRACT_FONT_REGULAR_B64 } from "./fonts";
+import type { ContractLanguageCode } from "./languages";
 import type { InventoryItem } from "./templates";
 import { inventoryHasLocations, inventoryPdfColumns, inventoryPdfRow } from "./inventory";
 import { contractBodyBlocks } from "./viewing-table";
@@ -51,6 +52,11 @@ export type ContractPdfInput = {
     handoverDate: string;
     items: InventoryItem[];
   } | null;
+  /**
+   * BI1: a doua limbă a contractului. Numai când este dată se încarcă fontul extins
+   * (latin extins, grec, chirilic); fără ea PDF-ul folosește fontul de până acum.
+   */
+  secondLanguage?: ContractLanguageCode | null;
 };
 
 const A4: [number, number] = [595.28, 841.89];
@@ -113,10 +119,18 @@ export async function buildContractPdfWithLayout(
   let regular: PDFFont;
   let bold: PDFFont;
   try {
-    regular = await doc.embedFont(Buffer.from(CONTRACT_FONT_REGULAR_B64, "base64"), {
+    let regularB64 = CONTRACT_FONT_REGULAR_B64;
+    let boldB64 = CONTRACT_FONT_BOLD_B64;
+    if (input.secondLanguage) {
+      // Aceleași lățimi de literă ca fontul obișnuit, deci textul românesc se așază la fel.
+      const extended = await import("./fonts-extended.server");
+      regularB64 = extended.CONTRACT_FONT_EXTENDED_REGULAR_B64;
+      boldB64 = extended.CONTRACT_FONT_EXTENDED_BOLD_B64;
+    }
+    regular = await doc.embedFont(Buffer.from(regularB64, "base64"), {
       subset: true,
     });
-    bold = await doc.embedFont(Buffer.from(CONTRACT_FONT_BOLD_B64, "base64"), { subset: true });
+    bold = await doc.embedFont(Buffer.from(boldB64, "base64"), { subset: true });
   } catch {
     regular = await doc.embedFont(StandardFonts.Helvetica);
     bold = await doc.embedFont(StandardFonts.HelveticaBold);
