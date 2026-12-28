@@ -4,6 +4,7 @@
  * Rulată de cron-ul armat la eșec; se dezarmează singur când coada se golește.
  */
 import { STORIA_MAX_ATTEMPTS } from "./notifications.server";
+import { portalErrorText } from "../error-text";
 
 export type RetryRow = {
   id: string;
@@ -35,7 +36,7 @@ export async function processWithinBudget(
   const run = task().then(
     () => "done" as const,
     (error) => {
-      console.error("[storia] procesarea din cerere a eșuat", error);
+      console.error(`[storia] procesarea din cerere a eșuat: ${portalErrorText(error)}`);
       return "failed" as const;
     },
   );

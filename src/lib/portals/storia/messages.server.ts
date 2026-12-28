@@ -3,6 +3,8 @@
  * agentului la fiecare mesaj (în aplicație + email best-effort) și gruparea
  * după `conversation_id`.
  */
+import { portalErrorText } from "../error-text";
+
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
 
 export type StoriaMessageInput = {
@@ -52,14 +54,16 @@ export async function saveUnmatchedStoriaMessage(
     body: m.body ? m.body.slice(0, 4000) : null,
     sent_at: m.sentAt ?? new Date().toISOString(),
   };
-  const { data, error } = input.externalMessageId
-    ? await admin
-        .from("portal_unmatched_messages")
-        .upsert(row, { onConflict: "portal,external_message_id", ignoreDuplicates: true })
-        .select("id")
-        .maybeSingle()
-    : await admin.from("portal_unmatched_messages").insert(row).select("id").maybeSingle();
-  if (error) throw error;
+  // Indexul unic pe (portal, id mesaj) este parțial, deci `ON CONFLICT` pe coloanele lui este refuzat de baza
+  // de date: inserare simplă, iar 23505 înseamnă că mesajul este deja în listă.
+  const { data, error } = await admin.from("portal_unmatched_messages").insert(row).select("id").maybeSingle();
+  if (error) {
+    if (error.code !== "23505") throw error;
+    return {
+      processed: true,
+      note: `mesaj ${portalName} nepotrivit (anunț=${input.adRef ?? "-"}) — deja păstrat pentru atribuire SuperAdmin`,
+    };
+  }
 
   if (data?.id) {
     const { data: supers } = await admin
@@ -176,6 +180,6 @@ export async function notifyAgentOfStoriaMessage(
       sendKey: `${prefix}:${input.messageKey}`,
     });
   } catch (error) {
-    console.error("[storia] emailul către agent a eșuat", error);
+    console.error(`[storia] emailul către agent a eșuat: ${portalErrorText(error)}`);
   }
 }

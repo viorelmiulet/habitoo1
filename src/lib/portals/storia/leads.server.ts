@@ -47,6 +47,8 @@ import {
   saveUnmatchedStoriaMessage,
 } from "./messages.server";
 import { isStaleStoriaEvent, storiaEventTimestampMs } from "./notifications.server";
+import { matchStoriaDevelopmentTarget, type StoriaMessageTarget } from "./development-leads.server";
+import { portalErrorText } from "../error-text";
 
 type Json = Record<string, unknown>;
 
@@ -343,7 +345,9 @@ export async function processStoriaMessage(
     };
   }
 
-  const match = await matchListing(admin, shape);
+  // Anunțul obișnuit întâi; apoi unitatea sau pagina ansamblului din contul de dezvoltator.
+  const match: StoriaMessageTarget | null =
+    (await matchListing(admin, shape)) ?? (await matchStoriaDevelopmentTarget(admin, shape));
   if (!match) {
     // Nu ghicim agenția: mesajul merge doar în lista SuperAdmin de atribuire.
     return saveUnmatchedStoriaMessage(admin, {
@@ -358,7 +362,8 @@ export async function processStoriaMessage(
   const now = new Date().toISOString();
   const sentAt = message.sentAt ?? now;
   const bodyText = message.body ? message.body.slice(0, 4000) : null;
-  const noteLine = [`Mesaj Storia.ro (${sentAt})`, bodyText].filter(Boolean).join(":\n");
+  const development = match.development ? ` pentru ansamblul „${match.development.name}”` : "";
+  const noteLine = [`Mesaj Storia.ro (${sentAt})${development}`, bodyText].filter(Boolean).join(":\n");
 
   // Idempotență la nivel de mesaj: dacă OLX reîncearcă aceeași notificare,
   // indexul unic pe (portal, organizație, id mesaj) oprește efectele repetate
@@ -493,12 +498,15 @@ export async function processStoriaMessage(
     now,
     messageRowId,
     expiresAt: portalMessageExpiry(sentAt),
-    createdEventNote: `Lead creat din mesaj Storia.ro. ${bodyText ?? ""}`.trim().slice(0, 2000),
+    createdEventNote: `Lead creat din mesaj Storia.ro${development}. ${bodyText ?? ""}`.trim().slice(0, 2000),
     notificationTitle: "Lead nou din Storia.ro",
-    notificationBody: `${name} a trimis un mesaj pentru „${match.propertyTitle}”.`,
+    notificationBody: match.development
+      ? `${name} a trimis un mesaj pentru ansamblul „${match.development.name}”.`
+      : `${name} a trimis un mesaj pentru „${match.propertyTitle}”.`,
     auditAction: "storia.message_lead_created",
     auditValues: {
       property_id: match.propertyId,
+      ...(match.development ? { development_id: match.development.id } : {}),
       transaction_id: shape.transactionId,
       message_id: message.messageId,
       assigned_to: match.assignedTo,
@@ -810,8 +818,10 @@ export async function processStoriaNotification(args: {
       retryable = false;
     }
   } catch (error) {
-    console.error("[storia] procesarea notificării a eșuat", error);
-    result = { processed: false, note: `eroare la procesare: ${String(error).slice(0, 300)}` };
+    // Numai mesajul și codul: obiectul întreg al erorii poate purta datele clientului.
+    const text = portalErrorText(error).slice(0, 300);
+    console.error(`[storia] procesarea notificării a eșuat: ${text}`);
+    result = { processed: false, note: `eroare la procesare: ${text}` };
   }
 
   if (args.eventId && admin) {
@@ -836,7 +846,7 @@ export async function processStoriaNotification(args: {
         .eq("id", args.eventId);
       if (delay !== null) await admin.rpc("storia_webhook_retry_arm");
     } catch (error) {
-      console.error("[storia] marcarea evenimentului a eșuat", error);
+      console.error(`[storia] marcarea evenimentului a eșuat: ${portalErrorText(error)}`);
     }
   }
   return result;

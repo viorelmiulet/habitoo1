@@ -116,24 +116,18 @@ function liveDeps(admin: Admin): VdiLeadDeps {
     async ingest({ organizationId, propertyId, assignedTo, propertyTitle, lead }) {
       const { ingestPortalLead } = await import("../lead-ingest.server");
       const now = new Date().toISOString();
-      const { data: msg } = await admin
-        .from("portal_messages")
-        .upsert(
-          {
-            organization_id: organizationId,
-            portal: "vdi",
-            property_id: propertyId,
-            external_message_id: lead.id,
-            sender_name: lead.name,
-            sender_email: lead.email,
-            sender_phone: lead.phone,
-            body: vdiLeadNote(lead),
-            sent_at: lead.sentAt,
-          },
-          { onConflict: "portal,organization_id,external_message_id" },
-        )
-        .select("id, lead_id")
-        .maybeSingle();
+      const { insertPortalMessageOnce } = await import("../portal-message-insert.server");
+      const msg = await insertPortalMessageOnce(admin, {
+        organization_id: organizationId,
+        portal: "vdi",
+        property_id: propertyId,
+        external_message_id: lead.id,
+        sender_name: lead.name,
+        sender_email: lead.email,
+        sender_phone: lead.phone,
+        body: vdiLeadNote(lead),
+        sent_at: lead.sentAt,
+      });
       // Mesajul are deja lead: nu se creează a doua oară.
       if (msg?.lead_id) return { leadId: msg.lead_id, created: false };
       const name = lead.name ?? lead.phone ?? lead.email ?? "Contact VDI.ro";

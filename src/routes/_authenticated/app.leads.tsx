@@ -70,6 +70,7 @@ import { HouseraReplyBox, HouseraRetryButton } from "@/components/app/HouseraRep
 import { HomezzReplyBox, HomezzRetryButton } from "@/components/app/HomezzReplyBox";
 import { VrexaReplyBox, VrexaRetryButton } from "@/components/app/VrexaReplyBox";
 import { vrexaReplyRetryable, VREXA_UNCONFIRMED } from "@/lib/portals/vrexa/replies";
+import { STORIA_REPLY_NOTE } from "@/lib/portals/storia/reply-note";
 import { UserAvatar } from "@/components/app/UserAvatar";
 import { PropertyThumb, usePropertyCovers } from "@/components/app/PropertyThumb";
 import { cn } from "@/lib/utils";
@@ -1420,6 +1421,11 @@ function LeadsPage() {
                       </p>
                     ) : null}
                   </ul>
+                  {(detailData?.messages ?? []).some((m) => m.portal === "storia" && m.direction !== "out") ? (
+                    <p className="mt-3 rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+                      {STORIA_REPLY_NOTE}
+                    </p>
+                  ) : null}
                   <HouseraReplyBox leadId={detailLead.id} draft={aiDraft} />
                   <HomezzReplyBox leadId={detailLead.id} />
                   <VrexaReplyBox leadId={detailLead.id} />
