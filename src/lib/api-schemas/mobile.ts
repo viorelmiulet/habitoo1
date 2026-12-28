@@ -671,3 +671,102 @@ export const CallNote = z.object({
   followup: z.object({ excerpt: z.string(), date: z.string().nullable() }).nullable(),
   changes: z.array(z.object({ field: z.string(), text: z.string(), evidence: z.string(), value: AiValue })),
 });
+
+// ── Anunțuri particulari (MAP Habitoo) ─────────────────────────────────────────────────────────────
+
+/** Filtrele listei de pe telefon; aceleași câmpuri ca pe pagina web. `places` poartă codurile primite de la `listMobileOwnerPlaces`. */
+export const OwnerListingFilters = z.object({
+  q: z.string().max(200).optional(),
+  transaction: z.enum(["sale", "rent", "rent_day"]).optional(),
+  category: z.enum(["apartamente", "case", "comerciale", "terenuri"]).optional(),
+  places: z.array(z.string().min(2).max(600)).max(50).optional(),
+  rooms: z.array(z.number().int().min(1).max(5)).max(5).optional(),
+  priceMin: z.number().min(0).max(1e9).optional(),
+  priceMax: z.number().min(0).max(1e9).optional(),
+  surfaceMin: z.number().min(0).max(1e6).optional(),
+  surfaceMax: z.number().min(0).max(1e6).optional(),
+  floorMin: z.number().int().min(-5).max(100).optional(),
+  floorMax: z.number().int().min(-5).max(100).optional(),
+  yearMin: z.number().int().min(1800).max(2100).optional(),
+  yearMax: z.number().int().min(1800).max(2100).optional(),
+  /** `false` scoate anunțurile fără an de construcție dintr-un interval de ani; implicit rămân, ca pe site. */
+  yearUnknown: z.boolean().optional(),
+  /** Una dintre valorile din `sources`, trimise cu lista. */
+  source: z.string().min(1).max(40).optional(),
+  /** Zile în piață: 0 = de azi, apoi ultimele N zile. */
+  days: z.number().int().min(0).max(7).optional(),
+  sort: z.enum(["newest", "price_asc", "price_desc", "surface_desc"]).optional(),
+  page: z.number().int().min(0).max(1000).optional(),
+});
+
+export const OwnerListingSummary = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  price: z.number().nullable(),
+  currency: z.string(),
+  /** „ / lună”, „ / zi” sau gol la vânzare. */
+  priceSuffix: z.string(),
+  /** „Vânzare”, „Închiriere”, „Închiriere pe zi”. */
+  transactionLabel: z.string().nullable(),
+  propertyType: z.string().nullable(),
+  rooms: z.number().nullable(),
+  surface: z.number().nullable(),
+  floor: z.string().nullable(),
+  /** Cartier, sector, localitate, județ — ca pe site. */
+  place: z.string(),
+  source: z.string(),
+  sourceLabel: z.string(),
+  firstSeenAt: timestamp.nullable(),
+  /** Văzut prima dată azi, după ziua României. */
+  isNewToday: z.boolean(),
+  photoUrl: z.string().nullable(),
+  photoCount: z.number(),
+  hasPhone: z.boolean(),
+});
+
+export const OwnerListingPage = z.object({
+  listings: z.array(OwnerListingSummary),
+  total: z.number(),
+  newToday: z.number(),
+  hasMore: z.boolean(),
+  /** Sursele din filtrul „Sursă”, cu numele lor. */
+  sources: z.array(z.object({ value: z.string(), label: z.string() })),
+});
+
+export const OwnerListingDetail = OwnerListingSummary.extend({
+  description: z.string().nullable(),
+  images: z.array(z.string()),
+  /** Doar la vânzare, ca pe site. */
+  pricePerM2: z.number().nullable(),
+  yearBuilt: z.number().nullable(),
+  /** Telefonul proprietarului, doar la sursele care îl publică. */
+  phone: z.string().nullable(),
+  originalUrl: z.string().nullable(),
+  /** Ciorna din portofoliul agenției, dacă anunțul a fost deja importat. */
+  importedPropertyId: z.uuid().nullable(),
+  /** „Mesaj de abordare”: pornit pentru agenție și costul în credite. */
+  approachEnabled: z.boolean(),
+  approachCost: z.number(),
+});
+
+export const OwnerListingComment = z.object({
+  id: z.uuid(),
+  authorName: z.string(),
+  agencyName: z.string().nullable(),
+  body: z.string(),
+  createdAt: timestamp,
+});
+
+export const OWNER_COMMENT_MAX = 1000;
+
+/** Un nivel din „Localități și zone”: județ, sector sau localitate, cartier. */
+export const OwnerPlace = z.object({
+  /** Codul pus în `places` la filtrare. */
+  token: z.string(),
+  label: z.string(),
+  /** „Titan — Sector 3 — București”. */
+  path: z.string(),
+  count: z.number(),
+  level: z.number(),
+  hasChildren: z.boolean(),
+});

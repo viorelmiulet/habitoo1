@@ -72,7 +72,15 @@ import {
   setMobileViewingDone,
   updateMobileContact,
   updateMobileRequest,
+  addMobileOwnerListingComment,
+  draftMobileOwnerApproach,
+  getMobileOwnerListing,
+  importMobileOwnerListing,
+  listMobileOwnerListingComments,
+  listMobileOwnerListings,
+  listMobileOwnerPlaces,
 } from "./api.gen";
+import { NO_OWNER_FILTERS, type OwnerComment, type OwnerFilters, ownerFilterInput, type OwnerListingDetail, type OwnerListingPage, type OwnerPlace, type OwnerSource, ownerProblem, type OwnerProblem, ownerProblemKind } from "./owner-listings";
 import type { Activity, ActivityFields, ActivityStatus, Agent, AlertDraft, AlertStatus, MatchAlert, MatchPair } from "./agenda";
 import type { ClientRequest, Contact, ContactDetail, ContactFields, RequestDetail, RequestFields } from "./clients";
 import type { Deal, Lead, LeadDetail, Profile, Property, PropertyDetail, PropertyListItem, Stage, StageCounts } from "./data";
@@ -85,7 +93,7 @@ import type { NoticeTab, PortalDay, PortalNotices } from "./notices";
 import { emptyFields, type ExtraOutcome, type LocalityChoice, type PortalOutcome, type PropertyFields, type PropertyForm, type PropertyPhoto, type PropertyPortals, type StatusChoice } from "./listing";
 import { BackendUnavailableError, isBackendAvailable } from "./lovable-api";
 import { type PickedPhoto, sendPhoto } from "./photo-pick";
-import { isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleSuggestions, sampleSummary, sampleNotices, sampleNoticePage, sampleThread, sampleWhatsapp, sampleContactDetail,
+import { isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleOwnerComments, sampleOwnerListing, sampleOwnerPage, sampleOwnerPlaces, sampleSuggestions, sampleSummary, sampleNotices, sampleNoticePage, sampleThread, sampleWhatsapp, sampleContactDetail,
   sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleStageCounts, sampleViewings } from "./sample-data";
 import { startOfDay, type Viewing } from "./schedule";
 
@@ -239,6 +247,22 @@ type Store = {
   analyzeCallNote: (entity: CallEntity, text: string) => Promise<CallNote>;
   fetchCallRequests: (entity: CallEntity) => Promise<{ id: string; title: string }[]>;
   confirmCallRequest: (entity: CallEntity, requestId: string | null, text: string, values: Record<string, CallNote["changes"][number]["value"]>, fields: string[]) => Promise<void>;
+
+  /** Anunțuri particulari (MAP Habitoo). The filters are kept while the app is open. */
+  ownerFilters: OwnerFilters;
+  setOwnerFilters: (filters: OwnerFilters) => void;
+  /** The choices of the „Sursă” filter, as the server last sent them with a list page. */
+  ownerSources: OwnerSource[];
+  fetchOwnerListings: (filters: OwnerFilters, page: number) => Promise<OwnerListingPage>;
+  fetchOwnerListing: (id: string) => Promise<OwnerListingDetail>;
+  /** One level of „Localități și zone”: the counties, what is under `parent`, or a search. */
+  fetchOwnerPlaces: (ask: { q?: string; parent?: string }) => Promise<OwnerPlace[]>;
+  fetchOwnerComments: (id: string) => Promise<OwnerComment[]>;
+  addOwnerComment: (id: string, body: string) => Promise<OwnerComment>;
+  /** The AI draft for the owner, by the site's rules and credits. Only the text comes back; nothing is sent. */
+  draftOwnerApproach: (id: string) => Promise<string>;
+  /** Imports the listing as a draft. `consent` is the agent's answer to „Ai obținut acordul proprietarului?”. */
+  importOwnerListing: (id: string, consent: boolean) => Promise<{ propertyId: string; created: boolean; skippedPhotos: number }>;
 };
 
 export type CallEntity = { kind: "contact" | "lead"; id: string };
@@ -263,6 +287,32 @@ export function problemText(error: unknown, fallback: string): string {
     if (error.status === 403 || error.status === 404 || error.status === 400) return error.message || fallback;
   }
   return fallback;
+}
+
+/** The sentence the CRM wrote for a refusal (`{ error }` in the answer), when there is one. */
+export function serverSentence(error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.status >= 500) return null;
+  const body = error.body;
+  const text = body && typeof body === "object" && "error" in body ? (body as { error?: unknown }).error : null;
+  return typeof text === "string" && text.trim() ? text.trim() : null;
+}
+
+/** Why an Anunțuri particulari screen could not load: no internet, no access, gone, or something else. */
+export function ownerLoadProblem(error: unknown, what: "list" | "listing"): OwnerProblem {
+  if (error instanceof BackendUnavailableError) return ownerProblem("preview", what);
+  if (error instanceof ApiError) return ownerProblem(ownerProblemKind(error.status), what, error.status === 403 ? serverSentence(error) : null);
+  // No answer at all: the request never reached the CRM.
+  return ownerProblem(ownerProblemKind(null), what);
+}
+
+/** What a refused action says: the CRM's own sentence when it wrote one, else what the screen says. */
+export function ownerActionProblem(error: unknown, fallback: string): string {
+  if (error instanceof BackendUnavailableError) return "Datele agenției nu sunt disponibile în această previzualizare.";
+  if (error instanceof ApiError) {
+    if (error.status === 401) return "Sesiunea a expirat. Ieși din cont și intră din nou.";
+    return serverSentence(error) ?? fallback;
+  }
+  return "Fără internet. Verifică conexiunea și încearcă din nou.";
 }
 
 type RawViewing = Awaited<ReturnType<typeof listMobileViewings>>["viewings"][number];
@@ -1186,6 +1236,36 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     setClientsState("idle");
   }, []);
 
+  const [ownerFilters, setOwnerFilters] = useState<OwnerFilters>(NO_OWNER_FILTERS);
+  const [ownerSources, setOwnerSources] = useState<OwnerSource[]>([]);
+  const fetchOwnerListings = useCallback(async (filters: OwnerFilters, page: number) => {
+    const result = isSampleData() ? sampleOwnerPage(filters, page) : await listMobileOwnerListings(ownerFilterInput(filters, page));
+    // Kept by reference while nothing changed, so the screens do not redraw for the same choices.
+    setOwnerSources((current) => (JSON.stringify(current) === JSON.stringify(result.sources) ? current : result.sources));
+    return result;
+  }, []);
+  const fetchOwnerListing = useCallback(async (id: string) => (isSampleData() ? sampleOwnerListing(id) : getMobileOwnerListing({ id })), []);
+  const fetchOwnerPlaces = useCallback(async (ask: { q?: string; parent?: string }) => (isSampleData() ? sampleOwnerPlaces(ask) : (await listMobileOwnerPlaces(ask)).places), []);
+  const fetchOwnerComments = useCallback(async (id: string) => (isSampleData() ? sampleOwnerComments() : (await listMobileOwnerListingComments({ id })).comments), []);
+  const addOwnerComment = useCallback(async (id: string, body: string): Promise<OwnerComment> => {
+    if (isSampleData()) return { id: `sample-${Date.now()}`, authorName: sampleProfile.name, agencyName: sampleProfile.agencyName, body, createdAt: new Date().toISOString() };
+    return addMobileOwnerListingComment({ id, body });
+  }, []);
+  const draftOwnerApproach = useCallback(async (id: string) => {
+    if (isSampleData()) return "Bună ziua, am văzut anunțul dumneavoastră pentru apartamentul din Parcul Teilor. Sunt Ana Exemplu, de la Agenția Exemplu. Vă pot ajuta cu vânzarea?";
+    return (await draftMobileOwnerApproach({ id })).text;
+  }, []);
+  const importOwnerListing = useCallback(
+    async (id: string, consent: boolean) => {
+      // Made-up records have nothing to import; the question and the refusal still work.
+      if (isSampleData()) throw new BackendUnavailableError();
+      const result = await importMobileOwnerListing({ id, consent });
+      if (result.created) reload();
+      return result;
+    },
+    [reload],
+  );
+
   const value = useMemo<Store>(
     () => ({
       state,
@@ -1291,8 +1371,18 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       analyzeCallNote,
       fetchCallRequests,
       confirmCallRequest,
+      ownerFilters,
+      setOwnerFilters,
+      ownerSources,
+      fetchOwnerListings,
+      fetchOwnerListing,
+      fetchOwnerPlaces,
+      fetchOwnerComments,
+      addOwnerComment,
+      draftOwnerApproach,
+      importOwnerListing,
     }),
-    [fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

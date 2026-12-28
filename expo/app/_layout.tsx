@@ -136,6 +136,10 @@ export default function RootLayout() {
                         <Stack.Screen name="habi" options={{ headerShown: true, title: "Habi – asistentul AI" }} />
                         <Stack.Screen name="call-note" options={{ headerShown: true, title: "Notiță de apel" }} />
                         <Stack.Screen name="notifications" options={{ title: "Notificări" }} />
+                        <Stack.Screen name="more" options={{ title: "Mai mult" }} />
+                        <Stack.Screen name="owner-listings/index" options={{ title: "Anunțuri particulari" }} />
+                        <Stack.Screen name="owner-listings/filters" options={{ title: "Filtre" }} />
+                        <Stack.Screen name="owner-listings/[id]" options={{ title: "Anunț" }} />
                         <Stack.Screen name="whatsapp/index" options={{ headerShown: true, title: "WhatsApp" }} />
                         <Stack.Screen name="whatsapp/thread" options={{ headerShown: true, title: "" }} />
                         <Stack.Screen name="match-alert/[id]" options={{ headerShown: true, title: "Mesaj către client" }} />

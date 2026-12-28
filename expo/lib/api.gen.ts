@@ -50,6 +50,23 @@ export function addMobileLeadNote(input: AddMobileLeadNoteInput): Promise<AddMob
   return api.post<AddMobileLeadNoteOutput>(`/api/public/mobile/leads/${encodeURIComponent(String(id))}/notes`, rest);
 }
 
+export interface AddMobileOwnerListingCommentInput {
+  id: string;
+  body: string;
+}
+export interface AddMobileOwnerListingCommentOutput {
+  id: string;
+  authorName: string;
+  agencyName: string | null;
+  body: string;
+  createdAt: string;
+}
+/** Adaugă un comentariu la un anunț de la particulari; numele și agenția autorului vin din profilul lui. */
+export function addMobileOwnerListingComment(input: AddMobileOwnerListingCommentInput): Promise<AddMobileOwnerListingCommentOutput> {
+  const { id, ...rest } = input;
+  return api.post<AddMobileOwnerListingCommentOutput>(`/api/public/mobile/owner-listings/${encodeURIComponent(String(id))}/comments`, rest);
+}
+
 export interface AddMobilePropertyPhotoInput {
   id: string;
   path: string;
@@ -493,6 +510,18 @@ export function decideMobileHabiAction(input: DecideMobileHabiActionInput): Prom
   return api.post<DecideMobileHabiActionOutput>(`/api/public/mobile/habi/decision`, input).then((data) => _knownEnums(data, {"props":{"approval":{"anyOf":{"object":{"props":{"source":{"enum":["crm","manager"]}}}}}}}) as DecideMobileHabiActionOutput);
 }
 
+export interface DraftMobileOwnerApproachInput {
+  id: string;
+}
+export interface DraftMobileOwnerApproachOutput {
+  text: string;
+}
+/** Ciorna AI a mesajului de abordare pentru proprietar, cu regulile și creditele de pe site. Nu trimite nimic. */
+export function draftMobileOwnerApproach(input: DraftMobileOwnerApproachInput): Promise<DraftMobileOwnerApproachOutput> {
+  const { id, ...rest } = input;
+  return api.post<DraftMobileOwnerApproachOutput>(`/api/public/mobile/owner-listings/${encodeURIComponent(String(id))}/approach`, rest);
+}
+
 export interface GetMobileAiOverviewOutput {
   used: number;
   limit: number;
@@ -743,6 +772,44 @@ export interface GetMobileListingCheckOutput {
 export function getMobileListingCheck(input: GetMobileListingCheckInput): Promise<GetMobileListingCheckOutput> {
   const { id, ...rest } = input;
   return api.get<GetMobileListingCheckOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/check` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"issues":{"items":{"props":{"severity":{"enum":["required","recommended","optional"]}}}}}}) as GetMobileListingCheckOutput);
+}
+
+export interface GetMobileOwnerListingInput {
+  id: string;
+}
+export interface GetMobileOwnerListingOutput {
+  id: string;
+  title: string;
+  price: number | null;
+  currency: string;
+  priceSuffix: string;
+  transactionLabel: string | null;
+  propertyType: string | null;
+  rooms: number | null;
+  surface: number | null;
+  floor: string | null;
+  place: string;
+  source: string;
+  sourceLabel: string;
+  firstSeenAt: string | null;
+  isNewToday: boolean;
+  photoUrl: string | null;
+  photoCount: number;
+  hasPhone: boolean;
+  description: string | null;
+  images: string[];
+  pricePerM2: number | null;
+  yearBuilt: number | null;
+  phone: string | null;
+  originalUrl: string | null;
+  importedPropertyId: string | null;
+  approachEnabled: boolean;
+  approachCost: number;
+}
+/** Fișa unui anunț de la particulari: toate pozele și datele, telefonul unde sursa îl publică, linkul original și ciorna deja importată. */
+export function getMobileOwnerListing(input: GetMobileOwnerListingInput): Promise<GetMobileOwnerListingOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobileOwnerListingOutput>(`/api/public/mobile/owner-listings/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
 export interface GetMobileProfileOutput {
@@ -1013,6 +1080,21 @@ export function getMobileWhatsappThread(input: GetMobileWhatsappThreadInput = {}
   return api.get<GetMobileWhatsappThreadOutput>(`/api/public/mobile/whatsapp/thread` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"messages":{"items":{"props":{"status":{"enum":["pending","sent","delivered","read","failed"]}}}}}}) as GetMobileWhatsappThreadOutput);
 }
 
+export interface ImportMobileOwnerListingInput {
+  id: string;
+  consent: boolean;
+}
+export interface ImportMobileOwnerListingOutput {
+  propertyId: string;
+  created: boolean;
+  skippedPhotos: number;
+}
+/** Importă anunțul în portofoliu ca ciornă, doar cu acordul proprietarului confirmat; un anunț deja importat întoarce ciorna existentă. */
+export function importMobileOwnerListing(input: ImportMobileOwnerListingInput): Promise<ImportMobileOwnerListingOutput> {
+  const { id, ...rest } = input;
+  return api.post<ImportMobileOwnerListingOutput>(`/api/public/mobile/owner-listings/${encodeURIComponent(String(id))}/import`, rest);
+}
+
 export interface ListMobileActivitiesInput {
   from?: string;
   to?: string;
@@ -1276,6 +1358,103 @@ export interface ListMobileNotificationsOutput {
 /** Notificările agentului, aceleași ca pe site, cele mai noi întâi. */
 export function listMobileNotifications(input: ListMobileNotificationsInput = {}): Promise<ListMobileNotificationsOutput> {
   return api.get<ListMobileNotificationsOutput>(`/api/public/mobile/notifications` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"notifications":{"items":{"props":{"kind":{"enum":["lead","match","activity","portal","other"]},"opens":{"anyOf":{"object":{"props":{"screen":{"enum":["property","portals","request","contact","lead","leads","matches"]}}}}}}}},"portalDays":{"anyOf":{"array":{"items":{"props":{"kind":{"enum":["failed","republished","published"]}}}}}}}}) as ListMobileNotificationsOutput);
+}
+
+export interface ListMobileOwnerListingCommentsInput {
+  id: string;
+}
+export interface ListMobileOwnerListingCommentsOutput {
+  comments: {
+    id: string;
+    authorName: string;
+    agencyName: string | null;
+    body: string;
+    createdAt: string;
+  }[];
+}
+/** Comentariile unui anunț de la particulari, vizibile agenților din orice agenție, de la cel mai vechi. */
+export function listMobileOwnerListingComments(input: ListMobileOwnerListingCommentsInput): Promise<ListMobileOwnerListingCommentsOutput> {
+  const { id, ...rest } = input;
+  return api.get<ListMobileOwnerListingCommentsOutput>(`/api/public/mobile/owner-listings/${encodeURIComponent(String(id))}/comments` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface ListMobileOwnerListingsInput {
+  q?: string;
+  transaction?: "sale" | "rent" | "rent_day";
+  category?: "apartamente" | "case" | "comerciale" | "terenuri";
+  /**
+   * @maxItems 50
+   */
+  places?: string[];
+  /**
+   * @maxItems 5
+   */
+  rooms?: number[];
+  priceMin?: number;
+  priceMax?: number;
+  surfaceMin?: number;
+  surfaceMax?: number;
+  floorMin?: number;
+  floorMax?: number;
+  yearMin?: number;
+  yearMax?: number;
+  yearUnknown?: boolean;
+  source?: string;
+  days?: number;
+  sort?: "newest" | "price_asc" | "price_desc" | "surface_desc";
+  page?: number;
+}
+export interface ListMobileOwnerListingsOutput {
+  listings: {
+    id: string;
+    title: string;
+    price: number | null;
+    currency: string;
+    priceSuffix: string;
+    transactionLabel: string | null;
+    propertyType: string | null;
+    rooms: number | null;
+    surface: number | null;
+    floor: string | null;
+    place: string;
+    source: string;
+    sourceLabel: string;
+    firstSeenAt: string | null;
+    isNewToday: boolean;
+    photoUrl: string | null;
+    photoCount: number;
+    hasPhone: boolean;
+  }[];
+  total: number;
+  newToday: number;
+  hasMore: boolean;
+  sources: {
+    value: string;
+    label: string;
+  }[];
+}
+/** Anunțuri particulari (MAP Habitoo): o pagină filtrată și sortată ca pe site, cu totalul și anunțurile noi de azi. */
+export function listMobileOwnerListings(input: ListMobileOwnerListingsInput = {}): Promise<ListMobileOwnerListingsOutput> {
+  return api.get<ListMobileOwnerListingsOutput>(`/api/public/mobile/owner-listings` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface ListMobileOwnerPlacesInput {
+  q?: string;
+  parent?: string;
+}
+export interface ListMobileOwnerPlacesOutput {
+  places: {
+    token: string;
+    label: string;
+    path: string;
+    count: number;
+    level: number;
+    hasChildren: boolean;
+  }[];
+}
+/** Un nivel din „Localități și zone” pentru Anunțuri particulari: județele, ce e sub un loc ales sau rezultatele unei căutări, cu numărul de anunțuri. */
+export function listMobileOwnerPlaces(input: ListMobileOwnerPlacesInput = {}): Promise<ListMobileOwnerPlacesOutput> {
+  return api.get<ListMobileOwnerPlacesOutput>(`/api/public/mobile/owner-places` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface ListMobilePropertiesInput {

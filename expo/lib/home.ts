@@ -18,7 +18,7 @@ export interface HomeShortcut {
   accessibilityLabel: string;
   /** The app's own line icon (components/app/Icon.tsx). */
   icon: IconName;
-  pathname: "/habi" | "/whatsapp" | "/calendar";
+  pathname: "/habi" | "/whatsapp" | "/calendar" | "/more";
   params?: Record<string, string>;
   /** Which unread count of the inbox the shortcut carries. */
   badge?: "whatsapp";
@@ -29,6 +29,7 @@ export const HOME_SHORTCUTS: HomeShortcut[] = [
   { label: "Habi", accessibilityLabel: "Habi – asistentul AI", icon: "sparkles", pathname: "/habi", params: { home: "1" } },
   { label: "WhatsApp", accessibilityLabel: "WhatsApp", icon: "chat", pathname: "/whatsapp", badge: "whatsapp" },
   { label: "Calendar", accessibilityLabel: "Calendar și activități", icon: "calendar", pathname: "/calendar" },
+  { label: "Mai mult", accessibilityLabel: "Mai mult: toate funcțiile aplicației", icon: "list", pathname: "/more" },
 ];
 
 /** A count that may be missing (an older server) or broken: a whole number, never below zero. */

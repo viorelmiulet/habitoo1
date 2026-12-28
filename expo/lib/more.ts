@@ -1,0 +1,55 @@
+// The „Mai mult” screen: what the app can do beyond the bottom bar, grouped as the site's menu groups them.
+// Later steps only add rows here.
+import type { IconName } from "@/components/app/Icon";
+
+export interface MoreRow {
+  key: string;
+  label: string;
+  /** One line on what the row opens. */
+  detail: string;
+  icon: IconName;
+  pathname: "/whatsapp" | "/habi" | "/notifications" | "/calendar" | "/owner-listings" | "/account" | "/notification-settings";
+  params?: Record<string, string>;
+  /** Which unread count the row carries, when it has one. */
+  badge?: "whatsapp" | "notifications";
+}
+
+export interface MoreGroup {
+  /** The site's section name; the first group has none there either. */
+  title: string | null;
+  rows: MoreRow[];
+}
+
+export const MORE_TITLE = "Mai mult";
+
+export const MORE_GROUPS: MoreGroup[] = [
+  {
+    title: null,
+    rows: [
+      { key: "whatsapp", label: "WhatsApp", detail: "Conversațiile tale cu clienții", icon: "chat", pathname: "/whatsapp", badge: "whatsapp" },
+      { key: "habi", label: "Habi – asistentul AI", detail: "Întreabă și cere ajutor", icon: "sparkles", pathname: "/habi", params: { home: "1" } },
+      { key: "notifications", label: "Notificări", detail: "Lead-uri, mesaje și portaluri", icon: "bell", pathname: "/notifications", badge: "notifications" },
+    ],
+  },
+  {
+    title: "Organizare",
+    rows: [{ key: "calendar", label: "Calendar și activități", detail: "Vizionări, apeluri și sarcini", icon: "calendar", pathname: "/calendar" }],
+  },
+  {
+    title: "Piață și marketing",
+    rows: [{ key: "owner-listings", label: "Anunțuri particulari", detail: "MAP Habitoo: anunțuri de la proprietari", icon: "doc", pathname: "/owner-listings" }],
+  },
+  {
+    title: "Cont",
+    rows: [
+      { key: "account", label: "Cont", detail: "Profil, aspect și ieșire din cont", icon: "user", pathname: "/account" },
+      { key: "notification-settings", label: "Setări notificări", detail: "Mementouri de vizionare", icon: "sliders", pathname: "/notification-settings" },
+    ],
+  },
+];
+
+/** „3” on a row, „99+” past that; nothing at zero or when the count is unknown. */
+export function moreBadge(count: number | null | undefined): string | null {
+  if (typeof count !== "number" || !Number.isFinite(count) || count <= 0) return null;
+  return count > 99 ? "99+" : String(Math.floor(count));
+}

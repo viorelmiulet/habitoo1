@@ -22,34 +22,6 @@ export const importPrivateListing = createServerFn({ method: "POST" })
   .middleware([requireActiveOrgAuth])
   .inputValidator((input: unknown) => importPrivateListingSchema.parse(input))
   .handler(async ({ data, context }) => {
-    // Also check in the handler; no storage writes without explicit consent.
-    if (data.consent !== true) throw new Error("Acordul proprietarului este obligatoriu.");
-    const client = context.supabase;
-    const { data: profile, error: profileError } = await client.from("profiles")
-      .select("organization_id,is_active").eq("id", context.userId).maybeSingle();
-    if (profileError || !profile?.organization_id || !profile.is_active) throw new Error("Nu ai acces la o agenție activă.");
-    const { data: listing, error } = await client.from("listings")
-      .select("id,source,external_id,images").eq("id", data.listingId).eq("is_owner", true).maybeSingle();
-    if (error || !listing) throw new Error("Anunțul nu mai există.");
-    const { data: existing, error: existingError } = await client.from("private_listing_imports")
-      .select("property_id").eq("organization_id", profile.organization_id)
-      .eq("source", listing.source).eq("external_id", listing.external_id).maybeSingle();
-    if (existingError) throw new Error("Importul nu poate fi verificat acum.");
-    if (existing) return { propertyId: existing.property_id, created: false, skipped: 0 };
-    const propertyId = crypto.randomUUID();
-    const { copyListingPhotos } = await import("./private-listing-import.server");
-    const copied = await copyListingPhotos(client, listing.images ?? [], profile.organization_id, propertyId);
-    try {
-      const result = await client.rpc("import_private_listing", {
-        _listing_id: listing.id, _property_id: propertyId, _consent: true,
-        _images: copied.paths.map(path => ({ path })),
-      });
-      if (result.error) throw new Error("Proprietatea nu a putut fi importată. Reîncearcă.");
-      const parsed = z.object({ propertyId: z.string().uuid(), created: z.boolean() }).parse(result.data);
-      if (!parsed.created && copied.paths.length) await client.storage.from("property-media").remove(copied.paths);
-      return { ...parsed, skipped: parsed.created ? copied.skipped : 0 };
-    } catch (error) {
-      if (copied.paths.length) await client.storage.from("property-media").remove(copied.paths);
-      throw error;
-    }
+    const { importPrivateListingForUser } = await import("./private-listing-import-core.server");
+    return importPrivateListingForUser(context.supabase, context.userId, data.listingId, data.consent);
   });

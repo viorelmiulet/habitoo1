@@ -26,9 +26,9 @@ test("only the first name is used", () => {
   expect(greeting(at(13, 0), "  Ana   Exemplu ")).toBe("Bună ziua, Ana");
 });
 
-test("the shortcuts are Habi, WhatsApp, Calendar, in this order", () => {
-  expect(HOME_SHORTCUTS.map((s) => s.label)).toEqual(["Habi", "WhatsApp", "Calendar"]);
-  expect(HOME_SHORTCUTS.map((s) => s.pathname)).toEqual(["/habi", "/whatsapp", "/calendar"]);
+test("the shortcuts are Habi, WhatsApp, Calendar, Mai mult, in this order", () => {
+  expect(HOME_SHORTCUTS.map((s) => s.label)).toEqual(["Habi", "WhatsApp", "Calendar", "Mai mult"]);
+  expect(HOME_SHORTCUTS.map((s) => s.pathname)).toEqual(["/habi", "/whatsapp", "/calendar", "/more"]);
   expect(HOME_SHORTCUTS[0]?.params).toEqual({ home: "1" });
   expect(HOME_SHORTCUTS.filter((s) => s.badge).map((s) => s.label)).toEqual(["WhatsApp"]);
   for (const s of HOME_SHORTCUTS) expect(s.icon.length).toBeGreaterThan(0);

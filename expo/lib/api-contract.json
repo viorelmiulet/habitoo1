@@ -56,6 +56,74 @@
       }
     },
     {
+      "name": "addMobileOwnerListingComment",
+      "method": "POST",
+      "path": "/api/public/mobile/owner-listings/$id/comments",
+      "file": "src/routes/api/public/mobile/owner-listings.$id.comments.ts",
+      "summary": "Adaugă un comentariu la un anunț de la particulari; numele și agenția autorului vin din profilul lui.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "agencyName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          }
+        },
+        "required": [
+          "id",
+          "authorName",
+          "agencyName",
+          "body",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "addMobilePropertyPhoto",
       "method": "PUT",
       "path": "/api/public/mobile/properties/$id/photos",
@@ -2615,6 +2683,41 @@
       }
     },
     {
+      "name": "draftMobileOwnerApproach",
+      "method": "POST",
+      "path": "/api/public/mobile/owner-listings/$id/approach",
+      "file": "src/routes/api/public/mobile/owner-listings.$id.approach.ts",
+      "summary": "Ciorna AI a mesajului de abordare pentru proprietar, cu regulile și creditele de pe site. Nu trimite nimic.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileAiOverview",
       "method": "GET",
       "path": "/api/public/mobile/ai",
@@ -3875,6 +3978,252 @@
         "required": [
           "score",
           "issues"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileOwnerListing",
+      "method": "GET",
+      "path": "/api/public/mobile/owner-listings/$id",
+      "file": "src/routes/api/public/mobile/owner-listings.$id.ts",
+      "summary": "Fișa unui anunț de la particulari: toate pozele și datele, telefonul unde sursa îl publică, linkul original și ciorna deja importată.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "priceSuffix": {
+            "type": "string"
+          },
+          "transactionLabel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "propertyType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rooms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "surface": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "place": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceLabel": {
+            "type": "string"
+          },
+          "firstSeenAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isNewToday": {
+            "type": "boolean"
+          },
+          "photoUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "photoCount": {
+            "type": "number"
+          },
+          "hasPhone": {
+            "type": "boolean"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pricePerM2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "yearBuilt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "originalUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "importedPropertyId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approachEnabled": {
+            "type": "boolean"
+          },
+          "approachCost": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "price",
+          "currency",
+          "priceSuffix",
+          "transactionLabel",
+          "propertyType",
+          "rooms",
+          "surface",
+          "floor",
+          "place",
+          "source",
+          "sourceLabel",
+          "firstSeenAt",
+          "isNewToday",
+          "photoUrl",
+          "photoCount",
+          "hasPhone",
+          "description",
+          "images",
+          "pricePerM2",
+          "yearBuilt",
+          "phone",
+          "originalUrl",
+          "importedPropertyId",
+          "approachEnabled",
+          "approachCost"
         ],
         "additionalProperties": false
       }
@@ -5411,6 +5760,55 @@
       }
     },
     {
+      "name": "importMobileOwnerListing",
+      "method": "POST",
+      "path": "/api/public/mobile/owner-listings/$id/import",
+      "file": "src/routes/api/public/mobile/owner-listings.$id.import.ts",
+      "summary": "Importă anunțul în portofoliu ca ciornă, doar cu acordul proprietarului confirmat; un anunț deja importat întoarce ciorna existentă.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "consent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "consent"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "propertyId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "created": {
+            "type": "boolean"
+          },
+          "skippedPhotos": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "propertyId",
+          "created",
+          "skippedPhotos"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "listMobileActivities",
       "method": "GET",
       "path": "/api/public/mobile/activities",
@@ -6775,6 +7173,453 @@
           "unread",
           "portal",
           "portalDays"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobileOwnerListingComments",
+      "method": "GET",
+      "path": "/api/public/mobile/owner-listings/$id/comments",
+      "file": "src/routes/api/public/mobile/owner-listings.$id.comments.ts",
+      "summary": "Comentariile unui anunț de la particulari, vizibile agenților din orice agenție, de la cel mai vechi.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "comments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "authorName": {
+                  "type": "string"
+                },
+                "agencyName": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "body": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                }
+              },
+              "required": [
+                "id",
+                "authorName",
+                "agencyName",
+                "body",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "comments"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobileOwnerListings",
+      "method": "GET",
+      "path": "/api/public/mobile/owner-listings",
+      "file": "src/routes/api/public/mobile/owner-listings.ts",
+      "summary": "Anunțuri particulari (MAP Habitoo): o pagină filtrată și sortată ca pe site, cu totalul și anunțurile noi de azi.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "transaction": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "rent",
+              "rent_day"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "apartamente",
+              "case",
+              "comerciale",
+              "terenuri"
+            ]
+          },
+          "places": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 600
+            }
+          },
+          "rooms": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          "priceMin": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "priceMax": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "surfaceMin": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "surfaceMax": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "floorMin": {
+            "type": "integer",
+            "minimum": -5,
+            "maximum": 100
+          },
+          "floorMax": {
+            "type": "integer",
+            "minimum": -5,
+            "maximum": 100
+          },
+          "yearMin": {
+            "type": "integer",
+            "minimum": 1800,
+            "maximum": 2100
+          },
+          "yearMax": {
+            "type": "integer",
+            "minimum": 1800,
+            "maximum": 2100
+          },
+          "yearUnknown": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "newest",
+              "price_asc",
+              "price_desc",
+              "surface_desc"
+            ]
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "listings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "price": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "priceSuffix": {
+                  "type": "string"
+                },
+                "transactionLabel": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "propertyType": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "rooms": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "surface": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "floor": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "place": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "sourceLabel": {
+                  "type": "string"
+                },
+                "firstSeenAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "isNewToday": {
+                  "type": "boolean"
+                },
+                "photoUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "photoCount": {
+                  "type": "number"
+                },
+                "hasPhone": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "price",
+                "currency",
+                "priceSuffix",
+                "transactionLabel",
+                "propertyType",
+                "rooms",
+                "surface",
+                "floor",
+                "place",
+                "source",
+                "sourceLabel",
+                "firstSeenAt",
+                "isNewToday",
+                "photoUrl",
+                "photoCount",
+                "hasPhone"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "newToday": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "listings",
+          "total",
+          "newToday",
+          "hasMore",
+          "sources"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobileOwnerPlaces",
+      "method": "GET",
+      "path": "/api/public/mobile/owner-places",
+      "file": "src/routes/api/public/mobile/owner-places.ts",
+      "summary": "Un nivel din „Localități și zone” pentru Anunțuri particulari: județele, ce e sub un loc ales sau rezultatele unei căutări, cu numărul de anunțuri.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "parent": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 600
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "places": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "token": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "number"
+                },
+                "level": {
+                  "type": "number"
+                },
+                "hasChildren": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "token",
+                "label",
+                "path",
+                "count",
+                "level",
+                "hasChildren"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "places"
         ],
         "additionalProperties": false
       }
@@ -10840,7 +11685,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:e9444e83b8cb445a7f0cbda6dddd012a0030eac7ecc3493ef40832f4d24c4d0d",
+    "src/lib/api-schemas/mobile.ts": "sha256:aacd7d8b8ad32cccfe2bfc53045a2248a3f8d7df09596f8db2e3c5d03cbec076",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -10912,6 +11757,7 @@
     "src/lib/mobile-habi.server.ts": "sha256:f6299df83903c49455e9850686042f31d51a8c14fdf1d418f7d951a3df74cd68",
     "src/lib/mobile-habi.ts": "sha256:b0342bc06fc6d1cb88638b26907191254028e963cee92debf91055c80fe275e5",
     "src/lib/mobile-inbox.ts": "sha256:1342c28b18057c93845ee69cd2874c560843fd3c158bf84fb114bfefc77c3c97",
+    "src/lib/mobile-owner-listings.server.ts": "sha256:cada9dd617f7767e64ce2c003587f0a4ab534ff3de26edebe2b693e61c1e0305",
     "src/lib/mobile-portals.server.ts": "sha256:77acc94fd6857ab64a90904f7496cf7b4fa1a4bd12dc1d5594f6baad2313cdb7",
     "src/lib/mobile-portals.ts": "sha256:4a5670c46477c22ffccbc32e267c561b3cca540f1618db848f6120347e7192d7",
     "src/lib/mobile-property.ts": "sha256:f80c0ef63fa50f7cf3c1ad1122c2c67c2ca3fd150c18d0dda00d890900c868ec",
@@ -11191,6 +12037,12 @@
     "src/routes/api/public/mobile/matches.ts": "sha256:5cdbbd4b5bce598e4a506c63639806816f4e2f5747cb1335ea422abf447bef88",
     "src/routes/api/public/mobile/me.ts": "sha256:6d0006b5909a84092418a58f1844cf8601add49ed39983684253312ffaeaf8f2",
     "src/routes/api/public/mobile/notifications.ts": "sha256:ff300a09d6092dde2895841025613b8454d289daf7e87d27f2f5799222c2e0e5",
+    "src/routes/api/public/mobile/owner-listings.$id.approach.ts": "sha256:80557e95cefd46ffa6db2cd8b716badd92b63b784de3661db7c3db931c7c7351",
+    "src/routes/api/public/mobile/owner-listings.$id.comments.ts": "sha256:8218a8f2fc04c8c911d5ad192444903801e5cc36f727523a4bcfc65a01f88fab",
+    "src/routes/api/public/mobile/owner-listings.$id.import.ts": "sha256:4c51b17feacd914cd81774421e65723058db2d11896cc8a86fd1ecd135a631a0",
+    "src/routes/api/public/mobile/owner-listings.$id.ts": "sha256:9fcb5f7f5ce6a0d088535d709efa524dfaeb1183d7ce525e5d505dab86cd6d51",
+    "src/routes/api/public/mobile/owner-listings.ts": "sha256:d158ca309d3f1ec22c4fa0039d5ffba0c6f9faa92d1142476b78b187b5fa6cfd",
+    "src/routes/api/public/mobile/owner-places.ts": "sha256:7aae74a809d9428006d2efd08681c919209003978f6adbc3212770c6934a711f",
     "src/routes/api/public/mobile/properties.$id.autofill.ts": "sha256:8f2973328d32409e37a15d78e37bb45ecb5d49f0b2b05dfcd47c5dc8fa508ebf",
     "src/routes/api/public/mobile/properties.$id.check.ts": "sha256:72d6e9085dbd413b1972cd75e77a2d8954b262de96e495c586c6b39eeed6ddc1",
     "src/routes/api/public/mobile/properties.$id.form.ts": "sha256:3854fcfb7cf84b77db4ea4fc2c0ad96cdfdc987dd358ffdd1667c2c8dfa5620e",

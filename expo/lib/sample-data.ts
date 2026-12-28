@@ -10,6 +10,7 @@ import type { ClientRequest, Contact, ContactDetail } from "./clients";
 import type { Lead, Profile, Property, PropertyListItem, StageCounts } from "./data";
 import type { ListMobileNotificationsOutput } from "./api.gen";
 import type { Notice, Thread, WhatsappInbox } from "./inbox";
+import { type OwnerComment, type OwnerFilters, type OwnerListing, type OwnerListingDetail, type OwnerListingPage, type OwnerPlace, typedNumber } from "./owner-listings";
 import type { Viewing } from "./schedule";
 
 let on = false;
@@ -310,3 +311,102 @@ export function sampleLeadAi(): LeadAi {
 }
 
 export const sampleSummary = "Cerere înregistrată: Cerere de cumpărare. Minimum 3 camere. Următorul pas recomandat: discută cu clientul despre o posibilă vizionare.";
+
+// ── Anunțuri particulari: made-up listings, with the bundled generated pictures. ──
+
+const OWNER_SOURCES = [
+  { value: "storia", label: "Storia" },
+  { value: "imobiliare", label: "Imobiliare.ro" },
+  { value: "olx", label: "OLX" },
+  { value: "romimo", label: "Romimo" },
+  { value: "imoradar", label: "Imoradar24" },
+  { value: "anuntul", label: "Anuntul.ro" },
+  { value: "homezz", label: "Homezz.ro" },
+];
+
+type SampleOwner = OwnerListing & { deal: "sale" | "rent"; category: "apartamente" | "case"; description: string; phone: string | null; yearBuilt: number | null; photos: (string | null)[] };
+
+function sampleOwners(now = new Date()): SampleOwner[] {
+  const park = cover(require("../assets/sample-living-room.jpg"));
+  const studio = cover(require("../assets/sample-studio.jpg"));
+  const house = cover(require("../assets/sample-house.jpg"));
+  const flat = cover(require("../assets/sample-new-flat.jpg"));
+  const ago = (hours: number) => new Date(now.getTime() - hours * 3_600_000).toISOString();
+  const base = { currency: "EUR", photoCount: 2 };
+  return [
+    { ...base, id: id(701), title: "Proprietar, apartament 3 camere lângă parc", price: 126000, priceSuffix: "", transactionLabel: "Vânzare", propertyType: "Apartament", rooms: 3, surface: 76, floor: "4",
+      place: "Parcul Teilor, Sector 2, București", source: "anuntul", sourceLabel: "Anuntul.ro", firstSeenAt: ago(2), isNewToday: true, photoUrl: park, hasPhone: true, deal: "sale", category: "apartamente",
+      description: "Apartament decomandat, cu vedere spre parc, bucătărie închisă și două balcoane. Bloc reabilitat termic, centrală proprie. Vând direct, fără intermediari.", phone: "0700 000 101", yearBuilt: 1986, photos: [park, flat] },
+    { ...base, id: id(702), title: "Garsonieră mobilată, aproape de metrou", price: 410, priceSuffix: " / lună", transactionLabel: "Închiriere", propertyType: "Apartament", rooms: 1, surface: 33, floor: "Parter",
+      place: "Piața Florilor, Sector 3, București", source: "olx", sourceLabel: "OLX", firstSeenAt: ago(5), isNewToday: true, photoUrl: studio, hasPhone: false, deal: "rent", category: "apartamente",
+      description: "Garsonieră renovată anul acesta, mobilată și utilată complet. Disponibilă imediat.", phone: null, yearBuilt: null, photos: [studio, park] },
+    { ...base, id: id(703), title: "Casă cu grădină, 4 camere, proprietar", price: 209000, priceSuffix: "", transactionLabel: "Vânzare", propertyType: "Casă", rooms: 4, surface: 140, floor: null,
+      place: "Cartierul Verde, Ilfov", source: "storia", sourceLabel: "Storia", firstSeenAt: ago(30), isNewToday: false, photoUrl: house, hasPhone: false, deal: "sale", category: "case",
+      description: "Casă pe un singur nivel, teren de 420 m², garaj și anexă. Toate utilitățile.", phone: null, yearBuilt: 2012, photos: [house, park] },
+    { ...base, id: id(704), title: "Apartament 2 camere, bloc nou", price: 92000, priceSuffix: "", transactionLabel: "Vânzare", propertyType: "Apartament", rooms: 2, surface: 55, floor: "2",
+      place: "Parcul Teilor, Sector 2, București", source: "homezz", sourceLabel: "Homezz.ro", firstSeenAt: ago(75), isNewToday: false, photoUrl: flat, hasPhone: true, deal: "sale", category: "apartamente",
+      description: "Apartament la prima utilizare, finisaje alese de proprietar, loc de parcare inclus.", phone: "0700 000 104", yearBuilt: 2023, photos: [flat, studio] },
+  ];
+}
+
+const strip = ({ deal: _deal, category: _category, description: _description, phone: _phone, yearBuilt: _year, photos: _photos, ...listing }: SampleOwner): OwnerListing => listing;
+
+/** The made-up list, filtered and sorted the way the server does it, so the filters can be tried in a screenshot. */
+export function sampleOwnerPage(filters: OwnerFilters, page: number): OwnerListingPage {
+  const all = sampleOwners();
+  const q = filters.q.trim().toLowerCase();
+  const between = (value: number | null, min: string, max: string) => {
+    const low = typedNumber(min);
+    const high = typedNumber(max);
+    return (low === null || (value !== null && value >= low)) && (high === null || (value !== null && value <= high));
+  };
+  const found = all.filter(
+    (l) =>
+      (!q || `${l.title} ${l.description}`.toLowerCase().includes(q)) &&
+      (!filters.transaction || (filters.transaction === "sale" ? l.deal === "sale" : filters.transaction === "rent" && l.deal === "rent")) &&
+      (!filters.category || l.category === filters.category) &&
+      (filters.places.length === 0 || filters.places.some((p) => l.place.includes(p.label.split(" — ")[0] ?? ""))) &&
+      (filters.rooms.length === 0 || (l.rooms !== null && filters.rooms.includes(Math.min(l.rooms, 5)))) &&
+      between(l.price, filters.priceMin, filters.priceMax) &&
+      between(l.surface, filters.surfaceMin, filters.surfaceMax) &&
+      (!filters.source || l.source === filters.source) &&
+      (filters.days === null || (filters.days === 0 ? l.isNewToday : true)),
+  );
+  const by = { newest: () => 0, price_asc: (a: SampleOwner, b: SampleOwner) => (a.price ?? 0) - (b.price ?? 0), price_desc: (a: SampleOwner, b: SampleOwner) => (b.price ?? 0) - (a.price ?? 0), surface_desc: (a: SampleOwner, b: SampleOwner) => (b.surface ?? 0) - (a.surface ?? 0) }[filters.sort];
+  return { listings: page === 0 ? [...found].sort(by).map(strip) : [], total: found.length, newToday: found.filter((l) => l.isNewToday).length, hasMore: false, sources: OWNER_SOURCES };
+}
+
+export function sampleOwnerListing(listingId: string): OwnerListingDetail {
+  const found = sampleOwners().find((l) => l.id === listingId) ?? sampleOwners()[0]!;
+  return {
+    ...strip(found),
+    description: found.description,
+    images: found.photos.filter((url): url is string => url !== null),
+    pricePerM2: found.deal === "sale" && found.price !== null && found.surface ? Math.round(found.price / found.surface) : null,
+    yearBuilt: found.yearBuilt,
+    phone: found.phone,
+    originalUrl: "https://example.com/anunt-exemplu",
+    importedPropertyId: null,
+    approachEnabled: true,
+    approachCost: 1,
+  };
+}
+
+export function sampleOwnerComments(now = new Date()): OwnerComment[] {
+  return [
+    { id: id(751), authorName: "Mihai Exemplu", agencyName: "Agenția Demo", body: "Am vorbit cu proprietarul ieri: acceptă colaborare, fără exclusivitate.", createdAt: new Date(now.getTime() - 26 * 3_600_000).toISOString() },
+    { id: id(752), authorName: "Ana Exemplu", agencyName: "Agenția Exemplu", body: "Răspunde mai ușor după ora 18.", createdAt: new Date(now.getTime() - 3 * 3_600_000).toISOString() },
+  ];
+}
+
+export function sampleOwnerPlaces(ask: { q?: string; parent?: string }): OwnerPlace[] {
+  const place = (token: string, label: string, path: string, count: number, level: number, hasChildren: boolean): OwnerPlace => ({ token, label, path, count, level, hasChildren });
+  const counties = [place("b", "București", "București", 3, 1, true), place("if", "Ilfov", "Ilfov", 1, 1, false)];
+  const sectors = [place("b-s2", "Sector 2", "Sector 2 — București", 2, 2, true), place("b-s3", "Sector 3", "Sector 3 — București", 1, 2, true)];
+  const hoods = [place("b-s2-teilor", "Parcul Teilor", "Parcul Teilor — Sector 2 — București", 2, 3, false), place("b-s3-florilor", "Piața Florilor", "Piața Florilor — Sector 3 — București", 1, 3, false)];
+  const q = ask.q?.trim().toLowerCase() ?? "";
+  if (q.length >= 2) return [...counties, ...sectors, ...hoods].filter((p) => p.label.toLowerCase().includes(q));
+  if (ask.parent === "b") return sectors;
+  if (ask.parent?.startsWith("b-s")) return hoods.filter((p) => p.token.startsWith(ask.parent ?? ""));
+  return ask.parent ? [] : counties;
+}
