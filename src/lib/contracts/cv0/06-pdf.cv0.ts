@@ -3,7 +3,7 @@
 import { beforeEach, expect } from "vitest";
 import { reviewTranslation, send, sign } from "./life";
 import { db } from "./state";
-import { AGENT_A, contract, defect, flat, keepPdf, mustCreate, partiesOf, pdfPages, pdfText, requestFor, seed, useWorld, works } from "./world";
+import { AGENT_A, contract, flat, keepPdf, mustCreate, partiesOf, pdfPages, pdfText, requestFor, seed, useWorld, works } from "./world";
 
 useWorld("06-pdf");
 beforeEach(seed);
@@ -77,39 +77,32 @@ works(AREA, "Semnarea nu mută textul pe alte pagini: același număr de pagini 
   say("Paginile rămân aceleași la toate tipurile.");
 });
 
-/* ---------------- văzute în imaginile PDF-urilor ---------------- */
+/* ---------------- văzute în imaginile PDF-urilor; reparate în CR3 ---------------- */
 
 for (const [kind, label] of [["commission", "Comision"], ["viewing", "Vizionare"], ["exclusive_representation", "Reprezentare exclusivă"]] as const) {
-  defect(
-    { area: AREA, scenario: `${label}: semnătura de pe nota GDPR`, verdict: "merge greșit", code: "D17", file: "src/lib/contracts/pdf.server.ts",
-      reason: "semnătura notei GDPR ajunge singură pe o pagină nouă, deși pe pagina notei este loc, iar titlul ei („CLIENT”) este desenat peste linia de sus a paginii" },
-    async (say) => {
-      const { text } = await signedPdf(kind, 1);
-      const pages = text.split("\f").filter((page) => page.trim() !== "");
-      const noticePage = pages.find((page) => page.includes("Am primit un exemplar al acestei note"))!;
-      const last = flat(pages.at(-1)!);
-      expect(noticePage).not.toContain("Semnat electronic olograf");
-      expect(last).toContain("Semnat electronic olograf");
-      expect(last.length).toBeLessThan(330); // doar rolul, numele, dovada semnării și subsolul
-      expect(noticePage.split("\n").filter((line) => line.trim() !== "").length).toBeLessThan(45); // pagina notei este pe jumătate goală
-      say("Ultima pagină are doar „CLIENT”, numele și semnătura, cu titlul tăiat de linia de sus.");
-      return noticePage;
-    },
-    (noticePage) => { expect(noticePage).toContain("Semnat electronic olograf"); },
-  );
+  works(AREA, `${label}: semnătura de pe nota GDPR stă pe pagina notei, sub textul ei (D17 reparat)`, async (say) => {
+    const { text } = await signedPdf(kind, 1);
+    const pages = text.split("\f").filter((page) => page.trim() !== "");
+    const last = pages.at(-1)!;
+    // Ultima pagină este pagina notei: textul ei, confirmarea de primire și, sub ea, semnătura clientului.
+    expect(last).toContain("NOTĂ DE INFORMARE");
+    expect(last).toContain("8. Furnizarea datelor");
+    const [above, under] = last.split("Am primit un exemplar al acestei note");
+    expect(flat(above!).length).toBeGreaterThan(1500);
+    expect(under).toMatch(/CLIENT|VÂNZĂTOR \/ PROPRIETAR/);
+    expect(under).toContain("Semnat electronic olograf");
+    // Nicio pagină făcută doar pentru semnături.
+    for (const page of pages) expect(flat(page).length, "pagină aproape goală").toBeGreaterThan(600);
+    say(`${pages.length} pagini; semnătura de primire este pe pagina notei.`);
+  });
 }
 
-defect(
-  { area: AREA, scenario: "Nota GDPR: ghilimelele românești („Agenția”, „GDPR”)", verdict: "merge greșit", code: "D16", file: "src/lib/contracts/pdf.server.ts, src/lib/contracts/fonts.ts",
-    reason: "ghilimelele de deschidere „ nu se tipăresc în PDF-ul doar în română: rămâne un spațiu gol — „(   Agenția”)”" },
-  async (say) => {
-    const { text, row } = await signedPdf("commission", 1);
-    expect((row.data["gdprNotice"] as { body: string }).body).toContain("(„Agenția”)");
-    const all = flat(text);
-    expect(all).toContain("( Agenția”)");
-    expect(all).not.toContain("„Agenția”");
-    say("În PDF: „0700 000 900 (   Agenția”).” și „(   GDPR”)”");
-    return all;
-  },
-  (all) => { expect(all).toContain("(„Agenția”)"); },
-);
+works(AREA, "Nota GDPR: ghilimelele românești („Agenția”, „GDPR”) se văd în PDF (D16 reparat)", async (say) => {
+  const { text, row } = await signedPdf("commission", 1);
+  expect((row.data["gdprNotice"] as { body: string }).body).toContain("(„Agenția”)");
+  const all = flat(text);
+  expect(all).toContain("(„Agenția”)");
+  expect(all).toContain("(„GDPR”)");
+  expect(all).not.toContain("( Agenția”)");
+  say("În PDF: „(„Agenția”)” și „(„GDPR”)”.");
+});

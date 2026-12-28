@@ -179,14 +179,15 @@ describe("BI1: PDF-ul contractului", () => {
     const result = await buildContractPdfWithLayout(rental);
     const explicit = await buildContractPdfWithLayout({ ...rental, secondLanguage: null });
     expect(loads.count).toBe(0);
-    // Așezarea măsurată înainte de BI1, pe același contract fictiv.
+    // Așezarea pe același contract fictiv. CR3: cu semnăturile trece pe ultima pagină ultimul articol întreg, nu doar
+    // ultimul paragraf, deci ele încep mai jos decât înainte; numărul de pagini este același.
     expect(result.layout).toEqual({
       pageCount: 3,
-      tail: { page: 2, top: 785.89, bottom: 758.14 },
-      signatures: { page: 2, top: 758.14, bottom: 550.64 },
+      tail: { page: 2, top: 612.64, bottom: 584.89 },
+      signatures: { page: 2, top: 584.89, bottom: 377.39 },
       slots: [
-        { page: 2, x: 56, top: 700.64, bottom: 550.64, width: 225.64 },
-        { page: 2, x: 313.64, top: 700.64, bottom: 550.64, width: 225.64 },
+        { page: 2, x: 56, top: 527.39, bottom: 377.39, width: 225.64 },
+        { page: 2, x: 313.64, top: 527.39, bottom: 377.39, width: 225.64 },
       ],
       floor: 80,
     });

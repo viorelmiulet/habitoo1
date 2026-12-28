@@ -1,5 +1,5 @@
 // SM1: semnăturile stau pe ultima pagină a contractului, împreună, imediat după
-// ultimul conținut. Toate datele sunt fictive.
+// ultimul conținut. Toate datele sunt fictive. Regula completă (CR3) este verificată în pdf-last-page.*.test.ts.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
@@ -71,7 +71,7 @@ describe("SM1: semnăturile pe ultima pagină a contractului", () => {
     expectKeptTogether(layout);
   });
 
-  it("conținut care umple pagina: semnăturile trec mai departe împreună cu ultimul paragraf", async () => {
+  it("conținut care umple pagina: semnăturile trec mai departe împreună cu cel puțin 8 rânduri de text", async () => {
     const make = (count: number) => ({ title: "Contract de vizionare", body: lines(count), agency, parties: twoParties() });
     let count = 10;
     let previous = await build("3-inainte", make(count));
@@ -83,9 +83,13 @@ describe("SM1: semnăturile pe ultima pagină a contractului", () => {
     }
     await build("3-inainte", make(count - 1));
     expect(layout.pageCount).toBe(2);
-    // Ultimul paragraf ar fi încăput singur pe prima pagină, dar a trecut cu semnăturile.
-    expect(previous.tail!.bottom - 10.5 * 1.5).toBeGreaterThan(previous.floor);
-    expect(layout.tail).toEqual(expect.objectContaining({ page: 1, top: PAGE_TOP }));
+    // CR3: înainte de a trece pe pagina a doua, semnăturile au rămas pe prima, strânse.
+    expect(previous.signatures.top - previous.signatures.bottom).toBeLessThan(207.5);
+    expect(previous.signatures.bottom).toBeGreaterThanOrEqual(previous.floor);
+    // CR3: pe pagina a doua nu ajunge doar ultimul paragraf, ci ultimele 8 rânduri ale textului.
+    expect(layout.tail!.page).toBe(1);
+    expect(PAGE_TOP - layout.tail!.bottom).toBeGreaterThanOrEqual(8 * 10.5 * 1.5);
+    expect(PAGE_TOP - layout.tail!.bottom).toBeLessThan(12 * 10.5 * 1.5);
     expectKeptTogether(layout);
   });
 

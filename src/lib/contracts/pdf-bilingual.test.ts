@@ -347,8 +347,10 @@ describe("BI3: contract doar în română", () => {
     const source = readFileSync(new URL("./pdf.server.ts", import.meta.url), "utf8");
     // Aceleași mărimi și texte ca înainte de BI3 pe calea fără traducere.
     for (const fragment of [
-      'text("SEMNĂTURI", { size: SIGNATURES_TITLE_SIZE, font: bold, color: NAVY, gap: SIGNATURES_TITLE_GAP })',
-      "text(block.text, { size: 10.5, gap: 12 })",
+      // CR3: titlul semnăturilor și paragrafele textului au aceleași mărimi, dar se așază ca unități care pot însoți semnăturile.
+      'const title = bi ? `SEMNĂTURI / ${label("signatures").toLocaleUpperCase(bi.language)}` : "SEMNĂTURI";',
+      'for (const line of block.text.split(/\\r?\\n/)) paragraph(line, 10.5);',
+      "const SIGNATURES_TITLE_SIZE = 13;",
       'text("ANEXA 1 - INVENTAR IMOBIL", { size: 14, font: bold, color: NAVY, gap: 8 })',
       "const numbering = `Pagina ${i + 1} din ${pages.length}`",
     ]) expect(source).toContain(fragment);
