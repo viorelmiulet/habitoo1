@@ -87,11 +87,15 @@ export function buildC5Request<P extends { role: PartyRole; fullName: string }>(
   form: C5Form,
   parties: Partial<Record<C5Target, P>>,
   agentParty: P,
+  /** DP1: a doua persoană a unei părți, opțională; fără ea cererea este cea de până acum. */
+  second: Partial<Record<C5Target, P>> = {},
 ) {
-  const slotParties = C5_PARTY_SLOTS[kind].map((slot) => {
+  const slotParties = C5_PARTY_SLOTS[kind].flatMap((slot) => {
     const party = parties[slot.target];
     if (!party || party.fullName.trim().length < 3) throw new Error(`Completează numele pentru ${slot.label}.`);
-    return { ...party, role: slot.role };
+    const other = second[slot.target];
+    if (other && other.fullName.trim().length < 3) throw new Error(`Completează numele pentru al doilea ${slot.label.toLowerCase()}.`);
+    return other ? [{ ...party, role: slot.role }, { ...other, role: slot.role }] : [{ ...party, role: slot.role }];
   });
   if (kind === "viewing" && form.viewingPropertyIds.length < 1)
     throw new Error("Alege cel puțin un imobil vizionat.");

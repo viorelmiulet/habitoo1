@@ -93,6 +93,8 @@ export function markedRentalAgreement(values: RentalAgreementValues, book: Marke
     ...markScalars(book, values, ["destination"]),
     landlord: markPerson(book, values.landlord),
     tenant: markPerson(book, values.tenant),
+    ...(values.landlord2 ? { landlord2: markPerson(book, values.landlord2) } : {}),
+    ...(values.tenant2 ? { tenant2: markPerson(book, values.tenant2) } : {}),
   } as RentalAgreementValues;
   return { ro: renderRentalAgreement(values), marked: renderRentalAgreement(marked) };
 }
@@ -101,6 +103,7 @@ export function markedExclusiveRepresentation(values: ExclusiveRepresentationVal
   const marked = {
     ...markScalars(book, values, ["layout", "comfort", "negotiable", "legalRepresentativeTitle"], ["agencyLegalName", "legalRepresentative"]),
     beneficiary: markPerson(book, values.beneficiary),
+    ...(values.beneficiary2 ? { beneficiary2: markPerson(book, values.beneficiary2) } : {}),
   } as ExclusiveRepresentationValues;
   return { ro: renderExclusiveRepresentation(values), marked: renderExclusiveRepresentation(marked) };
 }

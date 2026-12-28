@@ -7,6 +7,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { contractAdmin, contractAudit as audit, contractOrgContext, loadContract, type ContractCtx } from "@/lib/contracts/access";
 import { isBilingualContract, readStoredTranslation } from "@/lib/contracts/bilingual";
 import { newContractText, translationForSavedBody, type ContractBodySource } from "@/lib/contracts/bilingual-create";
+import { DUPLICATE_CNP, TOO_MANY_PERSONS, repeatedCnp, secondPerson, templateForSecondPersons, tooManyPersons } from "@/lib/contracts/co-parties";
 import type { CreateContractInput, UpdateContractInventoryInput } from "@/lib/contracts/create-input";
 import { contractTemplateVars, mergeStoredIdentity } from "@/lib/contracts/template-vars";
 import { contractKindLabels } from "@/lib/contracts/templates";
@@ -31,6 +32,8 @@ export async function createContractCore(ctx: ContractCtx, data: CreateContractI
   if (data.kind === "rent_agreement" && !data.propertyId && !data.manualPropertyAddress) {
     throw new Error("Completează adresa imobilului.");
   }
+  // DP1: cel mult două persoane pe aceeași parte.
+  if (tooManyPersons(data.parties)) throw new Error(TOO_MANY_PERSONS);
   const { orgId } = await contractOrgContext(ctx);
   const db = await contractAdmin();
   const createdBefore = async () => {
@@ -56,6 +59,8 @@ export async function createContractCore(ctx: ContractCtx, data: CreateContractI
     // C6: valorile din fereastră câștigă; identitatea salvată completează doar câmpurile goale.
     return { ...mergeStoredIdentity(p, { ...identityPartyValues(identity), docType: identity.doc_type }), contactId } as typeof p & { contactId: string };
   }));
+  // DP1: același CNP nu poate apărea de două ori în contract, nici completat din fișa clientului. Mesajul nu îl arată.
+  if (repeatedCnp(parties)) throw new Error(DUPLICATE_CNP);
 
   const [{ data: template }, { data: org }, { data: profile }] = await Promise.all([
     db.from("contract_templates").select("*").eq("id", data.templateId).maybeSingle(),
@@ -140,6 +145,7 @@ export async function createContractCore(ctx: ContractCtx, data: CreateContractI
           legalRepresentative: org?.legal_representative,
           legalRepresentativeTitle: org?.legal_representative_title,
           beneficiary,
+          ...(secondPerson(parties, "seller") ? { beneficiary2: secondPerson(parties, "seller") } : {}),
           locality: exclusiveProperty?.locality,
           street: exclusiveProperty?.street,
           streetNumber: exclusiveProperty?.streetNumber,
@@ -162,6 +168,8 @@ export async function createContractCore(ctx: ContractCtx, data: CreateContractI
           signingDate,
           landlord,
           tenant,
+          ...(secondPerson(parties, "landlord") ? { landlord2: secondPerson(parties, "landlord") } : {}),
+          ...(secondPerson(parties, "tenant") ? { tenant2: secondPerson(parties, "tenant") } : {}),
           rooms: rentalRooms,
           propertyAddress,
           destination: data.destination,
@@ -171,7 +179,7 @@ export async function createContractCore(ctx: ContractCtx, data: CreateContractI
           currency,
           deposit: data.deposit,
         } }
-      : { type: "template", body: template.body, vars };
+      : { type: "template", body: templateForSecondPersons(template.body, data.kind, parties), vars };
   const inventoryForContract = data.includeInventory ? (data.inventory ?? []) : [];
   // BI4: traducerea se face înainte de salvare; dacă nu reușește, contractul nu se creează.
   const { pickGdprTemplate, GDPR_NOTICE_STANDARD_BODY } = await import("@/lib/contracts/gdpr-notice");

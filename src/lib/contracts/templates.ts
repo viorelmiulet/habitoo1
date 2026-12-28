@@ -3,6 +3,8 @@
  * Modul pur (fără acces la rețea sau la baza de date), testabil unitar.
  */
 
+import { LANDLORD_CREDITORS_CLAUSE, jointNameSentence, solidarityClause } from "./co-parties";
+
 export const CONTRACT_KINDS = [
   "rent_agreement",
   "exclusive_representation",
@@ -99,6 +101,9 @@ export type RentalAgreementValues = {
   signingDate?: string | null;
   landlord: Record<string, unknown>;
   tenant: Record<string, unknown>;
+  /** DP1: a doua persoană a părții; lipsa ei lasă textul exact ca până acum. */
+  landlord2?: Record<string, unknown> | null;
+  tenant2?: Record<string, unknown> | null;
   rooms?: string | number | null;
   propertyAddress?: string | null;
   destination?: string | null;
@@ -119,6 +124,8 @@ export type ExclusiveRepresentationValues = {
   legalRepresentative?: string | null;
   legalRepresentativeTitle?: string | null;
   beneficiary: Record<string, unknown>;
+  /** DP1: al doilea beneficiar; lipsa lui lasă textul exact ca până acum. */
+  beneficiary2?: Record<string, unknown> | null;
   locality?: string | null;
   street?: string | null;
   streetNumber?: string | null;
@@ -143,14 +150,18 @@ function identityLine(person: Record<string, unknown>) {
   return series ? `C.I.: seria ${series} nr. ${number}` : `C.I.: nr. ${number}`;
 }
 
-function personBlock(label: string, person: Record<string, unknown>) {
+function personBlock(label: string, person: Record<string, unknown>, second?: Record<string, unknown> | null, jointName?: string): string {
+  if (second && jointName) {
+    const lines = (one: Record<string, unknown>): string => personBlock("", one).slice(1);
+    return `${label}\n${lines(person)}\nsi\n${lines(second)}\n${jointNameSentence(jointName)}`;
+  }
   return `${label}\nNume: ${clean(person.fullName)}\nCNP: ${clean(person.cnp)}\n${identityLine(person)}\nEliberat de: ${clean(person.idIssuer)} la data de ${clean(person.idIssuedOn)}\nDomiciliu: ${clean(person.address)}\nCetatenie: ${clean(person.citizenship)}`;
 }
 
 /** Textul juridic furnizat pentru contractul de închiriere, fără titlu și subtitlu. */
 export function renderRentalAgreement(values: RentalAgreementValues): string {
   const currency = clean(values.currency);
-  return `Incheiat astazi, ${clean(values.signingDate)} intre:\n\n${personBlock("1. PROPRIETAR (LOCATOR):", values.landlord)}\n\n${personBlock("2. CHIRIAS (LOCATAR):", values.tenant)}\n\nI. OBIECTUL CONTRACTULUI\nProprietarul inchiriaza chiriasului imobilul format din ${clean(values.rooms)} camera/camere situat in ${clean(values.propertyAddress)}\n\nII. DESTINATIA\nImobilul va fi folosit de chirias cu destinatia ${clean(values.destination)}. Destinatia spatiului inchiriat nu poate fi schimbata.\n\nIII. DURATA\nAcest contract este incheiat pentru o perioada de ${clean(values.durationMonths)} luni, incepand cu data de ${clean(values.startDate)}.\nCu 30 de zile inaintea expirarii contractului, chiriasul va putea prelungi acest contract pentru aceeasi perioada sau pentru o perioada mai mica, numai cu acordul scris al proprietarului.\n\nIV. CHIRIA SI MODALITATI DE PLATA\nChiria lunara convenita de comun acord este de ${clean(values.rent)} ${currency}/luna.\nGarantia in valoare de ${clean(values.deposit)} ${currency} s-a achitat astazi, la data semnarii contractului de inchiriere.\nGarantia se va restitui in termen de 30 de zile de la incetarea prezentului contract, numai daca chiriasul elibereaza imobilul cu respectarea prevederilor contractului: la expirarea duratei prevazute la cap. III sau, inainte de expirarea acesteia, cu o notificare scrisa transmisa proprietarului cu cel putin 60 de zile inainte. Din garantie se retin cheltuielile curente care cad in sarcina chiriasului potrivit prezentului contract.\nIn situatia in care chiriasul elibereaza imobilul inainte de expirarea duratei contractului, fara respectarea preavizului de 60 de zile, acesta este de acord sa piarda suma achitata cu titlu de garantie, care ramane proprietarului. Prevederea nu se aplica daca eliberarea are loc prin acordul scris al partilor, din culpa proprietarului sau din motive de forta majora. Retinerea garantiei nu il scuteste pe chirias de plata chiriei si a utilitatilor datorate pana la data predarii imobilului. Chiriasul declara ca a citit, a inteles si accepta expres aceasta clauza.\nNeplata chiriei in termen de 5 zile constituie o incalcare a contractului, proprietarul avand dreptul in acest caz sa rezilieze contractul de inchiriere fara nici o alta formalitate.\n\nV. OBLIGATIILE SI DREPTURILE PROPRIETARULUI\nObligatii: sa predea imobilul in stare buna; sa asigure folosinta imobilului; sa achite taxele legale; sa suporte reparatiile partilor comune.\nDrepturi: sa viziteze imobilul cu anunt prealabil; sa accepte sau sa respinga modificarile propuse; sa verifice platile curente.\n\nVI. OBLIGATIILE SI DREPTURILE CHIRIASULUI\nObligatii: sa foloseasca imobilul conform destinatiei; sa nu subinchirieze; sa achite utilitatile; sa mentina bunurile in buna stare; sa predea spatiul in starea initiala.\nDrepturi: sa utilizeze imobilul in exclusivitate; sa faca imbunatatiri cu acordul proprietarului.\n\nVII. PREDAREA IMOBILULUI\nDupa expirarea contractului chiriasul va preda imobilul in starea in care l-a primit.\n\nVIII. CLAUZA DE FORTA MAJORA\nForta majora, indiferent de natura acesteia, exonereaza de raspundere partea care o invoca.\nPartea care invoca forta majora are obligatia sa comunice celeilalte parti in termen de 5 zile producerea evenimentului.\n\nIX. CONDITIILE DE INCETARE A CONTRACTULUI\n1. la expirarea duratei pentru care a fost incheiat;\n2. in situatia nerespectarii clauzelor contractuale de catre una din parti;\n3. clauza fortei majore;\n4. prin denuntare unilaterala de catre oricare dintre parti, cu o notificare scrisa prealabila de cel putin 60 de zile.\n\nX. DISPOZITII FINALE\nPrezentul contract reprezinta vointa partilor si inlatura orice intelegere anterioara.\nOrice modificare sau completare a prezentului contract se face numai prin act aditional semnat de ambele parti.\nLitigiile se vor solutiona pe cale amiabila sau, in caz contrar, de instantele judecatoresti competente.`;
+  return `Incheiat astazi, ${clean(values.signingDate)} intre:\n\n${personBlock("1. PROPRIETAR (LOCATOR):", values.landlord, values.landlord2, "PROPRIETAR")}\n\n${personBlock("2. CHIRIAS (LOCATAR):", values.tenant, values.tenant2, "CHIRIAS")}\n\nI. OBIECTUL CONTRACTULUI\nProprietarul inchiriaza chiriasului imobilul format din ${clean(values.rooms)} camera/camere situat in ${clean(values.propertyAddress)}\n\nII. DESTINATIA\nImobilul va fi folosit de chirias cu destinatia ${clean(values.destination)}. Destinatia spatiului inchiriat nu poate fi schimbata.\n\nIII. DURATA\nAcest contract este incheiat pentru o perioada de ${clean(values.durationMonths)} luni, incepand cu data de ${clean(values.startDate)}.\nCu 30 de zile inaintea expirarii contractului, chiriasul va putea prelungi acest contract pentru aceeasi perioada sau pentru o perioada mai mica, numai cu acordul scris al proprietarului.\n\nIV. CHIRIA SI MODALITATI DE PLATA\nChiria lunara convenita de comun acord este de ${clean(values.rent)} ${currency}/luna.${values.landlord2 ? `\n${LANDLORD_CREDITORS_CLAUSE}` : ""}\nGarantia in valoare de ${clean(values.deposit)} ${currency} s-a achitat astazi, la data semnarii contractului de inchiriere.\nGarantia se va restitui in termen de 30 de zile de la incetarea prezentului contract, numai daca chiriasul elibereaza imobilul cu respectarea prevederilor contractului: la expirarea duratei prevazute la cap. III sau, inainte de expirarea acesteia, cu o notificare scrisa transmisa proprietarului cu cel putin 60 de zile inainte. Din garantie se retin cheltuielile curente care cad in sarcina chiriasului potrivit prezentului contract.\nIn situatia in care chiriasul elibereaza imobilul inainte de expirarea duratei contractului, fara respectarea preavizului de 60 de zile, acesta este de acord sa piarda suma achitata cu titlu de garantie, care ramane proprietarului. Prevederea nu se aplica daca eliberarea are loc prin acordul scris al partilor, din culpa proprietarului sau din motive de forta majora. Retinerea garantiei nu il scuteste pe chirias de plata chiriei si a utilitatilor datorate pana la data predarii imobilului. Chiriasul declara ca a citit, a inteles si accepta expres aceasta clauza.\nNeplata chiriei in termen de 5 zile constituie o incalcare a contractului, proprietarul avand dreptul in acest caz sa rezilieze contractul de inchiriere fara nici o alta formalitate.\n\nV. OBLIGATIILE SI DREPTURILE PROPRIETARULUI\nObligatii: sa predea imobilul in stare buna; sa asigure folosinta imobilului; sa achite taxele legale; sa suporte reparatiile partilor comune.\nDrepturi: sa viziteze imobilul cu anunt prealabil; sa accepte sau sa respinga modificarile propuse; sa verifice platile curente.\n\nVI. OBLIGATIILE SI DREPTURILE CHIRIASULUI\nObligatii: sa foloseasca imobilul conform destinatiei; sa nu subinchirieze; sa achite utilitatile; sa mentina bunurile in buna stare; sa predea spatiul in starea initiala.\nDrepturi: sa utilizeze imobilul in exclusivitate; sa faca imbunatatiri cu acordul proprietarului.${values.tenant2 ? `\n${solidarityClause("chirias", true)}` : ""}\n\nVII. PREDAREA IMOBILULUI\nDupa expirarea contractului chiriasul va preda imobilul in starea in care l-a primit.\n\nVIII. CLAUZA DE FORTA MAJORA\nForta majora, indiferent de natura acesteia, exonereaza de raspundere partea care o invoca.\nPartea care invoca forta majora are obligatia sa comunice celeilalte parti in termen de 5 zile producerea evenimentului.\n\nIX. CONDITIILE DE INCETARE A CONTRACTULUI\n1. la expirarea duratei pentru care a fost incheiat;\n2. in situatia nerespectarii clauzelor contractuale de catre una din parti;\n3. clauza fortei majore;\n4. prin denuntare unilaterala de catre oricare dintre parti, cu o notificare scrisa prealabila de cel putin 60 de zile.\n\nX. DISPOZITII FINALE\nPrezentul contract reprezinta vointa partilor si inlatura orice intelegere anterioara.\nOrice modificare sau completare a prezentului contract se face numai prin act aditional semnat de ambele parti.\nLitigiile se vor solutiona pe cale amiabila sau, in caz contrar, de instantele judecatoresti competente.`;
 }
 
 function beneficiaryIdentity(person: Record<string, unknown>) {
@@ -162,13 +173,16 @@ function beneficiaryIdentity(person: Record<string, unknown>) {
 /** Textul juridic furnizat pentru contractul de reprezentare exclusivă, fără titlu și subtitlu. */
 export function renderExclusiveRepresentation(values: ExclusiveRepresentationValues): string {
   const beneficiary = values.beneficiary;
+  const person = (one: Record<string, unknown>) =>
+    `Domnul(a) ${clean(one.fullName)}, ${beneficiaryIdentity(one)}, C.N.P. ${clean(one.cnp)}, eliberat de ${clean(one.idIssuer)} la data de ${clean(one.idIssuedOn)}, avand domiciliul in ${clean(one.address)}`;
+  const second = values.beneficiary2;
   return `I. PARTILE CONTRACTANTE
 
 ${clean(values.agencyLegalName)}, cu sediul in ${clean(values.agencyAddress)}, inregistrata la registrul comertului sub nr. ${clean(values.tradeRegistryNumber)}, C.U.I. ${clean(values.agencyCui)}, reprezentata prin ${clean(values.legalRepresentative)} in calitate de ${clean(values.legalRepresentativeTitle)}, denumit in continuare PRESTATOR,
 
 si
 
-Domnul(a) ${clean(beneficiary.fullName)}, ${beneficiaryIdentity(beneficiary)}, C.N.P. ${clean(beneficiary.cnp)}, eliberat de ${clean(beneficiary.idIssuer)} la data de ${clean(beneficiary.idIssuedOn)}, avand domiciliul in ${clean(beneficiary.address)}, in calitate de BENEFICIAR.
+${person(beneficiary)}${second ? `, si ${person(second)}, in calitate de BENEFICIAR, denumiti in continuare impreuna "BENEFICIAR".` : ", in calitate de BENEFICIAR."}
 
 II. OBIECTUL CONTRACTULUI
 
@@ -203,7 +217,7 @@ VI. RASPUNDEREA
 1. Comisionul va fi datorat inclusiv in cazul in care Beneficiarul:
 • a) instraineaza imobilul catre un client prezentat de Prestator, in mod direct sau printr-o persoana interpusa, fara ca Prestatorul sa fie informat despre intentia Beneficiarului de instrainare a imobilului;
 • b) instraineaza imobilul catre un client prezentat de Prestator, in mod direct sau printr-o persoana interpusa prin intermediul unei alte agentii imobiliare sau pe cont propriu.
-2. Prestatorul are dreptul sa considere ca prezentul contract a incetat de plin drept, in situatiile de la Punctul VI, art. 1, Beneficiarul avand si obligatia achitarii comisionului.
+2. Prestatorul are dreptul sa considere ca prezentul contract a incetat de plin drept, in situatiile de la Punctul VI, art. 1, Beneficiarul avand si obligatia achitarii comisionului.${second ? `\n3. ${solidarityClause("beneficiar", true)}` : ""}
 
 VII. DURATA SI INCETAREA CONTRACTULUI
 1. Prezentul contract intra in vigoare la data semnarii lui de catre parti si este valabil pe o durata de ${clean(values.durationMonths)} luni.

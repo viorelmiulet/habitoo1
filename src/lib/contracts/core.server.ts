@@ -9,6 +9,7 @@
  */
 import { contractAudit as audit, loadContract, type ContractCtx } from "@/lib/contracts/access";
 import { readStoredTranslation } from "@/lib/contracts/bilingual";
+import { joinedNames } from "@/lib/contracts/co-parties";
 import { statusAfterLinkRequest } from "@/lib/contracts/sign-document";
 import { maskCnp, partyRoleLabels } from "@/lib/contracts/templates";
 import { signatureSendRefusal, translationReview, withoutTranslationReview } from "@/lib/contracts/translation-edit";
@@ -82,7 +83,8 @@ export async function listContractsCore(ctx: ContractCtx, data: ContractListFilt
       .in(
         "contract_id",
         contracts.map((c) => c.id),
-      ),
+      )
+      .order("sign_order"),
     db
       .from("properties")
       .select("id,title")
@@ -109,7 +111,8 @@ export async function listContractsCore(ctx: ContractCtx, data: ContractListFilt
       propertyId: c.property_id,
       propertyTitle: c.property_id ? (propertyTitles.get(c.property_id) ?? null) : null,
       contactId: c.contact_id,
-      clientName: client?.full_name ?? null,
+      // DP1: partea cu două persoane le arată pe amândouă.
+      clientName: client ? joinedNames(own.filter((p) => p.role === client.role).map((p) => p.full_name)) : null,
       partiesTotal: own.length,
       partiesSigned: own.filter((p) => p.signed_at).length,
     };

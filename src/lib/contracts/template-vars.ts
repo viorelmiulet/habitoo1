@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { c3FieldVariables, partyTemplateVariables, type c3ContractFields } from "./c3-fields";
+import { secondPerson } from "./co-parties";
 import { contractNumberVariables } from "./numbering";
 import { viewingTable, type ViewingProperty } from "./viewing-table";
 import { propertyTypeLabels } from "@/lib/labels";
@@ -30,6 +31,11 @@ export function contractTemplateVars(input: {
   viewingProperties: ViewingProperty[];
 }): TemplateVars {
   const { org, profile, property, client, parties } = input;
+  // DP1: a doua persoană a unei părți are aceleași variabile, cu „2” la numele grupului; fără ea, harta e cea de până acum.
+  const second = (prefix: string, role: string) => {
+    const person = secondPerson(parties, role);
+    return person ? { ...partyTemplateVariables(prefix, person), [`${prefix}.data_nasterii`]: person.birthDate, [`${prefix}.email`]: person.email } : {};
+  };
   return {
     "agentie.denumire": org?.name,
     "agentie.denumire_legala": org?.legal_name,
@@ -72,6 +78,9 @@ export function contractTemplateVars(input: {
     ...partyTemplateVariables("comodatar", parties.find((p) => p.role === "borrower")),
     ...c3FieldVariables({ ...input.fields, durationMonths: input.fields?.durationMonths ?? input.durationMonths, startDate: input.fields?.startDate ?? input.startDate }),
     "vizionare.tabel": viewingTable(input.viewingProperties),
+    ...second("client2", client.role),
+    ...second("comodant2", "lender"),
+    ...second("comodatar2", "borrower"),
   };
 }
 

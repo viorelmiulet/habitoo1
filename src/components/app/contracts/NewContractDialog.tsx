@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { GDPR_NOTICE_INFO, shouldAttachGdprNotice } from "@/lib/contracts/gdpr-notice";
 import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
-import { AlertTriangle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, ShieldCheck, UserMinus, UserPlus } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
@@ -46,6 +46,7 @@ import { useCurrentUser } from "@/hooks/use-session";
 import { InventoryEditor } from "./InventoryEditor";
 import { getContractNumberSeries } from "@/lib/contracts/numbering.functions";
 import { identityContactId } from "@/lib/contracts/c6";
+import { coPartyRefusal } from "@/lib/contracts/co-parties";
 import { getContactIdentity } from "@/lib/contracts/contact-identity.functions";
 import { C5Fields } from "./C5Fields";
 import { ContractLanguageSelect } from "./ContractLanguageSelect";
@@ -61,7 +62,24 @@ import {
   type C5Target,
 } from "@/lib/contracts/c5";
 
-type PartyTarget = "landlord" | "tenant" | "beneficiary" | C5Target;
+type BaseTarget = "landlord" | "tenant" | "beneficiary" | C5Target;
+/** DP1: a doua persoană a unei părți are ținta părții, cu „2” la sfârșit. */
+type SecondTarget = `${BaseTarget}2`;
+type PartyTarget = BaseTarget | SecondTarget;
+const BASE_TARGETS = ["landlord", "tenant", "beneficiary", "client", "lender", "borrower"] as const satisfies readonly BaseTarget[];
+const ALL_TARGETS = [...BASE_TARGETS, ...BASE_TARGETS.map((target) => `${target}2` as SecondTarget)];
+const forEveryTarget = <T,>(value: T) => Object.fromEntries(ALL_TARGETS.map((target) => [target, value])) as Record<PartyTarget, T>;
+const isSecond = (target: PartyTarget): target is SecondTarget => target.endsWith("2");
+const baseOf = (target: SecondTarget) => target.slice(0, -1) as BaseTarget;
+const SECOND_PERSON: Record<BaseTarget, { role: PartyRole; add: string; title: string; label: string; linkable: boolean }> = {
+  landlord: { role: "landlord", add: "Adaugă al doilea proprietar", title: "Al doilea proprietar (locator)", label: "Al doilea proprietar", linkable: false },
+  tenant: { role: "tenant", add: "Adaugă al doilea chiriaș", title: "Al doilea chiriaș (locatar)", label: "Al doilea chiriaș", linkable: true },
+  beneficiary: { role: "seller", add: "Adaugă al doilea beneficiar", title: "Al doilea beneficiar", label: "Al doilea beneficiar", linkable: true },
+  client: { role: "client", add: "Adaugă al doilea client", title: "Al doilea client", label: "Al doilea client", linkable: true },
+  lender: { role: "lender", add: "Adaugă al doilea comodant", title: "Al doilea comodant", label: "Al doilea comodant", linkable: true },
+  borrower: { role: "borrower", add: "Adaugă al doilea comodatar", title: "Al doilea comodatar", label: "Al doilea comodatar", linkable: true },
+};
+const isC5Target = (target: BaseTarget): target is C5Target => target === "client" || target === "lender" || target === "borrower";
 type DocumentKind = "rent_agreement" | "exclusive_representation" | C5Kind;
 
 type PartyForm = {
@@ -127,9 +145,11 @@ export function NewContractDialog({
   }, [agencyCity]);
   const [c5Contacts, setC5Contacts] = useState<Record<C5Target, string>>({ client: "", lender: "", borrower: "" });
   const [c5Stored, setC5Stored] = useState<Record<C5Target, string | null>>({ client: null, lender: null, borrower: null });
-  const [saveIdentity, setSaveIdentity] = useState<Record<PartyTarget, boolean>>({
-    landlord: false, tenant: false, beneficiary: false, client: false, lender: false, borrower: false,
-  });
+  const [saveIdentity, setSaveIdentity] = useState<Record<PartyTarget, boolean>>(() => forEveryTarget(false));
+  // DP1: a doua persoană a fiecărei părți, opțională; lipsa ei = partea are o singură persoană.
+  const [second, setSecond] = useState<Partial<Record<BaseTarget, PartyForm>>>({});
+  const [secondContacts, setSecondContacts] = useState<Partial<Record<BaseTarget, string>>>({});
+  const [secondStored, setSecondStored] = useState<Partial<Record<BaseTarget, string>>>({});
   const [identityAccess, setIdentityAccess] = useState<Record<string, boolean>>({});
   const [templateId, setTemplateId] = useState("");
   // BI4: a doua limbă, opțională; gol = contract doar în română.
@@ -157,14 +177,7 @@ export function NewContractDialog({
   const [landlord, setLandlord] = useState<PartyForm>(emptyParty("landlord"));
   const [tenant, setTenant] = useState<PartyForm>(emptyParty("tenant"));
   const [beneficiary, setBeneficiary] = useState<PartyForm>(emptyParty("seller"));
-  const [idStates, setIdStates] = useState<Record<PartyTarget, PartyIdState>>({
-    landlord: emptyPartyIdState,
-    tenant: emptyPartyIdState,
-    beneficiary: emptyPartyIdState,
-    client: emptyPartyIdState,
-    lender: emptyPartyIdState,
-    borrower: emptyPartyIdState,
-  });
+  const [idStates, setIdStates] = useState<Record<PartyTarget, PartyIdState>>(() => forEveryTarget(emptyPartyIdState));
   const [destination, setDestination] = useState("locuinta");
   const [durationMonths, setDurationMonths] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -261,8 +274,17 @@ export function NewContractDialog({
       ...current,
       [target]: typeof next === "function" ? next(current[target]) : next,
     }));
+  const secondSetter = (base: BaseTarget) => (next: PartyForm | ((previous: PartyForm) => PartyForm)) =>
+    setSecond((current) => {
+      const previous = current[base];
+      // O a doua persoană la care s-a renunțat nu reapare dintr-o citire a actului terminată mai târziu.
+      if (!previous) return current;
+      return { ...current, [base]: typeof next === "function" ? next(previous) : next };
+    });
   const setterFor = (target: PartyTarget) =>
-    target === "client" || target === "lender" || target === "borrower"
+    isSecond(target)
+      ? secondSetter(baseOf(target))
+      : target === "client" || target === "lender" || target === "borrower"
       ? c5Setter(target)
       : target === "landlord"
         ? setLandlord
@@ -275,13 +297,16 @@ export function NewContractDialog({
   /** Partea legată de un contact din CRM (pentru salvarea pe fișa clientului). */
   const scanContactFor = (target: PartyTarget) => identityContactId(contactFor(target), identityAccess);
   const contactFor = (target: PartyTarget): string => {
+    if (isSecond(target)) return secondContacts[baseOf(target)] ?? "";
     if (target === "client" || target === "lender" || target === "borrower") return c5Kind ? c5Contacts[target] : "";
     if (target === "tenant") return documentKind === "rent_agreement" ? selectedContact : "";
     if (target === "beneficiary") return documentKind === "exclusive_representation" ? selectedContact : "";
     return "";
   };
   const partyFor = (target: PartyTarget): PartyForm =>
-    target === "client" || target === "lender" || target === "borrower"
+    isSecond(target)
+      ? second[baseOf(target)] ?? emptyParty(SECOND_PERSON[baseOf(target)].role)
+      : target === "client" || target === "lender" || target === "borrower"
       ? c5Parties[target]
       : target === "landlord" ? landlord : target === "tenant" ? tenant : beneficiary;
 
@@ -299,6 +324,7 @@ export function NewContractDialog({
     setSaveIdentity((current) => ({ ...current, [target]: true }));
     if (target === "client" || target === "lender" || target === "borrower")
       setC5Stored((current) => ({ ...current, [target]: null }));
+    if (isSecond(target)) setSecondStored((current) => ({ ...current, [baseOf(target)]: undefined }));
     toast.success(applied.state.pending.length ? "Datele au fost completate. Verifică câmpurile marcate." : "Datele din act au fost completate.");
   };
   const onPartyChange = (target: PartyTarget) => (next: PartyForm) => {
@@ -308,14 +334,19 @@ export function NewContractDialog({
     setterFor(target)(next);
   };
 
-  const activeParties: { label: string; target: PartyTarget; state: PartyIdState }[] = c5Kind
-    ? C5_PARTY_SLOTS[c5Kind].map((slot) => ({ label: slot.label, target: slot.target, state: idStates[slot.target] }))
+  const firstParties: { label: string; target: BaseTarget }[] = c5Kind
+    ? C5_PARTY_SLOTS[c5Kind].map((slot) => ({ label: slot.label, target: slot.target }))
     : documentKind === "rent_agreement"
-      ? [
-          { label: "Proprietar", target: "landlord", state: idStates.landlord },
-          { label: "Chiriaș", target: "tenant", state: idStates.tenant },
-        ]
-      : [{ label: "Beneficiar", target: "beneficiary", state: idStates.beneficiary }];
+      ? [{ label: "Proprietar", target: "landlord" }, { label: "Chiriaș", target: "tenant" }]
+      : [{ label: "Beneficiar", target: "beneficiary" }];
+  /** Părțile documentului ales, cu a doua persoană imediat după prima, acolo unde a fost adăugată. */
+  const activeParties: { label: string; target: PartyTarget; state: PartyIdState }[] = firstParties.flatMap((first) => {
+    const other = `${first.target}2` as SecondTarget;
+    return [
+      { ...first, state: idStates[first.target] },
+      ...(second[first.target] ? [{ label: SECOND_PERSON[first.target].label, target: other, state: idStates[other] }] : []),
+    ];
+  });
   const blockers = idGenerationBlockers(activeParties.map((p) => ({ ...p, address: partyFor(p.target).address })));
 
   const agentParty = (): PartyForm => ({
@@ -360,10 +391,19 @@ export function NewContractDialog({
             },
           ]),
         ) as Record<C5Target, ReturnType<typeof partyPayload> & { contactId?: string; saveIdentity?: boolean }>;
-        for (const party of Object.values(withMeta))
+        // DP1: a doua persoană a părților acestui tip, cu aceleași date și aceeași legătură cu un contact.
+        const secondMeta = Object.fromEntries(
+          C5_PARTY_SLOTS[c5Kind].flatMap((slot) => {
+            const other = second[slot.target];
+            return other ? [[slot.target, { ...partyPayload(other), ...identityMeta(`${slot.target}2`) }]] : [];
+          }),
+        ) as Partial<typeof withMeta>;
+        for (const party of [...Object.values(withMeta), ...Object.values(secondMeta)])
           if (party.cnp && !isValidCnp(party.cnp))
             throw new Error(`CNP-ul pentru ${party.fullName} nu este valid.`);
-        const request = buildC5Request(c5Kind, c5Form, withMeta, partyPayload(agentParty()));
+        const request = buildC5Request(c5Kind, c5Form, withMeta, partyPayload(agentParty()), secondMeta);
+        const refusal = coPartyRefusal(request.parties);
+        if (refusal) throw new Error(refusal);
         return runCreateOnce({
           data: {
             templateId: activeTemplate,
@@ -373,18 +413,30 @@ export function NewContractDialog({
           },
         });
       }
-      const clientParties = documentKind === "rent_agreement" ? [landlord, tenant] : [beneficiary];
+      const withSecond = (target: BaseTarget, party: PartyForm) => {
+        const other = second[target];
+        return [
+          { ...party, ...identityMeta(target) },
+          ...(other ? [{ ...other, ...identityMeta(`${target}2`) }] : []),
+        ];
+      };
+      const clientParties =
+        documentKind === "rent_agreement"
+          ? [...withSecond("landlord", landlord), ...withSecond("tenant", tenant)]
+          : withSecond("beneficiary", beneficiary);
       if (clientParties.some((party) => party.fullName.trim().length < 3))
         throw new Error("Completează numele tuturor părților.");
       for (const party of clientParties)
         if (party.cnp && !isValidCnp(party.cnp))
           throw new Error(`CNP-ul pentru ${party.fullName} nu este valid.`);
+      const refusal = coPartyRefusal(clientParties);
+      if (refusal) throw new Error(refusal);
       const cleanInventory = (inventory ?? []).filter((item) =>
         item.name.trim(),
       );
       const parties =
         documentKind === "rent_agreement"
-          ? [{ ...landlord, ...identityMeta("landlord") }, { ...tenant, ...identityMeta("tenant") }]
+          ? clientParties
           : [
               {
                 ...emptyParty("agent"),
@@ -395,7 +447,7 @@ export function NewContractDialog({
                   "Reprezentant agenție",
                 email: currentUser?.email || "",
               },
-              { ...beneficiary, ...identityMeta("beneficiary") },
+              ...clientParties,
             ];
       return runCreateOnce({
         data: {
@@ -497,6 +549,114 @@ export function NewContractDialog({
     }
   };
 
+  /** DP1: a doua persoană se leagă de un contact la fel ca prima persoană a aceleiași părți. */
+  const selectSecondContact = async (base: BaseTarget, value: string) => {
+    const contactId = value === "none" ? "" : value;
+    const target = `${base}2` as SecondTarget;
+    setSecondContacts((current) => ({ ...current, [base]: contactId }));
+    setSaveIdentity((current) => ({ ...current, [target]: false }));
+    setSecondStored((current) => ({ ...current, [base]: undefined }));
+    const found = contacts.data?.find((contact) => contact.id === contactId);
+    if (!found) return;
+    secondSetter(base)((previous) => ({
+      ...previous,
+      fullName: [found.first_name, found.last_name].filter(Boolean).join(" ") || previous.fullName,
+      email: found.email ?? previous.email,
+      phone: found.phone ?? previous.phone,
+    }));
+    try {
+      const result = await runIdentity({ data: { contactId } });
+      setIdentityAccess((m) => ({ ...m, [contactId]: result.canAccessIdentity }));
+      const identity = result.identity;
+      // La chiriaș și la beneficiar, ca la prima persoană, datele actului se completează doar pe server, la creare.
+      if (!identity || !isC5Target(base)) return;
+      secondSetter(base)((previous) => ({
+        ...previous,
+        fullName: identity.full_name || previous.fullName,
+        address: identity.address ?? previous.address,
+        citizenship: identity.citizenship ?? previous.citizenship,
+        idIssuer: identity.id_issuer ?? previous.idIssuer,
+        idIssuedOn: identity.id_issued_on ?? previous.idIssuedOn,
+        birthDate: identity.birth_date ?? previous.birthDate,
+        cnp: "",
+        idSeries: "",
+        idNumber: "",
+      }));
+      setSecondStored((current) => ({
+        ...current,
+        [base]: `Date din fișa clientului: CNP ${identity.cnp ?? "—"}, seria ${identity.idSeries ?? "—"} nr. ${identity.idNumber ?? "—"}. Se completează automat la creare.`,
+      }));
+    } catch {
+      setIdentityAccess((m) => ({ ...m, [contactId]: false }));
+    }
+  };
+  const addSecond = (base: BaseTarget) =>
+    setSecond((current) => (current[base] ? current : { ...current, [base]: emptyParty(SECOND_PERSON[base].role) }));
+  const dropSecond = (base: BaseTarget) => {
+    const target = `${base}2` as SecondTarget;
+    setSecond((current) => ({ ...current, [base]: undefined }));
+    setSecondContacts((current) => ({ ...current, [base]: undefined }));
+    setSecondStored((current) => ({ ...current, [base]: undefined }));
+    setIdStates((current) => ({ ...current, [target]: emptyPartyIdState }));
+    setSaveIdentity((current) => ({ ...current, [target]: false }));
+  };
+  /** Sub fiecare parte: butonul de adăugare sau a doua persoană, cu aceleași câmpuri ca prima. */
+  const secondPerson = (base: BaseTarget) => {
+    const config = SECOND_PERSON[base];
+    const target = `${base}2` as SecondTarget;
+    const party = second[base];
+    if (!party) {
+      return (
+        <Button type="button" variant="outline" size="sm" className="min-h-10 w-full sm:w-auto" onClick={() => addSecond(base)}>
+          <UserPlus className="size-4" /> {config.add}
+        </Button>
+      );
+    }
+    return (
+      <div className="space-y-3" data-second-person={base}>
+        {config.linkable ? (
+          <div className="space-y-1.5">
+            <Label>{config.label}: alege din CRM</Label>
+            <Select value={secondContacts[base] || "none"} onValueChange={(value) => void selectSecondContact(base, value)}>
+              <SelectTrigger aria-label={`${config.label} din CRM`}>
+                <SelectValue placeholder="Fără contact" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Fără contact</SelectItem>
+                {contacts.data?.map((contact) => (
+                  <SelectItem key={contact.id} value={contact.id}>
+                    {[contact.first_name, contact.last_name].filter(Boolean).join(" ")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
+        {secondStored[base] ? (
+          <p className="flex items-start gap-1.5 rounded-md border border-border bg-muted/40 p-2 text-xs text-muted-foreground">
+            <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
+            {secondStored[base]}
+          </p>
+        ) : null}
+        <PartySection
+          title={config.title}
+          party={party}
+          onChange={onPartyChange(target)}
+          idState={idStates[target]}
+          target={target}
+          contactId={scanContactFor(target)}
+          onScanned={(result) => onScanned(target, result)}
+          onConfirm={() => patchIdState(target, confirmPendingFields)}
+          saveIdentity={saveIdentity[target]}
+          onSaveIdentity={(v) => setSaveIdentity((c) => ({ ...c, [target]: v }))}
+        />
+        <Button type="button" variant="ghost" size="sm" className="min-h-10 w-full sm:w-auto" onClick={() => dropSecond(base)}>
+          <UserMinus className="size-4" /> Renunță la a doua persoană
+        </Button>
+      </div>
+    );
+  };
+
   const selectContact = (value: string) => {
     setSelectedContact(value === "none" ? "" : value);
     const found = contacts.data?.find((contact) => contact.id === value);
@@ -526,9 +686,12 @@ export function NewContractDialog({
         ) : null}
         {(() => {
           const current = documentKind === "exclusive_representation"
-            ? [{ ...beneficiary, stored: false }]
+            ? [{ ...beneficiary, stored: false }, ...(second.beneficiary ? [{ ...second.beneficiary, stored: false }] : [])]
             : documentKind === "commission" || documentKind === "viewing"
-              ? [{ ...c5Parties.client, stored: Boolean(c5Stored.client) }]
+              ? [
+                  { ...c5Parties.client, stored: Boolean(c5Stored.client) },
+                  ...(second.client ? [{ ...second.client, stored: Boolean(secondStored.client) }] : []),
+                ]
               : [];
           const attach = shouldAttachGdprNotice(documentKind, current.map((p) => ({
             role: p.role, cnp: p.cnp || (p.stored ? "stored" : ""), idSeries: p.idSeries, idNumber: p.idNumber,
@@ -785,12 +948,14 @@ export function NewContractDialog({
                     saveIdentity={saveIdentity[slot.target]}
                     onSaveIdentity={(v) => setSaveIdentity((c) => ({ ...c, [slot.target]: v }))}
                   />
+                  {secondPerson(slot.target)}
                 </div>
               ))}
             </div>
           </>
         ) : documentKind === "rent_agreement" ? (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+            <div className="space-y-3">
             <PartySection
               title="1. Proprietar (locator)"
               party={landlord}
@@ -803,6 +968,9 @@ export function NewContractDialog({
               saveIdentity={saveIdentity.landlord}
               onSaveIdentity={(v) => setSaveIdentity((c) => ({ ...c, landlord: v }))}
             />
+            {secondPerson("landlord")}
+            </div>
+            <div className="space-y-3">
             <PartySection
               title="2. Chiriaș (locatar)"
               party={tenant}
@@ -815,6 +983,8 @@ export function NewContractDialog({
               saveIdentity={saveIdentity.tenant}
               onSaveIdentity={(v) => setSaveIdentity((c) => ({ ...c, tenant: v }))}
             />
+            {secondPerson("tenant")}
+            </div>
           </div>
         ) : (
           <>
@@ -861,6 +1031,7 @@ export function NewContractDialog({
               saveIdentity={saveIdentity.beneficiary}
               onSaveIdentity={(v) => setSaveIdentity((c) => ({ ...c, beneficiary: v }))}
             />
+            {secondPerson("beneficiary")}
           </>
         )}
 
