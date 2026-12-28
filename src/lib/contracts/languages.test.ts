@@ -157,6 +157,8 @@ describe("BI1: fontul extins", () => {
       expect(next.descent).toBe(font.descent);
       expect(font.characterSet.length).toBeGreaterThan(200);
       for (const code of font.characterSet) {
+        // U+FFFF este marcajul de sfârșit al tabelului de caractere, nu un caracter.
+        if (code === 0xffff) continue;
         expect(next.hasGlyphForCodePoint(code)).toBe(true);
         expect(next.glyphForCodePoint(code).advanceWidth).toBe(font.glyphForCodePoint(code).advanceWidth);
       }
