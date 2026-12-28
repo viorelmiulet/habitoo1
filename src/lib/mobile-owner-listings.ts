@@ -41,6 +41,7 @@ export type MobileOwnerFilters = {
   days?: number | undefined;
   sort?: "newest" | "price_asc" | "price_desc" | "surface_desc" | undefined;
   page?: number | undefined;
+  externalId?: string | undefined;
 };
 
 /** Filtrul nu poate fi aplicat; mesajul ajunge la agent. */

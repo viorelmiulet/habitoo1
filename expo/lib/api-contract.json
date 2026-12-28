@@ -2683,6 +2683,41 @@
       }
     },
     {
+      "name": "draftMobileArgusApproach",
+      "method": "POST",
+      "path": "/api/public/mobile/argus/listings/$id/approach",
+      "file": "src/routes/api/public/mobile/argus.listings.$id.approach.ts",
+      "summary": "Ciorna AI a mesajului de abordare pentru un anunț Argus, cu regulile și creditele de pe site. Nu trimite nimic.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "draftMobileOwnerApproach",
       "method": "POST",
       "path": "/api/public/mobile/owner-listings/$id/approach",
@@ -2810,6 +2845,326 @@
           "autofillCost",
           "callNoteEnabled",
           "callNoteCost"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileArgusContact",
+      "method": "POST",
+      "path": "/api/public/mobile/argus/listings/$id/contact",
+      "file": "src/routes/api/public/mobile/argus.listings.$id.contact.ts",
+      "summary": "Telefoanele proprietarului unui anunț Argus; se cer doar la apăsarea agentului.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "phones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "phones"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileArgusListing",
+      "method": "GET",
+      "path": "/api/public/mobile/argus/listings/$id",
+      "file": "src/routes/api/public/mobile/argus.listings.$id.ts",
+      "summary": "Fișa unui anunț Argus: descriere, poze, detalii și linkul original. Fără telefon.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "rooms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "surface": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "yearBuilt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sourceName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "listedByLabel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transactionLabel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "propertyTypeLabel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hasImage": {
+            "type": "boolean"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "full": {
+                  "type": "string"
+                },
+                "thumb": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "full",
+                "thumb"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "mapUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "price",
+          "currency",
+          "rooms",
+          "surface",
+          "yearBuilt",
+          "floor",
+          "place",
+          "sourceName",
+          "url",
+          "date",
+          "listedByLabel",
+          "transactionLabel",
+          "propertyTypeLabel",
+          "hasImage",
+          "description",
+          "images",
+          "details",
+          "mapUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileArgusStatus",
+      "method": "GET",
+      "path": "/api/public/mobile/argus",
+      "file": "src/routes/api/public/mobile/argus.ts",
+      "summary": "Starea filei Argus pentru agenția apelantului: conectat sau nu, cine îl poate conecta și costul mesajului de abordare. Fără cheie și fără token.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "canConnect": {
+            "type": "boolean"
+          },
+          "approachEnabled": {
+            "type": "boolean"
+          },
+          "approachCost": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "connected",
+          "canConnect",
+          "approachEnabled",
+          "approachCost"
         ],
         "additionalProperties": false
       }
@@ -6131,6 +6486,116 @@
       }
     },
     {
+      "name": "listMobileArgusPlaces",
+      "method": "GET",
+      "path": "/api/public/mobile/argus/places",
+      "file": "src/routes/api/public/mobile/argus.places.ts",
+      "summary": "Județele, localitățile unui județ sau zonele unei localități din nomenclatorul Argus.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "counties",
+              "cities",
+              "areas"
+            ]
+          },
+          "countyId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "cityId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "q": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "places": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "places",
+          "truncated"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobileArgusPropertyTypes",
+      "method": "GET",
+      "path": "/api/public/mobile/argus/types",
+      "file": "src/routes/api/public/mobile/argus.types.ts",
+      "summary": "Tipurile de proprietate Argus, pentru filtrul „Tip proprietate”.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "number"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "types"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "listMobileCallRequests",
       "method": "GET",
       "path": "/api/public/mobile/call-note/request",
@@ -7367,6 +7832,10 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 1000
+          },
+          "externalId": {
+            "type": "string",
+            "maxLength": 200
           }
         }
       },
@@ -9091,6 +9560,269 @@
           "id",
           "title",
           "description"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "searchMobileArgusListings",
+      "method": "GET",
+      "path": "/api/public/mobile/argus/search",
+      "file": "src/routes/api/public/mobile/argus.search.ts",
+      "summary": "Căutare live la Argus cu filtrele filei de pe site; implicit doar anunțuri de la proprietari. Rezultatele nu se salvează și nu conțin telefoane.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "transaction": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "rent"
+            ]
+          },
+          "propertyType": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "rooms": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          "priceMin": {
+            "type": "number",
+            "minimum": 0
+          },
+          "priceMax": {
+            "type": "number",
+            "minimum": 0
+          },
+          "surfaceMin": {
+            "type": "number",
+            "minimum": 0
+          },
+          "surfaceMax": {
+            "type": "number",
+            "minimum": 0
+          },
+          "countyId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "cityId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "areaIds": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "listedBy": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "all"
+            ]
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "listings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "price": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "rooms": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "surface": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "yearBuilt": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "floor": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "place": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sourceName": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "date": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "listedByLabel": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "transactionLabel": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "propertyTypeLabel": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "hasImage": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "price",
+                "currency",
+                "rooms",
+                "surface",
+                "yearBuilt",
+                "floor",
+                "place",
+                "sourceName",
+                "url",
+                "date",
+                "listedByLabel",
+                "transactionLabel",
+                "propertyTypeLabel",
+                "hasImage"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "listings",
+          "total",
+          "page",
+          "hasMore"
         ],
         "additionalProperties": false
       }
@@ -11685,7 +12417,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:aacd7d8b8ad32cccfe2bfc53045a2248a3f8d7df09596f8db2e3c5d03cbec076",
+    "src/lib/api-schemas/mobile.ts": "sha256:1ce9913a2b3be36ffa0ee601878825056abe7918b519ea4ac461df8e9a81ecf8",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -11753,11 +12485,12 @@
     "src/lib/mobile-ai.ts": "sha256:2f16dd4961c2c6ee7df9b148413203fc8ad097b0b9ff44e25cd25c3866161354",
     "src/lib/mobile-api.server.ts": "sha256:b7336f76728f60a00d998476437b4a2db97b758079c0cdfe396a763027dd11c6",
     "src/lib/mobile-api.ts": "sha256:ee3958eef8a6ca99b955e7533d4812aa3bca7f0761d8ef15b4ae5b3ba3d14dc0",
+    "src/lib/mobile-argus.server.ts": "sha256:ddff192a5c09381c2f72c4126edcc18e1cc3cbb4055aad85305f6233ec4f7ebc",
     "src/lib/mobile-autofill.ts": "sha256:e5f775d14cf61c91320d445babc19baeb1a675e7dc446df0dfd8df10f2ef993a",
     "src/lib/mobile-habi.server.ts": "sha256:f6299df83903c49455e9850686042f31d51a8c14fdf1d418f7d951a3df74cd68",
     "src/lib/mobile-habi.ts": "sha256:b0342bc06fc6d1cb88638b26907191254028e963cee92debf91055c80fe275e5",
     "src/lib/mobile-inbox.ts": "sha256:1342c28b18057c93845ee69cd2874c560843fd3c158bf84fb114bfefc77c3c97",
-    "src/lib/mobile-owner-listings.server.ts": "sha256:cada9dd617f7767e64ce2c003587f0a4ab534ff3de26edebe2b693e61c1e0305",
+    "src/lib/mobile-owner-listings.server.ts": "sha256:def00446206f093281993bd02be07e5e4fab363593bf43d672a685b4608d4000",
     "src/lib/mobile-portals.server.ts": "sha256:77acc94fd6857ab64a90904f7496cf7b4fa1a4bd12dc1d5594f6baad2313cdb7",
     "src/lib/mobile-portals.ts": "sha256:4a5670c46477c22ffccbc32e267c561b3cca540f1618db848f6120347e7192d7",
     "src/lib/mobile-property.ts": "sha256:f80c0ef63fa50f7cf3c1ad1122c2c67c2ca3fd150c18d0dda00d890900c868ec",
@@ -12013,6 +12746,13 @@
     "src/routes/api/public/mobile/activities.ts": "sha256:da71cdb7168b8563009fd94f53e64bbd52f2ab417a237e435b4cbb5fc6f43bf6",
     "src/routes/api/public/mobile/agents.ts": "sha256:577ce903fa304ecacd55dd6b71501b3cff6e0bd6322ce1cb5934046e68e52bee",
     "src/routes/api/public/mobile/ai.ts": "sha256:dd92743ddec7a2ea9de963a14d7112f5953849aaf0081e7edbe49450512aafd5",
+    "src/routes/api/public/mobile/argus.listings.$id.approach.ts": "sha256:e090cfa610cfdff65398392b04540164dd421a09c0c1f07e9f284ee1a1621f75",
+    "src/routes/api/public/mobile/argus.listings.$id.contact.ts": "sha256:638d611fdccc86f373f08159dfd925046df70fe3808501f7d54f19afbb74abf9",
+    "src/routes/api/public/mobile/argus.listings.$id.ts": "sha256:839376004e09ab58a193804820dd066fb830d2a662f9fb3518b2e5ae4d502db9",
+    "src/routes/api/public/mobile/argus.places.ts": "sha256:aa14585759c6f66845f94d51ec79d32e44fa9dc1da3ff7d695595e812dda5519",
+    "src/routes/api/public/mobile/argus.search.ts": "sha256:dff78b22e5fe35ea8ff94829111e48cd1af51f40a8f8a8c80e6ddb3799990087",
+    "src/routes/api/public/mobile/argus.ts": "sha256:24e8343b436126bf01433a1c5062cdc314398dc78770200a6f7bfe96876a4a3e",
+    "src/routes/api/public/mobile/argus.types.ts": "sha256:416cc0e7ee5f423408a716bc23a96fe7f7c0b91ce69f6a510a712262db2b3387",
     "src/routes/api/public/mobile/call-note.request.ts": "sha256:c66adae94a2055ad9af5007c1baa22a3a048ddf0958c315b5f1de70cb5c7161e",
     "src/routes/api/public/mobile/call-note.ts": "sha256:d79fa56cf5108baa1a83ca08f4e27615314188412055b2c5c7f65753e4d70aab",
     "src/routes/api/public/mobile/contacts.$id.summary.ts": "sha256:e37205c9468e2a3b2c01bd1894e8e3e90bcdabddb1ea461cd52f2bad15a5d1aa",

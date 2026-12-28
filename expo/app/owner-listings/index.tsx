@@ -3,14 +3,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ArgusList } from "@/components/app/ArgusList";
 import { Empty } from "@/components/app/Empty";
 import { Icon } from "@/components/app/Icon";
 import { OwnerProblemView } from "@/components/app/OwnerProblemView";
+import { OwnerTabs } from "@/components/app/OwnerTabs";
 import { Photo } from "@/components/app/Photo";
 import { SearchField } from "@/components/app/SearchField";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { useNow } from "@/components/native";
 import { Text } from "@/components/ui/Text";
+import { activeArgusFilters } from "@/lib/argus";
 import { readable } from "@/lib/layout";
 import {
   activeOwnerFilters,
@@ -31,14 +34,17 @@ import { useToast } from "@/components/ui/Toast";
 
 type Loaded = { listings: OwnerListing[]; total: number; newToday: number; hasMore: boolean; page: number };
 
-/** Anunțuri particulari (MAP Habitoo): the owners' listings, searched, filtered and sorted as on the site. */
+/** Anunțuri particulari: MAP Habitoo (the owners' listings, searched, filtered and sorted as on the site) and the Argus tab. */
 export default function OwnerListingsScreen() {
   const store = useStore();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const now = useNow("minute");
-  const { ownerFilters: filters, setOwnerFilters, fetchOwnerListings } = store;
+  const { ownerFilters: filters, setOwnerFilters, fetchOwnerListings, ownerTab: tab, setOwnerTab } = store;
+  const onMap = tab === "map";
+  // Which filters the list on screen was asked with: the Argus tab never loads the Habitoo list, as on the site.
+  const loadedFor = useRef<string | null>(null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [problem, setProblem] = useState<OwnerProblem | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -77,10 +83,12 @@ export default function OwnerListingsScreen() {
   );
 
   useEffect(() => {
+    if (!onMap || loadedFor.current === asked) return;
+    loadedFor.current = asked;
     load("first");
     // `asked` stands for the filters: the same choices typed differently do not reload.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [asked]);
+  }, [asked, onMap]);
 
   // The search runs after a pause in typing.
   useEffect(() => {
@@ -105,8 +113,9 @@ export default function OwnerListingsScreen() {
       .finally(() => setLoadingMore(false));
   };
 
-  const active = activeOwnerFilters(filters);
-  const narrowed = active > 0 || filters.q.trim() !== "";
+  const mapActive = activeOwnerFilters(filters);
+  const active = onMap ? mapActive : activeArgusFilters(store.argusFilters);
+  const narrowed = mapActive > 0 || filters.q.trim() !== "";
   const clear = () => {
     setQuery("");
     setOwnerFilters({ ...clearOwnerFilters(filters), q: "" });
@@ -134,7 +143,7 @@ export default function OwnerListingsScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={active === 0 ? "Filtre" : active === 1 ? "Filtre, un filtru activ" : `Filtre, ${active} filtre active`}
-          onPress={() => router.push("/owner-listings/filters")}
+          onPress={() => router.push(onMap ? "/owner-listings/filters" : "/owner-listings/argus-filters")}
           className="h-[44px] min-w-[44px] flex-row items-center justify-center gap-[6px] rounded-full bg-card px-[12px] active:opacity-70"
         >
           <Icon name="sliders" size={20} color={colors.foreground} weight={2} />
@@ -145,7 +154,10 @@ export default function OwnerListingsScreen() {
           ) : null}
         </Pressable>
       </TopBar>
-      {problem ? (
+      <OwnerTabs value={tab} onChange={setOwnerTab} />
+      {!onMap ? (
+        <ArgusList />
+      ) : problem ? (
         <OwnerProblemView problem={problem} onRetry={() => load("first")} />
       ) : (
         <FlatList

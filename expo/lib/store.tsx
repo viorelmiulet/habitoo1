@@ -73,7 +73,14 @@ import {
   updateMobileContact,
   updateMobileRequest,
   addMobileOwnerListingComment,
+  draftMobileArgusApproach,
   draftMobileOwnerApproach,
+  getMobileArgusContact,
+  getMobileArgusListing,
+  getMobileArgusStatus,
+  listMobileArgusPlaces,
+  listMobileArgusPropertyTypes,
+  searchMobileArgusListings,
   getMobileOwnerListing,
   importMobileOwnerListing,
   listMobileOwnerListingComments,
@@ -93,7 +100,9 @@ import type { NoticeTab, PortalDay, PortalNotices } from "./notices";
 import { emptyFields, type ExtraOutcome, type LocalityChoice, type PortalOutcome, type PropertyFields, type PropertyForm, type PropertyPhoto, type PropertyPortals, type StatusChoice } from "./listing";
 import { BackendUnavailableError, isBackendAvailable } from "./lovable-api";
 import { type PickedPhoto, sendPhoto } from "./photo-pick";
-import { isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleOwnerComments, sampleOwnerListing, sampleOwnerPage, sampleOwnerPlaces, sampleSuggestions, sampleSummary, sampleNotices, sampleNoticePage, sampleThread, sampleWhatsapp, sampleContactDetail,
+import { ARGUS_CACHE_MS, type ArgusDetail, type ArgusFilters, type ArgusPage, type ArgusPlace, type ArgusPlaceKind, type ArgusPropertyType, argusSearchInput, type ArgusStatus, freshAnswer, NO_ARGUS_FILTERS, type OwnerTab } from "./argus";
+import { problemText, serverSentence } from "./problems";
+import { isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleArgusContact, sampleArgusListing, sampleArgusPage, sampleArgusPlaces, sampleArgusStatus, sampleArgusTypes, sampleOwnerComments, sampleOwnerListing, sampleOwnerPage, sampleOwnerPlaces, sampleSuggestions, sampleSummary, sampleNotices, sampleNoticePage, sampleThread, sampleWhatsapp, sampleContactDetail,
   sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleStageCounts, sampleViewings } from "./sample-data";
 import { startOfDay, type Viewing } from "./schedule";
 
@@ -263,6 +272,21 @@ type Store = {
   draftOwnerApproach: (id: string) => Promise<string>;
   /** Imports the listing as a draft. `consent` is the agent's answer to „Ai obținut acordul proprietarului?”. */
   importOwnerListing: (id: string, consent: boolean) => Promise<{ propertyId: string; created: boolean; skippedPhotos: number }>;
+  /** Which list of Anunțuri particulari is open: MAP Habitoo or Argus. Kept while the app is open. */
+  ownerTab: OwnerTab;
+  setOwnerTab: (tab: OwnerTab) => void;
+  argusFilters: ArgusFilters;
+  setArgusFilters: (filters: ArgusFilters) => void;
+  /** Whether the agency has Argus connected, and who can connect it. Never the key or the token. */
+  fetchArgusStatus: () => Promise<ArgusStatus>;
+  /** A live Argus search. The same search within five minutes is answered from memory, as on the site. */
+  fetchArgusListings: (filters: ArgusFilters, page: number, fresh?: boolean) => Promise<ArgusPage>;
+  fetchArgusListing: (id: string) => Promise<ArgusDetail>;
+  /** The owner's phones. Asked from Argus only when the agent taps „Arată telefon”. */
+  fetchArgusContact: (id: string) => Promise<string[]>;
+  fetchArgusPlaces: (kind: ArgusPlaceKind, ask: { countyId?: number; cityId?: number; q?: string }) => Promise<ArgusPlace[]>;
+  fetchArgusTypes: () => Promise<ArgusPropertyType[]>;
+  draftArgusApproach: (id: string) => Promise<string>;
 };
 
 export type CallEntity = { kind: "contact" | "lead"; id: string };
@@ -279,40 +303,20 @@ export interface WaitingState {
 }
 const NO_WAITING: WaitingState = { whatsapp: null, matches: null };
 
-/** A sentence the agent can act on; never a status code or a server message meant for developers. */
-export function problemText(error: unknown, fallback: string): string {
-  if (error instanceof BackendUnavailableError) return "Datele agenției nu sunt disponibile în această previzualizare.";
-  if (error instanceof ApiError) {
-    if (error.status === 401) return "Sesiunea a expirat. Ieși din cont și intră din nou.";
-    if (error.status === 403 || error.status === 404 || error.status === 400) return error.message || fallback;
-  }
-  return fallback;
-}
-
-/** The sentence the CRM wrote for a refusal (`{ error }` in the answer), when there is one. */
-export function serverSentence(error: unknown): string | null {
-  if (!(error instanceof ApiError) || error.status >= 500) return null;
-  const body = error.body;
-  const text = body && typeof body === "object" && "error" in body ? (body as { error?: unknown }).error : null;
-  return typeof text === "string" && text.trim() ? text.trim() : null;
-}
+// One rule for every failed request (lib/problems.ts): the CRM's Romanian sentence, else a short text for the situation.
+export { problemText, serverSentence };
 
 /** Why an Anunțuri particulari screen could not load: no internet, no access, gone, or something else. */
 export function ownerLoadProblem(error: unknown, what: "list" | "listing"): OwnerProblem {
   if (error instanceof BackendUnavailableError) return ownerProblem("preview", what);
-  if (error instanceof ApiError) return ownerProblem(ownerProblemKind(error.status), what, error.status === 403 ? serverSentence(error) : null);
+  if (error instanceof ApiError) return ownerProblem(ownerProblemKind(error.status), what, serverSentence(error));
   // No answer at all: the request never reached the CRM.
   return ownerProblem(ownerProblemKind(null), what);
 }
 
-/** What a refused action says: the CRM's own sentence when it wrote one, else what the screen says. */
+/** What a refused action says: the CRM's own sentence when it wrote one, else the situation, else what the screen says. */
 export function ownerActionProblem(error: unknown, fallback: string): string {
-  if (error instanceof BackendUnavailableError) return "Datele agenției nu sunt disponibile în această previzualizare.";
-  if (error instanceof ApiError) {
-    if (error.status === 401) return "Sesiunea a expirat. Ieși din cont și intră din nou.";
-    return serverSentence(error) ?? fallback;
-  }
-  return "Fără internet. Verifică conexiunea și încearcă din nou.";
+  return problemText(error, fallback);
 }
 
 type RawViewing = Awaited<ReturnType<typeof listMobileViewings>>["viewings"][number];
@@ -1266,6 +1270,45 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     [reload],
   );
 
+  const [ownerTab, setOwnerTab] = useState<OwnerTab>("map");
+  const [argusFilters, setArgusFilters] = useState<ArgusFilters>(NO_ARGUS_FILTERS);
+  // Argus answers kept for five minutes, per signed-in user: nothing is stored on the phone or in the CRM.
+  const argusKept = useRef(new Map<string, { at: number; value: unknown }>());
+  useEffect(() => {
+    argusKept.current.clear();
+    setOwnerTab("map");
+    setArgusFilters(NO_ARGUS_FILTERS);
+  }, [userId]);
+  const argusAsk = useCallback(async <T,>(key: string, ask: () => Promise<T>, fresh = false): Promise<T> => {
+    const kept = fresh ? undefined : (freshAnswer(argusKept.current, key, Date.now()) as T | undefined);
+    if (kept !== undefined) return kept;
+    const value = await ask();
+    argusKept.current.set(key, { at: Date.now(), value });
+    if (argusKept.current.size > 80) for (const [k, entry] of argusKept.current) if (Date.now() - entry.at >= ARGUS_CACHE_MS) argusKept.current.delete(k);
+    return value;
+  }, []);
+  const fetchArgusStatus = useCallback(async () => (isSampleData() ? sampleArgusStatus() : getMobileArgusStatus()), []);
+  const fetchArgusListings = useCallback(
+    async (filters: ArgusFilters, page: number, fresh = false) => {
+      if (isSampleData()) return sampleArgusPage(filters, page);
+      const input = argusSearchInput(filters, page);
+      return argusAsk(`search:${JSON.stringify(input)}`, () => searchMobileArgusListings(input), fresh);
+    },
+    [argusAsk],
+  );
+  const fetchArgusListing = useCallback(async (id: string) => (isSampleData() ? sampleArgusListing(id) : argusAsk(`detail:${id}`, () => getMobileArgusListing({ id }))), [argusAsk]);
+  const fetchArgusContact = useCallback(async (id: string) => (isSampleData() ? sampleArgusContact(id) : argusAsk(`contact:${id}`, async () => (await getMobileArgusContact({ id })).phones)), [argusAsk]);
+  const fetchArgusPlaces = useCallback(
+    async (kind: ArgusPlaceKind, ask: { countyId?: number; cityId?: number; q?: string }) =>
+      isSampleData() ? sampleArgusPlaces(kind, ask) : argusAsk(`places:${kind}:${JSON.stringify(ask)}`, async () => (await listMobileArgusPlaces({ kind, ...ask })).places),
+    [argusAsk],
+  );
+  const fetchArgusTypes = useCallback(async () => (isSampleData() ? sampleArgusTypes() : argusAsk("types", async () => (await listMobileArgusPropertyTypes()).types)), [argusAsk]);
+  const draftArgusApproach = useCallback(async (id: string) => {
+    if (isSampleData()) return "Bună ziua, am văzut anunțul dumneavoastră pentru apartamentul din Parcul Teilor. Sunt Ana Exemplu, de la Agenția Exemplu. Vă pot ajuta cu vânzarea?";
+    return (await draftMobileArgusApproach({ id })).text;
+  }, []);
+
   const value = useMemo<Store>(
     () => ({
       state,
@@ -1381,8 +1424,19 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       addOwnerComment,
       draftOwnerApproach,
       importOwnerListing,
+      ownerTab,
+      setOwnerTab,
+      argusFilters,
+      setArgusFilters,
+      fetchArgusStatus,
+      fetchArgusListings,
+      fetchArgusListing,
+      fetchArgusContact,
+      fetchArgusPlaces,
+      fetchArgusTypes,
+      draftArgusApproach,
     }),
-    [ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

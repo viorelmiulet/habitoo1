@@ -182,3 +182,11 @@ test("stări: fără internet, fără acces, sesiune, anunț dispărut, eroare",
   expect(ownerProblem("server", "list")).toMatchObject({ title: "Anunțurile nu au putut fi încărcate", retry: true });
   expect(ownerProblem("server", "listing")).toMatchObject({ title: "Anunțul nu a putut fi încărcat", retry: true });
 });
+
+test("MB2 — căutarea după ID-ul anunțului este un filtru, ajunge la server și se șterge cu filtrele", () => {
+  const withId = { ...NO_OWNER_FILTERS, externalId: "  12345  " };
+  expect(activeOwnerFilters(withId)).toBe(1);
+  expect(ownerFilterInput(withId, 0)).toEqual({ externalId: "12345" });
+  expect(clearOwnerFilters(withId).externalId).toBe("");
+  expect(ownerFilterInput({ ...NO_OWNER_FILTERS, externalId: "   " }, 0)).toEqual({});
+});

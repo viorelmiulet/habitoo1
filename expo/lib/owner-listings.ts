@@ -46,11 +46,13 @@ export interface OwnerFilters {
   source: string | null;
   days: number | null;
   sort: OwnerSort;
+  /** The listing's ID at its source, as the site's „ID anunț” field. */
+  externalId: string;
 }
 
 export const NO_OWNER_FILTERS: OwnerFilters = {
   q: "", transaction: null, category: null, places: [], rooms: [], priceMin: "", priceMax: "", surfaceMin: "", surfaceMax: "",
-  floorMin: "", floorMax: "", yearMin: "", yearMax: "", yearUnknown: true, source: null, days: null, sort: "newest",
+  floorMin: "", floorMax: "", yearMin: "", yearMax: "", yearUnknown: true, source: null, days: null, sort: "newest", externalId: "",
 };
 
 type Choice<T> = { value: T; label: string };
@@ -126,6 +128,7 @@ export function activeOwnerFilters(filters: OwnerFilters): number {
     filled("year"),
     filters.source !== null,
     filters.days !== null,
+    filters.externalId.trim() !== "",
   ].filter(Boolean).length;
 }
 
@@ -160,6 +163,8 @@ export function ownerFilterInput(filters: OwnerFilters, page: number): ListMobil
   if (filters.days !== null) input.days = filters.days;
   if (filters.sort !== "newest") input.sort = filters.sort;
   if (page > 0) input.page = page;
+  const externalId = filters.externalId.trim();
+  if (externalId) input.externalId = externalId.slice(0, 200);
   return input;
 }
 
@@ -182,7 +187,7 @@ export function placesSummary(places: readonly PickedPlace[]): string {
 }
 
 /** A later page added to the list; a listing the server sends twice stays once. */
-export function mergeOwnerPage(current: readonly OwnerListing[], next: readonly OwnerListing[]): OwnerListing[] {
+export function mergeOwnerPage<T extends { id: string }>(current: readonly T[], next: readonly T[]): T[] {
   const seen = new Set(current.map((listing) => listing.id));
   return [...current, ...next.filter((listing) => !seen.has(listing.id))];
 }

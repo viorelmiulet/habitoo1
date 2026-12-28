@@ -697,6 +697,8 @@ export const OwnerListingFilters = z.object({
   days: z.number().int().min(0).max(7).optional(),
   sort: z.enum(["newest", "price_asc", "price_desc", "surface_desc"]).optional(),
   page: z.number().int().min(0).max(1000).optional(),
+  /** ID-ul anunțului, cum îl caută și pagina web. */
+  externalId: z.string().max(200).optional(),
 });
 
 export const OwnerListingSummary = z.object({
@@ -770,3 +772,74 @@ export const OwnerPlace = z.object({
   level: z.number(),
   hasChildren: z.boolean(),
 });
+
+/* ---------- Argus (fila din Anunțuri particulari). Anunțurile vin live și nu se salvează; cheia și tokenul rămân pe server. ---------- */
+
+export const ArgusStatus = z.object({
+  /** Agenția are Argus conectat. */
+  connected: z.boolean(),
+  /** Apelantul este administratorul agenției: el conectează Argus, pe site. */
+  canConnect: z.boolean(),
+  approachEnabled: z.boolean(),
+  approachCost: z.number(),
+});
+
+export const ArgusSearchFilters = z.object({
+  /** De la 1, ca la Argus. */
+  page: z.number().int().min(1).max(10_000).optional(),
+  transaction: z.enum(["sale", "rent"]).optional(),
+  propertyType: z.number().int().optional(),
+  rooms: z.array(z.number().int().min(1).max(5)).max(5).optional(),
+  priceMin: z.number().min(0).optional(),
+  priceMax: z.number().min(0).optional(),
+  surfaceMin: z.number().min(0).optional(),
+  surfaceMax: z.number().min(0).optional(),
+  countyId: z.number().int().optional(),
+  cityId: z.number().int().optional(),
+  areaIds: z.array(z.number().int()).max(200).optional(),
+  /** Implicit doar anunțuri de la proprietari. */
+  listedBy: z.enum(["owner", "all"]).optional(),
+});
+
+export const ArgusListing = z.object({
+  id: z.string(),
+  title: z.string(),
+  price: z.number().nullable(),
+  currency: z.string(),
+  rooms: z.number().nullable(),
+  surface: z.number().nullable(),
+  yearBuilt: z.number().nullable(),
+  floor: z.string().nullable(),
+  place: z.string().nullable(),
+  sourceName: z.string().nullable(),
+  /** Anunțul original. */
+  url: z.string().nullable(),
+  /** Ziua adăugării, `AAAA-LL-ZZ`. */
+  date: z.string().nullable(),
+  listedByLabel: z.string().nullable(),
+  transactionLabel: z.string().nullable(),
+  propertyTypeLabel: z.string().nullable(),
+  hasImage: z.boolean(),
+});
+
+export const ArgusPage = z.object({ listings: z.array(ArgusListing), total: z.number(), page: z.number(), hasMore: z.boolean() });
+
+export const ArgusListingDetail = ArgusListing.extend({
+  description: z.string().nullable(),
+  images: z.array(z.object({ full: z.string(), thumb: z.string().nullable() })),
+  details: z.array(z.object({ label: z.string(), value: z.string() })),
+  mapUrl: z.string().nullable(),
+});
+
+/** Telefoanele vin doar aici, la cererea agentului. */
+export const ArgusContact = z.object({ phones: z.array(z.string()) });
+
+export const ArgusPlace = z.object({ id: z.number(), name: z.string() });
+export const ArgusPlaces = z.object({ places: z.array(ArgusPlace), truncated: z.boolean() });
+export const ArgusPlacesAsk = z.object({
+  kind: z.enum(["counties", "cities", "areas"]),
+  countyId: z.number().int().optional(),
+  cityId: z.number().int().optional(),
+  q: z.string().trim().max(100).optional(),
+});
+export const ArgusPropertyTypes = z.object({ types: z.array(z.object({ id: z.number(), label: z.string() })) });

@@ -43,7 +43,7 @@ export default function NewLeadScreen() {
           message: "Lead adăugat",
           action: {
             label: "Anulează",
-            onPress: () => void store.removeLead(lead.id).catch(() => toast.show({ message: "Lead-ul nu a putut fi șters" })),
+            onPress: () => void store.removeLead(lead.id).catch((error: unknown) => toast.show({ message: problemText(error, "Lead-ul nu a putut fi șters.") })),
           },
         });
       })

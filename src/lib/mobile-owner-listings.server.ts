@@ -47,7 +47,7 @@ export async function mobileOwnerPlaceList(db: Db, userId: string, ask: { q?: st
 }
 
 /** „Mesaj de abordare” e pornit pentru agenție și cât costă: comutatorul și costul pe care le folosește site-ul. */
-async function approachState(db: Db, userId: string): Promise<{ approachEnabled: boolean; approachCost: number }> {
+export async function approachState(db: Db, userId: string): Promise<{ approachEnabled: boolean; approachCost: number }> {
   const [profile, costs] = await Promise.all([
     db.from("profiles").select("organization_id").eq("id", userId).maybeSingle(),
     db.from("ai_credit_costs").select("action,credits").eq("action", "text_fast").maybeSingle(),

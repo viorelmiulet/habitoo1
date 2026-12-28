@@ -194,6 +194,7 @@ import { Route as ApiPublicMetaDeauthorizeRouteImport } from './routes/api/publi
 import { Route as ApiPublicMobileActivitiesRouteImport } from './routes/api/public/mobile/activities'
 import { Route as ApiPublicMobileAgentsRouteImport } from './routes/api/public/mobile/agents'
 import { Route as ApiPublicMobileAiRouteImport } from './routes/api/public/mobile/ai'
+import { Route as ApiPublicMobileArgusRouteImport } from './routes/api/public/mobile/argus'
 import { Route as ApiPublicMobileCallNoteRouteImport } from './routes/api/public/mobile/call-note'
 import { Route as ApiPublicMobileContactsRouteImport } from './routes/api/public/mobile/contacts'
 import { Route as ApiPublicMobileHabiRouteImport } from './routes/api/public/mobile/habi'
@@ -239,6 +240,9 @@ import { Route as ApiPublicHomepitchV1PropertiesRouteImport } from './routes/api
 import { Route as ApiPublicListingsMediaIdRouteImport } from './routes/api/public/listings/media.$id'
 import { Route as ApiPublicMetaOauthCallbackRouteImport } from './routes/api/public/meta/oauth.callback'
 import { Route as ApiPublicMobileActivitiesIdRouteImport } from './routes/api/public/mobile/activities.$id'
+import { Route as ApiPublicMobileArgusPlacesRouteImport } from './routes/api/public/mobile/argus.places'
+import { Route as ApiPublicMobileArgusSearchRouteImport } from './routes/api/public/mobile/argus.search'
+import { Route as ApiPublicMobileArgusTypesRouteImport } from './routes/api/public/mobile/argus.types'
 import { Route as ApiPublicMobileCallNoteRequestRouteImport } from './routes/api/public/mobile/call-note.request'
 import { Route as ApiPublicMobileContactsIdRouteImport } from './routes/api/public/mobile/contacts.$id'
 import { Route as ApiPublicMobileHabiConversationRouteImport } from './routes/api/public/mobile/habi.conversation'
@@ -287,6 +291,7 @@ import { Route as ApiPublicFeedProperstarAgencyOfficeIdRouteImport } from './rou
 import { Route as ApiPublicFeedProperstarChar91indexChar93IndexKeyRouteImport } from './routes/api/public/feed/properstar/[index]/$indexKey'
 import { Route as ApiPublicHomepitchV1AgentsMeRouteImport } from './routes/api/public/homepitch/v1/agents.me'
 import { Route as ApiPublicHomepitchV1PropertiesIdRouteImport } from './routes/api/public/homepitch/v1/properties.$id'
+import { Route as ApiPublicMobileArgusListingsIdRouteImport } from './routes/api/public/mobile/argus.listings.$id'
 import { Route as ApiPublicMobileContactsIdSummaryRouteImport } from './routes/api/public/mobile/contacts.$id.summary'
 import { Route as ApiPublicMobileLeadsIdAiRouteImport } from './routes/api/public/mobile/leads.$id.ai'
 import { Route as ApiPublicMobileLeadsIdNotesRouteImport } from './routes/api/public/mobile/leads.$id.notes'
@@ -330,6 +335,8 @@ import { Route as ApiPublicSitesV1DevelopmentsIdRouteImport } from './routes/api
 import { Route as ApiPublicSitesV1MediaIdRouteImport } from './routes/api/public/sites/v1/media.$id'
 import { Route as ApiPublicSitesV1PropertiesIdRouteImport } from './routes/api/public/sites/v1/properties.$id'
 import { Route as ApiPublicExtensionV1ListingsIdFacebookPostsRouteImport } from './routes/api/public/extension/v1/listings/$id/facebook-posts'
+import { Route as ApiPublicMobileArgusListingsIdApproachRouteImport } from './routes/api/public/mobile/argus.listings.$id.approach'
+import { Route as ApiPublicMobileArgusListingsIdContactRouteImport } from './routes/api/public/mobile/argus.listings.$id.contact'
 import { Route as ApiPublicMobileLeadsIdAiRequestRouteImport } from './routes/api/public/mobile/leads.$id.ai.request'
 import { Route as ApiPublicMobilePropertiesIdPhotosPhotoIdRouteImport } from './routes/api/public/mobile/properties.$id.photos.$photoId'
 import { Route as ApiPublicPartnerV1LeadsIdMessagesRouteImport } from './routes/api/public/partner/v1/leads.$id.messages'
@@ -1371,6 +1378,11 @@ const ApiPublicMobileAiRoute = ApiPublicMobileAiRouteImport.update({
   path: '/api/public/mobile/ai',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileArgusRoute = ApiPublicMobileArgusRouteImport.update({
+  id: '/api/public/mobile/argus',
+  path: '/api/public/mobile/argus',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMobileCallNoteRoute = ApiPublicMobileCallNoteRouteImport.update({
   id: '/api/public/mobile/call-note',
   path: '/api/public/mobile/call-note',
@@ -1623,6 +1635,24 @@ const ApiPublicMobileActivitiesIdRoute =
     id: '/$id',
     path: '/$id',
     getParentRoute: () => ApiPublicMobileActivitiesRoute,
+  } as any)
+const ApiPublicMobileArgusPlacesRoute =
+  ApiPublicMobileArgusPlacesRouteImport.update({
+    id: '/places',
+    path: '/places',
+    getParentRoute: () => ApiPublicMobileArgusRoute,
+  } as any)
+const ApiPublicMobileArgusSearchRoute =
+  ApiPublicMobileArgusSearchRouteImport.update({
+    id: '/search',
+    path: '/search',
+    getParentRoute: () => ApiPublicMobileArgusRoute,
+  } as any)
+const ApiPublicMobileArgusTypesRoute =
+  ApiPublicMobileArgusTypesRouteImport.update({
+    id: '/types',
+    path: '/types',
+    getParentRoute: () => ApiPublicMobileArgusRoute,
   } as any)
 const ApiPublicMobileCallNoteRequestRoute =
   ApiPublicMobileCallNoteRequestRouteImport.update({
@@ -1902,6 +1932,12 @@ const ApiPublicHomepitchV1PropertiesIdRoute =
     path: '/$id',
     getParentRoute: () => ApiPublicHomepitchV1PropertiesRoute,
   } as any)
+const ApiPublicMobileArgusListingsIdRoute =
+  ApiPublicMobileArgusListingsIdRouteImport.update({
+    id: '/listings/$id',
+    path: '/listings/$id',
+    getParentRoute: () => ApiPublicMobileArgusRoute,
+  } as any)
 const ApiPublicMobileContactsIdSummaryRoute =
   ApiPublicMobileContactsIdSummaryRouteImport.update({
     id: '/summary',
@@ -2159,6 +2195,18 @@ const ApiPublicExtensionV1ListingsIdFacebookPostsRoute =
     path: '/api/public/extension/v1/listings/$id/facebook-posts',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileArgusListingsIdApproachRoute =
+  ApiPublicMobileArgusListingsIdApproachRouteImport.update({
+    id: '/approach',
+    path: '/approach',
+    getParentRoute: () => ApiPublicMobileArgusListingsIdRoute,
+  } as any)
+const ApiPublicMobileArgusListingsIdContactRoute =
+  ApiPublicMobileArgusListingsIdContactRouteImport.update({
+    id: '/contact',
+    path: '/contact',
+    getParentRoute: () => ApiPublicMobileArgusListingsIdRoute,
+  } as any)
 const ApiPublicMobileLeadsIdAiRequestRoute =
   ApiPublicMobileLeadsIdAiRequestRouteImport.update({
     id: '/request',
@@ -2406,6 +2454,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
+  '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
   '/api/public/mobile/call-note': typeof ApiPublicMobileCallNoteRouteWithChildren
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
   '/api/public/mobile/habi': typeof ApiPublicMobileHabiRouteWithChildren
@@ -2461,6 +2510,9 @@ export interface FileRoutesByFullPath {
   '/api/public/listings/media/$id': typeof ApiPublicListingsMediaIdRoute
   '/api/public/meta/oauth/callback': typeof ApiPublicMetaOauthCallbackRoute
   '/api/public/mobile/activities/$id': typeof ApiPublicMobileActivitiesIdRoute
+  '/api/public/mobile/argus/places': typeof ApiPublicMobileArgusPlacesRoute
+  '/api/public/mobile/argus/search': typeof ApiPublicMobileArgusSearchRoute
+  '/api/public/mobile/argus/types': typeof ApiPublicMobileArgusTypesRoute
   '/api/public/mobile/call-note/request': typeof ApiPublicMobileCallNoteRequestRoute
   '/api/public/mobile/contacts/$id': typeof ApiPublicMobileContactsIdRouteWithChildren
   '/api/public/mobile/habi/conversation': typeof ApiPublicMobileHabiConversationRoute
@@ -2510,6 +2562,7 @@ export interface FileRoutesByFullPath {
   '/api/public/feed/properstar/index/$indexKey': typeof ApiPublicFeedProperstarChar91indexChar93IndexKeyRoute
   '/api/public/homepitch/v1/agents/me': typeof ApiPublicHomepitchV1AgentsMeRoute
   '/api/public/homepitch/v1/properties/$id': typeof ApiPublicHomepitchV1PropertiesIdRoute
+  '/api/public/mobile/argus/listings/$id': typeof ApiPublicMobileArgusListingsIdRouteWithChildren
   '/api/public/mobile/contacts/$id/summary': typeof ApiPublicMobileContactsIdSummaryRoute
   '/api/public/mobile/leads/$id/ai': typeof ApiPublicMobileLeadsIdAiRouteWithChildren
   '/api/public/mobile/leads/$id/notes': typeof ApiPublicMobileLeadsIdNotesRoute
@@ -2553,6 +2606,8 @@ export interface FileRoutesByFullPath {
   '/api/public/sites/v1/media/$id': typeof ApiPublicSitesV1MediaIdRoute
   '/api/public/sites/v1/properties/$id': typeof ApiPublicSitesV1PropertiesIdRoute
   '/api/public/extension/v1/listings/$id/facebook-posts': typeof ApiPublicExtensionV1ListingsIdFacebookPostsRoute
+  '/api/public/mobile/argus/listings/$id/approach': typeof ApiPublicMobileArgusListingsIdApproachRoute
+  '/api/public/mobile/argus/listings/$id/contact': typeof ApiPublicMobileArgusListingsIdContactRoute
   '/api/public/mobile/leads/$id/ai/request': typeof ApiPublicMobileLeadsIdAiRequestRoute
   '/api/public/mobile/properties/$id/photos/$photoId': typeof ApiPublicMobilePropertiesIdPhotosPhotoIdRoute
   '/api/public/partner/v1/leads/$id/messages': typeof ApiPublicPartnerV1LeadsIdMessagesRoute
@@ -2736,6 +2791,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
+  '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
   '/api/public/mobile/call-note': typeof ApiPublicMobileCallNoteRouteWithChildren
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
   '/api/public/mobile/habi': typeof ApiPublicMobileHabiRouteWithChildren
@@ -2791,6 +2847,9 @@ export interface FileRoutesByTo {
   '/api/public/listings/media/$id': typeof ApiPublicListingsMediaIdRoute
   '/api/public/meta/oauth/callback': typeof ApiPublicMetaOauthCallbackRoute
   '/api/public/mobile/activities/$id': typeof ApiPublicMobileActivitiesIdRoute
+  '/api/public/mobile/argus/places': typeof ApiPublicMobileArgusPlacesRoute
+  '/api/public/mobile/argus/search': typeof ApiPublicMobileArgusSearchRoute
+  '/api/public/mobile/argus/types': typeof ApiPublicMobileArgusTypesRoute
   '/api/public/mobile/call-note/request': typeof ApiPublicMobileCallNoteRequestRoute
   '/api/public/mobile/contacts/$id': typeof ApiPublicMobileContactsIdRouteWithChildren
   '/api/public/mobile/habi/conversation': typeof ApiPublicMobileHabiConversationRoute
@@ -2840,6 +2899,7 @@ export interface FileRoutesByTo {
   '/api/public/feed/properstar/index/$indexKey': typeof ApiPublicFeedProperstarChar91indexChar93IndexKeyRoute
   '/api/public/homepitch/v1/agents/me': typeof ApiPublicHomepitchV1AgentsMeRoute
   '/api/public/homepitch/v1/properties/$id': typeof ApiPublicHomepitchV1PropertiesIdRoute
+  '/api/public/mobile/argus/listings/$id': typeof ApiPublicMobileArgusListingsIdRouteWithChildren
   '/api/public/mobile/contacts/$id/summary': typeof ApiPublicMobileContactsIdSummaryRoute
   '/api/public/mobile/leads/$id/ai': typeof ApiPublicMobileLeadsIdAiRouteWithChildren
   '/api/public/mobile/leads/$id/notes': typeof ApiPublicMobileLeadsIdNotesRoute
@@ -2883,6 +2943,8 @@ export interface FileRoutesByTo {
   '/api/public/sites/v1/media/$id': typeof ApiPublicSitesV1MediaIdRoute
   '/api/public/sites/v1/properties/$id': typeof ApiPublicSitesV1PropertiesIdRoute
   '/api/public/extension/v1/listings/$id/facebook-posts': typeof ApiPublicExtensionV1ListingsIdFacebookPostsRoute
+  '/api/public/mobile/argus/listings/$id/approach': typeof ApiPublicMobileArgusListingsIdApproachRoute
+  '/api/public/mobile/argus/listings/$id/contact': typeof ApiPublicMobileArgusListingsIdContactRoute
   '/api/public/mobile/leads/$id/ai/request': typeof ApiPublicMobileLeadsIdAiRequestRoute
   '/api/public/mobile/properties/$id/photos/$photoId': typeof ApiPublicMobilePropertiesIdPhotosPhotoIdRoute
   '/api/public/partner/v1/leads/$id/messages': typeof ApiPublicPartnerV1LeadsIdMessagesRoute
@@ -3072,6 +3134,7 @@ export interface FileRoutesById {
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
+  '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
   '/api/public/mobile/call-note': typeof ApiPublicMobileCallNoteRouteWithChildren
   '/api/public/mobile/contacts': typeof ApiPublicMobileContactsRouteWithChildren
   '/api/public/mobile/habi': typeof ApiPublicMobileHabiRouteWithChildren
@@ -3127,6 +3190,9 @@ export interface FileRoutesById {
   '/api/public/listings/media/$id': typeof ApiPublicListingsMediaIdRoute
   '/api/public/meta/oauth/callback': typeof ApiPublicMetaOauthCallbackRoute
   '/api/public/mobile/activities/$id': typeof ApiPublicMobileActivitiesIdRoute
+  '/api/public/mobile/argus/places': typeof ApiPublicMobileArgusPlacesRoute
+  '/api/public/mobile/argus/search': typeof ApiPublicMobileArgusSearchRoute
+  '/api/public/mobile/argus/types': typeof ApiPublicMobileArgusTypesRoute
   '/api/public/mobile/call-note/request': typeof ApiPublicMobileCallNoteRequestRoute
   '/api/public/mobile/contacts/$id': typeof ApiPublicMobileContactsIdRouteWithChildren
   '/api/public/mobile/habi/conversation': typeof ApiPublicMobileHabiConversationRoute
@@ -3176,6 +3242,7 @@ export interface FileRoutesById {
   '/api/public/feed/properstar/index/$indexKey': typeof ApiPublicFeedProperstarChar91indexChar93IndexKeyRoute
   '/api/public/homepitch/v1/agents/me': typeof ApiPublicHomepitchV1AgentsMeRoute
   '/api/public/homepitch/v1/properties/$id': typeof ApiPublicHomepitchV1PropertiesIdRoute
+  '/api/public/mobile/argus/listings/$id': typeof ApiPublicMobileArgusListingsIdRouteWithChildren
   '/api/public/mobile/contacts/$id/summary': typeof ApiPublicMobileContactsIdSummaryRoute
   '/api/public/mobile/leads/$id/ai': typeof ApiPublicMobileLeadsIdAiRouteWithChildren
   '/api/public/mobile/leads/$id/notes': typeof ApiPublicMobileLeadsIdNotesRoute
@@ -3219,6 +3286,8 @@ export interface FileRoutesById {
   '/api/public/sites/v1/media/$id': typeof ApiPublicSitesV1MediaIdRoute
   '/api/public/sites/v1/properties/$id': typeof ApiPublicSitesV1PropertiesIdRoute
   '/api/public/extension/v1/listings/$id/facebook-posts': typeof ApiPublicExtensionV1ListingsIdFacebookPostsRoute
+  '/api/public/mobile/argus/listings/$id/approach': typeof ApiPublicMobileArgusListingsIdApproachRoute
+  '/api/public/mobile/argus/listings/$id/contact': typeof ApiPublicMobileArgusListingsIdContactRoute
   '/api/public/mobile/leads/$id/ai/request': typeof ApiPublicMobileLeadsIdAiRequestRoute
   '/api/public/mobile/properties/$id/photos/$photoId': typeof ApiPublicMobilePropertiesIdPhotosPhotoIdRoute
   '/api/public/partner/v1/leads/$id/messages': typeof ApiPublicPartnerV1LeadsIdMessagesRoute
@@ -3408,6 +3477,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/activities'
     | '/api/public/mobile/agents'
     | '/api/public/mobile/ai'
+    | '/api/public/mobile/argus'
     | '/api/public/mobile/call-note'
     | '/api/public/mobile/contacts'
     | '/api/public/mobile/habi'
@@ -3463,6 +3533,9 @@ export interface FileRouteTypes {
     | '/api/public/listings/media/$id'
     | '/api/public/meta/oauth/callback'
     | '/api/public/mobile/activities/$id'
+    | '/api/public/mobile/argus/places'
+    | '/api/public/mobile/argus/search'
+    | '/api/public/mobile/argus/types'
     | '/api/public/mobile/call-note/request'
     | '/api/public/mobile/contacts/$id'
     | '/api/public/mobile/habi/conversation'
@@ -3512,6 +3585,7 @@ export interface FileRouteTypes {
     | '/api/public/feed/properstar/index/$indexKey'
     | '/api/public/homepitch/v1/agents/me'
     | '/api/public/homepitch/v1/properties/$id'
+    | '/api/public/mobile/argus/listings/$id'
     | '/api/public/mobile/contacts/$id/summary'
     | '/api/public/mobile/leads/$id/ai'
     | '/api/public/mobile/leads/$id/notes'
@@ -3555,6 +3629,8 @@ export interface FileRouteTypes {
     | '/api/public/sites/v1/media/$id'
     | '/api/public/sites/v1/properties/$id'
     | '/api/public/extension/v1/listings/$id/facebook-posts'
+    | '/api/public/mobile/argus/listings/$id/approach'
+    | '/api/public/mobile/argus/listings/$id/contact'
     | '/api/public/mobile/leads/$id/ai/request'
     | '/api/public/mobile/properties/$id/photos/$photoId'
     | '/api/public/partner/v1/leads/$id/messages'
@@ -3738,6 +3814,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/activities'
     | '/api/public/mobile/agents'
     | '/api/public/mobile/ai'
+    | '/api/public/mobile/argus'
     | '/api/public/mobile/call-note'
     | '/api/public/mobile/contacts'
     | '/api/public/mobile/habi'
@@ -3793,6 +3870,9 @@ export interface FileRouteTypes {
     | '/api/public/listings/media/$id'
     | '/api/public/meta/oauth/callback'
     | '/api/public/mobile/activities/$id'
+    | '/api/public/mobile/argus/places'
+    | '/api/public/mobile/argus/search'
+    | '/api/public/mobile/argus/types'
     | '/api/public/mobile/call-note/request'
     | '/api/public/mobile/contacts/$id'
     | '/api/public/mobile/habi/conversation'
@@ -3842,6 +3922,7 @@ export interface FileRouteTypes {
     | '/api/public/feed/properstar/index/$indexKey'
     | '/api/public/homepitch/v1/agents/me'
     | '/api/public/homepitch/v1/properties/$id'
+    | '/api/public/mobile/argus/listings/$id'
     | '/api/public/mobile/contacts/$id/summary'
     | '/api/public/mobile/leads/$id/ai'
     | '/api/public/mobile/leads/$id/notes'
@@ -3885,6 +3966,8 @@ export interface FileRouteTypes {
     | '/api/public/sites/v1/media/$id'
     | '/api/public/sites/v1/properties/$id'
     | '/api/public/extension/v1/listings/$id/facebook-posts'
+    | '/api/public/mobile/argus/listings/$id/approach'
+    | '/api/public/mobile/argus/listings/$id/contact'
     | '/api/public/mobile/leads/$id/ai/request'
     | '/api/public/mobile/properties/$id/photos/$photoId'
     | '/api/public/partner/v1/leads/$id/messages'
@@ -4073,6 +4156,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/activities'
     | '/api/public/mobile/agents'
     | '/api/public/mobile/ai'
+    | '/api/public/mobile/argus'
     | '/api/public/mobile/call-note'
     | '/api/public/mobile/contacts'
     | '/api/public/mobile/habi'
@@ -4128,6 +4212,9 @@ export interface FileRouteTypes {
     | '/api/public/listings/media/$id'
     | '/api/public/meta/oauth/callback'
     | '/api/public/mobile/activities/$id'
+    | '/api/public/mobile/argus/places'
+    | '/api/public/mobile/argus/search'
+    | '/api/public/mobile/argus/types'
     | '/api/public/mobile/call-note/request'
     | '/api/public/mobile/contacts/$id'
     | '/api/public/mobile/habi/conversation'
@@ -4177,6 +4264,7 @@ export interface FileRouteTypes {
     | '/api/public/feed/properstar/index/$indexKey'
     | '/api/public/homepitch/v1/agents/me'
     | '/api/public/homepitch/v1/properties/$id'
+    | '/api/public/mobile/argus/listings/$id'
     | '/api/public/mobile/contacts/$id/summary'
     | '/api/public/mobile/leads/$id/ai'
     | '/api/public/mobile/leads/$id/notes'
@@ -4220,6 +4308,8 @@ export interface FileRouteTypes {
     | '/api/public/sites/v1/media/$id'
     | '/api/public/sites/v1/properties/$id'
     | '/api/public/extension/v1/listings/$id/facebook-posts'
+    | '/api/public/mobile/argus/listings/$id/approach'
+    | '/api/public/mobile/argus/listings/$id/contact'
     | '/api/public/mobile/leads/$id/ai/request'
     | '/api/public/mobile/properties/$id/photos/$photoId'
     | '/api/public/partner/v1/leads/$id/messages'
@@ -4339,6 +4429,7 @@ export interface RootRouteChildren {
   ApiPublicMobileActivitiesRoute: typeof ApiPublicMobileActivitiesRouteWithChildren
   ApiPublicMobileAgentsRoute: typeof ApiPublicMobileAgentsRoute
   ApiPublicMobileAiRoute: typeof ApiPublicMobileAiRoute
+  ApiPublicMobileArgusRoute: typeof ApiPublicMobileArgusRouteWithChildren
   ApiPublicMobileCallNoteRoute: typeof ApiPublicMobileCallNoteRouteWithChildren
   ApiPublicMobileContactsRoute: typeof ApiPublicMobileContactsRouteWithChildren
   ApiPublicMobileHabiRoute: typeof ApiPublicMobileHabiRouteWithChildren
@@ -5737,6 +5828,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileAiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/argus': {
+      id: '/api/public/mobile/argus'
+      path: '/api/public/mobile/argus'
+      fullPath: '/api/public/mobile/argus'
+      preLoaderRoute: typeof ApiPublicMobileArgusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/call-note': {
       id: '/api/public/mobile/call-note'
       path: '/api/public/mobile/call-note'
@@ -6051,6 +6149,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/mobile/activities/$id'
       preLoaderRoute: typeof ApiPublicMobileActivitiesIdRouteImport
       parentRoute: typeof ApiPublicMobileActivitiesRoute
+    }
+    '/api/public/mobile/argus/places': {
+      id: '/api/public/mobile/argus/places'
+      path: '/places'
+      fullPath: '/api/public/mobile/argus/places'
+      preLoaderRoute: typeof ApiPublicMobileArgusPlacesRouteImport
+      parentRoute: typeof ApiPublicMobileArgusRoute
+    }
+    '/api/public/mobile/argus/search': {
+      id: '/api/public/mobile/argus/search'
+      path: '/search'
+      fullPath: '/api/public/mobile/argus/search'
+      preLoaderRoute: typeof ApiPublicMobileArgusSearchRouteImport
+      parentRoute: typeof ApiPublicMobileArgusRoute
+    }
+    '/api/public/mobile/argus/types': {
+      id: '/api/public/mobile/argus/types'
+      path: '/types'
+      fullPath: '/api/public/mobile/argus/types'
+      preLoaderRoute: typeof ApiPublicMobileArgusTypesRouteImport
+      parentRoute: typeof ApiPublicMobileArgusRoute
     }
     '/api/public/mobile/call-note/request': {
       id: '/api/public/mobile/call-note/request'
@@ -6388,6 +6507,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHomepitchV1PropertiesIdRouteImport
       parentRoute: typeof ApiPublicHomepitchV1PropertiesRoute
     }
+    '/api/public/mobile/argus/listings/$id': {
+      id: '/api/public/mobile/argus/listings/$id'
+      path: '/listings/$id'
+      fullPath: '/api/public/mobile/argus/listings/$id'
+      preLoaderRoute: typeof ApiPublicMobileArgusListingsIdRouteImport
+      parentRoute: typeof ApiPublicMobileArgusRoute
+    }
     '/api/public/mobile/contacts/$id/summary': {
       id: '/api/public/mobile/contacts/$id/summary'
       path: '/summary'
@@ -6688,6 +6814,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/extension/v1/listings/$id/facebook-posts'
       preLoaderRoute: typeof ApiPublicExtensionV1ListingsIdFacebookPostsRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/argus/listings/$id/approach': {
+      id: '/api/public/mobile/argus/listings/$id/approach'
+      path: '/approach'
+      fullPath: '/api/public/mobile/argus/listings/$id/approach'
+      preLoaderRoute: typeof ApiPublicMobileArgusListingsIdApproachRouteImport
+      parentRoute: typeof ApiPublicMobileArgusListingsIdRoute
+    }
+    '/api/public/mobile/argus/listings/$id/contact': {
+      id: '/api/public/mobile/argus/listings/$id/contact'
+      path: '/contact'
+      fullPath: '/api/public/mobile/argus/listings/$id/contact'
+      preLoaderRoute: typeof ApiPublicMobileArgusListingsIdContactRouteImport
+      parentRoute: typeof ApiPublicMobileArgusListingsIdRoute
     }
     '/api/public/mobile/leads/$id/ai/request': {
       id: '/api/public/mobile/leads/$id/ai/request'
@@ -7043,6 +7183,42 @@ const ApiPublicMobileActivitiesRouteWithChildren =
   ApiPublicMobileActivitiesRoute._addFileChildren(
     ApiPublicMobileActivitiesRouteChildren,
   )
+
+interface ApiPublicMobileArgusListingsIdRouteChildren {
+  ApiPublicMobileArgusListingsIdApproachRoute: typeof ApiPublicMobileArgusListingsIdApproachRoute
+  ApiPublicMobileArgusListingsIdContactRoute: typeof ApiPublicMobileArgusListingsIdContactRoute
+}
+
+const ApiPublicMobileArgusListingsIdRouteChildren: ApiPublicMobileArgusListingsIdRouteChildren =
+  {
+    ApiPublicMobileArgusListingsIdApproachRoute:
+      ApiPublicMobileArgusListingsIdApproachRoute,
+    ApiPublicMobileArgusListingsIdContactRoute:
+      ApiPublicMobileArgusListingsIdContactRoute,
+  }
+
+const ApiPublicMobileArgusListingsIdRouteWithChildren =
+  ApiPublicMobileArgusListingsIdRoute._addFileChildren(
+    ApiPublicMobileArgusListingsIdRouteChildren,
+  )
+
+interface ApiPublicMobileArgusRouteChildren {
+  ApiPublicMobileArgusPlacesRoute: typeof ApiPublicMobileArgusPlacesRoute
+  ApiPublicMobileArgusSearchRoute: typeof ApiPublicMobileArgusSearchRoute
+  ApiPublicMobileArgusTypesRoute: typeof ApiPublicMobileArgusTypesRoute
+  ApiPublicMobileArgusListingsIdRoute: typeof ApiPublicMobileArgusListingsIdRouteWithChildren
+}
+
+const ApiPublicMobileArgusRouteChildren: ApiPublicMobileArgusRouteChildren = {
+  ApiPublicMobileArgusPlacesRoute: ApiPublicMobileArgusPlacesRoute,
+  ApiPublicMobileArgusSearchRoute: ApiPublicMobileArgusSearchRoute,
+  ApiPublicMobileArgusTypesRoute: ApiPublicMobileArgusTypesRoute,
+  ApiPublicMobileArgusListingsIdRoute:
+    ApiPublicMobileArgusListingsIdRouteWithChildren,
+}
+
+const ApiPublicMobileArgusRouteWithChildren =
+  ApiPublicMobileArgusRoute._addFileChildren(ApiPublicMobileArgusRouteChildren)
 
 interface ApiPublicMobileCallNoteRouteChildren {
   ApiPublicMobileCallNoteRequestRoute: typeof ApiPublicMobileCallNoteRequestRoute
@@ -7621,6 +7797,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileActivitiesRoute: ApiPublicMobileActivitiesRouteWithChildren,
   ApiPublicMobileAgentsRoute: ApiPublicMobileAgentsRoute,
   ApiPublicMobileAiRoute: ApiPublicMobileAiRoute,
+  ApiPublicMobileArgusRoute: ApiPublicMobileArgusRouteWithChildren,
   ApiPublicMobileCallNoteRoute: ApiPublicMobileCallNoteRouteWithChildren,
   ApiPublicMobileContactsRoute: ApiPublicMobileContactsRouteWithChildren,
   ApiPublicMobileHabiRoute: ApiPublicMobileHabiRouteWithChildren,

@@ -1,12 +1,11 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FlatList, KeyboardAvoidingView, Linking, type NativeScrollEvent, type NativeSyntheticEvent, Platform, Pressable, Share, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Linking, Platform, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Fact } from "@/components/app/Choices";
-import { Icon, type IconName } from "@/components/app/Icon";
+import { Action, Gallery, SectionName } from "@/components/app/OwnerListingParts";
 import { OwnerProblemView } from "@/components/app/OwnerProblemView";
-import { Photo } from "@/components/app/Photo";
 import { SkeletonBlock, SkeletonRows } from "@/components/app/Skeleton";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { useNow } from "@/components/native";
@@ -38,7 +37,7 @@ import {
 } from "@/lib/owner-listings";
 import { call, whatsapp } from "@/lib/screen";
 import { ownerActionProblem, ownerLoadProblem, useStore } from "@/lib/store";
-import { useChrome, useThemeColors } from "@/lib/theme";
+import { useChrome } from "@/lib/theme";
 
 /** One owner's listing: photos, everything known about it, how to reach the owner, the agents' comments, the AI draft and the import. */
 export default function OwnerListingScreen() {
@@ -304,14 +303,6 @@ function CommentGap() {
   return <View className="h-[8px]" />;
 }
 
-function SectionName({ children }: { children: string }) {
-  return (
-    <Text accessibilityRole="header" className="font-mb text-[13px] leading-[18px] text-muted-foreground">
-      {children}
-    </Text>
-  );
-}
-
 /** Sună and WhatsApp when the listing carries a phone; without one, the screen says so and points to the original listing. */
 function ContactRow({ listing, onOpenOriginal }: { listing: OwnerListingDetail; onOpenOriginal: () => void }) {
   const contact = ownerContact(listing);
@@ -342,61 +333,3 @@ function ContactRow({ listing, onOpenOriginal }: { listing: OwnerListingDetail; 
   );
 }
 
-function Action({ icon, label, hint, primary, link, onPress }: { icon: IconName; label: string; hint?: string; primary?: boolean; link?: boolean; onPress: () => void }) {
-  const colors = useThemeColors();
-  return (
-    <Pressable
-      accessibilityRole={link ? "link" : "button"}
-      accessibilityLabel={hint ? `${label}, ${hint}` : label}
-      onPress={onPress}
-      className={primary ? "min-h-[52px] flex-1 flex-row items-center justify-center gap-[8px] rounded-[16px] bg-primary px-[12px] py-[8px] active:opacity-80" : "min-h-[52px] flex-1 flex-row items-center justify-center gap-[8px] rounded-[16px] bg-secondary px-[12px] py-[8px] active:opacity-80"}
-    >
-      <Icon name={icon} size={18} color={primary ? colors.primaryForeground : colors.foreground} weight={2} />
-      <Text className={primary ? "shrink font-mb text-[15px] leading-[20px] text-primary-foreground" : "shrink font-mb text-[15px] leading-[20px] text-foreground"} numberOfLines={2}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-/** Every photo of the listing, swiped side to side, with where you are in the set. */
-function Gallery({ images }: { images: string[] }) {
-  const [width, setWidth] = useState(0);
-  const [index, setIndex] = useState(0);
-  const height = width > 0 ? Math.round(width * 0.72) : 240;
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (width > 0) setIndex(Math.min(images.length - 1, Math.max(0, Math.round(event.nativeEvent.contentOffset.x / width))));
-  };
-  if (images.length === 0) {
-    return (
-      <View className="h-[160px] items-center justify-center rounded-[20px] bg-card">
-        <Text className="font-ms text-[15px] leading-[21px] text-muted-foreground">Anunțul nu are fotografii.</Text>
-      </View>
-    );
-  }
-  return (
-    <View className="overflow-hidden rounded-[20px] bg-muted" style={{ height }} onLayout={(event) => setWidth(Math.round(event.nativeEvent.layout.width))}>
-      {width > 0 ? (
-        <FlatList
-          data={images}
-          keyExtractor={(url, i) => `${i}-${url}`}
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          onScroll={onScroll}
-          scrollEventThrottle={32}
-          getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-          accessibilityLabel={`Fotografiile anunțului, ${images.length}`}
-          renderItem={({ item, index: i }) => <Photo url={item} flat label={`Fotografia ${i + 1} din ${images.length}`} style={{ width, height }} />}
-        />
-      ) : null}
-      {images.length > 1 ? (
-        <View pointerEvents="none" className="absolute bottom-[10px] right-[10px] rounded-full bg-black/60 px-[10px] py-[4px]">
-          <Text className="font-mb text-[12px] leading-[16px] text-white">
-            {index + 1} / {images.length}
-          </Text>
-        </View>
-      ) : null}
-    </View>
-  );
-}

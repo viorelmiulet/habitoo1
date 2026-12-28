@@ -10,6 +10,7 @@ import type { ClientRequest, Contact, ContactDetail } from "./clients";
 import type { Lead, Profile, Property, PropertyListItem, StageCounts } from "./data";
 import type { ListMobileNotificationsOutput } from "./api.gen";
 import type { Notice, Thread, WhatsappInbox } from "./inbox";
+import type { ArgusDetail, ArgusFilters, ArgusListing, ArgusPage, ArgusPlace, ArgusPlaceKind, ArgusPropertyType, ArgusStatus } from "./argus";
 import { type OwnerComment, type OwnerFilters, type OwnerListing, type OwnerListingDetail, type OwnerListingPage, type OwnerPlace, typedNumber } from "./owner-listings";
 import type { Viewing } from "./schedule";
 
@@ -370,6 +371,7 @@ export function sampleOwnerPage(filters: OwnerFilters, page: number): OwnerListi
       between(l.price, filters.priceMin, filters.priceMax) &&
       between(l.surface, filters.surfaceMin, filters.surfaceMax) &&
       (!filters.source || l.source === filters.source) &&
+      (!filters.externalId.trim() || l.id.endsWith(filters.externalId.trim())) &&
       (filters.days === null || (filters.days === 0 ? l.isNewToday : true)),
   );
   const by = { newest: () => 0, price_asc: (a: SampleOwner, b: SampleOwner) => (a.price ?? 0) - (b.price ?? 0), price_desc: (a: SampleOwner, b: SampleOwner) => (b.price ?? 0) - (a.price ?? 0), surface_desc: (a: SampleOwner, b: SampleOwner) => (b.surface ?? 0) - (a.surface ?? 0) }[filters.sort];
@@ -410,3 +412,69 @@ export function sampleOwnerPlaces(ask: { q?: string; parent?: string }): OwnerPl
   if (ask.parent?.startsWith("b-s")) return hoods.filter((p) => p.token.startsWith(ask.parent ?? ""));
   return ask.parent ? [] : counties;
 }
+
+/* ---------- Argus, made up: the tab can be tried in Quick view without an Argus account. ---------- */
+
+export const sampleArgusStatus = (): ArgusStatus => ({ connected: true, canConnect: false, approachEnabled: true, approachCost: 1 });
+
+const ARGUS_SAMPLES: (ArgusListing & { deal: "sale" | "rent"; description: string; phones: string[] })[] = [
+  { id: "argus-801", title: "Apartament 2 camere, proprietar, Parcul Teilor", price: 88500, currency: "EUR", rooms: 2, surface: 52, yearBuilt: 1984, floor: "3/8", place: "Parcul Teilor, București, București",
+    sourceName: "Site de anunțuri", url: "https://example.com/argus-exemplu-1", date: "2026-12-27", listedByLabel: "Proprietar", transactionLabel: "Vânzare", propertyTypeLabel: "Apartament", hasImage: true,
+    deal: "sale", description: "Apartament semidecomandat, renovat, cu centrală proprie și balcon închis. Vând direct.", phones: ["0700 000 201"] },
+  { id: "argus-802", title: "Casă 4 camere cu curte, direct proprietar", price: 174000, currency: "EUR", rooms: 4, surface: 128, yearBuilt: 2009, floor: null, place: "Cartierul Verde, Ilfov",
+    sourceName: "Ziar local", url: "https://example.com/argus-exemplu-2", date: "2026-12-24", listedByLabel: "Proprietar", transactionLabel: "Vânzare", propertyTypeLabel: "Casă", hasImage: true,
+    deal: "sale", description: "Casă pe parter și mansardă, teren de 380 m², toate utilitățile.", phones: [] },
+  { id: "argus-803", title: "Garsonieră de închiriat, lângă metrou", price: 380, currency: "EUR", rooms: 1, surface: 31, yearBuilt: null, floor: "Parter", place: "Piața Florilor, București, București",
+    sourceName: "Site de anunțuri", url: null, date: "2026-12-21", listedByLabel: "Proprietar", transactionLabel: "Închiriere", propertyTypeLabel: "Apartament", hasImage: false,
+    deal: "rent", description: "Garsonieră mobilată, liberă de la întâi.", phones: ["0700 000 203"] },
+];
+const argusCard = ({ deal: _deal, description: _description, phones: _phones, ...card }: (typeof ARGUS_SAMPLES)[number]): ArgusListing => card;
+
+export function sampleArgusPage(filters: ArgusFilters, page: number): ArgusPage {
+  const low = (text: string) => typedNumber(text);
+  const found = ARGUS_SAMPLES.filter(
+    (l) =>
+      (!filters.transaction || l.deal === filters.transaction) &&
+      (!filters.propertyType || l.propertyTypeLabel === filters.propertyType.label) &&
+      (filters.rooms.length === 0 || (l.rooms !== null && filters.rooms.includes(Math.min(l.rooms, 5)))) &&
+      (!filters.county || (l.place ?? "").includes(filters.county.name)) &&
+      (low(filters.priceMin) === null || (l.price ?? 0) >= (low(filters.priceMin) ?? 0)) &&
+      (low(filters.priceMax) === null || (l.price ?? 0) <= (low(filters.priceMax) ?? 0)) &&
+      (low(filters.surfaceMin) === null || (l.surface ?? 0) >= (low(filters.surfaceMin) ?? 0)) &&
+      (low(filters.surfaceMax) === null || (l.surface ?? 0) <= (low(filters.surfaceMax) ?? 0)),
+  );
+  return { listings: page === 1 ? found.map(argusCard) : [], total: found.length, page, hasMore: false };
+}
+
+export function sampleArgusListing(listingId: string): ArgusDetail {
+  const found = ARGUS_SAMPLES.find((l) => l.id === listingId) ?? ARGUS_SAMPLES[0]!;
+  const photos = found.hasImage ? [cover(require("../assets/sample-new-flat.jpg")), cover(require("../assets/sample-living-room.jpg"))].filter((url): url is string => url !== null) : [];
+  const details: [string, string | null][] = [
+    ["Camere", found.rooms !== null ? String(found.rooms) : null],
+    ["Suprafață utilă (m²)", found.surface !== null ? String(found.surface) : null],
+    ["An construcție", found.yearBuilt !== null ? String(found.yearBuilt) : null],
+    ["Etaj", found.floor],
+  ];
+  return {
+    ...argusCard(found),
+    description: found.description,
+    images: photos.map((full) => ({ full, thumb: null })),
+    details: details.flatMap(([label, value]) => (value ? [{ label, value }] : [])),
+    mapUrl: null,
+  };
+}
+
+export const sampleArgusContact = (listingId: string): string[] => (ARGUS_SAMPLES.find((l) => l.id === listingId) ?? ARGUS_SAMPLES[0]!).phones;
+
+export function sampleArgusPlaces(kind: ArgusPlaceKind, ask: { countyId?: number; cityId?: number; q?: string }): ArgusPlace[] {
+  const all: Record<ArgusPlaceKind, (ArgusPlace & { under?: number })[]> = {
+    counties: [{ id: 1, name: "București" }, { id: 2, name: "Ilfov" }],
+    cities: [{ id: 11, name: "București", under: 1 }, { id: 21, name: "Cartierul Verde", under: 2 }, { id: 22, name: "Satul Nou", under: 2 }],
+    areas: [{ id: 111, name: "Parcul Teilor", under: 11 }, { id: 112, name: "Piața Florilor", under: 11 }],
+  };
+  const under = kind === "cities" ? ask.countyId : kind === "areas" ? ask.cityId : undefined;
+  const q = ask.q?.trim().toLowerCase() ?? "";
+  return all[kind].filter((p) => (under === undefined || p.under === under) && (!q || p.name.toLowerCase().includes(q))).map(({ id: placeId, name }) => ({ id: placeId, name }));
+}
+
+export const sampleArgusTypes = (): ArgusPropertyType[] => [{ id: 1, label: "Apartament" }, { id: 2, label: "Casă" }, { id: 3, label: "Teren" }];

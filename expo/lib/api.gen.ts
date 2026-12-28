@@ -510,6 +510,18 @@ export function decideMobileHabiAction(input: DecideMobileHabiActionInput): Prom
   return api.post<DecideMobileHabiActionOutput>(`/api/public/mobile/habi/decision`, input).then((data) => _knownEnums(data, {"props":{"approval":{"anyOf":{"object":{"props":{"source":{"enum":["crm","manager"]}}}}}}}) as DecideMobileHabiActionOutput);
 }
 
+export interface DraftMobileArgusApproachInput {
+  id: string;
+}
+export interface DraftMobileArgusApproachOutput {
+  text: string;
+}
+/** Ciorna AI a mesajului de abordare pentru un anunț Argus, cu regulile și creditele de pe site. Nu trimite nimic. */
+export function draftMobileArgusApproach(input: DraftMobileArgusApproachInput): Promise<DraftMobileArgusApproachOutput> {
+  const { id, ...rest } = input;
+  return api.post<DraftMobileArgusApproachOutput>(`/api/public/mobile/argus/listings/${encodeURIComponent(String(id))}/approach`, rest);
+}
+
 export interface DraftMobileOwnerApproachInput {
   id: string;
 }
@@ -545,6 +557,66 @@ export interface GetMobileAiOverviewOutput {
 /** Creditele AI ale agenției în luna curentă, costurile și funcțiile AI pornite pentru agenție. */
 export function getMobileAiOverview(): Promise<GetMobileAiOverviewOutput> {
   return api.get<GetMobileAiOverviewOutput>(`/api/public/mobile/ai`);
+}
+
+export interface GetMobileArgusContactInput {
+  id: string;
+}
+export interface GetMobileArgusContactOutput {
+  phones: string[];
+}
+/** Telefoanele proprietarului unui anunț Argus; se cer doar la apăsarea agentului. */
+export function getMobileArgusContact(input: GetMobileArgusContactInput): Promise<GetMobileArgusContactOutput> {
+  const { id, ...rest } = input;
+  return api.post<GetMobileArgusContactOutput>(`/api/public/mobile/argus/listings/${encodeURIComponent(String(id))}/contact`, rest);
+}
+
+export interface GetMobileArgusListingInput {
+  id: string;
+}
+export interface GetMobileArgusListingOutput {
+  id: string;
+  title: string;
+  price: number | null;
+  currency: string;
+  rooms: number | null;
+  surface: number | null;
+  yearBuilt: number | null;
+  floor: string | null;
+  place: string | null;
+  sourceName: string | null;
+  url: string | null;
+  date: string | null;
+  listedByLabel: string | null;
+  transactionLabel: string | null;
+  propertyTypeLabel: string | null;
+  hasImage: boolean;
+  description: string | null;
+  images: {
+    full: string;
+    thumb: string | null;
+  }[];
+  details: {
+    label: string;
+    value: string;
+  }[];
+  mapUrl: string | null;
+}
+/** Fișa unui anunț Argus: descriere, poze, detalii și linkul original. Fără telefon. */
+export function getMobileArgusListing(input: GetMobileArgusListingInput): Promise<GetMobileArgusListingOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobileArgusListingOutput>(`/api/public/mobile/argus/listings/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetMobileArgusStatusOutput {
+  connected: boolean;
+  canConnect: boolean;
+  approachEnabled: boolean;
+  approachCost: number;
+}
+/** Starea filei Argus pentru agenția apelantului: conectat sau nu, cine îl poate conecta și costul mesajului de abordare. Fără cheie și fără token. */
+export function getMobileArgusStatus(): Promise<GetMobileArgusStatusOutput> {
+  return api.get<GetMobileArgusStatusOutput>(`/api/public/mobile/argus`);
 }
 
 export interface GetMobileContactInput {
@@ -1155,6 +1227,35 @@ export function listMobileAgents(): Promise<ListMobileAgentsOutput> {
   return api.get<ListMobileAgentsOutput>(`/api/public/mobile/agents`);
 }
 
+export interface ListMobileArgusPlacesInput {
+  kind: "counties" | "cities" | "areas";
+  countyId?: number;
+  cityId?: number;
+  q?: string;
+}
+export interface ListMobileArgusPlacesOutput {
+  places: {
+    id: number;
+    name: string;
+  }[];
+  truncated: boolean;
+}
+/** Județele, localitățile unui județ sau zonele unei localități din nomenclatorul Argus. */
+export function listMobileArgusPlaces(input: ListMobileArgusPlacesInput): Promise<ListMobileArgusPlacesOutput> {
+  return api.get<ListMobileArgusPlacesOutput>(`/api/public/mobile/argus/places` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface ListMobileArgusPropertyTypesOutput {
+  types: {
+    id: number;
+    label: string;
+  }[];
+}
+/** Tipurile de proprietate Argus, pentru filtrul „Tip proprietate”. */
+export function listMobileArgusPropertyTypes(): Promise<ListMobileArgusPropertyTypesOutput> {
+  return api.get<ListMobileArgusPropertyTypesOutput>(`/api/public/mobile/argus/types`);
+}
+
 export interface ListMobileCallRequestsInput {
   kind: "contact" | "lead";
   id: string;
@@ -1403,6 +1504,7 @@ export interface ListMobileOwnerListingsInput {
   days?: number;
   sort?: "newest" | "price_asc" | "price_desc" | "surface_desc";
   page?: number;
+  externalId?: string;
 }
 export interface ListMobileOwnerListingsOutput {
   listings: {
@@ -1786,6 +1888,54 @@ export interface SaveMobilePropertyTextsOutput {
 export function saveMobilePropertyTexts(input: SaveMobilePropertyTextsInput): Promise<SaveMobilePropertyTextsOutput> {
   const { id, ...rest } = input;
   return api.patch<SaveMobilePropertyTextsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/texts`, rest);
+}
+
+export interface SearchMobileArgusListingsInput {
+  page?: number;
+  transaction?: "sale" | "rent";
+  propertyType?: number;
+  /**
+   * @maxItems 5
+   */
+  rooms?: number[];
+  priceMin?: number;
+  priceMax?: number;
+  surfaceMin?: number;
+  surfaceMax?: number;
+  countyId?: number;
+  cityId?: number;
+  /**
+   * @maxItems 200
+   */
+  areaIds?: number[];
+  listedBy?: "owner" | "all";
+}
+export interface SearchMobileArgusListingsOutput {
+  listings: {
+    id: string;
+    title: string;
+    price: number | null;
+    currency: string;
+    rooms: number | null;
+    surface: number | null;
+    yearBuilt: number | null;
+    floor: string | null;
+    place: string | null;
+    sourceName: string | null;
+    url: string | null;
+    date: string | null;
+    listedByLabel: string | null;
+    transactionLabel: string | null;
+    propertyTypeLabel: string | null;
+    hasImage: boolean;
+  }[];
+  total: number;
+  page: number;
+  hasMore: boolean;
+}
+/** Căutare live la Argus cu filtrele filei de pe site; implicit doar anunțuri de la proprietari. Rezultatele nu se salvează și nu conțin telefoane. */
+export function searchMobileArgusListings(input: SearchMobileArgusListingsInput = {}): Promise<SearchMobileArgusListingsOutput> {
+  return api.get<SearchMobileArgusListingsOutput>(`/api/public/mobile/argus/search` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface SearchMobileLocalitiesInput {

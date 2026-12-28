@@ -140,6 +140,8 @@ export default function RootLayout() {
                         <Stack.Screen name="owner-listings/index" options={{ title: "Anunțuri particulari" }} />
                         <Stack.Screen name="owner-listings/filters" options={{ title: "Filtre" }} />
                         <Stack.Screen name="owner-listings/[id]" options={{ title: "Anunț" }} />
+                        <Stack.Screen name="owner-listings/argus-filters" options={{ title: "Filtre Argus" }} />
+                        <Stack.Screen name="owner-listings/argus/[id]" options={{ title: "Anunț Argus" }} />
                         <Stack.Screen name="whatsapp/index" options={{ headerShown: true, title: "WhatsApp" }} />
                         <Stack.Screen name="whatsapp/thread" options={{ headerShown: true, title: "" }} />
                         <Stack.Screen name="match-alert/[id]" options={{ headerShown: true, title: "Mesaj către client" }} />

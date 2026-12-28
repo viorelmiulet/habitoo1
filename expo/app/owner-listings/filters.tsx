@@ -61,6 +61,7 @@ export default function OwnerFiltersScreen() {
   const store = useStore();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const chrome = useChrome();
   const [draft, setDraft] = useState<OwnerFilters>(store.ownerFilters);
   const [picking, setPicking] = useState(false);
   const patch = (next: Partial<OwnerFilters>) => setDraft((current) => ({ ...current, ...next }));
@@ -142,6 +143,19 @@ export default function OwnerFiltersScreen() {
         ) : null}
         <Section title="Vechime">
           <Pills label="Vechime" options={OWNER_DAYS} isOn={(v) => draft.days === v} onToggle={(v) => patch({ days: draft.days === v ? null : v })} />
+        </Section>
+        <Section title="ID anunț">
+          <Input
+            value={draft.externalId}
+            onChangeText={(externalId) => patch({ externalId })}
+            placeholder="ID-ul anunțului de la sursă"
+            placeholderTextColor={chrome.placeholder}
+            accessibilityLabel="ID anunț"
+            autoCapitalize="none"
+            autoCorrect={false}
+            maxLength={200}
+            className="min-h-[48px] bg-card"
+          />
         </Section>
         <Section title="Sortare">
           <Pills label="Sortare" options={OWNER_SORTS} isOn={(v) => draft.sort === v} onToggle={(v) => patch({ sort: v })} />

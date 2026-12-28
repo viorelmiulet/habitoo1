@@ -37,7 +37,7 @@ export const MORE_GROUPS: MoreGroup[] = [
   },
   {
     title: "Piață și marketing",
-    rows: [{ key: "owner-listings", label: "Anunțuri particulari", detail: "MAP Habitoo: anunțuri de la proprietari", icon: "doc", pathname: "/owner-listings" }],
+    rows: [{ key: "owner-listings", label: "Anunțuri particulari", detail: "MAP Habitoo și Argus: anunțuri de la proprietari", icon: "doc", pathname: "/owner-listings" }],
   },
   {
     title: "Cont",
