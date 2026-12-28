@@ -1,0 +1,2114 @@
+{
+"_comment": "CV0: structura tabelelor de bază, citită din catalogul bazei de date (doar coloane, fără date). Coloanele adăugate de migrările de contracte și ANAF lipsesc de aici: le adaugă migrările reale.",
+"enums": {
+"app_role": [
+"superadmin",
+"agency_admin",
+"agent"
+],
+"contact_type": [
+"owner",
+"buyer",
+"tenant",
+"investor",
+"agent",
+"partner",
+"developer",
+"company"
+],
+"lead_stage": [
+"new",
+"contacted",
+"qualified",
+"viewing",
+"offer",
+"negotiation",
+"transaction",
+"won",
+"lost"
+],
+"org_status": [
+"active",
+"trial",
+"suspended",
+"cancelled",
+"pending_approval"
+],
+"property_status": [
+"draft",
+"active",
+"reserved",
+"negotiation",
+"sold",
+"rented",
+"expired",
+"archived"
+],
+"transaction_kind": [
+"sale",
+"rent"
+]
+},
+"tables": {
+"agency_registration_requests": [
+{
+"name": "id",
+"type": "uuid",
+"notNull": true,
+"default": "gen_random_uuid()"
+},
+{
+"name": "user_id",
+"type": "uuid",
+"notNull": true,
+"default": null
+},
+{
+"name": "agency_name",
+"type": "text",
+"notNull": true,
+"default": null
+},
+{
+"name": "legal_name",
+"type": "text",
+"notNull": true,
+"default": null
+},
+{
+"name": "cui",
+"type": "text",
+"notNull": true,
+"default": null
+},
+{
+"name": "trade_registry_number",
+"type": "text",
+"notNull": true,
+"default": null
+},
+{
+"name": "full_name",
+"type": "text",
+"notNull": true,
+"default": null
+},
+{
+"name": "phone",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "email",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "status",
+"type": "text",
+"notNull": true,
+"default": "'pending'::text"
+},
+{
+"name": "rejection_reason",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "reviewed_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "reviewed_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "organization_id",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "requested_plan",
+"type": "text",
+"notNull": true,
+"default": "'basic'::text"
+},
+{
+"name": "requested_term",
+"type": "text",
+"notNull": true,
+"default": "'30d'::text"
+}
+],
+"audit_logs": [
+{
+"name": "id",
+"type": "uuid",
+"notNull": true,
+"default": "gen_random_uuid()"
+},
+{
+"name": "organization_id",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "actor_id",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "action",
+"type": "text",
+"notNull": true,
+"default": null
+},
+{
+"name": "entity",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "entity_id",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "ip",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "user_agent",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "old_values",
+"type": "jsonb",
+"notNull": false,
+"default": null
+},
+{
+"name": "new_values",
+"type": "jsonb",
+"notNull": false,
+"default": null
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "created_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "updated_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+}
+],
+"contacts": [
+{
+"name": "id",
+"type": "uuid",
+"notNull": true,
+"default": "gen_random_uuid()"
+},
+{
+"name": "organization_id",
+"type": "uuid",
+"notNull": true,
+"default": null
+},
+{
+"name": "type",
+"type": "contact_type",
+"notNull": true,
+"default": "'buyer'::contact_type"
+},
+{
+"name": "first_name",
+"type": "text",
+"notNull": true,
+"default": "''::text"
+},
+{
+"name": "last_name",
+"type": "text",
+"notNull": true,
+"default": "''::text"
+},
+{
+"name": "phone",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "whatsapp",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "email",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "company",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "source",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "tags",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "notes",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "gdpr_consent",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "status",
+"type": "text",
+"notNull": true,
+"default": "'active'::text"
+},
+{
+"name": "assigned_to",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "created_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "updated_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "gdpr_consent_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "gdpr_consent_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "gdpr_consent_method",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "gdpr_withdrawn_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "gdpr_consent_history",
+"type": "jsonb",
+"notNull": true,
+"default": "'[]'::jsonb"
+}
+],
+"documents": [
+{
+"name": "id",
+"type": "uuid",
+"notNull": true,
+"default": "gen_random_uuid()"
+},
+{
+"name": "organization_id",
+"type": "uuid",
+"notNull": true,
+"default": null
+},
+{
+"name": "entity_type",
+"type": "text",
+"notNull": true,
+"default": null
+},
+{
+"name": "entity_id",
+"type": "uuid",
+"notNull": true,
+"default": null
+},
+{
+"name": "name",
+"type": "text",
+"notNull": true,
+"default": null
+},
+{
+"name": "storage_path",
+"type": "text",
+"notNull": true,
+"default": null
+},
+{
+"name": "mime_type",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "size_bytes",
+"type": "bigint",
+"notNull": false,
+"default": null
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "created_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "updated_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+}
+],
+"leads": [
+{
+"name": "id",
+"type": "uuid",
+"notNull": true,
+"default": "gen_random_uuid()"
+},
+{
+"name": "organization_id",
+"type": "uuid",
+"notNull": true,
+"default": null
+},
+{
+"name": "contact_id",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "property_id",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "request_id",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "name",
+"type": "text",
+"notNull": true,
+"default": "''::text"
+},
+{
+"name": "phone",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "email",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "source",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "stage",
+"type": "lead_stage",
+"notNull": true,
+"default": "'new'::lead_stage"
+},
+{
+"name": "score",
+"type": "integer",
+"notNull": true,
+"default": "0"
+},
+{
+"name": "assigned_to",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "last_interaction_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "next_followup_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "stale",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "notes",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "created_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "updated_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "value",
+"type": "numeric",
+"notNull": false,
+"default": null
+},
+{
+"name": "lost_reason",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "campaign",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "deleted_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "deleted_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "pre_delete_stage",
+"type": "lead_stage",
+"notNull": false,
+"default": null
+}
+],
+"notifications": [
+{
+"name": "id",
+"type": "uuid",
+"notNull": true,
+"default": "gen_random_uuid()"
+},
+{
+"name": "organization_id",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "user_id",
+"type": "uuid",
+"notNull": true,
+"default": null
+},
+{
+"name": "type",
+"type": "text",
+"notNull": true,
+"default": "'info'::text"
+},
+{
+"name": "title",
+"type": "text",
+"notNull": true,
+"default": null
+},
+{
+"name": "body",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "link",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "read_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "created_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "updated_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "portal_property_id",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "portal_key",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "portal_error_key",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "resolved_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+}
+],
+"organizations": [
+{
+"name": "id",
+"type": "uuid",
+"notNull": true,
+"default": "gen_random_uuid()"
+},
+{
+"name": "name",
+"type": "text",
+"notNull": true,
+"default": null
+},
+{
+"name": "slug",
+"type": "text",
+"notNull": true,
+"default": null
+},
+{
+"name": "city",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "phone",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "email",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "logo_url",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "plan",
+"type": "text",
+"notNull": true,
+"default": "'basic'::text"
+},
+{
+"name": "status",
+"type": "org_status",
+"notNull": true,
+"default": "'trial'::org_status"
+},
+{
+"name": "max_users",
+"type": "integer",
+"notNull": true,
+"default": "10"
+},
+{
+"name": "max_properties",
+"type": "integer",
+"notNull": true,
+"default": "500"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "created_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "updated_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "is_demo",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "demo_seeded_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "demo_seed_version",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "archived_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "archived_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "legal_name",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "cui",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "collaboration_enabled",
+"type": "boolean",
+"notNull": true,
+"default": "true"
+},
+{
+"name": "trade_registry_number",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "logo_path",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "material_accent_color",
+"type": "text",
+"notNull": true,
+"default": "'#C9A227'::text"
+},
+{
+"name": "material_phone",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "material_email",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "material_website",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "material_address",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "material_show_habitoo",
+"type": "boolean",
+"notNull": true,
+"default": "true"
+},
+{
+"name": "watermark_enabled",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "watermark_position",
+"type": "text",
+"notNull": true,
+"default": "'bottom-right'::text"
+},
+{
+"name": "watermark_scale_percent",
+"type": "integer",
+"notNull": true,
+"default": "18"
+},
+{
+"name": "watermark_opacity_percent",
+"type": "integer",
+"notNull": true,
+"default": "70"
+},
+{
+"name": "watermark_margin_percent",
+"type": "integer",
+"notNull": true,
+"default": "4"
+},
+{
+"name": "subscription_term",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "subscription_started_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "subscription_expires_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "subscription_grace_notified_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "suspended_reason",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "is_trial",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "storia_auto_republish",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "acp_calibration_enabled",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "acp_calibration_min_sample_size",
+"type": "integer",
+"notNull": true,
+"default": "12"
+},
+{
+"name": "postal_code",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "collab_default_commission_percent",
+"type": "numeric",
+"notNull": false,
+"default": null
+},
+{
+"name": "facebook_catalog_agents_enabled",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "collaboration_auto_enabled",
+"type": "boolean",
+"notNull": true,
+"default": "true"
+},
+{
+"name": "company_inactive_since",
+"type": "date",
+"notNull": false,
+"default": null
+},
+{
+"name": "public_profile_enabled",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "public_slug",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "public_description",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "public_hidden_by_admin",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "public_partner_enabled",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "ai_enabled",
+"type": "boolean",
+"notNull": true,
+"default": "true"
+},
+{
+"name": "property_sheet_template",
+"type": "text",
+"notNull": true,
+"default": "'classic'::text"
+},
+{
+"name": "ai_media_image_limit",
+"type": "integer",
+"notNull": true,
+"default": "50"
+},
+{
+"name": "ai_media_enhance_limit",
+"type": "integer",
+"notNull": true,
+"default": "30"
+},
+{
+"name": "ai_media_video_limit",
+"type": "integer",
+"notNull": true,
+"default": "10"
+},
+{
+"name": "ai_bonus_credits",
+"type": "integer",
+"notNull": true,
+"default": "0"
+},
+{
+"name": "created_by_superadmin",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "default_commission_sale",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "default_commission_rent",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "commission_vat",
+"type": "text",
+"notNull": false,
+"default": null
+}
+],
+"profiles": [
+{
+"name": "id",
+"type": "uuid",
+"notNull": true,
+"default": null
+},
+{
+"name": "organization_id",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "full_name",
+"type": "text",
+"notNull": true,
+"default": "''::text"
+},
+{
+"name": "email",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "phone",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "job_title",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "avatar_url",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "is_active",
+"type": "boolean",
+"notNull": true,
+"default": "true"
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "onboarding_tour_seen_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "public_profile_enabled",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "public_slug",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "public_bio",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "public_show_phone",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "listing_phone",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "whatsapp",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "public_profile_hidden",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+}
+],
+"properties": [
+{
+"name": "id",
+"type": "uuid",
+"notNull": true,
+"default": "gen_random_uuid()"
+},
+{
+"name": "organization_id",
+"type": "uuid",
+"notNull": true,
+"default": null
+},
+{
+"name": "reference",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "external_id",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "title",
+"type": "text",
+"notNull": true,
+"default": null
+},
+{
+"name": "description",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "property_type",
+"type": "text",
+"notNull": true,
+"default": "'apartment'::text"
+},
+{
+"name": "category",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "transaction_kind",
+"type": "transaction_kind",
+"notNull": true,
+"default": "'sale'::transaction_kind"
+},
+{
+"name": "status",
+"type": "property_status",
+"notNull": true,
+"default": "'draft'::property_status"
+},
+{
+"name": "price",
+"type": "numeric(14,2)",
+"notNull": false,
+"default": null
+},
+{
+"name": "currency",
+"type": "text",
+"notNull": true,
+"default": "'EUR'::text"
+},
+{
+"name": "negotiable",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "surface",
+"type": "numeric(10,2)",
+"notNull": false,
+"default": null
+},
+{
+"name": "usable_surface",
+"type": "numeric(10,2)",
+"notNull": false,
+"default": null
+},
+{
+"name": "built_surface",
+"type": "numeric(10,2)",
+"notNull": false,
+"default": null
+},
+{
+"name": "land_surface",
+"type": "numeric(10,2)",
+"notNull": false,
+"default": null
+},
+{
+"name": "rooms",
+"type": "integer",
+"notNull": false,
+"default": null
+},
+{
+"name": "bedrooms",
+"type": "integer",
+"notNull": false,
+"default": null
+},
+{
+"name": "bathrooms",
+"type": "integer",
+"notNull": false,
+"default": null
+},
+{
+"name": "floor",
+"type": "integer",
+"notNull": false,
+"default": null
+},
+{
+"name": "building_floors",
+"type": "integer",
+"notNull": false,
+"default": null
+},
+{
+"name": "build_year",
+"type": "integer",
+"notNull": false,
+"default": null
+},
+{
+"name": "layout",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "furnishing",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "heating",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "parking",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "balcony",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "features",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "utilities",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "address",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "city",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "county",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "district",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "street",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "street_number",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "lat",
+"type": "double precision",
+"notNull": false,
+"default": null
+},
+{
+"name": "lng",
+"type": "double precision",
+"notNull": false,
+"default": null
+},
+{
+"name": "location_precise",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "owner_contact_id",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "assigned_to",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "source",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "commission",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "vat_included",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "internal_notes",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "collaboration",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "deleted_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "updated_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+},
+{
+"name": "created_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "updated_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "tags",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "publish_status",
+"type": "text",
+"notNull": true,
+"default": "'unpublished'::text"
+},
+{
+"name": "published_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "last_activity_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "county_siruta_code",
+"type": "integer",
+"notNull": false,
+"default": null
+},
+{
+"name": "uat_siruta_code",
+"type": "integer",
+"notNull": false,
+"default": null
+},
+{
+"name": "locality_siruta_code",
+"type": "integer",
+"notNull": false,
+"default": null
+},
+{
+"name": "comfort",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "destination",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "kitchens",
+"type": "integer",
+"notNull": false,
+"default": null
+},
+{
+"name": "balconies",
+"type": "integer",
+"notNull": false,
+"default": null
+},
+{
+"name": "terraces",
+"type": "integer",
+"notNull": false,
+"default": null
+},
+{
+"name": "floor_label",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "orientation",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "renovation_year",
+"type": "integer",
+"notNull": false,
+"default": null
+},
+{
+"name": "parking_spaces",
+"type": "integer",
+"notNull": false,
+"default": null
+},
+{
+"name": "garages",
+"type": "integer",
+"notNull": false,
+"default": null
+},
+{
+"name": "bathroom_window",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "open_kitchen",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "pet_friendly",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "key_in_agency",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "total_usable_surface",
+"type": "numeric",
+"notNull": false,
+"default": null
+},
+{
+"name": "balcony_surface",
+"type": "numeric",
+"notNull": false,
+"default": null
+},
+{
+"name": "terrace_surface",
+"type": "numeric",
+"notNull": false,
+"default": null
+},
+{
+"name": "garden_surface",
+"type": "numeric",
+"notNull": false,
+"default": null
+},
+{
+"name": "construction_stage",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "building_type",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "building_structure",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "seismic_risk",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "has_basement",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "has_semi_basement",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "has_ground_floor",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "has_attic",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "has_loft",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "recessed_floors",
+"type": "integer",
+"notNull": false,
+"default": null
+},
+{
+"name": "heating_systems",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "cooling_systems",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "finish_state",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "insulation",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "wall_finishes",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "floor_finishes",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "windows",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "blinds",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "shutters",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "entry_door",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "interior_doors",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "additional_spaces",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "kitchen_features",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "metering",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "appliances",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "building_amenities",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "street_arrangement",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "views",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "misc_features",
+"type": "text[]",
+"notNull": true,
+"default": "'{}'::text[]"
+},
+{
+"name": "for_sale",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "for_rent",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "sale_price",
+"type": "numeric",
+"notNull": false,
+"default": null
+},
+{
+"name": "sale_currency",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "rent_price",
+"type": "numeric",
+"notNull": false,
+"default": null
+},
+{
+"name": "rent_currency",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "collab_commission_percent",
+"type": "numeric",
+"notNull": false,
+"default": null
+},
+{
+"name": "collab_terms",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "archived_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "archived_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "pre_archive_status",
+"type": "property_status",
+"notNull": false,
+"default": null
+},
+{
+"name": "storia_auto_renew",
+"type": "boolean",
+"notNull": false,
+"default": null
+},
+{
+"name": "postal_code",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "postal_code_source",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "postal_code_resolved_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "postal_code_resolved_from",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "energy_class",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "is_exclusive",
+"type": "boolean",
+"notNull": false,
+"default": null
+},
+{
+"name": "address_building",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "address_staircase",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "address_apartment",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "deleted_by",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "pre_delete_status",
+"type": "property_status",
+"notNull": false,
+"default": null
+},
+{
+"name": "collaboration_opted_out",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "flood_risk",
+"type": "boolean",
+"notNull": false,
+"default": null
+},
+{
+"name": "land_classification",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "development_id",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "market",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "cloned_from_property_id",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "development_withdrawn_at",
+"type": "timestamp with time zone",
+"notNull": false,
+"default": null
+},
+{
+"name": "public_slug",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "external_reference",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "video_url",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "virtual_tour_url",
+"type": "text",
+"notNull": false,
+"default": null
+},
+{
+"name": "street_frontage",
+"type": "numeric",
+"notNull": false,
+"default": null
+},
+{
+"name": "collaboration_imported",
+"type": "boolean",
+"notNull": true,
+"default": "false"
+},
+{
+"name": "commercial_location",
+"type": "text",
+"notNull": false,
+"default": null
+}
+],
+"user_roles": [
+{
+"name": "id",
+"type": "uuid",
+"notNull": true,
+"default": "gen_random_uuid()"
+},
+{
+"name": "user_id",
+"type": "uuid",
+"notNull": true,
+"default": null
+},
+{
+"name": "organization_id",
+"type": "uuid",
+"notNull": false,
+"default": null
+},
+{
+"name": "role",
+"type": "app_role",
+"notNull": true,
+"default": null
+},
+{
+"name": "created_at",
+"type": "timestamp with time zone",
+"notNull": true,
+"default": "now()"
+}
+]
+}
+}
