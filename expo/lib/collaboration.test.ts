@@ -53,7 +53,8 @@ const filters = (over: Partial<CollabFilters> = {}): CollabFilters => ({ ...NO_C
 
 test("„Colaborare” stă în „Mai mult”, la „Piață și marketing”, ca în meniul site-ului", () => {
   const group = MORE_GROUPS.find((g) => g.title === "Piață și marketing");
-  expect(group?.rows.map((r) => [r.label, r.pathname])).toEqual([["Colaborare", "/collaboration"], ["Anunțuri particulari", "/owner-listings"]]);
+  // Rândurile adăugate ulterior în grup au testele lor; aici contează doar locul „Colaborării”.
+  expect(group?.rows.map((r) => [r.label, r.pathname])[0]).toEqual(["Colaborare", "/collaboration"]);
 });
 
 test("filtrele trimit doar ce s-a ales, cu numele de pe site", () => {

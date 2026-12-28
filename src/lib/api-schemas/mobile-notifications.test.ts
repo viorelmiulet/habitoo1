@@ -22,7 +22,7 @@ describe("lista de notificări a telefonului", () => {
   });
 
   it("rezumatul de portal poate fi null sau două numere", () => {
-    const page = { notifications: [notification], hasMore: false, unread: 4 };
+    const page = { notifications: [notification], hasMore: false, unread: 4, portalDays: null };
     expect(ListNotificationsOutput.parse({ ...page, portal: null }).portal).toBeNull();
     expect(ListNotificationsOutput.parse({ ...page, portal: { total: 14, unread: 3 } }).portal).toEqual({ total: 14, unread: 3 });
     expect(ListNotificationsOutput.safeParse({ ...page, portal: { total: 14 } }).success).toBe(false);
@@ -30,7 +30,7 @@ describe("lista de notificări a telefonului", () => {
   });
 
   it("câmpurile vechi rămân", () => {
-    expect(Object.keys(ListNotificationsOutput.shape)).toEqual(["notifications", "hasMore", "unread", "portal"]);
+    expect(Object.keys(ListNotificationsOutput.shape)).toEqual(["notifications", "hasMore", "unread", "portal", "portalDays"]);
     expect(Object.keys(ListNotificationsInput.shape)).toEqual(["offset", "filter"]);
   });
 });
