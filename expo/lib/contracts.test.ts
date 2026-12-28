@@ -1,0 +1,158 @@
+import { expect, test } from "bun:test";
+
+import {
+  activeContractFilters,
+  bilingualTextNote,
+  CANCEL_NOTE,
+  clearContractFilters,
+  contractCardLine,
+  type ContractDetail,
+  contractFacts,
+  contractFilterInput,
+  contractProblem,
+  contractSignatures,
+  contractsNarrowed,
+  contractsTotal,
+  contractTone,
+  contractDate,
+  contractDateTime,
+  filtersLabel,
+  linkNote,
+  linkShareText,
+  NO_CONTRACT_FILTERS,
+  partyNote,
+  partyTone,
+  pdfNote,
+  sendSelection,
+  sendState,
+  shortKind,
+  translationNote,
+} from "./contracts";
+import { MORE_GROUPS } from "./more";
+
+const NOW = new Date(2026, 11, 28, 10, 0);
+const at = (day: number, hour = 9, minute = 5, year = 2026) => new Date(year, 11, day, hour, minute).toISOString();
+const NOT_VERIFIED = "Contractul este bilingv și traducerea nu a fost verificată. Bifează „Am verificat traducerea” înainte de a-l trimite la semnat.";
+
+const party = (id: string, over: Partial<ContractDetail["parties"][number]> = {}): ContractDetail["parties"][number] => ({
+  id, roleLabel: "Chiriaș", fullName: "Persoană Fictivă", email: null, phone: null, state: "waiting", stateLabel: "În așteptare", signedAt: null, linkExpiresAt: null, canSend: true, ...over,
+});
+const contract = (over: Partial<ContractDetail> = {}): ContractDetail => ({
+  id: "c-1", title: "Contract fictiv", kind: "rent_agreement", kindLabel: "Contract de închiriere", status: "draft", statusLabel: "Ciornă", statusTone: "neutral", number: "CT-2026-0001",
+  clientName: "Persoană Fictivă", propertyTitle: "Apartament fictiv", createdAt: at(20), signedAt: null, partiesTotal: 2, partiesSigned: 0, sentAt: null,
+  property: null, contactId: null, price: 1450.5, currency: "EUR", commission: null, durationDays: 365, language: null, translation: null, text: [], gdprNotice: null, inventory: null,
+  parties: [party("p-1"), party("p-2", { roleLabel: "Proprietar" })], send: { possible: true, refusal: null }, canCancel: true, ...over,
+});
+
+test("„Contracte” stă în „Mai mult”, la Organizare, ca în meniul site-ului", () => {
+  const group = MORE_GROUPS.find((g) => g.title === "Organizare");
+  expect(group?.rows.map((row) => row.label)).toEqual(["Calendar și activități", "Contracte"]);
+  expect(group?.rows[1]?.pathname).toBe("/contracts");
+});
+
+test("filtrele: câte sunt active, ce se cere serverului și ce șterge „Șterge filtrele”", () => {
+  expect(activeContractFilters(NO_CONTRACT_FILTERS)).toBe(0);
+  expect(contractFilterInput(NO_CONTRACT_FILTERS)).toEqual({});
+  const chosen = { q: "  mandat ", status: "signed", kind: "viewing" };
+  expect(activeContractFilters(chosen)).toBe(2);
+  expect(contractFilterInput(chosen)).toEqual({ q: "mandat", status: "signed", kind: "viewing" });
+  // Căutarea nu e un filtru și rămâne la ștergere.
+  expect(activeContractFilters({ q: "mandat", status: null, kind: null })).toBe(0);
+  expect(contractsNarrowed({ q: "mandat", status: null, kind: null })).toBe(true);
+  expect(contractsNarrowed(NO_CONTRACT_FILTERS)).toBe(false);
+  expect(clearContractFilters(chosen)).toEqual({ q: "  mandat ", status: null, kind: null });
+  expect([filtersLabel(0), filtersLabel(1), filtersLabel(2)]).toEqual(["Filtre", "Filtre, un filtru activ", "Filtre, 2 filtre active"]);
+});
+
+test("numele scurte ale tipurilor pentru filtre", () => {
+  expect(shortKind("Contract de închiriere")).toBe("Închiriere");
+  expect(shortKind("Contract de reprezentare exclusivă")).toBe("Reprezentare exclusivă");
+  expect(shortKind("Proces-verbal")).toBe("Proces-verbal");
+});
+
+test("textele cardului: tip, părți, proprietate, dată, semnături, total", () => {
+  expect(contractCardLine({ kindLabel: "Contract de comision", clientName: "Client Fictiv", propertyTitle: "Casă fictivă" })).toBe("Contract de comision · Client Fictiv · Casă fictivă");
+  expect(contractCardLine({ kindLabel: "Contract de comision", clientName: null, propertyTitle: null })).toBe("Contract de comision");
+  expect(contractDate(at(20), NOW)).toBe("20 dec");
+  expect(contractDate(at(20, 9, 5, 2025), NOW)).toBe("20 dec 2025");
+  expect(contractDateTime(at(20), NOW)).toBe("20 dec, 09:05");
+  expect(contractDate("nu e dată", NOW)).toBe("");
+  expect(contractDate(null, NOW)).toBe("");
+  expect([contractSignatures(0, 0), contractSignatures(0, 1), contractSignatures(1, 1), contractSignatures(1, 2), contractSignatures(20, 20)]).toEqual([
+    "Fără semnatari", "Nesemnat", "Semnat", "1 din 2 semnături", "20 din 20 de semnături",
+  ]);
+  expect([contractsTotal(0, false), contractsTotal(1, false), contractsTotal(7, false), contractsTotal(20, false), contractsTotal(300, true)]).toEqual([
+    "Niciun contract", "Un contract", "7 contracte", "20 de contracte", "Primele 300 de contracte",
+  ]);
+});
+
+test("culorile stărilor, și o stare necunoscută acestei versiuni", () => {
+  expect(["neutral", "success", "warning", "info", "danger", "__unknown__"].map(contractTone)).toEqual(["quiet", "good", "waiting", "info", "bad", "quiet"]);
+  expect(["signed", "link", "waiting", "__unknown__"].map(partyTone)).toEqual(["good", "waiting", "quiet", "quiet"]);
+});
+
+test("datele principale: doar ce are contractul, în ordine", () => {
+  expect(contractFacts(contract(), NOW)).toEqual([
+    { label: "Tip", value: "Contract de închiriere" },
+    { label: "Număr", value: "CT-2026-0001" },
+    { label: "Client", value: "Persoană Fictivă" },
+    { label: "Preț", value: "1.450,5 EUR" },
+    { label: "Durată", value: "365 de zile" },
+    { label: "Creat", value: "20 dec, 09:05" },
+    { label: "Semnături", value: "0 din 2 semnături" },
+  ]);
+  const signed = contractFacts(contract({ number: null, price: null, durationDays: null, clientName: null, commission: " 2% ", sentAt: at(21), signedAt: at(22), partiesSigned: 2, language: { code: "en", name: "Engleză", label: "Română + engleză" } }), NOW);
+  expect(signed.map((row) => row.label)).toEqual(["Tip", "Limbi", "Comision", "Creat", "Trimis la semnat", "Semnat complet", "Semnături"]);
+  expect(signed.find((row) => row.label === "Comision")?.value).toBe("2%");
+});
+
+test("starea fiecărei semnături", () => {
+  expect(partyNote({ state: "signed", signedAt: at(23, 10, 0), linkExpiresAt: null }, NOW)).toBe("Semnat la 23 dec, 10:00");
+  expect(partyNote({ state: "link", signedAt: null, linkExpiresAt: at(30, 10, 0) }, NOW)).toBe("Link valabil până la 30 dec, 10:00");
+  expect(partyNote({ state: "waiting", signedAt: null, linkExpiresAt: null }, NOW)).toBeNull();
+});
+
+test("contract bilingv: bifa și avertismentul de pe site", () => {
+  const open = { verified: false, verifiedByName: null, verifiedAt: null, canVerify: true, locked: false, problem: null };
+  expect(translationNote(open, NOW)).toBe("Citește traducerea și bifează. Fără bifă, contractul nu poate fi trimis la semnat. Orice schimbare a textului sau a traducerii o anulează.");
+  expect(translationNote({ ...open, verified: true, verifiedByName: "Agent Fictiv", verifiedAt: at(27, 16, 30) }, NOW)).toBe("Verificată de Agent Fictiv la 27 dec, 16:30.");
+  expect(translationNote({ ...open, canVerify: false, locked: true }, NOW)).toBe("Traducerea nu a fost verificată.");
+  expect(bilingualTextNote({ code: "en", name: "Engleză", label: "Română + engleză" })).toBe("Română, cu traducerea în engleză sub fiecare paragraf.");
+  expect(bilingualTextNote(null)).toBeNull();
+});
+
+test("„Trimite la semnat”: ascuns, blocat fără bifă, blocat fără părți alese, liber", () => {
+  expect(sendState(contract({ send: { possible: false, refusal: null } }), ["p-1"], false).visible).toBe(false);
+  // Fără bifa traducerii: butonul stă pe ecran, blocat, cu textul serverului.
+  expect(sendState(contract({ send: { possible: true, refusal: NOT_VERIFIED } }), ["p-1"], false)).toEqual({ visible: true, disabled: true, note: NOT_VERIFIED, alert: true });
+  expect(sendState(contract(), [], false)).toEqual({ visible: true, disabled: true, note: "Bifează părțile care primesc link de semnare.", alert: false });
+  expect(sendState(contract(), ["p-1"], false)).toEqual({ visible: true, disabled: false, note: null, alert: false });
+  // O a doua apăsare cât prima e pe drum nu pornește altă trimitere.
+  expect(sendState(contract(), ["p-1"], true).disabled).toBe(true);
+  // O parte care a semnat între timp iese din alegere.
+  const half = contract({ parties: [party("p-1", { state: "signed", canSend: false }), party("p-2")] });
+  expect(sendSelection(half, ["p-1", "p-2", "p-9"])).toEqual(["p-2"]);
+  expect(sendState(half, ["p-1"], false).disabled).toBe(true);
+});
+
+test("linkul unui semnatar: ce spune rândul și ce se distribuie", () => {
+  expect(linkNote({ email: "client@example.com" })).toBe("Trimis pe email la client@example.com");
+  expect(linkNote({ email: null })).toBe("Fără email — trimite manual");
+  expect(linkShareText("Contract fictiv", { url: "https://example.com/semnare?t=fictiv" })).toBe("Contract fictiv\nhttps://example.com/semnare?t=fictiv");
+});
+
+test("PDF și anulare: textele", () => {
+  expect(pdfNote(10)).toBe("Adresa PDF-ului este temporară: merge 10 minute.");
+  expect(CANCEL_NOTE).toBe("Linkurile de semnare active vor fi invalidate. Documentul rămâne în listă cu starea „Anulat”.");
+});
+
+test("stările ecranelor: fără internet, fără acces, sesiune, contract inexistent, previzualizare, eroare", () => {
+  expect(contractProblem("offline", "list")).toMatchObject({ title: "Fără internet", retry: true });
+  expect(contractProblem("access", "list", "Contul agenției este suspendat.")).toMatchObject({ title: "Nu ai acces", message: "Contul agenției este suspendat.", retry: false });
+  expect(contractProblem("access", "list").message).toBe("Contul agenției nu are acces la contracte.");
+  expect(contractProblem("session", "contract").retry).toBe(false);
+  expect(contractProblem("gone", "contract")).toMatchObject({ title: "Contractul nu există", message: "Contractul nu există sau nu ai acces la el.", retry: false });
+  expect(contractProblem("preview", "list").retry).toBe(false);
+  expect(contractProblem("server", "list").title).toBe("Contractele nu au putut fi încărcate");
+  expect(contractProblem("server", "contract")).toMatchObject({ title: "Contractul nu a putut fi încărcat", retry: true });
+});

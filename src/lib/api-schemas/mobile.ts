@@ -843,3 +843,97 @@ export const ArgusPlacesAsk = z.object({
   q: z.string().trim().max(100).optional(),
 });
 export const ArgusPropertyTypes = z.object({ types: z.array(z.object({ id: z.number(), label: z.string() })) });
+
+/* ----------------------------- Contracte (MB3) ----------------------------- */
+
+export const ContractListAsk = z.object({
+  q: z.string().trim().max(120).optional(),
+  /** Una dintre valorile din `statuses` / `kinds`; orice altceva nu filtrează. */
+  status: z.string().max(40).optional(),
+  kind: z.string().max(40).optional(),
+});
+const ContractChoice = z.object({ value: z.string(), label: z.string() });
+export const ContractSummary = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  kind: z.string(),
+  kindLabel: z.string(),
+  status: z.string(),
+  statusLabel: z.string(),
+  statusTone: z.enum(["neutral", "success", "warning", "info", "danger"]),
+  /** Numărul intern și cel tipărit, ca pe site; `null` când nu are niciunul. */
+  number: z.string().nullable(),
+  clientName: z.string().nullable(),
+  propertyTitle: z.string().nullable(),
+  createdAt: timestamp,
+  signedAt: timestamp.nullable(),
+  partiesTotal: z.number(),
+  partiesSigned: z.number(),
+});
+export const ContractList = z.object({
+  contracts: z.array(ContractSummary),
+  kinds: z.array(ContractChoice),
+  statuses: z.array(ContractChoice),
+  /** Lista are limita de pe site; `true` când s-a atins. */
+  truncated: z.boolean(),
+});
+
+/** Un rând de text; `translated` e `null` la contractele doar în română și la rândurile goale. */
+const ContractTextRow = z.object({ ro: z.string(), translated: z.string().nullable() });
+/** Fără CNP, serie sau număr de act: datele de act nu ajung pe telefon. */
+export const ContractParty = z.object({
+  id: z.uuid(),
+  roleLabel: z.string(),
+  fullName: z.string(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  state: z.enum(["signed", "link", "waiting"]),
+  stateLabel: z.string(),
+  signedAt: timestamp.nullable(),
+  linkExpiresAt: timestamp.nullable(),
+  /** Partea poate primi acum un link de semnare. */
+  canSend: z.boolean(),
+});
+export const ContractDetail = ContractSummary.extend({
+  sentAt: timestamp.nullable(),
+  property: z.object({ id: z.uuid(), title: z.string().nullable(), reference: z.string().nullable() }).nullable(),
+  contactId: z.uuid().nullable(),
+  price: z.number().nullable(),
+  currency: z.string().nullable(),
+  commission: z.string().nullable(),
+  durationDays: z.number().nullable(),
+  /** A doua limbă a unui contract bilingv; `null` la contractele doar în română. */
+  language: z.object({ code: z.string().nullable(), name: z.string().nullable(), label: z.string() }).nullable(),
+  translation: z
+    .object({
+      verified: z.boolean(),
+      verifiedByName: z.string().nullable(),
+      verifiedAt: timestamp.nullable(),
+      canVerify: z.boolean(),
+      /** Contractul a plecat la semnat: textul și traducerea nu se mai schimbă. */
+      locked: z.boolean(),
+      /** De ce traducerea nu poate fi arătată; atunci `text` e doar în română. */
+      problem: z.string().nullable(),
+    })
+    .nullable(),
+  text: z.array(ContractTextRow),
+  gdprNotice: z.array(ContractTextRow).nullable(),
+  inventory: z
+    .array(z.object({
+      name: z.string(), quantity: z.number(), condition: z.string(), notes: z.string(),
+      translatedName: z.string().nullable(), translatedCondition: z.string().nullable(), translatedNotes: z.string().nullable(),
+    }))
+    .nullable(),
+  parties: z.array(ContractParty),
+  /** `possible`: există părți care pot primi link. `refusal`: de ce serverul ar refuza acum trimiterea. */
+  send: z.object({ possible: z.boolean(), refusal: z.string().nullable() }),
+  canCancel: z.boolean(),
+});
+
+/** Adresa temporară a PDF-ului; nu se păstrează. */
+export const ContractDocument = z.object({ url: z.string(), signed: z.boolean(), validMinutes: z.number() });
+/** Linkurile de semnare se întorc o singură dată, la creare; nu pot fi citite mai târziu. */
+export const ContractSignLinks = z.object({
+  links: z.array(z.object({ partyId: z.uuid(), fullName: z.string(), email: z.string().nullable(), url: z.string() })),
+});
+export const ContractReview = z.object({ verified: z.boolean(), verifiedByName: z.string().nullable(), verifiedAt: timestamp.nullable() });

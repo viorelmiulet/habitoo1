@@ -73,6 +73,12 @@ import {
   updateMobileContact,
   updateMobileRequest,
   addMobileOwnerListingComment,
+  cancelMobileContract,
+  getMobileContract,
+  listMobileContracts,
+  openMobileContractDocument,
+  sendMobileContractForSignature,
+  setMobileContractTranslationReview,
   draftMobileArgusApproach,
   draftMobileOwnerApproach,
   getMobileArgusContact,
@@ -101,7 +107,9 @@ import { emptyFields, type ExtraOutcome, type LocalityChoice, type PortalOutcome
 import { BackendUnavailableError, isBackendAvailable } from "./lovable-api";
 import { type PickedPhoto, sendPhoto } from "./photo-pick";
 import { ARGUS_CACHE_MS, type ArgusDetail, type ArgusFilters, type ArgusPage, type ArgusPlace, type ArgusPlaceKind, type ArgusPropertyType, argusSearchInput, type ArgusStatus, freshAnswer, NO_ARGUS_FILTERS, type OwnerTab } from "./argus";
+import { type ContractDetail, type ContractFilters, contractFilterInput, type ContractLink, type ContractList, contractProblem, NO_CONTRACT_FILTERS } from "./contracts";
 import { problemText, serverSentence } from "./problems";
+import { sampleContractCancel, sampleContractDetail, sampleContractDocument, sampleContractList, sampleContractReview, sampleContractSend } from "./sample-data";
 import { isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleArgusContact, sampleArgusListing, sampleArgusPage, sampleArgusPlaces, sampleArgusStatus, sampleArgusTypes, sampleOwnerComments, sampleOwnerListing, sampleOwnerPage, sampleOwnerPlaces, sampleSuggestions, sampleSummary, sampleNotices, sampleNoticePage, sampleThread, sampleWhatsapp, sampleContactDetail,
   sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleStageCounts, sampleViewings } from "./sample-data";
 import { startOfDay, type Viewing } from "./schedule";
@@ -272,6 +280,18 @@ type Store = {
   draftOwnerApproach: (id: string) => Promise<string>;
   /** Imports the listing as a draft. `consent` is the agent's answer to „Ai obținut acordul proprietarului?”. */
   importOwnerListing: (id: string, consent: boolean) => Promise<{ propertyId: string; created: boolean; skippedPhotos: number }>;
+  /** Contracte: the search and filters of the list, kept while the app is open. */
+  contractFilters: ContractFilters;
+  setContractFilters: (filters: ContractFilters) => void;
+  /** The contracts the agent sees on the site too, with the filter choices and their names. */
+  fetchContracts: (filters: ContractFilters) => Promise<ContractList>;
+  fetchContract: (id: string) => Promise<ContractDetail>;
+  /** The PDF's temporary address, asked at each tap. Never kept: not in the store, not on the phone. */
+  openContractDocument: (id: string) => Promise<{ url: string; signed: boolean; validMinutes: number }>;
+  /** „Trimite la semnat”, by the site's checks. The links come back once and live only on the screen that asked. */
+  sendContract: (id: string, partyIds: string[]) => Promise<ContractLink[]>;
+  setContractReview: (id: string, verified: boolean) => Promise<void>;
+  cancelContract: (id: string) => Promise<void>;
   /** Which list of Anunțuri particulari is open: MAP Habitoo or Argus. Kept while the app is open. */
   ownerTab: OwnerTab;
   setOwnerTab: (tab: OwnerTab) => void;
@@ -312,6 +332,13 @@ export function ownerLoadProblem(error: unknown, what: "list" | "listing"): Owne
   if (error instanceof ApiError) return ownerProblem(ownerProblemKind(error.status), what, serverSentence(error));
   // No answer at all: the request never reached the CRM.
   return ownerProblem(ownerProblemKind(null), what);
+}
+
+/** Why a Contracte screen could not load. */
+export function contractLoadProblem(error: unknown, what: "list" | "contract"): OwnerProblem {
+  if (error instanceof BackendUnavailableError) return contractProblem("preview", what);
+  if (error instanceof ApiError) return contractProblem(ownerProblemKind(error.status), what, serverSentence(error));
+  return contractProblem(ownerProblemKind(null), what);
 }
 
 /** What a refused action says: the CRM's own sentence when it wrote one, else the situation, else what the screen says. */
@@ -1270,6 +1297,23 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     [reload],
   );
 
+  // Contracte. Nothing a contract holds is kept here: each screen asks again, and the PDF address and the signing
+  // links pass through to the screen that asked for them.
+  const [contractFilters, setContractFilters] = useState<ContractFilters>(NO_CONTRACT_FILTERS);
+  useEffect(() => setContractFilters(NO_CONTRACT_FILTERS), [userId]);
+  const fetchContracts = useCallback(async (filters: ContractFilters) => (isSampleData() ? sampleContractList(filters) : listMobileContracts(contractFilterInput(filters))), []);
+  const fetchContract = useCallback(async (id: string) => (isSampleData() ? sampleContractDetail(id) : getMobileContract({ id })), []);
+  const openContractDocument = useCallback(async (id: string) => (isSampleData() ? sampleContractDocument() : openMobileContractDocument({ id })), []);
+  const sendContract = useCallback(async (id: string, partyIds: string[]) => (isSampleData() ? sampleContractSend(id, partyIds) : (await sendMobileContractForSignature({ id, partyIds })).links), []);
+  const setContractReview = useCallback(async (id: string, verified: boolean) => {
+    if (isSampleData()) sampleContractReview(id, verified);
+    else await setMobileContractTranslationReview({ id, verified });
+  }, []);
+  const cancelContract = useCallback(async (id: string) => {
+    if (isSampleData()) sampleContractCancel(id);
+    else await cancelMobileContract({ id });
+  }, []);
+
   const [ownerTab, setOwnerTab] = useState<OwnerTab>("map");
   const [argusFilters, setArgusFilters] = useState<ArgusFilters>(NO_ARGUS_FILTERS);
   // Argus answers kept for five minutes, per signed-in user: nothing is stored on the phone or in the CRM.
@@ -1435,8 +1479,16 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       fetchArgusPlaces,
       fetchArgusTypes,
       draftArgusApproach,
+      contractFilters,
+      setContractFilters,
+      fetchContracts,
+      fetchContract,
+      openContractDocument,
+      sendContract,
+      setContractReview,
+      cancelContract,
     }),
-    [ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

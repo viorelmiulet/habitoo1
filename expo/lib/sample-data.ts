@@ -12,6 +12,7 @@ import type { ListMobileNotificationsOutput } from "./api.gen";
 import type { Notice, Thread, WhatsappInbox } from "./inbox";
 import type { ArgusDetail, ArgusFilters, ArgusListing, ArgusPage, ArgusPlace, ArgusPlaceKind, ArgusPropertyType, ArgusStatus } from "./argus";
 import { type OwnerComment, type OwnerFilters, type OwnerListing, type OwnerListingDetail, type OwnerListingPage, type OwnerPlace, typedNumber } from "./owner-listings";
+import type { ContractDetail, ContractFilters, ContractLink, ContractList } from "./contracts";
 import type { Viewing } from "./schedule";
 
 let on = false;
@@ -478,3 +479,145 @@ export function sampleArgusPlaces(kind: ArgusPlaceKind, ask: { countyId?: number
 }
 
 export const sampleArgusTypes = (): ArgusPropertyType[] => [{ id: 1, label: "Apartament" }, { id: 2, label: "Casă" }, { id: 3, label: "Teren" }];
+
+
+/* ----- Contracte (MB3): documente inventate, ținute doar în memorie ----- */
+
+const NOT_VERIFIED = "Contractul este bilingv și traducerea nu a fost verificată. Bifează „Am verificat traducerea” înainte de a-l trimite la semnat.";
+const KINDS = [
+  { value: "rent_agreement", label: "Contract de închiriere" },
+  { value: "exclusive_representation", label: "Contract de reprezentare exclusivă" },
+  { value: "commission", label: "Contract de comision" },
+  { value: "loan_for_use", label: "Contract de comodat" },
+  { value: "viewing", label: "Contract de vizionare" },
+];
+const STATUSES = [
+  { value: "draft", label: "Ciornă", tone: "neutral" },
+  { value: "pending_signature", label: "În așteptare", tone: "warning" },
+  { value: "partially_signed", label: "Parțial semnat", tone: "info" },
+  { value: "signed", label: "Semnat complet", tone: "success" },
+  { value: "cancelled", label: "Anulat", tone: "danger" },
+] as const;
+const ago = (days: number, hour = 10) => {
+  const at = new Date();
+  at.setDate(at.getDate() - days);
+  at.setHours(hour, 15, 0, 0);
+  return at.toISOString();
+};
+const sampleParty = (n: number, roleLabel: string, fullName: string, over: Partial<ContractDetail["parties"][number]> = {}): ContractDetail["parties"][number] => ({
+  id: id(900 + n), roleLabel, fullName, email: null, phone: null, state: "waiting", stateLabel: "În așteptare", signedAt: null, linkExpiresAt: null, canSend: true, ...over,
+});
+const signedParty = (n: number, roleLabel: string, fullName: string, days: number) =>
+  sampleParty(n, roleLabel, fullName, { state: "signed", stateLabel: "Semnat", signedAt: ago(days, 12), canSend: false });
+const RENT_TEXT = [
+  "CONTRACT DE INCHIRIERE", "", "Art. 1. Obiectul contractului", "Proprietarul da in chirie apartamentul situat in Strada Exemplu nr. 10, pentru locuit.", "",
+  "Art. 2. Chiria", "Chiria lunara este de 450 EUR si se plateste pana in data de 5 a fiecarei luni.", "", "Art. 3. Durata", "Contractul se incheie pe 12 luni.",
+];
+const plain = (rows: string[]) => rows.map((ro) => ({ ro, translated: null }));
+
+let contractSamples: ContractDetail[] | null = null;
+function contracts(): ContractDetail[] {
+  contractSamples ??= [
+    {
+      id: id(801), title: "Contract de închiriere — Apartament 2 camere, Parcul Teilor", kind: "rent_agreement", kindLabel: "Contract de închiriere", status: "draft", statusLabel: "Ciornă", statusTone: "neutral",
+      number: "CT-2026-0042", clientName: "Ioana Exemplu", propertyTitle: "Apartament 2 camere, Parcul Teilor", createdAt: ago(0, 9), signedAt: null, partiesTotal: 2, partiesSigned: 0, sentAt: null,
+      property: null, contactId: null, price: 450, currency: "EUR", commission: null, durationDays: 365, language: { code: "en", name: "Engleză", label: "Română + engleză" },
+      translation: { verified: false, verifiedByName: null, verifiedAt: null, canVerify: true, locked: false, problem: null },
+      text: [
+        { ro: "CONTRACT DE INCHIRIERE", translated: "LEASE AGREEMENT" }, { ro: "", translated: null },
+        { ro: "Art. 1. Obiectul contractului", translated: "Art. 1. Subject of the agreement" },
+        { ro: "Proprietarul da in chirie apartamentul situat in Strada Exemplu nr. 10, pentru locuit.", translated: "The landlord lets the apartment located at Strada Exemplu nr. 10, for residential use." },
+        { ro: "", translated: null }, { ro: "Art. 2. Chiria", translated: "Art. 2. Rent" },
+        { ro: "Chiria lunara este de 450 EUR si se plateste pana in data de 5 a fiecarei luni.", translated: "The monthly rent is 450 EUR and is paid by the 5th of each month." },
+        { ro: "", translated: null },
+        { ro: "Prezentul contract a fost întocmit în limba română și în limba engleză. În caz de neconcordanță între cele două versiuni, prevalează versiunea în limba română.", translated: "This agreement has been drawn up in Romanian and in English. In case of discrepancy between the two versions, the Romanian version shall prevail." },
+      ],
+      gdprNotice: null,
+      inventory: [
+        { name: "Frigider", quantity: 1, condition: "Buna", notes: "", translatedName: "Refrigerator", translatedCondition: "Good", translatedNotes: null },
+        { name: "Canapea extensibila", quantity: 1, condition: "Nou", notes: "Cu husa", translatedName: "Sofa bed", translatedCondition: "New", translatedNotes: "With cover" },
+      ],
+      parties: [sampleParty(1, "Proprietar", "Mihai Exemplu", { email: "mihai@example.com" }), sampleParty(2, "Chiriaș", "Ioana Exemplu", { phone: "0700 000 301" })],
+      send: { possible: true, refusal: NOT_VERIFIED }, canCancel: true,
+    },
+    {
+      id: id(802), title: "Contract de reprezentare exclusivă — Casă 4 camere, Cartierul Verde", kind: "exclusive_representation", kindLabel: "Contract de reprezentare exclusivă", status: "partially_signed",
+      statusLabel: "Parțial semnat", statusTone: "info", number: "CT-2026-0041 · seria RE nr. 17", clientName: "Andrei Exemplu", propertyTitle: "Casă 4 camere, Cartierul Verde", createdAt: ago(2), signedAt: null,
+      partiesTotal: 2, partiesSigned: 1, sentAt: ago(2, 11), property: null, contactId: null, price: 174000, currency: "EUR", commission: "2%", durationDays: 90, language: null, translation: null,
+      text: plain(["CONTRACT DE REPREZENTARE EXCLUSIVA", "", "Art. 1. Clientul acorda agentiei dreptul exclusiv de a promova imobilul.", "", "Art. 2. Comisionul agentiei este de 2% din pretul de vanzare."]),
+      gdprNotice: plain(["NOTĂ DE INFORMARE PRIVIND PRELUCRAREA DATELOR CU CARACTER PERSONAL", "", "Datele dumneavoastră sunt prelucrate pentru încheierea și executarea contractului."]), inventory: null,
+      parties: [signedParty(3, "Agent", "Ana Exemplu", 2), sampleParty(4, "Client", "Andrei Exemplu", { email: "andrei@example.com", state: "link", stateLabel: "Link trimis", linkExpiresAt: ago(-5) })],
+      send: { possible: true, refusal: null }, canCancel: true,
+    },
+    {
+      id: id(803), title: "Contract de închiriere — Garsonieră, Centru", kind: "rent_agreement", kindLabel: "Contract de închiriere", status: "signed", statusLabel: "Semnat complet", statusTone: "success",
+      number: "CT-2026-0038", clientName: "Elena Exemplu", propertyTitle: "Garsonieră, Centru", createdAt: ago(9), signedAt: ago(7, 16), partiesTotal: 2, partiesSigned: 2, sentAt: ago(9, 12), property: null, contactId: null,
+      price: 320, currency: "EUR", commission: null, durationDays: 365, language: null, translation: null, text: plain(RENT_TEXT), gdprNotice: null, inventory: null,
+      parties: [signedParty(5, "Proprietar", "Radu Exemplu", 8), signedParty(6, "Chiriaș", "Elena Exemplu", 7)], send: { possible: false, refusal: null }, canCancel: false,
+    },
+    {
+      id: id(804), title: "Contract de vizionare — Dan Exemplu", kind: "viewing", kindLabel: "Contract de vizionare", status: "draft", statusLabel: "Ciornă", statusTone: "neutral", number: "CT-2026-0040 · nr. 8",
+      clientName: "Dan Exemplu", propertyTitle: null, createdAt: ago(1), signedAt: null, partiesTotal: 1, partiesSigned: 0, sentAt: null, property: null, contactId: null, price: null, currency: null, commission: null,
+      durationDays: null, language: null, translation: null,
+      text: plain(["CONTRACT DE VIZIONARE", "", "Clientul confirma vizionarea urmatoarelor imobile:", "Referință · Adresă · Preț", "HB-1042 · Strada Exemplu 10 · 88.500 EUR", "HB-1050 · Strada Model 4 · 92.000 EUR"]),
+      gdprNotice: null, inventory: null, parties: [sampleParty(7, "Client", "Dan Exemplu", { phone: "0700 000 302" })], send: { possible: true, refusal: null }, canCancel: true,
+    },
+  ];
+  return contractSamples;
+}
+
+const sampleContract = (contractId: string) => contracts().find((c) => c.id === contractId) ?? contracts()[0]!;
+
+export function sampleContractList(filters: ContractFilters): ContractList {
+  const q = filters.q.trim().toLowerCase();
+  const found = contracts().filter((c) => (!q || c.title.toLowerCase().includes(q)) && (!filters.status || c.status === filters.status) && (!filters.kind || c.kind === filters.kind));
+  return {
+    contracts: found.map(({ id: contractId, title, kind, kindLabel, status, statusLabel, statusTone, number, clientName, propertyTitle, createdAt, signedAt, partiesTotal, partiesSigned }) =>
+      ({ id: contractId, title, kind, kindLabel, status, statusLabel, statusTone, number, clientName, propertyTitle, createdAt, signedAt, partiesTotal, partiesSigned })),
+    kinds: KINDS,
+    statuses: STATUSES.map(({ value, label }) => ({ value, label })),
+    truncated: false,
+  };
+}
+
+export const sampleContractDetail = (contractId: string): ContractDetail => ({ ...sampleContract(contractId) });
+
+function changeSample(contractId: string, change: (contract: ContractDetail) => ContractDetail) {
+  contractSamples = contracts().map((c) => (c.id === contractId ? change(c) : c));
+}
+const withStatus = (contract: ContractDetail, value: (typeof STATUSES)[number]["value"]): ContractDetail => {
+  const status = STATUSES.find((s) => s.value === value)!;
+  return { ...contract, status: status.value, statusLabel: status.label, statusTone: status.tone };
+};
+
+export function sampleContractReview(contractId: string, verified: boolean) {
+  const verifiedAt = verified ? new Date().toISOString() : null;
+  changeSample(contractId, (c) => ({
+    ...c,
+    translation: c.translation ? { ...c.translation, verified, verifiedByName: verified ? sampleProfile.name : null, verifiedAt } : null,
+    send: { ...c.send, refusal: verified ? null : NOT_VERIFIED },
+  }));
+  return { verified, verifiedByName: verified ? sampleProfile.name : null, verifiedAt };
+}
+
+export function sampleContractSend(contractId: string, partyIds: string[]): ContractLink[] {
+  const contract = sampleContract(contractId);
+  const chosen = contract.parties.filter((party) => party.canSend && partyIds.includes(party.id));
+  changeSample(contractId, (c) => ({
+    ...withStatus(c, c.status === "draft" ? "pending_signature" : (c.status as (typeof STATUSES)[number]["value"])),
+    sentAt: new Date().toISOString(),
+    translation: c.translation ? { ...c.translation, canVerify: false, locked: true } : null,
+    parties: c.parties.map((party) => (chosen.some((p) => p.id === party.id) ? { ...party, state: "link" as const, stateLabel: "Link trimis", linkExpiresAt: ago(-7) } : party)),
+  }));
+  return chosen.map((party, i) => ({ partyId: party.id, fullName: party.fullName, email: party.email, url: `https://example.com/semnare?t=exemplu-${i + 1}` }));
+}
+
+export function sampleContractCancel(contractId: string) {
+  changeSample(contractId, (c) => ({
+    ...withStatus(c, "cancelled"), canCancel: false, send: { possible: false, refusal: null },
+    translation: c.translation ? { ...c.translation, canVerify: false, locked: true } : null,
+    parties: c.parties.map((party) => ({ ...party, canSend: false, state: party.state === "signed" ? party.state : ("waiting" as const), stateLabel: party.state === "signed" ? party.stateLabel : "În așteptare", linkExpiresAt: null })),
+  }));
+}
+
+export const sampleContractDocument = () => ({ url: "https://example.com/contract-exemplu.pdf", signed: false, validMinutes: 10 });

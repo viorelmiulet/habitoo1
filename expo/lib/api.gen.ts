@@ -138,6 +138,18 @@ export function analyzeMobileLead(input: AnalyzeMobileLeadInput): Promise<Analyz
   return api.post<AnalyzeMobileLeadOutput>(`/api/public/mobile/leads/${encodeURIComponent(String(id))}/ai`, rest);
 }
 
+export interface CancelMobileContractInput {
+  id: string;
+}
+export interface CancelMobileContractOutput {
+  ok: boolean;
+}
+/** Anulează contractul și invalidează linkurile de semnare active; un contract semnat complet sau deja anulat este refuzat. */
+export function cancelMobileContract(input: CancelMobileContractInput): Promise<CancelMobileContractOutput> {
+  const { id, ...rest } = input;
+  return api.post<CancelMobileContractOutput>(`/api/public/mobile/contracts/${encodeURIComponent(String(id))}/cancel`, rest);
+}
+
 export interface ConfirmMobileCallRequestInput {
   kind: "contact" | "lead";
   id: string;
@@ -663,6 +675,93 @@ export interface GetMobileContactOutput {
 export function getMobileContact(input: GetMobileContactInput): Promise<GetMobileContactOutput> {
   const { id, ...rest } = input;
   return api.get<GetMobileContactOutput>(`/api/public/mobile/contacts/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"type":{"enum":["owner","buyer","tenant","investor","agent","partner","developer","company"]},"requests":{"items":{"props":{"kind":{"enum":["buy","rent","invest"]}}}}}}) as GetMobileContactOutput);
+}
+
+export interface GetMobileContractInput {
+  id: string;
+}
+export interface GetMobileContractOutput {
+  id: string;
+  title: string;
+  kind: string;
+  kindLabel: string;
+  status: string;
+  statusLabel: string;
+  statusTone: "neutral" | "success" | "warning" | "info" | "danger" | "__unknown__";
+  number: string | null;
+  clientName: string | null;
+  propertyTitle: string | null;
+  createdAt: string;
+  signedAt: string | null;
+  partiesTotal: number;
+  partiesSigned: number;
+  sentAt: string | null;
+  property: {
+    id: string;
+    title: string | null;
+    reference: string | null;
+  } | null;
+  contactId: string | null;
+  price: number | null;
+  currency: string | null;
+  commission: string | null;
+  durationDays: number | null;
+  language: {
+    code: string | null;
+    name: string | null;
+    label: string;
+  } | null;
+  translation: {
+    verified: boolean;
+    verifiedByName: string | null;
+    verifiedAt: string | null;
+    canVerify: boolean;
+    locked: boolean;
+    problem: string | null;
+  } | null;
+  text: {
+    ro: string;
+    translated: string | null;
+  }[];
+  gdprNotice:
+    | {
+        ro: string;
+        translated: string | null;
+      }[]
+    | null;
+  inventory:
+    | {
+        name: string;
+        quantity: number;
+        condition: string;
+        notes: string;
+        translatedName: string | null;
+        translatedCondition: string | null;
+        translatedNotes: string | null;
+      }[]
+    | null;
+  parties: {
+    id: string;
+    roleLabel: string;
+    fullName: string;
+    email: string | null;
+    phone: string | null;
+    state: "signed" | "link" | "waiting" | "__unknown__";
+    stateLabel: string;
+    signedAt: string | null;
+    linkExpiresAt: string | null;
+    canSend: boolean;
+  }[];
+  send: {
+    possible: boolean;
+    refusal: string | null;
+  };
+  canCancel: boolean;
+}
+/** Fișa unui contract: datele principale, părțile cu starea semnăturii, a doua limbă și textul pentru citire. Fără date de act. */
+export function getMobileContract(input: GetMobileContractInput): Promise<GetMobileContractOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobileContractOutput>(`/api/public/mobile/contracts/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"statusTone":{"enum":["neutral","success","warning","info","danger"]},"parties":{"items":{"props":{"state":{"enum":["signed","link","waiting"]}}}}}}) as GetMobileContractOutput);
 }
 
 export interface GetMobileHabiInput {
@@ -1292,6 +1391,43 @@ export function listMobileContacts(input: ListMobileContactsInput = {}): Promise
   return api.get<ListMobileContactsOutput>(`/api/public/mobile/contacts` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"contacts":{"items":{"props":{"type":{"enum":["owner","buyer","tenant","investor","agent","partner","developer","company"]}}}}}}) as ListMobileContactsOutput);
 }
 
+export interface ListMobileContractsInput {
+  q?: string;
+  status?: string;
+  kind?: string;
+}
+export interface ListMobileContractsOutput {
+  contracts: {
+    id: string;
+    title: string;
+    kind: string;
+    kindLabel: string;
+    status: string;
+    statusLabel: string;
+    statusTone: "neutral" | "success" | "warning" | "info" | "danger" | "__unknown__";
+    number: string | null;
+    clientName: string | null;
+    propertyTitle: string | null;
+    createdAt: string;
+    signedAt: string | null;
+    partiesTotal: number;
+    partiesSigned: number;
+  }[];
+  kinds: {
+    value: string;
+    label: string;
+  }[];
+  statuses: {
+    value: string;
+    label: string;
+  }[];
+  truncated: boolean;
+}
+/** Contractele pe care apelantul le vede și pe site (agentul pe ale lui, administratorul pe ale agenției), cu căutare după titlu și filtre după tip și stare. */
+export function listMobileContracts(input: ListMobileContractsInput = {}): Promise<ListMobileContractsOutput> {
+  return api.get<ListMobileContractsOutput>(`/api/public/mobile/contracts` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"contracts":{"items":{"props":{"statusTone":{"enum":["neutral","success","warning","info","danger"]}}}}}}) as ListMobileContractsOutput);
+}
+
 export interface ListMobileLeadsInput {
   offset?: number;
   stage?: "new" | "contacted" | "qualified" | "viewing" | "offer" | "negotiation" | "transaction" | "won" | "lost";
@@ -1704,6 +1840,20 @@ export function markMobileWhatsappRead(input: MarkMobileWhatsappReadInput = {}):
   return api.put<MarkMobileWhatsappReadOutput>(`/api/public/mobile/whatsapp/thread`, input);
 }
 
+export interface OpenMobileContractDocumentInput {
+  id: string;
+}
+export interface OpenMobileContractDocumentOutput {
+  url: string;
+  signed: boolean;
+  validMinutes: number;
+}
+/** Adresa temporară (10 minute) a PDF-ului: documentul semnat, altfel PDF-ul curent generat ca pe site. */
+export function openMobileContractDocument(input: OpenMobileContractDocumentInput): Promise<OpenMobileContractDocumentOutput> {
+  const { id, ...rest } = input;
+  return api.post<OpenMobileContractDocumentOutput>(`/api/public/mobile/contracts/${encodeURIComponent(String(id))}/document`, rest);
+}
+
 export interface PrepareMobileMatchAlertDraftInput {
   id: string;
   regenerate?: boolean;
@@ -1956,6 +2106,28 @@ export function searchMobileLocalities(input: SearchMobileLocalitiesInput): Prom
   return api.get<SearchMobileLocalitiesOutput>(`/api/public/mobile/localities` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
+export interface SendMobileContractForSignatureInput {
+  id: string;
+  /**
+   * @minItems 1
+   * @maxItems 6
+   */
+  partyIds: string[];
+}
+export interface SendMobileContractForSignatureOutput {
+  links: {
+    partyId: string;
+    fullName: string;
+    email: string | null;
+    url: string;
+  }[];
+}
+/** Trimite contractul la semnat părților alese, cu verificările de pe site (un contract bilingv cere traducerea verificată), și întoarce linkul fiecărui semnatar. */
+export function sendMobileContractForSignature(input: SendMobileContractForSignatureInput): Promise<SendMobileContractForSignatureOutput> {
+  const { id, ...rest } = input;
+  return api.post<SendMobileContractForSignatureOutput>(`/api/public/mobile/contracts/${encodeURIComponent(String(id))}/send`, rest);
+}
+
 export interface SendMobileHabiMessageInput {
   propertyId?: string | null;
   leadId?: string | null;
@@ -2025,6 +2197,21 @@ export interface SendMobileWhatsappTextOutput {
 /** Trimite un mesaj text de pe numărul agentului, cu aceleași limite ca pe site; întoarce conversația la zi. */
 export function sendMobileWhatsappText(input: SendMobileWhatsappTextInput): Promise<SendMobileWhatsappTextOutput> {
   return api.post<SendMobileWhatsappTextOutput>(`/api/public/mobile/whatsapp/thread`, input).then((data) => _knownEnums(data, {"props":{"messages":{"items":{"props":{"status":{"enum":["pending","sent","delivered","read","failed"]}}}}}}) as SendMobileWhatsappTextOutput);
+}
+
+export interface SetMobileContractTranslationReviewInput {
+  id: string;
+  verified: boolean;
+}
+export interface SetMobileContractTranslationReviewOutput {
+  verified: boolean;
+  verifiedByName: string | null;
+  verifiedAt: string | null;
+}
+/** Bifa „Am verificat traducerea” a unui contract bilingv aflat în ciornă, ca pe site. */
+export function setMobileContractTranslationReview(input: SetMobileContractTranslationReviewInput): Promise<SetMobileContractTranslationReviewOutput> {
+  const { id, ...rest } = input;
+  return api.post<SetMobileContractTranslationReviewOutput>(`/api/public/mobile/contracts/${encodeURIComponent(String(id))}/translation-review`, rest);
 }
 
 export interface SetMobileLeadStageInput {

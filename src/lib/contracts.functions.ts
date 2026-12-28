@@ -10,9 +10,9 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { contractAdmin as admin, contractAudit as audit, loadContract, type ContractCtx } from "@/lib/contracts/access";
 import { documentText, printedContractNumber } from "@/lib/contracts/numbering";
 import { c3ContractFields } from "@/lib/contracts/c3-fields";
 import { contractTemplateVars, mergeStoredIdentity } from "@/lib/contracts/template-vars";
@@ -22,24 +22,19 @@ import { isBilingualContract, readStoredTranslation } from "@/lib/contracts/bili
 import { newContractText, translationForSavedBody, type ContractBodySource } from "@/lib/contracts/bilingual-create";
 import type { ContractTranslation } from "@/lib/contracts/translation";
 import {
-  applyTranslationCorrections, contractDataAfter, retranslateBody, retranslateInventory, signatureSendRefusal, translationReview,
-  withoutTranslationReview, type CorrectionIssue,
+  applyTranslationCorrections, contractDataAfter, retranslateBody, retranslateInventory, translationReview,
+  type CorrectionIssue,
 } from "@/lib/contracts/translation-edit";
 import {
   CONTRACT_KINDS,
   PARTY_ROLES,
   contractKindLabels,
   partyRoleLabels,
-  maskCnp,
 } from "@/lib/contracts/templates";
 
 export const CONTRACTS_BUCKET = "contract-documents";
-const SIGN_TOKEN_DAYS = 7;
 
-type Ctx = {
-  supabase: SupabaseClient<Database>;
-  userId: string;
-};
+type Ctx = ContractCtx;
 
 const uuid = z.string().uuid();
 const exclusivePropertyInput = z.object({
@@ -67,47 +62,6 @@ async function orgContext(ctx: Ctx) {
   ]);
   if (!org || typeof org !== "string") throw new Error("Agenția nu este configurată.");
   return { orgId: org, isAdmin: isAdmin === true };
-}
-
-async function admin() {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin;
-}
-
-async function audit(params: {
-  orgId: string;
-  actorId: string;
-  action: string;
-  entityId?: string | null;
-  values?: Record<string, unknown>;
-}) {
-  try {
-    const db = await admin();
-    await db.from("audit_logs").insert({
-      organization_id: params.orgId,
-      actor_id: params.actorId,
-      action: params.action,
-      entity: "contracts",
-      entity_id: params.entityId ?? null,
-      new_values: (params.values ?? null) as never,
-      created_by: params.actorId,
-    } as never);
-  } catch {
-    /* auditul nu blochează fluxul */
-  }
-}
-
-/** Verifică accesul la un contract: creator sau administrator al agenției. */
-async function loadContract(ctx: Ctx, contractId: string) {
-  const { data: contract } = await ctx.supabase
-    .from("contracts")
-    .select("*")
-    .eq("id", contractId)
-    .maybeSingle();
-  if (!contract) throw new Error("Contractul nu există sau nu ai acces la el.");
-  const db = await admin();
-  const { data: isAdmin } = await ctx.supabase.rpc("is_org_admin");
-  return { contract, orgId: contract.organization_id, isAdmin: isAdmin === true, db };
 }
 
 /* ------------------------------------------------------------------ */
@@ -226,23 +180,7 @@ export const deleteTemplate = createServerFn({ method: "POST" })
 /* Contracte                                                           */
 /* ------------------------------------------------------------------ */
 
-export type ContractListRow = {
-  id: string;
-  number: string | null;
-  docSeries: string | null;
-  docNumber: number | null;
-  kind: string;
-  title: string;
-  status: string;
-  createdAt: string;
-  signedAt: string | null;
-  propertyId: string | null;
-  propertyTitle: string | null;
-  contactId: string | null;
-  clientName: string | null;
-  partiesTotal: number;
-  partiesSigned: number;
-};
+export type { ContractListRow } from "@/lib/contracts/core.server";
 
 export const listContracts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -258,65 +196,9 @@ export const listContracts = createServerFn({ method: "GET" })
       .default({})
       .parse(data ?? {}),
   )
-  .handler(async ({ data, context }): Promise<ContractListRow[]> => {
-    const ctx = context as unknown as Ctx;
-    const db = ctx.supabase;
-
-    let query = db
-      .from("contracts")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(300);
-    if (data.status) query = query.eq("status", data.status);
-    if (data.kind) query = query.eq("kind", data.kind);
-    if (data.propertyId) query = query.eq("property_id", data.propertyId);
-    if (data.contactId) query = query.eq("contact_id", data.contactId);
-    if (data.search) query = query.ilike("title", `%${data.search}%`);
-
-    const { data: rows, error } = await query;
-    if (error) throw new Error("Contractele nu au putut fi citite.");
-    const contracts = rows ?? [];
-    if (contracts.length === 0) return [];
-
-    const [{ data: parties }, { data: properties }] = await Promise.all([
-      db
-        .from("contract_parties")
-        .select("contract_id,signed_at,full_name,role")
-        .in(
-          "contract_id",
-          contracts.map((c) => c.id),
-        ),
-      db
-        .from("properties")
-        .select("id,title")
-        .in(
-          "id",
-          contracts.map((c) => c.property_id).filter((v): v is string => Boolean(v)),
-        ),
-    ]);
-
-    const propertyTitles = new Map((properties ?? []).map((p) => [p.id, p.title]));
-    return contracts.map((c) => {
-      const own = (parties ?? []).filter((p) => p.contract_id === c.id);
-      const client = own.find((p) => p.role !== "agent");
-      return {
-        id: c.id,
-        number: c.number,
-        docSeries: c.doc_series,
-        docNumber: c.doc_number,
-        kind: c.kind,
-        title: c.title,
-        status: c.status,
-        createdAt: c.created_at,
-        signedAt: c.signed_at,
-        propertyId: c.property_id,
-        propertyTitle: c.property_id ? (propertyTitles.get(c.property_id) ?? null) : null,
-        contactId: c.contact_id,
-        clientName: client?.full_name ?? null,
-        partiesTotal: own.length,
-        partiesSigned: own.filter((p) => p.signed_at).length,
-      };
-    });
+  .handler(async ({ data, context }): Promise<import("@/lib/contracts/core.server").ContractListRow[]> => {
+    const { listContractsCore } = await import("@/lib/contracts/core.server");
+    return listContractsCore(context as unknown as Ctx, data);
   });
 
 const partyInput = z.object({
@@ -864,45 +746,16 @@ export const setContractTranslationReview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ id: uuid, verified: z.boolean() }).parse(data))
   .handler(async ({ data, context }) => {
-    const ctx = context as unknown as Ctx;
-    const { contract, orgId, db } = await loadContract(ctx, data.id);
-    if (contract.status !== "draft") {
-      throw new Error("Contractul a fost deja trimis la semnat, iar verificarea traducerii nu mai poate fi schimbată.");
-    }
-    const stored = readStoredTranslation(contract.data);
-    if (!stored) throw new Error("Acest contract nu are o traducere de verificat.");
-    const snapshot = snapshotOf(contract.data);
-    let review: ReturnType<typeof translationReview> = null;
-    if (data.verified) {
-      const { data: profile } = await db.from("profiles").select("full_name,email").eq("id", ctx.userId).maybeSingle();
-      review = {
-        verifiedBy: ctx.userId,
-        verifiedByName: profile?.full_name?.trim() || profile?.email || "Agent",
-        verifiedAt: new Date().toISOString(),
-      };
-    }
-    const nextData = review ? { ...snapshot, translationReview: review } : withoutTranslationReview(snapshot);
-    const { error } = await db.from("contracts").update({ data: nextData as never }).eq("id", data.id).eq("status", "draft");
-    if (error) throw new Error(error.message);
-    await audit({
-      orgId, actorId: ctx.userId,
-      action: data.verified ? "contract.translation_verified" : "contract.translation_verification_removed",
-      entityId: data.id,
-      values: { language: stored.language, ...(review ? { verified_by_name: review.verifiedByName, verified_at: review.verifiedAt } : {}) },
-    });
-    return { review };
+    const { setTranslationReviewCore } = await import("@/lib/contracts/core.server");
+    return setTranslationReviewCore(context as unknown as Ctx, data);
   });
 
 export const cancelContract = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ id: uuid }).parse(data))
   .handler(async ({ data, context }) => {
-    const ctx = context as unknown as Ctx;
-    const { orgId, db } = await loadContract(ctx, data.id);
-    await db.from("contracts").update({ status: "cancelled" }).eq("id", data.id);
-    await db.from("contract_signature_tokens").delete().eq("contract_id", data.id);
-    await audit({ orgId, actorId: ctx.userId, action: "contract.cancelled", entityId: data.id });
-    return { ok: true };
+    const { cancelContractCore } = await import("@/lib/contracts/core.server");
+    return cancelContractCore(context as unknown as Ctx, data.id);
   });
 
 /** Detaliul contractului. Datele de act se decriptează doar la cerere explicită. */
@@ -912,96 +765,8 @@ export const getContract = createServerFn({ method: "POST" })
     z.object({ id: uuid, revealIdData: z.boolean().default(false) }).parse(data),
   )
   .handler(async ({ data, context }) => {
-    const ctx = context as unknown as Ctx;
-    const { contract, orgId, db } = await loadContract(ctx, data.id);
-    const { decryptPii } = await import("@/lib/contracts/crypto.server");
-
-    const [{ data: parties }, { data: tokens }, { data: documents }, { data: property }] =
-      await Promise.all([
-        db.from("contract_parties").select("*").eq("contract_id", data.id).order("sign_order"),
-        db.from("contract_signature_tokens").select("*").eq("contract_id", data.id),
-        db
-          .from("contract_documents")
-          .select("*")
-          .eq("contract_id", data.id)
-          .order("created_at", { ascending: false }),
-        contract.property_id
-          ? db
-              .from("properties")
-              .select("id,title,reference")
-              .eq("id", contract.property_id)
-              .maybeSingle()
-          : Promise.resolve({ data: null }),
-      ]);
-
-    if (data.revealIdData) {
-      await audit({
-        orgId,
-        actorId: ctx.userId,
-        action: "contract.id_data_viewed",
-        entityId: data.id,
-      });
-    }
-
-    const mapped = (parties ?? []).map((p) => {
-      const cnp = decryptPii(p.cnp_enc);
-      const series = decryptPii(p.id_series_enc);
-      const number = decryptPii(p.id_number_enc);
-      const token = (tokens ?? []).find((t) => t.party_id === p.id && !t.used_at);
-      return {
-        id: p.id,
-        role: p.role,
-        roleLabel: partyRoleLabels[p.role] ?? p.role,
-        fullName: p.full_name,
-        email: p.email,
-        phone: p.phone,
-        address: p.address,
-        idIssuer: p.id_issuer,
-        idIssuedOn: p.id_issued_on,
-        birthDate: p.birth_date,
-        citizenship: p.citizenship,
-        cnp: data.revealIdData ? cnp : maskCnp(cnp),
-        idSeries: data.revealIdData ? series : series ? "••" : null,
-        idNumber: data.revealIdData ? number : number ? "••••" : null,
-        signedAt: p.signed_at,
-        signatureIp: p.signature_ip,
-        hasPendingLink: Boolean(token && new Date(token.expires_at) > new Date()),
-        linkExpiresAt: token?.expires_at ?? null,
-      };
-    });
-
-    return {
-      contract: {
-        id: contract.id,
-        number: contract.number,
-        docSeries: contract.doc_series,
-        docNumber: contract.doc_number,
-        kind: contract.kind,
-        title: contract.title,
-        status: contract.status,
-        body: contract.body,
-        price: contract.price,
-        currency: contract.currency,
-        commission: contract.commission,
-        durationDays: contract.duration_days,
-        createdAt: contract.created_at,
-        sentAt: contract.sent_at,
-        signedAt: contract.signed_at,
-        propertyId: contract.property_id,
-        contactId: contract.contact_id,
-        leadId: contract.lead_id,
-        propertyTitle: property?.title ?? null,
-        propertyReference: property?.reference ?? null,
-        data: contract.data,
-      },
-      parties: mapped,
-      documents: (documents ?? []).map((d) => ({
-        id: d.id,
-        kind: d.kind,
-        path: d.storage_path,
-        createdAt: d.created_at,
-      })),
-    };
+    const { getContractCore } = await import("@/lib/contracts/core.server");
+    return getContractCore(context as unknown as Ctx, data);
   });
 
 /* ------------------------------------------------------------------ */
@@ -1196,32 +961,16 @@ export const generateContractPdf = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ id: uuid }).parse(data))
   .handler(async ({ data, context }) => {
-    const ctx = context as unknown as Ctx;
-    const { orgId } = await loadContract(ctx, data.id);
-    const result = await renderAndStorePdf(data.id, ctx.userId);
-    await audit({
-      orgId,
-      actorId: ctx.userId,
-      action: "contract.pdf_generated",
-      entityId: data.id,
-      values: { kind: result.kind },
-    });
-    return result;
+    const { generateContractPdfCore } = await import("@/lib/contracts/core.server");
+    return generateContractPdfCore(context as unknown as Ctx, data.id, renderAndStorePdf);
   });
 
 export const contractDocumentUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ id: uuid, path: z.string().min(3) }).parse(data))
   .handler(async ({ data, context }) => {
-    const ctx = context as unknown as Ctx;
-    const { contract, db } = await loadContract(ctx, data.id);
-    if (!data.path.startsWith(`${contract.organization_id}/${contract.id}/`)) {
-      throw new Error("Document invalid.");
-    }
-    const { data: signed } = await db.storage
-      .from(CONTRACTS_BUCKET)
-      .createSignedUrl(data.path, 600);
-    return { url: signed?.signedUrl ?? null };
+    const { contractDocumentUrlCore } = await import("@/lib/contracts/core.server");
+    return contractDocumentUrlCore(context as unknown as Ctx, data);
   });
 
 /* ------------------------------------------------------------------ */
@@ -1234,82 +983,6 @@ export const sendForSignature = createServerFn({ method: "POST" })
     z.object({ id: uuid, partyIds: z.array(uuid).min(1).max(6) }).parse(data),
   )
   .handler(async ({ data, context }) => {
-    const ctx = context as unknown as Ctx;
-    const { contract, orgId, db } = await loadContract(ctx, data.id);
-    if (contract.status === "cancelled") throw new Error("Contractul este anulat.");
-    // BI4: un contract bilingv pleacă la semnat numai cu traducerea verificată de agent.
-    const refusal = signatureSendRefusal(contract.data);
-    if (refusal) throw new Error(refusal);
-    const { newSignatureToken, sha256Hex } = await import("@/lib/contracts/crypto.server");
-
-    // PDF-ul curent, ca semnatarul să vadă exact documentul pe care semnează.
-    await renderAndStorePdf(data.id, ctx.userId);
-
-    const { data: parties } = await db
-      .from("contract_parties")
-      .select("*")
-      .eq("contract_id", data.id)
-      .in("id", data.partyIds);
-
-    const expiresAt = new Date(Date.now() + SIGN_TOKEN_DAYS * 86_400_000).toISOString();
-    const links: { partyId: string; fullName: string; email: string | null; url: string }[] = [];
-
-    for (const party of parties ?? []) {
-      if (party.signed_at) continue;
-      const token = newSignatureToken();
-      // Un singur link activ per parte.
-      await db
-        .from("contract_signature_tokens")
-        .delete()
-        .eq("party_id", party.id)
-        .is("used_at", null);
-      const { error } = await db.from("contract_signature_tokens").insert({
-        contract_id: data.id,
-        party_id: party.id,
-        token_hash: sha256Hex(token),
-        expires_at: expiresAt,
-      } as never);
-      if (error) throw new Error(error.message);
-
-      const url = `https://crm.habitoo.ro/semnare?t=${token}`;
-      links.push({ partyId: party.id, fullName: party.full_name, email: party.email, url });
-
-      if (party.email) {
-        try {
-          const apiKey = process.env["LOVABLE_API_KEY"];
-          if (apiKey) {
-            const { sendLovableEmail } = await import("@lovable.dev/email-js");
-            await sendLovableEmail(
-              {
-                to: party.email,
-                from: "Habitoo CRM <noreply@habitoo.ro>",
-                sender_domain: "notify.habitoo.ro",
-                subject: `Semnează documentul: ${contract.title}`,
-                html: `<p>Bună, ${party.full_name},</p><p>Ai primit un document de semnat: <strong>${contract.title}</strong>.</p><p><a href="${url}" style="background:#16233f;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">Deschide și semnează</a></p><p>Linkul este valabil 7 zile și poate fi folosit o singură dată.</p>`,
-                text: `Bună, ${party.full_name}. Ai primit un document de semnat: ${contract.title}. Deschide linkul (valabil 7 zile, o singură utilizare): ${url}`,
-                purpose: "transactional",
-                idempotency_key: `contract-sign-${party.id}-${Date.now()}`,
-              },
-              { apiKey, sendUrl: process.env["LOVABLE_SEND_URL"] },
-            );
-          }
-        } catch (e) {
-          console.error("[contracts] sign email failed", e);
-        }
-      }
-    }
-
-    await db
-      .from("contracts")
-      .update({ status: "pending_signature", sent_at: new Date().toISOString() })
-      .eq("id", data.id);
-    await audit({
-      orgId,
-      actorId: ctx.userId,
-      action: "contract.sent_for_signature",
-      entityId: data.id,
-      values: { parties: links.length },
-    });
-
-    return { links };
+    const { sendForSignatureCore } = await import("@/lib/contracts/core.server");
+    return sendForSignatureCore(context as unknown as Ctx, data, renderAndStorePdf);
   });

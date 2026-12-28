@@ -91,7 +91,22 @@ describe("contract templates", () => {
       expect(create).toContain("renderRentalAgreement(");
       // PDF-ul, previzualizarea și semnarea pornesc de la textul salvat în contract.
       expect(source.slice(source.indexOf("export async function renderAndStorePdf"))).toContain("documentText(contract.body, contract.number)");
-      expect(source.slice(source.indexOf("export const getContract"), source.indexOf("export async function renderAndStorePdf"))).toContain("body: contract.body");
+      // MB3: fișa contractului se citește în nucleul comun site + telefon.
+      const core = readFileSync(new URL("./core.server.ts", import.meta.url), "utf8");
+      expect(core.slice(core.indexOf("export async function getContractCore"), core.indexOf("export type ContractDetail"))).toContain("body: contract.body");
+      expect(source.slice(source.indexOf("export const getContract"), source.indexOf("export async function renderAndStorePdf"))).toContain("getContractCore(");
+    });
+
+    it("MB3: fișa contractului, pe site și pe telefon, arată textul salvat în contract", () => {
+      const source = readFileSync(new URL("../contracts.functions.ts", import.meta.url), "utf8");
+      const core = readFileSync(new URL("./core.server.ts", import.meta.url), "utf8");
+      expect(core.slice(core.indexOf("export async function getContractCore"), core.indexOf("export type ContractDetail"))).toContain("body: contract.body");
+      expect(source.slice(source.indexOf("export const getContract"), source.indexOf("export async function renderAndStorePdf"))).toContain("getContractCore(");
+      // Telefonul nu are altă cale spre contract decât nucleele site-ului.
+      const phone = readFileSync(new URL("../mobile-contracts.server.ts", import.meta.url), "utf8");
+      expect(phone).not.toMatch(/\.from\("contract/);
+      expect(phone).toContain("revealIdData: false");
+      expect(phone).not.toContain("revealIdData: true");
     });
   });
 
