@@ -893,6 +893,8 @@ export const ContractParty = z.object({
   linkExpiresAt: timestamp.nullable(),
   /** Partea poate primi acum un link de semnare. */
   canSend: z.boolean(),
+  /** MB5: partea poate semna acum pe telefonul agentului. Lipsește pe un server mai vechi. */
+  canSignHere: z.boolean().optional(),
 });
 export const ContractDetail = ContractSummary.extend({
   sentAt: timestamp.nullable(),
@@ -939,6 +941,8 @@ export const ContractDocument = z.object({ url: z.string(), signed: z.boolean(),
 export const ContractSignLinks = z.object({
   links: z.array(z.object({ partyId: z.uuid(), fullName: z.string(), email: z.string().nullable(), url: z.string() })),
 });
+/** MB5: linkul părții care semnează pe telefonul agentului; se deschide imediat și nu se păstrează. */
+export const ContractSignHere = z.object({ url: z.string() });
 export const ContractReview = z.object({ verified: z.boolean(), verifiedByName: z.string().nullable(), verifiedAt: timestamp.nullable() });
 
 /* ----------------------------- Contract nou (MB4) ----------------------------- */

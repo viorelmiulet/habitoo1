@@ -79,9 +79,9 @@ function SignPage() {
   const view = request.data;
 
   return (
-    <main className="flex min-h-screen flex-col items-center bg-muted px-3 py-8 sm:px-4 sm:py-10">
-      <BrandLogo className="mb-8 h-9 w-auto dark:hidden" />
-      <img src={sidebarLightLogo.url} alt="Habitoo CRM" className="mb-8 hidden h-9 w-auto dark:block" />
+    <main className="flex min-h-dvh flex-col items-center bg-muted px-3 pt-5 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.5rem))] sm:px-4 sm:pt-10 sm:pb-10">
+      <BrandLogo className="mb-5 h-8 w-auto sm:mb-8 sm:h-9 dark:hidden" />
+      <img src={sidebarLightLogo.url} alt="Habitoo CRM" className="mb-5 hidden h-8 w-auto sm:mb-8 sm:h-9 dark:block" />
       <div className="w-full max-w-[720px] rounded-[14px] border border-border bg-card p-4 text-[15px] leading-[1.6] text-card-foreground sm:p-5">
         {!t ? (
           <Notice
@@ -145,20 +145,20 @@ function SignPage() {
               <SignaturePad onChange={setSignature} />
             </div>
 
-            <label className="flex items-start gap-3 text-sm">
+            <label className="flex min-h-[44px] items-start gap-3 text-[15px] leading-[1.5] sm:text-sm">
               <Checkbox
                 checked={agreed}
                 onCheckedChange={(checked) => setAgreed(checked === true)}
-                className="mt-0.5"
+                className="mt-0.5 size-5 shrink-0 sm:size-4"
               />
-              <span className="text-muted-foreground">
+              <span className="text-foreground sm:text-muted-foreground">
                 Am citit documentul, sunt de acord cu conținutul lui și accept semnarea
                 electronică. Data, ora și adresa IP vor fi înregistrate ca dovadă a semnării.
               </span>
             </label>
 
             <Button
-              className="w-full"
+              className="min-h-[52px] w-full text-base sm:min-h-0 sm:text-sm"
               size="lg"
               disabled={!signature || !agreed || submit.isPending}
               onClick={() => submit.mutate()}
@@ -167,7 +167,7 @@ function SignPage() {
               documentul
             </Button>
 
-            <p className="flex items-start gap-2 text-xs text-muted-foreground">
+            <p className="flex items-start gap-2 text-[13px] leading-[1.5] text-muted-foreground sm:text-xs">
               <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
               Linkul este personal. Poți semna o singură dată, în 7 zile de la primire. După
               semnare, documentul poate fi văzut și descărcat oricând din acest link.

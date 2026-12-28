@@ -506,10 +506,10 @@ const ago = (days: number, hour = 10) => {
   return at.toISOString();
 };
 const sampleParty = (n: number, roleLabel: string, fullName: string, over: Partial<ContractDetail["parties"][number]> = {}): ContractDetail["parties"][number] => ({
-  id: id(900 + n), roleLabel, fullName, email: null, phone: null, state: "waiting", stateLabel: "În așteptare", signedAt: null, linkExpiresAt: null, canSend: true, ...over,
+  id: id(900 + n), roleLabel, fullName, email: null, phone: null, state: "waiting", stateLabel: "În așteptare", signedAt: null, linkExpiresAt: null, canSend: true, canSignHere: true, ...over,
 });
 const signedParty = (n: number, roleLabel: string, fullName: string, days: number) =>
-  sampleParty(n, roleLabel, fullName, { state: "signed", stateLabel: "Semnat", signedAt: ago(days, 12), canSend: false });
+  sampleParty(n, roleLabel, fullName, { state: "signed", stateLabel: "Semnat", signedAt: ago(days, 12), canSend: false, canSignHere: false });
 const RENT_TEXT = [
   "CONTRACT DE INCHIRIERE", "", "Art. 1. Obiectul contractului", "Proprietarul da in chirie apartamentul situat in Strada Exemplu nr. 10, pentru locuit.", "",
   "Art. 2. Chiria", "Chiria lunara este de 450 EUR si se plateste pana in data de 5 a fiecarei luni.", "", "Art. 3. Durata", "Contractul se incheie pe 12 luni.",
@@ -616,11 +616,17 @@ export function sampleContractSend(contractId: string, partyIds: string[]): Cont
   return chosen.map((party, i) => ({ partyId: party.id, fullName: party.fullName, email: party.email, url: `https://example.com/semnare?t=exemplu-${i + 1}` }));
 }
 
+/** „Semnează pe loc” în datele demonstrative: partea primește un link, ca la trimitere; nimic nu se semnează. */
+export function sampleContractSignHere(contractId: string, partyId: string): { url: string } {
+  sampleContractSend(contractId, [partyId]);
+  return { url: "https://example.com/semnare?t=exemplu-pe-loc" };
+}
+
 export function sampleContractCancel(contractId: string) {
   changeSample(contractId, (c) => ({
     ...withStatus(c, "cancelled"), canCancel: false, send: { possible: false, refusal: null },
     translation: c.translation ? { ...c.translation, canVerify: false, locked: true } : null,
-    parties: c.parties.map((party) => ({ ...party, canSend: false, state: party.state === "signed" ? party.state : ("waiting" as const), stateLabel: party.state === "signed" ? party.stateLabel : "În așteptare", linkExpiresAt: null })),
+    parties: c.parties.map((party) => ({ ...party, canSend: false, canSignHere: false, state: party.state === "signed" ? party.state : ("waiting" as const), stateLabel: party.state === "signed" ? party.stateLabel : "În așteptare", linkExpiresAt: null })),
   }));
 }
 

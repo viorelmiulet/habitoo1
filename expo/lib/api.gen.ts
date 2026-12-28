@@ -1195,6 +1195,7 @@ export interface GetMobileContractOutput {
     signedAt: string | null;
     linkExpiresAt: string | null;
     canSend: boolean;
+    canSignHere?: boolean;
   }[];
   send: {
     possible: boolean;
@@ -3084,6 +3085,19 @@ export interface SetMobileViewingDoneOutput {
 export function setMobileViewingDone(input: SetMobileViewingDoneInput): Promise<SetMobileViewingDoneOutput> {
   const { id, ...rest } = input;
   return api.post<SetMobileViewingDoneOutput>(`/api/public/mobile/viewings/${encodeURIComponent(String(id))}`, rest);
+}
+
+export interface StartMobileContractSigningInput {
+  id: string;
+  partyId: string;
+}
+export interface StartMobileContractSigningOutput {
+  url: string;
+}
+/** „Semnează pe loc”: întoarce linkul de semnare al unei părți nesemnate, cu verificările de la „Trimite la semnat”, fără să trimită emailul cu linkul. Linkul vechi al părții nu mai este valabil. */
+export function startMobileContractSigning(input: StartMobileContractSigningInput): Promise<StartMobileContractSigningOutput> {
+  const { id, ...rest } = input;
+  return api.post<StartMobileContractSigningOutput>(`/api/public/mobile/contracts/${encodeURIComponent(String(id))}/sign-here`, rest);
 }
 
 export interface StartMobilePropertyPhotoInput {

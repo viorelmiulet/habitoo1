@@ -163,6 +163,31 @@ export const linkNote = (link: Pick<ContractLink, "email">) => (link.email ? `Tr
 /** What goes into the share sheet for one signer: the title and the link, nothing else. */
 export const linkShareText = (title: string, link: Pick<ContractLink, "url">) => `${title}\n${link.url}`;
 
+/* ----- „Semnează pe loc” (MB5): clientul semnează pe telefonul agentului ----- */
+
+export const SIGN_HERE_LABEL = "Semnează pe loc";
+export const HANDOVER_NOTE = "Citește documentul, semnează cu degetul și bifează acordul. La semnarea pe loc linkul nu se trimite pe email.";
+export const HANDOVER_OPEN = "Deschide documentul";
+export const HANDOVER_OPENING = "Se pregătește documentul…";
+export const HANDBACK_TITLE = "Dă telefonul înapoi agentului";
+export const HANDBACK_NOTE = "Agentul verifică dacă semnătura a fost înregistrată.";
+export const HANDBACK_DONE = "Am primit telefonul";
+export const SIGN_HERE_FAILED = "Pagina de semnare nu a putut fi deschisă. Încearcă din nou.";
+
+/** The button is drawn only when the server says this party can sign now; an older server sends nothing, so no button. */
+export const canSignHere = (contract: Pick<ContractDetail, "send">, party: Pick<ContractParty, "canSignHere">) => party.canSignHere === true && !contract.send.refusal;
+export const handoverTitle = (party: Pick<ContractParty, "fullName">) => `Dă telefonul lui ${party.fullName}`;
+export const handoverRole = (party: Pick<ContractParty, "roleLabel">) => `Semnează în calitate de ${party.roleLabel.toLowerCase()}`;
+
+/** What the agent is told once the phone is back, from the contract as the server now has it. */
+export function signHereOutcome(contract: Pick<ContractDetail, "parties"> | null, partyId: string): { signed: boolean; message: string } {
+  const party = contract?.parties.find((p) => p.id === partyId);
+  if (!party) return { signed: false, message: "Reîncarcă contractul ca să vezi cine a semnat." };
+  if (party.state !== "signed") return { signed: false, message: `${party.fullName} nu a semnat încă. Poți relua cu „${SIGN_HERE_LABEL}”.` };
+  const left = contract!.parties.filter((p) => p.state !== "signed").length;
+  return { signed: true, message: left === 0 ? `${party.fullName} a semnat. Au semnat toate părțile.` : `${party.fullName} a semnat. ${left === 1 ? "Mai are de semnat o parte." : `Mai au de semnat ${left} părți.`}` };
+}
+
 /* ----- PDF și anulare ----- */
 
 export const PDF_OPEN = "Deschide PDF";

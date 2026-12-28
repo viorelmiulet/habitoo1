@@ -1,8 +1,13 @@
-import { Pressable, View } from "react-native";
+import { Modal, Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/app/Icon";
+import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import type { ContractTextRow, ContractTone } from "@/lib/contracts";
+import {
+  type ContractParty, type ContractTextRow, type ContractTone, HANDBACK_DONE, HANDBACK_NOTE, HANDBACK_TITLE, HANDOVER_NOTE, HANDOVER_OPEN, HANDOVER_OPENING, handoverRole, handoverTitle,
+} from "@/lib/contracts";
+import { readable } from "@/lib/layout";
 import { tick } from "@/lib/haptics";
 import { useThemeColors, useWaitingTones } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -89,5 +94,55 @@ export function ContractText({ rows, languageName }: { rows: readonly ContractTe
         ),
       )}
     </View>
+  );
+}
+
+export type SignHereStage = "hand" | "opening" | "back";
+
+/**
+ * „Semnează pe loc”: the screen shown while the phone changes hands. Before the signing page opens it names who signs;
+ * after the page closes it covers the contract until the agent has the phone again. It shows no link and no contract data.
+ */
+export function SignHere({ party, stage, problem, onOpen, onCancel, onBack }: { party: ContractParty; stage: SignHereStage; problem: string | null; onOpen: () => void; onCancel: () => void; onBack: () => void }) {
+  const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
+  const back = stage === "back";
+  const opening = stage === "opening";
+  return (
+    <Modal visible animationType="slide" onRequestClose={back ? onBack : opening ? undefined : onCancel}>
+      <View accessibilityViewIsModal className="flex-1 bg-background" style={{ paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20 }}>
+        <View className="flex-1 justify-center gap-[12px] px-[20px]" style={readable}>
+          <View className="h-[56px] w-[56px] items-center justify-center rounded-full bg-primary/15">
+            <Icon name={back ? "check" : "doc"} size={26} color={colors.primary} weight={2} />
+          </View>
+          <Text accessibilityRole="header" className="font-mx text-[28px] leading-[34px] tracking-[-0.56px] text-foreground">
+            {back ? HANDBACK_TITLE : handoverTitle(party)}
+          </Text>
+          {back ? null : <Text className="font-mb text-[17px] leading-[24px] text-foreground">{handoverRole(party)}</Text>}
+          <Text className="font-m text-[16px] leading-[23px] text-muted-foreground">{back ? HANDBACK_NOTE : HANDOVER_NOTE}</Text>
+          {problem && !back ? (
+            <Text accessibilityRole="alert" className="font-ms text-[15px] leading-[21px] text-destructive">
+              {problem}
+            </Text>
+          ) : null}
+        </View>
+        <View className="gap-[8px] px-[20px]" style={readable}>
+          {back ? (
+            <Button className="min-h-[52px]" onPress={onBack}>
+              {HANDBACK_DONE}
+            </Button>
+          ) : (
+            <>
+              <Button className="min-h-[52px]" disabled={opening} accessibilityState={{ disabled: opening, busy: opening }} style={opening ? { opacity: 0.5 } : undefined} onPress={onOpen}>
+                {opening ? HANDOVER_OPENING : HANDOVER_OPEN}
+              </Button>
+              <Button variant="tinted" className="min-h-[52px]" disabled={opening} style={opening ? { opacity: 0.5 } : undefined} onPress={onCancel}>
+                Renunță
+              </Button>
+            </>
+          )}
+        </View>
+      </View>
+    </Modal>
   );
 }

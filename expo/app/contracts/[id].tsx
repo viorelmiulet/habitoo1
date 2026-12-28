@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Fact } from "@/components/app/Choices";
 import { InventoryEditor } from "@/components/app/ContractNewParts";
-import { ContractText, Fold, StateLabel, Tick } from "@/components/app/ContractParts";
+import { ContractText, Fold, SignHere, type SignHereStage, StateLabel, Tick } from "@/components/app/ContractParts";
 import { NavRow } from "@/components/app/NavRow";
 import { Action, SectionName } from "@/components/app/OwnerListingParts";
 import { OwnerProblemView } from "@/components/app/OwnerProblemView";
@@ -21,9 +21,11 @@ import {
   CANCEL_LABEL,
   CANCEL_NOTE,
   CANCEL_QUESTION,
+  canSignHere,
   type ContractDetail,
   contractFacts,
   type ContractLink,
+  type ContractParty,
   contractTone,
   linkNote,
   linkShareText,
@@ -35,6 +37,9 @@ import {
   PDF_SHARE,
   pdfNote,
   SEND_LABEL,
+  SIGN_HERE_FAILED,
+  SIGN_HERE_LABEL,
+  signHereOutcome,
   sendSelection,
   sendState,
   TRANSLATION_CHECK,
@@ -44,11 +49,12 @@ import {
 import { type InventoryItem, namedItems } from "@/lib/contract-new";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
+import { openSigningPage } from "@/lib/sign-page";
 import type { OwnerProblem } from "@/lib/owner-listings";
 import { contractLoadProblem, problemText, useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
 
-type Busy = "open" | "share" | "send" | "review" | "cancel" | "inventory" | null;
+type Busy = "open" | "share" | "send" | "review" | "cancel" | "inventory" | "sign" | null;
 
 /**
  * One contract: its main data, who signed, the text to read, the PDF, „Trimite la semnat”, the translation check of a
@@ -76,6 +82,9 @@ export default function ContractScreen() {
   const [pdfMinutes, setPdfMinutes] = useState<number | null>(null);
   // The inventory of a draft, while it is being changed; `null` when it is only shown.
   const [items, setItems] = useState<InventoryItem[] | null>(null);
+
+  // „Semnează pe loc”: who signs on this phone and where the handover is; the link itself is never kept here.
+  const [signing, setSigning] = useState<{ party: ContractParty; stage: SignHereStage; problem: string | null } | null>(null);
 
   const load = useCallback(
     (mode: "first" | "refresh" | "quiet") => {
@@ -144,6 +153,47 @@ export default function ContractScreen() {
       },
       "Contractul nu a putut fi trimis la semnat. Încearcă din nou.",
     );
+
+  /** Asks for this party's signing page and opens it at once; nothing is emailed and the link is not shown or stored. */
+  const signHere = () => {
+    const party = signing?.party;
+    if (!party || lock.current) return;
+    lock.current = true;
+    setBusy("sign");
+    setSigning({ party, stage: "opening", problem: null });
+    store
+      .signContractHere(id, party.id)
+      .then((url) => {
+        // A link made earlier for this person stopped working when this one was created.
+        setLinks((all) => all.filter((link) => link.partyId !== party.id));
+        return openSigningPage(url);
+      })
+      .then(() => setSigning((now) => (now ? { ...now, stage: "back", problem: null } : now)))
+      .catch((error: unknown) => {
+        setSigning((now) => (now ? { ...now, stage: "hand", problem: problemText(error, SIGN_HERE_FAILED) } : now));
+        void load("quiet");
+      })
+      .finally(() => {
+        lock.current = false;
+        setBusy(null);
+      });
+  };
+
+  /** The agent has the phone again: the contract is read again and the screen says whether the person signed. */
+  const phoneBack = () => {
+    const partyId = signing?.party.id;
+    setSigning(null);
+    if (!partyId) return;
+    fetchContract(id)
+      .then((found) => {
+        setProblem(null);
+        setContract(found);
+        const outcome = signHereOutcome(found, partyId);
+        if (outcome.signed) success();
+        toast.show({ message: outcome.message });
+      })
+      .catch((error: unknown) => toast.show({ message: problemText(error, "Contractul nu a putut fi reîncărcat.") }));
+  };
 
   const review = (verified: boolean) =>
     run(
@@ -300,6 +350,17 @@ export default function ContractScreen() {
                           <StateLabel tone={partyTone(party.state)}>{party.stateLabel}</StateLabel>
                           {note ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{note}</Text> : null}
                         </View>
+                        {canSignHere(contract, party) ? (
+                          <Button
+                            variant="tinted"
+                            className="mt-[8px] min-h-[44px] self-start px-[16px]"
+                            accessibilityLabel={`${SIGN_HERE_LABEL}: ${party.fullName}`}
+                            disabled={busy !== null}
+                            onPress={() => setSigning({ party, stage: "hand", problem: null })}
+                          >
+                            {SIGN_HERE_LABEL}
+                          </Button>
+                        ) : null}
                       </View>
                     </View>
                   </View>
@@ -426,6 +487,7 @@ export default function ContractScreen() {
           ) : null}
         </ScrollView>
       )}
+      {signing ? <SignHere party={signing.party} stage={signing.stage} problem={signing.problem} onOpen={signHere} onCancel={() => setSigning(null)} onBack={phoneBack} /> : null}
     </View>
   );
 }

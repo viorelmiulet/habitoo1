@@ -175,6 +175,8 @@ export function toMobileContractDetail(detail: ContractDetail) {
         signedAt: party.signedAt,
         linkExpiresAt: state === "link" ? party.linkExpiresAt : null,
         canSend: sendable.includes(party.id),
+        // MB5: „Semnează pe loc” — aceleași părți ca la trimitere, doar când serverul nu ar refuza cererea.
+        canSignHere: sendable.includes(party.id) && refusal === null,
       };
     }),
     send: { possible: sendable.length > 0, refusal: sendable.length > 0 ? refusal : null },

@@ -82,3 +82,16 @@ export function signDocumentFileName(title: string, final: boolean): string {
     .trim();
   return `${clean || "Contract"}${final ? " (semnat)" : ""}.pdf`;
 }
+
+/**
+ * MB5: starea contractului după ce se cere un link de semnare. Un contract la care a semnat deja cineva rămâne
+ * „semnat parțial”, iar unul semnat de toți nu se mai schimbă (`null` = starea rămâne cum este).
+ */
+export function statusAfterLinkRequest(
+  status: string,
+  parties: { signed_at: string | null }[],
+): "pending_signature" | "partially_signed" | null {
+  const signed = parties.filter((party) => party.signed_at).length;
+  if (status === "signed" || (parties.length > 0 && signed === parties.length)) return null;
+  return signed > 0 ? "partially_signed" : "pending_signature";
+}

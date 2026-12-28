@@ -83,6 +83,25 @@ export async function mobileContractSend(db: Db, userId: string, id: string, par
   });
 }
 
+/**
+ * MB5 — „Semnează pe loc”: linkul unei singure părți, creat de aceeași funcție ca „Trimite la semnat” (aceleași
+ * verificări, un singur link activ per parte), dar fără emailul cu linkul. Semnarea o face pagina `/semnare`.
+ */
+export async function mobileContractSignHere(db: Db, userId: string, id: string, partyId: string) {
+  await assertMobileOrgActive(userId);
+  const core = await import("@/lib/contracts/core.server");
+  const ctx = { supabase: db, userId };
+  return ruled(async () => {
+    const detail = await core.getContractCore(ctx, { id, revealIdData: false });
+    if (detail.contract.status === "cancelled") throw apiError(409, core.CONTRACT_CANCELLED);
+    if (!mobileContractSendable(detail).includes(partyId)) throw apiError(409, MOBILE_CONTRACT_SIGNERS_CHANGED);
+    const { links } = await core.sendForSignatureCore(ctx, { id, partyIds: [partyId], delivery: "in_person" }, await pdfRenderer());
+    const link = links.find((found) => found.partyId === partyId);
+    if (!link) throw apiError(409, MOBILE_CONTRACT_SIGNERS_CHANGED);
+    return { url: link.url };
+  });
+}
+
 export async function mobileContractReview(db: Db, userId: string, id: string, verified: boolean) {
   await assertMobileOrgActive(userId);
   const { setTranslationReviewCore } = await import("@/lib/contracts/core.server");

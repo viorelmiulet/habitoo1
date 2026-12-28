@@ -12,17 +12,20 @@ vi.mock("@/lib/contracts/crypto.server", () => {
   return {
     decryptPii: (value: string | null) => (value ? `clar-${value}` : null),
     newSignatureToken: () => `token-fictiv-${++n}`,
-    sha256Hex: (value: string) => `hash(${value.length})`,
+    // O amprentă diferită pentru fiecare token, fără tokenul în clar.
+    sha256Hex: (value: string) => `amprenta:${[...value].reverse().join("")}`,
   };
 });
 vi.mock("@/lib/contracts.functions", () => ({ renderAndStorePdf: mocks.render }));
 vi.mock("@lovable.dev/email-js", () => ({ sendLovableEmail: mocks.email }));
 
-import { ContractDetail, ContractDocument, ContractList, ContractReview, ContractSignLinks } from "./api-schemas/mobile";
+import { ContractDetail, ContractDocument, ContractList, ContractReview, ContractSignHere, ContractSignLinks } from "./api-schemas/mobile";
 import { ContractBilingualError } from "./contracts/bilingual";
+import { statusAfterLinkRequest } from "./contracts/sign-document";
+import { realSignDocumentDeps, resolveSignLink } from "./contracts/sign-document.server";
 import { TRANSLATION_NOT_VERIFIED } from "./contracts/translation-edit";
 import { MOBILE_CONTRACT_SIGNERS_CHANGED, MOBILE_CONTRACT_TRANSLATION_STALE } from "./mobile-contracts";
-import { mobileContract, mobileContractCancel, mobileContractDocument, mobileContractReview, mobileContracts, mobileContractSend } from "./mobile-contracts.server";
+import { mobileContract, mobileContractCancel, mobileContractDocument, mobileContractReview, mobileContracts, mobileContractSend, mobileContractSignHere } from "./mobile-contracts.server";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const ORG = id(900);
@@ -162,6 +165,7 @@ describe("accesul", () => {
       () => mobileContract(caller.db, AGENT, C.own),
       () => mobileContractDocument(caller.db, AGENT, C.own),
       () => mobileContractSend(caller.db, AGENT, C.own, [P.ownClient]),
+      () => mobileContractSignHere(caller.db, AGENT, C.own, P.ownClient),
       () => mobileContractReview(caller.db, AGENT, C.bilingual, true),
       () => mobileContractCancel(caller.db, AGENT, C.own),
     ]) expect(await refused(run())).toEqual({ status: 403, message: "Contul agenției este suspendat." });
@@ -244,8 +248,8 @@ describe("fișa", () => {
       { ro: "Referință · Adresă · Preț", translated: null }, { ro: "HB-1 · Strada Fictivă 1 · 450 EUR", translated: null },
     ]);
     expect(out.parties).toEqual([
-      { id: P.ownClient, roleLabel: "Chiriaș", fullName: "Persoană Fictivă", email: "client@example.com", phone: "0700 000 001", state: "waiting", stateLabel: "În așteptare", signedAt: null, linkExpiresAt: null, canSend: true },
-      { id: P.ownAgent, roleLabel: "Agent", fullName: "Agent Fictiv", email: null, phone: "0700 000 001", state: "waiting", stateLabel: "În așteptare", signedAt: null, linkExpiresAt: null, canSend: true },
+      { id: P.ownClient, roleLabel: "Chiriaș", fullName: "Persoană Fictivă", email: "client@example.com", phone: "0700 000 001", state: "waiting", stateLabel: "În așteptare", signedAt: null, linkExpiresAt: null, canSend: true, canSignHere: true },
+      { id: P.ownAgent, roleLabel: "Agent", fullName: "Agent Fictiv", email: null, phone: "0700 000 001", state: "waiting", stateLabel: "În așteptare", signedAt: null, linkExpiresAt: null, canSend: true, canSignHere: true },
     ]);
     const sent = JSON.stringify(await mobileContract(asAgent().db, AGENT, C.own));
     for (const secret of ["CRIPTAT", "clar-", "cnp", "idSeries", "idNumber", "••"]) expect(sent).not.toContain(secret);
@@ -316,7 +320,7 @@ describe("trimiterea la semnat", () => {
     const token = new URL(out.links[0]!.url).searchParams.get("t")!;
     const saved = store["contract_signature_tokens"]!.filter((row) => row["contract_id"] === C.own);
     expect(saved).toHaveLength(1);
-    expect(saved[0]).toMatchObject({ party_id: P.ownClient, token_hash: `hash(${token.length})` });
+    expect(saved[0]).toMatchObject({ party_id: P.ownClient, token_hash: `amprenta:${[...token].reverse().join("")}` });
     expect(JSON.stringify(saved)).not.toContain(token);
     expect(mocks.email).toHaveBeenCalledTimes(1);
     expect(mocks.email.mock.calls[0]?.[0]).toMatchObject({ to: "client@example.com" });
@@ -339,6 +343,130 @@ describe("trimiterea la semnat", () => {
     expect(mocks.render).not.toHaveBeenCalled();
     expect(mocks.email).not.toHaveBeenCalled();
     expect(stored("contracts", C.partial)["status"]).toBe("partially_signed");
+  });
+});
+
+describe("semnarea pe loc (MB5)", () => {
+  const tokenOf = (url: string) => new URL(url).searchParams.get("t")!;
+  /** Ce vede pagina de semnare pentru un link: aceeași regulă pe care o folosește și la semnare. */
+  const linkState = async (url: string) => (await resolveSignLink(await realSignDocumentDeps(), tokenOf(url))).access;
+  /** Ce scrie pagina de semnare când partea semnează (semnarea însăși rămâne a paginii, nu se rescrie aici). */
+  const signThrough = (url: string, partyId: string) => {
+    const hash = `amprenta:${[...tokenOf(url)].reverse().join("")}`;
+    const token = store["contract_signature_tokens"]!.find((row) => row["token_hash"] === hash)!;
+    expect(token["party_id"]).toBe(partyId);
+    token["used_at"] = "2026-12-28T10:00:00+00:00";
+    stored("contract_parties", partyId)["signed_at"] = "2026-12-28T10:00:00+00:00";
+  };
+  const partyOf = async (contractId: string, partyId: string) => (await mobileContract(asAgent().db, AGENT, contractId)).parties.find((p) => p.id === partyId)!;
+
+  it("o parte: linkul paginii de semnare, fără email, cu tokenul doar ca amprentă și jurnalul fără link", async () => {
+    expect(await partyOf(C.own, P.ownClient)).toMatchObject({ canSignHere: true, canSend: true });
+    const out = ContractSignHere.parse(await mobileContractSignHere(asAgent().db, AGENT, C.own, P.ownClient));
+    expect(out.url).toMatch(/^https:\/\/crm\.habitoo\.ro\/semnare\?t=token-fictiv-\d+$/);
+    expect(Object.keys(out)).toEqual(["url"]);
+    // Partea are email, dar la semnarea pe loc linkul nu pleacă pe email.
+    expect(mocks.email).not.toHaveBeenCalled();
+    expect(mocks.render).toHaveBeenCalledWith(C.own, AGENT);
+    const saved = store["contract_signature_tokens"]!.filter((row) => row["contract_id"] === C.own);
+    expect(saved).toHaveLength(1);
+    expect(JSON.stringify(saved)).not.toContain(tokenOf(out.url));
+    const journal = JSON.stringify(store["audit_logs"]);
+    expect(journal).toContain("in_person");
+    expect(journal).not.toContain(tokenOf(out.url));
+    expect(journal).not.toContain("semnare?");
+    expect(await linkState(out.url)).toMatchObject({ state: "ready", canSign: true });
+    expect(stored("contracts", C.own)["status"]).toBe("pending_signature");
+  });
+
+  it("trimiterea prin link trimite emailul ca până acum", async () => {
+    await mobileContractSend(asAgent().db, AGENT, C.own, [P.ownClient]);
+    expect(mocks.email).toHaveBeenCalledTimes(1);
+    expect(mocks.email.mock.calls[0]?.[0]).toMatchObject({ to: "client@example.com", subject: "Semnează documentul: Contract fictiv" });
+  });
+
+  it("reluare după închidere: linkul nou merge, cel vechi este refuzat, iar partea are un singur link", async () => {
+    const first = await mobileContractSignHere(asAgent().db, AGENT, C.own, P.ownClient);
+    // Pagina a fost închisă fără semnătură: partea rămâne nesemnată și poate relua.
+    expect(await partyOf(C.own, P.ownClient)).toMatchObject({ state: "link", canSignHere: true, signedAt: null });
+    const second = await mobileContractSignHere(asAgent().db, AGENT, C.own, P.ownClient);
+    expect(second.url).not.toBe(first.url);
+    expect(await linkState(first.url)).toEqual({ state: "invalid", canRead: false, canSign: false });
+    expect(await linkState(second.url)).toMatchObject({ state: "ready", canSign: true });
+    expect(store["contract_signature_tokens"]!.filter((row) => row["party_id"] === P.ownClient)).toHaveLength(1);
+    // Și linkul trimis pe email mai devreme este înlocuit de cel cerut pe loc, și invers.
+    const mailed = await mobileContractSend(asAgent().db, AGENT, C.own, [P.ownClient]);
+    expect(await linkState(second.url)).toMatchObject({ state: "invalid" });
+    expect(await linkState(mailed.links[0]!.url)).toMatchObject({ state: "ready" });
+  });
+
+  it("două părți: fiecare cu linkul ei; semnarea uneia nu atinge linkul sau semnătura celeilalte", async () => {
+    const client = await mobileContractSignHere(asAgent().db, AGENT, C.own, P.ownClient);
+    const agent = await mobileContractSignHere(asAgent().db, AGENT, C.own, P.ownAgent);
+    expect(await linkState(client.url)).toMatchObject({ state: "ready" });
+    expect(await linkState(agent.url)).toMatchObject({ state: "ready" });
+    signThrough(client.url, P.ownClient);
+    expect(await linkState(agent.url)).toMatchObject({ state: "ready", canSign: true });
+    expect(await linkState(client.url)).toEqual({ state: "signed", canRead: true, canSign: false });
+    expect(await partyOf(C.own, P.ownClient)).toMatchObject({ state: "signed", canSignHere: false, canSend: false });
+    expect(await partyOf(C.own, P.ownAgent)).toMatchObject({ state: "link", canSignHere: true });
+    // Cine a semnat nu mai primește link.
+    expect(await refused(mobileContractSignHere(asAgent().db, AGENT, C.own, P.ownClient))).toEqual({ status: 409, message: MOBILE_CONTRACT_SIGNERS_CHANGED });
+  });
+
+  it("contract semnat parțial: rămâne semnat parțial după un link nou, pe loc sau trimis, iar semnătura veche rămâne", async () => {
+    const before = { ...stored("contract_parties", P.partSigned) };
+    const out = await mobileContractSignHere(asAgent().db, AGENT, C.partial, P.partWaiting);
+    expect(stored("contracts", C.partial)["status"]).toBe("partially_signed");
+    expect(stored("contract_parties", P.partSigned)).toEqual(before);
+    // Linkul vechi al părții (din seed) a fost înlocuit.
+    expect(store["contract_signature_tokens"]!.some((row) => row["token_hash"] === "hash-vechi")).toBe(false);
+    expect(await linkState(out.url)).toMatchObject({ state: "ready" });
+    await mobileContractSend(asAgent().db, AGENT, C.partial, [P.partWaiting]);
+    expect(stored("contracts", C.partial)["status"]).toBe("partially_signed");
+    expect(stored("contract_parties", P.partSigned)).toEqual(before);
+  });
+
+  it("regula stării: nimeni semnat → în așteptare, cineva → semnat parțial, toți sau contract semnat → neschimbat", () => {
+    const signed = { signed_at: "2026-12-23T10:00:00+00:00" };
+    const waiting = { signed_at: null };
+    expect(statusAfterLinkRequest("draft", [waiting, waiting])).toBe("pending_signature");
+    expect(statusAfterLinkRequest("pending_signature", [waiting])).toBe("pending_signature");
+    expect(statusAfterLinkRequest("partially_signed", [signed, waiting])).toBe("partially_signed");
+    expect(statusAfterLinkRequest("pending_signature", [signed, waiting])).toBe("partially_signed");
+    expect(statusAfterLinkRequest("signed", [signed, signed])).toBeNull();
+    expect(statusAfterLinkRequest("partially_signed", [signed, signed])).toBeNull();
+  });
+
+  it("contract bilingv fără bifă: fără buton și refuzat cu textul de pe site, fără PDF sau link", async () => {
+    expect(await partyOf(C.bilingual, P.biClient)).toMatchObject({ canSend: true, canSignHere: false });
+    expect(await refused(mobileContractSignHere(asAgent().db, AGENT, C.bilingual, P.biClient))).toEqual({ status: 409, message: TRANSLATION_NOT_VERIFIED });
+    expect(mocks.render).not.toHaveBeenCalled();
+    expect(store["contract_signature_tokens"]).toHaveLength(1);
+    expect(stored("contracts", C.bilingual)["status"]).toBe("draft");
+    await mobileContractReview(asAgent().db, AGENT, C.bilingual, true);
+    expect(await partyOf(C.bilingual, P.biClient)).toMatchObject({ canSignHere: true });
+    expect((await mobileContractSignHere(asAgent().db, AGENT, C.bilingual, P.biClient)).url).toContain("/semnare?t=");
+  });
+
+  it("contract anulat, semnat, parte din alt contract: refuz înainte de orice scriere", async () => {
+    const tokens = JSON.stringify(store["contract_signature_tokens"]);
+    expect(await refused(mobileContractSignHere(asAgent().db, AGENT, C.cancelled, P.ownClient))).toEqual({ status: 409, message: "Contractul este anulat." });
+    expect(await refused(mobileContractSignHere(asAgent().db, AGENT, C.signed, P.doneA))).toEqual({ status: 409, message: MOBILE_CONTRACT_SIGNERS_CHANGED });
+    expect(await refused(mobileContractSignHere(asAgent().db, AGENT, C.own, P.partWaiting))).toEqual({ status: 409, message: MOBILE_CONTRACT_SIGNERS_CHANGED });
+    expect((await mobileContract(asAgent().db, AGENT, C.signed)).parties.every((p) => p.canSignHere === false)).toBe(true);
+    expect(mocks.render).not.toHaveBeenCalled();
+    expect(JSON.stringify(store["contract_signature_tokens"])).toBe(tokens);
+    expect(stored("contracts", C.signed)["status"]).toBe("signed");
+  });
+
+  it("altă agenție, contractul unui coleg și agenție inactivă: nimic nu se creează", async () => {
+    expect(await refused(mobileContractSignHere(asStranger().db, STRANGER, C.own, P.ownClient))).toMatchObject({ status: 404 });
+    expect(await refused(mobileContractSignHere(asAgent().db, AGENT, C.colleague, P.ownClient))).toMatchObject({ status: 404 });
+    mocks.active.mockRejectedValueOnce(Object.assign(new Error("Agenția nu este activă."), { status: 403 }));
+    expect(await refused(mobileContractSignHere(asAgent().db, AGENT, C.own, P.ownClient))).toMatchObject({ status: 403 });
+    expect(mocks.render).not.toHaveBeenCalled();
+    expect(store["contract_signature_tokens"]).toHaveLength(1);
   });
 });
 

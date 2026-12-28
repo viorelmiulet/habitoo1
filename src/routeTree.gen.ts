@@ -306,6 +306,7 @@ import { Route as ApiPublicMobileContractsIdCancelRouteImport } from './routes/a
 import { Route as ApiPublicMobileContractsIdDocumentRouteImport } from './routes/api/public/mobile/contracts.$id.document'
 import { Route as ApiPublicMobileContractsIdInventoryRouteImport } from './routes/api/public/mobile/contracts.$id.inventory'
 import { Route as ApiPublicMobileContractsIdSendRouteImport } from './routes/api/public/mobile/contracts.$id.send'
+import { Route as ApiPublicMobileContractsIdSignHereRouteImport } from './routes/api/public/mobile/contracts.$id.sign-here'
 import { Route as ApiPublicMobileContractsIdTranslationReviewRouteImport } from './routes/api/public/mobile/contracts.$id.translation-review'
 import { Route as ApiPublicMobileLeadsIdAiRouteImport } from './routes/api/public/mobile/leads.$id.ai'
 import { Route as ApiPublicMobileLeadsIdNotesRouteImport } from './routes/api/public/mobile/leads.$id.notes'
@@ -2036,6 +2037,12 @@ const ApiPublicMobileContractsIdSendRoute =
     path: '/send',
     getParentRoute: () => ApiPublicMobileContractsIdRoute,
   } as any)
+const ApiPublicMobileContractsIdSignHereRoute =
+  ApiPublicMobileContractsIdSignHereRouteImport.update({
+    id: '/sign-here',
+    path: '/sign-here',
+    getParentRoute: () => ApiPublicMobileContractsIdRoute,
+  } as any)
 const ApiPublicMobileContractsIdTranslationReviewRoute =
   ApiPublicMobileContractsIdTranslationReviewRouteImport.update({
     id: '/translation-review',
@@ -2675,6 +2682,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/contracts/$id/document': typeof ApiPublicMobileContractsIdDocumentRoute
   '/api/public/mobile/contracts/$id/inventory': typeof ApiPublicMobileContractsIdInventoryRoute
   '/api/public/mobile/contracts/$id/send': typeof ApiPublicMobileContractsIdSendRoute
+  '/api/public/mobile/contracts/$id/sign-here': typeof ApiPublicMobileContractsIdSignHereRoute
   '/api/public/mobile/contracts/$id/translation-review': typeof ApiPublicMobileContractsIdTranslationReviewRoute
   '/api/public/mobile/leads/$id/ai': typeof ApiPublicMobileLeadsIdAiRouteWithChildren
   '/api/public/mobile/leads/$id/notes': typeof ApiPublicMobileLeadsIdNotesRoute
@@ -3026,6 +3034,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/contracts/$id/document': typeof ApiPublicMobileContractsIdDocumentRoute
   '/api/public/mobile/contracts/$id/inventory': typeof ApiPublicMobileContractsIdInventoryRoute
   '/api/public/mobile/contracts/$id/send': typeof ApiPublicMobileContractsIdSendRoute
+  '/api/public/mobile/contracts/$id/sign-here': typeof ApiPublicMobileContractsIdSignHereRoute
   '/api/public/mobile/contracts/$id/translation-review': typeof ApiPublicMobileContractsIdTranslationReviewRoute
   '/api/public/mobile/leads/$id/ai': typeof ApiPublicMobileLeadsIdAiRouteWithChildren
   '/api/public/mobile/leads/$id/notes': typeof ApiPublicMobileLeadsIdNotesRoute
@@ -3383,6 +3392,7 @@ export interface FileRoutesById {
   '/api/public/mobile/contracts/$id/document': typeof ApiPublicMobileContractsIdDocumentRoute
   '/api/public/mobile/contracts/$id/inventory': typeof ApiPublicMobileContractsIdInventoryRoute
   '/api/public/mobile/contracts/$id/send': typeof ApiPublicMobileContractsIdSendRoute
+  '/api/public/mobile/contracts/$id/sign-here': typeof ApiPublicMobileContractsIdSignHereRoute
   '/api/public/mobile/contracts/$id/translation-review': typeof ApiPublicMobileContractsIdTranslationReviewRoute
   '/api/public/mobile/leads/$id/ai': typeof ApiPublicMobileLeadsIdAiRouteWithChildren
   '/api/public/mobile/leads/$id/notes': typeof ApiPublicMobileLeadsIdNotesRoute
@@ -3740,6 +3750,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/contracts/$id/document'
     | '/api/public/mobile/contracts/$id/inventory'
     | '/api/public/mobile/contracts/$id/send'
+    | '/api/public/mobile/contracts/$id/sign-here'
     | '/api/public/mobile/contracts/$id/translation-review'
     | '/api/public/mobile/leads/$id/ai'
     | '/api/public/mobile/leads/$id/notes'
@@ -4091,6 +4102,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/contracts/$id/document'
     | '/api/public/mobile/contracts/$id/inventory'
     | '/api/public/mobile/contracts/$id/send'
+    | '/api/public/mobile/contracts/$id/sign-here'
     | '/api/public/mobile/contracts/$id/translation-review'
     | '/api/public/mobile/leads/$id/ai'
     | '/api/public/mobile/leads/$id/notes'
@@ -4447,6 +4459,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/contracts/$id/document'
     | '/api/public/mobile/contracts/$id/inventory'
     | '/api/public/mobile/contracts/$id/send'
+    | '/api/public/mobile/contracts/$id/sign-here'
     | '/api/public/mobile/contracts/$id/translation-review'
     | '/api/public/mobile/leads/$id/ai'
     | '/api/public/mobile/leads/$id/notes'
@@ -6796,6 +6809,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileContractsIdSendRouteImport
       parentRoute: typeof ApiPublicMobileContractsIdRoute
     }
+    '/api/public/mobile/contracts/$id/sign-here': {
+      id: '/api/public/mobile/contracts/$id/sign-here'
+      path: '/sign-here'
+      fullPath: '/api/public/mobile/contracts/$id/sign-here'
+      preLoaderRoute: typeof ApiPublicMobileContractsIdSignHereRouteImport
+      parentRoute: typeof ApiPublicMobileContractsIdRoute
+    }
     '/api/public/mobile/contracts/$id/translation-review': {
       id: '/api/public/mobile/contracts/$id/translation-review'
       path: '/translation-review'
@@ -7580,6 +7600,7 @@ interface ApiPublicMobileContractsIdRouteChildren {
   ApiPublicMobileContractsIdDocumentRoute: typeof ApiPublicMobileContractsIdDocumentRoute
   ApiPublicMobileContractsIdInventoryRoute: typeof ApiPublicMobileContractsIdInventoryRoute
   ApiPublicMobileContractsIdSendRoute: typeof ApiPublicMobileContractsIdSendRoute
+  ApiPublicMobileContractsIdSignHereRoute: typeof ApiPublicMobileContractsIdSignHereRoute
   ApiPublicMobileContractsIdTranslationReviewRoute: typeof ApiPublicMobileContractsIdTranslationReviewRoute
 }
 
@@ -7592,6 +7613,8 @@ const ApiPublicMobileContractsIdRouteChildren: ApiPublicMobileContractsIdRouteCh
     ApiPublicMobileContractsIdInventoryRoute:
       ApiPublicMobileContractsIdInventoryRoute,
     ApiPublicMobileContractsIdSendRoute: ApiPublicMobileContractsIdSendRoute,
+    ApiPublicMobileContractsIdSignHereRoute:
+      ApiPublicMobileContractsIdSignHereRoute,
     ApiPublicMobileContractsIdTranslationReviewRoute:
       ApiPublicMobileContractsIdTranslationReviewRoute,
   }

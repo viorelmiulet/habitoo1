@@ -5994,6 +5994,9 @@
                 },
                 "canSend": {
                   "type": "boolean"
+                },
+                "canSignHere": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -15313,6 +15316,47 @@
       }
     },
     {
+      "name": "startMobileContractSigning",
+      "method": "POST",
+      "path": "/api/public/mobile/contracts/$id/sign-here",
+      "file": "src/routes/api/public/mobile/contracts.$id.sign-here.ts",
+      "summary": "„Semnează pe loc”: întoarce linkul de semnare al unei părți nesemnate, cu verificările de la „Trimite la semnat”, fără să trimită emailul cu linkul. Linkul vechi al părții nu mai este valabil.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "partyId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id",
+          "partyId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "startMobilePropertyPhoto",
       "method": "POST",
       "path": "/api/public/mobile/properties/$id/photos",
@@ -17067,7 +17111,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:bfe44bfbd198bcfab14b1c6d70cb9704d3eb9fa51f4ed2775ef1002409b7108d",
+    "src/lib/api-schemas/mobile.ts": "sha256:51c00f059f519d2fc079d82a7ace1b62b3ec7b12e057d7742c7532fd1d467c08",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -17138,7 +17182,7 @@
     "src/lib/mobile-argus.server.ts": "sha256:ddff192a5c09381c2f72c4126edcc18e1cc3cbb4055aad85305f6233ec4f7ebc",
     "src/lib/mobile-autofill.ts": "sha256:e5f775d14cf61c91320d445babc19baeb1a675e7dc446df0dfd8df10f2ef993a",
     "src/lib/mobile-contract-new.server.ts": "sha256:2d9daa413fafa3d8770b134b6db9118b77f7a4b96a375121544ea748654d4a80",
-    "src/lib/mobile-contracts.server.ts": "sha256:ea37d48a54cbd6b21acb5a8de9682ebece16dcfac3d40670efb6f85afadf16ee",
+    "src/lib/mobile-contracts.server.ts": "sha256:2140759cea2f3e899c8dfd9ec777b7e856d68c34d11e85bdf08d51c6f8809df8",
     "src/lib/mobile-habi.server.ts": "sha256:f6299df83903c49455e9850686042f31d51a8c14fdf1d418f7d951a3df74cd68",
     "src/lib/mobile-habi.ts": "sha256:b0342bc06fc6d1cb88638b26907191254028e963cee92debf91055c80fe275e5",
     "src/lib/mobile-inbox.ts": "sha256:1342c28b18057c93845ee69cd2874c560843fd3c158bf84fb114bfefc77c3c97",
@@ -17421,6 +17465,7 @@
     "src/routes/api/public/mobile/contracts.$id.document.ts": "sha256:9fc0ad6efd9ad11511eb0aef105664f600df9e686b7b25eb0afde255e3ec9f30",
     "src/routes/api/public/mobile/contracts.$id.inventory.ts": "sha256:72b28291638f74084f4f4af88f98c4e20f220189cd92505831e6ad6ec3d64ac8",
     "src/routes/api/public/mobile/contracts.$id.send.ts": "sha256:20e2bc1f9c4dc2ef5e725df3e1b35619fcdccfe109a6782a4d20a65031ed1d7b",
+    "src/routes/api/public/mobile/contracts.$id.sign-here.ts": "sha256:8462b9ac2fe54594ca1c21b60aadb1ec39c11295271f744be10b044ed42598e0",
     "src/routes/api/public/mobile/contracts.$id.translation-review.ts": "sha256:de8bf1c948be0939b13b27f3459122e6a251764e246ada44d1a626243228a2f3",
     "src/routes/api/public/mobile/contracts.$id.ts": "sha256:bd7ef988f47bfda2fae8ad844240906c8957612f38c98d0c8f6b3b6224616bf2",
     "src/routes/api/public/mobile/contracts.ts": "sha256:6b798336bbd4a17c875fae839c6b1535e84f827f7a08bdde329aa7c2d3f9078b",

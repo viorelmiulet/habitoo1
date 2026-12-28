@@ -9,6 +9,7 @@
  */
 import { contractAudit as audit, loadContract, type ContractCtx } from "@/lib/contracts/access";
 import { readStoredTranslation } from "@/lib/contracts/bilingual";
+import { statusAfterLinkRequest } from "@/lib/contracts/sign-document";
 import { maskCnp, partyRoleLabels } from "@/lib/contracts/templates";
 import { signatureSendRefusal, translationReview, withoutTranslationReview } from "@/lib/contracts/translation-edit";
 
@@ -291,7 +292,16 @@ export async function contractDocumentUrlCore(ctx: ContractCtx, data: { id: stri
 /* Semnare la distanță                                                 */
 /* ------------------------------------------------------------------ */
 
-export async function sendForSignatureCore(ctx: ContractCtx, data: { id: string; partyIds: string[] }, renderPdf: ContractPdfRenderer) {
+/**
+ * `delivery: "in_person"` (MB5, „Semnează pe loc”): același link, aceleași verificări, dar fără emailul cu linkul —
+ * semnatarul îl deschide pe telefonul agentului.
+ */
+export async function sendForSignatureCore(
+  ctx: ContractCtx,
+  data: { id: string; partyIds: string[]; delivery?: "email" | "in_person" },
+  renderPdf: ContractPdfRenderer,
+) {
+  const inPerson = data.delivery === "in_person";
   const { contract, orgId, db } = await loadContract(ctx, data.id);
   if (contract.status === "cancelled") throw new Error(CONTRACT_CANCELLED);
   // BI4: un contract bilingv pleacă la semnat numai cu traducerea verificată de agent.
@@ -331,7 +341,7 @@ export async function sendForSignatureCore(ctx: ContractCtx, data: { id: string;
     const url = `https://crm.habitoo.ro/semnare?t=${token}`;
     links.push({ partyId: party.id, fullName: party.full_name, email: party.email, url });
 
-    if (party.email) {
+    if (party.email && !inPerson) {
       try {
         const apiKey = process.env["LOVABLE_API_KEY"];
         if (apiKey) {
@@ -356,16 +366,21 @@ export async function sendForSignatureCore(ctx: ContractCtx, data: { id: string;
     }
   }
 
-  await db
-    .from("contracts")
-    .update({ status: "pending_signature", sent_at: new Date().toISOString() })
-    .eq("id", data.id);
+  // MB5: cererea unui link nu coboară starea — cine a semnat rămâne semnat, iar contractul rămâne „semnat parțial”.
+  const { data: everyone } = await db.from("contract_parties").select("signed_at").eq("contract_id", data.id);
+  const next = statusAfterLinkRequest(contract.status, everyone ?? []);
+  if (next) {
+    await db
+      .from("contracts")
+      .update({ status: next, sent_at: new Date().toISOString() })
+      .eq("id", data.id);
+  }
   await audit({
     orgId,
     actorId: ctx.userId,
     action: "contract.sent_for_signature",
     entityId: data.id,
-    values: { parties: links.length },
+    values: inPerson ? { parties: links.length, in_person: true } : { parties: links.length },
   });
 
   return { links };

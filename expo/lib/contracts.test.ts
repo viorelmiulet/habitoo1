@@ -2,6 +2,10 @@ import { expect, test } from "bun:test";
 
 import {
   activeContractFilters,
+  canSignHere,
+  handoverRole,
+  handoverTitle,
+  signHereOutcome,
   bilingualTextNote,
   CANCEL_NOTE,
   clearContractFilters,
@@ -155,4 +159,32 @@ test("stările ecranelor: fără internet, fără acces, sesiune, contract inexi
   expect(contractProblem("preview", "list").retry).toBe(false);
   expect(contractProblem("server", "list").title).toBe("Contractele nu au putut fi încărcate");
   expect(contractProblem("server", "contract")).toMatchObject({ title: "Contractul nu a putut fi încărcat", retry: true });
+});
+
+test("„Semnează pe loc”: butonul apare doar când serverul îl permite", () => {
+  // Server mai vechi: nu trimite câmpul, deci aplicația nu arată butonul.
+  expect(canSignHere(contract(), party("p-1"))).toBe(false);
+  expect(canSignHere(contract(), party("p-1", { canSignHere: true }))).toBe(true);
+  expect(canSignHere(contract(), party("p-1", { canSignHere: false }))).toBe(false);
+  // Contract bilingv fără bifa traducerii: nici trimiterea, nici semnarea pe loc.
+  expect(canSignHere(contract({ send: { possible: true, refusal: NOT_VERIFIED } }), party("p-1", { canSignHere: true }))).toBe(false);
+});
+
+test("„Semnează pe loc”: ecranul de predare spune cine semnează și în ce calitate", () => {
+  expect(handoverTitle(party("p-1", { fullName: "Ioana Fictivă" }))).toBe("Dă telefonul lui Ioana Fictivă");
+  expect(handoverRole(party("p-1", { roleLabel: "Proprietar" }))).toBe("Semnează în calitate de proprietar");
+});
+
+test("„Semnează pe loc”: după ce telefonul revine la agent, ecranul spune cine a semnat și că se poate relua", () => {
+  const a = party("p-1", { fullName: "Ioana Fictivă" });
+  const b = party("p-2", { fullName: "Mihai Fictiv" });
+  const c = party("p-3", { fullName: "Agent Fictiv" });
+  const signed = { state: "signed" as const, stateLabel: "Semnat" };
+  // Pagina a fost închisă fără semnătură.
+  expect(signHereOutcome(contract({ parties: [a, b] }), "p-1")).toEqual({ signed: false, message: "Ioana Fictivă nu a semnat încă. Poți relua cu „Semnează pe loc”." });
+  expect(signHereOutcome(contract({ parties: [{ ...a, ...signed }, b] }), "p-1")).toEqual({ signed: true, message: "Ioana Fictivă a semnat. Mai are de semnat o parte." });
+  expect(signHereOutcome(contract({ parties: [{ ...a, ...signed }, b, c] }), "p-1").message).toBe("Ioana Fictivă a semnat. Mai au de semnat 2 părți.");
+  expect(signHereOutcome(contract({ parties: [{ ...a, ...signed }, { ...b, ...signed }] }), "p-2").message).toBe("Mihai Fictiv a semnat. Au semnat toate părțile.");
+  expect(signHereOutcome(null, "p-1").signed).toBe(false);
+  expect(signHereOutcome(contract({ parties: [a] }), "p-9").signed).toBe(false);
 });

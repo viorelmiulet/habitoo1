@@ -18,13 +18,27 @@ export function SignaturePad({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const [hasInk, setHasInk] = useState(false);
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    let drawnWidth = 0;
     const resize = () => {
       const ratio = window.devicePixelRatio || 1;
       const width = canvas.parentElement?.clientWidth ?? 480;
+      // Pe telefon, bara browserului care apare și dispare la derulare trimite „resize” fără ca lățimea să se
+      // schimbe; redimensionarea pânzei ar șterge semnătura deja desenată.
+      if (width === drawnWidth) return;
+      if (drawnWidth !== 0) {
+        // Lățime nouă (telefon rotit): pânza se golește, deci și semnătura reținută.
+        setHasInk(false);
+        onChangeRef.current(null);
+      }
+      drawnWidth = width;
       canvas.width = width * ratio;
       canvas.height = height * ratio;
       canvas.style.width = `${width}px`;
@@ -93,18 +107,19 @@ export function SignaturePad({
       <div className="w-full rounded-[12px] border-2 border-dashed border-border bg-card p-1">
         <canvas
           ref={canvasRef}
-          className="w-full touch-none rounded-lg"
+          className="w-full touch-none rounded-lg select-none"
           onPointerDown={start}
           onPointerMove={move}
           onPointerUp={end}
           onPointerLeave={end}
+          onPointerCancel={end}
         />
       </div>
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
           {hasInk ? "Semnătură desenată." : "Semnează cu mouse-ul sau cu degetul."}
         </p>
-        <Button type="button" size="sm" variant="ghost" onClick={clear} disabled={!hasInk}>
+        <Button type="button" size="sm" variant="ghost" className="min-h-[44px] sm:min-h-0" onClick={clear} disabled={!hasInk}>
           <Eraser className="size-4" /> Șterge
         </Button>
       </div>
