@@ -8,7 +8,7 @@ export interface MoreRow {
   /** One line on what the row opens. */
   detail: string;
   icon: IconName;
-  pathname: "/whatsapp" | "/habi" | "/notifications" | "/calendar" | "/owner-listings" | "/collaboration" | "/developments" | "/acp" | "/contracts" | "/account" | "/notification-settings";
+  pathname: "/whatsapp" | "/habi" | "/notifications" | "/calendar" | "/owner-listings" | "/collaboration" | "/developments" | "/acp" | "/commissions" | "/reports" | "/goals" | "/contracts" | "/account" | "/notification-settings";
   params?: Record<string, string>;
   /** Which unread count the row carries, when it has one. */
   badge?: "whatsapp" | "notifications";
@@ -53,6 +53,9 @@ export const MORE_GROUPS: MoreGroup[] = [
   {
     title: "Cont",
     rows: [
+      { key: "commissions", label: "Comisioane", detail: "Listă, totaluri și rapoarte", icon: "card", pathname: "/commissions" },
+      { key: "reports", label: "Rapoarte", detail: "Portofoliu, lead-uri și echipă", icon: "list", pathname: "/reports" },
+      { key: "goals", label: "Obiective", detail: "Ținte lunare și progres", icon: "checkcircle", pathname: "/goals" },
       { key: "account", label: "Cont", detail: "Profil, aspect și ieșire din cont", icon: "user", pathname: "/account" },
       { key: "notification-settings", label: "Setări notificări", detail: "Mementouri de vizionare", icon: "sliders", pathname: "/notification-settings" },
     ],

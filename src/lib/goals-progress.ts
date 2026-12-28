@@ -15,8 +15,9 @@ export function periodRange(period: string) {
   return { start: new Date(y, (m ?? 1) - 1, 1), end: new Date(y, m ?? 1, 1) };
 }
 
-export function goalRealized(goal: GoalLike, data: GoalData): number {
-  const { start, end } = periodRange(goal.period);
+/** `range` înlocuiește luna socotită pe ceasul local; îl dă serverul, care lucrează pe ora României. */
+export function goalRealized(goal: GoalLike, data: GoalData, range?: { start: Date; end: Date }): number {
+  const { start, end } = range ?? periodRange(goal.period);
   const inRange = (d: string) => {
     const t = new Date(d).getTime();
     return t >= start.getTime() && t < end.getTime();
@@ -41,4 +42,33 @@ export function goalRealized(goal: GoalLike, data: GoalData): number {
 
 export function goalPercent(realized: number, target: number) {
   return target > 0 ? Math.min(100, Math.round((realized / target) * 100)) : 0;
+}
+
+export const goalTone = (pct: number) => (pct >= 100 ? "success" : pct >= 50 ? "primary" : ("warning" as const));
+
+/** Ce arată pagina Obiective: obiectivele pe care le vede cel care cere, progresul lor și sumarul, grupate pe luni. */
+export function goalsBoard<T extends GoalLike>(
+  all: T[],
+  data: GoalData,
+  viewer: { userId: string | undefined; isAdmin: boolean },
+  rangeOf?: (period: string) => { start: Date; end: Date },
+) {
+  const goals = viewer.isAdmin ? all : all.filter((g) => g.user_id === viewer.userId || !g.user_id);
+  const computed = goals.map((g) => {
+    const realized = goalRealized(g, data, rangeOf?.(g.period));
+    const target = Number(g.target);
+    const pct = target > 0 ? Math.min(100, Math.round((realized / target) * 100)) : 0;
+    return { goal: g, realized, target, pct };
+  });
+  const map = new Map<string, typeof computed>();
+  for (const row of computed) {
+    const list = map.get(row.goal.period) ?? [];
+    list.push(row);
+    map.set(row.goal.period, list);
+  }
+  const byPeriod = Array.from(map.entries()).sort((a, b) => (a[0] < b[0] ? 1 : -1));
+  const done = computed.filter((c) => c.pct >= 100).length;
+  const risk = computed.filter((c) => c.pct < 50).length;
+  const average = computed.length > 0 ? Math.round(computed.reduce((s, c) => s + c.pct, 0) / computed.length) : 0;
+  return { computed, byPeriod, done, risk, average };
 }

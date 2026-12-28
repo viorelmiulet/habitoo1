@@ -307,6 +307,10 @@ export default function ContractScreen() {
             </View>
           ) : null}
 
+          <View className="overflow-hidden rounded-[20px] bg-card">
+            <NavRow first label="Adaugă comision" onPress={() => router.push({ pathname: "/commissions/edit", params: { contractId: contract.id } })} />
+          </View>
+
           {contract.translation ? (
             <View className="gap-[8px]">
               <SectionName>Traducere</SectionName>

@@ -99,6 +99,15 @@ import {
   getMobileOwnerListing,
   allocateMobileDevelopmentUnits,
   createMobileAcp,
+  getMobileCommission,
+  getMobileCommissionForm,
+  getMobileCommissionReport,
+  getMobileGoals,
+  getMobileReports,
+  listMobileCommissions,
+  saveMobileCommission,
+  saveMobileGoal,
+  setMobileCommissionStatus,
   createMobileAcpVersion,
   generateMobileAcpReport,
   getMobileAcp,
@@ -155,6 +164,8 @@ import { type ContractDetail, type ContractFilters, contractFilterInput, type Co
 import { problemKind, problemText, serverSentence } from "./problems";
 import { sampleContractCheck, sampleContractContact, sampleContractCreate, sampleContractForm, sampleContractInventory, sampleContractProperties, sampleContractProperty, sampleContractScan } from "./sample-data";
 import { sampleAcp, sampleAcpCreate, sampleAcpForm, sampleAcpList, sampleAcpNewVersion, sampleAcpOverride, sampleAcpReport, sampleAcpReports, sampleAcpReportUrl, sampleAcpRerun, sampleAcpReview, sampleAcpVersions } from "./sample-data";
+import { sampleCommission, sampleCommissionForm, sampleCommissionReport, sampleCommissions, sampleCommissionSave, sampleCommissionStatus, sampleGoals, sampleGoalSave, sampleReports } from "./sample-results";
+import { type CommissionDetail, type CommissionFilters, type CommissionForm, commissionListInput, type CommissionReport, commissionReportInput, type CommissionSave, type CommissionsPage, type CommissionStatus, type Currency, type Goals, type GoalSave, type ReportFilters, type Reports, reportsInput, resultsProblem } from "./results";
 import { type AcpDetail, type AcpForm, acpListInput, type AcpOverride, type AcpPage, acpProblem, type AcpReports, type AcpVersions } from "./acp";
 import { sampleDevelopment, sampleDevelopmentAllocate, sampleDevelopmentCandidates, sampleDevelopmentPortals, sampleDevelopmentPortalsSave, sampleDevelopmentResume, sampleDevelopments, sampleDevelopmentSave, sampleDevelopmentsResync, sampleDevelopmentStoria, sampleDevelopmentUnits } from "./sample-data";
 import { type DevelopmentCandidate, type DevelopmentDetail, type DevelopmentFilters, type DevelopmentForm, type DevelopmentPage, type DevelopmentPortals, developmentFilterInput, developmentProblem, type DevelopmentResync, type DevelopmentUnitsPage, NO_DEVELOPMENT_FILTERS } from "./developments";
@@ -366,6 +377,16 @@ type Store = {
   /** Without `confirm` the answer is the question to ask; with it the allocation starts on the server. */
   allocateDevelopmentUnits: (id: string, propertyIds: string[], confirm: boolean) => Promise<{ started: boolean; message: string }>;
   resyncDevelopments: (mode: "check" | "start") => Promise<DevelopmentResync>;
+  /** Comisioane, Obiective și Rapoarte: every figure comes computed by the CRM. */
+  fetchCommissions: (filters: CommissionFilters, currency: Currency, offset: number) => Promise<CommissionsPage>;
+  fetchCommission: (id: string) => Promise<CommissionDetail>;
+  fetchCommissionForm: (from: { id?: string | null; contractId?: string | null; propertyId?: string | null }) => Promise<CommissionForm>;
+  saveCommission: (input: CommissionSave) => Promise<{ id: string; message: string; repeated: boolean }>;
+  setCommissionStatus: (id: string, status: CommissionStatus, collectedAt: string) => Promise<{ ok: boolean; message: string }>;
+  fetchCommissionReport: (ask: { preset: string; from: string; to: string; agent: string; currency: Currency }) => Promise<CommissionReport>;
+  fetchGoals: () => Promise<Goals>;
+  saveGoal: (input: GoalSave) => Promise<{ id: string; message: string; repeated: boolean }>;
+  fetchReports: (filters: ReportFilters) => Promise<Reports>;
   fetchAcpList: (q: string, offset: number, propertyId?: string | null) => Promise<AcpPage>;
   fetchAcpForm: (q: string, propertyId?: string | null) => Promise<AcpForm>;
   createAcp: (input: { propertyId: string; title: string; sources: Record<string, boolean> }) => Promise<{ id: string; message: string }>;
@@ -446,6 +467,10 @@ export function ownerLoadProblem(error: unknown, what: "list" | "listing"): Owne
 }
 
 /** Why an Ansambluri screen could not load. */
+export function resultsLoadProblem(error: unknown, what: Parameters<typeof resultsProblem>[1]): OwnerProblem {
+  return resultsProblem(problemKind(error), what, serverSentence(error));
+}
+
 export function acpLoadProblem(error: unknown, what: "list" | "analysis" | "form" | "versions" | "reports"): OwnerProblem {
   return acpProblem(problemKind(error), what, serverSentence(error));
 }
@@ -1474,6 +1499,22 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const findDevelopmentCandidates = useCallback(async (id: string, q: string) => (isSampleData() ? sampleDevelopmentCandidates(q) : listMobileDevelopmentCandidates(q.trim() ? { id, q: q.trim().slice(0, 100) } : { id })), []);
   const allocateDevelopmentUnits = useCallback(async (id: string, propertyIds: string[], confirm: boolean) => (isSampleData() ? sampleDevelopmentAllocate(propertyIds, confirm) : allocateMobileDevelopmentUnits({ id, propertyIds, confirm })), []);
   const resyncDevelopments = useCallback(async (mode: "check" | "start") => (isSampleData() ? sampleDevelopmentsResync(mode) : resyncMobileDevelopments(mode === "start" ? { mode, confirm: true } : { mode })), []);
+  const fetchCommissions = useCallback(async (filters: CommissionFilters, currency: Currency, offset: number) => (isSampleData() ? sampleCommissions(filters, currency, offset) : listMobileCommissions(commissionListInput(filters, currency, offset))), []);
+  const fetchCommission = useCallback(async (id: string) => (isSampleData() ? sampleCommission(id) : getMobileCommission({ id })), []);
+  const fetchCommissionForm = useCallback(
+    async (from: { id?: string | null; contractId?: string | null; propertyId?: string | null }) =>
+      isSampleData() ? sampleCommissionForm(from) : getMobileCommissionForm({ ...(from.id ? { id: from.id } : {}), ...(from.contractId ? { contractId: from.contractId } : {}), ...(from.propertyId ? { propertyId: from.propertyId } : {}) }),
+    [],
+  );
+  const saveCommission = useCallback(async (input: CommissionSave) => (isSampleData() ? sampleCommissionSave(input) : saveMobileCommission(input)), []);
+  const setCommissionStatus = useCallback(
+    async (id: string, status: CommissionStatus, collectedAt: string) => (isSampleData() ? sampleCommissionStatus(id, status, collectedAt) : setMobileCommissionStatus({ id, status, ...(status === "collected" && collectedAt ? { collectedAt } : {}) })),
+    [],
+  );
+  const fetchCommissionReport = useCallback(async (ask: { preset: string; from: string; to: string; agent: string; currency: Currency }) => (isSampleData() ? sampleCommissionReport(ask) : getMobileCommissionReport(commissionReportInput(ask))), []);
+  const fetchGoals = useCallback(async () => (isSampleData() ? sampleGoals() : getMobileGoals()), []);
+  const saveGoal = useCallback(async (input: GoalSave) => (isSampleData() ? sampleGoalSave(input) : saveMobileGoal(input)), []);
+  const fetchReports = useCallback(async (filters: ReportFilters) => (isSampleData() ? sampleReports(filters) : getMobileReports(reportsInput(filters))), []);
   const fetchAcpList = useCallback(async (q: string, offset: number, propertyId?: string | null) => (isSampleData() ? sampleAcpList(q, offset, propertyId) : listMobileAcp(acpListInput(q, offset, propertyId))), []);
   const fetchAcpForm = useCallback(async (q: string, propertyId?: string | null) => (isSampleData() ? sampleAcpForm(q, propertyId) : getMobileAcpForm({ ...(q.trim() ? { q: q.trim().slice(0, 100) } : {}), ...(propertyId ? { propertyId } : {}) })), []);
   const createAcp = useCallback(
@@ -1727,6 +1768,15 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       findDevelopmentCandidates,
       allocateDevelopmentUnits,
       resyncDevelopments,
+      fetchCommissions,
+      fetchCommission,
+      fetchCommissionForm,
+      saveCommission,
+      setCommissionStatus,
+      fetchCommissionReport,
+      fetchGoals,
+      saveGoal,
+      fetchReports,
       fetchAcpList,
       fetchAcpForm,
       createAcp,
@@ -1757,7 +1807,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       createContract,
       saveContractInventory,
     }),
-    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchCommissions, fetchCommission, fetchCommissionForm, saveCommission, setCommissionStatus, fetchCommissionReport, fetchGoals, saveGoal, fetchReports, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

@@ -1513,3 +1513,186 @@ export const AcpReportAsk = z.object({ id: z.uuid(), includeAppendix: z.boolean(
 export const AcpReportUrlAsk = z.object({ reportId: z.uuid() });
 /** Adresa temporară a PDF-ului (10 minute); nu se păstrează pe telefon. */
 export const AcpReportUrl = z.object({ url: z.string() });
+
+// ───────────────────────── Comisioane, Obiective și Rapoarte (MB9) ─────────────────────────
+const resultChoice = z.object({ value: z.string(), label: z.string() });
+const resultLine = z.object({ label: z.string(), value: z.string() });
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const dayOrEmpty = z.union([day, z.literal("")]);
+const displayCurrency = z.enum(["EUR", "RON"]);
+const amountText = z.string().trim().max(30);
+const barRow = z.object({ label: z.string(), value: z.string(), share: z.number() });
+
+export const CommissionsAsk = z.object({
+  from: dayOrEmpty.optional(),
+  to: dayOrEmpty.optional(),
+  agent: z.string().max(40).optional(),
+  kind: z.string().max(20).optional(),
+  ptype: z.string().max(40).optional(),
+  status: z.string().max(20).optional(),
+  /** Moneda de afișare; sumele se convertesc cu cursul păstrat pe fiecare comision, ca pe site. */
+  currency: displayCurrency.optional(),
+  offset: z.number().int().min(0).max(100000).optional(),
+});
+const CommissionChoices = z.object({
+  agents: z.array(resultChoice),
+  kinds: z.array(resultChoice),
+  types: z.array(resultChoice),
+  payers: z.array(resultChoice),
+  statuses: z.array(resultChoice),
+  currencies: z.array(resultChoice),
+});
+export const CommissionsPage = z.object({
+  isAdmin: z.boolean(),
+  description: z.string(),
+  currency: z.string(),
+  commissions: z.array(
+    z.object({
+      id: z.uuid(), title: z.string(), line: z.string(), agency: z.string(), agent: z.string(), statusLabel: z.string(), tone: z.string(),
+      editable: z.boolean(), lock: z.string().nullable(),
+    }),
+  ),
+  total: z.number(),
+  nextOffset: z.number().nullable(),
+  /** Totalurile tuturor comisioanelor filtrate, nu doar ale paginii. */
+  totals: z.object({ count: z.string(), currency: z.string(), lines: z.array(resultLine) }),
+  choices: CommissionChoices,
+  webNote: z.string(),
+});
+
+export const CommissionAsk = z.object({ id: z.uuid() });
+export const CommissionDetail = z.object({
+  id: z.uuid(), title: z.string(), status: z.string(), statusLabel: z.string(), tone: z.string(), collectedAt: z.string().nullable(),
+  editable: z.boolean(), lock: z.string().nullable(), rows: z.array(resultLine), statuses: z.array(resultChoice),
+});
+export const CommissionStatusAsk = z.object({ id: z.uuid(), status: z.enum(["pending", "collected", "cancelled"]), collectedAt: dayOrEmpty.optional() });
+export const ResultDone = z.object({ ok: z.boolean(), message: z.string() });
+
+const CommissionValues = z.object({
+  agentId: z.string().max(40),
+  transactionDate: day,
+  transactionKind: z.enum(["sale", "rent"]),
+  propertyType: z.string().max(40),
+  propertyId: z.uuid().nullable(),
+  contactId: z.uuid().nullable(),
+  locationText: z.string().max(300),
+  transactionValue: amountText,
+  agencyCommission: amountText,
+  agentAmount: amountText,
+  currency: displayCurrency,
+  payer: z.enum(["buyer", "seller", "owner", "tenant"]),
+  status: z.enum(["pending", "collected", "cancelled"]),
+  collectedAt: dayOrEmpty,
+  notes: z.string().max(4000),
+});
+/** Aceleași câmpuri, cum pleacă spre telefon: alegerile sunt text, ca o valoare nouă a serverului să nu strice o versiune instalată. */
+const CommissionValuesOut = CommissionValues.extend({ transactionDate: z.string(), transactionKind: z.string(), currency: z.string(), payer: z.string(), status: z.string(), collectedAt: z.string(), locationText: z.string(), notes: z.string(), propertyType: z.string(), agentId: z.string(), transactionValue: z.string(), agencyCommission: z.string(), agentAmount: z.string() });
+export const CommissionFormAsk = z.object({ id: z.uuid().optional(), contractId: z.uuid().optional(), propertyId: z.uuid().optional() });
+export const CommissionForm = z.object({
+  title: z.string(),
+  id: z.uuid().nullable(),
+  /** Cheia cererii pentru un comision nou: aceeași cheie trimisă de două ori nu creează două înregistrări. */
+  key: z.uuid().nullable(),
+  isAdmin: z.boolean(),
+  values: CommissionValuesOut,
+  propertyLabel: z.string().nullable(),
+  contactLabel: z.string().nullable(),
+  choices: CommissionChoices,
+});
+export const CommissionSaveAsk = z.object({ id: z.uuid().optional(), key: z.uuid().optional(), values: CommissionValues });
+export const ResultSaved = z.object({ id: z.uuid(), message: z.string(), repeated: z.boolean() });
+
+export const CommissionReportAsk = z.object({
+  preset: z.enum(["week", "month", "year", "custom"]).optional(),
+  from: dayOrEmpty.optional(),
+  to: dayOrEmpty.optional(),
+  agent: z.string().max(40).optional(),
+  currency: displayCurrency.optional(),
+});
+export const CommissionReport = z.object({
+  preset: z.string(),
+  presets: z.array(resultChoice),
+  currency: z.string(),
+  from: z.string(),
+  to: z.string(),
+  range: z.string(),
+  isAdmin: z.boolean(),
+  agents: z.array(resultChoice),
+  kpis: z.array(z.object({ label: z.string(), value: z.string(), tone: z.string(), previous: z.string(), lastYear: z.string() })),
+  monthly: z.object({
+    title: z.string(), note: z.string(), currentLabel: z.string(), lastYearLabel: z.string(),
+    rows: z.array(z.object({ label: z.string(), current: z.string(), currentShare: z.number(), lastYear: z.string(), lastYearShare: z.number() })),
+  }),
+  breakdowns: z.array(z.object({ title: z.string(), note: z.string(), rows: z.array(barRow.extend({ count: z.number() })) })),
+  empty: z.string().nullable(),
+  webNote: z.string(),
+});
+
+export const Goals = z.object({
+  canManage: z.boolean(),
+  description: z.string(),
+  meta: z.array(z.object({ label: z.string(), tone: z.string() })),
+  summary: z.array(z.object({ label: z.string(), value: z.string(), tone: z.string() })),
+  periods: z.array(
+    z.object({
+      period: z.string(), label: z.string(), count: z.string(),
+      goals: z.array(
+        z.object({
+          id: z.uuid(), metric: z.string(), metricLabel: z.string(), who: z.string(), userId: z.uuid().nullable(), period: z.string(),
+          pct: z.number(), percent: z.string(), tone: z.string(), realized: z.string(), target: z.string(), manual: z.string(),
+          targetValue: z.string(), progressValue: z.string(),
+        }),
+      ),
+    }),
+  ),
+  empty: z.object({ title: z.string(), description: z.string() }).nullable(),
+  choices: z.object({ metrics: z.array(resultChoice), agents: z.array(resultChoice) }),
+  defaults: z.object({ metric: z.string(), target: z.string(), period: z.string(), userId: z.string() }),
+  /** Cheia cererii pentru un obiectiv nou; lipsește la cine nu poate seta obiective. */
+  key: z.uuid().nullable(),
+  webNote: z.string(),
+});
+export const GoalSaveAsk = z.object({
+  id: z.uuid().optional(),
+  key: z.uuid().optional(),
+  metric: z.string().max(40),
+  target: amountText,
+  period: z.string().trim().max(7),
+  /** Gol = toată agenția. */
+  userId: z.union([z.uuid(), z.literal("")]),
+  progress: amountText.optional(),
+});
+
+export const ReportsAsk = z.object({
+  period: z.enum(["month", "3months", "6months", "year", "custom"]).optional(),
+  from: dayOrEmpty.optional(),
+  to: dayOrEmpty.optional(),
+  agentId: z.string().max(40).optional(),
+  source: z.string().max(200).optional(),
+  txKind: z.string().max(20).optional(),
+});
+const reportBars = z.object({ title: z.string(), rows: z.array(barRow), empty: z.string().nullable() });
+export const Reports = z.object({
+  period: z.string(),
+  periods: z.array(resultChoice),
+  from: z.string(),
+  to: z.string(),
+  agentId: z.string(),
+  source: z.string(),
+  txKind: z.string(),
+  range: z.string(),
+  choices: z.object({ agents: z.array(resultChoice), sources: z.array(resultChoice), kinds: z.array(resultChoice) }),
+  kpis: z.array(z.object({ label: z.string(), value: z.string(), hint: z.string(), tone: z.string() })),
+  charts: z.array(reportBars),
+  weeks: z.object({
+    title: z.string(), series: z.array(z.string()),
+    rows: z.array(z.object({ label: z.string(), values: z.array(z.number()), total: z.string(), share: z.number() })),
+    empty: z.string().nullable(),
+  }),
+  agents: z.object({
+    title: z.string(), note: z.string(), columns: z.array(z.string()),
+    rows: z.array(z.object({ id: z.string(), name: z.string(), values: z.array(z.number()) })),
+    empty: z.string().nullable(),
+  }),
+  webNote: z.string(),
+});

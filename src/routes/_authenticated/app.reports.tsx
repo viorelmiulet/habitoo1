@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   Bar,
   BarChart,
@@ -40,7 +40,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { downloadCsv } from "@/lib/crm";
 import { formatMoney } from "@/lib/format";
-import { leadStageLabels, propertyStatusLabels, transactionLabels } from "@/lib/labels";
+import { transactionLabels } from "@/lib/labels";
+import { reportSummary, type PeriodOption } from "@/lib/reports-summary";
 import { appHead } from "@/components/app/app-head";
 import { TeamPortfolioReport } from "@/components/app/dashboard/TeamPortfolioReport";
 import { useCurrentUser } from "@/hooks/use-session";
@@ -57,28 +58,6 @@ const pieColors = [
   "var(--color-chart-4)",
   "var(--color-chart-5)",
 ];
-
-type PeriodOption = "month" | "3months" | "6months" | "year" | "custom";
-
-function periodBounds(period: PeriodOption, from: string, to: string) {
-  const now = new Date();
-  if (period === "custom" && from && to) return { start: new Date(from), end: new Date(to) };
-  const end = now;
-  const start = new Date(now);
-  if (period === "month") start.setMonth(now.getMonth() - 1);
-  else if (period === "3months") start.setMonth(now.getMonth() - 3);
-  else if (period === "6months") start.setMonth(now.getMonth() - 6);
-  else if (period === "year") start.setFullYear(now.getFullYear() - 1);
-  return { start, end };
-}
-
-function weekKey(date: Date) {
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  const day = d.getDay() || 7;
-  d.setDate(d.getDate() - day + 1);
-  return d.toISOString().slice(0, 10);
-}
 
 function ReportsPage() {
   const { data: user } = useCurrentUser();
@@ -113,93 +92,12 @@ function ReportsPage() {
     },
   });
 
-  const { start, end } = periodBounds(period, from, to);
-  const inRange = (d: string) => {
-    const t = new Date(d).getTime();
-    return t >= start.getTime() && t <= end.getTime();
-  };
-
-  const properties = (data?.properties ?? []).filter(
-    (p) =>
-      (agentId === "all" || p.assigned_to === agentId) &&
-      (txKind === "all" || p.transaction_kind === txKind),
+  const {
+    byStatus, bySource, byStage, perAgent, activityByWeek, won, lost, qualified, conversion, sold, rented, expired, active, sources, newProperties, newLeads,
+  } = reportSummary(
+    { properties: data?.properties ?? [], leads: data?.leads ?? [], activities: data?.activities ?? [], profiles: data?.profiles ?? [] },
+    { period, from, to, agentId, source, txKind },
   );
-  const leads = (data?.leads ?? []).filter(
-    (l) =>
-      (agentId === "all" || l.assigned_to === agentId) && (source === "all" || l.source === source),
-  );
-  const activities = (data?.activities ?? []).filter(
-    (a) => agentId === "all" || a.assigned_to === agentId,
-  );
-
-  const propertiesInPeriod = properties.filter((p) => inRange(p.created_at));
-  const leadsInPeriod = leads.filter((l) => inRange(l.created_at));
-  const activitiesInPeriod = activities.filter((a) => inRange(a.starts_at));
-
-  const byStatus = Object.entries(
-    properties.reduce<Record<string, number>>((acc, p) => {
-      acc[p.status] = (acc[p.status] ?? 0) + 1;
-      return acc;
-    }, {}),
-  ).map(([k, v]) => ({ name: propertyStatusLabels[k] ?? k, value: v }));
-
-  const bySource = Object.entries(
-    leadsInPeriod.reduce<Record<string, number>>((acc, l) => {
-      const key = l.source ?? "necunoscut";
-      acc[key] = (acc[key] ?? 0) + 1;
-      return acc;
-    }, {}),
-  ).map(([k, v]) => ({ name: k, value: v }));
-
-  const byStage = Object.entries(
-    leadsInPeriod.reduce<Record<string, number>>((acc, l) => {
-      acc[l.stage] = (acc[l.stage] ?? 0) + 1;
-      return acc;
-    }, {}),
-  ).map(([k, v]) => ({ name: leadStageLabels[k] ?? k, leaduri: v }));
-
-  const perAgent = (data?.profiles ?? []).map((p) => ({
-    id: p.id,
-    name: p.full_name?.split(" ")[0] ?? "Agent",
-    proprietati: properties.filter((x) => x.assigned_to === p.id).length,
-    leaduri: leads.filter((x) => x.assigned_to === p.id).length,
-    activitati: activities.filter((x) => x.assigned_to === p.id).length,
-    vizionari: activities.filter((x) => x.assigned_to === p.id && x.kind === "viewing").length,
-    tranzactii: leads.filter((x) => x.assigned_to === p.id && x.stage === "won").length,
-  }));
-
-  const activityByWeek = useMemo(() => {
-    const buckets = new Map<
-      string,
-      { week: string; apeluri: number; intalniri: number; vizionari: number; task: number }
-    >();
-    for (const a of activitiesInPeriod) {
-      const k = weekKey(new Date(a.starts_at));
-      if (!buckets.has(k))
-        buckets.set(k, { week: k.slice(5), apeluri: 0, intalniri: 0, vizionari: 0, task: 0 });
-      const b = buckets.get(k)!;
-      if (a.kind === "call") b.apeluri += 1;
-      else if (a.kind === "meeting") b.intalniri += 1;
-      else if (a.kind === "viewing") b.vizionari += 1;
-      else if (a.kind === "task") b.task += 1;
-    }
-    return [...buckets.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([, v]) => v);
-  }, [activitiesInPeriod]);
-
-  const won = leadsInPeriod.filter((l) => l.stage === "won").length;
-  const lost = leadsInPeriod.filter((l) => l.stage === "lost").length;
-  const qualified = leadsInPeriod.filter((l) =>
-    ["qualified", "viewing", "offer", "negotiation", "transaction", "won"].includes(l.stage),
-  ).length;
-  const conversion = leadsInPeriod.length > 0 ? Math.round((won / leadsInPeriod.length) * 100) : 0;
-  const sold = properties.filter((p) => p.status === "sold" && inRange(p.updated_at)).length;
-  const rented = properties.filter((p) => p.status === "rented" && inRange(p.updated_at)).length;
-  const expired = properties.filter((p) => p.status === "expired").length;
-  const active = properties.filter((p) => p.status === "active").length;
-
-  const sources = Array.from(
-    new Set((data?.leads ?? []).map((l) => l.source).filter(Boolean)),
-  ) as string[];
 
   return (
     <>
@@ -305,12 +203,12 @@ function ReportsPage() {
         <KpiCard
           label="Proprietăți active"
           value={active}
-          hint={`${propertiesInPeriod.length} noi în perioadă`}
+          hint={`${newProperties} noi în perioadă`}
           icon={Building2}
         />
         <KpiCard
           label="Lead-uri noi"
-          value={leadsInPeriod.length}
+          value={newLeads}
           tone="accent"
           hint={`${qualified} calificate`}
           icon={Flame}

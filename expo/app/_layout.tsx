@@ -152,6 +152,13 @@ export default function RootLayout() {
                         <Stack.Screen name="acp/[id]" options={{ title: "Analiză" }} />
                         <Stack.Screen name="acp/versions" options={{ title: "Versiuni analiză" }} />
                         <Stack.Screen name="acp/report" options={{ title: "Raport pentru client" }} />
+                        <Stack.Screen name="commissions/index" options={{ title: "Comisioane" }} />
+                        <Stack.Screen name="commissions/[id]" options={{ title: "Comision" }} />
+                        <Stack.Screen name="commissions/edit" options={{ title: "Adaugă comision" }} />
+                        <Stack.Screen name="commissions/report" options={{ title: "Rapoarte comisioane" }} />
+                        <Stack.Screen name="goals/index" options={{ title: "Obiective" }} />
+                        <Stack.Screen name="goals/edit" options={{ title: "Obiectiv" }} />
+                        <Stack.Screen name="reports/index" options={{ title: "Rapoarte" }} />
                         <Stack.Screen name="developments/index" options={{ title: "Ansambluri" }} />
                         <Stack.Screen name="developments/[id]" options={{ title: "Ansamblu" }} />
                         <Stack.Screen name="developments/portals" options={{ title: "Portalurile ansamblului" }} />

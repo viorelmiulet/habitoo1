@@ -6897,6 +6897,718 @@
       }
     },
     {
+      "name": "getMobileCommission",
+      "method": "GET",
+      "path": "/api/public/mobile/commissions/$id",
+      "file": "src/routes/api/public/mobile/commissions.$id.ts",
+      "summary": "Fișa unui comision, cu sumele în moneda în care a fost salvat și cu stările pe care le poate primi.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "tone": {
+            "type": "string"
+          },
+          "collectedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "lock": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "statusLabel",
+          "tone",
+          "collectedAt",
+          "editable",
+          "lock",
+          "rows",
+          "statuses"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileCommissionForm",
+      "method": "GET",
+      "path": "/api/public/mobile/commissions/form",
+      "file": "src/routes/api/public/mobile/commissions.form.ts",
+      "summary": "Formularul unui comision: gol, precompletat dintr-un contract sau dintr-o proprietate, ori cu valorile unui comision salvat.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "contractId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isAdmin": {
+            "type": "boolean"
+          },
+          "values": {
+            "type": "object",
+            "properties": {
+              "agentId": {
+                "type": "string"
+              },
+              "transactionDate": {
+                "type": "string"
+              },
+              "transactionKind": {
+                "type": "string"
+              },
+              "propertyType": {
+                "type": "string"
+              },
+              "propertyId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "contactId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "locationText": {
+                "type": "string"
+              },
+              "transactionValue": {
+                "type": "string"
+              },
+              "agencyCommission": {
+                "type": "string"
+              },
+              "agentAmount": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string"
+              },
+              "payer": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "collectedAt": {
+                "type": "string"
+              },
+              "notes": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "agentId",
+              "transactionDate",
+              "transactionKind",
+              "propertyType",
+              "propertyId",
+              "contactId",
+              "locationText",
+              "transactionValue",
+              "agencyCommission",
+              "agentAmount",
+              "currency",
+              "payer",
+              "status",
+              "collectedAt",
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "propertyLabel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contactLabel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "choices": {
+            "type": "object",
+            "properties": {
+              "agents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "types": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "payers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "statuses": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "currencies": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "agents",
+              "kinds",
+              "types",
+              "payers",
+              "statuses",
+              "currencies"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "title",
+          "id",
+          "key",
+          "isAdmin",
+          "values",
+          "propertyLabel",
+          "contactLabel",
+          "choices"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileCommissionReport",
+      "method": "GET",
+      "path": "/api/public/mobile/commissions/report",
+      "file": "src/routes/api/public/mobile/commissions.report.ts",
+      "summary": "Raportul de comisioane pe perioada aleasă, cu indicatorii, comparațiile și împărțirile site-ului, în moneda de afișare.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "preset": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month",
+              "year",
+              "custom"
+            ]
+          },
+          "from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ]
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ]
+          },
+          "agent": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "EUR",
+              "RON"
+            ]
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "preset": {
+            "type": "string"
+          },
+          "presets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "currency": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "range": {
+            "type": "string"
+          },
+          "isAdmin": {
+            "type": "boolean"
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "kpis": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                },
+                "tone": {
+                  "type": "string"
+                },
+                "previous": {
+                  "type": "string"
+                },
+                "lastYear": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value",
+                "tone",
+                "previous",
+                "lastYear"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "monthly": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "currentLabel": {
+                "type": "string"
+              },
+              "lastYearLabel": {
+                "type": "string"
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "current": {
+                      "type": "string"
+                    },
+                    "currentShare": {
+                      "type": "number"
+                    },
+                    "lastYear": {
+                      "type": "string"
+                    },
+                    "lastYearShare": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "current",
+                    "currentShare",
+                    "lastYear",
+                    "lastYearShare"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "title",
+              "note",
+              "currentLabel",
+              "lastYearLabel",
+              "rows"
+            ],
+            "additionalProperties": false
+          },
+          "breakdowns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "rows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "share": {
+                        "type": "number"
+                      },
+                      "count": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "value",
+                      "share",
+                      "count"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "title",
+                "note",
+                "rows"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "empty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "webNote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "preset",
+          "presets",
+          "currency",
+          "from",
+          "to",
+          "range",
+          "isAdmin",
+          "agents",
+          "kpis",
+          "monthly",
+          "breakdowns",
+          "empty",
+          "webNote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileContact",
       "method": "GET",
       "path": "/api/public/mobile/contacts/$id",
@@ -9933,6 +10645,294 @@
       }
     },
     {
+      "name": "getMobileGoals",
+      "method": "GET",
+      "path": "/api/public/mobile/goals",
+      "file": "src/routes/api/public/mobile/goals.ts",
+      "summary": "Obiectivele pe care le vede cel care cere, pe luni, cu progresul calculat din datele CRM ca pe site.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "canManage": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          },
+          "meta": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "tone": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "tone"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "summary": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                },
+                "tone": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value",
+                "tone"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "period": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "string"
+                },
+                "goals": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                      },
+                      "metric": {
+                        "type": "string"
+                      },
+                      "metricLabel": {
+                        "type": "string"
+                      },
+                      "who": {
+                        "type": "string"
+                      },
+                      "userId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "period": {
+                        "type": "string"
+                      },
+                      "pct": {
+                        "type": "number"
+                      },
+                      "percent": {
+                        "type": "string"
+                      },
+                      "tone": {
+                        "type": "string"
+                      },
+                      "realized": {
+                        "type": "string"
+                      },
+                      "target": {
+                        "type": "string"
+                      },
+                      "manual": {
+                        "type": "string"
+                      },
+                      "targetValue": {
+                        "type": "string"
+                      },
+                      "progressValue": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "metric",
+                      "metricLabel",
+                      "who",
+                      "userId",
+                      "period",
+                      "pct",
+                      "percent",
+                      "tone",
+                      "realized",
+                      "target",
+                      "manual",
+                      "targetValue",
+                      "progressValue"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "period",
+                "label",
+                "count",
+                "goals"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "empty": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "description"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "choices": {
+            "type": "object",
+            "properties": {
+              "metrics": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "agents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "metrics",
+              "agents"
+            ],
+            "additionalProperties": false
+          },
+          "defaults": {
+            "type": "object",
+            "properties": {
+              "metric": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string"
+              },
+              "period": {
+                "type": "string"
+              },
+              "userId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "metric",
+              "target",
+              "period",
+              "userId"
+            ],
+            "additionalProperties": false
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "webNote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "canManage",
+          "description",
+          "meta",
+          "summary",
+          "periods",
+          "empty",
+          "choices",
+          "defaults",
+          "key",
+          "webNote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileHabi",
       "method": "GET",
       "path": "/api/public/mobile/habi",
@@ -12068,6 +13068,399 @@
       }
     },
     {
+      "name": "getMobileReports",
+      "method": "GET",
+      "path": "/api/public/mobile/reports",
+      "file": "src/routes/api/public/mobile/reports.ts",
+      "summary": "Rapoarte → Rezumat: aceleași perioade, filtre și cifre ca pe site, din datele pe care le vede cel care cere.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "month",
+              "3months",
+              "6months",
+              "year",
+              "custom"
+            ]
+          },
+          "from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ]
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ]
+          },
+          "agentId": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "txKind": {
+            "type": "string",
+            "maxLength": 20
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string"
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "agentId": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "txKind": {
+            "type": "string"
+          },
+          "range": {
+            "type": "string"
+          },
+          "choices": {
+            "type": "object",
+            "properties": {
+              "agents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "agents",
+              "sources",
+              "kinds"
+            ],
+            "additionalProperties": false
+          },
+          "kpis": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                },
+                "hint": {
+                  "type": "string"
+                },
+                "tone": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value",
+                "hint",
+                "tone"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "charts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "rows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "share": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "value",
+                      "share"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "empty": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "title",
+                "rows",
+                "empty"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "weeks": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "series": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "values": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "total": {
+                      "type": "string"
+                    },
+                    "share": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "values",
+                    "total",
+                    "share"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "empty": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "title",
+              "series",
+              "rows",
+              "empty"
+            ],
+            "additionalProperties": false
+          },
+          "agents": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "values": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "values"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "empty": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "title",
+              "note",
+              "columns",
+              "rows",
+              "empty"
+            ],
+            "additionalProperties": false
+          },
+          "webNote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "period",
+          "periods",
+          "from",
+          "to",
+          "agentId",
+          "source",
+          "txKind",
+          "range",
+          "choices",
+          "kpis",
+          "charts",
+          "weeks",
+          "agents",
+          "webNote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileRequest",
       "method": "GET",
       "path": "/api/public/mobile/requests/$id",
@@ -14197,6 +15590,335 @@
           "outgoing",
           "incoming",
           "incomingPending"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobileCommissions",
+      "method": "GET",
+      "path": "/api/public/mobile/commissions",
+      "file": "src/routes/api/public/mobile/commissions.ts",
+      "summary": "Comisioanele pe care le vede cel care cere (agentul pe ale lui, administratorul pe ale agenției), cu filtrele și totalurile site-ului, câte 30.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ]
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ]
+          },
+          "agent": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "ptype": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "EUR",
+              "RON"
+            ]
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "isAdmin": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "commissions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "string"
+                },
+                "agency": {
+                  "type": "string"
+                },
+                "agent": {
+                  "type": "string"
+                },
+                "statusLabel": {
+                  "type": "string"
+                },
+                "tone": {
+                  "type": "string"
+                },
+                "editable": {
+                  "type": "boolean"
+                },
+                "lock": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "line",
+                "agency",
+                "agent",
+                "statusLabel",
+                "tone",
+                "editable",
+                "lock"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "nextOffset": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string"
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "count",
+              "currency",
+              "lines"
+            ],
+            "additionalProperties": false
+          },
+          "choices": {
+            "type": "object",
+            "properties": {
+              "agents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "types": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "payers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "statuses": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "currencies": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "agents",
+              "kinds",
+              "types",
+              "payers",
+              "statuses",
+              "currencies"
+            ],
+            "additionalProperties": false
+          },
+          "webNote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "isAdmin",
+          "description",
+          "currency",
+          "commissions",
+          "total",
+          "nextOffset",
+          "totals",
+          "choices",
+          "webNote"
         ],
         "additionalProperties": false
       }
@@ -18303,6 +20025,177 @@
       }
     },
     {
+      "name": "saveMobileCommission",
+      "method": "POST",
+      "path": "/api/public/mobile/commissions",
+      "file": "src/routes/api/public/mobile/commissions.ts",
+      "summary": "Adaugă sau modifică un comision după regulile site-ului; aceeași cheie trimisă de două ori nu creează două comisioane.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "values": {
+            "type": "object",
+            "properties": {
+              "agentId": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "transactionDate": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "transactionKind": {
+                "type": "string",
+                "enum": [
+                  "sale",
+                  "rent"
+                ]
+              },
+              "propertyType": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "propertyId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "contactId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "locationText": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "transactionValue": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "agencyCommission": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "agentAmount": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "EUR",
+                  "RON"
+                ]
+              },
+              "payer": {
+                "type": "string",
+                "enum": [
+                  "buyer",
+                  "seller",
+                  "owner",
+                  "tenant"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "collected",
+                  "cancelled"
+                ]
+              },
+              "collectedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "string",
+                    "const": ""
+                  }
+                ]
+              },
+              "notes": {
+                "type": "string",
+                "maxLength": 4000
+              }
+            },
+            "required": [
+              "agentId",
+              "transactionDate",
+              "transactionKind",
+              "propertyType",
+              "propertyId",
+              "contactId",
+              "locationText",
+              "transactionValue",
+              "agencyCommission",
+              "agentAmount",
+              "currency",
+              "payer",
+              "status",
+              "collectedAt",
+              "notes"
+            ]
+          }
+        },
+        "required": [
+          "values"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "message": {
+            "type": "string"
+          },
+          "repeated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "message",
+          "repeated"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "saveMobileDevelopmentPortals",
       "method": "POST",
       "path": "/api/public/mobile/developments/$id/portals",
@@ -18381,6 +20274,88 @@
           "saved",
           "message",
           "question"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "saveMobileGoal",
+      "method": "POST",
+      "path": "/api/public/mobile/goals",
+      "file": "src/routes/api/public/mobile/goals.ts",
+      "summary": "Creează sau modifică un obiectiv; doar administratorul agenției. Aceeași cheie trimisă de două ori nu creează două obiective.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "metric": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "period": {
+            "type": "string",
+            "maxLength": 7
+          },
+          "userId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ]
+          },
+          "progress": {
+            "type": "string",
+            "maxLength": 30
+          }
+        },
+        "required": [
+          "metric",
+          "target",
+          "period",
+          "userId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "message": {
+            "type": "string"
+          },
+          "repeated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "message",
+          "repeated"
         ],
         "additionalProperties": false
       }
@@ -19858,6 +21833,66 @@
           "messages",
           "canChangeStatus",
           "statuses"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "setMobileCommissionStatus",
+      "method": "POST",
+      "path": "/api/public/mobile/commissions/$id",
+      "file": "src/routes/api/public/mobile/commissions.$id.ts",
+      "summary": "Schimbă starea unui comision pe care cel care cere îl poate modifica; data încasării rămâne doar la „Încasat”.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "collected",
+              "cancelled"
+            ]
+          },
+          "collectedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "message"
         ],
         "additionalProperties": false
       }
@@ -22608,7 +24643,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:6c84a52fb4e720ce0465b3f1f1fc87c156b5999eb5db9c3b61ce1a0d8080a555",
+    "src/lib/api-schemas/mobile.ts": "sha256:bc85ee4a74bd460bdda72a71ec44f8334ba024802bd3ea1aa9fcec78f5e8c9de",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -22616,7 +24651,7 @@
     "src/lib/collaboration-import.ts": "sha256:09eb42365f2677f54ec1f55d8ac2efa26b8509b346fdd7315422d4d55ffee6a6",
     "src/lib/collaboration.functions.ts": "sha256:187457b79f65cde904d0a774c7b6adc26a08cb85c7039018a341f72d8fdf289b",
     "src/lib/collector/engine.server.ts": "sha256:f63ca9024b0d08bc7f4375ef987b5f9d2847e38696ce0d809863f08738ad3063",
-    "src/lib/commissions-rates.server.ts": "sha256:19562a6fe5e5225b88e6c84639c5854b1ccb4c6faabe59b9e368ec4187c81b3d",
+    "src/lib/commissions-rates.server.ts": "sha256:00cbf4cd6f43d66d096334e258d5b92dcda4a120ca279a3eb2ce6670e7eb1d55",
     "src/lib/company-lookup.ts": "sha256:c73f54f1c8983b1bc4e58f7a3ecb20c4f1ac4772cd5fc210959073cfd73a9719",
     "src/lib/db-deadlock.ts": "sha256:097850b20455adf13f081c736c4a3ae3cb8dcd6f22f249df653addabec96d245",
     "src/lib/developments/clone-jobs.server.ts": "sha256:6265c267870e6545e5f7aa84625fd43da97801b26d97ef4367f6bf0e8227d327",
@@ -22691,6 +24726,7 @@
     "src/lib/mobile-portals.ts": "sha256:4a5670c46477c22ffccbc32e267c561b3cca540f1618db848f6120347e7192d7",
     "src/lib/mobile-property.ts": "sha256:f80c0ef63fa50f7cf3c1ad1122c2c67c2ca3fd150c18d0dda00d890900c868ec",
     "src/lib/mobile-publishing-extras.ts": "sha256:f60ef88a19e426819d4cc8eb72c8b689b22e6df6122dd165a5ffa8e13462870b",
+    "src/lib/mobile-results.server.ts": "sha256:edc2a150471ffe161530a00ad59a28be567bc19c8620f00d8ebf124516ee3e26",
     "src/lib/neutral-image.ts": "sha256:c7498c97b6bc81c8d1f228bc74dac097d993f21bfd57a63167b648967d760d24",
     "src/lib/org-access.server.ts": "sha256:feea7cf37117c98e8968baaabdf8e8ec7588f46033ed79ae77703c504596a26c",
     "src/lib/org-access.ts": "sha256:e3e0d9dbc848a33d6e7e3ead91183c212e8cb7056fb20e08a602e4ebb70fe2ea",
@@ -22968,6 +25004,10 @@
     "src/routes/api/public/mobile/collaboration.proposals.$id.ts": "sha256:03d2ae925d90660d89804fb5e14418c56f63f6726474686a7f2ef112ddffeece",
     "src/routes/api/public/mobile/collaboration.proposals.ts": "sha256:f59e413ab322c5d41ff5603a071b90740639cdf9f0b5b3137ee1d24e65ceced5",
     "src/routes/api/public/mobile/collaboration.ts": "sha256:757d1592e39d03e0b3f242689ffaa90aee646395845862e1d357bfdc4c7c93c5",
+    "src/routes/api/public/mobile/commissions.$id.ts": "sha256:2d983e811b9735b846e8a3f4be843a6485f6bee6392bdcb7b0131e621b6a3c47",
+    "src/routes/api/public/mobile/commissions.form.ts": "sha256:426ceef0a73b40a052bd4a514aaa7d2d45cb9d220be1640cbe59b2217a2432b6",
+    "src/routes/api/public/mobile/commissions.report.ts": "sha256:276bb25bd9e4f51125263df916f4a0359742a223b2bcc8cec2d3f4324e20f84b",
+    "src/routes/api/public/mobile/commissions.ts": "sha256:8449da3185854d0d6c4a90a91fe988704746f6e2885aede289810a38b4020a4f",
     "src/routes/api/public/mobile/contacts.$id.summary.ts": "sha256:e37205c9468e2a3b2c01bd1894e8e3e90bcdabddb1ea461cd52f2bad15a5d1aa",
     "src/routes/api/public/mobile/contacts.$id.ts": "sha256:640283f270605a2cd01fd45772110035d3dd5244cd9a709f1b978192973b0ddc",
     "src/routes/api/public/mobile/contacts.ts": "sha256:0b2f6e89fe2910c3261ef2230291cb995f24197cf6860149dd426308e65485a8",
@@ -22995,6 +25035,7 @@
     "src/routes/api/public/mobile/developments.$id.units.ts": "sha256:1af45358ee40d6b4b5646048bf1dcecee52be2eed361da8f46d3be32b9683172",
     "src/routes/api/public/mobile/developments.resync.ts": "sha256:b68d25712a844968010b1eb29fb7037988f12b0cc41b33249dae825b22bddb02",
     "src/routes/api/public/mobile/developments.ts": "sha256:21603a5bb33928648f6bc32f9729970b78059add78c59c3da143beabbb7bcb2e",
+    "src/routes/api/public/mobile/goals.ts": "sha256:5175cd88918641c0e8a183a2acbd055419d1d59a8e13b9734b04883f5426d038",
     "src/routes/api/public/mobile/habi.conversation.ts": "sha256:267c4d402c8c614826bcb7fa8ead138095f3632b66d0df3e593a151226a11aaf",
     "src/routes/api/public/mobile/habi.decision.ts": "sha256:fa3c7e4b56b56b410613e87bb9d68fd6934cbd13b1430f8ca6f4438d72caa925",
     "src/routes/api/public/mobile/habi.history.ts": "sha256:78c56f957701c4fde1866f843d6e05695e9937a06f442a76ac82546e774abc22",
@@ -23030,6 +25071,7 @@
     "src/routes/api/public/mobile/properties.$id.texts.ts": "sha256:73f6f223cc6f4f1cd38fa1b21db0a742031ff3414e13b7b4e45d7bfaa122798c",
     "src/routes/api/public/mobile/properties.$id.ts": "sha256:e473b882b58cf0e5fc2ec6ae0988fe31d2636d8c0d55c0ace2a98030b8991202",
     "src/routes/api/public/mobile/properties.ts": "sha256:01bd407a607a8941f2e00e100bfb3044578939bcf67568ae4072377431ebb8d0",
+    "src/routes/api/public/mobile/reports.ts": "sha256:cb57b21d0037f1069c3c117bfbd60f0531a705a0bf48ac8604c65a3241ef0d31",
     "src/routes/api/public/mobile/requests.$id.ts": "sha256:89294af269d1fe9101b31f4ab6b99fb5800b9a31964e07d3ad107470d6f8c2c9",
     "src/routes/api/public/mobile/requests.ts": "sha256:816b270dc3468efd635dcd91f1e18ef4c227524a4cba8c0ffc36825869092ff8",
     "src/routes/api/public/mobile/viewings.$id.ts": "sha256:2bfd0c6644d67545b5a9cbde0e0f343ae37ca3ff738bfbb4047e44f3de39e51b",

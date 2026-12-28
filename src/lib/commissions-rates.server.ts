@@ -129,3 +129,24 @@ export async function completeMissingCommissionRates(rows: MissingRateRow[], dep
   }
   return updated;
 }
+
+type CallerDb = import("@supabase/supabase-js").SupabaseClient<import("@/integrations/supabase/types").Database>;
+/** Only missing rates on caller-readable commissions; never accepts a client rate. Shared by the site and the phone. */
+export async function ensureCommissionRatesForCaller(db: CallerDb, ids: string[]) {
+  const { data: rows, error } = await db.from("commissions")
+    .select("id,transaction_date,ron_to_eur_rate").in("id", ids);
+  if (error) throw error;
+  if (!rows?.length) return [];
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  await completeMissingCommissionRates(rows, {
+    resolve: date => getRonEurRateForDate(date, { table: supabaseAdmin.from("exchange_rates") }),
+    update: async (ids, date, rate, source) => {
+      const { error: updateError } = await supabaseAdmin.from("commissions")
+        .update({ ron_to_eur_rate: rate, rate_source: source }).in("id", ids).eq("transaction_date", date).is("ron_to_eur_rate", null);
+      if (updateError) throw updateError;
+    },
+  });
+  const { data: saved, error: readError } = await db.from("commissions").select("id,ron_to_eur_rate,rate_source").in("id", ids);
+  if (readError) throw readError;
+  return saved ?? [];
+}

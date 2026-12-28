@@ -1,8 +1,8 @@
 import { StatusButton } from "@/components/motion";
-import { currentPeriod, goalRealized } from "@/lib/goals-progress";
+import { currentPeriod, goalsBoard, goalTone } from "@/lib/goals-progress";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -140,42 +140,17 @@ function GoalsPage() {
   });
 
   const allGoals = data?.goals ?? [];
-  const goals = useMemo(
-    () =>
-      user?.isAdmin ? allGoals : allGoals.filter((g) => g.user_id === user?.userId || !g.user_id),
-    [allGoals, user],
-  );
 
   const nameFor = (id: string | null) =>
     id ? (data?.profiles.find((p) => p.id === id)?.full_name ?? "Agent") : "Toată agenția";
 
-  const realizedFor = (goal: (typeof allGoals)[number]) =>
-    goalRealized(goal, { properties: data?.properties ?? [], leads: data?.leads ?? [], activities: data?.activities ?? [] });
+  const { computed, byPeriod, done, risk, average } = goalsBoard(
+    allGoals,
+    { properties: data?.properties ?? [], leads: data?.leads ?? [], activities: data?.activities ?? [] },
+    { userId: user?.userId, isAdmin: !!user?.isAdmin },
+  );
 
-  const computed = goals.map((g) => {
-    const realized = realizedFor(g);
-    const target = Number(g.target);
-    const pct = target > 0 ? Math.min(100, Math.round((realized / target) * 100)) : 0;
-    return { goal: g, realized, target, pct };
-  });
-
-  const byPeriod = (() => {
-    const map = new Map<string, typeof computed>();
-    for (const row of computed) {
-      const list = map.get(row.goal.period) ?? [];
-      list.push(row);
-      map.set(row.goal.period, list);
-    }
-    return Array.from(map.entries()).sort((a, b) => (a[0] < b[0] ? 1 : -1));
-  })();
-
-  const done = computed.filter((c) => c.pct >= 100).length;
-  const risk = computed.filter((c) => c.pct < 50).length;
-  const average =
-    computed.length > 0 ? Math.round(computed.reduce((s, c) => s + c.pct, 0) / computed.length) : 0;
-
-  const toneFor = (pct: number) =>
-    pct >= 100 ? "success" : pct >= 50 ? "primary" : ("warning" as const);
+  const toneFor = goalTone;
 
   return (
     <>

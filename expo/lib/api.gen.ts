@@ -1425,6 +1425,154 @@ export function getMobileCollaborationProposal(input: GetMobileCollaborationProp
   return api.get<GetMobileCollaborationProposalOutput>(`/api/public/mobile/collaboration/proposals/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"status":{"enum":["pending","accepted","viewing","declined","closed"]},"statusTone":{"enum":["info","success","primary","danger","neutral"]},"direction":{"enum":["outgoing","incoming"]},"statuses":{"items":{"props":{"value":{"enum":["pending","accepted","viewing","declined","closed"]}}}}}}) as GetMobileCollaborationProposalOutput);
 }
 
+export interface GetMobileCommissionInput {
+  id: string;
+}
+export interface GetMobileCommissionOutput {
+  id: string;
+  title: string;
+  status: string;
+  statusLabel: string;
+  tone: string;
+  collectedAt: string | null;
+  editable: boolean;
+  lock: string | null;
+  rows: {
+    label: string;
+    value: string;
+  }[];
+  statuses: {
+    value: string;
+    label: string;
+  }[];
+}
+/** Fișa unui comision, cu sumele în moneda în care a fost salvat și cu stările pe care le poate primi. */
+export function getMobileCommission(input: GetMobileCommissionInput): Promise<GetMobileCommissionOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobileCommissionOutput>(`/api/public/mobile/commissions/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetMobileCommissionFormInput {
+  id?: string;
+  contractId?: string;
+  propertyId?: string;
+}
+export interface GetMobileCommissionFormOutput {
+  title: string;
+  id: string | null;
+  key: string | null;
+  isAdmin: boolean;
+  values: {
+    agentId: string;
+    transactionDate: string;
+    transactionKind: string;
+    propertyType: string;
+    propertyId: string | null;
+    contactId: string | null;
+    locationText: string;
+    transactionValue: string;
+    agencyCommission: string;
+    agentAmount: string;
+    currency: string;
+    payer: string;
+    status: string;
+    collectedAt: string;
+    notes: string;
+  };
+  propertyLabel: string | null;
+  contactLabel: string | null;
+  choices: {
+    agents: {
+      value: string;
+      label: string;
+    }[];
+    kinds: {
+      value: string;
+      label: string;
+    }[];
+    types: {
+      value: string;
+      label: string;
+    }[];
+    payers: {
+      value: string;
+      label: string;
+    }[];
+    statuses: {
+      value: string;
+      label: string;
+    }[];
+    currencies: {
+      value: string;
+      label: string;
+    }[];
+  };
+}
+/** Formularul unui comision: gol, precompletat dintr-un contract sau dintr-o proprietate, ori cu valorile unui comision salvat. */
+export function getMobileCommissionForm(input: GetMobileCommissionFormInput = {}): Promise<GetMobileCommissionFormOutput> {
+  return api.get<GetMobileCommissionFormOutput>(`/api/public/mobile/commissions/form` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface GetMobileCommissionReportInput {
+  preset?: "week" | "month" | "year" | "custom";
+  from?: string | "";
+  to?: string | "";
+  agent?: string;
+  currency?: "EUR" | "RON";
+}
+export interface GetMobileCommissionReportOutput {
+  preset: string;
+  presets: {
+    value: string;
+    label: string;
+  }[];
+  currency: string;
+  from: string;
+  to: string;
+  range: string;
+  isAdmin: boolean;
+  agents: {
+    value: string;
+    label: string;
+  }[];
+  kpis: {
+    label: string;
+    value: string;
+    tone: string;
+    previous: string;
+    lastYear: string;
+  }[];
+  monthly: {
+    title: string;
+    note: string;
+    currentLabel: string;
+    lastYearLabel: string;
+    rows: {
+      label: string;
+      current: string;
+      currentShare: number;
+      lastYear: string;
+      lastYearShare: number;
+    }[];
+  };
+  breakdowns: {
+    title: string;
+    note: string;
+    rows: {
+      label: string;
+      value: string;
+      share: number;
+      count: number;
+    }[];
+  }[];
+  empty: string | null;
+  webNote: string;
+}
+/** Raportul de comisioane pe perioada aleasă, cu indicatorii, comparațiile și împărțirile site-ului, în moneda de afișare. */
+export function getMobileCommissionReport(input: GetMobileCommissionReportInput = {}): Promise<GetMobileCommissionReportOutput> {
+  return api.get<GetMobileCommissionReportOutput>(`/api/public/mobile/commissions/report` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
 export interface GetMobileContactInput {
   id: string;
 }
@@ -1982,6 +2130,67 @@ export function getMobileDevelopmentPortals(input: GetMobileDevelopmentPortalsIn
   return api.get<GetMobileDevelopmentPortalsOutput>(`/api/public/mobile/developments/${encodeURIComponent(String(id))}/portals` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
+export interface GetMobileGoalsOutput {
+  canManage: boolean;
+  description: string;
+  meta: {
+    label: string;
+    tone: string;
+  }[];
+  summary: {
+    label: string;
+    value: string;
+    tone: string;
+  }[];
+  periods: {
+    period: string;
+    label: string;
+    count: string;
+    goals: {
+      id: string;
+      metric: string;
+      metricLabel: string;
+      who: string;
+      userId: string | null;
+      period: string;
+      pct: number;
+      percent: string;
+      tone: string;
+      realized: string;
+      target: string;
+      manual: string;
+      targetValue: string;
+      progressValue: string;
+    }[];
+  }[];
+  empty: {
+    title: string;
+    description: string;
+  } | null;
+  choices: {
+    metrics: {
+      value: string;
+      label: string;
+    }[];
+    agents: {
+      value: string;
+      label: string;
+    }[];
+  };
+  defaults: {
+    metric: string;
+    target: string;
+    period: string;
+    userId: string;
+  };
+  key: string | null;
+  webNote: string;
+}
+/** Obiectivele pe care le vede cel care cere, pe luni, cu progresul calculat din datele CRM ca pe site. */
+export function getMobileGoals(): Promise<GetMobileGoalsOutput> {
+  return api.get<GetMobileGoalsOutput>(`/api/public/mobile/goals`);
+}
+
 export interface GetMobileHabiInput {
   propertyId?: string | null;
   leadId?: string | null;
@@ -2379,6 +2588,84 @@ export interface GetMobilePropertyTextsOutput {
 export function getMobilePropertyTexts(input: GetMobilePropertyTextsInput): Promise<GetMobilePropertyTextsOutput> {
   const { id, ...rest } = input;
   return api.get<GetMobilePropertyTextsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/texts` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetMobileReportsInput {
+  period?: "month" | "3months" | "6months" | "year" | "custom";
+  from?: string | "";
+  to?: string | "";
+  agentId?: string;
+  source?: string;
+  txKind?: string;
+}
+export interface GetMobileReportsOutput {
+  period: string;
+  periods: {
+    value: string;
+    label: string;
+  }[];
+  from: string;
+  to: string;
+  agentId: string;
+  source: string;
+  txKind: string;
+  range: string;
+  choices: {
+    agents: {
+      value: string;
+      label: string;
+    }[];
+    sources: {
+      value: string;
+      label: string;
+    }[];
+    kinds: {
+      value: string;
+      label: string;
+    }[];
+  };
+  kpis: {
+    label: string;
+    value: string;
+    hint: string;
+    tone: string;
+  }[];
+  charts: {
+    title: string;
+    rows: {
+      label: string;
+      value: string;
+      share: number;
+    }[];
+    empty: string | null;
+  }[];
+  weeks: {
+    title: string;
+    series: string[];
+    rows: {
+      label: string;
+      values: number[];
+      total: string;
+      share: number;
+    }[];
+    empty: string | null;
+  };
+  agents: {
+    title: string;
+    note: string;
+    columns: string[];
+    rows: {
+      id: string;
+      name: string;
+      values: number[];
+    }[];
+    empty: string | null;
+  };
+  webNote: string;
+}
+/** Rapoarte → Rezumat: aceleași perioade, filtre și cifre ca pe site, din datele pe care le vede cel care cere. */
+export function getMobileReports(input: GetMobileReportsInput = {}): Promise<GetMobileReportsOutput> {
+  return api.get<GetMobileReportsOutput>(`/api/public/mobile/reports` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface GetMobileRequestInput {
@@ -2796,6 +3083,74 @@ export interface ListMobileCollaborationProposalsOutput {
 /** Propunerile trimise și cererile primite ale agenției, cele mai recente întâi. */
 export function listMobileCollaborationProposals(): Promise<ListMobileCollaborationProposalsOutput> {
   return api.get<ListMobileCollaborationProposalsOutput>(`/api/public/mobile/collaboration/proposals`).then((data) => _knownEnums(data, {"props":{"outgoing":{"items":{"props":{"status":{"enum":["pending","accepted","viewing","declined","closed"]},"statusTone":{"enum":["info","success","primary","danger","neutral"]},"direction":{"enum":["outgoing","incoming"]}}}},"incoming":{"items":{"props":{"status":{"enum":["pending","accepted","viewing","declined","closed"]},"statusTone":{"enum":["info","success","primary","danger","neutral"]},"direction":{"enum":["outgoing","incoming"]}}}}}}) as ListMobileCollaborationProposalsOutput);
+}
+
+export interface ListMobileCommissionsInput {
+  from?: string | "";
+  to?: string | "";
+  agent?: string;
+  kind?: string;
+  ptype?: string;
+  status?: string;
+  currency?: "EUR" | "RON";
+  offset?: number;
+}
+export interface ListMobileCommissionsOutput {
+  isAdmin: boolean;
+  description: string;
+  currency: string;
+  commissions: {
+    id: string;
+    title: string;
+    line: string;
+    agency: string;
+    agent: string;
+    statusLabel: string;
+    tone: string;
+    editable: boolean;
+    lock: string | null;
+  }[];
+  total: number;
+  nextOffset: number | null;
+  totals: {
+    count: string;
+    currency: string;
+    lines: {
+      label: string;
+      value: string;
+    }[];
+  };
+  choices: {
+    agents: {
+      value: string;
+      label: string;
+    }[];
+    kinds: {
+      value: string;
+      label: string;
+    }[];
+    types: {
+      value: string;
+      label: string;
+    }[];
+    payers: {
+      value: string;
+      label: string;
+    }[];
+    statuses: {
+      value: string;
+      label: string;
+    }[];
+    currencies: {
+      value: string;
+      label: string;
+    }[];
+  };
+  webNote: string;
+}
+/** Comisioanele pe care le vede cel care cere (agentul pe ale lui, administratorul pe ale agenției), cu filtrele și totalurile site-ului, câte 30. */
+export function listMobileCommissions(input: ListMobileCommissionsInput = {}): Promise<ListMobileCommissionsOutput> {
+  return api.get<ListMobileCommissionsOutput>(`/api/public/mobile/commissions` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface ListMobileContactsInput {
@@ -3672,6 +4027,37 @@ export function saveMobileAutofill(input: SaveMobileAutofillInput): Promise<Save
   return api.patch<SaveMobileAutofillOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/autofill`, rest);
 }
 
+export interface SaveMobileCommissionInput {
+  id?: string;
+  key?: string;
+  values: {
+    agentId: string;
+    transactionDate: string;
+    transactionKind: "sale" | "rent";
+    propertyType: string;
+    propertyId: string | null;
+    contactId: string | null;
+    locationText: string;
+    transactionValue: string;
+    agencyCommission: string;
+    agentAmount: string;
+    currency: "EUR" | "RON";
+    payer: "buyer" | "seller" | "owner" | "tenant";
+    status: "pending" | "collected" | "cancelled";
+    collectedAt: string | "";
+    notes: string;
+  };
+}
+export interface SaveMobileCommissionOutput {
+  id: string;
+  message: string;
+  repeated: boolean;
+}
+/** Adaugă sau modifică un comision după regulile site-ului; aceeași cheie trimisă de două ori nu creează două comisioane. */
+export function saveMobileCommission(input: SaveMobileCommissionInput): Promise<SaveMobileCommissionOutput> {
+  return api.post<SaveMobileCommissionOutput>(`/api/public/mobile/commissions`, input);
+}
+
 export interface SaveMobileDevelopmentPortalsInput {
   id: string;
   /**
@@ -3693,6 +4079,25 @@ export interface SaveMobileDevelopmentPortalsOutput {
 export function saveMobileDevelopmentPortals(input: SaveMobileDevelopmentPortalsInput): Promise<SaveMobileDevelopmentPortalsOutput> {
   const { id, ...rest } = input;
   return api.post<SaveMobileDevelopmentPortalsOutput>(`/api/public/mobile/developments/${encodeURIComponent(String(id))}/portals`, rest);
+}
+
+export interface SaveMobileGoalInput {
+  id?: string;
+  key?: string;
+  metric: string;
+  target: string;
+  period: string;
+  userId: string | "";
+  progress?: string;
+}
+export interface SaveMobileGoalOutput {
+  id: string;
+  message: string;
+  repeated: boolean;
+}
+/** Creează sau modifică un obiectiv; doar administratorul agenției. Aceeași cheie trimisă de două ori nu creează două obiective. */
+export function saveMobileGoal(input: SaveMobileGoalInput): Promise<SaveMobileGoalOutput> {
+  return api.post<SaveMobileGoalOutput>(`/api/public/mobile/goals`, input);
 }
 
 export interface SaveMobilePropertyTextsInput {
@@ -3972,6 +4377,21 @@ export interface SetMobileCollaborationProposalStatusOutput {
 export function setMobileCollaborationProposalStatus(input: SetMobileCollaborationProposalStatusInput): Promise<SetMobileCollaborationProposalStatusOutput> {
   const { id, ...rest } = input;
   return api.post<SetMobileCollaborationProposalStatusOutput>(`/api/public/mobile/collaboration/proposals/${encodeURIComponent(String(id))}/status`, rest).then((data) => _knownEnums(data, {"props":{"status":{"enum":["pending","accepted","viewing","declined","closed"]},"statusTone":{"enum":["info","success","primary","danger","neutral"]},"direction":{"enum":["outgoing","incoming"]},"statuses":{"items":{"props":{"value":{"enum":["pending","accepted","viewing","declined","closed"]}}}}}}) as SetMobileCollaborationProposalStatusOutput);
+}
+
+export interface SetMobileCommissionStatusInput {
+  id: string;
+  status: "pending" | "collected" | "cancelled";
+  collectedAt?: string | "";
+}
+export interface SetMobileCommissionStatusOutput {
+  ok: boolean;
+  message: string;
+}
+/** Schimbă starea unui comision pe care cel care cere îl poate modifica; data încasării rămâne doar la „Încasat”. */
+export function setMobileCommissionStatus(input: SetMobileCommissionStatusInput): Promise<SetMobileCommissionStatusOutput> {
+  const { id, ...rest } = input;
+  return api.post<SetMobileCommissionStatusOutput>(`/api/public/mobile/commissions/${encodeURIComponent(String(id))}`, rest);
 }
 
 export interface SetMobileContractTranslationReviewInput {
