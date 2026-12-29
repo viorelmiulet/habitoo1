@@ -50,14 +50,29 @@ const places = (address: string) => address.split(",").map((part) => fold(part.t
 const isBucharest = (value: string | null | undefined) => filled(value) && /bucure/.test(fold(value));
 
 export type SeatSource = {
-  registered_address?: string | null; material_address?: string | null; city?: string | null; county?: string | null;
+  registered_seat?: string | null; registered_address?: string | null; material_address?: string | null; city?: string | null; county?: string | null;
 };
 
 /**
  * „Cu sediul în”: sediul social, apoi localitatea și județul, fără repetări. La București localitatea stă în față
  * („București, Sector 3, Str. …”). Adresa biroului se folosește numai când sediul social lipsește.
+ * TV3: sediul complet salvat de la ANAF (`registered_seat`) se tipărește exact cum este, fără orașul biroului.
  */
 export function agencySeat(org: SeatSource | null | undefined): string | null {
+  return filled(org?.registered_seat) ? org.registered_seat.trim() : legacyAgencySeat(org);
+}
+
+/** Sediul social arătat în ecrane: cel complet de la ANAF; până la prima verificare, valoarea veche. Fără adresa biroului. */
+export function shownSeat(org: SeatSource | null | undefined): string | null {
+  if (filled(org?.registered_seat)) return org.registered_seat.trim();
+  return filled(org?.registered_address) ? legacyAgencySeat({ ...org, material_address: null }) : null;
+}
+
+/**
+ * Forma dinaintea TV3, compusă din strada sediului și orașul și județul agenției: pentru agențiile fără sediu complet
+ * încă și pentru contractele trimise înainte, care rămân cum au fost tipărite.
+ */
+export function legacyAgencySeat(org: SeatSource | null | undefined): string | null {
   const address = (filled(org?.registered_address) ? org.registered_address : filled(org?.material_address) ? org.material_address : "").trim();
   if (!address) return null;
   const city = filled(org?.city) ? org.city.trim() : "";

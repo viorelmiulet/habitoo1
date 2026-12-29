@@ -3,7 +3,7 @@
 // numai starea fiscală și anunță adminul când diferă datele. ANAF este simulat; firmele sunt inventate.
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { cv0, db } from "./state";
-import { ADMIN_A, ADMIN_B, AGENT_A, CUI_A, ORG_A, ORG_A_ROW, ORG_B, actAs, id, seed, useWorld, validCui, works } from "./world";
+import { ADMIN_A, ADMIN_B, AGENT_A, CUI_A, ORG_A, ORG_A_ROW, ORG_B, SEAT_A, actAs, id, seed, useWorld, validCui, withSeat, works } from "./world";
 
 useWorld("12-anaf-la-zi");
 const AREA = "12 ANAF la zi";
@@ -142,6 +142,7 @@ works(AREA, "„Aplică” folosește exact răspunsul arătat, fără o nouă �
 });
 
 works(AREA, "Datele s-au schimbat între previzualizare și „Aplică”: nu se salvează nimic, diferențele se arată din nou", async (say) => {
+  await withSeat();
   anaf({ name: "AGENTIA FICTIVA NORD GRUP SRL" });
   const seen = await preview();
   at(later(T0, 6 * MIN));
@@ -151,7 +152,7 @@ works(AREA, "Datele s-au schimbat între previzualizare și „Aplică”: nu se
   expect(answer).toMatchObject({ ok: false, stale: true, version: other.version });
   expect(shown(answer.diffs)).toEqual([
     "Denumire legală: AGENTIA FICTIVA NORD IMOBILIARE SRL → AGENTIA FICTIVA NORD HOLDING SRL",
-    "Sediul social: Sector 3, Str. Sediului, nr. 10, Bl. A1 → Sector 3, Bd. Mutării, nr. 10, Bl. A1",
+    `Sediul social: ${SEAT_A} → București, Sector 3, Bd. Mutării, nr. 10, bl. A1, cod poștal 030001`,
   ]);
   expect((await org())["legal_name"]).toBe("AGENTIA FICTIVA NORD IMOBILIARE SRL");
   expect(await apply(["legal_name"], answer.version)).toEqual({ ok: true, changed: ["legal_name"] });
@@ -159,15 +160,20 @@ works(AREA, "Datele s-au schimbat între previzualizare și „Aplică”: nu se
   say("Prima aplicare refuzată cu diferențele noi; a doua salvează ce a fost arătat.");
 });
 
-works(AREA, "Localitate veche salvată „Dudu Com. Chiajna”: la „Reîncarcă” diferența apare și adminul o poate salva", async (say) => {
+works(AREA, "Sediu salvat în altă formă („STR. … SAT DUDU COM. CHIAJNA”): „Reîncarcă” nu îl arată ca schimbare; orașul biroului rămâne al agenției", async (say) => {
+  // TV3: sediul complet se compară cu sediul complet. Orașul, județul și codul poștal sunt ale biroului și nu mai apar ca diferențe.
   await db().pg.query("update organizations set city = 'Dudu Com. Chiajna', county = 'Ilfov', registered_address = 'Str. Rezervelor, nr. 56', postal_code = '077040' where id = $1", [ORG_A]);
+  await withSeat("STR. REZERVELOR NR.56, SAT DUDU COM. CHIAJNA, JUD. ILFOV, 077040", "Dudu Com. Chiajna", "ILFOV");
   anaf({ locality: "Sat Dudu Com. Chiajna", county: "ILFOV", street: "Str. Rezervelor", number: "56", details: "", postal: "77040" });
   const seen = await preview();
-  expect(shown(seen.diffs)).toEqual(["Oraș: Dudu Com. Chiajna → Dudu, com. Chiajna"]);
-  expect((await org())["city"]).toBe("Dudu Com. Chiajna"); // nimic rescris fără confirmare
-  await apply(["city"], seen.version);
-  expect((await org())["city"]).toBe("Dudu, com. Chiajna");
-  say("Oraș: Dudu Com. Chiajna → Dudu, com. Chiajna, salvat după confirmare.");
+  expect(shown(seen.diffs)).toEqual([]);
+  expect(await notices()).toEqual([]);
+  // Forma unică se scrie fără întrebare; biroul rămâne cum l-a scris agenția.
+  expect(await org()).toMatchObject({
+    registered_seat: "Str. Rezervelor, nr. 56, sat Dudu, com. Chiajna, jud. Ilfov, cod poștal 077040", registered_city: "Dudu, com. Chiajna", registered_county: "Ilfov",
+    city: "Dudu Com. Chiajna", county: "Ilfov", postal_code: "077040", registered_address: "Str. Rezervelor, nr. 56",
+  });
+  say("Nicio diferență arătată; sediul rămâne același, în forma unică.");
 });
 
 works(AREA, "Reîncarcă cerut de un agent", async (say) => {
@@ -262,11 +268,12 @@ works(AREA, "Firma inactivă redevine activă: starea și data inactivării se c
 
 works(AREA, "Denumire schimbată la ANAF: datele agenției nu se schimbă singure, adminul primește o singură notificare", async (say) => {
   await onlyA();
+  await withSeat();
   anaf({ name: "AGENTIA FICTIVA NORD GRUP SRL", street: "Bd. Mutării", registry: "J40/1111/2027", postal: "30002", locality: "Mun. Cluj-Napoca", county: "CLUJ" });
   const before = await org();
   expect(await recheck()).toMatchObject({ checked: 1, statusChanged: 0, dataNotices: 1 });
   const after = await org();
-  for (const field of ["legal_name", "registered_address", "material_address", "postal_code", "city", "county", "trade_registry_number"]) expect(after[field], field).toBe(before[field]);
+  for (const field of ["legal_name", "registered_address", "registered_seat", "registered_city", "registered_county", "material_address", "postal_code", "city", "county", "trade_registry_number"]) expect(after[field], field).toBe(before[field]);
   expect(await notices()).toEqual([{ user_id: ADMIN_A, organization_id: ORG_A, type: "company", title: "Datele firmei s-au schimbat la ANAF", body: "Verifică-le în Setări → Agenție.", link: "/app/settings?tab=agency" }]);
   // Următoarele verificări, cu aceleași diferențe: nicio notificare nouă.
   at(later(T0, 31 * DAY));
@@ -276,9 +283,10 @@ works(AREA, "Denumire schimbată la ANAF: datele agenției nu se schimbă singur
   expect(await notices()).toHaveLength(1);
   // Adminul vede diferențele la „Reîncarcă” și le confirmă el.
   const seen = await preview();
-  expect(seen.diffs).toHaveLength(6);
+  expect(seen.diffs!.map((diff) => diff.field)).toEqual(["legal_name", "trade_registry_number", "registered_seat"]);
   await apply(seen.diffs!.map((diff) => diff.field), seen.version);
-  expect(await org()).toMatchObject({ legal_name: "AGENTIA FICTIVA NORD GRUP SRL", city: "Cluj-Napoca" });
+  // Sediul confirmat are localitatea și județul de la ANAF; orașul biroului rămâne al agenției.
+  expect(await org()).toMatchObject({ legal_name: "AGENTIA FICTIVA NORD GRUP SRL", registered_city: "Cluj-Napoca", registered_county: "Cluj", city: "București", county: "București", postal_code: "030001" });
   say("Datele firmei s-au schimbat la ANAF. Verifică-le în Setări → Agenție. (o singură dată)");
 });
 

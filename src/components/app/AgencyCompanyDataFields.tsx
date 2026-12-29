@@ -10,18 +10,18 @@ import { toastError } from "@/lib/errors";
 import { completeAgencyCompanyData } from "@/lib/agency-public-data.functions";
 import { applyAnafReload, previewAnafReload } from "@/lib/company-lookup.functions";
 import type { CompanyDiff } from "@/lib/company-lookup";
-import { vatLines } from "@/lib/company-vat";
-import { agencySeat, roDateTime } from "@/lib/contracts/printed";
+import { CIF_LABEL, orgPrintedCui, vatLines } from "@/lib/company-vat";
+import { roDateTime, shownSeat } from "@/lib/contracts/printed";
 import { currentUserQueryKey } from "@/hooks/use-session";
 
 type Org = {
   legal_name: string | null; cui: string | null; trade_registry_number: string | null; company_verified_at?: string | null;
-  company_vat_payer?: boolean | null; registered_address?: string | null; material_address?: string | null; city?: string | null; county?: string | null;
+  company_vat_payer?: boolean | null; registered_seat?: string | null; registered_address?: string | null; material_address?: string | null; city?: string | null; county?: string | null;
 };
 
 const FIELDS = [
   { key: "legal_name", label: "Denumire legală" },
-  { key: "cui", label: "CUI" },
+  { key: "cui", label: CIF_LABEL },
   { key: "trade_registry_number", label: "Nr. Registrul Comerțului" },
 ] as const;
 
@@ -83,15 +83,15 @@ export function AgencyCompanyDataFields({ org, canEdit }: { org: Org | null; can
   });
   const verifiedAt = checkedAt ?? org?.company_verified_at ?? null;
   const empty = FIELDS.filter((f) => !String(org?.[f.key] ?? "").trim());
-  const seat = agencySeat(org);
-  const hasSeat = String(org?.registered_address ?? "").trim() !== "";
+  // TV3: un singur „CIF” (cu „RO” la firma plătitoare) și sediul social o singură dată, complet.
+  const seat = shownSeat(org);
   return (
     <div id="company-data" className="space-y-3 rounded-md border p-3 text-sm">
       <div className="grid gap-3 sm:grid-cols-3">
         {FIELDS.filter((f) => !empty.includes(f)).map((f) => (
           <div key={f.key}>
             <div className="text-muted-foreground">{f.label}</div>
-            <div className="break-words">{org?.[f.key]}</div>
+            <div className="break-words">{f.key === "cui" ? orgPrintedCui(org) : org?.[f.key]}</div>
           </div>
         ))}
         {org?.cui ? vatLines(org).map((line) => (
@@ -101,11 +101,10 @@ export function AgencyCompanyDataFields({ org, canEdit }: { org: Org | null; can
           </div>
         )) : null}
       </div>
-      {hasSeat && seat ? (
+      {seat ? (
         <div data-testid="company-seat">
           <div className="text-muted-foreground">Sediul social</div>
-          <div className="break-words">{org?.registered_address}</div>
-          <div className="break-words text-xs text-muted-foreground">Sediul complet, cum apare în contracte: {seat}</div>
+          <div className="break-words">{seat}</div>
         </div>
       ) : null}
       {canEdit && org?.cui ? (

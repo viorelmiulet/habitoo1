@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { lookupCompanyByCui } from "@/lib/company-lookup.functions";
+import { companySeat } from "@/lib/company-lookup";
+import { CIF_LABEL, VAT_PAYER_LABEL, printedCui, vatPayerText } from "@/lib/company-vat";
 import {
   COMPANY_STATUS_LABEL,
   DUPLICATE_CUI_MESSAGE,
@@ -84,8 +86,12 @@ export function CuiLookupField({ value, onChange, onState, lookup }: Props) {
             <Building2 className="size-4 shrink-0 text-primary" />
             <span className="min-w-0 break-words">{state.company.legalName}</span>
           </p>
-          {state.company.address ? (
-            <p className="mt-1 break-words text-xs text-muted-foreground">{state.company.address}</p>
+          <p data-testid="company-cif" className="mt-1 text-xs text-muted-foreground">
+            {CIF_LABEL}: {printedCui(state.company.cui, typeof state.company.vatPayer === "boolean" ? state.company.vatPayer : null)}
+            {" · "}{VAT_PAYER_LABEL}: {vatPayerText(typeof state.company.vatPayer === "boolean" ? state.company.vatPayer : null)}
+          </p>
+          {companySeat(state.company) ? (
+            <p data-testid="company-seat" className="mt-1 break-words text-xs text-muted-foreground">Sediul social: {companySeat(state.company)?.seat}</p>
           ) : null}
           <p className="mt-1 text-xs text-muted-foreground">
             Stare: {COMPANY_STATUS_LABEL[state.company.status]}

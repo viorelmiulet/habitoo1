@@ -67,6 +67,13 @@ const PROPERTY = {
   rooms: 2, layout: "decomandat", floor: 3, comfort: "1", bathrooms: 1, balconies: 1, usable_surface: 54, surface: 60, currency: "EUR", negotiable: true,
 };
 
+/** TV3: sediul complet al agenției A, în forma în care îl dă răspunsul ANAF de probă. */
+export const SEAT_A = "București, Sector 3, Str. Sediului, nr. 10, bl. A1, cod poștal 030001";
+/** Agenția A cu sediul complet deja salvat (ca după migrarea TV3 sau după prima verificare la ANAF). */
+export async function withSeat(seat = SEAT_A, city = "București", county = "București", orgId = ORG_A) {
+  await db().pg.query("update organizations set registered_seat = $2, registered_city = $3, registered_county = $4 where id = $1", [orgId, seat, city, county]);
+}
+
 export async function seed() {
   const d = db();
   // O traducere refuzată lasă în urmă cereri pornite în paralel; li se dă timp să se încheie înainte de curățare.

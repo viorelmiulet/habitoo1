@@ -113,14 +113,15 @@ describe("companyDetailsValues", () => {
   it("fără organizație, cu rând în company_lookup_cache", () => {
     expect(companyDetailsValues({ organization: null, request, cache })).toEqual({
       registeredAddress: "Str. Exemplu, nr. 1",
-      city: "Cluj-Napoca",
-      county: "Cluj",
-      postalCode: "400000",
+      // TV3: fără agenție nu există un birou; localitatea, județul și codul poștal sunt în sediul complet.
+      city: null,
+      county: null,
+      postalCode: null,
       companyStatus: "inactiva",
       companyStatusSince: "2026-01-15",
       companyVerifiedAt: VERIFIED,
       vatPayer: null,
-      fullSeat: "Str. Exemplu, nr. 1, Cluj-Napoca, jud. Cluj",
+      fullSeat: "Str. Exemplu, nr. 1, Cluj-Napoca, jud. Cluj, cod poștal 400000",
     });
   });
 

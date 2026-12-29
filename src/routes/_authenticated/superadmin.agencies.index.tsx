@@ -1,3 +1,4 @@
+import { CIF_LABEL, orgPrintedCui } from "@/lib/company-vat";
 import { useServerFn } from "@tanstack/react-start";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -115,7 +116,7 @@ function RegistrationRequestListItem({
               ) : null}
             </p>
             <p className="text-xs text-muted-foreground">
-              {r.legal_name} · CUI {r.cui} · Reg. Com. {r.trade_registry_number}
+              {r.legal_name} · {CIF_LABEL} {r.cui} · Reg. Com. {r.trade_registry_number}
             </p>
             {anafLine ? <p className="text-xs text-muted-foreground">{anafLine}</p> : null}
             <p className="text-xs text-muted-foreground">
@@ -281,7 +282,7 @@ function AgenciesPage() {
                     <AgencyLogo name={o.name} path={o.logo_path} urls={logoUrls} />
                     <span className="min-w-0">
                       <span className="flex min-w-0 items-center gap-1.5"><span className="truncate font-semibold text-foreground">{o.name}</span>{o.ai_enabled ? <StatusBadge tone="info">AI</StatusBadge> : null}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{o.city ?? "—"} · CUI {o.cui ?? "—"}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{o.city ?? "—"} · {CIF_LABEL} {orgPrintedCui(o) ?? "—"}</span>
                       <span className="mt-1 flex flex-wrap gap-1 md:hidden"><StatusBadge tone={badge.tone}>{badge.label}</StatusBadge><span className="text-xs text-muted-foreground">{PLAN_LABELS[normalizePlan(o.plan)]}{keepsLegacyPrice(o.plan, o.legacy_price_plan) ? " · preț păstrat" : ""} · {memberCount(o.id)} agenți</span></span>
                     </span>
                     <span className="hidden text-sm md:block">{PLAN_LABELS[normalizePlan(o.plan)]}{keepsLegacyPrice(o.plan, o.legacy_price_plan) ? <span className="block text-xs text-muted-foreground">preț păstrat</span> : null}</span>

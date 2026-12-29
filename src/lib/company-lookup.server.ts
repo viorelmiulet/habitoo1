@@ -68,7 +68,7 @@ export function serverLookupDeps(db: Admin, rateBucket: string | null): LookupDe
 }
 
 const ORG_COLS =
-  "id,cui,legal_name,trade_registry_number,registered_address,material_address,postal_code,city,county,company_verified_at,company_sync_attempted_at";
+  "id,cui,legal_name,trade_registry_number,registered_address,registered_seat,registered_city,registered_county,material_address,postal_code,city,county,company_verified_at,company_sync_attempted_at";
 
 export type OrgSyncStatus = "skipped" | "verified" | "unverified";
 
@@ -88,7 +88,8 @@ export async function syncOrgFromAnaf(
   const patch = buildOrgSyncPatch(org, r.company, now);
   const { error } = await db.from("organizations").update(patch as never).eq("id", orgId);
   if (error) return { status: "unverified", changed: [] };
-  const changed = Object.keys(patch).filter((k) => !k.startsWith("company_"));
+  // Sediul complet de la ANAF (TV3) nu este un câmp al agenției: nu se numără între cele completate.
+  const changed = Object.keys(patch).filter((k) => !k.startsWith("company_") && !["registered_seat", "registered_city", "registered_county"].includes(k));
   await db.from("audit_logs").insert({
     organization_id: orgId,
     actor_id: actorId,

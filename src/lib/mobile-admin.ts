@@ -17,7 +17,8 @@ import {
   type SupportTicketRow,
 } from "@/lib/support";
 import { normalizeRoMobile } from "@/lib/user-profile";
-import { vatLines } from "@/lib/company-vat";
+import { companyIdLines } from "@/lib/company-vat";
+import { shownSeat } from "@/lib/contracts/printed";
 
 /* ---------------------------------- Agenți ---------------------------------- */
 
@@ -161,13 +162,15 @@ export function changedColumns<T extends Record<string, unknown>>(before: T, aft
 export type SeriesRow = { kind: string; series: string | null; next_number: number | null };
 
 export function toMobileAgencySettings(input: {
-  org: (Partial<Record<keyof AgencyIdentityForm, string | null>> & { cui?: string | null; plan?: string | null; company_vat_payer?: boolean | null }) | null;
+  org: (Partial<Record<keyof AgencyIdentityForm, string | null>> & { cui?: string | null; plan?: string | null; company_vat_payer?: boolean | null; registered_seat?: string | null; registered_address?: string | null; county?: string | null }) | null;
   series: SeriesRow[];
   logoUrl: string | null;
   canEdit: boolean;
 }) {
   const form = agencyIdentityForm(input.org);
   const plan = normalizePlan(input.org?.plan ?? "basic");
+  // TV3: CIF-ul (cu „RO” la firma plătitoare) și sediul social complet, ca pe site.
+  const seat = shownSeat(input.org);
   return {
     canEdit: input.canEdit,
     readOnlyNote: input.canEdit ? null : MOBILE_SETTINGS_ADMIN_ONLY,
@@ -175,7 +178,7 @@ export function toMobileAgencySettings(input: {
       {
         title: "Date firmă",
         description: "Datele oficiale ale firmei și reprezentantul legal.",
-        lines: input.org?.cui ? [{ label: "CUI", value: input.org.cui }, ...vatLines(input.org)] : [],
+        lines: input.org?.cui ? [...companyIdLines(input.org), ...(seat ? [{ label: "Sediul social", value: seat }] : [])] : [],
         fields: [FIELD("name", "Numele agenției", form), FIELD("legalRepresentative", "Reprezentant legal", form), FIELD("legalRepresentativeTitle", "Funcția reprezentantului", form)],
       },
       {

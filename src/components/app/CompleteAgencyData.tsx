@@ -6,6 +6,7 @@ import { Building2 } from "lucide-react";
 import { CompanyAnafSync } from "@/components/app/CompanyAnafSync";
 import { ShellLoading } from "@/components/app/LoadingState";
 import { shouldSyncOrg } from "@/lib/company-lookup";
+import { orgPrintedCui } from "@/lib/company-vat";
 
 import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
@@ -135,8 +136,8 @@ export function CompleteAgencyData({ user }: { user: CurrentUser }) {
               {org.legal_name ?? "—"}
             </div>
             <div>
-              <span className="text-muted-foreground">CUI: </span>
-              {org.cui ?? "—"}
+              <span className="text-muted-foreground">CIF: </span>
+              {orgPrintedCui(org) ?? "—"}
             </div>
             {fromAnaf.map((f) => (
               <div key={f} className="flex flex-wrap items-baseline gap-x-2">

@@ -3,7 +3,7 @@
 // localități și sectoare, diacritice vechi, și efectul asupra contractelor noi și a celor existente.
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { cv0, db } from "./state";
-import { ADMIN_A, AGENT_A, CUI_A, ORG_A, actAs, contract, flat, mustCreate, pdfOf, requestFor, seed, useWorld, validCui, works } from "./world";
+import { ADMIN_A, AGENT_A, CUI_A, ORG_A, SEAT_A, actAs, contract, flat, mustCreate, pdfOf, requestFor, seed, useWorld, validCui, withSeat, works } from "./world";
 import { refusal } from "./life";
 
 useWorld("08-anaf");
@@ -246,32 +246,39 @@ works(AREA, "„Reîncarcă datele din ANAF”, fără nicio diferență", async
 });
 
 works(AREA, "„Reîncarcă datele din ANAF”: denumire și sediu schimbate — diferențele apar, se aplică doar cele bifate", async (say) => {
+  await withSeat();
   agencyAnswer({ name: "AGENTIA FICTIVA NORD GRUP SRL", street: "Bd. Mutării", number: "7", details: "Et. 4", locality: "Mun. Cluj-Napoca", county: "CLUJ", postal: "400001" });
   const seen = await preview();
+  // TV3: sediul complet se compară cu sediul complet; orașul, județul și codul poștal ale biroului nu mai sunt diferențe.
   expect(seen.diffs!.map((diff) => `${diff.label}: ${diff.current} → ${diff.next}`)).toEqual([
     "Denumire legală: AGENTIA FICTIVA NORD IMOBILIARE SRL → AGENTIA FICTIVA NORD GRUP SRL",
-    "Sediul social: Sector 3, Str. Sediului, nr. 10, Bl. A1 → Bd. Mutării, nr. 7, Et. 4",
-    "Cod poștal: 030001 → 400001",
-    "Oraș: București → Cluj-Napoca",
-    "Județ: București → Cluj",
+    `Sediul social: ${SEAT_A} → Bd. Mutării, nr. 7, et. 4, Cluj-Napoca, jud. Cluj, cod poștal 400001`,
   ]);
-  expect((await org())["legal_name"]).toBe("AGENTIA FICTIVA NORD IMOBILIARE SRL"); // previzualizarea nu scrie
-  expect((await apply(["legal_name", "registered_address"])).changed).toEqual(["legal_name", "registered_address"]);
-  expect(await org()).toMatchObject({ legal_name: "AGENTIA FICTIVA NORD GRUP SRL", registered_address: "Bd. Mutării, nr. 7, Et. 4", city: "București", county: "București", postal_code: "030001" });
+  expect(await org()).toMatchObject({ legal_name: "AGENTIA FICTIVA NORD IMOBILIARE SRL", registered_seat: SEAT_A }); // previzualizarea nu scrie
+  expect((await apply(["legal_name", "registered_seat"])).changed).toEqual(["legal_name", "registered_seat"]);
+  expect(await org()).toMatchObject({
+    legal_name: "AGENTIA FICTIVA NORD GRUP SRL", registered_seat: "Bd. Mutării, nr. 7, et. 4, Cluj-Napoca, jud. Cluj, cod poștal 400001",
+    registered_city: "Cluj-Napoca", registered_county: "Cluj", registered_address: "Bd. Mutării, nr. 7, Et. 4",
+    city: "București", county: "București", postal_code: "030001", material_address: "Bd. Inventat nr. 3, et. 2, birou 5",
+  });
   const log = await db().sql<{ old_values: Record<string, string> }>("select old_values from audit_logs where action = 'organization.company_reloaded_anaf'");
   expect(log[0]!.old_values).toMatchObject({ legal_name: "AGENTIA FICTIVA NORD IMOBILIARE SRL" });
-  say("5 diferențe afișate; aplicate cele 2 bifate, cu valorile vechi păstrate în jurnal.");
+  say("2 diferențe afișate și aplicate, cu valorile vechi păstrate în jurnal; biroul neatins.");
 });
 
 works(AREA, "După „Reîncarcă datele din ANAF” cu sediul schimbat, un contract nou tipărește sediul nou", async (say) => {
   await db().pg.query("update organizations set material_address = registered_address where id = $1", [ORG_A]); // agenție cu biroul la sediu, cum o completează prima verificare
+  await withSeat();
   agencyAnswer({ street: "Bd. Mutării", number: "7", details: "Et. 4" });
   await apply((await preview()).diffs!.map((diff) => diff.field));
-  expect(await org()).toMatchObject({ registered_address: "Sector 3, Bd. Mutării, nr. 7, Et. 4", material_address: "Sector 3, Str. Sediului, nr. 10, Bl. A1" });
+  expect(await org()).toMatchObject({
+    registered_seat: "București, Sector 3, Bd. Mutării, nr. 7, et. 4, cod poștal 030001", registered_address: "Sector 3, Bd. Mutării, nr. 7, Et. 4",
+    material_address: "Sector 3, Str. Sediului, nr. 10, Bl. A1",
+  });
   const body = (await contract(await mustCreate(AGENT_A, await requestFor("commission")))).body;
-  expect(body).toContain("cu sediul în București, Sector 3, Bd. Mutării, nr. 7, Et. 4,");
+  expect(body).toContain("cu sediul în București, Sector 3, Bd. Mutării, nr. 7, et. 4, cod poștal 030001,");
   expect(body).not.toContain("Str. Sediului");
-  say("Contract nou: „…cu sediul în București, Sector 3, Bd. Mutării, nr. 7, Et. 4…”");
+  say("Contract nou: „…cu sediul în București, Sector 3, Bd. Mutării, nr. 7, et. 4, cod poștal 030001…”");
 });
 
 works(AREA, "Denumire schimbată prin reîncărcare: contractul nou o folosește, cel existent își păstrează textul", async (say) => {

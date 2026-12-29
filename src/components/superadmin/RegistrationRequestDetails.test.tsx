@@ -79,6 +79,11 @@ describe("RegistrationRequestDetails", () => {
     expect(text).toContain("Plătitor de TVA");
     expect(text).toContain("RO40930967");
     expect(text).toContain("București, Sector 1, Str. Lămâiului, nr. 4");
+    // TV3: un singur „CIF” (cu „RO” la plătitor) și „Sediul social” o singură dată; biroul apare separat.
+    expect(text).toContain("CIFRO40930967");
+    expect(text).not.toMatch(/CUI|Cod TVA|Adresa sediului social|Sediul social complet/);
+    expect(text.split("Sediul social")).toHaveLength(2);
+    expect(text).toContain("Orașul biroului");
     expect(text).toContain("Organizație creată");
     expect(text).toContain("Activată"); // colaborare
     expect(text).toContain("3"); // utilizatori
@@ -114,8 +119,9 @@ describe("RegistrationRequestDetails", () => {
       />,
     );
     const dashes = [...host.querySelectorAll("dd")].filter((d) => d.textContent === "—");
-    // telefon, verificată de, motiv respingere, adresă, județ, cod poștal,
-    // stare firmă, verificare ANAF, email logare, metodă înregistrare
-    expect(dashes.length).toBeGreaterThanOrEqual(9);
+    // telefon, verificată de, motiv respingere, stare firmă, verificare ANAF, email logare, metodă înregistrare.
+    // TV3: fără agenție, orașul, județul și codul poștal ale biroului nu se mai arată (sunt în sediul complet).
+    expect(dashes.length).toBeGreaterThanOrEqual(7);
+    expect(host.textContent).not.toMatch(/Orașul biroului|Adresa sediului social|Sediul social complet|Cod TVA/);
   });
 });

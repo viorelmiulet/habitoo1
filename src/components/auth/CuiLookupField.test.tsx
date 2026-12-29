@@ -54,6 +54,22 @@ describe("CuiLookupField (Google /onboarding și /register)", () => {
     expect(q<HTMLInputElement>("[aria-label='Numele agenției']").value).toBe("EXEMPLU SRL");
     vi.useRealTimers();
   });
+  // TV3: după căutarea la ANAF, cardul arată un singur „CIF” și sediul social complet, o singură dată.
+  it.each([
+    ["plătitor", true, "CIF: RO99000174 · Plătitor de TVA: Da"],
+    ["neplătitor", false, "CIF: 99000174 · Plătitor de TVA: Nu"],
+    ["neverificat (răspuns păstrat fără starea de TVA)", undefined, "CIF: 99000174 · Plătitor de TVA: Neverificat"],
+  ])("firmă găsită, %s: CIF-ul și sediul complet", async (_label, vatPayer, cif) => {
+    vi.useFakeTimers();
+    const found = { ...company, cui: "99000174", legalName: "FIRMA FICTIVA SRL", address: "Str. Născocită, nr. 35BIS, camera 1", city: "Valea Fictivă, com. Poiana Demo", county: "Ilfov", vatPayer } as LookupResult extends { company: infer C } ? C : never;
+    render(<Harness lookup={async () => ({ ok: true, company: found, alreadyRegistered: false })} />);
+    type(q("#cui"), "99000174");
+    await act(async () => { await vi.advanceTimersByTimeAsync(700); });
+    expect(q("[data-testid=company-cif]").textContent).toBe(cif);
+    expect(q("[data-testid=company-seat]").textContent).toBe("Sediul social: Str. Născocită, nr. 35BIS, camera 1, sat Valea Fictivă, com. Poiana Demo, jud. Ilfov");
+    expect(q("[data-testid=company-card]").textContent).not.toMatch(/CUI|Cod TVA/);
+    vi.useRealTimers();
+  });
   it("ANAF indisponibil → mesaj fără completare manuală", async () => {
     render(<Harness lookup={async () => { throw new Error("down"); }} />);
     type(q("#cui"), "1");

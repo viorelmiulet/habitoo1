@@ -8401,6 +8401,9 @@ export type Database = {
           public_profile_enabled: boolean
           public_slug: string | null
           registered_address: string | null
+          registered_city: string | null
+          registered_county: string | null
+          registered_seat: string | null
           slug: string
           status: Database["public"]["Enums"]["org_status"]
           storia_auto_republish: boolean
@@ -8487,6 +8490,9 @@ export type Database = {
           public_profile_enabled?: boolean
           public_slug?: string | null
           registered_address?: string | null
+          registered_city?: string | null
+          registered_county?: string | null
+          registered_seat?: string | null
           slug: string
           status?: Database["public"]["Enums"]["org_status"]
           storia_auto_republish?: boolean
@@ -8568,6 +8574,9 @@ export type Database = {
           public_profile_enabled?: boolean
           public_slug?: string | null
           registered_address?: string | null
+          registered_city?: string | null
+          registered_county?: string | null
+          registered_seat?: string | null
           slug?: string
           status?: Database["public"]["Enums"]["org_status"]
           storia_auto_republish?: boolean

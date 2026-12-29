@@ -17,7 +17,7 @@ import { AgencyCompanyDataFields } from "./AgencyCompanyDataFields";
 
 let host: HTMLDivElement;
 const ORG = { legal_name: "FIRMA FICTIVA SRL", cui: "RO99000174", trade_registry_number: "J40/1/2020", company_verified_at: "2027-01-15T22:30:00.000Z" };
-type Extra = { company_vat_payer?: boolean | null; registered_address?: string | null; city?: string | null; county?: string | null };
+type Extra = { company_vat_payer?: boolean | null; registered_seat?: string | null; registered_address?: string | null; material_address?: string | null; city?: string | null; county?: string | null };
 function render(org: (typeof ORG | (Omit<typeof ORG, "company_verified_at"> & { company_verified_at: null })) & Extra, canEdit = true) {
   document.body.innerHTML = "";
   host = document.createElement("div");
@@ -86,30 +86,38 @@ describe("Plătitor de TVA și sediul social, pe ecran", () => {
   const seat = () => host.querySelector('[data-testid="company-seat"]')?.textContent ?? null;
   const DIGITS = { ...ORG, cui: "99000174" };
 
-  it("plătitor: „Da” și codul de TVA cu „RO”; CUI-ul rămâne cum este salvat", () => {
+  // TV3: un singur câmp „CIF”, în locul lui „CUI” și „Cod TVA”.
+  it("plătitor: „CIF” cu „RO” și „Plătitor de TVA: Da”; fără „CUI” și fără „Cod TVA”", () => {
     render({ ...DIGITS, company_vat_payer: true });
-    expect(vat()).toEqual(["Plătitor de TVA: Da", "Cod TVA: RO99000174"]);
-    expect(host.textContent).toContain("CUI99000174");
+    expect(vat()).toEqual(["Plătitor de TVA: Da"]);
+    expect(host.textContent).toContain("CIFRO99000174");
+    expect(host.textContent).not.toMatch(/CUI|Cod TVA/);
   });
 
-  it("CUI salvat deja cu „RO”: codul de TVA nu îl dublează", () => {
+  it("CUI salvat deja cu „RO”: plătitorul nu îl dublează, neplătitorul îl arată fără „RO”", () => {
     render({ ...ORG, company_vat_payer: true });
-    expect(vat()).toEqual(["Plătitor de TVA: Da", "Cod TVA: RO99000174"]);
+    expect(host.textContent).toContain("CIFRO99000174");
     expect(host.textContent).not.toContain("RORO");
+    render({ ...ORG, company_vat_payer: false });
+    expect(host.textContent).toContain("CIF99000174");
+    expect(host.textContent).not.toContain("RO99000174");
   });
 
-  it("neplătitor: „Nu”, fără cod de TVA; necunoscut: „Neverificat”", () => {
+  it("neplătitor: „Nu” și CIF fără „RO”; neverificat: „Neverificat” și CIF-ul cum este salvat", () => {
     render({ ...DIGITS, company_vat_payer: false });
     expect(vat()).toEqual(["Plătitor de TVA: Nu"]);
+    expect(host.textContent).toContain("CIF99000174");
     render({ ...DIGITS, company_vat_payer: null });
     expect(vat()).toEqual(["Plătitor de TVA: Neverificat"]);
-    render(DIGITS);
+    expect(host.textContent).toContain("CIF99000174");
+    render(ORG);
     expect(vat()).toEqual(["Plătitor de TVA: Neverificat"]);
+    expect(host.textContent).toContain(`CIF${ORG.cui}`);
   });
 
   it("le vede și agentul, care nu poate reîncărca datele", () => {
     render({ ...DIGITS, company_vat_payer: true, registered_address: "Str. Plăsmuită, nr. 8", city: "Cluj-Napoca", county: "Cluj" }, false);
-    expect(vat()).toEqual(["Plătitor de TVA: Da", "Cod TVA: RO99000174"]);
+    expect(vat()).toEqual(["Plătitor de TVA: Da"]);
     expect(seat()).toContain("Str. Plăsmuită, nr. 8, Cluj-Napoca, jud. Cluj");
     expect([...host.querySelectorAll("button")]).toHaveLength(0);
   });
@@ -118,9 +126,18 @@ describe("Plătitor de TVA și sediul social, pe ecran", () => {
     ["sat cu comună", { registered_address: "Str. Rezervelor, nr. 56", city: "Dudu, com. Chiajna", county: "Ilfov" }, "Str. Rezervelor, nr. 56, Dudu, com. Chiajna, jud. Ilfov"],
     ["oraș", { registered_address: "Str. Plăsmuită, nr. 8", city: "Cluj-Napoca", county: "Cluj" }, "Str. Plăsmuită, nr. 8, Cluj-Napoca, jud. Cluj"],
     ["București", { registered_address: "Sector 3, Str. Sediului, nr. 10, Bl. A1", city: "București", county: "București" }, "București, Sector 3, Str. Sediului, nr. 10, Bl. A1"],
-  ])("sub „Sediul social” apare sediul complet: %s", (_label, place, full) => {
+  ])("fără sediu complet încă, „Sediul social” arată o singură dată valoarea veche: %s", (_label, place, full) => {
     render({ ...DIGITS, ...place });
-    expect(seat()).toBe(`Sediul social${place.registered_address}Sediul complet, cum apare în contracte: ${full}`);
+    expect(seat()).toBe(`Sediul social${full}`);
+  });
+
+  it("TV3: „Sediul social” apare o singură dată, complet, cum a venit de la ANAF, chiar dacă orașul biroului este altul", () => {
+    const full = "Str. Născocită, nr. 35BIS, camera 1, sat Valea Fictivă, com. Poiana Demo, jud. Ilfov";
+    render({ ...DIGITS, registered_seat: full, registered_address: "Str. Născocită, nr. 35BIS, camera 1", material_address: "Bd. Inventat nr. 3", city: "Bucuresti", county: "Ilfov" });
+    expect(seat()).toBe(`Sediul social${full}`);
+    expect(host.textContent).not.toContain("Sediul complet, cum apare în contracte");
+    expect(host.textContent?.split("Sediul social")).toHaveLength(2);
+    expect(host.textContent).not.toContain("Bucuresti");
   });
 
   it("fără sediu social salvat, rândul lipsește", () => {

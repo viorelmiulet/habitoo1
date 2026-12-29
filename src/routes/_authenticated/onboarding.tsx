@@ -191,7 +191,7 @@ function OnboardingPage() {
                 <dd className="text-right text-foreground">{request.legal_name}</dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt>CUI</dt>
+                <dt>CIF</dt>
                 <dd className="text-right text-foreground">{request.cui}</dd>
               </div>
               <div className="flex justify-between gap-3">
@@ -287,7 +287,7 @@ function OnboardingPage() {
           <div className="rounded-xl border border-border p-4 text-xs text-muted-foreground">
             <p className="font-medium text-foreground">{request.agency_name}</p>
             <p className="mt-1">
-              {request.legal_name} · CUI {request.cui} · Reg. Com. {request.trade_registry_number}
+              {request.legal_name} · CIF {request.cui} · Reg. Com. {request.trade_registry_number}
             </p>
           </div>
 

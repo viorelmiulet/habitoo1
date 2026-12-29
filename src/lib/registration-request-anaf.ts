@@ -6,7 +6,8 @@
 import { displayLocality } from "@/lib/locality-name";
 import { formatDate } from "@/lib/format";
 import { COMPANY_STATUS_LABEL, normalizeCui } from "@/lib/company-lookup";
-import { agencySeat } from "@/lib/contracts/printed";
+import { shownSeat } from "@/lib/contracts/printed";
+import { composeSeat } from "@/lib/company-seat";
 
 export const FISCALLY_INACTIVE_LABEL = "Inactivă fiscal";
 
@@ -46,12 +47,13 @@ export type CompanyDetailsValues = {
   companyStatus: string | null;
   companyStatusSince: string | null;
   companyVerifiedAt: string | null;
-  /** TV2: plătitor de TVA (da, nu, necunoscut) și sediul complet, cum îl scrie `agencySeat` în contracte. */
+  /** TV2: plătitor de TVA (da, nu, necunoscut). TV3: sediul social complet de la ANAF, arătat o singură dată. */
   vatPayer: boolean | null;
   fullSeat: string | null;
 };
 
 export type OrganizationCompanyFields = {
+  registered_seat?: string | null;
   registered_address: string | null;
   city: string | null;
   county: string | null;
@@ -89,7 +91,7 @@ export function companyDetailsValues(input: {
       companyStatusSince: org.company_inactive_since ?? null,
       companyVerifiedAt: org.company_verified_at ?? null,
       vatPayer: org.company_vat_payer ?? null,
-      fullSeat: agencySeat({ registered_address: org.registered_address, city: org.city, county: org.county }),
+      fullSeat: shownSeat(org),
     };
   }
   const found =
@@ -98,13 +100,14 @@ export function companyDetailsValues(input: {
       : null;
   return {
     registeredAddress: found ? text(found, "address") : null,
-    city: found ? text(found, "city") : null,
-    county: found ? text(found, "county") : null,
-    postalCode: found ? text(found, "postalCode") : null,
+    // Fără organizație nu există încă un birou: localitatea, județul și codul poștal sunt în sediul complet.
+    city: null,
+    county: null,
+    postalCode: null,
     companyStatus: request.anaf_status ?? null,
     companyStatusSince: request.anaf_inactive_since ?? null,
     companyVerifiedAt: request.anaf_verified_at ?? null,
     vatPayer: found && typeof found["vatPayer"] === "boolean" ? found["vatPayer"] : null,
-    fullSeat: found ? agencySeat({ registered_address: text(found, "address"), city: text(found, "city"), county: text(found, "county") }) : null,
+    fullSeat: found ? (composeSeat({ address: text(found, "address"), city: text(found, "city"), county: text(found, "county"), postalCode: text(found, "postalCode") })?.seat ?? null) : null,
   };
 }

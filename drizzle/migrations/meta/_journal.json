@@ -3179,6 +3179,13 @@
       "when": 1798548891439,
       "tag": "0453_ha3_lead_reply_retry",
       "breakpoints": true
+    },
+    {
+      "idx": 454,
+      "version": "7",
+      "when": 1798559128818,
+      "tag": "0454_tv3_registered_seat",
+      "breakpoints": true
     }
   ]
 }

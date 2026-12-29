@@ -22,7 +22,7 @@ export async function contractReadinessCore(ctx: ContractCtx): Promise<ContractR
   const db = await contractAdmin();
   const [{ data: org }, { data: templates }] = await Promise.all([
     db.from("organizations")
-      .select("legal_name,cui,trade_registry_number,registered_address,material_address,city,county,legal_representative,legal_representative_title,company_status")
+      .select("legal_name,cui,trade_registry_number,registered_address,registered_seat,material_address,city,county,legal_representative,legal_representative_title,company_status")
       .eq("id", orgId).maybeSingle(),
     db.from("contract_templates").select("id,kind,organization_id,is_active,body").or(`organization_id.is.null,organization_id.eq.${orgId}`),
   ]);

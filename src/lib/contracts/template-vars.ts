@@ -18,7 +18,7 @@ type Nullable<T> = { [K in keyof T]?: T[K] | null };
 /** Shared variable map for generic (template-rendered) contracts; pure so tests use the real mapping. */
 export function contractTemplateVars(input: {
   kind: string;
-  org?: Nullable<{ name: string; legal_name: string; cui: string; trade_registry_number: string; material_address: string; registered_address: string; city: string; county: string; phone: string; email: string; legal_representative: string; company_vat_payer: boolean }> | null;
+  org?: Nullable<{ name: string; legal_name: string; cui: string; trade_registry_number: string; material_address: string; registered_address: string; registered_seat: string; city: string; county: string; phone: string; email: string; legal_representative: string; company_vat_payer: boolean }> | null;
   profile?: Nullable<{ full_name: string; phone: string; email: string }> | null;
   property?: Nullable<{ title: string; reference: string; address: string; city: string; county: string; surface: number; rooms: number; price: number; property_type: string }> | null;
   client: Party;

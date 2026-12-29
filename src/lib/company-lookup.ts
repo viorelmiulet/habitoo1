@@ -2,6 +2,7 @@
 // Modul pur: normalizare, cifră de control, parser, reguli de completare. Apelul extern e injectat.
 import { commaDiacriticsDeep } from "@/lib/contracts/printed";
 import { cleanLocality, titleCasePlace } from "@/lib/locality-name";
+import { composeSeat, sameSeat, type SeatValues } from "@/lib/company-seat";
 
 export type CompanyStatus = "activa" | "inactiva" | "radiata";
 
@@ -221,10 +222,21 @@ export async function lookupCompany(deps: LookupDeps, raw: string): Promise<Look
   return { ok: true, company: r.company, alreadyRegistered: await deps.cuiTaken(cui) };
 }
 
+/**
+ * TV3: sediul social complet al unui răspuns ANAF, cu localitatea și județul lui. Se compune din aceleași patru valori
+ * păstrate în răspuns, deci un răspuns vechi și unul nou pentru aceeași adresă dau același sediu.
+ */
+export function companySeat(c: Pick<CompanyInfo, "address" | "city" | "county" | "postalCode"> | null | undefined): SeatValues | null {
+  return c ? composeSeat({ address: c.address, city: c.city, county: c.county, postalCode: c.postalCode }) : null;
+}
+
 type OrgCompanyRow = {
   legal_name?: string | null;
   cui?: string | null;
   trade_registry_number?: string | null;
+  registered_seat?: string | null;
+  registered_city?: string | null;
+  registered_county?: string | null;
   registered_address?: string | null;
   material_address?: string | null;
   postal_code?: string | null;
@@ -256,10 +268,34 @@ export function buildOrgSyncPatch(org: OrgCompanyRow, c: CompanyInfo, now: Date)
     if (pc) patch.postal_code = pc;
     else delete patch.postal_code;
   }
-  Object.assign(patch, companyStatePatch(c, now));
+  Object.assign(patch, seatPatch(org, c), companyStatePatch(c, now));
   return patch;
 }
-const col6 = (v: string | null) => normalizePostalCode(v);
+
+/** Câmpurile pe care „Reîncarcă” și verificarea lunară le compară cu ANAF. Orașul, județul și codul poștal sunt ale biroului. */
+const COMPARED = new Set<keyof OrgCompanyRow>(["legal_name", "trade_registry_number"]);
+export const SEAT_FIELD = "registered_seat";
+
+/**
+ * Sediul complet de scris fără întrebare: când agenția nu are încă unul (prima verificare după TV3) sau când cel
+ * salvat spune același lucru în altă formă. O schimbare reală de sediu nu se scrie aici: o confirmă adminul.
+ */
+export function seatPatch(org: OrgCompanyRow, c: CompanyInfo): Record<string, string | null> {
+  const next = companySeat(c);
+  if (!next) return {};
+  const current = (org.registered_seat ?? "").trim();
+  if (current && !sameSeat(current, next.seat)) return {};
+  if (current === next.seat && (org.registered_city ?? null) === next.city && (org.registered_county ?? null) === next.county) return {};
+  return { registered_seat: next.seat, registered_city: next.city, registered_county: next.county };
+}
+
+/** Ce se scrie când adminul confirmă un sediu schimbat: sediul complet, localitatea și județul lui și strada trimisă portalurilor. */
+export function seatApplyPatch(c: CompanyInfo): Record<string, string | null> {
+  const next = companySeat(c);
+  if (!next) return {};
+  const street = (c.address ?? "").trim();
+  return { registered_seat: next.seat, registered_city: next.city, registered_county: next.county, ...(street ? { registered_address: street } : {}) };
+}
 
 export type CompanyDiff = { field: string; label: string; current: string | null; next: string };
 
@@ -267,13 +303,16 @@ export type CompanyDiff = { field: string; label: string; current: string | null
 export function diffOrgWithCompany(org: OrgCompanyRow, c: CompanyInfo): CompanyDiff[] {
   const out: CompanyDiff[] = [];
   for (const [col, key, label] of ORG_FIELD_FROM_COMPANY) {
-    if (col === "material_address") continue; // adresa biroului e aleasă de agenție
+    if (!COMPARED.has(col)) continue; // adresa, orașul, județul și codul poștal ale biroului sunt alese de agenție
     const next = c[key];
     if (typeof next !== "string" || !next.trim()) continue;
-    if (col === "postal_code" && !col6(next)) continue;
     const cur = (org[col] ?? null) as string | null;
     if ((cur ?? "").trim() !== next.trim()) out.push({ field: col, label, current: cur, next: next.trim() });
   }
+  // TV3: sediul complet se compară cu sediul complet; o simplă diferență de formă nu este o schimbare.
+  const seat = companySeat(c);
+  const current = (org.registered_seat ?? "").trim();
+  if (seat && current && !sameSeat(current, seat.seat)) out.push({ field: SEAT_FIELD, label: "Sediul social", current, next: seat.seat });
   return out;
 }
 

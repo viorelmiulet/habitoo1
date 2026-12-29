@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/format";
 import { PLAN_LABELS, normalizePlan } from "@/lib/plans";
 import { SUBSCRIPTION_TERM_LABELS } from "@/lib/subscription";
 import { COMPANY_STATUS_LABEL } from "@/lib/company-lookup";
-import { vatLines } from "@/lib/company-vat";
+import { CIF_LABEL, printedCui, vatLines } from "@/lib/company-vat";
 import type { RegistrationRequestDetails } from "@/lib/registration-request-details.functions";
 
 const DASH = "—";
@@ -84,14 +84,20 @@ export function RegistrationRequestDetails({ details }: { details: RegistrationR
 
       <Section title="Firmă (ANAF și organizație)">
         <Field label="Denumire legală" value={c.legalName} />
-        <Field label="CUI" value={c.cui} />
+        <Field label={CIF_LABEL} value={printedCui(c.cui, c.vatPayer)} />
         {vatLines({ cui: c.cui, company_vat_payer: c.vatPayer }).map((line) => <Field key={line.label} label={line.label} value={line.value} />)}
         <Field label="Nr. Registrul Comerțului" value={c.tradeRegistryNumber} />
-        <Field label="Adresa sediului social" value={c.registeredAddress} />
-        <Field label="Sediul social complet" value={c.fullSeat} />
-        <Field label="Oraș" value={c.city} />
-        <Field label="Județ" value={c.county} />
-        <Field label="Cod poștal" value={c.postalCode} />
+        <div className="min-w-0 sm:col-span-2 lg:col-span-3">
+          <dt className="text-xs text-muted-foreground">Sediul social</dt>
+          <dd className="break-words text-sm font-medium">{c.fullSeat ?? DASH}</dd>
+        </div>
+        {o ? (
+          <>
+            <Field label="Orașul biroului" value={c.city} />
+            <Field label="Județul biroului" value={c.county} />
+            <Field label="Codul poștal al biroului" value={c.postalCode} />
+          </>
+        ) : null}
         <Field label="Starea firmei" value={companyStatusText} />
         <Field
           label="Ultima verificare ANAF"

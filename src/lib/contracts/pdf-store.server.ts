@@ -32,7 +32,7 @@ async function buildContractDocument(contractId: string, options: { final: boole
   if (options.final && !allSigned) throw new Error("contract_not_fully_signed");
   const { data: org } = await db
     .from("organizations")
-    .select("name,legal_name,cui,company_vat_payer,trade_registry_number,material_address,registered_address,city,county,material_phone,material_email,material_website,phone,email,logo_path,legal_representative,legal_representative_title")
+    .select("name,legal_name,cui,company_vat_payer,trade_registry_number,material_address,registered_address,registered_seat,city,county,material_phone,material_email,material_website,phone,email,logo_path,legal_representative,legal_representative_title")
     .eq("id", contract.organization_id)
     .maybeSingle();
 

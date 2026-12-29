@@ -24,11 +24,6 @@ export function printedCui(cui: string | null | undefined, vatPayer: VatPayer | 
   return vatPayer ? `RO${digits}` : digits;
 }
 
-/** Codul de TVA („RO…”), numai pentru firma plătitoare. */
-export function vatCode(cui: string | null | undefined, vatPayer: VatPayer | undefined): string | null {
-  return vatPayer === true ? printedCui(cui, true) : null;
-}
-
 /** CUI-ul agenției în forma tipărită, din rândul ei. */
 export function orgPrintedCui(org: { cui?: string | null; company_vat_payer?: boolean | null } | null | undefined): string | null {
   return printedCui(org?.cui, org?.company_vat_payer ?? null);
@@ -41,7 +36,8 @@ export function sameCui(a: string | number | null | undefined, b: string | numbe
 }
 
 export const VAT_PAYER_LABEL = "Plătitor de TVA";
-export const VAT_CODE_LABEL = "Cod TVA";
+/** TV3: un singur câmp pentru codul firmei, în locul lui „CUI” și „Cod TVA”. */
+export const CIF_LABEL = "CIF";
 
 export function vatPayerText(vatPayer: VatPayer | undefined): "Da" | "Nu" | "Neverificat" {
   return vatPayer === true ? "Da" : vatPayer === false ? "Nu" : "Neverificat";
@@ -58,9 +54,13 @@ export function vatChangeText(before: VatPayer | undefined, after: VatPayer | un
   return after ? VAT_CHANGE_TEXT.became : VAT_CHANGE_TEXT.ceased;
 }
 
-/** Rândurile arătate în fișa firmei: starea și, la plătitor, codul de TVA. */
+/** Rândul „Plătitor de TVA” din fișa firmei. Codul cu „RO” nu mai are rând separat: este chiar CIF-ul. */
 export function vatLines(org: { cui?: string | null; company_vat_payer?: boolean | null } | null | undefined): { label: string; value: string }[] {
-  const payer = org?.company_vat_payer ?? null;
-  const code = vatCode(org?.cui, payer);
-  return [{ label: VAT_PAYER_LABEL, value: vatPayerText(payer) }, ...(code ? [{ label: VAT_CODE_LABEL, value: code }] : [])];
+  return [{ label: VAT_PAYER_LABEL, value: vatPayerText(org?.company_vat_payer ?? null) }];
+}
+
+/** Rândurile firmei arătate peste tot la fel: „CIF” (cu „RO” la plătitoare) și „Plătitor de TVA”. */
+export function companyIdLines(org: { cui?: string | null; company_vat_payer?: boolean | null } | null | undefined): { label: string; value: string }[] {
+  const cif = orgPrintedCui(org);
+  return [...(cif ? [{ label: CIF_LABEL, value: cif }] : []), ...vatLines(org)];
 }

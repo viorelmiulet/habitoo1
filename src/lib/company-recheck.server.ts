@@ -1,5 +1,5 @@
 // CR5: verificarea automată a firmelor la ANAF, o dată la 30 de zile pentru fiecare agenție activă cu CUI valid.
-// Starea fiscală se actualizează singură; denumirea, sediul, codul poștal, localitatea, județul și numărul de la
+// Starea fiscală se actualizează singură; denumirea, sediul social complet (TV3) și numărul de la
 // Registrul Comerțului nu: dacă diferă, adminul agenției primește o singură notificare în aplicație și confirmă el.
 // ANAF indisponibil sau fără răspuns pentru CUI: nimic din ce era salvat nu se schimbă și se reîncearcă în altă zi.
 import {
@@ -14,6 +14,7 @@ import {
   fetchCompany,
   noticeFingerprint,
   recheckDue,
+  seatPatch,
   validateCui,
   type CompanyStatus,
   type LookupDeps,
@@ -24,11 +25,11 @@ import { vatChangeText } from "./company-vat";
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
 
 const COLS =
-  "id,cui,legal_name,trade_registry_number,registered_address,material_address,postal_code,city,county,company_status,company_vat_payer,company_inactive_since,company_verified_at,company_sync_attempted_at,company_change_notice";
+  "id,cui,legal_name,trade_registry_number,registered_address,registered_seat,registered_city,registered_county,material_address,postal_code,city,county,company_status,company_vat_payer,company_inactive_since,company_verified_at,company_sync_attempted_at,company_change_notice";
 
 type OrgRow = {
   id: string; cui: string | null; legal_name: string | null; trade_registry_number: string | null;
-  registered_address: string | null; material_address: string | null; postal_code: string | null; city: string | null;
+  registered_address: string | null; registered_seat: string | null; registered_city: string | null; registered_county: string | null; material_address: string | null; postal_code: string | null; city: string | null;
   county: string | null; company_status: string | null; company_vat_payer: boolean | null; company_inactive_since: string | null;
   company_verified_at: string | null; company_sync_attempted_at: string | null; company_change_notice: string | null;
 };
@@ -98,7 +99,7 @@ export async function recheckCompanies(db: Admin, options: RecheckOptions = {}):
     const fingerprint = noticeFingerprint(diffs);
     // Prima verificare completează câmpurile goale, ca la prima deschidere a aplicației; apoi numai starea.
     const patch: Record<string, string | boolean | null> = org.company_verified_at
-      ? { ...companyStatePatch(company, now), company_change_notice: fingerprint }
+      ? { ...seatPatch(org, company), ...companyStatePatch(company, now), company_change_notice: fingerprint }
       : buildOrgSyncPatch(org, company, now);
     const { error: failed } = await db.from("organizations").update(patch as never).eq("id", org.id);
     if (failed) continue;

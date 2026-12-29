@@ -1,7 +1,7 @@
 // TV2: starea de plătitor de TVA și forma în care se arată și se tipărește CUI-ul. Firme inventate, fără rețea.
 import { describe, expect, it } from "vitest";
 import { buildOrgSyncPatch, companyStatePatch, parseAnafResponse, type CompanyInfo } from "./company-lookup";
-import { cuiDigits, orgPrintedCui, printedCui, sameCui, vatChangeText, vatCode, vatLines, vatPayerText } from "./company-vat";
+import { companyIdLines, cuiDigits, orgPrintedCui, printedCui, sameCui, vatChangeText, vatLines, vatPayerText } from "./company-vat";
 import { agencyForPdf, agencySnapshot } from "./contracts/agency-snapshot";
 import { agencySeat } from "./contracts/printed";
 import { contractTemplateVars } from "./contracts/template-vars";
@@ -29,10 +29,13 @@ describe("CUI-ul afișat și tipărit", () => {
     expect(printedCui("  ", true)).toBeNull();
     expect(printedCui("în curs", true)).toBe("în curs");
   });
-  it("codul de TVA există numai la plătitor", () => {
-    expect(vatCode(CUI, true)).toBe(`RO${CUI}`);
-    expect(vatCode(CUI, false)).toBeNull();
-    expect(vatCode(CUI, null)).toBeNull();
+  it("TV3: un singur „CIF”, cu „RO” la plătitor, fără la neplătitor și cum este salvat la neverificat; fără rând „Cod TVA”", () => {
+    expect(companyIdLines({ cui: CUI, company_vat_payer: true })).toEqual([{ label: "CIF", value: `RO${CUI}` }, { label: "Plătitor de TVA", value: "Da" }]);
+    expect(companyIdLines({ cui: `RO${CUI}`, company_vat_payer: true })[0]).toEqual({ label: "CIF", value: `RO${CUI}` });
+    expect(companyIdLines({ cui: `RO${CUI}`, company_vat_payer: false })).toEqual([{ label: "CIF", value: CUI }, { label: "Plătitor de TVA", value: "Nu" }]);
+    expect(companyIdLines({ cui: CUI, company_vat_payer: null })).toEqual([{ label: "CIF", value: CUI }, { label: "Plătitor de TVA", value: "Neverificat" }]);
+    expect(companyIdLines({ cui: `RO${CUI}` })).toEqual([{ label: "CIF", value: `RO${CUI}` }, { label: "Plătitor de TVA", value: "Neverificat" }]);
+    expect(companyIdLines({ cui: null })).toEqual([{ label: "Plătitor de TVA", value: "Neverificat" }]);
   });
   it("„RO…” și cifrele sunt același CUI", () => {
     expect(cuiDigits(`RO ${CUI}`)).toBe(CUI);
@@ -48,18 +51,24 @@ describe("Setări → Agenție, SuperAdmin și telefon: aceleași rânduri", () 
   it("Da / Nu / Neverificat", () => {
     expect([vatPayerText(true), vatPayerText(false), vatPayerText(null), vatPayerText(undefined)]).toEqual(["Da", "Nu", "Neverificat", "Neverificat"]);
   });
-  it("plătitor: starea și codul de TVA; altfel numai starea", () => {
-    expect(vatLines({ cui: CUI, company_vat_payer: true })).toEqual([{ label: "Plătitor de TVA", value: "Da" }, { label: "Cod TVA", value: `RO${CUI}` }]);
-    expect(vatLines({ cui: `RO${CUI}`, company_vat_payer: true })[1]).toEqual({ label: "Cod TVA", value: `RO${CUI}` });
+  it("rândul „Plătitor de TVA” este singur; codul cu „RO” este chiar CIF-ul", () => {
+    expect(vatLines({ cui: CUI, company_vat_payer: true })).toEqual([{ label: "Plătitor de TVA", value: "Da" }]);
     expect(vatLines({ cui: CUI, company_vat_payer: false })).toEqual([{ label: "Plătitor de TVA", value: "Nu" }]);
     expect(vatLines({ cui: CUI, company_vat_payer: null })).toEqual([{ label: "Plătitor de TVA", value: "Neverificat" }]);
     expect(vatLines({ cui: CUI })).toEqual([{ label: "Plătitor de TVA", value: "Neverificat" }]);
   });
-  it("telefon: rândurile apar după CUI, care rămâne cum este salvat", () => {
-    const lines = (payer: boolean | null) => toMobileAgencySettings({ org: { cui: CUI, company_vat_payer: payer }, series: [], logoUrl: null, canEdit: true }).groups[0]!.lines;
-    expect(lines(true)).toEqual([{ label: "CUI", value: CUI }, { label: "Plătitor de TVA", value: "Da" }, { label: "Cod TVA", value: `RO${CUI}` }]);
-    expect(lines(false)).toEqual([{ label: "CUI", value: CUI }, { label: "Plătitor de TVA", value: "Nu" }]);
-    expect(lines(null)).toEqual([{ label: "CUI", value: CUI }, { label: "Plătitor de TVA", value: "Neverificat" }]);
+  it("telefon: „CIF” (cu „RO” la plătitor), „Plătitor de TVA” și sediul social complet, o singură dată", () => {
+    const lines = (payer: boolean | null, cui = CUI, extra: Record<string, string> = {}) => toMobileAgencySettings({ org: { cui, company_vat_payer: payer, ...extra }, series: [], logoUrl: null, canEdit: true }).groups[0]!.lines;
+    expect(lines(true)).toEqual([{ label: "CIF", value: `RO${CUI}` }, { label: "Plătitor de TVA", value: "Da" }]);
+    expect(lines(true, `RO${CUI}`)).toEqual([{ label: "CIF", value: `RO${CUI}` }, { label: "Plătitor de TVA", value: "Da" }]);
+    expect(lines(false, `RO${CUI}`)).toEqual([{ label: "CIF", value: CUI }, { label: "Plătitor de TVA", value: "Nu" }]);
+    expect(lines(null)).toEqual([{ label: "CIF", value: CUI }, { label: "Plătitor de TVA", value: "Neverificat" }]);
+    // Sediul complet de la ANAF, chiar dacă orașul biroului este altul.
+    const seat = "Str. Născocită, nr. 35BIS, camera 1, sat Valea Fictivă, com. Poiana Demo, jud. Ilfov";
+    expect(lines(false, CUI, { registered_seat: seat, registered_address: "Str. Născocită, nr. 35BIS, camera 1", city: "București", county: "Ilfov" }))
+      .toEqual([{ label: "CIF", value: CUI }, { label: "Plătitor de TVA", value: "Nu" }, { label: "Sediul social", value: seat }]);
+    // Fără sediu complet încă: valoarea veche, fără adresa biroului.
+    expect(lines(false, CUI, { registered_address: "Str. Plăsmuită, nr. 8", city: "Cluj-Napoca", county: "Cluj" })[2]).toEqual({ label: "Sediul social", value: "Str. Plăsmuită, nr. 8, Cluj-Napoca, jud. Cluj" });
   });
   it("SuperAdmin, cerere cu agenție: starea și sediul complet ale agenției", () => {
     const organization = { registered_address: "Str. Rezervelor, nr. 56", city: "Dudu, com. Chiajna", county: "Ilfov", postal_code: "077040", company_status: "activa", company_inactive_since: null, company_verified_at: null, company_vat_payer: true };
@@ -69,6 +78,9 @@ describe("Setări → Agenție, SuperAdmin și telefon: aceleași rânduri", () 
   it("SuperAdmin, cerere fără agenție: din căutarea ANAF păstrată; fără ea, neverificat", () => {
     const found = { address: "Str. Plăsmuită, nr. 8", city: "Cluj-Napoca", county: "Cluj", vatPayer: false };
     expect(companyDetailsValues({ organization: null, request: {}, cache: { found: true, result: found } })).toMatchObject({ vatPayer: false, fullSeat: "Str. Plăsmuită, nr. 8, Cluj-Napoca, jud. Cluj" });
+    // TV3: cu agenție, sediul complet salvat de la ANAF are prioritate față de orașul biroului.
+    const office = { registered_seat: "Str. Născocită, nr. 5, sat Valea Fictivă, com. Poiana Demo, jud. Ilfov", registered_address: "Str. Născocită, nr. 5", city: "Bucuresti", county: "Ilfov", postal_code: "066040", company_status: "activa", company_inactive_since: null, company_verified_at: null };
+    expect(companyDetailsValues({ organization: office, request: {}, cache: null }).fullSeat).toBe("Str. Născocită, nr. 5, sat Valea Fictivă, com. Poiana Demo, jud. Ilfov");
     expect(companyDetailsValues({ organization: null, request: {}, cache: { found: true, result: { ...found, vatPayer: true } } }).vatPayer).toBe(true);
     expect(companyDetailsValues({ organization: null, request: {}, cache: null })).toMatchObject({ vatPayer: null, fullSeat: null });
     expect(companyDetailsValues({ organization: null, request: {}, cache: { found: false, result: null } })).toMatchObject({ vatPayer: null, fullSeat: null });

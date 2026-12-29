@@ -11,6 +11,9 @@ import {
   fetchCompany,
   lookupCompany,
   noticeFingerprint,
+  seatApplyPatch,
+  seatPatch,
+  SEAT_FIELD,
   validateCui,
   type CompanyDiff,
   type LookupResult,
@@ -48,7 +51,7 @@ export const lookupCompanyByCui = createServerFn({ method: "POST" })
   });
 
 const ORG_COLS =
-  "id,cui,legal_name,trade_registry_number,registered_address,material_address,postal_code,city,county,company_status,company_vat_payer,company_verified_at,company_sync_attempted_at";
+  "id,cui,legal_name,trade_registry_number,registered_address,registered_seat,registered_city,registered_county,material_address,postal_code,city,county,company_status,company_vat_payer,company_verified_at,company_sync_attempted_at";
 
 async function adminOrgContext(context: { supabase: any; userId: string }) {
   const { data: isAdmin } = await context.supabase.rpc("is_org_admin");
@@ -84,7 +87,8 @@ export const syncOrganizationFromCui = createServerFn({ method: "POST" })
 /**
  * „Reîncarcă datele din ANAF”: întreabă registrul din nou (cel mult o dată la 5 minute pentru o agenție; între timp
  * arată același răspuns). Datele firmei nu se schimbă aici, dar starea fiscală și data verificării se salvează la
- * fiecare reîncărcare reușită, chiar fără diferențe.
+ * fiecare reîncărcare reușită, chiar fără diferențe. TV3: sediul complet se scrie aici numai când lipsește sau când
+ * diferă doar ca formă de cel salvat.
  */
 export const previewAnafReload = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -104,7 +108,7 @@ export const previewAnafReload = createServerFn({ method: "POST" })
     const diffs = diffOrgWithCompany(org, r.company);
     await supabaseAdmin
       .from("organizations")
-      .update({ ...companyStatePatch(r.company, new Date(r.fetchedAt)), company_change_notice: noticeFingerprint(diffs) } as never)
+      .update({ ...seatPatch(org, r.company), ...companyStatePatch(r.company, new Date(r.fetchedAt)), company_change_notice: noticeFingerprint(diffs) } as never)
       .eq("id", orgId);
     const notices = await vatNotices(supabaseAdmin, orgId, context.userId, org.company_vat_payer, r.company.vatPayer);
     return { ok: true, diffs, status: r.company.status, version: companyFingerprint(r.company), verifiedAt: r.fetchedAt, notices };
@@ -136,14 +140,16 @@ export const applyAnafReload = createServerFn({ method: "POST" })
     if (data.version && data.version !== version) {
       await supabaseAdmin
         .from("organizations")
-        .update({ ...companyStatePatch(r.company, new Date(r.fetchedAt)), company_change_notice: noticeFingerprint(all) } as never)
+        .update({ ...seatPatch(org, r.company), ...companyStatePatch(r.company, new Date(r.fetchedAt)), company_change_notice: noticeFingerprint(all) } as never)
         .eq("id", orgId);
       const notices = await vatNotices(supabaseAdmin, orgId, context.userId, org.company_vat_payer, r.company.vatPayer);
       return { ok: false, stale: true, diffs: all, status: r.company.status, version, verifiedAt: r.fetchedAt, notices };
     }
     const diffs = all.filter((d) => data.fields.includes(d.field));
     const patch: Record<string, string | boolean | null> = {
-      ...Object.fromEntries(diffs.map((d) => [d.field, d.next])),
+      ...Object.fromEntries(diffs.filter((d) => d.field !== SEAT_FIELD).map((d) => [d.field, d.next])),
+      // TV3: sediul confirmat se scrie complet, cu localitatea și județul lui; o diferență doar de formă se scrie fără întrebare.
+      ...(diffs.some((d) => d.field === SEAT_FIELD) ? seatApplyPatch(r.company) : seatPatch(org, r.company)),
       ...companyStatePatch(r.company, new Date(r.fetchedAt)),
       // Diferențele rămase au fost văzute de admin: nu mai dau o notificare la verificarea automată.
       company_change_notice: noticeFingerprint(all.filter((d) => !data.fields.includes(d.field))),
