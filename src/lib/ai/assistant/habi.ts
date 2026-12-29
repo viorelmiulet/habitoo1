@@ -97,3 +97,29 @@ export function actionClaimWarning(answer: string, hasPendingProposal: boolean):
   if (hasPendingProposal) return FIRST_PERSON_CLAIM.test(text) || PASSIVE_CLAIM.test(text) ? HABI_PENDING_WARNING : null;
   return FIRST_PERSON_CLAIM.test(text) ? HABI_NOT_EXECUTED_WARNING : null;
 }
+
+const ISO_MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/;
+const ROMANIA_PARTS = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Bucharest", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "longOffset",
+});
+
+/** Un moment exact, scris pe ora României: „2026-12-30T11:00+02:00”. Alt text rămâne neschimbat. */
+export function romaniaMoment(value: string): string {
+  if (!ISO_MOMENT.test(value)) return value;
+  const at = new Date(value);
+  if (Number.isNaN(at.getTime())) return value;
+  const parts = Object.fromEntries(ROMANIA_PARTS.formatToParts(at).map((part) => [part.type, part.value]));
+  const offset = (parts["timeZoneName"] ?? "").replace("GMT", "") || "+00:00";
+  return `${parts["year"]}-${parts["month"]}-${parts["day"]}T${parts["hour"]}:${parts["minute"]}${offset}`;
+}
+
+/**
+ * Datele unui instrument, cu toate momentele pe ora României. Baza de date le ține în UTC, iar modelul citește ora
+ * așa cum o vede: fără conversie, o vizionare de la 11:00 ar fi spusă „la 09:00”.
+ */
+export function withRomaniaTimes<T>(data: T): T {
+  if (typeof data === "string") return romaniaMoment(data) as T;
+  if (Array.isArray(data)) return data.map((item) => withRomaniaTimes(item)) as T;
+  if (data !== null && typeof data === "object") return Object.fromEntries(Object.entries(data).map(([key, value]) => [key, withRomaniaTimes(value)])) as T;
+  return data;
+}

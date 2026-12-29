@@ -901,7 +901,7 @@ export const AI_TOOLS: readonly AiToolDefinition[] = [
       query: { type: "string", description: "Cuvinte din titlu, adresă sau stradă" },
       reference: { type: "string", description: "Referința anunțului, întreagă sau parțială" },
       propertyType: { type: "string", enum: ["apartment", "studio", "house", "land", "commercial", "office", "industrial"], description: "studio = garsonieră" },
-      transaction: { type: "string", enum: ["sale", "rent"] },
+      transaction: { type: "string", enum: ["sale", "rent"], description: "Vânzare sau închiriere. Se pune ori de câte ori întrebarea o arată, inclusiv prin buget: zeci sau sute de mii = vânzare, câteva sute sau mii pe lună = chirie. Fără el, un preț maxim de vânzare aduce și chiriile" },
       roomsMin: { type: "integer" },
       roomsMax: { type: "integer" },
       minPrice: { type: "number" },
@@ -940,7 +940,7 @@ export const AI_TOOLS: readonly AiToolDefinition[] = [
   {
     name: "list_activities",
     description:
-      "Activitățile și vizionările pe care utilizatorul le vede în Activități și Calendar: pe interval de zile, fel, stare, sau pentru un lead, client ori anunț. Fără interval: de azi înainte. Întoarce și totalul.",
+      "Activitățile și vizionările pe care utilizatorul le vede în Activități și Calendar: pe interval de zile, fel, stare, sau pentru un lead, client ori anunț. Fără interval: de azi înainte. Întoarce totalul și, pentru fiecare, ora pe ora României, agentul, lead-ul și anunțul, cu nume și link.",
     capability: "read:activities",
     category: "habi",
     kind: "read",
@@ -1040,7 +1040,7 @@ export const AI_TOOLS: readonly AiToolDefinition[] = [
   {
     name: "get_help",
     description:
-      "Caută în ghidurile Habitoo cum se face ceva în aplicație („cum adaug o proprietate”, „unde public pe portaluri”). Întoarce pașii din ghidurile potrivite. Dacă nu găsește nimic, nu există documentație despre asta.",
+      "Caută în ghidurile Habitoo cum se face ceva în aplicație („cum adaug o proprietate”, „unde public pe portaluri”). Întoarce pașii din ghidurile potrivite. Dacă nu găsește nimic, nu există documentație despre asta: o a doua căutare cu alte cuvinte nu ajută.",
     capability: "read:help",
     category: "habi",
     kind: "read",

@@ -23,6 +23,11 @@ export type AiProviderMessage =
        */
       signature?: string | null;
       callId?: string;
+      /**
+       * Apelul a venit în același răspuns al modelului cu cel dinaintea lui (apeluri în paralel). Gemini 3 semnează
+       * numai primul apel al unui răspuns și le cere pe toate în același tur, altfel refuză cererea (400).
+       */
+      sameTurn?: boolean;
     }
   | { role: "tool_result"; toolName: string; content: string; callId?: string };
 

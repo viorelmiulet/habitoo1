@@ -13,7 +13,7 @@ import {
   limitFallbackAnswer,
   runCoordinator,
 } from "../agent/coordinator.server";
-import { actionClaimWarning, HABI_ACTION_TOOLS, HABI_NOT_EXECUTED_WARNING, HABI_PENDING_WARNING, HABI_READ_TOOLS } from "../assistant/habi";
+import { actionClaimWarning, HABI_ACTION_TOOLS, HABI_NOT_EXECUTED_WARNING, HABI_PENDING_WARNING, HABI_READ_TOOLS, romaniaMoment, withRomaniaTimes } from "../assistant/habi";
 import { buildHabiToolset, habiToolNames } from "../assistant/habi.server";
 import { helpIndexFor, helpTopics, searchHelp } from "../assistant/help";
 import { defaultAiFeatureMap } from "../features/keys";
@@ -166,6 +166,31 @@ describe("HA2: răspuns tăiat la limita de lungime", () => {
     expect(contents[2]?.parts).toHaveLength(2);
   });
 
+  it("apelurile în paralel ale unui răspuns ajung la Gemini într-un singur tur, cu rezultatele în turul următor", () => {
+    const contents = toGeminiContents([
+      { role: "user", content: "întrebare" },
+      { role: "assistant_tool_call", toolName: "find_properties", arguments: { zone: "a" }, signature: "semn-1" },
+      { role: "tool_result", toolName: "find_properties", content: "{}" },
+      { role: "assistant_tool_call", toolName: "find_developments", arguments: {}, signature: null, sameTurn: true },
+      { role: "tool_result", toolName: "find_developments", content: "{}" },
+      // Pasul următor al modelului: tur nou, cu semnătura lui.
+      { role: "assistant_tool_call", toolName: "get_property_details", arguments: {}, signature: "semn-2" },
+      { role: "tool_result", toolName: "get_property_details", content: "{}" },
+    ]);
+    expect(contents.map((content) => [content.role, content.parts.length])).toEqual([["user", 1], ["model", 2], ["user", 2], ["model", 1], ["user", 1]]);
+    expect(contents[1]?.parts.map((part) => part["thoughtSignature"] ?? null)).toEqual(["semn-1", null]);
+    expect(contents[2]?.parts.map((part) => (part["functionResponse"] as { name: string }).name)).toEqual(["find_properties", "find_developments"]);
+  });
+
+  it("alt refuz 400 decât cel despre nivelul de gândire nu este repetat", async () => {
+    const fetchMock = vi.fn(async () => new Response("Function call is missing a thought_signature", { status: 400 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(createGeminiProvider("cheie-inventată", "gemini-3.5-flash").generate({
+      system: "reguli", messages: [{ role: "user", content: "salut" }], tools: declarations, thinkingLevel: "medium",
+    })).rejects.toThrow();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("un model care refuză nivelul de gândire cerut este reîncercat o dată cu nivelul obișnuit", async () => {
     const bodies: { generationConfig: { thinkingConfig: Record<string, unknown>; maxOutputTokens: number }; toolConfig?: unknown }[] = [];
     const fetchMock = vi.fn(async (_url: unknown, init: { body: string }) => {
@@ -251,6 +276,16 @@ describe("HA2: instrucțiunile lui Habi", () => {
 });
 
 describe("HA2: Habi nu spune că a făcut ceva ce nu s-a executat", () => {
+  it("momentele din rezultatele instrumentelor ajung la model pe ora României, iarna și vara", () => {
+    expect(romaniaMoment("2026-12-30T09:00:00+00:00")).toBe("2026-12-30T11:00+02:00");
+    expect(romaniaMoment("2026-07-01T09:00:00.000Z")).toBe("2026-07-01T12:00+03:00");
+    expect(romaniaMoment("2026-12-30T22:30:00Z")).toBe("2026-12-31T00:30+02:00"); // ziua se schimbă odată cu ora
+    expect(romaniaMoment("2026-12-30")).toBe("2026-12-30");
+    expect(romaniaMoment("Vizionare la 09:00")).toBe("Vizionare la 09:00");
+    expect(withRomaniaTimes({ total: 1, items: [{ at: "2026-12-30T09:00:00Z", title: "Vizionare", price: 85000, lead: null }] }))
+      .toEqual({ total: 1, items: [{ at: "2026-12-30T11:00+02:00", title: "Vizionare", price: 85000, lead: null }] });
+  });
+
   it("un răspuns care pretinde o acțiune primește mențiunea adevărată", () => {
     expect(actionClaimWarning("Am creat vizionarea pentru mâine.", true)).toBe(HABI_PENDING_WARNING);
     expect(actionClaimWarning("Am adăugat nota pe lead.", false)).toBe(HABI_NOT_EXECUTED_WARNING);

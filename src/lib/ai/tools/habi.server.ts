@@ -240,6 +240,7 @@ async function listActivities(db: Db, actor: AiActor, args: Row, capability: str
     leadIds.length ? db.from("leads").select("id,name").in("id", leadIds).is("deleted_at", null).then((r) => r.data ?? []) : [],
     propertyIds.length ? db.from("properties").select("id,reference,title").in("id", propertyIds).is("deleted_at", null).then((r) => r.data ?? []) : [],
   ]);
+  const agents = await agentNames(db, rows.map((row) => row["assigned_to"]));
   const leadById = new Map(leads.map((lead) => [lead.id, lead]));
   const propertyById = new Map(properties.map((property) => [property.id, property]));
   const total = count ?? rows.length;
@@ -258,6 +259,7 @@ async function listActivities(db: Db, actor: AiActor, args: Row, capability: str
           title: row["title"],
           at: row["starts_at"],
           status: row["done"] === true || row["status"] === "done" ? "făcută" : row["status"] === "cancelled" ? "anulată" : "planificată",
+          agent: typeof row["assigned_to"] === "string" ? (agents.get(row["assigned_to"]) ?? null) : null,
           lead: lead ? { id: lead.id, name: lead.name, link: leadLink(lead.id) } : null,
           property: property ? { id: property.id, reference: property.reference ?? property.title, link: propertyLink(property.id) } : null,
           contactId: row["contact_id"],

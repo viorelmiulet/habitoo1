@@ -85,6 +85,23 @@ export function client(uid?: string) {
         gte: (k: string, v: unknown) => compare(k, ">=", v),
         lte: (k: string, v: unknown) => compare(k, "<=", v),
         lt: (k: string, v: unknown) => compare(k, "<", v),
+        gt: (k: string, v: unknown) => compare(k, ">", v),
+        contains: (k: string, values: unknown[]) => { conds.push({ sql: `${k} @> ?::text[]`, values: [`{${values.map(String).join(",")}}`] }); return q; },
+        // Filtrul „sau” al clientului real: `coloană.operator.valoare`, despărțite prin virgulă.
+        or: (expression: string) => {
+          const parts = expression.split(",").map((part) => part.trim()).filter(Boolean).map((part) => {
+            const [k = "", operator = "", ...rest] = part.split(".");
+            const v = rest.join(".");
+            if (operator === "is" && v === "null") return { sql: `${k} is null`, values: [] as unknown[] };
+            if (operator === "ilike") return { sql: `${k} ilike ?`, values: [v] };
+            if (operator === "eq") return { sql: `${k}::text = ?::text`, values: [v] };
+            const sign = ({ gte: ">=", lte: "<=", gt: ">", lt: "<" } as Record<string, string>)[operator];
+            if (!sign) throw new Error(`filtru necunoscut: ${operator}`);
+            return { sql: stamp(k) ? `${k} ${sign} ?::timestamptz` : `${k} ${sign} ?::numeric`, values: [v] };
+          });
+          conds.push({ sql: `(${parts.map((part) => part.sql).join(" or ")})`, values: parts.flatMap((part) => part.values) });
+          return q;
+        },
         order: (k: string, o?: { ascending?: boolean }) => { order += `${order ? "," : " order by"} ${k} ${o?.ascending === false ? "desc" : "asc"}`; return q; },
         limit: (n: number) => { limit = ` limit ${n}`; return q; },
         range: (a: number, b: number) => { limit = ` limit ${b - a + 1} offset ${a}`; return q; },

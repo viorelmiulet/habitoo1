@@ -229,6 +229,7 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
               arguments: call.arguments,
               signature: call.signature ?? null,
               callId: call.id,
+              ...(result.toolCalls.indexOf(call) > 0 ? { sameTurn: true } : {}),
             });
           messages.push({
             role: "tool_result",
@@ -277,6 +278,7 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
             arguments: call.arguments,
             signature: call.signature ?? null,
             callId: call.id,
+            ...(result.toolCalls.indexOf(call) > 0 ? { sameTurn: true } : {}),
           });
         messages.push({
           role: "tool_result",

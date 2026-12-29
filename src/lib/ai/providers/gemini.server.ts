@@ -35,6 +35,10 @@ type GeminiContent = { role: "user" | "model"; parts: Record<string, unknown>[] 
 /** Traduce mesajele neutre ale gateway-ului în formatul Gemini. */
 export function toGeminiContents(messages: AiProviderMessage[]): GeminiContent[] {
   const contents: GeminiContent[] = [];
+  // Apelurile în paralel ale unui răspuns: toate într-un singur tur al modelului, rezultatele lor în turul următor.
+  let callTurn: GeminiContent | null = null;
+  let resultTurn: GeminiContent | null = null;
+  let joinResult = false;
   for (const message of messages) {
     if (message.role === "user") {
       const parts: Record<string, unknown>[] = [{ text: message.content }];
@@ -52,20 +56,25 @@ export function toGeminiContents(messages: AiProviderMessage[]): GeminiContent[]
       };
       // Gemini 3 refuză turul următor dacă semnătura nu este retrimisă.
       if (message.signature) part["thoughtSignature"] = message.signature;
-      contents.push({ role: "model", parts: [part] });
+      if (message.sameTurn && callTurn && resultTurn && contents[contents.length - 1] === resultTurn) {
+        callTurn.parts.push(part);
+        joinResult = true;
+        continue;
+      }
+      callTurn = { role: "model", parts: [part] };
+      resultTurn = null;
+      contents.push(callTurn);
     } else {
-      contents.push({
-        role: "user",
-        parts: [
-          {
-            functionResponse: {
-              name: message.toolName,
-              response: { result: message.content },
-            },
-          },
-        ],
-      });
+      const part = { functionResponse: { name: message.toolName, response: { result: message.content } } };
+      if (joinResult && resultTurn) {
+        resultTurn.parts.push(part);
+        joinResult = false;
+        continue;
+      }
+      resultTurn = { role: "user", parts: [part] };
+      contents.push(resultTurn);
     }
+    if (message.role === "user" || message.role === "assistant") { callTurn = null; resultTurn = null; joinResult = false; }
   }
   // Două mesaje la rând de la aceeași parte (rezultat de instrument urmat de o cerere scrisă) devin un singur tur.
   const merged: GeminiContent[] = [];
@@ -140,7 +149,9 @@ export function createGeminiProvider(
         }
         throw new AiProviderError("Serviciul AI nu a putut fi contactat.", undefined, true);
       }
-      if (response.status === 400 && !downgraded && request.thinkingLevel && request.thinkingLevel !== "low" && !/^gemini-[12]\./.test(model)) {
+      // Numai când refuzul chiar este despre nivelul de gândire: alt 400 (cerere greșită) nu se repetă degeaba.
+      if (response.status === 400 && !downgraded && request.thinkingLevel && request.thinkingLevel !== "low" && !/^gemini-[12]\./.test(model)
+        && /thinking|nivel/i.test(await response.clone().text().catch(() => ""))) {
         downgraded = true;
         body.generationConfig.thinkingConfig = geminiThinkingConfig(model);
         console.error(`[ai] gemini 400 (${model}) cu nivelul de gândire ${request.thinkingLevel}, reiau cu nivelul obișnuit`);
