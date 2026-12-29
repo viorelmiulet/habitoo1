@@ -349,7 +349,8 @@ describe("BI3: contract doar în română", () => {
     for (const fragment of [
       // CR3: titlul semnăturilor și paragrafele textului au aceleași mărimi, dar se așază ca unități care pot însoți semnăturile.
       'const title = bi ? `SEMNĂTURI / ${label("signatures").toLocaleUpperCase(bi.language)}` : "SEMNĂTURI";',
-      'for (const line of block.text.split(/\\r?\\n/)) paragraph(line, 10.5);',
+      // CR7: aceeași mărime; rândurile trec prin `paragraphs`, care ține titlul cu începutul textului lui.
+      'paragraphs(block.text.split(/\\r?\\n/), 10.5, bodyBlocks[blockIndex + 1]?.type === "table" ? 12 + 2 * 26 + 4 : 0);',
       "const SIGNATURES_TITLE_SIZE = 13;",
       'text("ANEXA 1 - INVENTAR IMOBIL", { size: 14, font: bold, color: NAVY, gap: 8 })',
       "const numbering = `Pagina ${i + 1} din ${pages.length}`",

@@ -161,6 +161,13 @@ export type ContractPdfClosing = {
   squeezed: boolean;
   /** Ultimele articole sau paragrafe au trecut cu semnăturile pe pagina lor. */
   moved: boolean;
+  /** CR7: spațiile dintre paragrafe au fost strânse în toată secțiunea. */
+  squeezedAll: boolean;
+  /** CR7: pagina de dinaintea semnăturilor: câte rânduri are și cât din ea este plină (între 0 și 1). */
+  before: { page: number; lines: number; fill: number } | null;
+  /** CR7: rândurile (de text și de tabel) de pe fiecare pagină a secțiunii, de la prima ei pagină. */
+  pages: number[];
+  firstPage: number;
 };
 export type ContractPdfText = { page: number; x: number; y: number; size: number; width: number; text: string };
 
@@ -183,6 +190,8 @@ export type ContractPdfLayout = {
 export type ContractPdfDetail = {
   /** Textul de pe pagina semnăturilor contractului. */
   closing: ContractPdfClosing | null;
+  /** CR7: textul contractului de dinaintea anexei cu inventarul (numai la contractele cu inventar). */
+  body: ContractPdfClosing | null;
   /** Nota GDPR, cu semnăturile de primire. */
   notice: { firstPage: number; closing: ContractPdfClosing; receipt: { page: number; top: number; bottom: number }; slots: ContractPdfSlotParts[] } | null;
   /** Semnăturile contractului, cu părțile fiecăreia. */
@@ -222,22 +231,40 @@ const CLOSING_LINES = 8;
 const RECEIPT = "Am primit un exemplar al acestei note.";
 
 type Cut = { unit: number; line: number };
-/** Cum se așază finalul unei secțiuni: unde se trece pe pagină nouă și cât se strâng spațiile. */
-type SectionPlan = { cut: Cut | null; squeezePage: number; gapScale: number; tight: number };
-const PLAIN: SectionPlan = { cut: null, squeezePage: -1, gapScale: 1, tight: 0 };
-type Unit = { kind: "text" | "blank" | "row" | "fixed"; heading: boolean; lines: number; page: number; top: number; hard: number; soft: number };
-type Outcome = { units: Unit[]; endPage: number; room: number; soft: number; lines: number; rows: number; cutPage: number; bottom: number };
-type Plans = { main: SectionPlan; notice: SectionPlan };
+/**
+ * Cum se așază finalul unei secțiuni: unde se trece pe pagină nouă (cel mult două locuri), cât se strâng
+ * spațiile de pe pagina semnăturilor (`gapScale`) și cât cele din toată secțiunea (`allScale`).
+ */
+type SectionPlan = { cuts: Cut[]; squeezePage: number; gapScale: number; tight: number; allScale: number };
+const PLAIN: SectionPlan = { cuts: [], squeezePage: -1, gapScale: 1, tight: 0, allScale: 1 };
+type Unit = { kind: "text" | "blank" | "row" | "fixed"; heading: boolean; title: boolean; lines: number; page: number; endPage: number; top: number; hard: number; soft: number };
+type Outcome = {
+  units: Unit[]; firstPage: number; endPage: number; room: number; soft: number; lines: number; rows: number; cutPage: number; bottom: number;
+  /** Pe fiecare pagină: rânduri de text și de tabel, rânduri de tabel, cât din pagină este plin. */
+  count: number[]; rowsOn: number[]; fill: number[];
+};
+type Plans = { body: SectionPlan; main: SectionPlan; notice: SectionPlan };
 
 /** Un punct numerotat al notei („1. Operatorul.”) este articolul ei. */
 const isPoint = (text: string) => /^\d+\.\s+\p{Lu}/u.test(text.trim());
 const never = () => false;
+/** CR7: cât din pagina de dinaintea semnăturilor trebuie să rămână plin. */
+const BEFORE_FILL = 2 / 3;
+/** CR7: treptele la care se strâng spațiile dintre paragrafe în toată secțiunea. */
+const ALL_SCALES = [0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, MIN_GAP_SCALE] as const;
+/** CR7: un paragraf despărțit între pagini lasă cel puțin atâtea rânduri de fiecare parte. */
+const SPLIT_LINES = 2;
+/** CR7: un început de articol de cel mult atâtea rânduri este un titlu: rămâne întreg, cu textul de sub el. */
+const TITLE_LINES = 3;
 
 /**
- * CR3: alege așezarea finalului unei secțiuni (contract, inventar sau nota GDPR), în ordinea cerută:
- * a) semnăturile încap sub text; b) se strâng spațiile de pe pagina pe care se termină textul și blocul de
- * semnături; c) ultimele articole întregi (sau, dacă nu încap, ultimele paragrafe, cel puțin 8 rânduri) trec
- * cu semnăturile pe pagina următoare. Tot aici se evită pagina pe care textul ar lăsa doar câteva rânduri.
+ * CR3 + CR7: alege așezarea finalului unei secțiuni (contract, inventar sau nota GDPR), în ordinea cerută:
+ * a) semnăturile încap sub text, cu cel puțin 8 rânduri lângă ele; b) se strâng spațiile de pe pagina pe care se
+ * termină textul și blocul de semnături; c) trece cu semnăturile numai cât trebuie (articole întregi, apoi
+ * paragrafe, apoi rânduri, cu cel puțin două de fiecare parte), iar pagina de dinainte rămâne plină pe două
+ * treimi — la nevoie luând text și de pe pagina dinaintea ei; d) se strâng spațiile din toată secțiunea;
+ * e) pagina de dinainte rămâne mai scurtă, dar cu cel puțin 8 rânduri. `height` este 0 pentru textul fără
+ * semnături (contractul de dinaintea inventarului).
  */
 function solveSection(
   mode: "text" | "inventory",
@@ -245,100 +272,165 @@ function solveSection(
   pageHeight: number,
   exec: (plan: SectionPlan) => Outcome,
 ): SectionPlan {
-  const attempt = (cut: Cut | null): { plan: SectionPlan; out: Outcome } | null => {
-    const base: SectionPlan = { ...PLAIN, cut };
+  type Found = { plan: SectionPlan; out: Outcome; cut: Cut | null };
+  const attempt = (cuts: Cut[], allScale: number): Found | null => {
+    const cut = cuts[cuts.length - 1] ?? null;
+    const base: SectionPlan = { ...PLAIN, cuts, allScale };
     const first = exec(base);
     if (cut && first.cutPage !== first.endPage) return null;
-    if (first.room >= height(0)) return { plan: base, out: first };
-    const capacity = height(0) - height(1) + first.soft * (1 - MIN_GAP_SCALE);
+    if (first.room >= height(0)) return { plan: base, out: first, cut };
+    const capacity = height(0) - height(1) + first.soft * (allScale - MIN_GAP_SCALE);
     const need = height(0) - first.room + 0.01;
     if (need > capacity) return null;
     const tight = need / capacity;
-    const plan: SectionPlan = { cut, squeezePage: first.endPage, gapScale: 1 - tight * (1 - MIN_GAP_SCALE), tight };
+    const plan: SectionPlan = { cuts, allScale, squeezePage: first.endPage, gapScale: allScale - tight * (allScale - MIN_GAP_SCALE), tight };
     const second = exec(plan);
-    return second.room >= height(tight) ? { plan, out: second } : null;
+    return second.room >= height(tight) && second.endPage === first.endPage ? { plan, out: second, cut } : null;
   };
-  const natural = attempt(null);
-  const base = natural?.out ?? exec(PLAIN);
-  const { units, endPage } = base;
-  const solid = units.map((_, index) => index).filter((index) => units[index]!.kind !== "blank");
-  if (!solid.length) return natural?.plan ?? PLAIN;
-  const firstPage = units[solid[0]!]!.page;
-  /** Trecut pe pagină nouă, textul de aici până la sfârșit trebuie să încapă, strâns, cu semnăturile. */
-  const mayFit = (cut: Cut) => {
-    let total = height(1);
-    for (let index = cut.unit; index < units.length; index += 1) {
-      const unit = units[index]!;
-      const share = index === cut.unit && unit.lines ? (unit.lines - cut.line) / unit.lines : 1;
-      total += unit.hard * share + unit.soft * MIN_GAP_SCALE;
-    }
-    return total <= pageHeight + 0.01;
+  const single = (out: Outcome) => out.firstPage === out.endPage;
+  const before = (out: Outcome) => (out.endPage > out.firstPage ? { lines: out.count[out.endPage - 1] ?? 0, fill: out.fill[out.endPage - 1] ?? 0 } : null);
+  const linesOk = (out: Outcome) => { const page = before(out); return !page || page.lines >= CLOSING_LINES; };
+  const fullOk = (out: Outcome) => { const page = before(out); return !page || (page.lines >= CLOSING_LINES && page.fill >= BEFORE_FILL - 1e-6); };
+
+  /** Locurile în care textul poate trece pe pagină nouă, de la penultima pagină a așezării date. */
+  const breaksOf = (units: Unit[], fromPage: number, toPage: number): Cut[] => {
+    const cuts: Cut[] = [];
+    let previous: Unit | null = null;
+    units.forEach((unit, index) => {
+      if (unit.kind === "blank") return;
+      const inRange = unit.page >= fromPage && unit.page <= toPage;
+      if (mode === "inventory") {
+        if (inRange && unit.kind === "row" && previous?.kind === "row") cuts.push({ unit: index, line: 0 });
+      } else if (unit.kind === "text") {
+        // Un titlu rămâne cu textul lui: nu se trece pe pagină nouă între ele.
+        if (inRange && previous && !previous.title) cuts.push({ unit: index, line: 0 });
+        if (!unit.title && unit.endPage >= fromPage && unit.page <= toPage) {
+          for (let line = SPLIT_LINES; line <= unit.lines - SPLIT_LINES; line += 1) cuts.push({ unit: index, line });
+        }
+      }
+      previous = unit;
+    });
+    return cuts;
   };
-  /** Ce este deja pe pagina semnăturilor nu are de ce să fie mutat. */
-  const already = (index: number) => natural !== null && units[index]!.page === endPage;
-  const linesFrom = (cut: Cut) => units.slice(cut.unit).reduce((sum, unit) => sum + unit.lines, 0) - cut.line;
+  const sameCut = (a: Cut | null, b: Cut) => a !== null && a.unit === b.unit && a.line === b.line;
 
-  if (mode === "inventory") {
-    const rows = solid.filter((index) => units[index]!.kind === "row");
-    if (natural && (natural.out.rows >= Math.min(3, rows.length) || firstPage === endPage)) return natural.plan;
-    for (const back of [3, 2, 1]) {
-      const index = rows[rows.length - back];
-      if (index === undefined || already(index)) continue;
-      const found = mayFit({ unit: index, line: 0 }) ? attempt({ unit: index, line: 0 }) : null;
-      if (found) return found.plan;
+  type Search = { natural: Found | null; done: Found | null; fits: Found[]; base: Outcome };
+  const search = (allScale: number, naturalOnly = false): Search => {
+    const natural = attempt([], allScale);
+    const base = natural?.out ?? exec({ ...PLAIN, allScale });
+    const { units } = base;
+    const solid = units.filter((unit) => unit.kind !== "blank");
+    if (!solid.length) return { natural, done: natural, fits: [], base };
+    const totalRows = units.filter((unit) => unit.kind === "row").length;
+    const minRows = mode === "inventory" ? Math.min(3, totalRows) : 0;
+    const closingOk = (out: Outcome) =>
+      single(out) || ((out.count[out.endPage] ?? 0) >= CLOSING_LINES && (out.rowsOn[out.endPage] ?? 0) >= minRows);
+    if (natural && closingOk(natural.out)) return { natural, done: natural, fits: [], base };
+    if (naturalOnly) return { natural, done: null, fits: [], base };
+
+    /** Trecut pe pagină nouă, textul de aici până la sfârșit trebuie să încapă, strâns, cu semnăturile. */
+    const mayFit = (cut: Cut) => {
+      let total = height(1);
+      for (let index = cut.unit; index < units.length; index += 1) {
+        const unit = units[index]!;
+        const share = index === cut.unit && unit.lines ? (unit.lines - cut.line) / unit.lines : 1;
+        total += unit.hard * share + unit.soft * MIN_GAP_SCALE;
+      }
+      return total <= pageHeight + 0.01;
+    };
+    const linesFrom = (cut: Cut) => units.slice(cut.unit).reduce((sum, unit) => sum + unit.lines, 0) - cut.line;
+    const rowsFrom = (cut: Cut) => units.slice(cut.unit).filter((unit) => unit.kind === "row").length;
+    const articleStart = (cut: Cut) => {
+      if (cut.line || !units[cut.unit]!.heading) return false;
+      for (let index = cut.unit - 1; index >= 0; index -= 1) if (units[index]!.kind !== "blank") return !units[index]!.title;
+      return true;
+    };
+
+    // De la sfârșit spre început: cât mai puțin text trecut cu semnăturile.
+    const fits: Found[] = [];
+    for (const cut of breaksOf(units, base.endPage - 1, base.endPage).reverse()) {
+      if (mode === "inventory" ? rowsFrom(cut) < minRows : linesFrom(cut) < CLOSING_LINES) continue;
+      if (!mayFit(cut)) break;
+      const found = attempt([cut], allScale);
+      if (!found) break;
+      if (!closingOk(found.out)) continue;
+      fits.push(found);
+      // Mai devreme de atât, pagina de dinainte ar rămâne și mai scurtă.
+      if (!fullOk(found.out)) break;
     }
-    if (natural) return natural.plan;
-    const last = solid[solid.length - 1]!;
-    return attempt({ unit: last, line: 0 })?.plan ?? PLAIN;
-  }
+    const full = fits.filter((found) => fullOk(found.out));
+    const pick = mode === "text"
+      ? full.find((found) => articleStart(found.cut!)) ?? full.find((found) => found.cut!.line === 0) ?? full[0]
+      : full[0];
+    return { natural, done: pick ?? null, fits, base };
+  };
 
-  // Începuturile de articol: titlul (sau șirul de titluri) cu care începe.
-  const articles = solid.filter((index, position) => units[index]!.heading && !(position > 0 && units[solid[position - 1]!]!.heading));
-  const lastArticle = articles[articles.length - 1] ?? -1;
-  if (natural && (natural.out.lines >= CLOSING_LINES || firstPage === endPage || (lastArticle >= 0 && units[lastArticle]!.page === endPage))) {
-    return natural.plan;
+  /**
+   * Pagina de dinaintea semnăturilor a rămas prea scurtă: primește text de pe pagina dinaintea ei.
+   * `whole`: numai cât trebuie ca amândouă să fie pline pe două treimi; `most`: cât se poate lua, cât timp pagina
+   * dinaintea ei rămâne plină pe două treimi; `lines`: numai cât trebuie pentru 8 rânduri.
+   */
+  const second = (found: Found, want: "whole" | "most" | "lines"): Found | null => {
+    const { out, cut } = found;
+    const page = out.endPage - 1;
+    if (!cut || page - 1 < out.firstPage) return null;
+    const full = (fill: number | undefined) => (fill ?? 0) >= BEFORE_FILL - 1e-6;
+    let best: Found | null = null;
+    for (const earlier of breaksOf(out.units, page - 1, page - 1).reverse()) {
+      if (earlier.unit > cut.unit || sameCut(cut, earlier)) continue;
+      const both = attempt([earlier, cut], found.plan.allScale);
+      if (!both || both.out.endPage !== out.endPage) break;
+      const lines = both.out.count[page] ?? 0;
+      const kept = (both.out.count[page - 1] ?? 0) >= CLOSING_LINES;
+      if (want === "most") {
+        if (!kept || !full(both.out.fill[page - 1])) break;
+        if (lines >= CLOSING_LINES) best = both;
+        if (full(both.out.fill[page])) break;
+        continue;
+      }
+      if (want === "whole" ? lines < CLOSING_LINES || !full(both.out.fill[page]) : lines < CLOSING_LINES) continue;
+      return kept && (want === "lines" || full(both.out.fill[page - 1])) ? both : null;
+    }
+    return best;
+  };
+
+  const plain = search(1);
+  if (plain.done && (plain.done === plain.natural || plain.natural)) return plain.done.plan;
+  // b) semnăturile nu au loc pe pagina textului: înainte de o pagină nouă, se strâng spațiile din toată secțiunea,
+  // numai cât trebuie ca ele să rămână pe pagina pe care se termină textul.
+  if (!plain.natural) {
+    for (const allScale of ALL_SCALES) {
+      const kept = search(allScale, true);
+      if (kept.natural && kept.done === kept.natural) return kept.natural.plan;
+    }
   }
-  // c) ultimele articole întregi, până când pagina semnăturilor are destul text.
-  let best: SectionPlan | null = null;
-  for (const index of articles.slice(-6).reverse()) {
-    if (already(index)) continue;
-    const cut = { unit: index, line: 0 };
-    const found = mayFit(cut) ? attempt(cut) : null;
-    if (!found) break;
-    best = found.plan;
-    if (linesFrom(cut) >= CLOSING_LINES) break;
+  if (plain.done) return plain.done.plan;
+  const latest = plain.fits[0] ?? null;
+  // c) text și de pe pagina dinaintea ei, cât amândouă rămân pline pe două treimi.
+  const balanced = latest ? second(latest, "whole") : null;
+  if (balanced) return balanced.plan;
+  // d) spațiile dintre paragrafe, strânse în toată secțiunea.
+  for (const allScale of ALL_SCALES) {
+    const squeezed = search(allScale);
+    if (squeezed.done) return squeezed.done.plan;
   }
-  if (best) return best;
-  // Ultimul articol nu încape întreg: ultimele lui paragrafe, atâtea cât să fie cel puțin 8 rânduri lângă semnături.
-  const inside = solid.filter((index) => index > lastArticle && units[index]!.kind === "text" && !units[index]!.heading);
-  const afterHeading = (index: number) => { const position = solid.indexOf(index); return position > 0 && units[solid[position - 1]!]!.heading; };
-  const usable = (cut: Cut) => !already(cut.unit) && mayFit(cut);
-  const enough = [...inside].reverse().find((index) => linesFrom({ unit: index, line: 0 }) >= CLOSING_LINES && !afterHeading(index));
-  if (enough !== undefined && usable({ unit: enough, line: 0 })) {
-    const found = attempt({ unit: enough, line: 0 });
+  // e) pagina de dinainte rămâne mai scurtă, dar nu sub 8 rânduri: primește cât se poate de pe pagina dinaintea ei.
+  const evened = latest ? second(latest, "most") : null;
+  if (evened) return evened.plan;
+  if (latest && linesOk(latest.out)) return latest.plan;
+  const shorter = latest ? second(latest, "lines") : null;
+  if (shorter) return shorter.plan;
+  // Documentul întreg este prea scurt pentru 8 rânduri pe fiecare pagină.
+  if (latest) return latest.plan;
+  if (plain.natural) return plain.natural.plan;
+  // Nici 8 rânduri nu încap cu semnăturile: cât mai mult din sfârșitul textului.
+  const { base } = plain;
+  for (const cut of breaksOf(base.units, base.endPage, base.endPage)) {
+    const found = attempt([cut], 1);
     if (found) return found.plan;
   }
-  // Paragrafele întregi sunt prea lungi: se desparte un paragraf, ca semnăturile să aibă exact 8 rânduri lângă ele.
-  for (const index of [...inside].reverse()) {
-    const line = linesFrom({ unit: index, line: 0 }) - CLOSING_LINES;
-    if (line <= 0) continue;
-    const cut = { unit: index, line };
-    if (line < units[index]!.lines && usable(cut)) {
-      const found = attempt(cut);
-      if (found) return found.plan;
-    }
-    break;
-  }
-  if (natural) return natural.plan;
-  // Nici 8 rânduri nu încap cu semnăturile: cât mai multe dintre ultimele paragrafe.
-  for (const index of inside) {
-    const cut = { unit: index, line: 0 };
-    if (linesFrom(cut) >= CLOSING_LINES || !mayFit(cut)) continue;
-    const found = attempt(cut);
-    if (found) return found.plan;
-  }
-  // Măcar ultimul paragraf rămâne lângă semnături.
-  return attempt({ unit: solid[solid.length - 1]!, line: 0 })?.plan ?? PLAIN;
+  const lastSolid = base.units.map((unit, index) => (unit.kind === "blank" ? -1 : index)).filter((index) => index > 0).pop();
+  return (lastSolid !== undefined ? attempt([{ unit: lastSolid, line: 0 }], 1)?.plan : null) ?? PLAIN;
 }
 
 export async function buildContractPdf(input: ContractPdfInput): Promise<Uint8Array> {
@@ -455,14 +547,17 @@ export async function buildContractPdfWithLayout(
   type Marks = {
     tail: ContractPdfLayout["tail"]; signatures: ContractPdfLayout["signatures"]; slots: ContractPdfSlotParts[];
     closing: ContractPdfClosing | null; notice: ContractPdfDetail["notice"]; texts: ContractPdfText[];
-    rows: ContractPdfRow[]; tables: ContractPdfTableRow[]; pages: number;
+    rows: ContractPdfRow[]; tables: ContractPdfTableRow[]; pages: number; body: ContractPdfClosing | null;
   };
 
   /** Desenează tot documentul după planul dat; la `dryRun` doar calculează unde ajunge fiecare parte. */
-  const flow = (plans: Plans, dryRun: boolean): { main: Outcome | null; notice: Outcome | null; marks: Marks } => {
+  const flow = (plans: Plans, dryRun: boolean): { body: Outcome | null; main: Outcome | null; notice: Outcome | null; marks: Marks } => {
     let pageNo = 0;
     let page: PDFPage = dryRun ? DRY_PAGE : doc.addPage(A4);
     let y = PAGE_TOP;
+    /** Unde începe conținutul paginii curente (numai de la a doua pagină): acolo nu se mai trece pe pagină nouă. */
+    let pageStart = Number.NaN;
+    const bottomLog: number[] = [];
     let biPageHead: (() => void) | null = null;
     const texts: ContractPdfText[] = [];
     const rowMarks: ContractPdfRow[] = [];
@@ -474,12 +569,15 @@ export async function buildContractPdfWithLayout(
       texts.push({ page: pageNo, x: at.x, y: at.y, size: at.size, width: at.font.widthOfTextAtSize(value, at.size), text: value });
     };
     const newPage = () => {
+      bottomLog[pageNo] = y;
       pageNo += 1;
       page = dryRun ? DRY_PAGE : doc.addPage(A4);
       y = PAGE_TOP;
       page.drawRectangle({ x: MARGIN, y: RULE, width: contentWidth, height: 1.5, color: GOLD });
       biPageHead?.();
+      pageStart = y;
     };
+    const atPageTop = () => y === pageStart;
     const fitsHere = (height: number) => y - height >= FLOOR;
     const ensure = (needed: number) => {
       if (y - needed < FLOOR) newPage();
@@ -494,12 +592,25 @@ export async function buildContractPdfWithLayout(
     let lineLog: number[] = [];
     let rowLog: number[] = [];
     let cutPage = -1;
+    let sectionPage = 0;
     const beginSection = (sectionPlan: SectionPlan, isArticle: (text: string) => boolean) => {
-      plan = sectionPlan; zone = true; article = isArticle; units = []; softLog = []; lineLog = []; rowLog = []; cutPage = -1;
+      plan = sectionPlan; zone = true; article = isArticle; units = []; softLog = []; lineLog = []; rowLog = []; cutPage = -1; sectionPage = pageNo;
     };
     const endSection = (): Outcome => {
       zone = false;
-      return { units, endPage: pageNo, room: y - FLOOR, soft: softLog[pageNo] ?? 0, lines: lineLog[pageNo] ?? 0, rows: rowLog[pageNo] ?? 0, cutPage, bottom: y };
+      bottomLog[pageNo] = y;
+      const count: number[] = [];
+      const rowsOn: number[] = [];
+      const fill: number[] = [];
+      for (let index = sectionPage; index <= pageNo; index += 1) {
+        rowsOn[index] = rowLog[index] ?? 0;
+        count[index] = (lineLog[index] ?? 0) + rowsOn[index]!;
+        fill[index] = (FRESH_TOP - (bottomLog[index] ?? FRESH_TOP)) / (FRESH_TOP - FLOOR);
+      }
+      return {
+        units, firstPage: sectionPage, endPage: pageNo, room: y - FLOOR, soft: softLog[pageNo] ?? 0, lines: lineLog[pageNo] ?? 0, rows: rowLog[pageNo] ?? 0,
+        cutPage, bottom: y, count, rowsOn, fill,
+      };
     };
     /** Spațiu dintre paragrafe: se poate strânge pe pagina pe care se termină textul. */
     const soft = (amount: number) => {
@@ -507,20 +618,55 @@ export async function buildContractPdfWithLayout(
       softLog[pageNo] = (softLog[pageNo] ?? 0) + amount;
       const unit = units[units.length - 1];
       if (unit) unit.soft += amount;
-      y -= pageNo === plan.squeezePage ? amount * plan.gapScale : amount;
+      y -= amount * (pageNo === plan.squeezePage ? plan.gapScale : plan.allScale);
     };
+    const isCut = (unit: number, line: number) => plan.cuts.some((cut) => cut.unit === unit && cut.line === line);
     const cutHere = (unit: number, line: number) => {
-      if (!plan.cut || plan.cut.unit !== unit || plan.cut.line !== line) return;
-      newPage();
+      if (!isCut(unit, line)) return;
+      // Ce ar începe oricum o pagină nu mai primește încă una.
+      if (!atPageTop()) newPage();
       cutPage = pageNo;
     };
     const open = (kind: Unit["kind"], heading: boolean, lines: number, hard: number): number => {
       if (!zone) return -1;
       cutHere(units.length, 0);
-      units.push({ kind, heading, lines, page: pageNo, top: y, hard, soft: 0 });
+      units.push({ kind, heading, title: heading && lines <= TITLE_LINES, lines, page: pageNo, endPage: pageNo, top: y, hard, soft: 0 });
       return units.length - 1;
     };
-    const placed = (id: number) => { const unit = units[id]; if (unit) { unit.page = pageNo; unit.top = y; } };
+    const placed = (id: number) => { const unit = units[id]; if (unit) { unit.page = pageNo; unit.endPage = pageNo; unit.top = y; } };
+    const closed = (id: number) => { const unit = units[id]; if (unit) unit.endPage = pageNo; };
+    /**
+     * CR7: rândurile unui paragraf. Dacă nu încape întreg, se desparte numai cu cel puțin două rânduri de fiecare
+     * parte; altfel trece întreg pe pagina următoare. Un titlu (`keep` > 0) rămâne întreg, cu începutul textului lui.
+     */
+    const spill = (count: number, id: number, lineHeight: number, slack: number, keep: number, heading: boolean, draw: (index: number) => void) => {
+      const fits = (lines: number, extra = 0) => y - lines * lineHeight - extra >= FLOOR - slack;
+      if ((heading || keep > 0) && !atPageTop() && !fits(count, keep)) newPage();
+      let index = 0;
+      while (index < count) {
+        if (index && id >= 0) cutHere(id, index);
+        const left = count - index;
+        let room = 0;
+        while (room < left && fits(room + 1)) room += 1;
+        let take = left;
+        if (room < left) {
+          take = Math.min(room, left - SPLIT_LINES);
+          if (take < SPLIT_LINES) {
+            if (!atPageTop()) { newPage(); continue; }
+            take = Math.max(1, room);
+          }
+        }
+        // O trecere cerută de plan, mai jos în paragraf, oprește rândurile de aici.
+        for (let line = index + 1; line < index + take; line += 1) if (id >= 0 && isCut(id, line)) { take = line - index; break; }
+        for (let step = 0; step < take; step += 1) {
+          if (!index) placed(id);
+          draw(index);
+          index += 1;
+        }
+        if (index < count && !(id >= 0 && isCut(id, index))) newPage();
+      }
+      closed(id);
+    };
     const counted = (lines: number) => { if (zone) lineLog[pageNo] = (lineLog[pageNo] ?? 0) + lines; };
     const closingOf = (out: Outcome, sectionPlan: SectionPlan): ContractPdfClosing => {
       const solid = out.units.filter((unit) => unit.kind !== "blank");
@@ -534,7 +680,10 @@ export async function buildContractPdfWithLayout(
       }
       return {
         page: out.endPage, lines: out.lines, rows: out.rows, wholeArticle: start !== null && start.page === out.endPage,
-        wholeText: solid.length > 0 && solid[0]!.page === out.endPage, squeezed: sectionPlan.squeezePage >= 0, moved: sectionPlan.cut !== null,
+        wholeText: solid.length > 0 && solid[0]!.page === out.endPage, squeezed: sectionPlan.squeezePage >= 0 || sectionPlan.allScale < 1,
+        moved: sectionPlan.cuts.length > 0, squeezedAll: sectionPlan.allScale < 1,
+        before: out.endPage > out.firstPage ? { page: out.endPage - 1, lines: out.count[out.endPage - 1] ?? 0, fill: out.fill[out.endPage - 1] ?? 0 } : null,
+        pages: out.count.slice(out.firstPage), firstPage: out.firstPage,
       };
     };
 
@@ -553,30 +702,54 @@ export async function buildContractPdfWithLayout(
           ensure(size + 4);
           if (line) put(line, { x: MARGIN, y: y - size, size, font, color: opts.color ?? INK });
           y -= size * 1.5;
+          if (line) counted(1);
         }
       }
       y -= opts.gap ?? 0;
     };
     /** Un paragraf al textului: o unitate care poate trece, întreagă sau de la un rând, pe pagina semnăturilor. */
-    const paragraph = (value: string, size: number) => {
+    const paragraph = (value: string, size: number, keep = 0) => {
       const lineHeight = size * 1.5;
+      const slack = lineHeight - size - 4;
       if (!value.trim()) {
         const id = open("blank", false, 0, 0);
-        ensure(lineHeight + 4);
         placed(id);
-        soft(lineHeight);
+        // Un rând gol nu deschide o pagină și nu stă în capul ei.
+        if (!atPageTop() && y - lineHeight >= FLOOR - slack) soft(lineHeight);
         return;
       }
       const lines = wrap(value, regular, size, contentWidth);
-      const id = open("text", article(value), lines.length, lines.length * lineHeight);
-      if (lines.length * lineHeight <= A4[1] - MARGIN * 2 - 48) ensure(lines.length * lineHeight + 4);
-      lines.forEach((line, index) => {
-        if (index && id >= 0) cutHere(id, index);
-        ensure(size + 4);
-        if (!index) placed(id);
+      const heading = article(value);
+      const id = open("text", heading, lines.length, lines.length * lineHeight);
+      spill(lines.length, id, lineHeight, slack, keep, heading && lines.length <= TITLE_LINES, (index) => {
+        const line = lines[index]!;
         if (line) put(line, { x: MARGIN, y: y - size, size, font: regular, color: INK });
         y -= lineHeight;
         counted(1);
+      });
+    };
+    /**
+     * CR7: rândurile unui text, unul după altul; un titlu trece pe pagina următoare dacă sub el nu încap
+     * titlurile care îl urmează și începutul textului (două rânduri, sau tot paragraful când are cel mult trei).
+     */
+    const paragraphs = (lines: string[], size: number, after = 0) => {
+      const lineHeight = size * 1.5;
+      const count = (value: string) => wrap(value, regular, size, contentWidth).length;
+      lines.forEach((value, index) => {
+        let keep = 0;
+        if (value.trim() && article(value) && count(value) <= TITLE_LINES) {
+          let next = index + 1;
+          for (; next < lines.length; next += 1) {
+            const following = lines[next]!;
+            if (!following.trim()) { keep += lineHeight; continue; }
+            const rows = count(following);
+            if (article(following) && rows <= TITLE_LINES) { keep += rows * lineHeight; continue; }
+            keep += (rows <= SPLIT_LINES + 1 ? rows : SPLIT_LINES) * lineHeight;
+            break;
+          }
+          if (next >= lines.length) keep += after;
+        }
+        paragraph(value, size, keep);
       });
     };
 
@@ -654,14 +827,12 @@ export async function buildContractPdfWithLayout(
         if (y < FRESH_TOP && fitsHere(lineHeight)) soft(lineHeight);
         return;
       }
-      const id = open("text", article(ro), count, count * lineHeight);
-      // Un titlu rămâne cu începutul textului de sub el; un paragraf nu lasă o singură linie la finalul paginii.
-      if (!fitsHere((style.keep ? count : Math.min(count, 2)) * lineHeight + (style.keep ?? 0))) newPage();
-      placed(id);
-      const mark: ContractPdfRow = { ro, translated, page: pageNo, top: y, endPage: 0, bottom: 0, left: [], right: [] };
-      for (let index = 0; index < count; index += 1) {
-        if (index && id >= 0) cutHere(id, index);
-        if (!fitsHere(lineHeight)) newPage();
+      const heading = article(ro);
+      const id = open("text", heading, count, count * lineHeight);
+      // Un titlu rămâne cu începutul textului de sub el; un paragraf lasă cel puțin două rânduri de fiecare parte a paginii.
+      const mark: ContractPdfRow = { ro, translated, page: -1, top: y, endPage: 0, bottom: 0, left: [], right: [] };
+      spill(count, id, lineHeight, 0, style.keep ?? 0, heading && count <= TITLE_LINES, (index) => {
+        if (mark.page < 0) { mark.page = pageNo; mark.top = y; }
         const baseline = y - size;
         for (const [line, x, list] of [[left[index], MARGIN, mark.left], [right[index], biRight, mark.right]] as const) {
           if (!line) continue;
@@ -670,7 +841,7 @@ export async function buildContractPdfWithLayout(
         }
         y -= lineHeight;
         counted(1);
-      }
+      });
       soft(style.gap ?? 0);
       mark.endPage = pageNo;
       mark.bottom = y;
@@ -722,6 +893,25 @@ export async function buildContractPdfWithLayout(
       else counted(lines);
     };
 
+    let bodyOut: Outcome | null = null;
+    /** CR7: ce trebuie să încapă sub un titlu: titlurile care îl urmează și începutul textului lor. */
+    const keepUnder = (rows: { ro: string; translated: string }[], index: number, isTitle: (text: string) => boolean, gap: number, size: number) => {
+      const height = size * 1.5;
+      const own = pairLines(rows[index]!.ro, rows[index]!.translated, { size });
+      if (Math.max(own.left.length, own.right.length) > TITLE_LINES) return 0;
+      let keep = 0;
+      for (let next = index + 1; next < rows.length; next += 1) {
+        const following = rows[next]!;
+        if (!following.ro.trim()) { keep += height; continue; }
+        const lines = pairLines(following.ro, following.translated, { size });
+        const count = Math.max(lines.left.length, lines.right.length);
+        keep += gap;
+        if (isTitle(following.ro) && count <= TITLE_LINES) { keep += count * height; continue; }
+        keep += (count <= SPLIT_LINES + 1 ? count : SPLIT_LINES) * height;
+        break;
+      }
+      return keep;
+    };
     if (bi) {
       const upper = (value: string) => value.toLocaleUpperCase(bi.language);
       const roTitle = (input.rentalAgreement ? "CONTRACT DE INCHIRIERE" : input.exclusiveRepresentation ? "CONTRACT DE REPREZENTARE EXCLUSIVA" : input.title).toUpperCase();
@@ -746,11 +936,10 @@ export async function buildContractPdfWithLayout(
       biPageHead = columnHead;
 
       const paragraphs = bi.body;
-      const lineHeight = BI_SIZE * 1.5;
       let lastIndex = paragraphs.length - 1;
       while (lastIndex > 0 && !(paragraphs[lastIndex]?.ro ?? "").trim()) lastIndex -= 1;
       const cellsOf = (line: string) => line.trim().split("|").slice(1, -1).map((value) => value.trim());
-      if (!input.inventory) beginSection(plans.main, isHeading);
+      beginSection(input.inventory ? plans.body : plans.main, isHeading);
       for (let index = 0; index < paragraphs.length; index += 1) {
         const row = paragraphs[index]!;
         if (row.ro.trim() === "| Referință | Adresă | Preț |" && paragraphs[index + 1]?.ro.trim() === "| --- | --- | --- |") {
@@ -772,18 +961,10 @@ export async function buildContractPdfWithLayout(
           pair(row.ro, row.translated, { gap: 12 });
           continue;
         }
-        let keep = 0;
-        if (isHeading(row.ro)) {
-          let next = index + 1;
-          while (next < paragraphs.length && !(paragraphs[next]?.ro ?? "").trim()) next += 1;
-          const following = paragraphs[next];
-          if (following) {
-            const lines = pairLines(following.ro, following.translated, {});
-            keep = BI_ROW_GAP + (next - index - 1) * lineHeight + Math.min(2, Math.max(lines.left.length, lines.right.length)) * lineHeight;
-          }
-        }
+        const keep = row.ro.trim() && isHeading(row.ro) ? keepUnder(paragraphs, index, isHeading, BI_ROW_GAP, BI_SIZE) : 0;
         pair(row.ro, row.translated, { gap: row.ro.trim() ? BI_ROW_GAP : 0, keep });
       }
+      if (input.inventory) bodyOut = endSection();
 
       if (input.inventory) {
         newPage();
@@ -829,10 +1010,11 @@ export async function buildContractPdfWithLayout(
     }
 
     const bodyBlocks = bi ? [] : contractBodyBlocks(input.body);
-    if (!bi && !input.inventory) beginSection(plans.main, isHeading);
-    for (const block of bodyBlocks) {
+    if (!bi) beginSection(input.inventory ? plans.body : plans.main, isHeading);
+    for (const [blockIndex, block] of bodyBlocks.entries()) {
       if (block.type === "text") {
-        for (const line of block.text.split(/\r?\n/)) paragraph(line, 10.5);
+        // Un titlu de dinaintea unui tabel rămâne cu capul de tabel și cu primul lui rând.
+        paragraphs(block.text.split(/\r?\n/), 10.5, bodyBlocks[blockIndex + 1]?.type === "table" ? 12 + 2 * 26 + 4 : 0);
         soft(12);
         continue;
       }
@@ -854,6 +1036,7 @@ export async function buildContractPdfWithLayout(
     }
 
     if (input.inventory && !bi) {
+      bodyOut = endSection();
       newPage();
       y -= 18;
       beginSection(plans.main, never);
@@ -1030,7 +1213,7 @@ export async function buildContractPdfWithLayout(
         rows.forEach((row, index) => {
           if (index < headingIndex) return;
           if (index === headingIndex) pair(row.ro, row.translated, { size: 11, font: bold, color: NAVY, gap: 8 });
-          else pair(row.ro, row.translated, { size: 9, gap: row.ro.trim() ? 2 : 0 });
+          else pair(row.ro, row.translated, { size: 9, gap: row.ro.trim() ? 2 : 0, keep: row.ro.trim() && article(row.ro) ? keepUnder(rows, index, article, 2, 9) : 0 });
         });
       } else {
         y -= 18;
@@ -1044,7 +1227,7 @@ export async function buildContractPdfWithLayout(
         text(heading ?? "", { size: 12, font: bold, color: NAVY, gap: 8 });
         const unit = units[id];
         if (unit) { unit.hard = top - y; unit.lines = Math.round((top - y - 8) / 18); }
-        for (const line of rest) paragraph(line, 9.5);
+        paragraphs(rest, 9.5);
       }
       noticeOut = endSection();
       // Confirmarea de primire și semnăturile rămân împreună.
@@ -1064,8 +1247,9 @@ export async function buildContractPdfWithLayout(
     }
 
     return {
-      main: mainOut, notice: noticeOut,
+      body: bodyOut, main: mainOut, notice: noticeOut,
       marks: {
+        body: bodyOut ? closingOf(bodyOut, plans.body) : null,
         tail, signatures: signaturesMark, slots: slotMarks, closing: mainOut && signaturesTogether ? closingOf(mainOut, plans.main) : null,
         notice: noticeMark, texts, rows: rowMarks, tables: tableMarks, pages: pageNo + 1,
       },
@@ -1074,12 +1258,14 @@ export async function buildContractPdfWithLayout(
 
   /* CR3: întâi se alege așezarea, fără să se deseneze nimic; apoi documentul se desenează o singură dată. */
   const pageHeight = FRESH_TOP - FLOOR;
-  const plans: Plans = { main: PLAIN, notice: PLAIN };
+  const plans: Plans = { body: PLAIN, main: PLAIN, notice: PLAIN };
+  // CR7: textul contractului de dinaintea inventarului nu lasă o ultimă pagină cu câteva rânduri.
+  if (input.inventory) plans.body = solveSection("text", () => 0, pageHeight, (plan) => flow({ ...plans, body: plan }, true).body!);
   if (signaturesTogether) {
-    plans.main = solveSection(input.inventory ? "inventory" : "text", signaturesHeight, pageHeight, (plan) => flow({ main: plan, notice: PLAIN }, true).main!);
+    plans.main = solveSection(input.inventory ? "inventory" : "text", signaturesHeight, pageHeight, (plan) => flow({ ...plans, main: plan }, true).main!);
   }
   if (input.gdprNotice && FRESH_TOP - noticeHeight(1) >= FLOOR) {
-    plans.notice = solveSection("text", noticeHeight, pageHeight, (plan) => flow({ main: plans.main, notice: plan }, true).notice!);
+    plans.notice = solveSection("text", noticeHeight, pageHeight, (plan) => flow({ ...plans, notice: plan }, true).notice!);
   }
   const { marks } = flow(plans, false);
 
@@ -1114,6 +1300,6 @@ export async function buildContractPdfWithLayout(
       slots: marks.slots.map(({ page, x, top, bottom, width: slotWidth }) => ({ page, x, top, bottom, width: slotWidth })),
       ...(bi ? { rows: marks.rows, tables: marks.tables, columns: { width: biWidth, left: MARGIN, right: biRight } } : {}),
     },
-    detail: { closing: marks.closing, notice: marks.notice, slots: marks.slots, texts: marks.texts, rule: RULE },
+    detail: { closing: marks.closing, body: marks.body, notice: marks.notice, slots: marks.slots, texts: marks.texts, rule: RULE },
   };
 }

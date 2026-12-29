@@ -5,14 +5,14 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import fontkit from "@pdf-lib/fontkit";
 import { describe, expect, it } from "vitest";
-import { expectClean, expectContractLastPage, expectNoticeLastPage, placement } from "./cr3-checks";
+import { expectClean, expectContractLastPage, expectNoticeLastPage, expectPageRules, placement } from "./cr3-checks";
 import { KIND_LABEL } from "./cr3-fixture";
 import { CONTRACT_FONT_BOLD_B64, CONTRACT_FONT_REGULAR_B64 } from "./fonts";
 import { CONTRACT_FONT_EXTENDED_BOLD_B64, CONTRACT_FONT_EXTENDED_REGULAR_B64 } from "./fonts-extended.server";
 import { GDPR_NOTICE_STANDARD_BODY } from "./gdpr-notice";
 import { buildContractPdfWithLayout } from "./pdf.server";
 import { STANDARD_CONTRACT_TEMPLATES } from "./standard-templates";
-import { SWEEP, both, built } from "./pdf-last-page.shared";
+import { PAGES_BEFORE, SWEEP, both, built } from "./pdf-last-page.shared";
 
 const NOTICE_LINES = 52;
 const SWEEPS = [
@@ -30,7 +30,10 @@ describe.each([false, true])("CR3: nota GDPR și semnăturile de primire (biling
           expectNoticeLastPage(layout);
           expectClean(layout);
           expect(layout.notice!.slots).toHaveLength(persons);
+          // CR7: aceleași reguli pentru notă: titluri, paragrafe despărțite, nicio pagină aproape goală.
+          expectPageRules(input, layout);
         }
+        expect(unsigned.layout.pageCount, `${noticeExtra} rânduri`).toBeLessThanOrEqual(PAGES_BEFORE.notice[`${kind}-${persons}-${bilingual ? "bi" : "ro"}`]![noticeExtra]!);
         expect(placement(signed.layout), `${noticeExtra} rânduri`).toEqual(placement(unsigned.layout));
         const closing = unsigned.layout.notice!.closing;
         seen[closing.moved ? "moved" : closing.squeezed ? "squeezed" : "plain"] += 1;
