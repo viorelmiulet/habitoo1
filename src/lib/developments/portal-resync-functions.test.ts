@@ -31,7 +31,9 @@ it('„verifică” face un singur apel, fără pornire, pe agenția utilizatoru
  expect(result.mode).toBe('check');
  expect(result.developments[0]).toEqual({id:DEV,name:'MRM',align:{copies:3,content:2,texts:1,images:1},remove:1,
   publish:[{portalKey:'clickimob',portalName:'ClickImob',units:4},{portalKey:'storia',portalName:'Storia.ro',units:141}].sort((a,b)=>a.portalName.localeCompare(b.portalName,'ro')),
-  storiaRetried:2,skipped:[{portalKey:'imobli',portalName:expect.any(String),units:5,reason:'O operație este deja în curs pe acest portal.',storiaErrors:false}]});
+  storiaRetried:2,skipped:[{portalKey:'imobli',portalName:expect.any(String),units:5,reason:'O operație este deja în curs pe acest portal.',storiaErrors:false}],
+  // SV2: un răspuns fără cazurile noi (forma veche a bazei de date) le primește goale.
+  toOriginal:[],unresolved:[]});
  expect(result.developments[1]?.skipped).toEqual([
   {portalKey:null,portalName:null,units:null,reason:'O operație pe unități este deja în curs pentru acest ansamblu.',storiaErrors:false},
   {portalKey:'storia',portalName:'Storia.ro',units:1,reason:'Ansamblul nu este publicat pe Storia.',storiaErrors:true},

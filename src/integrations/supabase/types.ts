@@ -12787,6 +12787,8 @@ export type Database = {
         Row: {
           attempts: number
           copy_id: string
+          fields: string[]
+          full_sync: boolean
           kind: string
           last_attempt_at: string | null
           last_error: string | null
@@ -12801,6 +12803,8 @@ export type Database = {
         Insert: {
           attempts?: number
           copy_id: string
+          fields?: string[]
+          full_sync?: boolean
           kind?: string
           last_attempt_at?: string | null
           last_error?: string | null
@@ -12814,6 +12818,8 @@ export type Database = {
         Update: {
           attempts?: number
           copy_id?: string
+          fields?: string[]
+          full_sync?: boolean
           kind?: string
           last_attempt_at?: string | null
           last_error?: string | null
@@ -17739,6 +17745,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      property_copy_actor_can_write: {
+        Args: { _actor: string; _original: string; _texts: boolean }
+        Returns: boolean
+      }
+      property_copy_blank_false_columns: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       property_copy_image_removals_claim: {
         Args: { _limit?: number }
         Returns: string[]
@@ -17800,6 +17814,19 @@ export type Database = {
         Returns: undefined
       }
       property_copy_images_plan: { Args: { _copy_id: string }; Returns: Json }
+      property_copy_is_blank: {
+        Args: { _blank_false: boolean; _v: Json }
+        Returns: boolean
+      }
+      property_copy_norm: { Args: { _v: Json }; Returns: Json }
+      property_copy_resync_plan: {
+        Args: { _actor: string; _original: string }
+        Returns: Json
+      }
+      property_copy_resync_preview: {
+        Args: { _actor: string; _copy_id: string }
+        Returns: Json
+      }
       property_copy_state_apply: { Args: { _copy_id: string }; Returns: string }
       property_copy_state_withdraw: {
         Args: { _actor: string; _copy: string; _org: string; _reason: string }
@@ -17822,6 +17849,38 @@ export type Database = {
       property_copy_texts_kept: {
         Args: Record<PropertyKey, never>
         Returns: string[]
+      }
+      property_copy_texts_resync_plan: {
+        Args: { _actor: string; _original: string }
+        Returns: Json
+      }
+      property_copy_texts_resync_preview: {
+        Args: { _actor: string; _copy_id: string }
+        Returns: Json
+      }
+      property_copy_texts_write_original: {
+        Args: {
+          _actor: string
+          _from: string
+          _original: string
+          _portal: string
+          _source: string
+        }
+        Returns: undefined
+      }
+      property_copy_write_original: {
+        Args: {
+          _actor: string
+          _copy: string
+          _original: string
+          _source: string
+          _values: Json
+        }
+        Returns: undefined
+      }
+      property_copy_write_values: {
+        Args: { _actor: string; _property: string; _values: Json }
+        Returns: undefined
       }
       property_images_sync_primary: {
         Args: { _property_id: string }

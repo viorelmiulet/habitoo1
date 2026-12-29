@@ -7,6 +7,7 @@ import { z } from "zod/v4";
 import type { Database } from "@/integrations/supabase/types";
 
 import { ApiAuthError, authenticateApiRequest } from "./api-auth.server";
+import { copyOriginalDenied } from "./developments/copy-edit";
 
 export type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -228,6 +229,9 @@ const SUPABASE_ERROR_ANSWERS: Record<string, { status: number; message: string }
 };
 
 function supabaseErrorAnswer(error: unknown): { status: number; message: string } | undefined {
+  // SV2: this refusal is a sentence the database wrote for the agent (no table or policy names), so it is forwarded as is.
+  const denied = copyOriginalDenied(error);
+  if (denied) return { status: 403, message: denied };
   const code = error && typeof error === "object" ? (error as { code?: unknown }).code : undefined;
   return typeof code === "string" ? SUPABASE_ERROR_ANSWERS[code] : undefined;
 }

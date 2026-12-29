@@ -52,7 +52,10 @@ it("copia cu original accesibil arată referința și duce la original", async (
 it("copia cu original inaccesibil păstrează nota fără referință sau legătură", async () => {
   await render(copy);
   expect(element.querySelector("aside")).not.toBeNull();
-  expect(element.textContent).toContain("se preiau automat din original");
+  // SV2: textul cerut de proprietar, plus excepția pozelor, ca nota să nu promită mai mult decât este adevărat.
+  expect(element.textContent).toContain("Conținutul, starea, pozele și textele per portal sunt comune cu originalul. Ce modifici aici se salvează și în original, și în celelalte copii ale lui.");
+  expect(element.textContent).toContain("Excepție: pozele.");
+  expect(element.textContent).not.toContain("se pierde când originalul este modificat");
   expect(element.textContent).not.toContain("oprit");
   expect(element.textContent).not.toContain("HB-");
   expect(element.querySelector("a")).toBeNull();

@@ -4,6 +4,7 @@ import { ArrowUpRight, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { CloneMarks, type CopiedIn, type CopyOf } from "./CloneMarks";
+import { COPY_PHOTOS_NOTE, COPY_SHARED_CONTENT_NOTE } from "@/lib/developments/copy-edit";
 
 export type CloneContextProperty = {
   id: string;
@@ -62,7 +63,9 @@ export function PropertyCloneContextView({ property, original, copiedIn }: {
           <div className="min-w-0 space-y-2 break-words">
             {kind === "copy" ? <>
               <p className="font-semibold">Această copie urmează {original?.reference ? <>originalul {original.reference}</> : "anunțul original"}.</p>
-              <p>Conținutul, starea, pozele și textele per portal se preiau automat din original. Ce modifici direct pe copie se pierde când originalul este modificat. Dacă originalul este șters, se șterge și copia.</p>
+              <p>{COPY_SHARED_CONTENT_NOTE}</p>
+              <p>{COPY_PHOTOS_NOTE}</p>
+              <p>Dacă originalul este șters, se șterge și copia.</p>
               <p>Rămân ale copiei: locația ansamblului, agentul responsabil, portalurile selectate și promovările.</p>
               {original ? <Button variant="outline" asChild>
                 <Link to="/app/properties/$id" params={{ id: original.id }}>Deschide originalul<ArrowUpRight aria-hidden /></Link>
