@@ -284,6 +284,29 @@ describe("contul fără agenție și erorile", () => {
     expect(await flow.run()).toEqual({ entered: true, message: null });
   });
 
+  test("un server mai vechi, fără adresa paginii: mesajul obișnuit și niciun câmp pentru cod", async () => {
+    const { world, flow, handoff } = phone();
+    const bare = createGoogleHandoff({
+      now: () => 1,
+      newSecret: () => SECRET,
+      digest: async (secret) => sha(secret),
+      load: async () => null,
+      save: async (pending) => void (world.stored = pending),
+      clear: async () => void (world.stored = null),
+      pageUrl: async () => undefined as unknown as string,
+      browse: async () => Promise.reject(new Error("nu trebuia deschisă")),
+      redeem: async () => GOOD,
+      enter: async () => undefined,
+      wait: async () => undefined,
+    });
+    const result = await bare.open();
+    expect(result.error).toBeInstanceOf(Error);
+    expect(bare.hasPending()).toBe(false);
+    expect(world.stored).toBeNull();
+    expect(handoff.hasPending()).toBe(false);
+    expect(flow).toBeDefined();
+  });
+
   test("CRM-ul nu răspunde la ridicare: nicio sesiune, mesajul obișnuit, ecranul liber", async () => {
     const { world, flow } = phone({ answer: () => Promise.reject(Object.assign(new Error("Request failed with status 500"), { name: "ApiError", status: 500 })) });
     expect(await flow.run()).toEqual({ entered: false, message: GOOGLE_FAILED });

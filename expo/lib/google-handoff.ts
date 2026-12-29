@@ -144,8 +144,16 @@ export function createGoogleHandoff(deps: HandoffDeps) {
         delivered = null;
         emit();
         await deps.save(pending);
-        const [challenge, page] = await Promise.all([deps.digest(secret), deps.pageUrl()]);
-        if (!page) throw new GoogleHandoffError("refused");
+        let challenge: string;
+        let page: string;
+        try {
+          [challenge, page] = await Promise.all([deps.digest(secret), deps.pageUrl()]);
+          if (!page) throw new GoogleHandoffError("refused");
+        } catch (error) {
+          // Pagina nu s-a deschis: nu există ce cod să fie scris, deci nici cerere în așteptare.
+          await forget();
+          return { error };
+        }
         const result = await deps.browse(`${page}${page.includes("?") ? "&" : "?"}c=${challenge}`);
         let link = result.type === "link" ? readReturnLink(result.url) : null;
         if (!link) {
