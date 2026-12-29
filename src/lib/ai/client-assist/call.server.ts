@@ -3,6 +3,7 @@
  * Folosite de site și de aplicația de telefon; nimic nu se salvează fără confirmarea agentului.
  */
 import { applyChanges } from "../lead-assist/schema";
+import { savedOrReported } from "../reliability/saved";
 import type { ClientDb } from "./context.server";
 import { confirmedChanges, type AnalyzedCall, type ClientEntity } from "./schema";
 
@@ -63,7 +64,7 @@ export async function confirmCallRequestForUser(
       if (error || !insight) throw new Error("Cererea nu a fost salvată.");
       const r = await db.rpc("confirm_lead_ai_request", { _insight: insight.id, _fields: changes.map(c => c.field) });
       // This is a confirmed call proposal, not a new lead analysis/score or reply.
-      await supabaseAdmin.from("lead_ai_insights").update({ status: "skipped", skip_reason: "dictated_call_confirmed" }).eq("id", insight.id).eq("organization_id", scope.organizationId);
+      await savedOrReported("lead_insight.call_mark", () => supabaseAdmin.from("lead_ai_insights").update({ status: "skipped", skip_reason: "dictated_call_confirmed" }).eq("id", insight.id).eq("organization_id", scope.organizationId), { organizationId: scope.organizationId, retry: true });
       if (r.error) throw new Error("Cererea nu a fost salvată.");
       return { ok: true, value: insight.id };
     }

@@ -9,6 +9,7 @@
  * reîncărcării paginii și repornirii serverului.
  */
 import { chargedAiFallback } from "@/lib/ai/credits/credits.server";
+import { savedOrReported } from "../../reliability/saved";
 import { PROSPECTING_NO_LIVE_SOURCE_NOTE } from "@/lib/prospecting/workflow";
 import type { AiActor } from "../../gateway/types";
 import { AI_AUDIT_ACTIONS, logAiAudit } from "../../security/audit";
@@ -134,7 +135,7 @@ async function persist(
   state: ManagerState,
   errorMessage: string | null = null,
 ): Promise<void> {
-  await admin
+  await savedOrReported("workflow.manager.state", () => admin
     .from("ai_workflow_runs")
     .update({
       status: statusOfPlan(state),
@@ -147,7 +148,7 @@ async function persist(
     })
     .eq("id", runId)
     .eq("organization_id", actor.organizationId)
-    .eq("user_id", actor.userId);
+    .eq("user_id", actor.userId), { organizationId: actor.organizationId, userId: actor.userId, retry: true });
 }
 
 /** Citire prin registry: allowlist, capabilitate de rol și RLS pe organizație. */

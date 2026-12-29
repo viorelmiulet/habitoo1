@@ -45,7 +45,7 @@ async function resolveActor(userId: string): Promise<AiActor | null> {
   return { userId, organizationId: profile.organization_id, role };
 }
 
-export type MarketingTurn = import("./runtime.server").MarketingTurnResult;
+export type MarketingTurn = import("./runtime.server").MarketingTurnResult & { conversationId?: string | null };
 export type MarketingRun = import("./runtime.server").MarketingRunView;
 export type MarketingDecisionResult = import("./runtime.server").MarketingDecision;
 export type MarketingDraft = import("./runtime.server").MarketingDraftView;
@@ -72,6 +72,9 @@ const generateSchema = z.object({
   tone: z.enum(MARKETING_TONES),
   length: z.enum(MARKETING_LENGTHS),
   notes: z.string().max(AI_MAX_MESSAGE_CHARS).nullable().optional(),
+  /** Fereastra lui Habi: conversația și cererea de acolo; fără ele, textul nu intră în nicio conversație. */
+  conversationId: z.string().uuid().nullable().optional(),
+  message: z.string().max(AI_MAX_MESSAGE_CHARS).nullable().optional(),
 });
 
 /** Generează conținut de marketing. Preview: nicio dată nu se modifică. */

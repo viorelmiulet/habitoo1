@@ -8,8 +8,18 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Copy, History, Plus } from "lucide-react";
+import { Copy, History, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -24,6 +34,7 @@ import { AiRobot } from "./AiRobot";
 import { HabiRing, HabiTyping, TypedAnswer } from "./HabiMotion";
 import { setAssistantBusy, takeAssistantDraft, useAssistantDraft } from "./assistant-store";
 import {
+  deleteAiConversation,
   getAiConversation,
   listAiConversations,
   sendAiMessage,
@@ -73,6 +84,26 @@ type Outcome = {
   error?: string;
 };
 
+/** Conversația deschisă ultima dată pe acest dispozitiv; serverul o arată numai celui care o deține. */
+const CURRENT_CONVERSATION_KEY = "habi:conversation";
+
+function rememberConversation(id: string | null) {
+  try {
+    if (id) window.localStorage.setItem(CURRENT_CONVERSATION_KEY, id);
+    else window.localStorage.removeItem(CURRENT_CONVERSATION_KEY);
+  } catch {
+    // Fără stocare locală, conversația curentă se reia din „Istoric”.
+  }
+}
+
+function rememberedConversation(): string | null {
+  try {
+    return window.localStorage.getItem(CURRENT_CONVERSATION_KEY);
+  } catch {
+    return null;
+  }
+}
+
 /** Un răspuns nou se scrie o singură dată; la reafișare (panou redeschis) apare întreg. */
 function AssistantAnswer({ entry, seen, onStep }: { entry: Entry; seen: WeakSet<Entry>; onStep: () => void }) {
   const [animate] = useState(() => entry.fresh === true && !seen.has(entry));
@@ -95,6 +126,7 @@ export function AiAssistantPanel({
   const send = useServerFn(sendAiMessage);
   const fetchConversations = useServerFn(listAiConversations);
   const fetchConversation = useServerFn(getAiConversation);
+  const removeConversation = useServerFn(deleteAiConversation);
   const askCrm = useServerFn(askCrmAgent);
   const decideCrm = useServerFn(decideCrmAction);
   const fetchCrmRuns = useServerFn(listCrmAgentRuns);
@@ -109,6 +141,7 @@ export function AiAssistantPanel({
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [toDelete, setToDelete] = useState<{ id: string; title: string } | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
 
   // Text pregătit din căutarea din bara de sus: ajunge în câmp, fără să fie trimis.
@@ -141,8 +174,9 @@ export function AiAssistantPanel({
   async function runTurn(text: string, route: AssistantRoute, typed: boolean): Promise<Outcome> {
     if (route.kind === "crm") {
       const result = (await askCrm({
-        data: { question: text, leadId: page.leadId, contactId: page.contactId },
+        data: { question: text, leadId: page.leadId, contactId: page.contactId, conversationId },
       })) as CrmAgentTurn;
+      if (result.conversationId) setConversationId(result.conversationId);
       if (result.status !== "ok") {
         return { entries: [], error: result.message ?? CHAT_ERROR };
       }
@@ -153,8 +187,9 @@ export function AiAssistantPanel({
     }
     if (route.kind === "manager") {
       const result = (await runPlan({
-        data: { request: text, propertyIds: page.propertyId ? [page.propertyId] : [] },
+        data: { request: text, propertyIds: page.propertyId ? [page.propertyId] : [], conversationId },
       })) as ManagerTurn;
+      if (result.conversationId) setConversationId(result.conversationId);
       if (!result.run) return { entries: [], error: result.message ?? CHAT_ERROR };
       const outcome: Outcome = {
         entries: [{ role: "assistant", content: managerText(result.run) }],
@@ -172,8 +207,11 @@ export function AiAssistantPanel({
           tone: "professional",
           length: "standard",
           notes: typed ? text : null,
+          conversationId,
+          message: text,
         },
       })) as MarketingTurn;
+      if (result.conversationId) setConversationId(result.conversationId);
       const results = result.run?.results ?? [];
       if (results.length === 0) {
         return {
@@ -243,15 +281,54 @@ export function AiAssistantPanel({
   });
 
   const openConversation = useMutation({
-    mutationFn: (id: string) => fetchConversation({ data: { conversationId: id } }),
-    onSuccess: (rows, id) => {
-      setConversationId(id);
+    mutationFn: (input: { id: string; restore?: boolean }) => fetchConversation({ data: { conversationId: input.id } }),
+    onSuccess: (rows, input) => {
+      // La redeschidere: o conversație care nu mai există (sau nu este a acestui utilizator) nu se reia.
+      if (input.restore && rows.length === 0) {
+        rememberConversation(null);
+        return;
+      }
+      setConversationId(input.id);
       setEntries(rows.map((row) => ({ role: row.role, content: row.content })));
       setPending(null);
       setError(null);
       setShowHistory(false);
     },
-    onError: () => setError("Conversația nu a putut fi încărcată."),
+    onError: (_error, input) => {
+      if (!input.restore) setError("Conversația nu a putut fi încărcată.");
+    },
+  });
+
+  // Conversația curentă se ține minte și se reia la redeschiderea ferestrei.
+  useEffect(() => {
+    if (conversationId) rememberConversation(conversationId);
+  }, [conversationId]);
+  const restored = useRef(false);
+  const restore = openConversation.mutate;
+  useEffect(() => {
+    if (!open || restored.current) return;
+    restored.current = true;
+    if (conversationId !== null || entries.length > 0) return;
+    const id = rememberedConversation();
+    if (id && /^[0-9a-f-]{36}$/i.test(id)) restore({ id, restore: true });
+  }, [open, conversationId, entries.length, restore]);
+
+  const deleteConversation = useMutation({
+    mutationFn: (id: string) => removeConversation({ data: { conversationId: id } }),
+    onSuccess: (result, id) => {
+      setToDelete(null);
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      if (id === conversationId) newConversation();
+      toast.success("Conversația a fost ștearsă.");
+      void queryClient.invalidateQueries({ queryKey: ["ai", "conversations"] });
+    },
+    onError: () => {
+      setToDelete(null);
+      toast.error("Conversația nu a putut fi ștearsă.");
+    },
   });
 
   const busy = turn.isPending || decision.isPending || openConversation.isPending;
@@ -285,6 +362,7 @@ export function AiAssistantPanel({
   }
 
   function newConversation() {
+    rememberConversation(null);
     setConversationId(null);
     setEntries([]);
     setPending(null);
@@ -382,16 +460,27 @@ export function AiAssistantPanel({
                   <p className="text-sm text-muted-foreground">Nicio conversație salvată încă.</p>
                 ) : (
                   (conversations.data ?? []).map((row) => (
-                    <Button
-                      key={row.id}
-                      variant={row.id === conversationId ? "secondary" : "ghost"}
-                      size="sm"
-                      className="w-full justify-start truncate"
-                      disabled={busy}
-                      onClick={() => openConversation.mutate(row.id)}
-                    >
-                      {row.title}
-                    </Button>
+                    <div key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
+                      <Button
+                        variant={row.id === conversationId ? "secondary" : "ghost"}
+                        size="sm"
+                        className="h-11 w-full min-w-0 justify-start sm:h-9"
+                        disabled={busy}
+                        onClick={() => openConversation.mutate({ id: row.id })}
+                      >
+                        <span className="truncate">{row.title}</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-11 shrink-0 text-muted-foreground sm:size-9"
+                        aria-label={`Șterge conversația „${row.title}”`}
+                        disabled={busy || deleteConversation.isPending}
+                        onClick={() => setToDelete({ id: row.id, title: row.title })}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
                   ))
                 )}
               </div>
@@ -513,6 +602,28 @@ export function AiAssistantPanel({
           </div>
         </div>
       </SheetContent>
+      <AlertDialog open={toDelete !== null} onOpenChange={(value) => (value ? undefined : setToDelete(null))}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Ștergi conversația?</AlertDialogTitle>
+            <AlertDialogDescription>
+              „{toDelete?.title}” și toate mesajele ei se șterg definitiv. Datele din CRM nu se schimbă.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteConversation.isPending}>Renunță</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleteConversation.isPending}
+              onClick={(event) => {
+                event.preventDefault();
+                if (toDelete) deleteConversation.mutate(toDelete.id);
+              }}
+            >
+              {deleteConversation.isPending ? "Se șterge…" : "Șterge conversația"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Sheet>
   );
 }

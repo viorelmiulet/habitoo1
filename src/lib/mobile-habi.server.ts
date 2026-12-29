@@ -33,16 +33,19 @@ export async function runMobileHabiTurn(
   if (route.kind === "listing_check") return { ...base, opens: "property_check" };
 
   if (route.kind === "crm") {
-    const result = await cores.crmTurnForUser(userId, { question: text, leadId: page.leadId, contactId: page.contactId });
-    if (result.status !== "ok") return { ...base, error: result.message ?? CHAT_ERROR };
-    return { ...base, entries: [entry(result.answer, { warnings: result.warnings })], approval: result.run ? crmApproval(result.run) : null, approvalTouched: true };
+    const result = await cores.crmTurnForUser(userId, { question: text, leadId: page.leadId, contactId: page.contactId, conversationId: input.conversationId ?? null });
+    const conversationId = result.conversationId ?? base.conversationId;
+    if (result.status !== "ok") return { ...base, conversationId, error: result.message ?? CHAT_ERROR };
+    return { ...base, conversationId, entries: [entry(result.answer, { warnings: result.warnings })], approval: result.run ? crmApproval(result.run) : null, approvalTouched: true };
   }
 
   if (route.kind === "manager") {
-    const result = await cores.managerTurnForUser(userId, { request: text, propertyIds: page.propertyId ? [page.propertyId] : [] });
-    if (!result.run) return { ...base, error: result.message ?? CHAT_ERROR };
+    const result = await cores.managerTurnForUser(userId, { request: text, propertyIds: page.propertyId ? [page.propertyId] : [], conversationId: input.conversationId ?? null });
+    const conversationId = result.conversationId ?? base.conversationId;
+    if (!result.run) return { ...base, conversationId, error: result.message ?? CHAT_ERROR };
     return {
       ...base,
+      conversationId,
       entries: [entry(managerText(result.run))],
       approval: managerApproval(result.run),
       approvalTouched: true,
@@ -58,10 +61,13 @@ export async function runMobileHabiTurn(
       tone: "professional",
       length: "standard",
       notes: typed ? text : null,
+      conversationId: input.conversationId ?? null,
+      message: text,
     });
+    const conversationId = result.conversationId ?? base.conversationId;
     const results = result.run?.results ?? [];
-    if (results.length === 0) return { ...base, error: result.message ?? result.run?.message ?? "Textul nu a putut fi generat." };
-    return { ...base, entries: results.map((item) => ({ content: marketingText(item.content), warnings: [], note: NOT_SAVED, copyable: true })) };
+    if (results.length === 0) return { ...base, conversationId, error: result.message ?? result.run?.message ?? "Textul nu a putut fi generat." };
+    return { ...base, conversationId, entries: results.map((item) => ({ content: marketingText(item.content), warnings: [], note: NOT_SAVED, copyable: true })) };
   }
 
   const response = await cores.chatTurnForUser(db, userId, { message: text, conversationId: input.conversationId ?? null, propertyId: page.propertyId });

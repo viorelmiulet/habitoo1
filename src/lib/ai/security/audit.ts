@@ -36,6 +36,8 @@ export const AI_AUDIT_ACTIONS = {
   managerApprovalGranted: "ai.manager.approval.granted",
   managerApprovalRejected: "ai.manager.approval.rejected",
   managerActionFailed: "ai.manager.action.failed",
+  /* O salvare AI care nu a reușit (HA1): rămâne vizibilă, nu se pierde în tăcere. */
+  storageFailed: "ai.storage.failed",
 } as const;
 
 export type AiAuditAction = (typeof AI_AUDIT_ACTIONS)[keyof typeof AI_AUDIT_ACTIONS];

@@ -14,7 +14,6 @@ import {
   type AIResponse,
   type AiActor,
   type AiSource,
-  truncateAiToolCall,
   type AiToolCallRecord,
 } from "./types";
 import { buildAiContext, type AiContext } from "../context/builder";
@@ -31,7 +30,15 @@ import {
   type AiOrgUsageSnapshot,
 } from "../usage/limits";
 
-import { loadConversationMemory } from "../memory/conversation.server";
+import {
+  AI_MEMORY_SAVE_WARNING,
+  createConversation,
+  findOwnConversation,
+  loadConversationRows,
+  saveConversationMessage,
+  touchConversation,
+} from "../memory/conversation.server";
+import { buildConversationHistory } from "../memory/history";
 import { AiTracer, newTraceId } from "../tracing/trace";
 import { writeTraceEvents } from "../tracing/trace.server";
 import { runCoordinator, HABITOO_COORDINATOR } from "../agent/coordinator.server";
@@ -184,31 +191,8 @@ async function ensureConversation(
   conversationId: string | null | undefined,
   title: string,
 ): Promise<string | null> {
-  if (conversationId) {
-    const { data } = await admin
-      .from("ai_conversations")
-      .select("id")
-      .eq("id", conversationId)
-      .eq("organization_id", actor.organizationId)
-      .eq("user_id", actor.userId)
-      .maybeSingle();
-    if (data?.id) return data.id;
-    return null;
-  }
-  const { data, error } = await admin
-    .from("ai_conversations")
-    .insert({
-      organization_id: actor.organizationId,
-      user_id: actor.userId,
-      title: title.slice(0, 120),
-    })
-    .select("id")
-    .single();
-  if (error) {
-    console.error("[ai] conversation insert failed", error.message);
-    return null;
-  }
-  return data.id;
+  if (conversationId) return findOwnConversation(admin, actor, conversationId);
+  return createConversation(admin, actor, title);
 }
 
 /** Contextul de start: doar proprietatea de focus, dacă a fost cerută explicit. */
@@ -272,12 +256,18 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
     return emptyAiResponse("failed", "Conversația nu a fost găsită. Începe o conversație nouă.");
   }
 
-  const history = await loadConversationMemory(admin as never, actor, conversationId);
+  const stored = await loadConversationRows(admin, actor, conversationId);
 
   // Anti dublu-click: același mesaj în fereastra scurtă → răspunsul deja dat.
-  const lastUser = [...history].reverse().find((row) => row.role === "user") ?? null;
+  let lastUserIndex = -1;
+  for (let index = stored.length - 1; index >= 0; index -= 1) {
+    if (stored[index]?.role === "user") { lastUserIndex = index; break; }
+  }
+  const lastUser = stored[lastUserIndex] ?? null;
+  // Același mesaj, rămas fără răspuns (apelul anterior a eșuat): se reia, fără un al doilea rând.
+  let retried = false;
   if (isDuplicateAiRequest(lastUser, message)) {
-    const lastAssistant = [...history].reverse().find((row) => row.role === "assistant");
+    const lastAssistant = stored.slice(lastUserIndex + 1).find((row) => row.role === "assistant");
     if (lastAssistant) {
       return {
         ...emptyAiResponse("ok"),
@@ -289,7 +279,15 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
         confidence: "medium",
       };
     }
+    retried = lastUserIndex === stored.length - 1;
   }
+
+  // Mesajul utilizatorului se salvează ÎNAINTE de apelul la AI, ca să nu se piardă dacă apelul eșuează.
+  const memoryWarnings: string[] = [];
+  if (!retried && !(await saveConversationMessage(admin, actor, conversationId, { role: "user", content: message }))) {
+    memoryWarnings.push(AI_MEMORY_SAVE_WARNING);
+  }
+  const history = buildConversationHistory(retried ? stored.slice(0, -1) : stored);
 
   const context = await tracer.span("step", "build_context", () =>
     buildRequestContext(admin, actor, request.propertyId),
@@ -297,12 +295,11 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
   const declarations = aiToolDeclarations();
   const system = buildAiSystemPrompt(declarations);
 
-  const messages: AiProviderMessage[] = [];
-  for (const row of history) {
-    if (row.role === "user") messages.push({ role: "user", content: row.content });
-    else if (row.role === "assistant") messages.push({ role: "assistant", content: row.content });
-  }
-  messages.push({ role: "user", content: buildAiUserPrompt(context, message) });
+  const messages: AiProviderMessage[] = history.turns.map((turn) => ({ role: turn.role, content: turn.content }));
+  messages.push({
+    role: "user",
+    content: buildAiUserPrompt(context, message, { summary: history.summary, references: history.references }),
+  });
 
   let fallbackUsed = false;
   let outcome;
@@ -388,22 +385,13 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
   if (!success) {
     const safeMessage =
       outcome.failure ?? "Serviciul AI nu a putut genera un răspuns. Încearcă din nou.";
-    await admin.from("ai_messages").insert([
-      {
-        conversation_id: conversationId,
-        organization_id: actor.organizationId,
-        user_id: actor.userId,
-        role: "user",
-        content: message,
-      },
-    ]);
     return {
       ...emptyAiResponse("failed", safeMessage),
       conversationId,
       provider: provider.id,
       model: provider.model,
       toolCalls,
-      warnings,
+      warnings: [...warnings, ...memoryWarnings],
     };
   }
 
@@ -412,36 +400,20 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
     (source, index) => sources.findIndex((s) => s.id === source.id) === index,
   );
 
-  await admin.from("ai_messages").insert([
-    {
-      conversation_id: conversationId,
-      organization_id: actor.organizationId,
-      user_id: actor.userId,
-      role: "user",
-      content: message,
-    },
-    {
-      conversation_id: conversationId,
-      organization_id: actor.organizationId,
-      user_id: actor.userId,
-      role: "assistant",
-      content: answer,
-      provider: provider.id,
-      model: provider.model,
-      tool_calls: toolCalls.map(truncateAiToolCall) as never,
-      context_used: contextUsed as never,
-      sources: uniqueSources as never,
-      input_tokens: inputTokens,
-      output_tokens: outputTokens,
-      latency_ms: latencyMs,
-    },
-  ]);
-
-  await admin
-    .from("ai_conversations")
-    .update({ updated_at: new Date().toISOString() })
-    .eq("id", conversationId)
-    .eq("organization_id", actor.organizationId);
+  const saved = await saveConversationMessage(admin, actor, conversationId, {
+    role: "assistant",
+    content: answer,
+    provider: provider.id,
+    model: provider.model,
+    toolCalls,
+    contextUsed,
+    sources: uniqueSources,
+    inputTokens,
+    outputTokens,
+    latencyMs,
+  });
+  if (!saved && memoryWarnings.length === 0) memoryWarnings.push(AI_MEMORY_SAVE_WARNING);
+  await touchConversation(admin, actor, conversationId);
 
   return {
     status: "ok",
@@ -450,7 +422,7 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
     contextUsed,
     sources: uniqueSources,
     suggestions: [],
-    warnings,
+    warnings: [...warnings, ...memoryWarnings],
     confidence: confidenceOf(toolCalls, uniqueSources),
     conversationId,
     provider: provider.id,

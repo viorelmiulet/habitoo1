@@ -3,6 +3,7 @@
  * Doar superadminul citește, salvează și testează. Cheile nu se returnează niciodată.
  */
 import { createServerFn } from "@tanstack/react-start";
+import { savedOrReported } from "./reliability/saved";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { AI_MODEL_DEFAULTS, AI_MODEL_NAME_PATTERN, type AiModelSlot } from "./providers/models";
@@ -91,12 +92,12 @@ export const saveAiModelSettings = createServerFn({ method: "POST" })
       .upsert({ id: true, ...values, updated_by: context.userId, updated_at: new Date().toISOString() }, { onConflict: "id" });
     if (error) throw new Error("Modelele AI nu au putut fi salvate.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("audit_logs").insert({
+    await savedOrReported("audit.ai_models_changed", () => supabaseAdmin.from("audit_logs").insert({
       actor_id: context.userId,
       action: "platform.ai_models_changed",
       entity: "ai_model_settings",
       new_values: values,
-    } as never);
+    } as never), {});
     const { invalidateAiModelSettingsCache } = await import("./providers/registry.server");
     invalidateAiModelSettingsCache();
     const { invalidateAiMediaModelSettingsCache } = await import("./media/model-settings.server");

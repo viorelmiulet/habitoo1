@@ -38,7 +38,7 @@ async function resolveActor(userId: string): Promise<AiActor | null> {
   return { userId, organizationId: profile.organization_id, role };
 }
 
-export type CrmAgentTurn = import("./runtime.server").CrmTurnResult;
+export type CrmAgentTurn = import("./runtime.server").CrmTurnResult & { conversationId?: string | null };
 export type CrmAgentRun = import("./runtime.server").CrmRunView;
 const AI_FEATURE: AiFeatureKey = "ai_assistant";
 
@@ -55,6 +55,8 @@ const askSchema = z.object({
   question: z.string().min(1).max(AI_MAX_MESSAGE_CHARS),
   leadId: z.string().uuid().nullable().optional(),
   contactId: z.string().uuid().nullable().optional(),
+  /** Fereastra lui Habi: conversația în care se salvează schimbul (null = una nouă). */
+  conversationId: z.string().uuid().nullable().optional(),
 });
 
 /** Întreabă CRM Agent. Nicio dată CRM nu se modifică în acest apel. */

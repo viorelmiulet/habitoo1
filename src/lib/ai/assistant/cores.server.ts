@@ -66,6 +66,26 @@ export async function assistantUnavailableForUser(userId: string): Promise<strin
   return actor ? assistantBlocked(actor.organizationId) : NO_AGENCY;
 }
 
+/**
+ * Schimbul pe o rută fără gateway, salvat în conversația utilizatorului: mesajul lui înainte de lucru, răspunsul după.
+ * `conversationId` lipsă (`undefined`) = apel din afara ferestrei lui Habi, care nu ține conversație.
+ */
+async function beginExchange(actor: AiActor, conversationId: string | null | undefined, text: string): Promise<string | null> {
+  if (conversationId === undefined) return null;
+  const { beginConversationExchange } = await import("@/lib/ai/memory/conversation.server");
+  return beginConversationExchange(actor, conversationId, text);
+}
+
+async function finishExchange(
+  actor: AiActor,
+  conversationId: string | null,
+  answers: { content: string; sources?: AIResponse["sources"]; contextUsed?: string[] }[],
+): Promise<void> {
+  if (!conversationId) return;
+  const { finishConversationExchange } = await import("@/lib/ai/memory/conversation.server");
+  await finishConversationExchange(actor, conversationId, answers);
+}
+
 /** Un mesaj către asistentul de conversație, prin gateway. */
 export async function chatTurnForUser(
   db: Db,
@@ -86,28 +106,24 @@ export async function chatTurnForUser(
     const { isAiFeatureEnabled } = await import("@/lib/ai/features/features.server");
     if (!(await isAiFeatureEnabled(actor.organizationId, "ai_assistant"))) return emptyAiResponse("failed", "Funcția AI este dezactivată.");
     const { readAgencyInsight } = await import("@/lib/ai/agents/manager/agency-insights.server");
+    const conversationId = await beginExchange(actor, data.conversationId ?? null, data.message);
     try {
       const result = await readAgencyInsight(db, actor.organizationId, agencyQuery);
-      return {
-        ...emptyAiResponse("ok"),
-        answer: [result.title, `Perioada: ${result.period}`, ...result.items.map((i) => `- [${i.label}](${i.href})`), result.items.length ? "" : "Niciun rezultat."].filter(Boolean).join("\n"),
-        contextUsed: ["lead", "property"],
-        confidence: "high",
-      };
+      const answer = [result.title, `Perioada: ${result.period}`, ...result.items.map((i) => `- [${i.label}](${i.href})`), result.items.length ? "" : "Niciun rezultat."].filter(Boolean).join("\n");
+      await finishExchange(actor, conversationId, [{ content: answer, contextUsed: ["lead", "property"] }]);
+      return { ...emptyAiResponse("ok"), answer, contextUsed: ["lead", "property"], confidence: "high", conversationId };
     } catch {
-      return emptyAiResponse("failed", "Datele agenției nu au putut fi încărcate.");
+      return { ...emptyAiResponse("failed", "Datele agenției nu au putut fi încărcate."), conversationId };
     }
   }
 
   if (/ce\s+am\s+de\s+f[aă]cut\s+(?:azi|ast[aă]zi)/i.test(data.message)) {
     const { dailyActions } = await import("@/lib/daily-brief/service.server");
+    const conversationId = await beginExchange(actor, data.conversationId ?? null, data.message);
     const result = await dailyActions(db, userId);
-    return {
-      ...emptyAiResponse("ok"),
-      answer: [result.sentence, ...result.data.actions.map((a, i) => `${i + 1}. ${a.title} — ${a.reason}`)].filter(Boolean).join("\n") || "Nimic de rezolvat acum.",
-      contextUsed: ["lead", "activity", "property"],
-      confidence: "high",
-    };
+    const answer = [result.sentence, ...result.data.actions.map((a, i) => `${i + 1}. ${a.title} — ${a.reason}`)].filter(Boolean).join("\n") || "Nimic de rezolvat acum.";
+    await finishExchange(actor, conversationId, [{ content: answer, contextUsed: ["lead", "activity", "property"] }]);
+    return { ...emptyAiResponse("ok"), answer, contextUsed: ["lead", "activity", "property"], confidence: "high", conversationId };
   }
 
   const { isAiConfigured } = await import("@/lib/ai/providers/registry.server");
@@ -164,21 +180,32 @@ export async function chatConversationForUser(userId: string, conversationId: st
     .maybeSingle();
   if (!conversation) return [];
 
-  const { data: rows } = await admin
+  // Cele mai noi mesaje, afișate în ordinea în care au fost scrise.
+  const { data: rows, error } = await admin
     .from("ai_messages")
     .select("id,role,content,created_at,sources")
     .eq("conversation_id", conversation.id)
     .eq("organization_id", actor.organizationId)
-    .order("created_at", { ascending: true })
-    .limit(100);
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) console.error("[ai] conversation read failed", error.message);
 
-  return (rows ?? []).map((row) => ({
+  return (rows ?? []).reverse().map((row) => ({
     id: row.id,
     role: row.role === "assistant" ? "assistant" : "user",
     content: row.content,
     createdAt: row.created_at,
     sources: Array.isArray(row.sources) ? (row.sources as { type: string; id: string; label: string }[]) : [],
   }));
+}
+
+/** Șterge o conversație proprie, cu mesajele ei. O conversație a altcuiva rămâne neatinsă. */
+export async function deleteChatConversationForUser(userId: string, conversationId: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const actor = await resolveActor(userId, false);
+  if (!actor) return { ok: false, message: NO_AGENCY };
+  const { deleteOwnConversation } = await import("@/lib/ai/memory/conversation.server");
+  const deleted = await deleteOwnConversation(await loadAdmin(), actor, conversationId);
+  return deleted ? { ok: true } : { ok: false, message: "Conversația nu a putut fi ștearsă." };
 }
 
 function crmFailure(message: string): CrmTurnResult {
@@ -188,14 +215,17 @@ function crmFailure(message: string): CrmTurnResult {
 /** Întreabă agentul CRM. Nicio dată CRM nu se modifică în acest apel. */
 export async function crmTurnForUser(
   userId: string,
-  data: { question: string; leadId?: string | null | undefined; contactId?: string | null | undefined },
-): Promise<CrmTurnResult> {
+  data: { question: string; leadId?: string | null | undefined; contactId?: string | null | undefined; conversationId?: string | null | undefined },
+): Promise<CrmTurnResult & { conversationId: string | null }> {
   const actor = await resolveActor(userId, true);
-  if (!actor) return crmFailure(NO_AGENCY);
+  if (!actor) return { ...crmFailure(NO_AGENCY), conversationId: null };
   const blocked = await assistantBlocked(actor.organizationId);
-  if (blocked) return crmFailure(blocked);
+  if (blocked) return { ...crmFailure(blocked), conversationId: null };
   const { runCrmTurn } = await import("@/lib/ai/agents/crm/runtime.server");
-  return runCrmTurn(actor, { question: data.question, leadId: data.leadId ?? null, contactId: data.contactId ?? null });
+  const conversationId = await beginExchange(actor, data.conversationId, data.question);
+  const result = await runCrmTurn(actor, { question: data.question, leadId: data.leadId ?? null, contactId: data.contactId ?? null });
+  if (result.status === "ok") await finishExchange(actor, conversationId, [{ content: result.answer, sources: result.sources, contextUsed: result.contextUsed }]);
+  return { ...result, conversationId };
 }
 
 export type CrmDecision = { ok: true; run: CrmRunView } | { ok: false; message: string };
@@ -229,14 +259,16 @@ export async function managerTurnForUser(
     contentType?: MarketingContentType | undefined;
     tone?: MarketingTone | undefined;
     length?: MarketingLength | undefined;
+    conversationId?: string | null | undefined;
   },
-): Promise<ManagerTurnResult> {
+): Promise<ManagerTurnResult & { conversationId: string | null }> {
   const actor = await resolveActor(userId, true);
-  if (!actor) return { status: "failed", run: null, message: "Habitoo Manager este disponibil doar utilizatorilor unei agenții." };
+  if (!actor) return { status: "failed", run: null, message: "Habitoo Manager este disponibil doar utilizatorilor unei agenții.", conversationId: null };
   const blocked = await assistantBlocked(actor.organizationId);
-  if (blocked) return { status: "failed", run: null, message: blocked };
+  if (blocked) return { status: "failed", run: null, message: blocked, conversationId: null };
   const { runManagerTurn } = await import("@/lib/ai/agents/manager/runtime.server");
-  return runManagerTurn(actor, {
+  const conversationId = await beginExchange(actor, data.conversationId, data.request);
+  const result = await runManagerTurn(actor, {
     request: data.request,
     propertyIds: data.propertyIds ?? [],
     channel: data.channel,
@@ -244,6 +276,11 @@ export async function managerTurnForUser(
     tone: data.tone,
     length: data.length,
   });
+  if (result.run) {
+    const { managerText } = await import("@/lib/ai/assistant/turn-text");
+    await finishExchange(actor, conversationId, [{ content: managerText(result.run) }]);
+  }
+  return { ...result, conversationId };
 }
 
 /** Aprobă sau respinge acțiunea propusă de plan. Execuția are loc doar la aprobare. */
@@ -275,14 +312,18 @@ export async function marketingTurnForUser(
     tone: MarketingTone;
     length: MarketingLength;
     notes?: string | null | undefined;
+    /** Numai din fereastra lui Habi: conversația și cererea scrisă sau aleasă acolo. */
+    conversationId?: string | null | undefined;
+    message?: string | null | undefined;
   },
-): Promise<MarketingTurnResult> {
+): Promise<MarketingTurnResult & { conversationId: string | null }> {
   const actor = await resolveActor(userId, true);
-  if (!actor) return { status: "failed", run: null, message: "Marketing Agent este disponibil doar utilizatorilor unei agenții." };
+  if (!actor) return { status: "failed", run: null, message: "Marketing Agent este disponibil doar utilizatorilor unei agenții.", conversationId: null };
   const blocked = await marketingBlocked(actor.organizationId);
-  if (blocked) return { status: "failed", run: null, message: blocked };
+  if (blocked) return { status: "failed", run: null, message: blocked, conversationId: null };
   const { runMarketingTurn } = await import("@/lib/ai/agents/marketing/runtime.server");
-  return runMarketingTurn(actor, {
+  const conversationId = data.message ? await beginExchange(actor, data.conversationId, data.message) : null;
+  const result = await runMarketingTurn(actor, {
     propertyIds: data.propertyIds,
     channel: data.channel,
     contentType: data.contentType,
@@ -290,4 +331,10 @@ export async function marketingTurnForUser(
     length: data.length,
     notes: data.notes ?? null,
   });
+  const texts = result.run?.results ?? [];
+  if (texts.length > 0) {
+    const { marketingText } = await import("@/lib/ai/assistant/turn-text");
+    await finishExchange(actor, conversationId, texts.map((item) => ({ content: marketingText(item.content) })));
+  }
+  return { ...result, conversationId };
 }

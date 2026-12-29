@@ -209,6 +209,16 @@ export const getAiConversation = createServerFn({ method: "GET" })
     return chatConversationForUser(userId, data.conversationId);
   });
 
+/** Șterge o conversație proprie, cu mesajele ei. */
+export const deleteAiConversation = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((data: unknown) => z.object({ conversationId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }): Promise<{ ok: true } | { ok: false; message: string }> => {
+    const { userId } = context as AuthContext;
+    const { deleteChatConversationForUser } = await import("./assistant/cores.server");
+    return deleteChatConversationForUser(userId, data.conversationId);
+  });
+
 /* ------------------------------------------------------------------ *
  * Workflow-uri (habitooDiagnosticWorkflow): start, suspend, resume.  *
  * ------------------------------------------------------------------ */

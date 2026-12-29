@@ -17,6 +17,9 @@ const m = vi.hoisted(() => ({
   runPlan: vi.fn(),
   decidePlan: vi.fn(),
   generate: vi.fn(),
+  list: vi.fn(),
+  get: vi.fn(),
+  remove: vi.fn(),
 }));
 vi.mock("@tanstack/react-router", () => ({
   useLocation: () => ({ pathname: m.path, href: m.path, search: m.search }),
@@ -28,8 +31,9 @@ vi.mock("@/hooks/use-ai-features", () => ({
 }));
 vi.mock("@/lib/ai/ai-client", () => ({
   sendAiMessage: m.send,
-  listAiConversations: vi.fn(async () => []),
-  getAiConversation: vi.fn(async () => []),
+  listAiConversations: m.list,
+  getAiConversation: m.get,
+  deleteAiConversation: m.remove,
 }));
 vi.mock("@/lib/ai/agents/crm/crm-client", () => ({
   askCrmAgent: m.ask,
@@ -95,7 +99,10 @@ beforeEach(() => {
   m.enabled = true;
   m.path = "/app";
   m.search = {};
-  for (const fn of [m.replace, m.send, m.ask, m.decide, m.runPlan, m.decidePlan, m.generate]) fn.mockReset();
+  for (const fn of [m.replace, m.send, m.ask, m.decide, m.runPlan, m.decidePlan, m.generate, m.list, m.get, m.remove]) fn.mockReset();
+  m.list.mockResolvedValue([]);
+  m.get.mockResolvedValue([]);
+  window.localStorage.clear();
   resetAssistantStore();
 });
 afterEach(unmountAll);
@@ -225,6 +232,70 @@ describe("bula asistentului AI", () => {
     await click("Afișează tot"); // răspunsul nou se scrie cuvânt cu cuvânt
     expect(document.body.textContent).toContain("Apartament luminos");
     expect(document.body.textContent).toContain("Nu a fost salvată pe proprietate.");
+  });
+});
+
+describe("HA1: conversația ținută minte", () => {
+  const CONVERSATION = "99999999-8888-4777-8666-555555555555";
+  const OTHER = "99999999-8888-4777-8666-444444444444";
+
+  it("la redeschidere arată conversația curentă", async () => {
+    window.localStorage.setItem("habi:conversation", CONVERSATION);
+    m.get.mockResolvedValue([
+      { id: "m-1", role: "user", content: "Ce apartamente am în Militari?", createdAt: "2026-12-29T10:00:00Z", sources: [] },
+      { id: "m-2", role: "assistant", content: "Ai trei apartamente.", createdAt: "2026-12-29T10:00:05Z", sources: [] },
+    ]);
+    await openOn("/app");
+    await act(async () => { await Promise.resolve(); });
+    expect(m.get).toHaveBeenCalledWith({ data: { conversationId: CONVERSATION } });
+    expect(panel()?.textContent).toContain("Ce apartamente am în Militari?");
+    expect(panel()?.textContent).toContain("Ai trei apartamente.");
+    expect(panel()?.textContent).not.toContain("Salut, sunt Habi. Cu ce te ajut?");
+  });
+
+  it("o conversație care nu mai există nu se reia, iar fereastra rămâne goală", async () => {
+    window.localStorage.setItem("habi:conversation", CONVERSATION);
+    await openOn("/app");
+    await act(async () => { await Promise.resolve(); });
+    expect(panel()?.textContent).toContain("Salut, sunt Habi. Cu ce te ajut?");
+    expect(window.localStorage.getItem("habi:conversation")).toBeNull();
+  });
+
+  it("întrebarea următoare merge în aceeași conversație, pe orice rută, până la „Conversație nouă”", async () => {
+    m.ask.mockResolvedValue({ status: "ok", answer: "Două lead-uri.", warnings: [], sources: [], toolCalls: [], contextUsed: [], intent: "search", run: null, conversationId: CONVERSATION });
+    m.send.mockResolvedValue({ status: "ok", answer: "Trei sarcini.", warnings: [], conversationId: CONVERSATION });
+    await openOn("/app");
+    await click("Lead-uri fără follow-up");
+    expect(m.ask).toHaveBeenCalledWith({ data: expect.objectContaining({ conversationId: null }) });
+    expect(window.localStorage.getItem("habi:conversation")).toBe(CONVERSATION);
+    await click("Ce am de făcut azi?");
+    expect(m.send).toHaveBeenCalledWith({ data: expect.objectContaining({ conversationId: CONVERSATION }) });
+    await click("Conversație nouă");
+    expect(window.localStorage.getItem("habi:conversation")).toBeNull();
+    await click("Ce am de făcut azi?");
+    expect(m.send).toHaveBeenLastCalledWith({ data: expect.objectContaining({ conversationId: null }) });
+  });
+
+  it("o conversație se șterge numai după confirmare", async () => {
+    m.list.mockResolvedValue([
+      { id: CONVERSATION, title: "Apartamente în Militari", updatedAt: "2026-12-29T10:00:00Z" },
+      { id: OTHER, title: "Lead-uri de azi", updatedAt: "2026-12-28T10:00:00Z" },
+    ]);
+    m.remove.mockResolvedValue({ ok: true });
+    await openOn("/app");
+    await click("Istoric");
+    await vi.waitFor(async () => {
+      await act(async () => { await Promise.resolve(); });
+      expect(panel()?.textContent).toContain("Apartamente în Militari");
+    });
+    const trash = document.querySelector<HTMLButtonElement>('button[aria-label="Șterge conversația „Lead-uri de azi”"]');
+    expect(trash).not.toBeNull();
+    await act(async () => { trash?.click(); });
+    expect(document.body.textContent).toContain("Ștergi conversația?");
+    expect(m.remove).not.toHaveBeenCalled();
+    await click("Șterge conversația");
+    expect(m.remove).toHaveBeenCalledTimes(1);
+    expect(m.remove).toHaveBeenCalledWith({ data: { conversationId: OTHER } });
   });
 });
 

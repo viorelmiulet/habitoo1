@@ -4,6 +4,7 @@
  * Propune o cerere/diferențe; numai confirmarea agentului poate modifica cereri.
  */
 import type { AIProvider } from "@/lib/ai/providers/types";
+import { savedOrReported } from "../reliability/saved";
 import { parseJsonLoose } from "@/lib/ai/listing-autofill/autofill.server";
 import {
   buildLeadAiRequest, leadAiResponseSchema, groundedLeadDraft, validatedLeadDraft, sanitizeExtraction,
@@ -32,7 +33,7 @@ export type ProcessOutcome = "done" | "skipped" | "failed";
 const PROPERTY_COLUMNS = "title,transaction_kind,property_type,price,currency,rooms,surface,usable_surface,floor,city,balcony,parking,description,status,district,land_surface,public_slug,publish_status,deleted_at,archived_at,organizations(public_hidden_by_admin)";
 
 async function finish(db: Db, id: string, patch: Record<string, unknown>) {
-  await db.from("lead_ai_insights").update({ ...patch, locked_until: null, updated_at: new Date().toISOString() }).eq("id", id);
+  await savedOrReported("lead_insight.result", () => db.from("lead_ai_insights").update({ ...patch, locked_until: null, updated_at: new Date().toISOString() }).eq("id", id), { retry: true });
 }
 
 type Analysis = { ok: true; extracted: ExtractedRequest; intent: string; language: string | null; draft: string | null } | { ok: false };

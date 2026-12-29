@@ -20,6 +20,7 @@
  * preluării atomice: o rulare preluată care eșuează înainte de a fi persistată
  * ar rămâne „running" pentru totdeauna, iar utilizatorul nu ar mai putea decide.
  */
+import { savedOrReported } from "../reliability/saved";
 
 export const APPROVAL_ALREADY_APPLIED = "Această decizie a fost deja aplicată.";
 export const APPROVAL_TAMPERED =
@@ -134,13 +135,13 @@ export async function releaseClaimedRun(
   admin: AdminLike,
   params: { runId: string; organizationId: string; userId: string },
 ): Promise<void> {
-  await (admin.from("ai_workflow_runs") as QueryLike)
+  await savedOrReported("workflow.release", () => (admin.from("ai_workflow_runs") as QueryLike)
     .update({ status: "suspended", claimed_at: null, updated_at: new Date().toISOString() })
     .eq("id", params.runId)
     .eq("organization_id", params.organizationId)
     .eq("user_id", params.userId)
     .eq("status", "running")
     .select("id")
-    .maybeSingle();
+    .maybeSingle(), { organizationId: params.organizationId, userId: params.userId, retry: true });
 }
 

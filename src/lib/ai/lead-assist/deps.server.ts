@@ -1,5 +1,6 @@
 /** Dependențele reale ale asistentului de lead-uri (model rapid, credite, funcții). */
 import type { LeadAiDeps } from "./process.server";
+import { savedOrReported } from "../reliability/saved";
 
 export async function createLeadAiDeps(): Promise<LeadAiDeps> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -22,10 +23,10 @@ export async function createLeadAiDeps(): Promise<LeadAiDeps> {
     isFeatureEnabled: (org) => isAiFeatureEnabled(org, "ai_lead_assist"),
     withCredits: (actor, run, isSuccess) => withAiCredits(actor, "lead_message_analysis", run, { isSuccess }),
     recordUsage: async (actor, usage) => {
-      await supabaseAdmin.from("ai_usage_events").insert({ organization_id: actor.organizationId, user_id: actor.userId,
+      await savedOrReported("usage.lead_message_analysis", () => supabaseAdmin.from("ai_usage_events").insert({ organization_id: actor.organizationId, user_id: actor.userId,
         provider: usedProvider?.id ?? "unknown", model: usedProvider?.model ?? "unknown", capability: "lead_message_analysis",
         success: usage.success, input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, tokens_unknown: usage.inputTokens === null,
-        latency_ms: 0, tool_calls: 0 });
+        latency_ms: 0, tool_calls: 0 }), { organizationId: actor.organizationId, userId: actor.userId });
     },
   };
 }

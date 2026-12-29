@@ -4,6 +4,7 @@
  * agențiilor: doar superadmin, cu audit.
  */
 import { createServerFn } from "@tanstack/react-start";
+import { savedOrReported } from "../reliability/saved";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
@@ -75,12 +76,12 @@ export const saveAiCreditSettings = createServerFn({ method: "POST" })
     );
     if (costError) throw new Error("Costurile în credite nu au putut fi salvate.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("audit_logs").insert({
+    await savedOrReported("audit.credits", () => supabaseAdmin.from("audit_logs").insert({
       actor_id: context.userId,
       action: "platform.ai_credit_settings_changed",
       entity: "ai_credit_plans",
       new_values: data,
-    } as never);
+    } as never), {});
     return { ok: true as const };
   });
 
@@ -129,7 +130,7 @@ export const setOrganizationBonusCredits = createServerFn({ method: "POST" })
     const { error } = await context.supabase.from("organizations").update({ ai_bonus_credits: data.bonus }).eq("id", data.organizationId);
     if (error) throw new Error("Creditele bonus nu au putut fi salvate.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("audit_logs").insert({
+    await savedOrReported("audit.credits", () => supabaseAdmin.from("audit_logs").insert({
       organization_id: data.organizationId,
       actor_id: context.userId,
       action: "organization.ai_bonus_credits_changed",
@@ -137,6 +138,6 @@ export const setOrganizationBonusCredits = createServerFn({ method: "POST" })
       entity_id: data.organizationId,
       old_values: before,
       new_values: { ai_bonus_credits: data.bonus },
-    } as never);
+    } as never), {});
     return { ok: true as const };
   });

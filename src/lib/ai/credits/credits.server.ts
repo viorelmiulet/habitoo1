@@ -38,7 +38,9 @@ export async function reserveAiCredits(
 
 export async function settleAiCredits(id: string, success: boolean, client?: RpcClient): Promise<void> {
   const admin = client ?? (await loadAdmin());
-  await admin.rpc("ai_credit_settle", { p_id: id, p_success: success });
+  // O decontare eșuată lasă creditele rezervate: eroarea se înregistrează (apelanții o tratează ca neblocantă).
+  const result = (await admin.rpc("ai_credit_settle", { p_id: id, p_success: success })) as { error?: { message?: string } | null } | null | undefined;
+  if (result?.error) console.error("[ai] credit settle failed", id, result.error.message);
 }
 
 export type AiFailureUsageInfo = { provider?: string; model?: string; capability?: string; attempts?: { provider: string; model: string; status: number | string; ms: number }[]; latencyMs?: number };

@@ -7,6 +7,7 @@
  * iar RESUME reia exact din pasul salvat, chiar după un restart.
  */
 import type { AiActor } from "../gateway/types";
+import { savedOrReported } from "../reliability/saved";
 import {
   applyApproval,
   completeStep,
@@ -79,7 +80,7 @@ async function persist(
   state: WorkflowState,
   extra: { errorMessage?: string | null } = {},
 ): Promise<void> {
-  await admin
+  await savedOrReported("workflow.diagnostic.state", () => admin
     .from("ai_workflow_runs")
     .update({
       status: statusOf(state),
@@ -92,7 +93,7 @@ async function persist(
     })
     .eq("id", runId)
     .eq("organization_id", actor.organizationId)
-    .eq("user_id", actor.userId);
+    .eq("user_id", actor.userId), { organizationId: actor.organizationId, userId: actor.userId, retry: true });
 }
 
 /** Propunerea de citire: derivată din întrebare, mereu read-only. */

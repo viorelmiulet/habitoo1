@@ -44,7 +44,7 @@ async function resolveActor(userId: string): Promise<AiActor | null> {
   return { userId, organizationId: profile.organization_id, role };
 }
 
-export type ManagerTurn = import("./runtime.server").ManagerTurnResult;
+export type ManagerTurn = import("./runtime.server").ManagerTurnResult & { conversationId?: string | null };
 export type ManagerRun = import("./runtime.server").ManagerRunView;
 export type ManagerDecisionResult = import("./runtime.server").ManagerDecision;
 const AI_FEATURE: AiFeatureKey = "ai_assistant";
@@ -65,6 +65,8 @@ const runSchema = z.object({
   contentType: z.enum(MARKETING_CONTENT_TYPES).optional(),
   tone: z.enum(MARKETING_TONES).optional(),
   length: z.enum(MARKETING_LENGTHS).optional(),
+  /** Fereastra lui Habi: conversația în care se salvează schimbul (null = una nouă). */
+  conversationId: z.string().uuid().nullable().optional(),
 });
 
 /** Rutează cererea, construiește planul și îl rulează până la aprobare/final. */

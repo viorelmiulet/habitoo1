@@ -10,6 +10,7 @@
  * (SUSPEND) → execute_action → validate] → audit → complete.
  */
 import { chargedAiFallback } from "@/lib/ai/credits/credits.server";
+import { savedOrReported } from "../../reliability/saved";
 import type { AiActor, AiSource, AiToolCallRecord } from "../../gateway/types";
 import { AI_AUDIT_ACTIONS, logAiAudit } from "../../security/audit";
 import {
@@ -125,7 +126,7 @@ async function persist(
   state: CrmWorkflowState,
   errorMessage: string | null = null,
 ): Promise<void> {
-  await admin
+  await savedOrReported("workflow.crm.state", () => admin
     .from("ai_workflow_runs")
     .update({
       status: statusOfCrmState(state),
@@ -138,7 +139,7 @@ async function persist(
     })
     .eq("id", runId)
     .eq("organization_id", actor.organizationId)
-    .eq("user_id", actor.userId);
+    .eq("user_id", actor.userId), { organizationId: actor.organizationId, userId: actor.userId, retry: true });
 }
 
 /**

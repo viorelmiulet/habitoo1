@@ -5,6 +5,7 @@
  * activarea/oprirea este permisă exclusiv superadminului, cu audit.
  */
 import { createServerFn } from "@tanstack/react-start";
+import { savedOrReported } from "../reliability/saved";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { AI_FEATURE_KEYS, defaultAiFeatureMap, emptyAiFeatureMap, isAiFeatureKey, type AiFeatureMap } from "./keys";
@@ -94,14 +95,14 @@ export const setOrganizationAiFeature = createServerFn({ method: "POST" })
     );
     if (error) throw new Error(error.message);
 
-    await supabaseAdmin.from("audit_logs").insert({
+    await savedOrReported("audit.features", () => supabaseAdmin.from("audit_logs").insert({
       organization_id: data.organizationId,
       actor_id: context.userId,
       action: "organization.ai_feature_changed",
       entity: "organization_ai_features",
       entity_id: data.organizationId,
       new_values: { feature_key: data.featureKey, enabled: data.enabled },
-    } as never);
+    } as never), {});
 
     return { ok: true };
   });
@@ -126,7 +127,7 @@ export const setOrganizationAiEnabled = createServerFn({ method: "POST" })
       .update({ ai_enabled: data.enabled })
       .eq("id", data.organizationId);
     if (error) throw new Error(error.message);
-    await supabaseAdmin.from("audit_logs").insert({
+    await savedOrReported("audit.features", () => supabaseAdmin.from("audit_logs").insert({
       organization_id: data.organizationId,
       actor_id: context.userId,
       action: data.enabled ? "organization.ai_enabled" : "organization.ai_disabled",
@@ -134,6 +135,6 @@ export const setOrganizationAiEnabled = createServerFn({ method: "POST" })
       entity_id: data.organizationId,
       old_values: { ai_enabled: before.ai_enabled },
       new_values: { ai_enabled: data.enabled },
-    } as never);
+    } as never), {});
     return { ok: true };
   });

@@ -3,6 +3,7 @@
  * citirile trec prin RLS-ul apelantului, nimic nu se trimite clientului, iar cererea se scrie doar la confirmare.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { savedOrReported } from "../reliability/saved";
 import type { Database } from "@/integrations/supabase/types";
 import type { ExtractedRequest } from "./schema";
 
@@ -54,7 +55,7 @@ export async function analyzeLeadForUser(userDb: UserDb, userId: string, data: {
     }, { actorUserId: userId });
     return outcome === "done" ? { ok: true } : { ok: false, message: "Analiza nu a produs un răspuns valid. Datele lead-ului nu s-au schimbat." };
   } catch (error) {
-    await supabaseAdmin.from("lead_ai_insights").update({ status: "failed", locked_until: null, skip_reason: "analysis_failed" }).eq("id", insightId);
+    await savedOrReported("lead_insight.failed_mark", () => supabaseAdmin.from("lead_ai_insights").update({ status: "failed", locked_until: null, skip_reason: "analysis_failed" }).eq("id", insightId), { organizationId: lead.organization_id, userId, retry: true });
     return { ok: false, message: error instanceof Error && error.name === "AiCreditsExhaustedError" ? error.message : "Analiza nu a putut fi realizată. Datele lead-ului nu s-au schimbat." };
   }
 }

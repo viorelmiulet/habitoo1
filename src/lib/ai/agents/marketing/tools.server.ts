@@ -7,6 +7,7 @@
  * pot alimenta conținut de marketing.
  */
 import type { AiActor, AiSource } from "../../gateway/types";
+import { savedOrReported } from "../../reliability/saved";
 import { sanitizeCrmValue } from "../../security/injection";
 import type { AiToolExecution } from "../../tools/executors.server";
 import {
@@ -461,11 +462,11 @@ export async function runMarketingTool(
         .eq("id", loaded.row.id)
         .eq("organization_id", org);
       if (error) return { ok: false, error: "Textul nu a putut fi aplicat.", code: "failed" };
-      await admin
+      await savedOrReported("marketing_draft.applied", () => admin
         .from("marketing_drafts")
         .update({ applied_at: new Date().toISOString(), applied_by: actor.userId })
         .eq("id", draft.id)
-        .eq("organization_id", org);
+        .eq("organization_id", org), { organizationId: org, userId: actor.userId, retry: true });
 
       return {
         ok: true,

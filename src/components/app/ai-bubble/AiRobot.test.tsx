@@ -19,6 +19,7 @@ vi.mock("@/lib/ai/ai-client", () => ({
   sendAiMessage: vi.fn(),
   listAiConversations: vi.fn(async () => []),
   getAiConversation: vi.fn(async () => []),
+  deleteAiConversation: vi.fn(async () => ({ ok: true })),
 }));
 vi.mock("@/lib/ai/agents/crm/crm-client", () => ({
   askCrmAgent: m.ask,

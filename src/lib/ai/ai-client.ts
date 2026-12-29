@@ -8,6 +8,7 @@ export {
   sendAiMessage,
   listAiConversations,
   getAiConversation,
+  deleteAiConversation,
   startAiWorkflow,
   resumeAiWorkflow,
   listAiWorkflows,
