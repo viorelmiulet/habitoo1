@@ -23,7 +23,7 @@ export default defineConfig({
     ],
   },
   test: {
-    setupFiles: ["./src/test/block-real-email.ts", "./src/lib/contracts/cv0/mocks.ts"],
+    setupFiles: ["./src/test/block-real-email.ts"].concat("./src/lib/contracts/cv0/mocks.ts"),
     environment: "node",
     include: ["src/lib/contracts/cv0/*.cv0.ts"],
     testTimeout: 60000,

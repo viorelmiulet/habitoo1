@@ -86,11 +86,14 @@ describe("contract templates", () => {
 
     it("contractele existente își păstrează textul salvat: textul standard se scrie doar la creare", () => {
       const source = readFileSync(new URL("../contracts.functions.ts", import.meta.url), "utf8");
-      expect(source.match(/renderRentalAgreement\(/g)).toHaveLength(1);
-      const create = source.slice(source.indexOf("export const createContract"), source.indexOf("export const updateContractBody"));
-      expect(create).toContain("renderRentalAgreement(");
-      // PDF-ul, previzualizarea și semnarea pornesc de la textul salvat în contract.
-      expect(source.slice(source.indexOf("export async function renderAndStorePdf"))).toContain("documentText(contract.body, contract.number)");
+      const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
+      // BI4: textul standard se randează în `bilingual-create.ts`, chemat numai de crearea contractului (`create.server.ts`).
+      expect(read("./bilingual-create.ts").match(/renderRentalAgreement\(/g)).toHaveLength(1);
+      const creation = read("./create.server.ts");
+      expect(creation.slice(creation.indexOf("export async function createContractCore"), creation.indexOf("export async function updateContractInventoryCore"))).toContain("newContractText(");
+      for (const name of ["../contracts.functions.ts", "./core.server.ts", "./pdf-store.server.ts", "./finalize.server.ts"]) expect(read(name), name).not.toContain("renderRentalAgreement(");
+      // CR4: PDF-ul, previzualizarea și semnarea pornesc de la textul salvat în contract (`pdf-store.server.ts`).
+      expect(read("./pdf-store.server.ts")).toContain("documentText(contract.body, contract.number)");
       // MB3: fișa contractului se citește în nucleul comun site + telefon.
       const core = readFileSync(new URL("./core.server.ts", import.meta.url), "utf8");
       expect(core.slice(core.indexOf("export async function getContractCore"), core.indexOf("export type ContractDetail"))).toContain("body: contract.body");
