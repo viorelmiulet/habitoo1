@@ -1,4 +1,5 @@
 // Shared public FAQ; no imports from route modules. Page text and FAQPage JSON-LD both read this list.
+import { annualDiscountFaqAnswer, planCostAnswer } from "./plan-copy";
 import { publicPortalListText } from "@/lib/portals/integration-pages";
 import type { PortalDefinition } from "@/lib/portals/registry";
 
@@ -47,7 +48,7 @@ export function publicFaqGroups(dynamic?: PortalDefinition[]): PublicFaqGroup[] 
     faqs: [
       {
         q: "Cât costă Habitoo CRM?",
-        a: "Planul Basic costă 10 € + TVA pe lună, Pro 40 € + TVA pe lună, iar Unlimited 100 € + TVA pe lună. Basic include până la 3 agenți, Pro până la 10, iar Unlimited nu are limită de agenți. Detaliile sunt pe pagina Prețuri.",
+        a: planCostAnswer(),
       },
       {
         q: "Există o perioadă de probă gratuită?",
@@ -55,7 +56,7 @@ export function publicFaqGroups(dynamic?: PortalDefinition[]): PublicFaqGroup[] 
       },
       {
         q: "Am reducere dacă plătesc anual?",
-        a: "Da, la plata anuală tariful lunar este cu 50% mai mic. Factura se emite o singură dată pentru 12 luni: 60 € + TVA pentru Basic, 240 € + TVA pentru Pro și 600 € + TVA pentru Unlimited.",
+        a: annualDiscountFaqAnswer(),
       },
       {
         q: "Cum plătesc abonamentul?",

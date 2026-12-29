@@ -72,7 +72,7 @@ describe("textele cerute", () => {
   it.each([
     ["/", "CRM imobiliar cu AI pentru agențiile din România: proprietăți, clienți, cereri și lead-uri, publicare pe portaluri și Habi – asistentul AI."],
     ["/import-proprietati", "Mută proprietățile din alt CRM în Habitoo: previzualizare, fotografii, caracteristici și locație preluate, fără dubluri și fără publicare automată."],
-    ["/preturi", "Planurile Habitoo CRM: Basic, Pro și Unlimited, cu preț pe agenție, nu pe agent. Reducere la plata anuală și perioadă gratuită, fără card bancar."],
+    ["/preturi", "Planurile Habitoo CRM: Solo, Basic, Pro și Unlimited, cu preț pe agenție, nu pe agent. Plată lunară sau anuală și 90 de zile gratuite, fără card bancar."],
     ["/colaborare-intre-agentii", "Oferă proprietăți altor agenții cu comisionul stabilit de tine, primește propuneri de clienți și discută colaborarea, fără să expui proprietarul."],
     ["/despre", "Habitoo CRM este platforma agențiilor imobiliare din România pentru portofoliu, clienți și lead-uri: organizare, automatizare și control."],
     ["/termeni", "Termenii de utilizare Habitoo CRM: înscrierea agențiilor, conturi și planuri, publicarea pe portaluri, colaborarea și limitarea răspunderii."],

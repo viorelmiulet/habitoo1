@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BLOG_SITE_URL, buildLlmsTxt, buildSitemapXml, type DiscoverableBlogPost } from "@/lib/blog-discovery";
 import { contentModified } from "@/lib/marketing/content-revisions";
-import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, planAgentLimitLabel } from "@/lib/marketing/public-plans";
+import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, annualDiscountPercent, planLlmsLine, publicPlanSeats } from "@/lib/marketing/plan-copy";
 import { INTEGRATION_PAGES } from "@/lib/portals/integration-pages";
 
 const base = { title: "Articol", excerpt: "Rezumat", updated_at: "2026-10-04T12:00:00.000Z" };
@@ -69,9 +69,11 @@ describe("llms public", () => {
   });
   it.each(PLAN_KEYS)("keeps %s prices and seats synchronized with the price page", (key) => {
     const price = PLAN_PRICES[key];
-    expect(build()).toContain(`${PLAN_LABELS[key]}: ${price.monthly} € + TVA/lună, ${planAgentLimitLabel(key)}`);
-    expect(build()).toContain(`${price.annualMonthly * 12} €/an + TVA (${price.annualMonthly} € + TVA/lună équivalent)`.replace("équivalent", "echivalent"));
-    expect((1 - price.annualMonthly / price.monthly) * 100).toBe(50);
+    expect(build()).toContain(`- ${planLlmsLine(key)}`);
+    expect(build()).toContain(price.monthly === null ? `${PLAN_LABELS[key]}: ${price.annualMonthly * 12} €/an + TVA` : `${PLAN_LABELS[key]}: ${price.monthly} € + TVA/lună, ${publicPlanSeats(key)}`);
+    expect(build()).toContain(`${price.annualMonthly * 12} €/an + TVA (${price.annualMonthly} € + TVA/lună echivalent)`);
+    // Reducerea de 50% există numai la planurile cu plată lunară; Solo nu are reducere.
+    expect(annualDiscountPercent(key)).toBe(key === "solo" ? null : 50);
   });
   it("lists only public published articles and eligible partners, never authors", () => {
     const posts = [

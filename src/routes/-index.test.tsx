@@ -15,7 +15,7 @@ import { HomeContent } from "@/components/marketing/home/HomeContent";
 import { HOME_DESCRIPTION, HOME_FAQ, HOME_TITLE } from "@/components/marketing/home/home-content";
 import { faqPageJsonLd } from "@/components/marketing/FaqSection";
 import { portalsLabel, publicPortalCount } from "@/lib/portals/integration-pages";
-import { PLAN_PRICES } from "@/lib/marketing/public-plans";
+import { PLAN_KEYS, planCardPrice } from "@/lib/marketing/plan-copy";
 
 const html = renderToString(<HomeContent dynamic={[]} />);
 
@@ -53,13 +53,11 @@ describe("pagina principală (SSR)", () => {
     expect(html).toContain(portalsLabel(publicPortalCount([])));
   });
 
-  it("prețurile rămân neschimbate și fiecare plan are Habi – asistentul AI inclus", () => {
-    expect(PLAN_PRICES.basic.monthly).toBe(10);
-    expect(PLAN_PRICES.pro.monthly).toBe(40);
-    expect(PLAN_PRICES.unlimited.monthly).toBe(100);
-    for (const p of [10, 40, 100]) expect(html).toContain(`${p}<!-- --> €`);
+  it("prețurile sunt cele din plans.ts și fiecare plan are Habi – asistentul AI inclus", () => {
+    expect(PLAN_KEYS.map((key) => planCardPrice(key, "monthly").amount)).toEqual([60, 30, 50, 200]);
+    for (const p of [60, 30, 50, 200]) expect(html).toContain(`${p}<!-- --> €`);
     const pricing = html.slice(html.indexOf('id="preturi"'), html.indexOf("Ce poate face Habi – asistentul AI?"));
-    expect(pricing.match(/Habi – asistentul AI inclus/g)?.length).toBe(3);
+    expect(pricing.match(/Habi – asistentul AI inclus/g)?.length).toBe(4);
   });
 
   it("FAQ-ul și datele structurate includ întrebarea nouă", () => {

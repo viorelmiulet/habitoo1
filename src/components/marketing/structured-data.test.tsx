@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { PLAN_PRICES } from "@/lib/marketing/public-plans";
+import { PLAN_KEYS, PLAN_PRICES, annualDiscountAnswer, plansOverviewAnswer } from "@/lib/marketing/plan-copy";
+import { planAnnualTotal } from "@/lib/plans";
 import { Route as Home } from "@/routes/index";
 import { Route as Features } from "@/routes/functionalitati";
 import { Route as Pricing } from "@/routes/preturi";
@@ -65,7 +66,7 @@ describe("JSON-LD public", () => {
       const nodes = ld(route, context);
       for (const id of [ORG_ID, WEBSITE_ID, SOFTWARE_ID, SERVICE_ID]) expect(nodes.filter(n => n["@id"] === id)).toHaveLength(1);
       expect(requiredNode(nodes, "Organization").sameAs).toEqual(SAME_AS);
-      expect((requiredNode(nodes, "SoftwareApplication").offers as Node[]).map(o => o.price)).toEqual([10, 40, 100]);
+      expect((requiredNode(nodes, "SoftwareApplication").offers as Node[]).map(o => o.price)).toEqual([60, 30, 50, 200]);
       expect(JSON.stringify(nodes)).not.toMatch(/Autor privat|"Person"|aggregateRating|"review"/);
     }
     expect(requiredNode(ld(Article, contexts[3][1]), "BlogPosting").author).toEqual({
@@ -130,21 +131,21 @@ describe("JSON-LD public", () => {
     const sw = requiredNode(ld(Pricing), "SoftwareApplication");
     expect(sw["@id"]).toBe(SOFTWARE_ID);
     const offers = sw.offers as Node[];
-    expect(offers.map((o) => o.price)).toEqual([
-      PLAN_PRICES.basic.monthly,
-      PLAN_PRICES.pro.monthly,
-      PLAN_PRICES.unlimited.monthly,
+    // Solo are numai plată anuală: prețul lui este cel pe an, cu perioada „YEAR”; celelalte sunt pe lună.
+    expect(offers.map((o) => o.name)).toEqual(["Solo", "Basic", "Pro", "Unlimited"]);
+    expect(offers.map((o) => o.price)).toEqual(PLAN_KEYS.map((key) => PLAN_PRICES[key].monthly ?? planAnnualTotal(key)));
+    expect(offers.map((o) => o.price)).toEqual([60, 30, 50, 200]);
+    expect(offers.map((o) => (o.priceSpecification as Node).unitText)).toEqual(["YEAR", "MONTH", "MONTH", "MONTH"]);
+    expect(offers.map((o) => o.description)).toEqual([
+      "Planul Solo Habitoo CRM, un singur cont, facturat anual.",
+      "Planul Basic Habitoo CRM, până la 5 agenți, facturat lunar.",
+      "Planul Pro Habitoo CRM, până la 10 agenți, facturat lunar.",
+      "Planul Unlimited Habitoo CRM, agenți fără limită, facturat lunar.",
     ]);
-    expect(offers.map((o) => o.price)).toEqual([10, 40, 100]);
-    expect(PLAN_PRICES).toEqual({
-      basic: { monthly: 10, annualMonthly: 5 },
-      pro: { monthly: 40, annualMonthly: 20 },
-      unlimited: { monthly: 100, annualMonthly: 50 },
-    });
     for (const o of offers) {
       expect(o.priceCurrency).toBe("EUR");
       expect(o.url).toBe("https://www.habitoo.ro/preturi");
-      expect((o.priceSpecification as Node).unitText).toBe("MONTH");
+      expect((o.priceSpecification as Node).price).toBe(o.price);
       expect((o.priceSpecification as Node).valueAddedTaxIncluded).toBe(false);
       expect((o.priceSpecification as Node)["@type"]).toBe("UnitPriceSpecification");
     }
@@ -154,9 +155,11 @@ describe("JSON-LD public", () => {
     const homeFaq = ld(Home).find((x) => x["@type"] === "FAQPage");
     const pricingFaq = ld(Pricing).find((x) => x["@type"] === "FAQPage");
     const text = JSON.stringify([homeFaq, pricingFaq]);
-    expect(text).toContain("Pro la 40 € + TVA/lună");
-    expect(text).toContain("60 €/an + TVA pentru Basic, 240 €/an + TVA pentru Pro și 600 €/an + TVA pentru Unlimited");
-    expect(text).not.toMatch(/Pro la 20 €|120\s*€\/an/);
+    expect(text).toContain("Pro la 50 € + TVA/lună");
+    expect(text).toContain(JSON.stringify(plansOverviewAnswer()).slice(1, -1));
+    expect(text).toContain(JSON.stringify(annualDiscountAnswer()).slice(1, -1));
+    expect(text).toContain("180 €/an + TVA pentru Basic, 300 €/an + TVA pentru Pro și 1200 €/an + TVA pentru Unlimited");
+    expect(text).not.toMatch(/Pro la 40 €|240\s*€\/an|600\s*€\/an|3 agenți/);
   });
 
   it("fără aggregateRating sau review, FAQPage păstrat", () => {

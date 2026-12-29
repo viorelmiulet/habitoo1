@@ -1,8 +1,9 @@
-import { PLAN_AGENT_LIMITS, PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, type PlanKey } from "@/lib/marketing/public-plans";
+import { PLAN_AGENT_LIMITS, PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, planAnnualTotal, type PlanKey } from "@/lib/plans";
+import { ANNUAL_DISCOUNT_PERCENT, ANNUAL_ONLY_PLAN_NAMES, DISCOUNT_PLAN_NAMES, PLAN_NAMES_LIST, annualDiscountPercent, planChoiceAnswer } from "./plan-copy";
 
 export type ComparisonFaq = { q: string; a: string };
 
-/** Smallest plan whose agent limit covers the team. */
+/** Smallest plan whose agent limit covers the team: 1 → Solo, 2–5 → Basic, 6–10 → Pro, more → Unlimited. */
 export function planForAgents(agents: number): PlanKey {
   const n = Math.max(1, Math.floor(agents));
   return PLAN_KEYS.find((key) => { const limit = PLAN_AGENT_LIMITS[key]; return limit === null || n <= limit; }) ?? "unlimited";
@@ -10,7 +11,11 @@ export function planForAgents(agents: number): PlanKey {
 
 export type CostComparison = {
   agents: number; pricePerAgent: number; currentMonthly: number; currentAnnual: number;
-  plan: PlanKey; planLabel: string; habitooMonthly: number; habitooAnnualMonthlyBilling: number; habitooAnnual: number;
+  plan: PlanKey; planLabel: string;
+  /** `null` = planul are numai plată anuală (Solo). */
+  habitooMonthly: number | null; habitooAnnualMonthlyBilling: number | null; habitooAnnual: number;
+  /** Reducerea la plata anuală, în procente; `null` când planul nu are reducere. */
+  annualDiscount: number | null;
   annualSavings: number;
 };
 
@@ -21,8 +26,8 @@ export function compareCost(agents: number, pricePerAgent: number): CostComparis
   const price = PLAN_PRICES[plan];
   const currentMonthly = Math.round(a * p * 100) / 100;
   const currentAnnual = Math.round(currentMonthly * 12 * 100) / 100;
-  const habitooAnnual = price.annualMonthly * 12;
-  return { agents: a, pricePerAgent: p, currentMonthly, currentAnnual, plan, planLabel: PLAN_LABELS[plan], habitooMonthly: price.monthly, habitooAnnualMonthlyBilling: price.monthly * 12, habitooAnnual, annualSavings: Math.round((currentAnnual - habitooAnnual) * 100) / 100 };
+  const habitooAnnual = planAnnualTotal(plan);
+  return { agents: a, pricePerAgent: p, currentMonthly, currentAnnual, plan, planLabel: PLAN_LABELS[plan], habitooMonthly: price.monthly, habitooAnnualMonthlyBilling: price.monthly === null ? null : price.monthly * 12, habitooAnnual, annualDiscount: annualDiscountPercent(plan), annualSavings: Math.round((currentAnnual - habitooAnnual) * 100) / 100 };
 }
 
 export const CALCULATOR_EXAMPLE = { agents: 8, pricePerAgent: 20 } as const;
@@ -38,7 +43,7 @@ export const COMPARISON_HUB = {
   intro: "Un CRM imobiliar bun îți publică anunțurile pe portaluri dintr-un singur loc, îți păstrează clienții și cererile în ordine și are un preț care nu crește cu fiecare agent nou. Înainte să alegi, verifică cum se face publicarea, cum se calculează prețul și dacă îți poți muta și scoate datele ușor. Lista de mai jos te ajută să compari pe criterii concrete.",
   checklist: [
     { title: "Publicarea pe portaluri", text: "Verifică pe câte portaluri poți publica și dacă publicarea se face direct din CRM sau prin copiere manuală.", habitoo: "bifezi portalurile pe fiecare proprietate, iar anunțul se publică, se actualizează și se retrage automat.", to: "/integrari", linkLabel: "Integrări cu portalurile" },
-    { title: "Modelul de preț", text: "Un preț pe agent crește cu fiecare om nou din echipă; un preț pe agenție rămâne fix în limita planului.", habitoo: "plătești pe agenție, cu planurile Basic, Pro și Unlimited.", to: "/preturi", linkLabel: "Prețuri" },
+    { title: "Modelul de preț", text: "Un preț pe agent crește cu fiecare om nou din echipă; un preț pe agenție rămâne fix în limita planului.", habitoo: `plătești pe agenție, cu planurile ${PLAN_NAMES_LIST}.`, to: "/preturi", linkLabel: "Prețuri" },
     { title: "Perioada de probă", text: "Un test cu toată echipa, pe date reale, arată mai mult decât o demonstrație.", habitoo: "agențiile noi primesc 90 de zile de acces gratuit, fără card bancar.", to: "/preturi", linkLabel: "Planuri și perioada de probă" },
     { title: "Importul din alt CRM", text: "Întreabă dacă proprietățile intră cu fotografii și caracteristici și dacă importul evită dublurile.", habitoo: "proprietățile se importă cu fotografii, caracteristici și locație, ca ciorne, fără publicare automată.", to: "/import-proprietati", linkLabel: "Import proprietăți" },
     { title: "Exportul datelor", text: "Datele agenției trebuie să poată ieși din CRM când ai nevoie de ele.", habitoo: "exporți lista de proprietăți filtrată în CSV, iar rapoartele de comisioane în Excel, CSV sau PDF.", to: "/comisioane-agenti-imobiliari", linkLabel: "Comisioane și exporturi" },
@@ -64,15 +69,15 @@ export const COST_CALCULATOR = {
   path: "/comparatie/cost-crm-pe-agentie-vs-pe-agent",
   title: "Cost CRM imobiliar: preț pe agenție vs preț pe agent",
   seoTitle: "Cost CRM: preț pe agenție vs pe agent | Calculator",
-  description: "Calculează cât plătești acum pentru CRM-ul imobiliar cu preț pe agent și compară cu planul Habitoo potrivit, lunar și anual, cu 50% reducere la plata anuală.",
+  description: "Calculează cât plătești acum pentru CRM-ul imobiliar cu preț pe agent și compară cu planul Habitoo potrivit echipei tale, la plata lunară și la plata anuală.",
   intro: "Introdu numărul de agenți și prețul pe agent pe lună pe care îl plătești acum. Calculatorul îți arată costul lunar și anual actual și îl compară cu planul Habitoo potrivit echipei tale.",
   explanation: [
     "La prețul pe agent plătești o sumă pentru fiecare utilizator. Costul crește de fiecare dată când angajezi un agent nou sau adaugi un colaborator.",
     "La prețul pe agenție plătești un abonament pentru toată agenția, în limita de agenți a planului. Costul rămâne același cât timp echipa încape în plan, iar Unlimited nu are limită de agenți.",
   ],
   faq: [
-    { q: "Cum aleg planul Habitoo potrivit?", a: "Planul depinde de numărul de agenți: Basic pentru până la 3 agenți, Pro pentru până la 10 agenți și Unlimited fără limită de agenți." },
-    { q: "Cât economisesc la plata anuală?", a: "La plata anuală prețul lunar echivalent scade cu 50% față de plata lunară, pentru toate planurile." },
+    { q: "Cum aleg planul Habitoo potrivit?", a: planChoiceAnswer() },
+    { q: "Cât economisesc la plata anuală?", a: `La plata anuală, prețul lunar echivalent scade cu ${ANNUAL_DISCOUNT_PERCENT}% față de plata lunară la ${DISCOUNT_PLAN_NAMES}. ${ANNUAL_ONLY_PLAN_NAMES} are numai plată anuală, fără reducere.` },
     { q: "Prețurile includ toate funcțiile?", a: "Toate planurile includ modulele de bază ale CRM-ului. Diferențele țin de dimensiunea echipei, de nevoile de configurare și de suport." },
     { q: "Calculatorul ține cont de perioada de probă?", a: "Nu. Calculatorul compară abonamentele. Agențiile noi primesc în plus 90 de zile de acces gratuit, fără card bancar." },
     { q: "În ce monedă sunt prețurile?", a: "Prețurile Habitoo sunt în euro. Introdu și prețul actual în euro pe agent pe lună, ca rezultatul să fie comparabil." },
@@ -126,5 +131,13 @@ export function formatEur(value: number): string {
 }
 
 export function exampleSentence(c: CostComparison): string {
-  return `Exemplu: ${c.agents} agenți × ${formatEur(c.pricePerAgent)} pe agent pe lună = ${formatEur(c.currentMonthly)} pe lună, adică ${formatEur(c.currentAnnual)} pe an. Cu Habitoo ${c.planLabel}: ${formatEur(c.habitooMonthly)} + TVA pe lună la plata lunară sau ${formatEur(c.habitooAnnual)} + TVA pe an la plata anuală, cu 50% reducere.`;
+  const team = `${c.agents === 1 ? "1 agent" : `${c.agents} agenți`} × ${formatEur(c.pricePerAgent)} pe agent pe lună = ${formatEur(c.currentMonthly)} pe lună, adică ${formatEur(c.currentAnnual)} pe an.`;
+  return `Exemplu: ${team} Cu Habitoo ${c.planLabel}: ${habitooPriceSentence(c)}`;
+}
+
+/** Prețul Habitoo al planului potrivit, în cuvinte; un plan numai cu plată anuală nu are preț lunar și nici reducere. */
+export function habitooPriceSentence(c: CostComparison): string {
+  const annual = `${formatEur(c.habitooAnnual)} + TVA pe an`;
+  if (c.habitooMonthly === null) return `${annual}, numai cu plată anuală.`;
+  return `${formatEur(c.habitooMonthly)} + TVA pe lună la plata lunară sau ${annual} la plata anuală${c.annualDiscount === null ? "" : `, cu ${c.annualDiscount}% reducere`}.`;
 }

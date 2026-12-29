@@ -10,14 +10,14 @@ import { Reveal } from "@/components/marketing/Reveal";
 import { Container, Section, SectionHeading } from "@/components/marketing/Section";
 import { pageJsonLd, planOffersJsonLd } from "@/components/marketing/structured-data";
 import { publicHead } from "@/components/marketing/public-head";
-import { PLAN_AGENT_LIMITS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, type PlanKey } from "@/lib/marketing/public-plans";
+import { PLAN_LABELS, PRICING_INTRO, agentLimitAnswer, annualDiscountAnswer, capitalized, planCardPrice, publicPlanSeats, type Cycle, type PlanKey } from "@/lib/marketing/plan-copy";
 import { cn } from "@/lib/utils";
 import { Stagger, SwapText } from "@/components/motion";
 import { useInViewOnce } from "@/components/motion/use-in-view-once";
 
-const TITLE = "Prețuri CRM imobiliar: planuri Basic, Pro, Unlimited";
+const TITLE = "Prețuri CRM imobiliar: Solo, Basic, Pro, Unlimited";
 const DESCRIPTION =
-  "Planurile Habitoo CRM: Basic, Pro și Unlimited, cu preț pe agenție, nu pe agent. Reducere la plata anuală și perioadă gratuită, fără card bancar.";
+  "Planurile Habitoo CRM: Solo, Basic, Pro și Unlimited, cu preț pe agenție, nu pe agent. Plată lunară sau anuală și 90 de zile gratuite, fără card bancar.";
 
 
 export const Route = createFileRoute("/preturi")({
@@ -38,9 +38,19 @@ export const Route = createFileRoute("/preturi")({
 
 const plans = [
   {
+    key: "solo" as PlanKey,
+    audience: "Pentru agentul imobiliar care lucrează singur și vrea ordine în portofoliu și în clienți.",
+    highlights: [
+      "Publicare pe portalurile imobiliare",
+      "Colaborare între agenții",
+      "Suport prin tichete în aplicație",
+    ],
+    featured: false,
+  },
+  {
     key: "basic" as PlanKey,
     audience:
-      "Pentru agenții mici sau agenți independenți care vor ordine în portofoliu și în clienți.",
+      "Pentru agenții mici care vor ordine în portofoliu și în clienți.",
     highlights: [
       "Publicare pe portalurile imobiliare",
       "Colaborare între agenții",
@@ -90,12 +100,12 @@ const faq: FaqItem[] = [
   },
   {
     q: "Cum funcționează reducerea la plata anuală?",
-    a: "La plata anuală tariful lunar este cu 50% mai mic, dar factura se emite o singură dată, pentru 12 luni: 60 €/an + TVA pentru Basic, 240 €/an + TVA pentru Pro și 600 €/an + TVA pentru Unlimited.",
+    a: annualDiscountAnswer(),
   },
 
   {
     q: "Ce înseamnă limita de agenți?",
-    a: "Basic include 3 agenți activi, Pro include 10, iar Unlimited nu are nicio limită de agenți. Poți schimba planul oricând, iar locurile se recalculează imediat.",
+    a: agentLimitAnswer(),
   },
   {
     q: "Pot plăti online din aplicație?",
@@ -119,12 +129,9 @@ const includedAi = [
   "AI Marketing, Studio AI și Habi – asistentul AI",
 ];
 
-type Cycle = "monthly" | "annual";
-
 /** Un card de plan; perioada vine din comutatorul comun al paginii. */
 function PlanCard({ plan: p, cycle }: { plan: (typeof plans)[number]; cycle: Cycle }) {
-  const price = PLAN_PRICES[p.key];
-  const monthly = cycle === "annual" ? price.annualMonthly : price.monthly;
+  const shown = planCardPrice(p.key, cycle);
   // Bifele apar pe rând o singură dată, când lista ajunge pe ecran; textul lor e mereu vizibil.
   const ticks = useInViewOnce<HTMLDivElement>({ includeVisible: true });
 
@@ -142,22 +149,17 @@ function PlanCard({ plan: p, cycle }: { plan: (typeof plans)[number]; cycle: Cyc
           <span className="rounded-full bg-[color:var(--ds-cyan)] px-2.5 py-1 font-mono text-[10px] font-medium tracking-wider text-[color:var(--ds-cyan-ink)] uppercase">Recomandat</span>
         ) : null}
       </div>
-      <p className="mt-3 text-sm leading-relaxed ds-text-2">{p.audience}</p>
-      <p className="mt-8 flex items-baseline gap-1.5 font-display text-5xl font-bold tracking-[-0.04em]">
-        <SwapText value={`${monthly} €`} />
-        <span className="font-sans text-base font-normal tracking-normal ds-text-2">{PLAN_VAT_NOTE} /lună</span>
+      <p className="mt-3 text-sm leading-relaxed ds-text-2 xl:min-h-[4.5rem]">{p.audience}</p>
+      <p className="mt-8 flex flex-wrap items-baseline gap-x-1.5 font-display text-5xl font-bold tracking-[-0.04em]">
+        <SwapText value={`${shown.amount} €`} />
+        <span className="font-sans text-base font-normal tracking-normal whitespace-nowrap ds-text-2"><SwapText cross={false} value={shown.unit} /></span>
       </p>
-      <p className="mt-3 font-mono text-xs ds-text-3">
-        <SwapText
-          cross={false}
-          value={cycle === "annual"
-            ? `Facturat anual, ${price.annualMonthly * 12} €/an ${PLAN_VAT_NOTE} (în loc de ${price.monthly} € ${PLAN_VAT_NOTE}/lună)`
-            : "Facturat lunar"}
-        />
+      <p className="mt-3 min-h-8 font-mono text-xs ds-text-3 xl:min-h-12">
+        <SwapText cross={false} value={shown.note} />
       </p>
       <p className="mt-6 flex items-center gap-2.5 rounded-xl border border-border bg-[color:var(--ds-wash-deep)] px-4 py-3 text-[15px] font-semibold">
         <Users className="size-4 ds-ai" aria-hidden />
-        {p.key === "unlimited" ? "Agenți fără limită" : `Până la ${PLAN_AGENT_LIMITS[p.key]} agenți`}
+        {capitalized(publicPlanSeats(p.key))}
       </p>
       <div ref={ticks.ref} className={ticks.phase === "in" ? "ticks-in" : undefined}>
         <Stagger as="ul" start={200} className="mt-5 space-y-2.5">
@@ -192,7 +194,7 @@ function PricingPage() {
           <SectionHeading
             as="h1"
             title={<>Un preț pe agenție. <span className="ds-ai">AI-ul e inclus.</span></>}
-            text="Alege plata lunară sau anuală. La plata anuală tariful lunar scade cu 50%, iar factura se emite o singură dată pentru 12 luni. Toate planurile încep cu 90 de zile gratuite."
+            text={PRICING_INTRO}
             className="[&_[data-public-answer]]:mx-auto [&_[data-public-answer]]:text-left"
           />
           <div role="group" aria-label="Perioada de plată" data-cycle={cycle} className="cycle-toggle relative mt-9 inline-grid grid-cols-2 items-center rounded-[14px] border border-border bg-[color:var(--ds-wash-strong)] p-1">
@@ -208,7 +210,7 @@ function PricingPage() {
                   cycle === c ? "text-[color:var(--ds-cyan-ink)]" : "ds-text-2 hover:text-foreground",
                 )}
               >
-                {c === "monthly" ? "Lunar" : "Anual · -50%"}
+                {c === "monthly" ? "Lunar" : "Anual"}
               </button>
             ))}
           </div>
@@ -217,7 +219,7 @@ function PricingPage() {
 
       <Section className="pt-0 sm:pt-0 lg:pt-0">
         <Container>
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
             {plans.map((p, i) => (
               <Reveal key={p.key} delay={i * 70} className="h-full">
                 <PlanCard plan={p} cycle={cycle} />

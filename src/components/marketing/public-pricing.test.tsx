@@ -26,14 +26,15 @@ describe("prețurile publice", () => {
     expect(renderToStaticMarkup(<LaunchOfferBadge offer={{ text: "Text de probă" }} />)).toContain("Text de probă");
   });
 
-  it("arată trei planuri, un singur comutator comun și oferta de lansare pe homepage", () => {
+  it("arată patru planuri, un singur comutator comun și oferta de lansare pe homepage", () => {
     const html = renderToStaticMarkup(<HomePricingSection />);
     expect(html).toContain("Prețuri simple, fără surprize");
     expect(html.match(/aria-label="Perioada de plată"/g)).toHaveLength(1);
     expect(html).toContain("aria-pressed=\"true\">Lunar");
-    expect(html).toContain("Anual · -50%");
-    for (const name of ["Basic", "Pro", "Unlimited"]) expect(html).toContain(`>${name}</h3>`);
-    expect(html).toContain("40 €");
+    // Comutatorul nu spune că toate planurile au reducere: Solo nu are.
+    expect(html).not.toContain("-50%");
+    expect([...html.matchAll(/<h3[^>]*>([^<]+)<\/h3>/g)].map((m) => m[1])).toEqual(["Solo", "Basic", "Pro", "Unlimited"]);
+    expect(html).toContain("50 €");
     expect(html).toContain(OFFER_TEXT);
     expect(html.match(new RegExp(OFFER_TEXT, "g"))).toHaveLength(1);
     expect(html).not.toContain("OFERTĂ DE LANSARE");

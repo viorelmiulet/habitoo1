@@ -1,7 +1,7 @@
 import { featurePaths } from "@/lib/marketing/feature-pages";
 import { DYNAMIC_INTEGRATION_PAGES, INTEGRATION_PAGES, joinNames, publicNonPortalNames, publicPortalListText, type IntegrationPage } from "@/lib/portals/integration-pages";
 import type { BlogStatus } from "@/lib/blog";
-import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, planAgentLimitLabel } from "@/lib/marketing/public-plans";
+import { PLAN_KEYS, PLAN_NAMES_LIST, planLlmsLine } from "@/lib/marketing/plan-copy";
 import { marketSourceName } from "@/lib/market/sources";
 import { SITE_NAME, LEGAL_NAME, COMPANY_TAX_ID, COMPANY_REGISTER_ID, FACEBOOK_URL, GOOGLE_PROFILE_URL } from "@/components/marketing/public-identity";
 import { ANDROID_APP_URL } from "@/components/marketing/mobile-app-content";
@@ -114,11 +114,7 @@ export function buildLlmsTxt(posts: DiscoverableBlogPost[], now: Date, hasPartne
   const today = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Bucharest" }).format(now);
   const otherPages = publicNonPortalNames();
   const portalLinks = [...INTEGRATION_PAGES, ...dynamicPages].map((page) => `- [Integrare ${page.name}](${BLOG_SITE_URL}/integrari/${page.slug}): ${page.description}`).join("\n");
-  const prices = PLAN_KEYS.map((key) => {
-    const price = PLAN_PRICES[key];
-    const discount = Math.round((1 - price.annualMonthly / price.monthly) * 100);
-    return `- ${PLAN_LABELS[key]}: ${price.monthly} € ${PLAN_VAT_NOTE}/lună, ${planAgentLimitLabel(key)}; plata anuală: ${price.annualMonthly * 12} €/an ${PLAN_VAT_NOTE} (${price.annualMonthly} € ${PLAN_VAT_NOTE}/lună echivalent), reducere ${discount}%.`;
-  }).join("\n");
+  const prices = PLAN_KEYS.map((key) => `- ${planLlmsLine(key)}`).join("\n");
   return `# ${SITE_NAME}
 > Habitoo CRM este un CRM imobiliar cu AI, în limba română, pentru agențiile și agenții imobiliari din România. Reunește proprietățile, clienții, cererile, lead-urile și echipa, publică anunțurile pe portalurile imobiliare și adună anunțurile de la proprietari din mai multe portaluri.
 
@@ -133,7 +129,7 @@ export function buildLlmsTxt(posts: DiscoverableBlogPost[], now: Date, hasPartne
 - [Evidența comisioanelor pentru agenții imobiliare](${BLOG_SITE_URL}/comisioane-agenti-imobiliari): Comisionul agenției și suma agentului pe fiecare tranzacție, stare, rapoarte, curs BNR din ziua tranzacției și export Excel, CSV sau PDF.
 - [Import proprietăți din alt CRM](${BLOG_SITE_URL}/import-proprietati): Import din IMMOFLUX cu fotografii și caracteristici și import din Anunțuri particulari cu acordul proprietarului, fără dubluri și fără publicare automată.
 - [Aplicația Habitoo pentru Android](${BLOG_SITE_URL}/aplicatie-mobila): Programul zilei, lead-uri, clienți și proprietăți pe telefon, cu același cont ca pe site; se descarcă din Google Play.
-- [Prețuri și planuri de acces](${BLOG_SITE_URL}/preturi): Basic, Pro și Unlimited, abonamente lunare și anuale.
+- [Prețuri și planuri de acces](${BLOG_SITE_URL}/preturi): ${PLAN_NAMES_LIST}, abonamente lunare și anuale.
 - [Cum alegi un CRM imobiliar: ghid și listă de verificare](${BLOG_SITE_URL}/comparatie): 12 criterii de verificare, fiecare cu răspunsul Habitoo.
 - [Cost CRM: preț pe agenție vs preț pe agent](${BLOG_SITE_URL}/comparatie/cost-crm-pe-agentie-vs-pe-agent): Calculator care compară costul actual pe agent cu planul Habitoo potrivit, lunar și anual.
 - [Schimbi CRM-ul imobiliar? Cum treci la Habitoo](${BLOG_SITE_URL}/alternative): Import cu poze, invitarea echipei, activarea portalurilor și perioada de probă.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareCost, planForAgents } from "@/lib/marketing/comparison-content";
+import { compareCost, exampleSentence, planForAgents } from "@/lib/marketing/comparison-content";
 
 const BASE = "http://localhost:8080";
 const PAGES = ["/comparatie", "/comparatie/cost-crm-pe-agentie-vs-pe-agent", "/alternative"];
@@ -42,21 +42,26 @@ describe("pagini de comparație", () => {
 
 describe("calculul costului", () => {
   it("alege planul după numărul de agenți", () => {
-    expect(planForAgents(1)).toBe("basic");
-    expect(planForAgents(3)).toBe("basic");
-    expect(planForAgents(4)).toBe("pro");
-    expect(planForAgents(10)).toBe("pro");
-    expect(planForAgents(11)).toBe("unlimited");
+    // Un singur agent → Solo, 2–5 → Basic, 6–10 → Pro, peste 10 → Unlimited.
+    expect([1, 2, 5, 6, 10, 11].map(planForAgents)).toEqual(["solo", "basic", "basic", "pro", "pro", "unlimited"]);
+    expect([0, 1.9, Number.NaN].map((n) => compareCost(n, 10).plan)).toEqual(["solo", "solo", "solo"]);
   });
   it("aplică reducerea de 50% la plata anuală", () => {
     const r = compareCost(8, 20);
     expect(r.currentMonthly).toBe(160);
     expect(r.currentAnnual).toBe(1920);
     expect(r.plan).toBe("pro");
-    expect(r.habitooMonthly).toBe(40);
-    expect(r.habitooAnnual).toBe(240);
-    expect(r.habitooAnnualMonthlyBilling).toBe(480);
-    expect(compareCost(2, 15).habitooAnnual).toBe(60);
-    expect(compareCost(25, 10).habitooAnnual).toBe(600);
+    expect(r.habitooMonthly).toBe(50);
+    expect(r.habitooAnnual).toBe(300);
+    expect(r.habitooAnnualMonthlyBilling).toBe(600);
+    expect(r.annualDiscount).toBe(50);
+    expect(compareCost(2, 15).habitooAnnual).toBe(180);
+    expect(compareCost(25, 10).habitooAnnual).toBe(1200);
+  });
+  it("Solo are numai plată anuală: fără preț lunar și fără reducere", () => {
+    const solo = compareCost(1, 20);
+    expect(solo).toMatchObject({ plan: "solo", planLabel: "Solo", habitooMonthly: null, habitooAnnualMonthlyBilling: null, habitooAnnual: 60, annualDiscount: null, annualSavings: 180 });
+    expect(exampleSentence(solo)).toBe("Exemplu: 1 agent × 20 € pe agent pe lună = 20 € pe lună, adică 240 € pe an. Cu Habitoo Solo: 60 € + TVA pe an, numai cu plată anuală.");
+    expect(exampleSentence(compareCost(8, 20))).toBe("Exemplu: 8 agenți × 20 € pe agent pe lună = 160 € pe lună, adică 1.920 € pe an. Cu Habitoo Pro: 50 € + TVA pe lună la plata lunară sau 300 € + TVA pe an la plata anuală, cu 50% reducere.");
   });
 });

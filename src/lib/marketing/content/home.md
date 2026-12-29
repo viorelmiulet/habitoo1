@@ -185,15 +185,27 @@ Cum funcționează
 
 Profită de oferta de lansare
 
-LunarAnual · -50%
+LunarAnual
+
+### Solo
+
+60 € + TVA /an
+
+Numai plată anuală
+
+un singur cont
+
+90 de zile gratuit, fără card bancar
+
+Habi – asistentul AI inclus
 
 ### Basic
 
-10 € + TVA /lună
+30 € + TVA /lună
 
 Facturat lunar
 
-până la 3 agenți
+până la 5 agenți
 
 90 de zile gratuit, fără card bancar
 
@@ -203,7 +215,7 @@ Recomandat
 
 ### Pro
 
-40 € + TVA /lună
+50 € + TVA /lună
 
 Facturat lunar
 
@@ -215,7 +227,7 @@ Habi – asistentul AI inclus
 
 ### Unlimited
 
-100 € + TVA /lună
+200 € + TVA /lună
 
 Facturat lunar
 
@@ -253,7 +265,7 @@ Da. Habitoo are infrastructura necesară pentru import din orice CRM imobiliar, 
 
 ### Cât costă Habitoo CRM?
 
-Habitoo are trei planuri: Basic la 10 € + TVA/lună, pentru până la 3 agenți; Pro la 40 € + TVA/lună, pentru până la 10 agenți; Unlimited la 100 € + TVA/lună, fără limită de agenți. La plata anuală prețul lunar scade cu 50%. Toate planurile încep cu 90 de zile gratuite, fără card bancar.
+Habitoo are patru planuri: Solo la 60 € + TVA pe an, cu un singur cont; Basic la 30 € + TVA/lună, pentru până la 5 agenți; Pro la 50 € + TVA/lună, pentru până la 10 agenți; Unlimited la 200 € + TVA/lună, fără limită de agenți. La plata anuală, prețul lunar scade cu 50% la Basic, Pro și Unlimited; Solo are numai plată anuală. Toate planurile încep cu 90 de zile gratuite, fără card bancar.
 
 ### Pot testa Habitoo gratuit?
 

@@ -1,4 +1,5 @@
-import { PLAN_AGENT_LIMITS, PLAN_LABELS, PLAN_PRICES, type PlanKey } from "@/lib/marketing/public-plans";
+import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, publicPlanSeats, type PlanKey } from "@/lib/marketing/plan-copy";
+import { planAnnualTotal } from "@/lib/plans";
 import { SITE_NAME, SITE_URL, LEGAL_NAME, COMPANY_TAX_ID, COMPANY_REGISTER_ID, FACEBOOK_URL, GOOGLE_PROFILE_URL } from "./public-identity";
 import { CHROME_EXTENSION_URL } from "./chrome-extension-content";
 import { ANDROID_APP_URL } from "./mobile-app-content";
@@ -103,13 +104,16 @@ export function publicGraphJsonLd(pageNodes?: Ld | Ld[]): Ld {
   return { "@context": CTX, "@graph": nodes.map(({ "@context": _context, ...node }) => node) };
 }
 
-export const PLAN_ORDER: PlanKey[] = ["basic", "pro", "unlimited"];
+export const PLAN_ORDER: PlanKey[] = [...PLAN_KEYS];
+
+/** Prețul de bază al planului: pe lună, iar la un plan numai cu plată anuală (Solo) prețul pe an. */
+export function planOfferPrice(key: PlanKey): { price: number; unitText: "MONTH" | "YEAR" } {
+  const monthly = PLAN_PRICES[key].monthly;
+  return monthly === null ? { price: planAnnualTotal(key), unitText: "YEAR" } : { price: monthly, unitText: "MONTH" };
+}
 
 function planDescription(key: PlanKey): string {
-  const limit = PLAN_AGENT_LIMITS[key];
-  return `Planul ${PLAN_LABELS[key]} Habitoo CRM, ${
-    limit === null ? "fără limită de agenți" : `până la ${limit} agenți`
-  }, facturat lunar.`;
+  return `Planul ${PLAN_LABELS[key]} Habitoo CRM, ${publicPlanSeats(key)}, facturat ${planOfferPrice(key).unitText === "YEAR" ? "anual" : "lunar"}.`;
 }
 
 /** Ofertele din aceeași sursă (PLAN_PRICES) ca tabelul de prețuri. */
@@ -121,15 +125,15 @@ export function planOffersJsonLd(): Ld {
     offers: PLAN_ORDER.map((key) => ({
       "@type": "Offer",
       name: PLAN_LABELS[key],
-      price: PLAN_PRICES[key].monthly,
+      price: planOfferPrice(key).price,
       priceCurrency: "EUR",
       url: `${SITE_URL}/preturi`,
       description: planDescription(key),
       priceSpecification: {
         "@type": "UnitPriceSpecification",
-        price: PLAN_PRICES[key].monthly,
+        price: planOfferPrice(key).price,
         priceCurrency: "EUR",
-        unitText: "MONTH",
+        unitText: planOfferPrice(key).unitText,
         valueAddedTaxIncluded: false,
       },
     })),

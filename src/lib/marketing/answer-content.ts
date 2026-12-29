@@ -1,8 +1,9 @@
 import { FEATURE_PAGES } from "./feature-pages";
+import { PRICING_MAIN_ANSWER } from "./plan-copy";
 import { INTEGRATION_PAGES, DYNAMIC_INTEGRATION_PAGES } from "@/lib/portals/integration-pages";
 
 export const MAIN_ANSWERS: Record<string, string> = {
-  "/preturi": "Habitoo CRM oferă planurile Basic, Pro și Unlimited pentru agențiile imobiliare, cu abonamente lunare sau anuale. Alegi planul în funcție de numărul de agenți și de instrumentele de care ai nevoie. Plata anuală are o reducere de 50%. Activarea abonamentului se face pe factură, fără plată online.",
+  "/preturi": PRICING_MAIN_ANSWER,
   "/anunturi-proprietari": "Habitoo adună anunțurile de la proprietari din Storia, OLX, Romimo, Imoradar24 și Anuntul.ro într-o listă filtrabilă pe județ, oraș și cartier. Vezi ofertele din zona ta fără să deschizi fiecare portal separat. Importul în portofoliu necesită acordul proprietarului, creează o ciornă și nu publică automat anunțul.",
   "/analiza-comparativa-de-piata": "Analiza comparativă de piață din Habitoo compară proprietatea cu ofertele similare ale agenției, partenerilor și pieței. Calculul folosește ponderi fixe, ajustări explicate și prețurile cerute în anunțuri, nu tranzacții confirmate. Obții un interval de preț și un raport PDF. Comentariul AI opțional nu schimbă valorile calculate.",
   "/colaborare-intre-agentii": "Colaborarea din Habitoo permite agențiilor participante să ofere proprietăți partenerilor, cu comisionul stabilit de agenție. Agenții pot propune clienți și discuta privat, fără expunerea proprietarului. Alegi ofertele disponibile pentru colaborare și poți opri participarea. Habitoo nu încasează și nu împarte comisioanele și nu înlocuiește contractul dintre agenții.",

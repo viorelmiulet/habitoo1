@@ -24,7 +24,7 @@ import { HomeHeader } from "@/components/marketing/HomeHeader";
 import { IntegratedPortalsSection } from "@/components/marketing/IntegratedPortalsSection";
 import { PublicHeader } from "@/components/marketing/PublicHeader";
 import { homepagePortals, publicPortalCount } from "@/lib/portals/integration-pages";
-import { PLAN_KEYS, PLAN_PRICES } from "@/lib/marketing/public-plans";
+import { PLAN_KEYS, planCardPrice } from "@/lib/marketing/plan-copy";
 import { Route as Pricing } from "@/routes/preturi";
 
 const css = readFileSync("src/styles.css", "utf8");
@@ -198,7 +198,7 @@ describe("/preturi", () => {
     await act(async () => root!.render(<Suspense fallback={null}><Page /></Suspense>));
     await vi.waitFor(() => expect(host.querySelector("h1")).not.toBeNull());
     const plain = text(host.innerHTML);
-    for (const key of PLAN_KEYS) expect(plain).toContain(`${PLAN_PRICES[key].monthly} € + TVA /lună`);
+    for (const key of PLAN_KEYS) expect(plain).toContain(`${planCardPrice(key, "monthly").amount} € ${planCardPrice(key, "monthly").unit}`);
     expect(host.querySelector("[data-count-up]")).toBeNull();
     expect(host.querySelector(".anim-wait")).toBeNull();
     expect(host.querySelectorAll(".ds-card.lift").length).toBeGreaterThanOrEqual(PLAN_KEYS.length);

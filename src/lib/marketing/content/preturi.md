@@ -1,22 +1,42 @@
 Prețuri
 
-# Trei planuri simple, cu prețuri clare
+# Un preț pe agenție. AI-ul e inclus.
 
-Alege plata lunară sau anuală pentru fiecare plan. La plata anuală tariful lunar scade cu 50%, iar factura se emite o singură dată pentru 12 luni. Toate planurile încep cu 90 de zile gratuite.
+Alege plata lunară sau anuală. La plata anuală, tariful lunar scade cu 50% la Basic, Pro și Unlimited, iar factura se emite o singură dată pentru 12 luni. Solo are numai plată anuală. Toate planurile încep cu 90 de zile gratuite.
 
 Profită de oferta de lansare
 
+LunarAnual
+
+## Solo
+
+Pentru agentul imobiliar care lucrează singur și vrea ordine în portofoliu și în clienți.
+
+60 € + TVA /an
+
+Numai plată anuală
+
+Un singur cont
+
+* Publicare pe portalurile imobiliare
+* Colaborare între agenții
+* Suport prin tichete în aplicație
+
+[Cere un cont](/register) 
+
+90 de zile gratuit, fără card bancar
+
+ [Vorbește cu noi](/contact?interes=preturi)
+
 ## Basic
 
-LunarAnual · -50%
+Pentru agenții mici care vor ordine în portofoliu și în clienți.
 
-Pentru agenții mici sau agenți independenți care vor ordine în portofoliu și în clienți.
-
-10 € + TVA /lună
+30 € + TVA /lună
 
 Facturat lunar
 
-Până la 3 agenți
+Până la 5 agenți
 
 * Publicare pe portalurile imobiliare
 * Colaborare între agenții
@@ -32,11 +52,9 @@ Recomandat
 
 ## Pro
 
-LunarAnual · -50%
-
 Pentru echipe care lucrează zilnic în CRM și au nevoie de pipeline, obiective și rapoarte.
 
-40 € + TVA /lună
+50 € + TVA /lună
 
 Facturat lunar
 
@@ -54,11 +72,9 @@ Până la 10 agenți
 
 ## Unlimited
 
-LunarAnual · -50%
-
 Pentru agenții cu mai multe birouri și echipe care cresc fără plafon de locuri.
 
-100 € + TVA /lună
+200 € + TVA /lună
 
 Facturat lunar
 
@@ -99,11 +115,11 @@ Orice agenție nouă primește 90 de zile de acces gratuit, fără card bancar, 
 
 ### Cum funcționează reducerea la plata anuală?
 
-La plata anuală tariful lunar este cu 50% mai mic, dar factura se emite o singură dată, pentru 12 luni: 60 €/an + TVA pentru Basic, 240 €/an + TVA pentru Pro și 600 €/an + TVA pentru Unlimited.
+La plata anuală, tariful lunar este cu 50% mai mic la Basic, Pro și Unlimited, dar factura se emite o singură dată, pentru 12 luni: 180 €/an + TVA pentru Basic, 300 €/an + TVA pentru Pro și 1200 €/an + TVA pentru Unlimited. Solo are numai plată anuală, 60 €/an + TVA, fără reducere.
 
 ### Ce înseamnă limita de agenți?
 
-Basic include 3 agenți activi, Pro include 10, iar Unlimited nu are nicio limită de agenți. Poți schimba planul oricând, iar locurile se recalculează imediat.
+Solo are un singur cont, al administratorului. Basic include 5 agenți activi, Pro include 10, iar Unlimited nu are nicio limită de agenți. Poți schimba planul oricând, iar locurile se recalculează imediat.
 
 ### Pot plăti online din aplicație?
 

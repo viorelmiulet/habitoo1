@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { buildLlmsTxt } from "@/lib/blog-discovery";
 import { buildLlmsFullTxt } from "@/lib/marketing/llms-full";
 import { PUBLIC_FAQ_GROUPS } from "@/lib/marketing/public-faq";
-import { PLAN_KEYS, PLAN_PRICES } from "@/lib/marketing/public-plans";
+import { PLAN_KEYS, PLAN_PRICES, planCardPrice } from "@/lib/marketing/plan-copy";
 import { Route as Home } from "@/routes/index";
 import { Route as Pricing } from "@/routes/preturi";
 import { HomePricingSection } from "./HomePricingSection";
@@ -18,7 +18,7 @@ vi.mock("@tanstack/react-router", async (original) => ({
 /** Toate sumele de abonament: lunar, echivalent lunar la plata anuală și total anual. */
 const AMOUNTS = [...new Set(PLAN_KEYS.flatMap((key) => {
   const p = PLAN_PRICES[key];
-  return [p.monthly, p.annualMonthly, p.annualMonthly * 12, p.monthly * 12];
+  return [p.monthly, p.annualMonthly, p.annualMonthly * 12, p.monthly === null ? null : p.monthly * 12].filter((n): n is number => n !== null);
 }))];
 /** O sumă de abonament în euro care NU este urmată de „+ TVA" (direct sau după „/an"). */
 const WITHOUT_VAT = new RegExp(`(?<![\\d.,])(?:${AMOUNTS.join("|")})\\s?€(?!\\s*(?:\\/an)?\\s*\\+ TVA)`, "g");
@@ -31,51 +31,57 @@ const metaContent = (h: Head, key: string) => h.meta.find((m) => m["name"] === k
 
 describe("prețurile abonamentelor au „+ TVA” pe site-ul public", () => {
   it("regula de verificare prinde un preț fără TVA", () => {
-    expect(missingVat("Basic la 10 €/lună și 60 €/an")).toHaveLength(2);
-    expect(missingVat("Basic la 10 € + TVA/lună și 60 €/an + TVA")).toHaveLength(0);
+    expect(missingVat("Basic la 30 €/lună și 180 €/an")).toHaveLength(2);
+    expect(missingVat("Basic la 30 € + TVA/lună și 180 €/an + TVA")).toHaveLength(0);
+    expect(missingVat("Solo la 60 € pe an")).toHaveLength(1);
+    expect(missingVat("Solo la 60 € + TVA pe an")).toHaveLength(0);
   });
 
   it("pagina /preturi: meta description, og:description și întrebări frecvente", () => {
     const h = head(Pricing);
     const description = metaContent(h, "description");
-    expect(description).toContain("Basic, Pro și Unlimited, cu preț pe agenție, nu pe agent");
+    expect(description).toContain("Solo, Basic, Pro și Unlimited, cu preț pe agenție, nu pe agent");
     expect(missingVat(description)).toEqual([]);
     expect(metaContent(h, "og:description")).toBe(description);
     const faq = h.scripts.map((s) => s.children).join("\n");
-    expect(faq).toContain("60 €/an + TVA pentru Basic, 240 €/an + TVA pentru Pro și 600 €/an + TVA pentru Unlimited");
+    expect(faq).toContain("180 €/an + TVA pentru Basic, 300 €/an + TVA pentru Pro și 1200 €/an + TVA pentru Unlimited");
+    expect(faq).toContain("Solo are numai plată anuală, 60 €/an + TVA, fără reducere.");
     expect(missingVat(faq)).toEqual([]);
   });
 
   it("homepage: carduri și întrebări frecvente", () => {
     const html = renderToStaticMarkup(<HomePricingSection />);
-    for (const key of PLAN_KEYS) expect(html.replace(/<[^>]+>/g, "")).toContain(`${PLAN_PRICES[key].monthly} €+ TVA /lună`);
+    for (const key of PLAN_KEYS) expect(html.replace(/<[^>]+>/g, "")).toContain(`${planCardPrice(key, "monthly").amount} €${planCardPrice(key, "monthly").unit}`);
     expect(missingVat(html.replace(/<[^>]+>/g, " "))).toEqual([]);
     const scripts = head(Home).scripts.map((s) => s.children).join("\n");
-    expect(scripts).toContain("Pro la 40 € + TVA/lună");
+    expect(scripts).toContain("Pro la 50 € + TVA/lună");
+    expect(scripts).toContain("Solo la 60 € + TVA pe an");
     expect(missingVat(scripts)).toEqual([]);
   });
 
   it("întrebările frecvente comune", () => {
     const text = JSON.stringify(PUBLIC_FAQ_GROUPS);
-    expect(text).toContain("10 € + TVA pe lună");
-    expect(text).toContain("60 € + TVA pentru Basic");
+    expect(text).toContain("30 € + TVA pe lună");
+    expect(text).toContain("180 € + TVA pentru Basic");
+    expect(text).toContain("Planul Solo costă 60 € + TVA pe an");
     expect(missingVat(text)).toEqual([]);
   });
 
   it.each(["src/lib/marketing/content/preturi.md", "src/lib/marketing/content/home.md"])("conținutul extras %s", (path) => {
     const text = read(path);
-    expect(text).toContain("40 € + TVA /lună");
+    expect(text).toContain("50 € + TVA /lună");
+    expect(text).toContain("60 € + TVA /an");
     expect(missingVat(text)).toEqual([]);
   });
 
   it("llms.txt și llms-full.txt", () => {
     const llms = buildLlmsTxt([], new Date("2026-12-04T12:00:00Z"), false, null);
-    expect(llms).toContain("Basic: 10 € + TVA/lună");
-    expect(llms).toContain("60 €/an + TVA (5 € + TVA/lună echivalent)");
+    expect(llms).toContain("Basic: 30 € + TVA/lună");
+    expect(llms).toContain("Solo: 60 €/an + TVA (5 € + TVA/lună echivalent)");
     expect(missingVat(llms)).toEqual([]);
     const full = buildLlmsFullTxt();
-    expect(full).toContain("Basic: 10 € + TVA/lună; 60 €/an + TVA");
-    expect(full).toContain("Unlimited: 100 € + TVA/lună; 600 €/an + TVA");
+    expect(full).toContain("Basic: 30 € + TVA/lună, până la 5 agenți; plata anuală: 180 €/an + TVA");
+    expect(full).toContain("Unlimited: 200 € + TVA/lună, agenți fără limită; plata anuală: 1200 €/an + TVA");
     expect(full).toMatch(/Cu Habitoo \w+: [\d.]+ € \+ TVA pe lună la plata lunară sau [\d.]+ € \+ TVA pe an/);
     // Exemplul calculatorului conține și prețul pe agent al altui CRM, care nu este un preț Habitoo.
     const habitooOnly = full.replace(/Exemplu: .*?(?=Cu Habitoo)/g, "");
@@ -84,7 +90,7 @@ describe("prețurile abonamentelor au „+ TVA” pe site-ul public", () => {
 
   it("datele structurate păstrează prețul numeric și declară TVA neinclus", () => {
     const offers = planOffersJsonLd()["offers"] as { name: string; price: number; priceSpecification: Record<string, unknown> }[];
-    expect(offers.map((o) => o.price)).toEqual([10, 40, 100]);
+    expect(offers.map((o) => o.price)).toEqual([60, 30, 50, 200]);
     for (const offer of offers) {
       expect(offer.priceSpecification["price"]).toBe(offer.price);
       expect(offer.priceSpecification["valueAddedTaxIncluded"]).toBe(false);

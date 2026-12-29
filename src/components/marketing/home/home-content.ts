@@ -3,6 +3,7 @@ import {
   BarChart3, Bot, ImageIcon, ListChecks, PenLine, Building2, FileSignature, Handshake, Home, IdCard, Kanban, LineChart, Link2, Megaphone, Mic, Puzzle, Sparkles, Users, Wand2,
 } from "lucide-react";
 import type { FaqItem } from "@/components/marketing/FaqSection";
+import { plansOverviewAnswer } from "@/lib/marketing/plan-copy";
 import { MOBILE_APP_FAQ_ANSWER } from "@/components/marketing/mobile-app-content";
 import { joinNames, publicNonPortalNames, publicPortalListText } from "@/lib/portals/integration-pages";
 import type { PortalDefinition } from "@/lib/portals/registry";
@@ -43,7 +44,7 @@ export function homeFaq(dynamic?: PortalDefinition[]): FaqItem[] {
   },
   {
     q: "Cât costă Habitoo CRM?",
-    a: "Habitoo are trei planuri: Basic la 10 € + TVA/lună, pentru până la 3 agenți; Pro la 40 € + TVA/lună, pentru până la 10 agenți; Unlimited la 100 € + TVA/lună, fără limită de agenți. La plata anuală prețul lunar scade cu 50%. Toate planurile încep cu 90 de zile gratuite, fără card bancar.",
+    a: plansOverviewAnswer(),
   },
   {
     q: "Pot testa Habitoo gratuit?",
