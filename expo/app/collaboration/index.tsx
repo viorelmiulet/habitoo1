@@ -191,7 +191,7 @@ export default function CollaborationScreen() {
       ) : (
         <>
           {overview?.notice ? (
-            <View accessibilityRole="alert" className="mx-[20px] mt-[8px] gap-[4px] rounded-[16px] bg-[#f5ecd9] p-[14px] dark:bg-[#3a3120]">
+            <View accessibilityRole="alert" className="mx-[20px] mt-[8px] gap-[4px] rounded-[16px] bg-[#f5ecd9] p-[14px] dark:bg-[#463b25]">
               <Text className="font-mb text-[15px] leading-[21px] text-[#4d3a0c] dark:text-[#f0dcae]">{overview.notice.title}</Text>
               <Text className="font-m text-[14px] leading-[20px] text-[#4d3a0c] dark:text-[#f0dcae]">{overview.notice.text}</Text>
             </View>

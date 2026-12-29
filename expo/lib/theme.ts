@@ -34,21 +34,21 @@ export const palette = {
     brassText: "#8a6324",
   },
   dark: {
-    background: "#0b1620",
+    background: "#152432",
     foreground: "#e6eaee",
-    card: "#13212d",
+    card: "#1e3141",
     cardForeground: "#e6eaee",
     primary: "#d6a85a",
     primaryForeground: "#0e1e2b",
-    secondary: "#182a39",
+    secondary: "#273d4f",
     secondaryForeground: "#e6eaee",
-    muted: "#182a39",
+    muted: "#273d4f",
     mutedForeground: "#9aa7b4",
     destructive: "#f08a80",
-    destructiveForeground: "#0b1620",
-    border: "#223545",
-    input: "#182a39",
-    plate: "#13212d",
+    destructiveForeground: "#152432",
+    border: "#314a5e",
+    input: "#273d4f",
+    plate: "#1e3141",
     brassText: "#d6a85a",
   },
 } as const;
@@ -65,9 +65,9 @@ export const waitingTones: Record<keyof typeof palette, Record<WaitingTone, { ci
     teal: { circle: "#d9f1f0", icon: "#0f5e5c" },
   },
   dark: {
-    copper: { circle: "#3b3220", icon: "#d6a85a" },
-    green: { circle: "#173626", icon: "#7fd3a0" },
-    teal: { circle: "#14373a", icon: "#7ad6d1" },
+    copper: { circle: "#463b25", icon: "#d6a85a" },
+    green: { circle: "#1f4633", icon: "#7fd3a0" },
+    teal: { circle: "#1b4649", icon: "#7ad6d1" },
   },
 };
 
@@ -76,14 +76,14 @@ export const waitingTones: Record<keyof typeof palette, Record<WaitingTone, { ci
 export type TagTone = "green" | "copper";
 export const tagTones: Record<keyof typeof palette, Record<TagTone, { background: string; text: string }>> = {
   light: { green: { background: "#dff3e6", text: "#17532f" }, copper: { background: "#f6ecd9", text: "#6f4e19" } },
-  dark: { green: { background: "#173626", text: "#7fd3a0" }, copper: { background: "#3b3220", text: "#d6a85a" } },
+  dark: { green: { background: "#1f4633", text: "#7fd3a0" }, copper: { background: "#463b25", text: "#d6a85a" } },
 };
 
 // Values of the approved model that no token carries: the bottom bar's ground, the pill under the selected tab, and
 // the navy-and-brass pair of the „+” and of the account circle, which swaps in the dark appearance. Defined only here.
 export const chrome = {
   light: { bar: "#ffffff", tabPill: "#f6ecd9", accent: "#0e1e2b", onAccent: "#d6a85a", ring: "#8b95a0", grabber: "#c3cbd3", danger: "#f7e1de", raised: "#ffffff", placeholder: "#757575" },
-  dark: { bar: "#0f1c27", tabPill: "#3b3220", accent: "#d6a85a", onAccent: "#0e1e2b", ring: "#8b95a0", grabber: "#3a4d5e", danger: "#3d2220", raised: "#2b3e4e", placeholder: "#9aa7b4" },
+  dark: { bar: "#1a2b3a", tabPill: "#463b25", accent: "#d6a85a", onAccent: "#0e1e2b", ring: "#8b95a0", grabber: "#4a6074", danger: "#4a2a28", raised: "#3a5165", placeholder: "#9aa7b4" },
 } as const;
 
 // Manrope, one family name per weight (React Native picks a font file by name).

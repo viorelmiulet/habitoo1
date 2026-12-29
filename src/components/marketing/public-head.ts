@@ -70,7 +70,7 @@ export function publicHead({
     { property: "og:site_name", content: SITE_NAME },
     { property: "og:locale", content: "ro_RO" },
     { name: "twitter:card", content: "summary_large_image" },
-    { name: "theme-color", content: "#05080F" },
+    { name: "theme-color", content: "#101827" },
     { name: "twitter:title", content: ogTitle ?? title },
     { name: "twitter:description", content: ogDescription ?? description },
   ];

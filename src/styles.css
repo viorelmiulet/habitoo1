@@ -238,63 +238,63 @@
 }
 
 .dark {
-  --background: #0B1620;
+  --background: #152432;
   --foreground: #E6EAEE;
-  --surface: #13212D;
+  --surface: #1E3141;
   --surface-foreground: #E6EAEE;
-  --card: #13212D;
+  --card: #1E3141;
   --overlay: rgb(14 30 43 / 0.55);
   --card-foreground: #E6EAEE;
-  --popover: #172836;
+  --popover: #24394B;
   --popover-foreground: #E6EAEE;
   --primary: #D6A85A;
   --primary-foreground: #0E1E2B;
-  --secondary: #13212D;
+  --secondary: #273D4F;
   --secondary-foreground: #E6EAEE;
-  --muted: #182A39;
+  --muted: #273D4F;
   --muted-foreground: #9AA7B4;
-  --faint: #8794A1;
-  --accent: #2B2416;
+  --faint: #9AA7B4;
+  --accent: #3A3020;
   --accent-foreground: #E9C98F;
   --destructive: #F08A80;
-  --destructive-foreground: #0B1620;
-  --danger-border: #6B2E28;
-  --danger-tint: #3A1A18;
+  --destructive-foreground: #152432;
+  --danger-border: #7A3A33;
+  --danger-tint: #472523;
   --success: #6FCF9F;
-  --success-foreground: #12352A;
+  --success-foreground: #1B4435;
   --warning: #D6A85A;
   --warning-foreground: var(--gold-dark);
   --warning-text: var(--gold-dark);
-  --info: #9AA7B4;
-  --info-foreground: #182A39;
-  --neutral: #9AA7B4;
-  --neutral-foreground: #182A39;
-  --border: #26394B;
-  --input: #31475C;
-  --input-error: #B4645A;
+  --info: #B4BFCA;
+  --info-foreground: #2C4458;
+  --neutral: #B4BFCA;
+  --neutral-foreground: #2C4458;
+  --border: #354C61;
+  --input: #6C8197;
+  --input-error: #C7766C;
   --ring: #D6A85A;
-  --control-disabled: #182A39;
-  --control-disabled-foreground: #6B7886;
+  --control-disabled: #273D4F;
+  --control-disabled-foreground: #8493A2;
   --chart-1: #E6EAEE;
   --chart-2: #D6A85A;
   --chart-3: #6F9BD1;
   --chart-4: #5CC09A;
   --chart-5: #8794A1;
-  --sidebar: #08121A;
+  --sidebar: #0F1B27;
   --sidebar-foreground: #C9D1D9;
   --sidebar-primary: #D6A85A;
   --sidebar-primary-foreground: #0E1E2B;
-  --sidebar-accent: #16283A;
+  --sidebar-accent: #1D3144;
   --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-border: #1B2D3F;
+  --sidebar-border: #24384B;
   --sidebar-ring: #D6A85A;
-  --navy: #08121A;
+  --navy: #0F1B27;
   --navy-foreground: #C9D1D9;
   --navy-muted: #8995A1;
   --on-navy: #FFFFFF;
   --gold: #D6A85A;
   --gold-dark: #E2BC7A;
-  --gold-tint: #2B2416;
+  --gold-tint: #3A3020;
   --gold-foreground: #0E1E2B;
   --on-navy: #FFFFFF;
 }
@@ -306,20 +306,20 @@
  * Site-ul public (.mk-root) își redefinește propriile tokenuri și nu e afectat.
  * ============================================================ */
 html.dark.app-deep {
-  --background: #05080F;
+  --background: #101827;
   --foreground: #EAF0FF;
-  --surface: #0B1220;
+  --surface: #182235;
   --surface-foreground: #EAF0FF;
-  --card: #0B1220;
+  --card: #182235;
   --card-foreground: #EAF0FF;
-  --popover: #0B1220;
+  --popover: #1E2A42;
   --popover-foreground: #EAF0FF;
-  --overlay: rgb(2 4 10 / 0.7);
+  --overlay: rgb(6 10 20 / 0.72);
   --primary: #E0B25C;
   --primary-foreground: #1A1206;
-  --secondary: #111A2E;
+  --secondary: #202C44;
   --secondary-foreground: #EAF0FF;
-  --muted: #0E1628;
+  --muted: #1C273C;
   --muted-foreground: #A9B6D3;
   --faint: #8E9CBB;
   --accent: rgba(91, 228, 255, 0.08);
@@ -334,21 +334,21 @@ html.dark.app-deep {
   --warning-foreground: #E0B25C;
   --warning-text: #E0B25C;
   --info: #A9B6D3;
-  --info-foreground: #0E1628;
+  --info-foreground: #202C44;
   --neutral: #A9B6D3;
-  --neutral-foreground: #0E1628;
-  --border: rgba(148, 180, 255, 0.12);
-  --input: rgba(148, 180, 255, 0.2);
+  --neutral-foreground: #202C44;
+  --border: rgba(148, 180, 255, 0.14);
+  --input: #66779B;
   --input-error: #FF8A80;
   --ring: #5BE4FF;
-  --control-disabled: #0E1628;
+  --control-disabled: #1C273C;
   --control-disabled-foreground: #8E9CBB;
   --chart-1: #5BE4FF;
   --chart-2: #E0B25C;
   --chart-3: #9D8CFF;
   --chart-4: #4ADE9B;
   --chart-5: #8E9CBB;
-  --sidebar: #070B15;
+  --sidebar: #0C1320;
   --sidebar-foreground: #A9B6D3;
   --sidebar-primary: #5BE4FF;
   --sidebar-primary-foreground: #05080F;
@@ -356,7 +356,7 @@ html.dark.app-deep {
   --sidebar-accent-foreground: #EAF0FF;
   --sidebar-border: rgba(148, 180, 255, 0.12);
   --sidebar-ring: #5BE4FF;
-  --navy: #070B15;
+  --navy: #0C1320;
   --navy-foreground: #A9B6D3;
   --navy-muted: #8E9CBB;
   --gold: #E0B25C;
@@ -374,7 +374,7 @@ html.dark.app-deep {
 html.app-deep body {
   font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
   font-size: 14px;
-  background-color: #05080F;
+  background-color: var(--background);
   background-image:
     radial-gradient(60% 40% at 70% -10%, rgba(91, 228, 255, 0.06), transparent 70%),
     linear-gradient(rgba(148, 180, 255, 0.035) 1px, transparent 1px),
@@ -383,19 +383,19 @@ html.app-deep body {
   background-attachment: fixed;
 }
 html.app-deep [data-app-shell].bg-background { background-color: transparent; }
-html.app-deep [data-app-shell] > div > header.bg-background { background-color: rgba(5, 8, 15, 0.85); backdrop-filter: blur(10px); }
+html.app-deep [data-app-shell] > div > header.bg-background { background-color: color-mix(in srgb, var(--background) 85%, transparent); backdrop-filter: blur(10px); }
 html.app-deep :where(h1, h2, h3, .font-display, [data-slot="card-title"]) { font-family: "Space Grotesk", "Inter", sans-serif; letter-spacing: -0.015em; }
 html.app-deep .font-mono, html.app-deep kbd, html.app-deep code { font-family: "JetBrains Mono", ui-monospace, monospace; }
 /* Carduri: gradient discret. */
 html.app-deep [data-slot="card"], html.app-deep .panel {
-  background-image: linear-gradient(180deg, rgba(17, 26, 46, 0.7), rgba(11, 18, 32, 0.7));
-  background-color: transparent;
-  border-color: rgba(148, 180, 255, 0.12);
+  background-image: linear-gradient(180deg, var(--muted), var(--card));
+  background-color: var(--card);
+  border-color: var(--border);
 }
 /* Popover-ele și dialogurile rămân opace pentru lizibilitate. */
 html.app-deep :where([role="dialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper] > *) { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
 /* Câmpuri. */
-html.app-deep :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select, button[role="combobox"]) { background-color: #0B1220; }
+html.app-deep :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select, button[role="combobox"]) { background-color: var(--secondary); }
 html.app-deep :where(input, textarea, select, button[role="combobox"]):focus-visible { border-color: #5BE4FF; box-shadow: 0 0 0 3px rgba(91, 228, 255, 0.18); outline: none; }
 /* Tabele: antet mono, rânduri cu bordură discretă. */
 html.app-deep thead th { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #8E9CBB; }
@@ -420,7 +420,7 @@ html.app-deep [data-slot="badge"][data-variant="warning"] { background-color: rg
 html.app-deep [data-slot="badge"][data-variant="destructive"] { background-color: rgba(255, 138, 128, 0.12); color: #FF8A80; border-color: rgba(255, 138, 128, 0.28); }
 html.app-deep [data-slot="badge"]:is([data-variant="info"], [data-variant="secondary"]) { background-color: rgba(148, 180, 255, 0.08); color: #A9B6D3; border-color: rgba(148, 180, 255, 0.16); }
 html.app-deep [data-slot="badge"][data-variant="outline"] { border-color: rgba(148, 180, 255, 0.2); color: #C9D3EA; }
-html.app-deep [role="tablist"][data-variant="segmented"] { background-color: rgba(11, 18, 32, 0.8); border: 1px solid rgba(148, 180, 255, 0.1); }
+html.app-deep [role="tablist"][data-variant="segmented"] { background-color: color-mix(in srgb, var(--background) 80%, transparent); border: 1px solid rgba(148, 180, 255, 0.1); }
 html.app-deep [role="tablist"][data-variant="segmented"] [role="tab"][data-state="active"] { box-shadow: none; background-color: rgba(224, 178, 92, 0.12); border-color: rgba(224, 178, 92, 0.35); color: #E0B25C; }
 html.app-deep :where(button, a)[aria-pressed="true"], html.app-deep [data-state="on"]:where(button) { border-color: #5BE4FF; background-color: rgba(91, 228, 255, 0.08); color: #EAF0FF; }
 html.app-deep .bg-plate { border-radius: 10px; color: #1A2440; }
@@ -850,7 +850,7 @@ h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
  * Scoped pe .mk-root (layout-ul public). Tokenurile globale ale CRM-ului rămân neschimbate.
  * ============================================================ */
 .mk-root {
-  --ds-bg: #05080F;
+  --ds-bg: #101827;
   --ds-text: #EAF0FF;
   --ds-text-2: #A9B6D3;
   --ds-text-3: #8E9CBB;
@@ -859,33 +859,36 @@ h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
   --ds-gold: #E0B25C;
   --ds-gold-ink: #1A1206;
   --ds-cyan: #5BE4FF;
-  --ds-card: linear-gradient(180deg, rgba(17, 26, 46, 0.6), rgba(11, 18, 32, 0.7));
-  --ds-field: #0B1220;
+  --ds-card: linear-gradient(180deg, #1C273C, #182235);
+  --ds-field: #202C44;
   --ds-cyan-ink: #04131A;
-  --ds-wash: rgba(11, 18, 32, 0.6);
-  --ds-wash-strong: rgba(11, 18, 32, 0.7);
-  --ds-wash-deep: rgba(5, 8, 15, 0.6);
-  --ds-bubble: rgba(30, 44, 78, 0.55);
+  --ds-panel-bg: linear-gradient(160deg, #26355A, #182235);
+  --ds-code-bg: #1C273C;
+  --ds-cover-fallback-bg: #202C44;
+  --ds-wash: rgba(24, 34, 53, 0.6);
+  --ds-wash-strong: rgba(24, 34, 53, 0.7);
+  --ds-wash-deep: rgba(16, 24, 39, 0.6);
+  --ds-bubble: rgba(48, 64, 100, 0.6);
 
   --background: var(--ds-bg);
   --foreground: var(--ds-text);
-  --surface: #0E1628;
+  --surface: #202C44;
   --surface-foreground: var(--ds-text);
-  --card: #0C1424;
+  --card: #182235;
   --card-foreground: var(--ds-text);
-  --popover: #0C1424;
+  --popover: #1E2A42;
   --popover-foreground: var(--ds-text);
   --primary: var(--ds-gold);
   --primary-foreground: var(--ds-gold-ink);
-  --secondary: #0E1628;
+  --secondary: #202C44;
   --secondary-foreground: var(--ds-text);
-  --muted: #0B1220;
+  --muted: #1C273C;
   --muted-foreground: var(--ds-text-2);
   --faint: var(--ds-text-3);
   --accent: rgba(91, 228, 255, 0.08);
   --accent-foreground: var(--ds-text);
   --border: var(--ds-line);
-  --input: rgba(148, 180, 255, 0.2);
+  --input: #66779B;
   --ring: var(--ds-cyan);
   --success: #6FE3B0;
   --destructive: #FF8A80;
@@ -928,10 +931,10 @@ h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
 }
 .mk-root :where(.panel, .hp-card, .hp-card-dark, .bg-card) { border-radius: 20px; }
 .mk-root .mk-page-hero, .mk-root .hp-hero-bg { background: transparent; border-color: var(--ds-line); }
-.mk-root .mk-navy-bg { background: linear-gradient(160deg, rgba(17, 30, 58, 0.75), rgba(8, 13, 24, 0.85)); border: 1px solid var(--ds-line); box-shadow: none; }
+.mk-root .mk-navy-bg { background: var(--ds-panel-bg); border: 1px solid var(--ds-line); box-shadow: none; }
 .mk-root :where(input, textarea, select, [role="combobox"]) {
   background-color: var(--ds-field);
-  border-color: rgba(148, 180, 255, 0.2);
+  border-color: var(--input);
   color: var(--ds-text);
 }
 .mk-root :where(input, textarea, select):focus-visible { border-color: var(--ds-cyan); outline: 2px solid color-mix(in oklab, var(--ds-cyan) 35%, transparent); outline-offset: 0; }
@@ -963,7 +966,7 @@ h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
   border-radius: 20px;
 }
 @utility ds-panel {
-  background: linear-gradient(160deg, rgba(17, 30, 58, 0.75), rgba(8, 13, 24, 0.85));
+  background: var(--ds-panel-bg);
   border: 1px solid var(--ds-line);
   border-radius: 28px;
 }
@@ -978,7 +981,7 @@ h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
   transition: background-color .2s, border-color .2s;
 }
 @utility ds-btn-primary { background: var(--ds-gold); color: var(--ds-gold-ink); &:hover { background: #E8C075; } }
-@utility ds-btn-ghost { border: 1px solid var(--ds-line-strong); color: var(--ds-text); background: rgba(11, 18, 32, 0.6); &:hover { border-color: rgba(148, 180, 255, 0.45); } }
+@utility ds-btn-ghost { border: 1px solid var(--ds-line-strong); color: var(--ds-text); background: var(--ds-wash); &:hover { border-color: rgba(148, 180, 255, 0.45); } }
 @utility ds-btn-ai { background: var(--ds-cyan); color: var(--ds-cyan-ink); &:hover { background: #86ECFF; } }
 @utility ds-plate { background: #F4F6FB; border-color: transparent; border-radius: 12px; }
 @utility ds-text-2 { color: var(--ds-text-2); }
@@ -1003,8 +1006,8 @@ h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
 
 /* RD2 — componente comune ale paginilor interne publice (scoped .mk-root). */
 .mk-root .ds-photo-frame { border-color: rgba(148, 180, 255, 0.18); }
-.mk-root .ds-photo-overlay { background: linear-gradient(0deg, #05080F 0%, rgba(5, 8, 15, 0.35) 38%, transparent 70%), rgba(91, 228, 255, 0.08); }
-.mk-root .ds-chip { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; color: var(--ds-text); background: rgba(5, 8, 15, 0.72); border: 1px solid var(--ds-line-strong); border-radius: 8px; padding: 4px 8px; }
+.mk-root .ds-photo-overlay { background: linear-gradient(0deg, var(--ds-bg) 0%, color-mix(in srgb, var(--ds-bg) 35%, transparent) 38%, transparent 70%), rgba(91, 228, 255, 0.08); }
+.mk-root .ds-chip { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; color: var(--ds-text); background: color-mix(in srgb, var(--ds-bg) 72%, transparent); border: 1px solid var(--ds-line-strong); border-radius: 8px; padding: 4px 8px; }
 /* Text pe plăcuțe deschise: întotdeauna închis. */
 .mk-root :where(.ds-logo-plate, .ds-plate, .integration-node, .integration-map-listing) { color: #1A2440; }
 .mk-root .integration-node, .mk-root .integration-map-listing { background: #F4F6FB; border-color: transparent; }
@@ -1022,11 +1025,11 @@ h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
 .mk-root .ds-table tbody tr { border-color: var(--ds-line); }
 .mk-root .ds-table tbody tr:nth-child(even) { background: rgba(148, 180, 255, 0.025); }
 /* Coperți blog: cadru închis cu padding. */
-.mk-root .ds-cover-frame { background: #0E1628; padding: 10px; }
+.mk-root .ds-cover-frame { background: var(--secondary); padding: 10px; }
 .mk-root .ds-cover-frame > * { border-radius: 14px; }
 /* Blocuri de cod (dezvoltatori). */
-.mk-root pre { background: #0B1220; border: 1px solid var(--ds-line); border-radius: 14px; color: #CBD6EE; }
-.mk-root .ds-cover-fallback { background: #0E1628; color: #EAF0FF; }
+.mk-root pre { background: var(--ds-code-bg); border: 1px solid var(--ds-line); border-radius: 14px; color: #CBD6EE; }
+.mk-root .ds-cover-fallback { background: var(--ds-cover-fallback-bg); color: #EAF0FF; }
 .mk-root .integration-node .text-navy, .mk-root .integration-node span.font-semibold, .mk-root .integration-map-listing .text-navy { color: #1A2440; }
 .mk-root .ds-cover-frame { padding: 14px; }
 
@@ -1051,6 +1054,9 @@ html:not(.public-dark) .mk-root {
   --ds-wash-strong: #FFFFFF;
   --ds-wash-deep: #F7F8FA;
   --ds-bubble: #EEF2F6;
+  /* Rămân închise și în tema luminoasă: blocurile de cod și coperta de rezervă. */
+  --ds-code-bg: #0B1220;
+  --ds-cover-fallback-bg: #0E1628;
 
   --surface: #FFFFFF;
   --card: #FFFFFF;
@@ -1270,7 +1276,7 @@ body:has([data-bottom-save-bar]) .ai-agent-bubble { bottom: calc(env(safe-area-i
 }
 
 /* motion-public:start — animațiile site-ului public; folosesc doar tokenurile de mișcare. */
-.mk-root { --ds-pill-bg: rgba(14, 22, 40, 0.72); --ds-pill-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.6); --ds-navy-card: #13213F; --ds-navy-card-text: #C9D3EA; }
+.mk-root { --ds-pill-bg: rgba(24, 34, 53, 0.8); --ds-pill-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.6); --ds-navy-card: #1F2F55; --ds-navy-card-text: #C9D3EA; }
 html:not(.public-dark) .mk-root { --ds-pill-bg: rgba(255, 255, 255, 0.78); --ds-pill-shadow: 0 12px 32px -14px rgba(14, 30, 43, 0.28); --ds-navy-card: #0E1E2B; }
 
 /* Meniul public: bară la început, „pastilă” plutitoare după scroll (doar pe desktop). */

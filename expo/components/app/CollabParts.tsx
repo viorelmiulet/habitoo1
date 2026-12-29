@@ -29,7 +29,7 @@ export function CommissionBadge({ percent }: { percent: number | null }) {
   const label = collabCommission(percent);
   if (!label) return null;
   return (
-    <View className="self-start rounded-full bg-[#f5ecd9] px-[10px] py-[3px] dark:bg-[#3a3120]">
+    <View className="self-start rounded-full bg-[#f5ecd9] px-[10px] py-[3px] dark:bg-[#463b25]">
       <Text className="font-mb text-[12px] leading-[16px] text-[#7a5a12] dark:text-[#e3c888]">{label}</Text>
     </View>
   );

@@ -4,6 +4,7 @@ import "../global.css";
 import { Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold, useFonts } from "@expo-google-fonts/manrope";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import * as SystemUI from "expo-system-ui";
 import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import { Linking, Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -86,6 +87,12 @@ export default function RootLayout() {
     if (Platform.OS !== "web") return;
     document.documentElement.classList.toggle("dark", scheme === "dark");
   }, [scheme]);
+
+  // The window behind the screens (start-up, transitions, the keyboard's gap) takes the theme's ground, not white.
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    SystemUI.setBackgroundColorAsync(colors.background).catch(() => undefined);
+  }, [colors.background]);
 
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
   if (!entranceReady || !appearanceReady || !fontsReady || sessionLoading || !signInGate.ready) return null;

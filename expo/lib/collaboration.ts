@@ -230,10 +230,10 @@ export function proposalMessages(count: number): string {
 
 /** The colours of a status, by the tone the CRM names; an unknown tone reads as neutral. */
 export function collabTone(tone: string): { bg: string; text: string } {
-  if (tone === "success") return { bg: "bg-[#dff3e6] dark:bg-[#17382a]", text: "text-[#17663a] dark:text-[#8fd9ad]" };
-  if (tone === "danger") return { bg: "bg-[#fbe3e1] dark:bg-[#43201d]", text: "text-[#a3271c] dark:text-[#f2a39b]" };
-  if (tone === "info") return { bg: "bg-[#e1edf9] dark:bg-[#1b3147]", text: "text-[#1d4f85] dark:text-[#9cc6ee]" };
-  if (tone === "primary") return { bg: "bg-[#f5ecd9] dark:bg-[#3a3120]", text: "text-[#7a5a12] dark:text-[#e3c888]" };
+  if (tone === "success") return { bg: "bg-[#dff3e6] dark:bg-[#1f4633]", text: "text-[#17663a] dark:text-[#8fd9ad]" };
+  if (tone === "danger") return { bg: "bg-[#fbe3e1] dark:bg-[#4a2a28]", text: "text-[#a3271c] dark:text-[#f2a39b]" };
+  if (tone === "info") return { bg: "bg-[#e1edf9] dark:bg-[#27466a]", text: "text-[#1d4f85] dark:text-[#9cc6ee]" };
+  if (tone === "primary") return { bg: "bg-[#f5ecd9] dark:bg-[#463b25]", text: "text-[#7a5a12] dark:text-[#e3c888]" };
   return { bg: "bg-secondary", text: "text-muted-foreground" };
 }
 

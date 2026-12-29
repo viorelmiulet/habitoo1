@@ -124,7 +124,7 @@ export function JobCard({ job }: { job: DevelopmentJob }) {
 /** A note in the brass of a warning. */
 export function Warning({ children }: { children: string }) {
   return (
-    <View accessibilityRole="alert" className="rounded-[16px] bg-[#f5ecd9] p-[14px] dark:bg-[#3a3120]">
+    <View accessibilityRole="alert" className="rounded-[16px] bg-[#f5ecd9] p-[14px] dark:bg-[#463b25]">
       <Text className="font-ms text-[14px] leading-[20px] text-[#4d3a0c] dark:text-[#f0dcae]">{children}</Text>
     </View>
   );
