@@ -3,16 +3,16 @@
 // the bar widths, the words for a failed load and the demonstration data. Nothing here adds money up.
 import { expect, test } from "bun:test";
 
-import { MORE_GROUPS } from "./more";
+import { GRID_GROUPS } from "./home-grid";
 import {
   ALL, asCommissionStatus, asCurrency, barWidth, commissionDirty, commissionFilterCount, commissionListInput, commissionReportInput, commissionSaveInput, customReady, dayDate, dayOrNone,
   DEFAULT_REPORT_FILTERS, findGoal, goalDraft, goalSaveInput, isoDay, NO_COMMISSION_FILTERS, reportsInput, resultsProblem, resultTone, saveLock, withAll,
 } from "./results";
 import { SAMPLE_COMMISSION_IDS, sampleCommission, sampleCommissionForm, sampleCommissionReport, sampleCommissions, sampleCommissionSave, sampleCommissionStatus, sampleGoals, sampleGoalSave, sampleReports } from "./sample-results";
 
-test("„Comisioane”, „Rapoarte” și „Obiective” stau în „Mai mult”, la „Cont”, în ordinea din meniul site-ului", () => {
-  const group = MORE_GROUPS.find((g) => g.title === "Cont");
-  expect(group?.rows.slice(0, 3).map((r) => [r.key, r.label, r.pathname])).toEqual([["commissions", "Comisioane", "/commissions"], ["reports", "Rapoarte", "/reports"], ["goals", "Obiective", "/goals"]]);
+test("„Comisioane”, „Rapoarte” și „Obiective” stau în grila de pe Acasă, la „Cont”, în ordinea din meniul site-ului", () => {
+  const group = GRID_GROUPS.find((g) => g.title === "Cont");
+  expect(group?.items.slice(0, 3).map((r) => [r.key, r.label, r.pathname])).toEqual([["commissions", "Comisioane", "/commissions"], ["reports", "Rapoarte", "/reports"], ["goals", "Obiective", "/goals"]]);
 });
 
 test("lista de comisioane cere doar filtrele puse; o dată scrisă pe jumătate nu e filtru", () => {

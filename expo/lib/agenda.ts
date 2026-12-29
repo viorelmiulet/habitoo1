@@ -99,15 +99,6 @@ export function activitySubject(activity: Pick<Activity, "lead" | "contact" | "p
   return [activity.lead?.name ?? activity.contact?.name, activity.property?.title ?? activity.request?.title].filter(Boolean).join(", ");
 }
 
-/** WhatsApp with the message ready to send; the agent presses Send. Same number rules as on the site. */
-export function whatsappLink(phone: string | null | undefined, text: string): string | null {
-  let digits = (phone ?? "").replace(/\D/g, "");
-  if (digits.length < 6) return null;
-  if (digits.startsWith("00")) digits = digits.slice(2);
-  else if (digits.startsWith("0")) digits = `40${digits.slice(1)}`;
-  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
-}
-
 export function mailLink(email: string | null | undefined, subject: string, body: string): string | null {
   if (!email?.includes("@")) return null;
   return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;

@@ -35,7 +35,7 @@ import {
   proposeProblem,
   searchCollabPlaces,
 } from "./collaboration";
-import { MORE_GROUPS } from "./more";
+import { GRID_GROUPS } from "./home-grid";
 // The bundler hands each picture to expo-asset; here the picture's own file path stands in for it.
 mock.module("expo-asset", () => ({ Asset: { fromModule: (file: { default: string }) => ({ uri: file.default }) } }));
 Bun.plugin({
@@ -51,10 +51,10 @@ const at = (day: number, hour = 9, minute = 5, year = 2026) => new Date(year, 11
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const filters = (over: Partial<CollabFilters> = {}): CollabFilters => ({ ...NO_COLLAB_FILTERS, ...over });
 
-test("„Colaborare” stă în „Mai mult”, la „Piață și marketing”, ca în meniul site-ului", () => {
-  const group = MORE_GROUPS.find((g) => g.title === "Piață și marketing");
-  // Rândurile adăugate ulterior în grup au testele lor; aici contează doar locul „Colaborării”.
-  expect(group?.rows.map((r) => [r.label, r.pathname])[0]).toEqual(["Colaborare", "/collaboration"]);
+test("„Colaborare” stă în grila de pe Acasă, la „Piață și marketing”, ca în meniul site-ului", () => {
+  const group = GRID_GROUPS.find((g) => g.title === "Piață și marketing");
+  // Pictogramele adăugate ulterior în grup au testele lor; aici contează doar locul „Colaborării”.
+  expect(group?.items.map((r) => [r.label, r.pathname])[0]).toEqual(["Colaborare", "/collaboration"]);
 });
 
 test("filtrele trimit doar ce s-a ales, cu numele de pe site", () => {

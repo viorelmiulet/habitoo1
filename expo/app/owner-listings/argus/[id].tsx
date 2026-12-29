@@ -12,11 +12,11 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { whatsappLink } from "@/lib/agenda";
 import { ARGUS_LIVE_NOTE, argusAdded, argusApproachLabel, type ArgusContactState, argusContactView, type ArgusDetail, argusPrice, argusProblem, type ArgusStatus } from "@/lib/argus";
 import { readable } from "@/lib/layout";
 import { APPROACH_NOTE, type OwnerProblem } from "@/lib/owner-listings";
 import { call, whatsapp } from "@/lib/screen";
+import { WHATSAPP_NOT_OPENED, whatsappNumber } from "@/lib/whatsapp";
 import { problemText, useStore } from "@/lib/store";
 import { useChrome } from "@/lib/theme";
 
@@ -113,7 +113,7 @@ export default function ArgusListingScreen() {
               <View key={phone} className="gap-[6px]">
                 <View className="flex-row gap-[8px]">
                   <Action icon="phone" label="Sună" hint={phone} primary onPress={() => call(phone)} />
-                  <Action icon="chat" label="WhatsApp" hint={phone} onPress={() => whatsapp(phone)} />
+                  {whatsappNumber(phone) ? <Action icon="chat" label="WhatsApp" hint={phone} onPress={() => void whatsapp(phone)} /> : null}
                 </View>
                 <Text selectable className="font-ms text-[14px] leading-[19px] text-muted-foreground">
                   Telefon proprietar: {phone}
@@ -167,8 +167,8 @@ export default function ArgusListingScreen() {
                   <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{APPROACH_NOTE}</Text>
                   <Input value={draft} onChangeText={setDraft} multiline accessibilityLabel="Ciornă mesaj de abordare" placeholderTextColor={chrome.placeholder} className="min-h-[140px] bg-card text-[15px] leading-[21px]" textAlignVertical="top" />
                   <View className="flex-row gap-[8px]">
-                    {firstPhone ? (
-                      <Button variant="tinted" className="min-h-[48px] flex-1" onPress={() => open(whatsappLink(firstPhone, draft))}>
+                    {whatsappNumber(firstPhone) ? (
+                      <Button variant="tinted" className="min-h-[48px] flex-1" onPress={() => void whatsapp(firstPhone, draft).then((opened) => (opened ? undefined : toast.show({ message: WHATSAPP_NOT_OPENED })))}>
                         WhatsApp
                       </Button>
                     ) : null}

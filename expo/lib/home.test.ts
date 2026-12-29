@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { agoWords, daySummary, daySummaryParts, greeting, HOME_SHORTCUTS, matchWaiting, nameList, newLeadsLabel, newMatchesLabel, soonLabel, tally, unreadChatsLabel, waitingRows, whatsappWaiting } from "./home";
+import { agoWords, daySummary, daySummaryParts, greeting, matchWaiting, newLeadsLabel, newMatchesLabel, soonLabel, tally, waitingRows } from "./home";
 import { TABS } from "./tabs";
 
 const at = (hour: number, minute: number) => new Date(2026, 11, 23, hour, minute);
@@ -24,14 +24,6 @@ test("without a name the greeting has no comma and no name", () => {
 test("only the first name is used", () => {
   expect(greeting(at(9, 0), "Ana Maria Exemplu")).toBe("Bună dimineața, Ana");
   expect(greeting(at(13, 0), "  Ana   Exemplu ")).toBe("Bună ziua, Ana");
-});
-
-test("the shortcuts are Habi, WhatsApp, Calendar, Mai mult, in this order", () => {
-  expect(HOME_SHORTCUTS.map((s) => s.label)).toEqual(["Habi", "WhatsApp", "Calendar", "Mai mult"]);
-  expect(HOME_SHORTCUTS.map((s) => s.pathname)).toEqual(["/habi", "/whatsapp", "/calendar", "/more"]);
-  expect(HOME_SHORTCUTS[0]?.params).toEqual({ home: "1" });
-  expect(HOME_SHORTCUTS.filter((s) => s.badge).map((s) => s.label)).toEqual(["WhatsApp"]);
-  for (const s of HOME_SHORTCUTS) expect(s.icon.length).toBeGreaterThan(0);
 });
 
 test("the first tab is Acasă, with a house; Proprietăți has a building", () => {
@@ -90,41 +82,33 @@ test("numbers follow the Romanian rule", () => {
     "o potrivire nouă", "2 potriviri noi", "19 potriviri noi", "20 de potriviri noi", "21 de potriviri noi",
     "100 de potriviri noi", "101 potriviri noi", "119 potriviri noi", "120 de potriviri noi",
   ]);
-  expect(forms(unreadChatsLabel)).toEqual([
-    "o conversație necitită", "2 conversații necitite", "19 conversații necitite", "20 de conversații necitite", "21 de conversații necitite",
-    "100 de conversații necitite", "101 conversații necitite", "119 conversații necitite", "120 de conversații necitite",
-  ]);
 });
 
-test("the waiting rows: all three, in order", () => {
+test("the waiting rows: new leads, then new matches; WhatsApp is no longer among them", () => {
   const now = at(10, 0);
-  const rows = waitingRows({ newLeads: 3, oldestNewLeadAt: at(9, 48).toISOString(), whatsapp: 2, whatsappConnected: true, newMatches: 3 }, now);
-  expect(rows.map((r) => r.key)).toEqual(["leads", "whatsapp", "matches"]);
-  expect(rows.map((r) => r.title)).toEqual(["3 lead-uri noi", "2 conversații necitite", "3 potriviri noi"]);
-  expect(rows.map((r) => r.subtitle)).toEqual(["cel mai vechi a venit acum 12 minute", "pe WhatsApp", "pentru cererile clienților tăi"]);
-  expect(rows.map((r) => r.pathname)).toEqual(["/leads", "/whatsapp", "/clients"]);
-  expect(rows.map((r) => r.icon)).toEqual(["userplus", "chat", "sparkles"]);
-  expect(rows.map((r) => r.tone)).toEqual(["copper", "green", "teal"]);
+  // The CRM still sends the WhatsApp counts for installed builds; this one does not read them.
+  const counts = { newLeads: 3, oldestNewLeadAt: at(9, 48).toISOString(), whatsapp: 2, whatsappConnected: true, newMatches: 3 };
+  const rows = waitingRows(counts, now);
+  expect(rows.map((r) => r.key)).toEqual(["leads", "matches"]);
+  expect(rows.map((r) => r.title)).toEqual(["3 lead-uri noi", "3 potriviri noi"]);
+  expect(rows.map((r) => r.subtitle)).toEqual(["cel mai vechi a venit acum 12 minute", "pentru cererile clienților tăi"]);
+  expect(rows.map((r) => r.pathname)).toEqual(["/leads", "/clients"]);
+  expect(rows.map((r) => r.icon)).toEqual(["userplus", "sparkles"]);
+  expect(rows.map((r) => r.tone)).toEqual(["copper", "teal"]);
+  expect(waitingRows({ whatsapp: 5, whatsappConnected: true } as never, now)).toEqual([]);
 });
 
 test("the waiting rows: only one, or none", () => {
   const now = at(10, 0);
-  expect(waitingRows({ newLeads: 0, oldestNewLeadAt: null, whatsapp: 0, whatsappConnected: true, newMatches: 1 }, now).map((r) => r.title)).toEqual(["1 potrivire nouă"]);
-  expect(waitingRows({ newLeads: 1, oldestNewLeadAt: null, whatsapp: 0, whatsappConnected: false, newMatches: 0 }, now)).toMatchObject([{ key: "leads", title: "1 lead nou", subtitle: null }]);
-  expect(waitingRows({ newLeads: 0, oldestNewLeadAt: null, whatsapp: 0, whatsappConnected: true, newMatches: 0 }, now)).toEqual([]);
-});
-
-test("the WhatsApp row needs a connected number", () => {
-  const now = at(10, 0);
-  expect(waitingRows({ whatsapp: 5, whatsappConnected: false }, now)).toEqual([]);
-  expect(waitingRows({ whatsapp: 5 }, now)).toEqual([]);
-  expect(waitingRows({ whatsapp: 5, whatsappConnected: true }, now).map((r) => r.key)).toEqual(["whatsapp"]);
+  expect(waitingRows({ newLeads: 0, oldestNewLeadAt: null, newMatches: 1 }, now).map((r) => r.title)).toEqual(["1 potrivire nouă"]);
+  expect(waitingRows({ newLeads: 1, oldestNewLeadAt: null, newMatches: 0 }, now)).toMatchObject([{ key: "leads", title: "1 lead nou", subtitle: null }]);
+  expect(waitingRows({ newLeads: 0, oldestNewLeadAt: null, newMatches: 0 }, now)).toEqual([]);
 });
 
 test("missing values count as zero", () => {
   const now = at(10, 0);
   expect(waitingRows({}, now)).toEqual([]);
-  expect(waitingRows({ newLeads: null, oldestNewLeadAt: undefined, whatsapp: undefined, whatsappConnected: true, newMatches: null }, now)).toEqual([]);
+  expect(waitingRows({ newLeads: null, oldestNewLeadAt: undefined, newMatches: null }, now)).toEqual([]);
   expect(waitingRows({ newLeads: 2, oldestNewLeadAt: "ieri" }, now)).toMatchObject([{ title: "2 lead-uri noi", subtitle: null }]);
   expect(daySummary(undefined, null)).toBe("Nu ai nimic urgent acum.");
   expect(daySummary(null, "11:30")).toBe("Ai o vizionare la 11:30.");
@@ -133,33 +117,9 @@ test("missing values count as zero", () => {
 
 const NOW = at(10, 50);
 
-test("a short list of names", () => {
-  expect(nameList(["Mihai Stan"])).toBe("Mihai Stan");
-  expect(nameList(["Mihai Stan", "Elena Dobre"])).toBe("Mihai Stan și Elena Dobre");
-  expect(nameList(["Mihai Stan", "Elena Dobre", "Radu Neagu"])).toBe("Mihai Stan, Elena Dobre și încă unul");
-  expect(nameList(["A", "B", "C", "D", " "])).toBe("A, B și încă 2");
-  expect(nameList([])).toBe("");
-});
-
-test("the WhatsApp row says how many messages and who wrote, the most recent first", () => {
-  const wrote = whatsappWaiting([
-    { name: "Radu Test", unread: 0, lastAt: "2026-12-23T08:55:00.000Z" },
-    { name: "Elena Dobre", unread: 1, lastAt: "2026-12-23T08:25:00.000Z" },
-    { name: "Mihai Stan", unread: 1, lastAt: "2026-12-23T08:40:00.000Z" },
-  ]);
-  expect(wrote).toEqual({ messages: 2, names: ["Mihai Stan", "Elena Dobre"] });
-  const rows = waitingRows({ whatsapp: 2, whatsappConnected: true }, NOW, { whatsapp: wrote });
-  expect(rows.map((row) => [row.title, row.subtitle])).toEqual([["2 mesaje pe WhatsApp", "de la Mihai Stan și Elena Dobre"]]);
-  expect(waitingRows({ whatsapp: 1, whatsappConnected: true }, NOW, { whatsapp: { messages: 1, names: ["Ioana Model"] } })[0]?.title).toBe("1 mesaj pe WhatsApp");
-  expect(whatsappWaiting([{ name: "Radu Test", unread: 0, lastAt: null }])).toBeNull();
-});
-
-test("without the details the WhatsApp and matches rows keep their general wording", () => {
-  const rows = waitingRows({ whatsapp: 2, whatsappConnected: true, newMatches: 3 }, NOW, { whatsapp: null, matches: null });
-  expect(rows.map((row) => [row.title, row.subtitle])).toEqual([
-    ["2 conversații necitite", "pe WhatsApp"],
-    ["3 potriviri noi", "pentru cererile clienților tăi"],
-  ]);
+test("without the details the matches row keeps its general wording", () => {
+  const rows = waitingRows({ newMatches: 3 }, NOW, { matches: null });
+  expect(rows.map((row) => [row.title, row.subtitle])).toEqual([["3 potriviri noi", "pentru cererile clienților tăi"]]);
 });
 
 test("the matches row names the request, the client when the request is not at hand, or counts the requests", () => {

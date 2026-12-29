@@ -84,10 +84,6 @@ export default function AccountScreen() {
           </View>
         ) : null}
 
-        <View className="overflow-hidden rounded-[20px] bg-card pl-[14px] pr-[12px]">
-          <SettingRow icon="list" label="Mai mult" value="Toate funcțiile" onPress={() => router.push("/more")} />
-        </View>
-
         <View className="gap-[8px]">
           <GroupLabel>Aspect</GroupLabel>
           <View className="gap-[8px] rounded-[20px] bg-card p-[12px]">

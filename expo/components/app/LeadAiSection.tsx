@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, Share, TextInput, View } from "react-native";
 
@@ -7,12 +6,14 @@ import { Icon } from "@/components/app/Icon";
 import { SwitchPill } from "@/components/app/SwitchPill";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { mailLink, whatsappLink } from "@/lib/agenda";
+import { mailLink } from "@/lib/agenda";
 import { type AiOverview, creditsWord, type LeadAi, leadRequestProblem, toggled } from "@/lib/ai";
 import { success } from "@/lib/haptics";
+import { whatsapp } from "@/lib/screen";
 import { problemText, useStore } from "@/lib/store";
 import { useWaitingTones } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { WHATSAPP_NOT_OPENED, whatsappNumber } from "@/lib/whatsapp";
 
 const SOURCES: { value: "lead" | "note"; label: string }[] = [
   { value: "lead", label: "Ultimul mesaj" },
@@ -91,21 +92,15 @@ export function LeadAiSection({ leadId, name, phone }: { leadId: string; name: s
 
   const body = text.trim();
   const mail = mailLink(state?.email, "", body);
-  const sendWhatsapp = () => {
-    if (store.inbox.whatsappConnected) {
-      router.push({ pathname: "/whatsapp/thread", params: { leadId, name, text: body } });
-      return;
-    }
-    const link = whatsappLink(phone, body);
-    if (link) Linking.openURL(link).catch(() => toast.show({ message: "WhatsApp nu a putut fi deschis" }));
-  };
+  // The proposed answer goes to WhatsApp on the phone, ready in the message field; the agent presses Send there.
+  const sendWhatsapp = () => void whatsapp(phone, body).then((opened) => (opened ? undefined : toast.show({ message: WHATSAPP_NOT_OPENED })));
 
   const sendMail = () => {
     if (mail) void Linking.openURL(mail).catch(() => toast.show({ message: "Emailul nu a putut fi deschis" }));
   };
   const share = () => void Share.share({ message: body }).catch(() => undefined);
-  // The one filled button: WhatsApp when the lead has a number, otherwise email, otherwise the phone's share sheet.
-  const send = phone ? { label: "Trimite pe WhatsApp", run: sendWhatsapp } : mail ? { label: "Trimite pe email", run: sendMail } : { label: "Distribuie", run: share };
+  // The one filled button: WhatsApp when the lead has a number it can be written to, otherwise email, otherwise the phone's share sheet.
+  const send = whatsappNumber(phone) ? { label: "Trimite pe WhatsApp", run: sendWhatsapp } : mail ? { label: "Trimite pe email", run: sendMail } : { label: "Distribuie", run: share };
 
   // Asking Habi (again): what it reads, what went wrong last time, and the button with its cost.
   const again = (

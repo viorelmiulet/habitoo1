@@ -25,6 +25,7 @@ import { call, whatsapp } from "@/lib/screen";
 import { problemText, useStore } from "@/lib/store";
 import { useChrome, useTagTones, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { whatsappNumber } from "@/lib/whatsapp";
 
 /** True while the keyboard is up: the note bar then drops the room it keeps for the home indicator. */
 function useKeyboardUp(): boolean {
@@ -176,15 +177,17 @@ export default function LeadScreen() {
                 <Icon name="phone" size={20} color={chrome.onAccent} weight={2} />
                 <Text className="font-mb text-[14px] leading-[19px] text-primary-foreground">Sună</Text>
               </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Scrie-i lui ${lead.name} pe WhatsApp`}
-                onPress={() => (store.inbox.whatsappConnected ? router.push({ pathname: "/whatsapp/thread", params: { leadId: lead.id, name: lead.name } }) : whatsapp(phone))}
-                className="h-[64px] flex-1 items-center justify-center gap-[4px] rounded-[16px] bg-card active:opacity-80"
-              >
-                <Icon name="chat" size={20} color={colors.foreground} weight={2} />
-                <Text className="font-mb text-[14px] leading-[19px] text-foreground">WhatsApp</Text>
-              </Pressable>
+              {whatsappNumber(phone) ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Scrie-i lui ${lead.name} pe WhatsApp`}
+                  onPress={() => void whatsapp(phone)}
+                  className="h-[64px] flex-1 items-center justify-center gap-[4px] rounded-[16px] bg-card active:opacity-80"
+                >
+                  <Icon name="chat" size={20} color={colors.foreground} weight={2} />
+                  <Text className="font-mb text-[14px] leading-[19px] text-foreground">WhatsApp</Text>
+                </Pressable>
+              ) : null}
             </>
           ) : null}
           <Pressable

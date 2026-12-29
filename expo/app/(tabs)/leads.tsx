@@ -21,6 +21,7 @@ import { useStore } from "@/lib/store";
 import { tabAction } from "@/lib/tabs";
 import { brand, useAppColorScheme, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { whatsappNumber } from "@/lib/whatsapp";
 
 // The circles of the new leads' cards take the model's three tints in turn.
 const CARD_TONES: AvatarTone[] = ["copper", "teal", "plain"];
@@ -294,15 +295,17 @@ function NewLeadCard({ lead, now, tone }: { lead: Lead; now: Date; tone: AvatarT
             <Icon name="phone" size={18} color={colors.primaryForeground} weight={2} />
             <Text className="font-mb text-[15px] leading-[21px] text-primary-foreground">Sună</Text>
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Scrie-i lui ${lead.name} pe WhatsApp`}
-            onPress={() => (store.inbox.whatsappConnected ? router.push({ pathname: "/whatsapp/thread", params: { leadId: lead.id, name: lead.name } }) : whatsapp(phone))}
-            className="h-[44px] flex-1 flex-row items-center justify-center gap-[8px] rounded-[14px] bg-secondary active:opacity-80"
-          >
-            <Icon name="chat" size={18} color={colors.foreground} weight={2} />
-            <Text className="font-mb text-[15px] leading-[21px] text-foreground">WhatsApp</Text>
-          </Pressable>
+          {whatsappNumber(phone) ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Scrie-i lui ${lead.name} pe WhatsApp`}
+              onPress={() => void whatsapp(phone)}
+              className="h-[44px] flex-1 flex-row items-center justify-center gap-[8px] rounded-[14px] bg-secondary active:opacity-80"
+            >
+              <Icon name="chat" size={18} color={colors.foreground} weight={2} />
+              <Text className="font-mb text-[15px] leading-[21px] text-foreground">WhatsApp</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
     </View>

@@ -4,7 +4,6 @@ import { expect, test } from "bun:test";
 import {
   adminProblem,
   adminRequest,
-  adminRowShown,
   type AgencySettings,
   answeredAdminRequest,
   emptyTicketDraft,
@@ -27,18 +26,18 @@ import {
   withImages,
   withoutImage,
 } from "./admin";
-import { MORE_GROUPS } from "./more";
+import { GRID_GROUPS, gridItemShown } from "./home-grid";
 import { sampleAgencySettings, sampleTeam, sampleTeamInvite, sampleTicket, sampleTicketCreate, sampleTicketReply, sampleTickets } from "./sample-admin";
 
 const limits = { subjectMin: 4, subjectMax: 160, bodyMin: 10, bodyMax: 5000, replyMin: 2, images: 4, imageBytes: 5 * 1024 * 1024, imageNote: "" };
 const member = (name: string, filters: string[], extra: Partial<TeamMember> = {}): TeamMember => ({ id: name, name, subtitle: "Agent", email: `${name.toLowerCase().replace(" ", ".")}@example.com`, phone: "0722000111", active: true, self: false, badges: [], filters, ...extra });
 
-test("„Agenți” și „Setări agenție” apar în „Mai mult” doar administratorului; „Tichetele mele” oricui", () => {
-  const keys = MORE_GROUPS.flatMap((group) => group.rows).map((row) => row.key);
+test("„Agenți” și „Setări agenție” apar în grila de pe Acasă doar administratorului; „Tichetele mele” oricui", () => {
+  const keys = GRID_GROUPS.flatMap((group) => group.items).map((row) => row.key);
   expect(keys).toContain("team");
   expect(keys).toContain("agency-settings");
   expect(keys).toContain("tickets");
-  const shown = (isAdmin: boolean | null) => keys.filter((key) => adminRowShown(key, isAdmin));
+  const shown = (isAdmin: boolean | null) => keys.filter((key) => gridItemShown(key, { isAdmin, ai: null }));
   expect(shown(true)).toEqual(keys);
   expect(shown(false)).toEqual(keys.filter((key) => key !== "team" && key !== "agency-settings"));
   expect(shown(null)).not.toContain("team");

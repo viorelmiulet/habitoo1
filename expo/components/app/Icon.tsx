@@ -43,6 +43,15 @@ const ICONS = {
   alert: [["p", "M12 4 2.8 19.5h18.4z"], ["p", "M12 10v4.5M12 17.2h.01"]],
   info: [["c", 12, 12, 9], ["p", "M12 11v5.5M12 7.8h.01"]],
   mic: [["r", 9, 3, 6, 11, 3], ["p", "M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"]],
+  // The grid of Acasă: one drawing per function, so no two look alike.
+  chart: [["p", "M4 20h16M7 16v-4M12 16V6M17 16v-7"]],
+  trend: [["p", "M3 17l6-6 4 4 8-8"], ["p", "M15 7h6v6"]],
+  plan: [["r", 3.5, 3.5, 17, 17, 2], ["p", "M3.5 11h6.5M14 11h6.5M12 3.5V8M12 14v6.5"]],
+  image: [["r", 3, 4.5, 18, 15, 2.5], ["c", 8.5, 9.5, 1.7], ["p", "M4 17.5l5-5 3.5 3.5 3-3 4.5 4.5"]],
+  swap: [["p", "M4 8.5h14l-3.5-3.5"], ["p", "M20 15.5H6l3.5 3.5"]],
+  play: [["r", 3, 5, 18, 14, 3], ["p", "M10 9.2v5.6l4.8-2.8z"]],
+  target: [["c", 12, 12, 9], ["c", 12, 12, 5], ["p", "M12 12h.01"]],
+  briefcase: [["r", 3, 7.5, 18, 12.5, 2.5], ["p", "M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3 13h18"]],
 } as const satisfies Record<string, readonly Shape[]>;
 
 export type IconName = keyof typeof ICONS;

@@ -1,5 +1,6 @@
-import { router } from "expo-router";
-import { Pressable, ScrollView, View } from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 
 import { Icon } from "@/components/app/Icon";
 import { LoadError } from "@/components/app/LoadError";
@@ -9,9 +10,12 @@ import { TabActionFab } from "@/components/tab-action";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { success, tick } from "@/lib/haptics";
-import { daySummary, daySummaryParts, greeting, HOME_SHORTCUTS, type HomeShortcut, soonLabel, type WaitingRow, waitingRows } from "@/lib/home";
+import type { AiOverview } from "@/lib/ai";
+import { daySummary, daySummaryParts, greeting, soonLabel, type WaitingRow, waitingRows } from "@/lib/home";
+import { GRID_GAP, GRID_LEAD, type GridItem, gridCellWidth, gridColumns, homeGrid } from "@/lib/home-grid";
 import { badgeText } from "@/lib/inbox";
-import { readable } from "@/lib/layout";
+import { readable, READABLE_WIDTH } from "@/lib/layout";
+import { isSampleData } from "@/lib/sample-data";
 import { clock, initials, isSameDay, longDate, nextViewing, type Viewing } from "@/lib/schedule";
 import { call, directions, useTabPadding } from "@/lib/screen";
 import { problemText, useStore } from "@/lib/store";
@@ -39,8 +43,32 @@ export default function TodayScreen() {
   const waiting = waitingRows(store.inbox, now, store.waiting);
   const viewingTime = next && isSameDay(next.at, now) ? clock(next.at) : null;
   const profileName = store.profile?.name?.trim() || null;
-  // The bell counts what the Notificări screen lists as unread: notifications and unread WhatsApp conversations.
-  const unread = badgeText(store.inbox.notifications + (store.inbox.whatsappConnected ? store.inbox.whatsapp : 0));
+  // The bell counts what the Notificări screen lists as unread.
+  const unread = badgeText(store.inbox.notifications);
+
+  // The grid: everything beyond the bottom bar. „Agenți” and „Setări agenție” only for the agency's administrator (the
+  // made-up records show them); Studio AI and Floor Planner leave it when the CRM says the agency has them switched off.
+  const { fetchAiOverview } = store;
+  const [overview, setOverview] = useState<AiOverview | null>(lastOverview);
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      fetchAiOverview()
+        .then((answer) => {
+          lastOverview = answer;
+          if (live) setOverview(answer);
+        })
+        .catch(() => undefined);
+      return () => {
+        live = false;
+      };
+    }, [fetchAiOverview]),
+  );
+  const groups = homeGrid({ isAdmin: store.profile?.isAdmin === true || isSampleData(), ai: overview });
+  // Four on a row; fewer when the phone's text size is set so large that a name would no longer fit under its icon.
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const gridWidth = Math.min(windowWidth, READABLE_WIDTH) - 40;
+  const cell = gridCellWidth(gridWidth, gridColumns(gridWidth, fontScale));
 
   const setDone = (viewing: Viewing, done: boolean) => {
     if (done) success();
@@ -138,12 +166,6 @@ export default function TodayScreen() {
               </View>
             ) : null}
 
-            <View className="flex-row gap-[10px]">
-              {HOME_SHORTCUTS.map((shortcut) => (
-                <ShortcutCard key={shortcut.pathname} shortcut={shortcut} />
-              ))}
-            </View>
-
             {today.length > 0 ? (
               <View className="gap-[8px]">
                 <SectionLabel>{allAhead ? "Mai târziu azi" : "Programul de azi"}</SectionLabel>
@@ -159,6 +181,23 @@ export default function TodayScreen() {
             ) : null}
           </>
         )}
+
+        {/* Shown whatever happens to the day's data above: the functions do not depend on it. */}
+        <View className="gap-[16px]">
+          <View className="flex-row">
+            <GridCell item={GRID_LEAD} width={cell} />
+          </View>
+          {groups.map((group) => (
+            <View key={group.title} className="gap-[10px]">
+              <SectionLabel>{group.title}</SectionLabel>
+              <View className="flex-row flex-wrap" style={{ gap: GRID_GAP }}>
+                {group.items.map((item) => (
+                  <GridCell key={item.key} item={item} width={cell} />
+                ))}
+              </View>
+            </View>
+          ))}
+        </View>
       </ScrollView>
       <TabActionFab action={tabAction} />
     </View>
@@ -247,18 +286,24 @@ function NextPlate({ viewing, now }: { viewing: Viewing; now: Date }) {
   );
 }
 
-/** One of the three shortcuts under „Te așteaptă”: an icon with its name below. */
-function ShortcutCard({ shortcut }: { shortcut: HomeShortcut }) {
+/** What the CRM last said about the AI functions, kept while the app is open so the grid does not blink. */
+let lastOverview: AiOverview | null = null;
+
+/** One function of the app: its symbol in a circle and its short name under it, on as many lines as its words need. The whole cell opens it. */
+function GridCell({ item, width }: { item: GridItem; width: number }) {
   const colors = useThemeColors();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={shortcut.accessibilityLabel}
-      onPress={() => router.push(shortcut.params ? { pathname: shortcut.pathname, params: shortcut.params } : shortcut.pathname)}
-      className="h-[72px] flex-1 items-center justify-center gap-[4px] rounded-[16px] bg-card active:opacity-70"
+      accessibilityLabel={item.name}
+      onPress={() => router.push(item.params ? { pathname: item.pathname, params: item.params } : item.pathname)}
+      className="min-h-[44px] items-center gap-[6px] py-[4px] active:opacity-70"
+      style={{ width }}
     >
-      <Icon name={shortcut.icon} size={22} color={colors.foreground} />
-      <Text className="font-ms text-[12px] leading-[15px] text-foreground">{shortcut.label}</Text>
+      <View className="h-[52px] w-[52px] items-center justify-center rounded-full bg-card">
+        <Icon name={item.icon} size={24} color={colors.foreground} weight={1.9} />
+      </View>
+      <Text className="self-stretch text-center font-ms text-[12px] leading-[16px] text-foreground">{item.label}</Text>
     </Pressable>
   );
 }

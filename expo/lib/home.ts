@@ -12,26 +12,6 @@ export function greeting(now: Date, name?: string | null): string {
   return firstName ? `${hello}, ${firstName}` : hello;
 }
 
-export interface HomeShortcut {
-  label: string;
-  /** What a screen reader says; the same names the header buttons had. */
-  accessibilityLabel: string;
-  /** The app's own line icon (components/app/Icon.tsx). */
-  icon: IconName;
-  pathname: "/habi" | "/whatsapp" | "/calendar" | "/more";
-  params?: Record<string, string>;
-  /** Which unread count of the inbox the shortcut carries. */
-  badge?: "whatsapp";
-}
-
-/** The row under the next viewing, in this order. */
-export const HOME_SHORTCUTS: HomeShortcut[] = [
-  { label: "Habi", accessibilityLabel: "Habi – asistentul AI", icon: "sparkles", pathname: "/habi", params: { home: "1" } },
-  { label: "WhatsApp", accessibilityLabel: "WhatsApp", icon: "chat", pathname: "/whatsapp", badge: "whatsapp" },
-  { label: "Calendar", accessibilityLabel: "Calendar și activități", icon: "calendar", pathname: "/calendar" },
-  { label: "Mai mult", accessibilityLabel: "Mai mult: toate funcțiile aplicației", icon: "list", pathname: "/more" },
-];
-
 /** A count that may be missing (an older server) or broken: a whole number, never below zero. */
 export function whole(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
@@ -61,7 +41,6 @@ export function tally(count: number, one: string, many: string): string {
 
 export const newLeadsLabel = (count: number) => counted(count, { one: "un lead nou", many: "lead-uri noi" });
 export const newMatchesLabel = (count: number) => counted(count, { one: "o potrivire nouă", many: "potriviri noi" });
-export const unreadChatsLabel = (count: number) => counted(count, { one: "o conversație necitită", many: "conversații necitite" });
 
 const MINUTES: CountedNoun = { one: "un minut", many: "minute" };
 
@@ -104,42 +83,20 @@ export function daySummary(newLeads: number | null | undefined, viewingTime: str
 export type WaitingTone = "copper" | "green" | "teal";
 
 export interface WaitingRow {
-  key: "leads" | "whatsapp" | "matches";
+  key: "leads" | "matches";
   title: string;
   subtitle: string | null;
   /** The app's own line icon (components/app/Icon.tsx). */
   icon: IconName;
   tone: WaitingTone;
-  pathname: "/leads" | "/whatsapp" | "/clients";
+  pathname: "/leads" | "/clients";
 }
 
-/** The inbox counts as they may arrive: any of them can be missing. */
+/** The inbox counts as they may arrive: any of them can be missing. The WhatsApp counts the CRM still sends are not read. */
 export interface WaitingCounts {
   newLeads?: number | null;
   oldestNewLeadAt?: string | null;
-  whatsapp?: number | null;
-  whatsappConnected?: boolean | null;
   newMatches?: number | null;
-}
-
-/** A short list of names: „Ana”, „Ana și Dan”, „Ana, Dan și încă 2”. */
-export function nameList(names: string[]): string {
-  const all = names.map((name) => name.trim()).filter(Boolean);
-  const rest = all.length - 2;
-  if (rest > 0) return `${all[0]}, ${all[1]} și încă ${rest === 1 ? "unul" : rest}`;
-  return all.join(" și ");
-}
-
-/** What the unread WhatsApp conversations hold: how many messages, and who wrote, the most recent first. */
-export interface WhatsappWaiting {
-  messages: number;
-  names: string[];
-}
-
-export function whatsappWaiting(conversations: { name: string; unread: number; lastAt: string | null }[]): WhatsappWaiting | null {
-  const unread = conversations.filter((c) => whole(c.unread) > 0).sort((a, b) => (b.lastAt ?? "").localeCompare(a.lastAt ?? ""));
-  const names = unread.map((c) => c.name.trim()).filter(Boolean);
-  return unread.length > 0 && names.length > 0 ? { messages: unread.reduce((sum, c) => sum + whole(c.unread), 0), names } : null;
 }
 
 /** Whom the new matches are for: how many requests, and the name of the first: its title, or else the client's name. */
@@ -158,7 +115,6 @@ export function matchWaiting(alerts: { requestId: string; clientName: string }[]
 
 /** What the phone knows beyond the counts, once it has asked; without it the rows keep their general wording. */
 export interface WaitingDetails {
-  whatsapp?: WhatsappWaiting | null;
   matches?: MatchWaiting | null;
 }
 
@@ -171,7 +127,7 @@ function matchesFor(matches: MatchWaiting | null | undefined): string {
   return matches.client ? `pentru ${matches.client}` : MATCHES_FOR_ALL;
 }
 
-/** The rows of „Te așteaptă”, in order: new leads, unread WhatsApp, new matches. Empty when nothing waits. */
+/** The rows of „Te așteaptă”, in order: new leads, new matches. Empty when nothing waits. */
 export function waitingRows(counts: WaitingCounts, now: Date, details: WaitingDetails = {}): WaitingRow[] {
   const rows: WaitingRow[] = [];
   const leads = whole(counts.newLeads);
@@ -184,18 +140,6 @@ export function waitingRows(counts: WaitingCounts, now: Date, details: WaitingDe
       icon: "userplus",
       tone: "copper",
       pathname: "/leads",
-    });
-  }
-  const chats = whole(counts.whatsapp);
-  if (counts.whatsappConnected === true && chats > 0) {
-    const wrote = details.whatsapp && details.whatsapp.messages > 0 && details.whatsapp.names.length > 0 ? details.whatsapp : null;
-    rows.push({
-      key: "whatsapp",
-      title: wrote ? tally(wrote.messages, "mesaj pe WhatsApp", "mesaje pe WhatsApp") : tally(chats, "conversație necitită", "conversații necitite"),
-      subtitle: wrote ? `de la ${nameList(wrote.names)}` : "pe WhatsApp",
-      icon: "chat",
-      tone: "green",
-      pathname: "/whatsapp",
     });
   }
   const matches = whole(counts.newMatches);

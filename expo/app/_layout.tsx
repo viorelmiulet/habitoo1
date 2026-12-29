@@ -136,7 +136,8 @@ export default function RootLayout() {
                         <Stack.Screen name="habi" options={{ headerShown: true, title: "Habi – asistentul AI" }} />
                         <Stack.Screen name="call-note" options={{ headerShown: true, title: "Notiță de apel" }} />
                         <Stack.Screen name="notifications" options={{ title: "Notificări" }} />
-                        <Stack.Screen name="more" options={{ title: "Mai mult" }} />
+                        {/* „Mai mult” and the conversation screens are gone; an old address opens Acasă, or the lead or contact it was about. */}
+                        <Stack.Screen name="more" options={{ title: "Acasă" }} />
                         <Stack.Screen name="owner-listings/index" options={{ title: "Anunțuri particulari" }} />
                         <Stack.Screen name="owner-listings/filters" options={{ title: "Filtre" }} />
                         <Stack.Screen name="owner-listings/[id]" options={{ title: "Anunț" }} />
@@ -178,8 +179,8 @@ export default function RootLayout() {
                         <Stack.Screen name="contracts/index" options={{ title: "Contracte" }} />
                         <Stack.Screen name="contracts/[id]" options={{ title: "Contract" }} />
                         <Stack.Screen name="contracts/new" options={{ title: "Contract nou" }} />
-                        <Stack.Screen name="whatsapp/index" options={{ headerShown: true, title: "WhatsApp" }} />
-                        <Stack.Screen name="whatsapp/thread" options={{ headerShown: true, title: "" }} />
+                        <Stack.Screen name="whatsapp/index" options={{ title: "Acasă" }} />
+                        <Stack.Screen name="whatsapp/thread" options={{ title: "Acasă" }} />
                         <Stack.Screen name="match-alert/[id]" options={{ headerShown: true, title: "Mesaj către client" }} />
                         {/* The model's sheet, drawn by the app over the dimmed screen (app/quick-add.tsx). */}
                         <Stack.Screen

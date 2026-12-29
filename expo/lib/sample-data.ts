@@ -9,7 +9,7 @@ import type { AiOverview, Autofill, CallNote, LeadAi, ListingCheck, Suggestions 
 import type { ClientRequest, Contact, ContactDetail } from "./clients";
 import type { Lead, Profile, Property, PropertyListItem, StageCounts } from "./data";
 import type { ListMobileNotificationsOutput } from "./api.gen";
-import type { Notice, Thread, WhatsappInbox } from "./inbox";
+import type { Notice } from "./inbox";
 import type { ArgusDetail, ArgusFilters, ArgusListing, ArgusPage, ArgusPlace, ArgusPlaceKind, ArgusPropertyType, ArgusStatus } from "./argus";
 import { type OwnerComment, type OwnerFilters, type OwnerListing, type OwnerListingDetail, type OwnerListingPage, type OwnerPlace, typedNumber } from "./owner-listings";
 import type { ContractContactPrefill, ContractDraft, ContractForm, ContractPropertyPrefill, DraftCheck, IdentityScan, InventoryItem } from "./contract-new";
@@ -191,35 +191,6 @@ export function sampleNoticePage(
     hasMore: false,
     portal: filter === "portal" ? null : { total: portal.length, unread: portal.filter((n) => !n.read).length },
     portalDays: filter === "portal" ? null : days,
-  };
-}
-
-export function sampleWhatsapp(now = new Date()): WhatsappInbox {
-  const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
-  return {
-    connected: true,
-    viaQr: true,
-    conversations: [
-      { phone: "+40755550101", name: "Ioana Model", waName: "Ioana", contactId: id(401), leadId: null, lastAt: ago(12), unread: 1, lastText: "Putem muta vizionarea la ora 17?", lastMine: false, lastStatus: "sent" },
-      { phone: "+40755550102", name: "Radu Test", waName: null, contactId: id(402), leadId: null, lastAt: ago(60 * 5), unread: 0, lastText: "V-am trimis detaliile garsonierei.", lastMine: true, lastStatus: "read" },
-      { phone: "+40755550199", name: "+40755550199", waName: null, contactId: null, leadId: null, lastAt: ago(60 * 30), unread: 0, lastText: "Bună ziua, mai este disponibil apartamentul?", lastMine: false, lastStatus: "sent" },
-    ],
-  };
-}
-
-export function sampleThread(now = new Date()): Thread {
-  const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
-  return {
-    connected: true,
-    viaQr: true,
-    phone: "+40755550101",
-    unread: 0,
-    canWrite: true,
-    notice: null,
-    messages: [
-      { id: "s1", mine: true, text: "Bună ziua! Confirm vizionarea de azi, la 16:00.", template: null, fromPhone: false, status: "read", at: ago(95), error: null },
-      { id: "s2", mine: false, text: "Putem muta vizionarea la ora 17?", template: null, fromPhone: false, status: "sent", at: ago(12), error: null },
-    ],
   };
 }
 

@@ -3,7 +3,7 @@ import type { IconName } from "@/components/app/Icon";
 
 import type { ListMobileNotificationsOutput } from "./api.gen";
 import { counted, tally, type WaitingTone, whole } from "./home";
-import type { Conversation, Notice } from "./inbox";
+import type { Notice } from "./inbox";
 import { clock, startOfDay } from "./schedule";
 
 /** The three lists of the screen; the value is the `filter` the CRM takes. */
@@ -43,35 +43,7 @@ export function noticeDayTitle(iso: string, now: Date): string {
   return `${DAYS[at.getDay()]}, ${at.getDate()} ${MONTHS[at.getMonth()]}`;
 }
 
-/** An unread WhatsApp conversation, shown among the notifications as in the model: who wrote, the last message, when. */
-export interface ChatNotice extends Pick<Conversation, "phone" | "contactId" | "leadId" | "waName"> {
-  id: string;
-  name: string;
-  text: string;
-  at: string;
-}
-
 const validTime = (iso: string | null | undefined): iso is string => typeof iso === "string" && !Number.isNaN(new Date(iso).getTime());
-
-/**
- * The conversations with something unread, the most recent first: the same ones the bell and Acasă count. The last
- * message is quoted only when it is the client's; a contact with two numbers has two conversations, so the key is the number.
- */
-export function chatNotices(conversations: readonly Conversation[]): ChatNotice[] {
-  return conversations
-    .filter((c) => whole(c.unread) > 0 && validTime(c.lastAt))
-    .map((c) => ({
-      id: `chat-${c.phone}`,
-      name: c.name.trim() || c.phone,
-      text: c.lastMine ? "" : c.lastText.trim(),
-      at: c.lastAt as string,
-      phone: c.phone,
-      contactId: c.contactId,
-      leadId: c.leadId,
-      waName: c.waName,
-    }))
-    .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
-}
 
 /** A day's portal notifications of one kind, counted by the CRM. An older server does not send them. */
 export type PortalDay = NonNullable<ListMobileNotificationsOutput["portalDays"]>[number];
@@ -113,15 +85,15 @@ export function portalNotices(days: readonly PortalDay[] | null | undefined): Po
   });
 }
 
-export type NoticeEntry = { type: "notice"; notice: Notice } | { type: "chat"; chat: ChatNotice } | { type: "portal"; portal: PortalNotice };
+export type NoticeEntry = { type: "notice"; notice: Notice } | { type: "portal"; portal: PortalNotice };
 
 /**
- * Notifications, unread conversations and the days' portal news as one list. The notifications keep the order they
- * came in; each of the others goes before the first notification older than it. „Portaluri” holds only notifications.
+ * Notifications and the days' portal news as one list. The notifications keep the order they came in; each portal
+ * row goes before the first notification older than it. „Portaluri” holds only notifications.
  */
-export function noticeEntries(tab: NoticeTab, notices: readonly Notice[], chats: readonly ChatNotice[], portals: readonly PortalNotice[] = []): NoticeEntry[] {
-  const time = (entry: NoticeEntry) => new Date(entry.type === "notice" ? entry.notice.createdAt : entry.type === "chat" ? entry.chat.at : entry.portal.at).getTime();
-  const extra: NoticeEntry[] = tab === "portal" ? [] : [...chats.map((chat) => ({ type: "chat" as const, chat })), ...portals.filter((portal) => tab === "main" || portal.unread).map((portal) => ({ type: "portal" as const, portal }))];
+export function noticeEntries(tab: NoticeTab, notices: readonly Notice[], portals: readonly PortalNotice[] = []): NoticeEntry[] {
+  const time = (entry: NoticeEntry) => new Date(entry.type === "notice" ? entry.notice.createdAt : entry.portal.at).getTime();
+  const extra: NoticeEntry[] = tab === "portal" ? [] : portals.filter((portal) => tab === "main" || portal.unread).map((portal) => ({ type: "portal" as const, portal }));
   extra.sort((a, b) => time(b) - time(a));
   const entries: NoticeEntry[] = [];
   for (const notice of notices) {
@@ -135,7 +107,6 @@ export function noticeEntries(tab: NoticeTab, notices: readonly Notice[], chats:
 export type NoticeRow =
   | { type: "day"; key: string; title: string }
   | { type: "notice"; key: string; notice: Notice; first: boolean }
-  | { type: "chat"; key: string; chat: ChatNotice; first: boolean }
   | { type: "portal"; key: string; portal: PortalNotice; first: boolean };
 
 /** The list as rows: a small title before each run of entries from the same day. The order stays as it came. */
@@ -143,15 +114,14 @@ export function entryRows(list: readonly NoticeEntry[], now: Date): NoticeRow[] 
   const rows: NoticeRow[] = [];
   let current: string | null = null;
   for (const entry of list) {
-    const id = entry.type === "notice" ? entry.notice.id : entry.type === "chat" ? entry.chat.id : entry.portal.id;
-    const title = noticeDayTitle(entry.type === "notice" ? entry.notice.createdAt : entry.type === "chat" ? entry.chat.at : entry.portal.at, now);
+    const id = entry.type === "notice" ? entry.notice.id : entry.portal.id;
+    const title = noticeDayTitle(entry.type === "notice" ? entry.notice.createdAt : entry.portal.at, now);
     const first = title !== current;
     if (first) {
       rows.push({ type: "day", key: `day-${id}`, title });
       current = title;
     }
     if (entry.type === "notice") rows.push({ type: "notice", key: id, notice: entry.notice, first });
-    else if (entry.type === "chat") rows.push({ type: "chat", key: id, chat: entry.chat, first });
     else rows.push({ type: "portal", key: id, portal: entry.portal, first });
   }
   return rows;
@@ -256,7 +226,7 @@ export function noticeIcon(kind: Notice["kind"]): IconName {
 
 /**
  * The number beside „Necitite”: the unread notifications that list holds, which leaves the portal ones out, plus the
- * unread conversations and the unread portal rows shown among them (`extra`).
+ * unread portal rows shown among them (`extra`).
  * Null at zero, and without the server's portal counts, when the share of portal ones is unknown.
  */
 export function unreadTabCount(unread: number | null | undefined, portal: PortalNotices | null | undefined, extra = 0): string | null {

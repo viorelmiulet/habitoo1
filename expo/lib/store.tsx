@@ -39,12 +39,8 @@ import {
   proposeMobilePropertyDescription,
   saveMobilePropertyTexts,
   getMobileInboxCounts,
-  getMobileWhatsappInbox,
-  getMobileWhatsappThread,
   listMobileNotifications,
   markMobileNotificationsRead,
-  markMobileWhatsappRead,
-  sendMobileWhatsappText,
   createMobileMatchLead,
   listMobileActivities,
   listMobileAgents,
@@ -177,8 +173,8 @@ import type { Deal, Lead, LeadDetail, Profile, Property, PropertyDetail, Propert
 import { leadMatches, placeInStage, shiftCounts } from "./leads";
 import type { HabiApproval, HabiContext, HabiDecision, HabiHistory, HabiStart, HabiTurn } from "./habi";
 import type { AiOverview, Autofill, CallNote, DescriptionChoice, LeadAi, ListingCheck, Proposal, Suggestions } from "./ai";
-import { matchWaiting, type MatchWaiting, type WhatsappWaiting, whatsappWaiting } from "./home";
-import { type InboxCounts, NO_COUNTS, type Notice, type Thread, type ThreadTarget, type WhatsappInbox } from "./inbox";
+import { matchWaiting, type MatchWaiting } from "./home";
+import { type InboxCounts, NO_COUNTS, type Notice } from "./inbox";
 import type { NoticeTab, PortalDay, PortalNotices } from "./notices";
 import { emptyFields, type ExtraOutcome, type LocalityChoice, type PortalOutcome, type PropertyFields, type PropertyForm, type PropertyPhoto, type PropertyPortals, type StatusChoice } from "./listing";
 import { BackendUnavailableError, isBackendAvailable } from "./lovable-api";
@@ -202,7 +198,7 @@ import { type DevelopmentCandidate, type DevelopmentDetail, type DevelopmentFilt
 import { sampleCollabClients, sampleCollabImport, sampleCollabMessage, sampleCollabOffer, sampleCollabOffers, sampleCollabOverview, sampleCollabPropose, sampleCollabProposals, sampleCollabStatus, sampleCollabThread } from "./sample-data";
 import { type CollabClient, type CollabFilters, collabFilterInput, type CollabImportResult, type CollabOfferDetail, type CollabOfferPage, type CollabOverview, collabProblem, type CollabProposals, type CollabTab, type CollabThread, NO_COLLAB_FILTERS } from "./collaboration";
 import { sampleContractCancel, sampleContractDetail, sampleContractDocument, sampleContractList, sampleContractReview, sampleContractSend, sampleContractSignHere } from "./sample-data";
-import { isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleArgusContact, sampleArgusListing, sampleArgusPage, sampleArgusPlaces, sampleArgusStatus, sampleArgusTypes, sampleOwnerComments, sampleOwnerListing, sampleOwnerPage, sampleOwnerPlaces, sampleSuggestions, sampleSummary, sampleNotices, sampleNoticePage, sampleThread, sampleWhatsapp, sampleContactDetail,
+import { isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleArgusContact, sampleArgusListing, sampleArgusPage, sampleArgusPlaces, sampleArgusStatus, sampleArgusTypes, sampleOwnerComments, sampleOwnerListing, sampleOwnerPage, sampleOwnerPlaces, sampleSuggestions, sampleSummary, sampleNotices, sampleNoticePage, sampleContactDetail,
   sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleStageCounts, sampleViewings } from "./sample-data";
 import { startOfDay, type Viewing } from "./schedule";
 
@@ -309,7 +305,7 @@ type Store = {
   /** The leads that answer a search, the newest first, and whether the server has more of them. */
   findLeads: (q: string) => Promise<{ leads: Lead[]; hasMore: boolean }>;
 
-  /** Unread notifications and WhatsApp conversations, for the badges; read again when the app comes forward. */
+  /** Unread notifications, new leads and new matches, for the badges; read again when the app comes forward. */
   inbox: InboxCounts;
   /** What „Te așteaptă” says beyond the counts. */
   waiting: WaitingState;
@@ -318,11 +314,6 @@ type Store = {
   fetchNotifications: (offset: number, filter: NoticeTab) => Promise<{ notifications: Notice[]; hasMore: boolean; portal: PortalNotices | null; portalDays: PortalDay[] | null }>;
   /** Without ids, every unread notification. */
   markNotificationsRead: (ids?: string[]) => Promise<void>;
-  fetchWhatsappInbox: () => Promise<WhatsappInbox>;
-  fetchWhatsappThread: (target: ThreadTarget) => Promise<Thread>;
-  /** Sends from the agent's own number; the answer is the conversation after the send. */
-  sendWhatsapp: (target: ThreadTarget, text: string) => Promise<Thread>;
-  markWhatsappRead: (target: ThreadTarget) => Promise<void>;
 
   /** AI on a listing's title and description. A proposal is only shown; nothing is saved until the agent saves. */
   fetchAiOverview: () => Promise<AiOverview>;
@@ -501,12 +492,11 @@ const StoreContext = createContext<Store | null>(null);
 
 const NO_FILTER: PropertyFilter = { q: "", deal: null };
 
-/** What „Te așteaptă” says beyond the counts: who wrote on WhatsApp and whom the new matches are for. Null until asked. */
+/** What „Te așteaptă” says beyond the counts: whom the new matches are for. Null until asked. */
 export interface WaitingState {
-  whatsapp: WhatsappWaiting | null;
   matches: MatchWaiting | null;
 }
-const NO_WAITING: WaitingState = { whatsapp: null, matches: null };
+const NO_WAITING: WaitingState = { matches: null };
 
 // One rule for every failed request (lib/problems.ts): the CRM's Romanian sentence, else a short text for the situation.
 export { problemText, serverSentence };
@@ -1307,17 +1297,10 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
 
   // The counts say how many wait; this says who. Asked again only when a count changes or the app comes forward.
   const loadWaiting = useCallback((counts: InboxCounts, force: boolean) => {
-    const key = `${counts.whatsappConnected ? counts.whatsapp : 0}:${counts.newMatches}`;
+    const key = String(counts.newMatches);
     if (!force && key === waitingKey.current) return;
     waitingKey.current = key;
     const mine = session.current;
-    if (counts.whatsappConnected && counts.whatsapp > 0) {
-      getMobileWhatsappInbox()
-        .then((list) => {
-          if (mine === session.current) setWaiting((before) => ({ ...before, whatsapp: whatsappWaiting(list.conversations) }));
-        })
-        .catch(() => undefined);
-    } else setWaiting((before) => (before.whatsapp ? { ...before, whatsapp: null } : before));
     if (counts.newMatches > 0) {
       listMobileMatchAlerts({ status: "new" })
         .then(async ({ alerts }) => {
@@ -1339,8 +1322,8 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       if (isSampleData()) {
         const fresh = sampleLeads().filter((lead) => lead.stage === "new");
         const oldest = fresh.map((lead) => lead.createdAt).sort()[0] ?? null;
-        setInbox({ notifications: sampleNotices().filter((n) => !n.read).length, whatsapp: 1, whatsappConnected: true, newLeads: fresh.length, oldestNewLeadAt: oldest, newMatches: 3 });
-        setWaiting({ whatsapp: whatsappWaiting(sampleWhatsapp().conversations), matches: null });
+        setInbox({ notifications: sampleNotices().filter((n) => !n.read).length, whatsapp: 0, whatsappConnected: false, newLeads: fresh.length, oldestNewLeadAt: oldest, newMatches: 3 });
+        setWaiting({ matches: null });
         return;
       }
       if (!isBackendAvailable()) return;
@@ -1390,28 +1373,6 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     const { unread } = await markMobileNotificationsRead(ids ? { ids } : {});
     if (mine === session.current) setInbox((before) => ({ ...before, notifications: unread }));
   }, []);
-
-  const fetchWhatsappInbox = useCallback(async () => {
-    if (isSampleData()) return sampleWhatsapp();
-    const mine = session.current;
-    const list = await getMobileWhatsappInbox();
-    if (mine === session.current) {
-      setInbox((before) => ({ ...before, whatsapp: list.conversations.filter((c) => c.unread > 0).length, whatsappConnected: list.connected }));
-      setWaiting((before) => ({ ...before, whatsapp: whatsappWaiting(list.conversations) }));
-    }
-    return list;
-  }, []);
-
-  const fetchWhatsappThread = useCallback(async (target: ThreadTarget) => (isSampleData() ? sampleThread() : getMobileWhatsappThread(target)), []);
-  const sendWhatsapp = useCallback((target: ThreadTarget, text: string) => sendMobileWhatsappText({ ...target, text }), []);
-  const markWhatsappRead = useCallback(
-    async (target: ThreadTarget) => {
-      if (isSampleData()) return;
-      const { ok } = await markMobileWhatsappRead(target);
-      if (ok) refreshInbox();
-    },
-    [refreshInbox],
-  );
 
   const fetchAiOverview = useCallback(async () => (isSampleData() ? sampleAiOverview : getMobileAiOverview()), []);
   const fetchPropertyTexts = useCallback(
@@ -1845,10 +1806,6 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       refreshInbox,
       fetchNotifications,
       markNotificationsRead,
-      fetchWhatsappInbox,
-      fetchWhatsappThread,
-      sendWhatsapp,
-      markWhatsappRead,
       fetchAiOverview,
       fetchPropertyTexts,
       proposeDescription,
@@ -1977,7 +1934,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       createContract,
       saveContractInventory,
     }),
-    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchCommissions, fetchCommission, fetchCommissionForm, saveCommission, setCommissionStatus, fetchCommissionReport, fetchGoals, saveGoal, fetchTeam, fetchTeamMember, setTeamMemberActive, inviteAgent, fetchAgencySettings, saveAgencySettings, fetchTickets, fetchTicket, createTicket, replyTicket, fetchReports, fetchStudio, startStudio, refreshStudioItem, deleteStudioItem, fetchFloorPlans, startFloorPlan, fetchFloorPlan, deleteFloorPlan, fetchClips, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchWhatsappInbox, fetchWhatsappThread, sendWhatsapp, markWhatsappRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchCommissions, fetchCommission, fetchCommissionForm, saveCommission, setCommissionStatus, fetchCommissionReport, fetchGoals, saveGoal, fetchTeam, fetchTeamMember, setTeamMemberActive, inviteAgent, fetchAgencySettings, saveAgencySettings, fetchTickets, fetchTicket, createTicket, replyTicket, fetchReports, fetchStudio, startStudio, refreshStudioItem, deleteStudioItem, fetchFloorPlans, startFloorPlan, fetchFloorPlan, deleteFloorPlan, fetchClips, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

@@ -54,13 +54,6 @@ export const CLIPS_OPEN_PROPERTY = "Deschide proprietatea";
 /** How often a screen asks again while something runs. */
 export const MEDIA_POLL_MS = 6000;
 
-/** A row is hidden only when the CRM says its function is switched off for the agency, as in the site's menu. */
-export function moreRowShown(key: string, overview: Pick<AiOverview, "studioEnabled" | "floorPlannerEnabled"> | null): boolean {
-  if (key === "studio") return overview?.studioEnabled !== false;
-  if (key === "floor-planner") return overview?.floorPlannerEnabled !== false;
-  return true;
-}
-
 /** „10 credite”, as the site writes a cost. */
 export const creditsCost = (cost: number): string => `${cost} ${cost === 1 ? "credit" : "credite"}`;
 

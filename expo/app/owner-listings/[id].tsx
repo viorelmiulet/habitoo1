@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { whatsappLink } from "@/lib/agenda";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import {
@@ -36,6 +35,7 @@ import {
   type OwnerProblem,
 } from "@/lib/owner-listings";
 import { call, whatsapp } from "@/lib/screen";
+import { WHATSAPP_NOT_OPENED, whatsappNumber } from "@/lib/whatsapp";
 import { ownerActionProblem, ownerLoadProblem, useStore } from "@/lib/store";
 import { useChrome } from "@/lib/theme";
 
@@ -197,8 +197,8 @@ export default function OwnerListingScreen() {
               <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{APPROACH_NOTE}</Text>
               <Input value={draft} onChangeText={setDraft} multiline accessibilityLabel="Ciornă mesaj de abordare" placeholderTextColor={chrome.placeholder} className="min-h-[140px] bg-card text-[15px] leading-[21px]" textAlignVertical="top" />
               <View className="flex-row gap-[8px]">
-                {listing.phone ? (
-                  <Button variant="tinted" className="min-h-[48px] flex-1" onPress={() => open(whatsappLink(listing.phone, draft))}>
+                {whatsappNumber(listing.phone) ? (
+                  <Button variant="tinted" className="min-h-[48px] flex-1" onPress={() => void whatsapp(listing.phone, draft).then((opened) => (opened ? undefined : toast.show({ message: WHATSAPP_NOT_OPENED })))}>
                     WhatsApp
                   </Button>
                 ) : null}
@@ -312,7 +312,7 @@ function ContactRow({ listing, onOpenOriginal }: { listing: OwnerListingDetail; 
         <>
           <View className="flex-row gap-[8px]">
             <Action icon="phone" label="Sună" hint={contact.phone} primary onPress={() => call(contact.phone)} />
-            <Action icon="chat" label="WhatsApp" hint={contact.phone} onPress={() => whatsapp(contact.phone)} />
+            {whatsappNumber(contact.phone) ? <Action icon="chat" label="WhatsApp" hint={contact.phone} onPress={() => void whatsapp(contact.phone)} /> : null}
           </View>
           <Text selectable className="font-ms text-[14px] leading-[19px] text-muted-foreground">
             Telefon proprietar: {contact.phone}

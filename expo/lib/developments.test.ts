@@ -29,7 +29,7 @@ import {
   toggleCandidate,
   unitsTotal,
 } from "./developments";
-import { MORE_GROUPS } from "./more";
+import { GRID_GROUPS } from "./home-grid";
 mock.module("expo-asset", () => ({ Asset: { fromModule: (file: { default: string }) => ({ uri: file.default }) } }));
 Bun.plugin({
   name: "picture-paths",
@@ -41,10 +41,10 @@ const sample = await import("./sample-data");
 
 const card = (id: string, over: Partial<DevelopmentPortalCard> = {}): DevelopmentPortalCard => ({ id, name: id, logos: [], checked: false, parentOnly: false, locked: null, working: null, lines: [], error: null, link: null, resume: null, ...over });
 
-test("„Ansambluri” stă în „Mai mult”, sub „Proprietăți”, ca în meniul site-ului", () => {
-  const group = MORE_GROUPS.find((g) => g.title === "Proprietăți");
-  expect(group?.rows[0]).toMatchObject({ label: "Ansambluri", pathname: "/developments" });
-  expect(MORE_GROUPS.map((g) => g.title)).toEqual([null, "Proprietăți", "Organizare", "Piață și marketing", "Cont"]);
+test("„Ansambluri” stă în grila de pe Acasă, sub „Proprietăți”, ca în meniul site-ului", () => {
+  const group = GRID_GROUPS.find((g) => g.title === "Proprietăți");
+  expect(group?.items[0]).toMatchObject({ label: "Ansambluri", pathname: "/developments" });
+  expect(GRID_GROUPS.map((g) => g.title)).toEqual(["Proprietăți", "Organizare", "Piață și marketing", "Cont"]);
 });
 
 test("căutarea și statusul gol nu se trimit; paginile cer de unde au rămas", () => {

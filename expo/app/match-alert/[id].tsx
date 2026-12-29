@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { type AlertDraft, mailLink, whatsappLink } from "@/lib/agenda";
+import { whatsapp } from "@/lib/screen";
+import { WHATSAPP_NOT_OPENED, whatsappNumber } from "@/lib/whatsapp";
+import { type AlertDraft, mailLink } from "@/lib/agenda";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { problemText, useStore } from "@/lib/store";
@@ -68,7 +70,7 @@ export default function MatchAlertScreen() {
       });
   };
 
-  const whatsapp = draft ? whatsappLink(draft.phone, text) : null;
+  const writable = draft ? whatsappNumber(draft.phone) !== null : false;
   const mail = draft ? mailLink(draft.email, draft.subject, text) : null;
 
   return (
@@ -99,8 +101,8 @@ export default function MatchAlertScreen() {
             </Text>
             <Input value={text} onChangeText={setText} multiline accessibilityLabel="Mesaj către client" className="min-h-[160px]" textAlignVertical="top" />
             <View className="flex-row flex-wrap gap-stack">
-              {whatsapp ? (
-                <Button variant="tinted" className="min-h-[48px] flex-1" onPress={() => open(whatsapp)}>
+              {writable ? (
+                <Button variant="tinted" className="min-h-[48px] flex-1" onPress={() => void whatsapp(draft.phone, text).then((opened) => (opened ? undefined : toast.show({ message: WHATSAPP_NOT_OPENED })))}>
                   WhatsApp
                 </Button>
               ) : null}
@@ -113,7 +115,7 @@ export default function MatchAlertScreen() {
                 Distribuie
               </Button>
             </View>
-            {!whatsapp && !mail ? (
+            {!writable && !mail ? (
               <Text variant="caption" className="text-[15px] leading-[20px]">
                 Contactul nu are telefon sau email în Habitoo. Poți distribui mesajul din altă aplicație.
               </Text>

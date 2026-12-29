@@ -48,13 +48,6 @@ export const TICKET_ATTACH = "Atașează din galerie";
 export const TICKET_SHOOT = "Fotografiază";
 export const TICKET_OLD_APP = "Pentru a atașa imagini ai nevoie de versiunea nouă a aplicației.";
 
-/* ---------------------------------- „Mai mult” ---------------------------------- */
-
-/** „Agenți” and „Setări agenție” are listed only for who can use them on the site: the agency's administrator. */
-export function adminRowShown(key: string, isAdmin: boolean | null | undefined): boolean {
-  return key === "team" || key === "agency-settings" ? isAdmin === true : true;
-}
-
 /* ------------------------------------ Agenți ------------------------------------ */
 
 const plain = (text: string | null | undefined) => (text ?? "").toLocaleLowerCase("ro");

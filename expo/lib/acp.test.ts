@@ -4,7 +4,7 @@
 import { expect, mock, test } from "bun:test";
 
 import { acpListInput, acpLock, acpOtherReportsLine, acpOverride, acpProblem, acpReportsOf, acpReviewLabel, acpShareText, acpSourcesInput, acpTone, acpTotal, toggleAcpSource } from "./acp";
-import { MORE_GROUPS } from "./more";
+import { GRID_GROUPS } from "./home-grid";
 mock.module("expo-asset", () => ({ Asset: { fromModule: (file: { default: string }) => ({ uri: file.default }) } }));
 Bun.plugin({
   name: "picture-paths",
@@ -14,9 +14,9 @@ Bun.plugin({
 });
 const sample = await import("./sample-data");
 
-test("„ACP” stă în „Mai mult”, la „Piață și marketing”, ca în meniul site-ului", () => {
-  const group = MORE_GROUPS.find((g) => g.title === "Piață și marketing");
-  expect(group?.rows.find((row) => row.key === "acp")).toMatchObject({ label: "ACP", pathname: "/acp" });
+test("„ACP” stă în grila de pe Acasă, la „Piață și marketing”, ca în meniul site-ului", () => {
+  const group = GRID_GROUPS.find((g) => g.title === "Piață și marketing");
+  expect(group?.items.find((row) => row.key === "acp")).toMatchObject({ label: "ACP", pathname: "/acp" });
 });
 
 test("lista cere doar ce e completat", () => {

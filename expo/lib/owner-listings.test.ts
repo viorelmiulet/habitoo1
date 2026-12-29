@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { MORE_GROUPS, moreBadge } from "./more";
+import { GRID_GROUPS } from "./home-grid";
 import {
   activeOwnerFilters,
   approachLabel,
@@ -46,14 +46,10 @@ const detail = (over: Partial<OwnerListingDetail> = {}): OwnerListingDetail => (
   ...listing(), description: null, images: [], pricePerM2: 1900, yearBuilt: 1985, phone: null, originalUrl: "https://example.com/anunt", importedPropertyId: null, approachEnabled: true, approachCost: 1, ...over,
 });
 
-test("„Mai mult”: grupurile site-ului, cu Anunțuri particulari la „Piață și marketing”", () => {
-  expect(MORE_GROUPS.map((g) => g.title)).toEqual([null, "Proprietăți", "Organizare", "Piață și marketing", "Cont"]);
-  expect(MORE_GROUPS.flatMap((g) => g.rows.map((r) => r.label))).toEqual(["WhatsApp", "Habi – asistentul AI", "Notificări", "Ansambluri", "Clipurile mele", "Calendar și activități", "Contracte", "Colaborare", "Anunțuri particulari", "ACP", "Studio AI", "Floor Planner", "Comisioane", "Rapoarte", "Obiective", "Setări agenție", "Agenți", "Tichetele mele", "Cont", "Setări notificări"]);
-  expect(MORE_GROUPS[3]?.rows.map((r) => r.pathname)).toEqual(["/collaboration", "/owner-listings", "/acp", "/studio", "/floor-planner"]);
-  const keys = MORE_GROUPS.flatMap((g) => g.rows.map((r) => r.key));
-  expect(new Set(keys).size).toBe(keys.length);
-  for (const row of MORE_GROUPS.flatMap((g) => g.rows)) expect(row.detail.length).toBeGreaterThan(0);
-  expect([moreBadge(0), moreBadge(null), moreBadge(3), moreBadge(250)]).toEqual([null, null, "3", "99+"]);
+test("grila de pe Acasă: grupurile site-ului, cu Anunțuri particulari la „Piață și marketing”", () => {
+  expect(GRID_GROUPS.map((g) => g.title)).toEqual(["Proprietăți", "Organizare", "Piață și marketing", "Cont"]);
+  expect(GRID_GROUPS[2]?.items.map((r) => r.pathname)).toEqual(["/collaboration", "/owner-listings", "/acp", "/studio", "/floor-planner"]);
+  expect(GRID_GROUPS[2]?.items[1]).toMatchObject({ label: "Anunțuri particulari", name: "Anunțuri particulari" });
 });
 
 test("alegerile filtrelor poartă numele de pe site", () => {

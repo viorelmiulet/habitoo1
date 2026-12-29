@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { dayMarks, durationLabel, isOverdue, mailLink, matchSummary, monthRange, nextQuarter, whatsappLink } from "./agenda";
+import { dayMarks, durationLabel, isOverdue, mailLink, matchSummary, monthRange, nextQuarter } from "./agenda";
 
 describe("calendar și activități", () => {
   it("o activitate planificată a cărei oră a trecut este restanță; cele finalizate sau anulate nu", () => {
@@ -40,13 +40,6 @@ describe("calendar și activități", () => {
 });
 
 describe("potriviri", () => {
-  it("mesajul pleacă pe WhatsApp cu numărul în format internațional, ca pe site", () => {
-    expect(whatsappLink("0722 123 456", "Bună ziua")).toBe("https://wa.me/40722123456?text=Bun%C4%83%20ziua");
-    expect(whatsappLink("0040722123456", "a")).toBe("https://wa.me/40722123456?text=a");
-    expect(whatsappLink("123", "a")).toBeNull();
-    expect(whatsappLink(null, "a")).toBeNull();
-  });
-
   it("emailul se deschide doar pentru o adresă", () => {
     expect(mailLink("ana@exemplu.ro", "Ofertă", "Bună")).toBe("mailto:ana%40exemplu.ro?subject=Ofert%C4%83&body=Bun%C4%83");
     expect(mailLink("fara-adresa", "a", "b")).toBeNull();

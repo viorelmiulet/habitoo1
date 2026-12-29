@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import type { Conversation, Notice } from "./inbox";
+import type { Notice } from "./inbox";
 import {
-  chatNotices,
   entryRows,
   nextNoticeOffset,
   noticeDayTitle,
@@ -137,64 +136,13 @@ test("numărul de lângă „Necitite”: necititele fără cele de portal; nimi
   expect(unreadTabCount(1500, { total: 0, unread: 0 })).toBe("999+");
 });
 
-describe("mesajele WhatsApp printre notificări", () => {
+test("lista nu mai are conversații WhatsApp: doar notificări și rândurile de portal", () => {
   const time = (hour: number, minute: number, day = 23) => new Date(2026, 11, day, hour, minute).toISOString();
-  const chat = (name: string, over: Partial<Conversation> = {}): Conversation => ({
-    phone: "+40755550101",
-    name,
-    waName: null,
-    contactId: null,
-    leadId: null,
-    lastAt: time(22, 5),
-    unread: 1,
-    lastText: "Putem muta vizionarea la 17:00?",
-    lastMine: false,
-    lastStatus: "sent",
-    ...over,
-  });
-
-  test("conversațiile cu ceva necitit, cele mai noi întâi; cheia e numărul", () => {
-    const chats = chatNotices([
-      chat("Citit", { unread: 0 }),
-      chat("Elena Dobre", { contactId: "c1", lastAt: time(22, 5) }),
-      chat("Mihai Stan", { leadId: "l1", lastAt: time(22, 18), phone: "+40755550106" }),
-      chat("Fără oră", { lastAt: null, phone: "+40755550109" }),
-    ]);
-    expect(chats.map((c) => [c.id, c.name])).toEqual([
-      ["chat-+40755550106", "Mihai Stan"],
-      ["chat-+40755550101", "Elena Dobre"],
-    ]);
-    expect(chats[1]).toMatchObject({ text: "Putem muta vizionarea la 17:00?", contactId: "c1", leadId: null, phone: "+40755550101" });
-  });
-
-  test("două numere ale aceluiași contact sunt două rânduri; ultimul mesaj al agentului nu e citat", () => {
-    const chats = chatNotices([chat("Elena Dobre", { contactId: "c1", phone: "+40755550101" }), chat("Elena Dobre", { contactId: "c1", phone: "+40755550102", lastAt: time(21, 0), lastMine: true, lastText: "Revin eu." })]);
-    expect(chats.map((c) => [c.id, c.text])).toEqual([
-      ["chat-+40755550101", "Putem muta vizionarea la 17:00?"],
-      ["chat-+40755550102", ""],
-    ]);
-  });
-
-  test("fiecare conversație stă înaintea primei notificări mai vechi decât ea; „Portaluri” nu are conversații", () => {
-    const notices = [notice("lead", { createdAt: time(22, 18) }), notice("potrivire", { kind: "match", createdAt: time(21, 30) }), notice("ieri", { kind: "activity", read: true, createdAt: time(8, 0, 22) })];
-    const chats = chatNotices([chat("Elena Dobre", { phone: "c1", lastAt: time(22, 5) }), chat("Vechi", { phone: "c2", lastAt: time(7, 0, 21) })]);
-    const keys = (tab: "main" | "unread" | "portal") => noticeEntries(tab, notices, chats).map((e) => (e.type === "notice" ? e.notice.id : e.type === "chat" ? e.chat.id : e.portal.id));
-    expect(keys("main")).toEqual(["lead", "chat-c1", "potrivire", "ieri", "chat-c2"]);
-    expect(keys("unread")).toEqual(["lead", "chat-c1", "potrivire", "ieri", "chat-c2"]);
-    expect(keys("portal")).toEqual(["lead", "potrivire", "ieri"]);
-    expect(noticeEntries("main", [], chats).map((e) => e.type)).toEqual(["chat", "chat"]);
-  });
-
-  test("rândurile poartă eticheta zilei și pentru conversații", () => {
-    const rows = entryRows(noticeEntries("main", [notice("lead", { createdAt: time(22, 18) })], chatNotices([chat("Elena Dobre", { phone: "c1", lastAt: time(20, 0, 22) })])), NOW);
-    expect(rows.map((row) => (row.type === "day" ? row.title : `${row.type}:${row.key}:${row.first}`))).toEqual(["Azi", "notice:lead:true", "Ieri", "chat:chat-c1:true"]);
-  });
-
-  test("numărul de lângă „Necitite” le cuprinde", () => {
-    expect(unreadTabCount(14, { total: 40, unread: 12 }, 1)).toBe("3");
-    expect(unreadTabCount(12, { total: 40, unread: 12 }, 2)).toBe("2");
-    expect(unreadTabCount(3, null, 2)).toBeNull();
-  });
+  const notices = [notice("lead", { createdAt: time(22, 18) }), notice("ieri", { kind: "activity", read: true, createdAt: time(8, 0, 22) })];
+  expect(noticeEntries("main", notices).map((e) => e.type)).toEqual(["notice", "notice"]);
+  expect(entryRows(noticeEntries("main", notices), NOW).map((row) => row.type)).toEqual(["day", "notice", "day", "notice"]);
+  expect(unreadTabCount(14, { total: 40, unread: 12 }, 1)).toBe("3");
+  expect(unreadTabCount(3, null, 2)).toBeNull();
 });
 
 test("ora unei notificări, ca în model", () => {
@@ -255,7 +203,7 @@ describe("portalurile, pe zile, printre notificări", () => {
   test("stau după oră printre notificări; pe „Necitite” doar cele necitite, pe „Portaluri” niciunul", () => {
     const notices = [notice("azi", { createdAt: time(9, 0, 23) }), notice("alaltaieri", { kind: "activity", read: true, createdAt: time(9, 0, 21) })];
     const portals = portalNotices([...days, { day: "2026-12-23", kind: "failed", listings: 1, portals: 1, errors: 0, at: time(10, 0, 23), unread: true }]);
-    const keys = (tab: "main" | "unread" | "portal") => noticeEntries(tab, notices, [], portals).map((e) => (e.type === "notice" ? e.notice.id : e.type === "portal" ? e.portal.id : e.chat.id));
+    const keys = (tab: "main" | "unread" | "portal") => noticeEntries(tab, notices, portals).map((e) => (e.type === "notice" ? e.notice.id : e.portal.id));
     expect(keys("main")).toEqual(["portal-2026-12-23-failed", "azi", "portal-2026-12-22-failed", "portal-2026-12-22-republished", "alaltaieri"]);
     expect(keys("unread")).toEqual(["portal-2026-12-23-failed", "azi", "alaltaieri"]);
     expect(keys("portal")).toEqual(["azi", "alaltaieri"]);

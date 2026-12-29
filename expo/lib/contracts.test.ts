@@ -32,7 +32,7 @@ import {
   shortKind,
   translationNote,
 } from "./contracts";
-import { MORE_GROUPS } from "./more";
+import { GRID_GROUPS } from "./home-grid";
 
 const NOW = new Date(2026, 11, 28, 10, 0);
 const at = (day: number, hour = 9, minute = 5, year = 2026) => new Date(year, 11, day, hour, minute).toISOString();
@@ -48,10 +48,10 @@ const contract = (over: Partial<ContractDetail> = {}): ContractDetail => ({
   parties: [party("p-1"), party("p-2", { roleLabel: "Proprietar" })], send: { possible: true, refusal: null }, canCancel: true, ...over,
 });
 
-test("„Contracte” stă în „Mai mult”, la Organizare, ca în meniul site-ului", () => {
-  const group = MORE_GROUPS.find((g) => g.title === "Organizare");
-  expect(group?.rows.map((row) => row.label)).toEqual(["Calendar și activități", "Contracte"]);
-  expect(group?.rows[1]?.pathname).toBe("/contracts");
+test("„Contracte” stă în grila de pe Acasă, la Organizare, ca în meniul site-ului", () => {
+  const group = GRID_GROUPS.find((g) => g.title === "Organizare");
+  expect(group?.items.map((row) => row.name)).toEqual(["Calendar și activități", "Contracte"]);
+  expect(group?.items[1]?.pathname).toBe("/contracts");
 });
 
 test("filtrele: câte sunt active, ce se cere serverului și ce șterge „Șterge filtrele”", () => {

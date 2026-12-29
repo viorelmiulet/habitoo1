@@ -22,6 +22,7 @@ import { call, whatsapp } from "@/lib/screen";
 import { problemText, useStore } from "@/lib/store";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
+import { whatsappNumber } from "@/lib/whatsapp";
 
 import { RequestRow } from "../(tabs)/clients";
 
@@ -97,15 +98,17 @@ export default function ContactScreen() {
               <SymbolView {...symbolProps("phone.fill")} size={18} tintColor={colors.primaryForeground} />
               <Text className="font-mb text-primary-foreground">Sună</Text>
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Scrie-i lui ${contact.name} pe WhatsApp`}
-              onPress={() => (store.inbox.whatsappConnected ? router.push({ pathname: "/whatsapp/thread", params: { contactId: contact.id, name: contact.name } }) : whatsapp(phone))}
-              className="min-h-[52px] flex-1 flex-row items-center justify-center gap-stack rounded-control bg-secondary active:opacity-80"
-            >
-              <SymbolView {...symbolProps(WHATSAPP_SYMBOL)} size={18} tintColor={colors.foreground} />
-              <Text className="font-mb">WhatsApp</Text>
-            </Pressable>
+            {whatsappNumber(phone) ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Scrie-i lui ${contact.name} pe WhatsApp`}
+                onPress={() => void whatsapp(phone)}
+                className="min-h-[52px] flex-1 flex-row items-center justify-center gap-stack rounded-control bg-secondary active:opacity-80"
+              >
+                <SymbolView {...symbolProps(WHATSAPP_SYMBOL)} size={18} tintColor={colors.foreground} />
+                <Text className="font-mb">WhatsApp</Text>
+              </Pressable>
+            ) : null}
           </View>
           <Text variant="caption" className="mt-stack text-center text-[15px] leading-[20px]">
             {phone}

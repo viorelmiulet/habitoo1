@@ -3,8 +3,8 @@
 // list bookkeeping, the words for a failed load and the demonstration data. Nothing here calls AI or a video service.
 import { beforeEach, expect, mock, test } from "bun:test";
 
-import { answeredRequest, creditsCost, failedRequest, mediaProblem, mediaRequest, mediaShareText, moreRowShown, runningIds, studioBlocker, studioPayload, STUDIO_PHOTO_MISSING, STUDIO_PROMPT_MISSING, withItem, withoutItem } from "./media";
-import { MORE_GROUPS } from "./more";
+import { answeredRequest, creditsCost, failedRequest, mediaProblem, mediaRequest, mediaShareText, runningIds, studioBlocker, studioPayload, STUDIO_PHOTO_MISSING, STUDIO_PROMPT_MISSING, withItem, withoutItem } from "./media";
+import { GRID_GROUPS, gridItemShown } from "./home-grid";
 import { problemText } from "./problems";
 
 mock.module("expo-asset", () => ({ Asset: { fromModule: (file: { default: string }) => ({ uri: file.default }) } }));
@@ -18,18 +18,18 @@ const sample = await import("./sample-media");
 const key = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 beforeEach(() => sample.resetSampleMedia());
 
-test("cele trei rânduri stau în „Mai mult” unde le are meniul site-ului", () => {
-  const rows = (title: string) => MORE_GROUPS.find((g) => g.title === title)?.rows.map((r) => [r.key, r.label, r.pathname]);
+test("cele trei funcții stau în grila de pe Acasă unde le are meniul site-ului", () => {
+  const rows = (title: string) => GRID_GROUPS.find((g) => g.title === title)?.items.map((r) => [r.key, r.label, r.pathname]);
   expect(rows("Proprietăți")).toEqual([["developments", "Ansambluri", "/developments"], ["clips", "Clipurile mele", "/clips"]]);
   expect(rows("Piață și marketing")?.slice(-3)).toEqual([["acp", "ACP", "/acp"], ["studio", "Studio AI", "/studio"], ["floor-planner", "Floor Planner", "/floor-planner"]]);
 });
 
-test("un rând dispare doar când CRM-ul spune că funcția e oprită pentru agenție", () => {
-  expect(["studio", "floor-planner", "clips", "acp"].map((row) => moreRowShown(row, null))).toEqual([true, true, true, true]);
+test("o pictogramă dispare doar când CRM-ul spune că funcția e oprită pentru agenție", () => {
+  expect(["studio", "floor-planner", "clips", "acp"].map((row) => gridItemShown(row, { isAdmin: false, ai: null }))).toEqual([true, true, true, true]);
   // Un server mai vechi nu trimite câmpurile: rândurile rămân.
-  expect(["studio", "floor-planner"].map((row) => moreRowShown(row, {}))).toEqual([true, true]);
-  expect(["studio", "floor-planner", "clips"].map((row) => moreRowShown(row, { studioEnabled: false, floorPlannerEnabled: true }))).toEqual([false, true, true]);
-  expect(["studio", "floor-planner", "clips"].map((row) => moreRowShown(row, { studioEnabled: true, floorPlannerEnabled: false }))).toEqual([true, false, true]);
+  expect(["studio", "floor-planner"].map((row) => gridItemShown(row, { isAdmin: false, ai: {} }))).toEqual([true, true]);
+  expect(["studio", "floor-planner", "clips"].map((row) => gridItemShown(row, { isAdmin: false, ai: { studioEnabled: false, floorPlannerEnabled: true } }))).toEqual([false, true, true]);
+  expect(["studio", "floor-planner", "clips"].map((row) => gridItemShown(row, { isAdmin: false, ai: { studioEnabled: true, floorPlannerEnabled: false } }))).toEqual([true, false, true]);
 });
 
 test("aceeași cerere își păstrează cheia până la un răspuns; una schimbată sau una la care s-a răspuns primește alta", () => {
