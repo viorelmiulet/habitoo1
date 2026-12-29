@@ -1,0 +1,224 @@
+// The drawings of Acasă, copied from the approved model: each function's two colours and its shapes on a 24-unit grid.
+// The paths are the model's own, unchanged; `origin` is the point a moving part turns or grows about (the model's
+// fill-box rule, measured in a browser). No React Native imports: the rules run under `bun test`.
+import type { IconMotion } from "./icon-motion";
+
+/** How a shape is painted: `a` white, `b` white at 58%, `k` the tile's darker colour, `sa` a white 2-unit line, `line` a line in the darker colour, `w` wide. */
+export type IconPaint = "a" | "b" | "k" | "sa" | "line";
+
+export interface IconShape {
+  t: "path" | "rect" | "circle" | "ellipse";
+  paint: IconPaint;
+  /** The width of a `line`. */
+  w?: number;
+  d?: string;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  rx?: number;
+  ry?: number;
+  cx?: number;
+  cy?: number;
+  r?: number;
+}
+
+/** Shapes that stand still together, or one part that moves on its own. */
+export type IconLayer =
+  | { motion: null; shapes: IconShape[] }
+  | { motion: IconMotion; origin: [number, number]; /** The dash a `draw` line is revealed along, in grid units. */ dash?: number; shapes: IconShape[] };
+
+export interface HomeIconArt {
+  /** The gradient's start (top) and end; the end also tints the shadow and the `k` shapes. */
+  c1: string;
+  c2: string;
+  layers: IconLayer[];
+}
+
+export const HOME_ICONS = {
+  habi: {
+    c1: "#a78bfa",
+    c2: "#6d3fe0",
+    layers: [
+      { motion: "pop", origin: [10.0, 10.7], shapes: [{ t: "path", paint: "a", d: "M10 3c.9 5 2.6 6.800 7.600 7.700C12.600 11.600 10.900 13.400 10 18.400 9.100 13.400 7.400 11.600 2.400 10.700 7.400 9.800 9.100 8 10 3z" }] },
+      { motion: "spin", origin: [18, 17], shapes: [{ t: "path", paint: "b", d: "M18 13c.5 2.600 1.300 3.500 3.900 4-2.600.5-3.400 1.400-3.900 4-.5-2.600-1.300-3.500-3.900-4 2.600-.5 3.400-1.400 3.900-4z" }] },
+      { motion: null, shapes: [{ t: "circle", paint: "b", cx: 18.5, cy: 5, r: 1.7 }] },
+    ],
+  },
+  ans: {
+    c1: "#5ea9ff",
+    c2: "#1f66d6",
+    layers: [
+      { motion: "grow", origin: [17.25, 21], shapes: [{ t: "path", paint: "b", d: "M13 9h7a1.500 1.500 0 0 1 1.500 1.500V21H13z" }] },
+      { motion: "grow", origin: [8, 21], shapes: [{ t: "path", paint: "a", d: "M4 3h8a1.500 1.500 0 0 1 1.500 1.500V21h-11V4.500A1.500 1.500 0 0 1 4 3z" }] },
+      { motion: null, shapes: [{ t: "path", paint: "k", d: "M5 6h2v2H5zm4 0h2v2H9zM5 10h2v2H5zm4 0h2v2H9zM5 14h2v2H5zm4 0h2v2H9zm7-2h2v2h-2zm0 4h2v2h-2z" }] },
+    ],
+  },
+  clip: {
+    c1: "#ff7d8a",
+    c2: "#d92e4c",
+    layers: [
+      { motion: "clap", origin: [2.5, 9], shapes: [{ t: "path", paint: "b", d: "M2.500 9 3 5.500l17-3 .8 3.600z" }] },
+      { motion: null, shapes: [{ t: "rect", paint: "a", x: 2.5, y: 9.5, width: 19, height: 12, rx: 2.5 }] },
+      { motion: "pop", origin: [12.5, 15.5], shapes: [{ t: "path", paint: "k", d: "m10 12.500 5 3-5 3z" }] },
+    ],
+  },
+  cal: {
+    c1: "#ff9f5a",
+    c2: "#dd5a12",
+    layers: [
+      { motion: null, shapes: [{ t: "rect", paint: "a", x: 3, y: 5, width: 18, height: 16.5, rx: 3 }, { t: "path", paint: "b", d: "M6.500 2h2v5h-2zm9 0h2v5h-2z" }, { t: "path", paint: "k", d: "M3 9h18v1.500H3z" }] },
+      { motion: "draw", origin: [11.9, 15.7], dash: 30, shapes: [{ t: "path", paint: "line", w: 2.2, d: "m8 15.500 2.800 2.700 5-5" }] },
+    ],
+  },
+  con: {
+    c1: "#4fd1a5",
+    c2: "#0d8a62",
+    layers: [
+      { motion: null, shapes: [{ t: "path", paint: "a", d: "M5 2h8l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" }, { t: "path", paint: "line", w: 1.5, d: "M6 9h7M6 12.500h5M6 18c1.500-3 2.500 1.500 4-.5s2 .5 3 0" }] },
+      { motion: "l", origin: [18.15, 14.35], shapes: [{ t: "path", paint: "b", d: "m21 9.500 2 2-7 7-2.700.7.700-2.700z" }] },
+    ],
+  },
+  col: {
+    c1: "#2dd4d0",
+    c2: "#08858c",
+    layers: [
+      { motion: "r", origin: [12.25, 8], shapes: [{ t: "path", paint: "a", d: "M3 6h11V2.500L21.500 8 14 13.500V10H3z" }] },
+      { motion: "l", origin: [11.75, 16], shapes: [{ t: "path", paint: "b", d: "M21 14H10v-3.500L2.500 16l7.500 5.500V18h11z" }] },
+    ],
+  },
+  own: {
+    c1: "#ffc94d",
+    c2: "#cf8a00",
+    layers: [
+      { motion: null, shapes: [{ t: "path", paint: "a", d: "M11 2 1.500 10H4v10.500h14V10h2.500z" }, { t: "circle", paint: "k", cx: 11, cy: 11, r: 2.5 }, { t: "path", paint: "k", d: "M6.500 18.500a4.500 4.500 0 0 1 9 0z" }, { t: "circle", paint: "b", cx: 19, cy: 17.5, r: 4.5 }] },
+      { motion: "pop", origin: [19.0, 17.5], shapes: [{ t: "path", paint: "sa", d: "M19 15.300v4.400m-2.200-2.200h4.400" }] },
+    ],
+  },
+  acp: {
+    c1: "#8b9dff",
+    c2: "#3f4fd3",
+    layers: [
+      { motion: null, shapes: [{ t: "path", paint: "b", d: "M11 4h2v15h-2zM7 19h10v2.500H7z" }] },
+      { motion: "ring", origin: [12, 5.5], shapes: [{ t: "path", paint: "a", d: "M3 5.500h18v2H3z" }, { t: "path", paint: "a", d: "M1 14.500 5 7l4 7.500a4 4 0 0 1-8 0zM15 14.500 19 7l4 7.500a4 4 0 0 1-8 0z" }] },
+    ],
+  },
+  stu: {
+    c1: "#f58be0",
+    c2: "#b8289e",
+    layers: [
+      { motion: null, shapes: [{ t: "rect", paint: "a", x: 2, y: 5, width: 17, height: 16, rx: 3 }, { t: "circle", paint: "k", cx: 7, cy: 10, r: 1.7 }] },
+      { motion: "up", origin: [10.75, 16], shapes: [{ t: "path", paint: "k", d: "m4 18.500 4.500-5 3 3 2.500-2.500 3.500 4.500z" }] },
+      { motion: "pop", origin: [19.5, 4.9], shapes: [{ t: "path", paint: "b", d: "M19.500 1c.5 2.600 1.300 3.400 3.900 3.900-2.600.5-3.400 1.300-3.900 3.900-.5-2.600-1.300-3.400-3.900-3.900 2.600-.5 3.400-1.300 3.900-3.900z" }] },
+    ],
+  },
+  pln: {
+    c1: "#7dd3fc",
+    c2: "#0b7fb5",
+    layers: [
+      { motion: null, shapes: [{ t: "rect", paint: "b", x: 2.5, y: 2.5, width: 19, height: 19, rx: 2 }] },
+      { motion: "draw", origin: [12, 12], dash: 86, shapes: [{ t: "path", paint: "sa", d: "M3 3h18v18h-7M3 3v18h6M3 12h7m4 0h7M12 3v5" }] },
+    ],
+  },
+  com: {
+    c1: "#dba273",
+    c2: "#8a4e22",
+    layers: [
+      { motion: null, shapes: [{ t: "ellipse", paint: "b", rx: 6.5, ry: 3, cx: 9, cy: 18.5 }, { t: "ellipse", paint: "b", rx: 6.5, ry: 3, cx: 9, cy: 14.5 }] },
+      { motion: "up", origin: [14.5, 8], shapes: [{ t: "circle", paint: "a", cx: 14.5, cy: 8, r: 6.5 }] },
+      { motion: null, shapes: [{ t: "path", paint: "line", w: 1.6, d: "m12.300 10.300 4.400-4.600" }, { t: "circle", paint: "k", cx: 12.5, cy: 6.2, r: 1.1 }, { t: "circle", paint: "k", cx: 16.5, cy: 9.8, r: 1.1 }] },
+    ],
+  },
+  rap: {
+    c1: "#74dd6b",
+    c2: "#2b8f30",
+    layers: [
+      { motion: "grow", origin: [5, 21.5], shapes: [{ t: "rect", paint: "b", x: 2.5, y: 13, width: 5, height: 8.5, rx: 1.5 }] },
+      { motion: "grow", origin: [12, 21.5], shapes: [{ t: "rect", paint: "a", x: 9.5, y: 8, width: 5, height: 13.5, rx: 1.5 }] },
+      { motion: "grow", origin: [19, 21.5], shapes: [{ t: "rect", paint: "b", x: 16.5, y: 3, width: 5, height: 18.5, rx: 1.5 }] },
+    ],
+  },
+  obi: {
+    c1: "#ff8f6b",
+    c2: "#c93a1c",
+    layers: [
+      { motion: null, shapes: [{ t: "circle", paint: "b", cx: 11, cy: 13, r: 9.5 }, { t: "circle", paint: "k", cx: 11, cy: 13, r: 6 }, { t: "circle", paint: "a", cx: 11, cy: 13, r: 3.2 }] },
+      { motion: "l", origin: [16.25, 7.75], shapes: [{ t: "path", paint: "sa", d: "m11 13 8-8m-2.500-2.500V7.500H21.500" }] },
+    ],
+  },
+  age: {
+    c1: "#9fb4c8",
+    c2: "#4b6680",
+    layers: [
+      { motion: null, shapes: [{ t: "path", paint: "b", d: "M4 11h16v10.500H4z" }] },
+      { motion: "up", origin: [11.9999, 7.9], shapes: [{ t: "path", paint: "a", d: "M3.500 2.500h17L23 9a3.600 3.600 0 0 1-7.200.500 3.800 3.800 0 0 1-7.600 0A3.600 3.600 0 0 1 1 9z" }] },
+      { motion: null, shapes: [{ t: "path", paint: "a", d: "M13 14h4.500v7.500H13zM6 14h4.500v4H6z" }] },
+    ],
+  },
+  usr: {
+    c1: "#c3d65c",
+    c2: "#6c8412",
+    layers: [
+      { motion: "r", origin: [17, 8], shapes: [{ t: "circle", paint: "b", cx: 17, cy: 8, r: 3.5 }] },
+      { motion: "r", origin: [19.0012, 16.662], shapes: [{ t: "path", paint: "b", d: "M15 13.500a6.500 6.500 0 0 1 8 6.500h-7z" }] },
+      { motion: "up", origin: [9, 7], shapes: [{ t: "circle", paint: "a", cx: 9, cy: 7, r: 4.5 }] },
+      { motion: null, shapes: [{ t: "path", paint: "a", d: "M1 21a8 8 0 0 1 16 0z" }] },
+    ],
+  },
+  tic: {
+    c1: "#59c7f5",
+    c2: "#1787bd",
+    layers: [
+      { motion: null, shapes: [{ t: "path", paint: "b", d: "M10 8h10.500A2.500 2.500 0 0 1 23 10.500v6a2.500 2.500 0 0 1-2.500 2.500H20v3.500L16 19h-6z" }] },
+      { motion: "pop", origin: [9.5, 10], shapes: [{ t: "path", paint: "a", d: "M4 2h11a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H9l-4.500 4V14H4a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3z" }] },
+      { motion: null, shapes: [{ t: "path", paint: "k", d: "M5 6h9v1.600H5zm0 3h6v1.600H5z" }] },
+    ],
+  },
+  bel: {
+    c1: "#f3e45c",
+    c2: "#a99400",
+    layers: [
+      { motion: "ring", origin: [12, 2], shapes: [{ t: "path", paint: "a", d: "M12 2a7 7 0 0 1 7 7v5l2 3.500H3L5 14V9a7 7 0 0 1 7-7z" }, { t: "path", paint: "b", d: "M9 19h6a3 3 0 0 1-6 0z" }] },
+      { motion: "pop", origin: [19.5, 4.5], shapes: [{ t: "circle", paint: "b", cx: 19.5, cy: 4.5, r: 3 }] },
+    ],
+  },
+} satisfies Record<string, HomeIconArt>;
+
+export type HomeIconId = keyof typeof HOME_ICONS;
+
+/** The drawing of each function of the grid (`key` in lib/home-grid.ts). */
+export const HOME_ICON_OF: Record<string, HomeIconId> = {
+  "habi": "habi",
+  "developments": "ans",
+  "clips": "clip",
+  "calendar": "cal",
+  "contracts": "con",
+  "collaboration": "col",
+  "owner-listings": "own",
+  "acp": "acp",
+  "studio": "stu",
+  "floor-planner": "pln",
+  "commissions": "com",
+  "reports": "rap",
+  "goals": "obi",
+  "agency-settings": "age",
+  "team": "usr",
+  "tickets": "tic",
+  "notification-settings": "bel",
+};
+
+/** The side of the tile, its corner, the size of the drawing inside it and the grid the drawing is made on. */
+export const ICON_TILE = { size: 60, radius: 20, art: 35, grid: 24 } as const;
+
+/** The model's 155° gradient across a square, as start and end points in fractions of its side. */
+export const ICON_GRADIENT = (() => {
+  const angle = (155 * Math.PI) / 180;
+  const [dx, dy] = [Math.sin(angle), -Math.cos(angle)];
+  const half = (Math.abs(dx) + Math.abs(dy)) / 2;
+  return { start: { x: 0.5 - dx * half, y: 0.5 - dy * half }, end: { x: 0.5 + dx * half, y: 0.5 + dy * half } };
+})();
+
+export function homeIcon(key: string): HomeIconArt | null {
+  const id = HOME_ICON_OF[key];
+  return id ? HOME_ICONS[id] : null;
+}

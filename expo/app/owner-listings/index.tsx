@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { Rise, useRise } from "@/components/app/Rise";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -36,6 +37,7 @@ type Loaded = { listings: OwnerListing[]; total: number; newToday: number; hasMo
 
 /** Anunțuri particulari: MAP Habitoo (the owners' listings, searched, filtered and sorted as on the site) and the Argus tab. */
 export default function OwnerListingsScreen() {
+  const rise = useRise();
   const store = useStore();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -138,7 +140,7 @@ export default function OwnerListingsScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
-      <TopBar flush>
+      <TopBar flush icon="owner-listings" title="Anunțuri particulari">
         <TopBarTitle>Anunțuri particulari</TopBarTitle>
         <Pressable
           accessibilityRole="button"
@@ -182,7 +184,11 @@ export default function OwnerListingsScreen() {
           }
           ItemSeparatorComponent={Gap}
           ListFooterComponent={loadingMore ? <ActivityIndicator className="py-[16px]" color={colors.mutedForeground} /> : undefined}
-          renderItem={({ item }) => <ListingCard listing={item} now={now} />}
+          renderItem={({ item, index }) => (
+            <Rise by={rise} index={index}>
+              <ListingCard listing={item} now={now} />
+            </Rise>
+          )}
         />
       )}
     </KeyboardAvoidingView>

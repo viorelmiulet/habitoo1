@@ -4,7 +4,7 @@ import { InboxCounts } from "@/lib/api-schemas/mobile";
 import { apiGet, apiHandlers } from "@/lib/api-route";
 import { ownLeadsFilter } from "@/lib/mobile-api";
 import { currentOrg } from "@/lib/mobile-api.server";
-import { NOTIFICATION_TYPE_FILTER } from "@/lib/mobile-inbox";
+import { NOTIFICATION_TYPE_FILTER, TO_SIGN_STATUSES, toSignCount } from "@/lib/mobile-inbox";
 
 type Db = Parameters<typeof currentOrg>[0];
 
@@ -45,14 +45,14 @@ export const Route = createFileRoute("/api/public/mobile/inbox-counts")({
     handlers: apiHandlers(
       apiGet({
         name: "getMobileInboxCounts",
-        summary: "Insignele din aplicație: notificări necitite, conversații WhatsApp necitite, lead-uri noi și potriviri noi ale agentului.",
+        summary: "Insignele din aplicație: notificări necitite, conversații WhatsApp necitite, lead-uri noi, potriviri noi și contracte de semnat ale agentului.",
         output: InboxCounts,
         handler: async ({ supabase, userId }) => {
           const waiting = (async () => {
             const org = await currentOrg(supabase).catch(() => null);
-            if (!org) return { newLeads: 0, oldestNewLeadAt: null, newMatches: 0 };
-            const [leads, newMatches] = await Promise.all([newLeadCounts(supabase, org, userId), newMatchCount(supabase)]);
-            return { ...leads, newMatches };
+            if (!org) return { newLeads: 0, oldestNewLeadAt: null, newMatches: 0, toSign: 0 };
+            const [leads, newMatches, toSign] = await Promise.all([newLeadCounts(supabase, org, userId), newMatchCount(supabase), toSignCount(() => supabase.from("contracts").select("id", { count: "exact", head: true }).in("status", [...TO_SIGN_STATUSES]))]);
+            return { ...leads, newMatches, ...(toSign === undefined ? {} : { toSign }) };
           })();
           const [notes, conn, pending] = await Promise.all([
             supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", userId).is("resolved_at", null).is("read_at", null).or(NOTIFICATION_TYPE_FILTER),

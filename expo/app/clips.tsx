@@ -1,4 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
+import { Rise, useRise } from "@/components/app/Rise";
 import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,6 +20,7 @@ import { useThemeColors } from "@/lib/theme";
 
 /** Clipurile mele: the clips the agent generated on the site, newest first, with the music each one used. */
 export default function ClipsScreen() {
+  const rise = useRise();
   const { fetchClips } = useStore();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
@@ -76,7 +78,7 @@ export default function ClipsScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <TopBar>
+      <TopBar icon="clips" title={CLIPS_TITLE}>
         <TopBarTitle>{CLIPS_TITLE}</TopBarTitle>
       </TopBar>
       {problem ? (
@@ -105,7 +107,11 @@ export default function ClipsScreen() {
           ListEmptyComponent={!loaded ? <RowsSkeleton label="Se încarcă clipurile" /> : <Empty title={loaded.empty} description="Clipurile pe care le generezi pe site apar aici." action={{ label: "Reîncarcă", onPress: () => load("first") }} />}
           ItemSeparatorComponent={Gap}
           ListFooterComponent={loadingMore ? <ActivityIndicator className="py-[16px]" color={colors.mutedForeground} /> : undefined}
-          renderItem={({ item }) => <ClipCard clip={item} onOpenProperty={(id) => router.push({ pathname: "/property/[id]", params: { id } })} />}
+          renderItem={({ item, index }) => (
+            <Rise by={rise} index={index}>
+              <ClipCard clip={item} onOpenProperty={(id) => router.push({ pathname: "/property/[id]", params: { id } })} />
+            </Rise>
+          )}
         />
       )}
     </View>

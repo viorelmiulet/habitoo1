@@ -1,4 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { Rise, useRise } from "@/components/app/Rise";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -37,6 +38,7 @@ type Loaded = { offers: CollabOffer[]; total: number; nextOffset: number | null 
 
 /** Colaborare: the partner agencies' offers, the proposals sent and the requests received — the site's three lists. */
 export default function CollaborationScreen() {
+  const rise = useRise();
   const params = useLocalSearchParams<{ tab?: string }>();
   const store = useStore();
   const colors = useThemeColors();
@@ -168,7 +170,7 @@ export default function CollaborationScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
-      <TopBar flush>
+      <TopBar flush icon="collaboration" title="Colaborare">
         <TopBarTitle>Colaborare</TopBarTitle>
         {tab === "offers" ? (
           <Pressable
@@ -235,7 +237,11 @@ export default function CollaborationScreen() {
                 }
                 ItemSeparatorComponent={Gap}
                 ListFooterComponent={loadingMore ? <ActivityIndicator className="py-[16px]" color={colors.mutedForeground} /> : undefined}
-                renderItem={({ item }) => <OfferCard offer={item} onPress={() => router.push({ pathname: "/collaboration/offer/[id]", params: { id: item.id } })} />}
+                renderItem={({ item, index }) => (
+            <Rise by={rise} index={index}>
+              <OfferCard offer={item} onPress={() => router.push({ pathname: "/collaboration/offer/[id]", params: { id: item.id } })} />
+            </Rise>
+          )}
               />
             )
           ) : proposalsProblem && !proposals ? (
@@ -266,7 +272,11 @@ export default function CollaborationScreen() {
                 )
               }
               ItemSeparatorComponent={Gap}
-              renderItem={({ item }) => <ProposalRow proposal={item} now={now} onPress={() => router.push({ pathname: "/collaboration/proposal/[id]", params: { id: item.id } })} />}
+              renderItem={({ item, index }) => (
+            <Rise by={rise} index={index}>
+              <ProposalRow proposal={item} now={now} onPress={() => router.push({ pathname: "/collaboration/proposal/[id]", params: { id: item.id } })} />
+            </Rise>
+          )}
             />
           )}
         </>

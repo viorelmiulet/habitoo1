@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { Rise, useRise } from "@/components/app/Rise";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, View } from "react-native";
 
@@ -29,6 +30,7 @@ const FILTERS: { label: string; value: Filter }[] = [
 ];
 
 export default function PropertiesScreen() {
+  const rise = useRise();
   const store = useStore();
   const pad = useTabPadding();
   const [query, setQuery] = useState(store.propertyFilter.q);
@@ -91,7 +93,11 @@ export default function PropertiesScreen() {
           )
         }
         ListFooterComponent={ready && store.propertiesLoading && store.properties.length > 0 ? <ActivityIndicator className="my-inset" /> : undefined}
-        renderItem={({ item }) => <PropertyRow property={item} />}
+        renderItem={({ item, index }) => (
+            <Rise by={rise} index={index}>
+              <PropertyRow property={item} />
+            </Rise>
+          )}
       />
       <TabActionFab action={tabAction} />
     </KeyboardAvoidingView>

@@ -1,6 +1,5 @@
 // The grid of Acasă: everything the app does beyond the bottom bar, one icon each, under the site's menu sections.
 // A function added to the phone gets an item here. No React Native imports: the rules run under `bun test`.
-import type { IconName } from "@/components/app/Icon";
 
 export interface GridItem {
   key: string;
@@ -8,7 +7,7 @@ export interface GridItem {
   label: string;
   /** The full name, for a screen reader. */
   name: string;
-  icon: IconName;
+  /** Its drawing and colours are in lib/home-icons.ts, by `key`. */
   pathname: "/habi" | "/calendar" | "/owner-listings" | "/collaboration" | "/developments" | "/acp" | "/studio" | "/floor-planner" | "/clips" | "/commissions" | "/reports" | "/goals" | "/contracts" | "/notification-settings" | "/team" | "/agency-settings" | "/tickets";
   params?: Record<string, string>;
 }
@@ -20,44 +19,44 @@ export interface GridGroup {
 }
 
 /** Habi stands first, before the groups. */
-export const GRID_LEAD: GridItem = { key: "habi", label: "Habi", name: "Habi – asistentul AI", icon: "sparkles", pathname: "/habi", params: { home: "1" } };
+export const GRID_LEAD: GridItem = { key: "habi", label: "Habi", name: "Habi – asistentul AI", pathname: "/habi", params: { home: "1" } };
 
 /** Notificările stay on the bell and the account on the initials, so neither is repeated here. */
 export const GRID_GROUPS: GridGroup[] = [
   {
     title: "Proprietăți",
     items: [
-      { key: "developments", label: "Ansambluri", name: "Ansambluri", icon: "building", pathname: "/developments" },
-      { key: "clips", label: "Clipurile mele", name: "Clipurile mele", icon: "play", pathname: "/clips" },
+      { key: "developments", label: "Ansambluri", name: "Ansambluri", pathname: "/developments" },
+      { key: "clips", label: "Clipurile mele", name: "Clipurile mele", pathname: "/clips" },
     ],
   },
   {
     title: "Organizare",
     items: [
-      { key: "calendar", label: "Calendar", name: "Calendar și activități", icon: "calendar", pathname: "/calendar" },
-      { key: "contracts", label: "Contracte", name: "Contracte", icon: "note", pathname: "/contracts" },
+      { key: "calendar", label: "Calendar", name: "Calendar și activități", pathname: "/calendar" },
+      { key: "contracts", label: "Contracte", name: "Contracte", pathname: "/contracts" },
     ],
   },
   {
     title: "Piață și marketing",
     items: [
-      { key: "collaboration", label: "Colaborare", name: "Colaborare", icon: "swap", pathname: "/collaboration" },
-      { key: "owner-listings", label: "Anunțuri particulari", name: "Anunțuri particulari", icon: "doc", pathname: "/owner-listings" },
-      { key: "acp", label: "ACP", name: "ACP – analiza comparativă de piață", icon: "trend", pathname: "/acp" },
-      { key: "studio", label: "Studio AI", name: "Studio AI", icon: "image", pathname: "/studio" },
-      { key: "floor-planner", label: "Floor Planner", name: "Floor Planner", icon: "plan", pathname: "/floor-planner" },
+      { key: "collaboration", label: "Colaborare", name: "Colaborare", pathname: "/collaboration" },
+      { key: "owner-listings", label: "Anunțuri particulari", name: "Anunțuri particulari", pathname: "/owner-listings" },
+      { key: "acp", label: "ACP", name: "ACP – analiza comparativă de piață", pathname: "/acp" },
+      { key: "studio", label: "Studio AI", name: "Studio AI", pathname: "/studio" },
+      { key: "floor-planner", label: "Floor Planner", name: "Floor Planner", pathname: "/floor-planner" },
     ],
   },
   {
     title: "Cont",
     items: [
-      { key: "commissions", label: "Comisioane", name: "Comisioane", icon: "card", pathname: "/commissions" },
-      { key: "reports", label: "Rapoarte", name: "Rapoarte", icon: "chart", pathname: "/reports" },
-      { key: "goals", label: "Obiective", name: "Obiective", icon: "target", pathname: "/goals" },
-      { key: "agency-settings", label: "Setări agenție", name: "Setări agenție", icon: "briefcase", pathname: "/agency-settings" },
-      { key: "team", label: "Agenți", name: "Agenți", icon: "users", pathname: "/team" },
-      { key: "tickets", label: "Tichetele mele", name: "Tichetele mele", icon: "chat", pathname: "/tickets" },
-      { key: "notification-settings", label: "Setări notificări", name: "Setări notificări", icon: "sliders", pathname: "/notification-settings" },
+      { key: "commissions", label: "Comisioane", name: "Comisioane", pathname: "/commissions" },
+      { key: "reports", label: "Rapoarte", name: "Rapoarte", pathname: "/reports" },
+      { key: "goals", label: "Obiective", name: "Obiective", pathname: "/goals" },
+      { key: "agency-settings", label: "Setări agenție", name: "Setări agenție", pathname: "/agency-settings" },
+      { key: "team", label: "Agenți", name: "Agenți", pathname: "/team" },
+      { key: "tickets", label: "Tichetele mele", name: "Tichetele mele", pathname: "/tickets" },
+      { key: "notification-settings", label: "Setări notificări", name: "Setări notificări", pathname: "/notification-settings" },
     ],
   },
 ];
@@ -82,8 +81,9 @@ export function homeGrid(rights: GridRights): GridGroup[] {
   return GRID_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => gridItemShown(item.key, rights)) })).filter((group) => group.items.length > 0);
 }
 
-/** The space between two icons of the grid, in points. */
-export const GRID_GAP = 8;
+/** The space between two icons on a row, in points, and between two rows, as in the approved model. */
+export const GRID_GAP = 6;
+export const GRID_ROW_GAP = 14;
 /** The size the names are written at, before the phone's text size is applied. */
 export const GRID_LABEL_SIZE = 12;
 /** The room the longest word of a name („Comisioane”, „particulari”) takes at that size, measured with a margin. */
@@ -91,7 +91,8 @@ export const GRID_WORD_WIDTH = 70;
 
 /** Each icon's width when `columns` of them share `width` points. */
 export function gridCellWidth(width: number, columns: number): number {
-  return Math.floor((width - GRID_GAP * (columns - 1)) / columns);
+  // To the half point, as the 82.5 of the model at four on a 384-point screen; never wider than the row allows.
+  return Math.floor(((width - GRID_GAP * (columns - 1)) / columns) * 2) / 2;
 }
 
 /**

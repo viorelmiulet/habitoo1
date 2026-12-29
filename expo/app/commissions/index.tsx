@@ -1,4 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
+import { Rise, useRise } from "@/components/app/Rise";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -35,6 +36,7 @@ import { useThemeColors } from "@/lib/theme";
 
 /** Comisioane: what the agent sees on the site's page — the list, the filters and the totals in the display currency. */
 export default function CommissionsScreen() {
+  const rise = useRise();
   const { fetchCommissions } = useStore();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -105,7 +107,7 @@ export default function CommissionsScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
-      <TopBar>
+      <TopBar icon="commissions" title={COMMISSIONS_TITLE}>
         <TopBarTitle>{COMMISSIONS_TITLE}</TopBarTitle>
       </TopBar>
       {problem ? (
@@ -181,7 +183,11 @@ export default function CommissionsScreen() {
                 </View>
               ) : undefined
             }
-            renderItem={({ item }) => <CommissionCard commission={item} onPress={() => router.push({ pathname: "/commissions/[id]", params: { id: item.id } })} />}
+            renderItem={({ item, index }) => (
+            <Rise by={rise} index={index}>
+              <CommissionCard commission={item} onPress={() => router.push({ pathname: "/commissions/[id]", params: { id: item.id } })} />
+            </Rise>
+          )}
           />
           <View className="border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
             <Button className="min-h-[52px]" onPress={() => router.push("/commissions/edit")}>

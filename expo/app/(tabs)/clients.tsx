@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { Rise, useRise } from "@/components/app/Rise";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 
@@ -31,6 +32,7 @@ const VIEWS: { label: string; value: View_ }[] = [
 type Row = { kind: "contact"; key: string; contact: Contact } | { kind: "request"; key: string; request: ClientRequest };
 
 export default function ClientsScreen() {
+  const rise = useRise();
   const store = useStore();
   const pad = useTabPadding();
   const [view, setView] = useState<View_>("contacts");
@@ -114,11 +116,15 @@ export default function ClientsScreen() {
         }
         ListFooterComponent={ready && more ? <ActivityIndicator className="my-inset" /> : undefined}
         renderItem={({ item, index }) => (
+          <Rise by={rise} index={index}>
+            {(
           // One white card for the whole list: the first and the last row round its corners.
           <View className={cn("mx-[20px] overflow-hidden bg-card", index === 0 && "rounded-t-[20px]", index === rows.length - 1 && "rounded-b-[20px]")}>
             {index > 0 ? <View className="ml-[70px] h-[1px] bg-border" /> : null}
             {item.kind === "contact" ? <ContactRow contact={item.contact} /> : <RequestRow request={item.request} card />}
           </View>
+        )}
+          </Rise>
         )}
       />
       <TabActionFab action={tabAction} />

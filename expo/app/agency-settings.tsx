@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Rise, useRise } from "@/components/app/Rise";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -24,6 +25,7 @@ const keyboard = (field: SettingsField) => (field.keyboard === "phone" ? "phone-
 
 /** Setări agenție: the agency's data, contact, logo and contract numbering, with one save button and the site's checks. */
 export default function AgencySettingsScreen() {
+  const rise = useRise();
   const { fetchAgencySettings, saveAgencySettings } = useStore();
   const insets = useSafeAreaInsets();
   const chrome = useChrome();
@@ -93,7 +95,7 @@ export default function AgencySettingsScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
-      <TopBar>
+      <TopBar icon="agency-settings" title={SETTINGS_TITLE}>
         <TopBarTitle>{SETTINGS_TITLE}</TopBarTitle>
       </TopBar>
       {problem ? (
@@ -106,8 +108,9 @@ export default function AgencySettingsScreen() {
         <>
           <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="never" contentContainerStyle={[readable, { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, gap: 14 }]}>
             {settings.readOnlyNote ? <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">{settings.readOnlyNote}</Text> : null}
-            {settings.groups.map((group) => (
-              <AdminCard key={group.title} title={group.title} description={group.description}>
+            {settings.groups.map((group, order) => (
+              <Rise key={group.title} by={rise} index={order}>
+              <AdminCard title={group.title} description={group.description}>
                 {group.lines.length > 0 ? (
                   <View className="overflow-hidden rounded-[14px] bg-secondary">
                     {group.lines.map((line, i) => (
@@ -134,6 +137,7 @@ export default function AgencySettingsScreen() {
                   </Field>
                 ))}
               </AdminCard>
+              </Rise>
             ))}
             <AdminCard title="Sigla agenției" description={settings.logo.note}>
               {logo || settings.logo.url ? <Photo url={logo?.uri ?? settings.logo.url} label="Sigla agenției" style={{ width: 120, height: 120, borderRadius: 16 }} /> : <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">Agenția nu are încă o siglă.</Text>}

@@ -147,6 +147,7 @@ export default function RootLayout() {
                         <Stack.Screen name="habi" options={{ headerShown: true, title: "Habi – asistentul AI" }} />
                         <Stack.Screen name="call-note" options={{ headerShown: true, title: "Notiță de apel" }} />
                         <Stack.Screen name="notifications" options={{ title: "Notificări" }} />
+                        <Stack.Screen name="today" options={{ title: "Astăzi" }} />
                         {/* „Mai mult” and the conversation screens are gone; an old address opens Acasă, or the lead or contact it was about. */}
                         <Stack.Screen name="more" options={{ title: "Acasă" }} />
                         <Stack.Screen name="owner-listings/index" options={{ title: "Anunțuri particulari" }} />

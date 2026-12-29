@@ -1,4 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
+import { Rise, useRise } from "@/components/app/Rise";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -37,6 +38,7 @@ import { useThemeColors } from "@/lib/theme";
 
 /** Contracte: the documents the agent sees on the site too, searched by title and filtered by type and state. */
 export default function ContractsScreen() {
+  const rise = useRise();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -143,7 +145,7 @@ export default function ContractsScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
-      <TopBar flush>
+      <TopBar flush icon="contracts" title="Contracte">
         <TopBarTitle>Contracte</TopBarTitle>
         <Pressable
           accessibilityRole="button"
@@ -186,7 +188,11 @@ export default function ContractsScreen() {
           ListFooterComponent={
             loaded?.truncated ? <Text className="pt-[14px] font-m text-[13px] leading-[18px] text-muted-foreground">{CONTRACTS_TRUNCATED_NOTE}</Text> : undefined
           }
-          renderItem={({ item }) => <ContractCard contract={item} now={now} />}
+          renderItem={({ item, index }) => (
+            <Rise by={rise} index={index}>
+              <ContractCard contract={item} now={now} />
+            </Rise>
+          )}
         />
       )}
       {problem ? null : (

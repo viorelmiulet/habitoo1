@@ -1,4 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
+import { Rise, useRise } from "@/components/app/Rise";
 import { useCallback, useRef, useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,6 +19,7 @@ import { useThemeColors } from "@/lib/theme";
 
 /** Tichetele mele: the conversations with Habitoo support the agent may see on the site, newest first. */
 export default function TicketsScreen() {
+  const rise = useRise();
   const { fetchTickets } = useStore();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
@@ -62,7 +64,7 @@ export default function TicketsScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <TopBar>
+      <TopBar icon="tickets" title={TICKETS_TITLE}>
         <TopBarTitle>{TICKETS_TITLE}</TopBarTitle>
       </TopBar>
       {problem ? (
@@ -78,7 +80,11 @@ export default function TicketsScreen() {
             ListHeaderComponent={tickets && some ? <Text className="pb-[14px] font-m text-[14px] leading-[20px] text-muted-foreground">{tickets.description}</Text> : undefined}
             ListEmptyComponent={!tickets ? <AdminSkeleton label="Se încarcă tichetele" /> : <Empty title={tickets.empty.title} description={tickets.empty.description} action={{ label: TICKET_NEW, onPress: add }} />}
             ItemSeparatorComponent={Gap}
-            renderItem={({ item }) => <TicketCard ticket={item} onPress={() => router.push({ pathname: "/tickets/[id]", params: { id: item.id } })} />}
+            renderItem={({ item, index }) => (
+            <Rise by={rise} index={index}>
+              <TicketCard ticket={item} onPress={() => router.push({ pathname: "/tickets/[id]", params: { id: item.id } })} />
+            </Rise>
+          )}
           />
           {some ? (
             <View className="border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>

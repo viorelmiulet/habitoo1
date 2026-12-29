@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { agoWords, daySummary, daySummaryParts, greeting, matchWaiting, newLeadsLabel, newMatchesLabel, soonLabel, tally, waitingRows } from "./home";
+import { agoWords, daySummary, daySummaryParts, greeting, hello, matchWaiting, newLeadsLabel, newMatchesLabel, soonLabel, tally, waitingRows } from "./home";
 import { TABS } from "./tabs";
 
 const at = (hour: number, minute: number) => new Date(2026, 11, 23, hour, minute);
@@ -132,4 +132,11 @@ test("the matches row names the request, the client when the request is not at h
   expect(waitingRows({ newMatches: 3 }, NOW, { matches: two })[0]?.subtitle).toBe("pentru 2 cereri");
   expect(matchWaiting([], requests)).toBeNull();
   expect(matchWaiting(null, requests)).toBeNull();
+});
+
+test("the greeting of Acasă is the model's: „Bună” and the first name", () => {
+  expect(hello("Andrei Popescu")).toBe("Bună, Andrei");
+  expect(hello("  Ana   Exemplu ")).toBe("Bună, Ana");
+  expect(hello(null)).toBe("Bună");
+  expect(hello("   ")).toBe("Bună");
 });

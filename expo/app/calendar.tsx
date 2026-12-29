@@ -1,4 +1,6 @@
 import { router, Stack } from "expo-router";
+import { FunctionTitle } from "@/components/app/TopBar";
+import { Rise, useRise } from "@/components/app/Rise";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -41,6 +43,7 @@ const addMonths = ({ year, month }: YearMonth, n: number): YearMonth => {
 
 /** The agent's calendar and the Activități list, as on the site. */
 export default function CalendarScreen() {
+  const rise = useRise();
   const store = useStore();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -146,7 +149,7 @@ export default function CalendarScreen() {
       onEndReached={loadMore}
       ListHeaderComponent={
         <View>
-          <Stack.Screen options={{ title: "Calendar" }} />
+          <Stack.Screen options={{ title: "Calendar", headerTitle: () => <FunctionTitle icon="calendar" title="Calendar" /> }} />
           <HeaderActions actions={[{ label: "Activitate nouă", icon: "plus", android: "add", onPress: add }]} />
           <View className="gap-item px-margin">
             <SegmentedControl options={VIEWS} value={view} onChange={setView} />
@@ -192,15 +195,17 @@ export default function CalendarScreen() {
         )
       }
       ListFooterComponent={view === "list" && more ? <ActivityIndicator className="my-inset" /> : undefined}
-      renderItem={({ item }) =>
-        item.kind === "title" ? (
+      renderItem={({ item, index }) => (
+          <Rise by={rise} index={index}>
+            {item.kind === "title" ? (
           <Text accessibilityRole="header" className="mt-item px-margin font-mb text-[17px] leading-[22px] text-muted-foreground">
             {item.text}
           </Text>
         ) : (
           <ActivityRow activity={item.activity} now={now} showDay={item.showDay} showAgent={!mine} />
-        )
-      }
+        )}
+          </Rise>
+        )}
     />
   );
 }

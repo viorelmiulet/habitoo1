@@ -1,4 +1,5 @@
 import * as Crypto from "expo-crypto";
+import { Rise, useRise } from "@/components/app/Rise";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, RefreshControl, Share, View } from "react-native";
@@ -55,6 +56,7 @@ import { useChrome, useThemeColors } from "@/lib/theme";
 
 /** Studio AI: the site's three operations on a photograph from the phone, with the cost said before and the results under the form. */
 export default function StudioScreen() {
+  const rise = useRise();
   const { fetchStudio, startStudio, refreshStudioItem, deleteStudioItem } = useStore();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
@@ -173,7 +175,7 @@ export default function StudioScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
-      <TopBar>
+      <TopBar icon="studio" title={STUDIO_TITLE}>
         <TopBarTitle>{STUDIO_TITLE}</TopBarTitle>
       </TopBar>
       {problem ? (
@@ -268,7 +270,11 @@ export default function StudioScreen() {
               </View>
             ) : undefined
           }
-          renderItem={({ item }) => <StudioCard item={item} onOpen={open} onShare={share} onDelete={setToDelete} />}
+          renderItem={({ item, index }) => (
+            <Rise by={rise} index={index}>
+              <StudioCard item={item} onOpen={open} onShare={share} onDelete={setToDelete} />
+            </Rise>
+          )}
         />
       )}
       <ConfirmModal question={toDelete ? STUDIO_DELETE.question : null} warning={STUDIO_DELETE.warning} confirm={STUDIO_DELETE.confirm} busy={deleting} busyLabel="Se șterge…" onConfirm={remove} onCancel={() => setToDelete(null)} />

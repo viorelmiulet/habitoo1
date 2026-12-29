@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Rise, useRise } from "@/components/app/Rise";
 import { FlatList, KeyboardAvoidingView, Platform, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -16,6 +17,7 @@ import { useThemeColors } from "@/lib/theme";
 
 /** Rapoarte: the site's „Rezumat” — the same periods, filters and figures, with bars that read on a phone. */
 export default function ReportsScreen() {
+  const rise = useRise();
   const { fetchReports } = useStore();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
@@ -69,7 +71,7 @@ export default function ReportsScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
-      <TopBar>
+      <TopBar icon="reports" title={REPORTS_TITLE}>
         <TopBarTitle>{REPORTS_TITLE}</TopBarTitle>
       </TopBar>
       {problem ? (
@@ -153,7 +155,11 @@ export default function ReportsScreen() {
               </View>
             ) : undefined
           }
-          renderItem={({ item }) => <AgentStats name={item.name} columns={shown?.agents.columns ?? []} values={item.values} />}
+          renderItem={({ item, index }) => (
+            <Rise by={rise} index={index}>
+              <AgentStats name={item.name} columns={shown?.agents.columns ?? []} values={item.values} />
+            </Rise>
+          )}
         />
       )}
     </KeyboardAvoidingView>

@@ -4,21 +4,49 @@ import { useEffect, useState } from "react";
 import { Keyboard, Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Icon } from "@/components/app/Icon";
+import Svg, { Circle, Path, Rect } from "react-native-svg";
+
 import { Text } from "@/components/ui/Text";
 import { whole } from "@/lib/home";
 import { badgeText } from "@/lib/inbox";
 import { useStore } from "@/lib/store";
 import { tabAction, TABS } from "@/lib/tabs";
-import { brand, useChrome, useThemeColors } from "@/lib/theme";
+import { useChrome, useThemeColors } from "@/lib/theme";
 import { useToastClearance } from "@/lib/toast-clearance";
 
-// The bar's own height above the phone's bottom edge: a 1 pt line, 6 pt of air and the 55 pt row of tabs.
-const BAR = 62;
+// The bar as the approved model draws it: 82 pt tall on a phone without a home indicator, 9 pt above the icons.
+const BAR = 60;
 
-/** How far the bar's ground runs under the row: the home indicator sits in it, 22 pt on an iPhone. */
+/** How far the bar's ground runs under the row: the home indicator sits in it, 22 pt at the least, as in the model. */
 function barFoot(bottomInset: number): number {
-  return Math.max(bottomInset - 12, 10);
+  return Math.max(bottomInset - 12, 22);
+}
+
+// The model's own line drawings for the bar: a 24-unit grid, 2-unit lines, round caps and joins.
+type TabName = (typeof TABS)[number]["name"];
+function TabGlyph({ name, color }: { name: TabName | "plus"; color: string }) {
+  const line = { stroke: color, strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: "none" };
+  const size = name === "plus" ? 26 : 25;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      {name === "index" ? <Path d="m3 11 9-8 9 8v10h-6v-6H9v6H3z" {...line} /> : null}
+      {name === "properties" ? <Path d="M4 21V4h9v17M13 9h7v12M2 21h20M7 8h3M7 12h3M7 16h3" {...line} /> : null}
+      {name === "leads" ? (
+        <>
+          <Circle cx={9} cy={8} r={4} {...line} />
+          <Path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 15a7 7 0 0 1 4 6" {...line} />
+        </>
+      ) : null}
+      {name === "clients" ? (
+        <>
+          <Rect x={2} y={4} width={20} height={16} rx={3} {...line} />
+          <Circle cx={8} cy={11} r={2} {...line} />
+          <Path d="M5 16a3 3 0 0 1 6 0M14 10h5M14 14h4" {...line} />
+        </>
+      ) : null}
+      {name === "plus" ? <Path d="M12 4v16M4 12h16" {...line} /> : null}
+    </Svg>
+  );
 }
 
 /** Android resizes the window for the keyboard, which would lift the bar above it: the bar steps aside while the keyboard is up. */
@@ -37,8 +65,8 @@ function useKeyboardUp(): boolean {
 }
 
 /**
- * The app's bottom bar, the same on iPhone, Android and Quick view: two tabs, the „+” of „Adăugare rapidă” in the
- * middle, two tabs. The selected tab stands on a soft pill; „Lead-uri” carries the count of new leads.
+ * The app's bottom bar, the same on iPhone, Android and Quick view, as in the approved model: two tabs, the round „+”
+ * of „Adăugare rapidă” in the middle, two tabs. The selected tab takes the accent; „Lead-uri” carries the count of new leads.
  */
 export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const colors = useThemeColors();
@@ -52,13 +80,13 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
   const newLeads = badgeText(whole(store.inbox.newLeads));
   if (keyboardUp) return null;
 
-  const tab = (name: (typeof TABS)[number]["name"]) => {
+  const tab = (name: TabName) => {
     const route = state.routes.find((r) => r.name === name);
     const spec = TABS.find((t) => t.name === name);
     if (!route || !spec) return <View key={name} className="flex-1" />;
     const focused = state.routes[state.index]?.key === route.key;
     const { options } = descriptors[route.key];
-    const tint = focused ? colors.primary : colors.mutedForeground;
+    const tint = focused ? colors.primary : chrome.quiet;
     const badge = name === "leads" ? newLeads : null;
     const onPress = () => {
       const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
@@ -72,17 +100,17 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
         aria-selected={focused}
         accessibilityLabel={options.tabBarAccessibilityLabel ?? (badge ? `${spec.title}, ${badge} noi` : spec.title)}
         onPress={onPress}
-        className="flex-1 items-center justify-center gap-[2px] active:opacity-70"
+        className="min-h-[48px] flex-1 items-center gap-[3px] active:opacity-70"
       >
-        <View className="h-[30px] w-[52px] items-center justify-center rounded-full" style={focused ? { backgroundColor: chrome.tabPill } : undefined}>
-          <Icon name={spec.icon} size={22} color={tint} weight={focused ? 2 : 1.8} />
+        <View>
+          <TabGlyph name={name} color={tint} />
           {badge ? (
-            <View className="absolute right-[6px] top-[-2px] h-[16px] min-w-[20px] items-center justify-center rounded-full bg-destructive px-[2px]">
+            <View className="absolute right-[-12px] top-[-4px] h-[16px] min-w-[20px] items-center justify-center rounded-full bg-destructive px-[2px]">
               <Text className="font-mx text-[11px] leading-[16px] text-destructive-foreground">{badge}</Text>
             </View>
           ) : null}
         </View>
-        <Text numberOfLines={1} className={focused ? "font-mx text-[11.5px] leading-[16px]" : "font-ms text-[11.5px] leading-[16px]"} style={{ color: tint }}>
+        <Text numberOfLines={1} className="font-mb text-[11px] leading-[16.5px]" style={{ color: tint }}>
           {spec.title}
         </Text>
       </Pressable>
@@ -92,27 +120,20 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
   return (
     <View
       accessibilityRole="tablist"
-      className="flex-row items-center border-t border-border px-[8px] pt-[6px]"
-      style={{ height: BAR + foot, paddingBottom: foot, backgroundColor: chrome.bar }}
+      className="flex-row items-start border-t px-[6px] pt-[9px]"
+      style={{ height: BAR + foot, backgroundColor: colors.card, borderColor: chrome.line }}
     >
       {tab("index")}
       {tab("properties")}
-      <View className="flex-1 items-center justify-center">
+      <View className="flex-1 items-center">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={tabAction.title}
           onPress={() => router.push(tabAction.href)}
-          className="h-[54px] w-[54px] items-center justify-center rounded-full active:opacity-80"
-          style={{
-            backgroundColor: chrome.accent,
-            shadowColor: brand.navy,
-            shadowOpacity: 0.28,
-            shadowRadius: 14,
-            shadowOffset: { width: 0, height: 6 },
-            elevation: 6,
-          }}
+          className="mt-[-4px] h-[52px] w-[52px] items-center justify-center rounded-full active:opacity-80"
+          style={{ backgroundColor: chrome.accent }}
         >
-          <Icon name="plus" size={26} color={chrome.onAccent} weight={2.4} />
+          <TabGlyph name="plus" color={chrome.onAccent} />
         </Pressable>
       </View>
       {tab("leads")}

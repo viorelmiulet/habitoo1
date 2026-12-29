@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { HOME_ICON_OF } from "./home-icons";
 import { GRID_GAP, GRID_GROUPS, GRID_LEAD, GRID_WORD_WIDTH, gridCellWidth, gridColumns, gridItemShown, homeGrid } from "./home-grid";
 
 const labels = (rights: Parameters<typeof homeGrid>[0]) => homeGrid(rights).map((group) => [group.title, group.items.map((item) => item.label)]);
@@ -46,8 +47,8 @@ describe("grila de pe Acasă", () => {
     expect(all.some((item) => /whatsapp/i.test(`${item.key} ${item.label} ${item.name}`))).toBe(false);
     expect(GRID_GROUPS[3]?.items.at(-1)).toMatchObject({ key: "notification-settings", label: "Setări notificări", pathname: "/notification-settings" });
     expect(new Set(all.map((item) => item.key)).size).toBe(all.length);
-    // Fiecare funcție are desenul ei: două pictograme nu arată la fel.
-    expect(new Set(all.map((item) => item.icon)).size).toBe(all.length);
+    // Fiecare funcție are desenul ei: două pictograme nu arată la fel (lib/home-icons.test.ts le compară pe toate).
+    expect(new Set(all.map((item) => HOME_ICON_OF[item.key])).size).toBe(all.length);
   });
 
   test("numele scurt are cel mult două cuvinte, deci cel mult două rânduri", () => {

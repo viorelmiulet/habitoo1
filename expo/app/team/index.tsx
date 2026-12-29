@@ -1,4 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
+import { Rise, useRise } from "@/components/app/Rise";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -22,6 +23,7 @@ import { useThemeColors } from "@/lib/theme";
 
 /** Agenți: the agency's team as on the site, for its administrator: seats, who is active or invited, and the way to invite. */
 export default function TeamScreen() {
+  const rise = useRise();
   const { fetchTeam } = useStore();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
@@ -67,7 +69,7 @@ export default function TeamScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
-      <TopBar>
+      <TopBar icon="team" title={TEAM_TITLE}>
         <TopBarTitle>{TEAM_TITLE}</TopBarTitle>
       </TopBar>
       {problem ? (
@@ -124,7 +126,11 @@ export default function TeamScreen() {
                 </View>
               ) : undefined
             }
-            renderItem={({ item }) => <MemberRow member={item} onPress={() => router.push({ pathname: "/team/[id]", params: { id: item.id } })} />}
+            renderItem={({ item, index }) => (
+            <Rise by={rise} index={index}>
+              <MemberRow member={item} onPress={() => router.push({ pathname: "/team/[id]", params: { id: item.id } })} />
+            </Rise>
+          )}
           />
           {team ? (
             <View className="border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { ListNotificationsOutput, PortalDay } from "@/lib/api-schemas/mobile";
+import { InboxCounts, ListNotificationsOutput, PortalDay } from "@/lib/api-schemas/mobile";
 
-import { bucharestDay, portalDayGroups, portalDayKind, republishBatchId, type PortalDayRow, isPortalNotificationType, MOBILE_WHATSAPP_NOT_CONNECTED, NON_PORTAL_NOTIFICATION_FILTER, notificationKind, PORTAL_NOTIFICATION_PATTERN, notificationOpens, notificationWebUrl, toMobileThread, whatsappStatus, whatsappTarget } from "./mobile-inbox";
+import { TO_SIGN_STATUSES, toSignCount, bucharestDay, portalDayGroups, portalDayKind, republishBatchId, type PortalDayRow, isPortalNotificationType, MOBILE_WHATSAPP_NOT_CONNECTED, NON_PORTAL_NOTIFICATION_FILTER, notificationKind, PORTAL_NOTIFICATION_PATTERN, notificationOpens, notificationWebUrl, toMobileThread, whatsappStatus, whatsappTarget } from "./mobile-inbox";
 
 const ID = "3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
 const NOW = Date.parse("2026-12-20T10:00:00Z");
@@ -227,5 +227,28 @@ describe("notificările de portal pe zile (PT1a)", () => {
     const failed = portalDayGroups(rows.filter((r) => r.type === "portal_failure"), reports, PT_NOW);
     expect(failed.map((g) => g.day)).toEqual(["2026-12-24", "2026-12-23", "2026-12-22", "2026-12-21", "2026-12-20", "2026-12-19", "2026-12-18"]);
     expect(portalDayGroups(rows.filter((r) => r.type === "portal_failure"), reports, PT_NOW, { incompleteDay: "2026-12-21" }).map((g) => g.day)).toEqual(["2026-12-24", "2026-12-23", "2026-12-22"]);
+  });
+});
+
+describe("cifra „de semnat” de pe Acasă", () => {
+  const OLD = { notifications: 2, whatsapp: 0, whatsappConnected: false, newLeads: 4, oldestNewLeadAt: null, newMatches: 1 };
+
+  it("numără contractele trimise la semnat și nesemnate complet", async () => {
+    expect([...TO_SIGN_STATUSES]).toEqual(["pending_signature", "partially_signed"]);
+    expect(await toSignCount(() => Promise.resolve({ count: 3, error: null }))).toBe(3);
+    expect(await toSignCount(() => Promise.resolve({ count: 0, error: null }))).toBe(0);
+  });
+
+  it("o eroare lasă cifra nespusă, nu zero", async () => {
+    expect(await toSignCount(() => Promise.resolve({ count: null, error: { message: "permission denied" } }))).toBeUndefined();
+    expect(await toSignCount(() => Promise.resolve({ count: null, error: null }))).toBeUndefined();
+    expect(await toSignCount(() => Promise.reject(new Error("timeout")))).toBeUndefined();
+    expect(await toSignCount(() => { throw new Error("sincron"); })).toBeUndefined();
+  });
+
+  it("câmpul este opțional: răspunsul vechi rămâne valid, iar cel nou îl poartă", () => {
+    expect(InboxCounts.parse(OLD)).toEqual(OLD);
+    expect(InboxCounts.parse({ ...OLD, toSign: 2 })).toEqual({ ...OLD, toSign: 2 });
+    expect(InboxCounts.safeParse({ ...OLD, toSign: "2" }).success).toBe(false);
   });
 });

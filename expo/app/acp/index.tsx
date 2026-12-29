@@ -1,4 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { Rise, useRise } from "@/components/app/Rise";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,6 +22,7 @@ import { useThemeColors } from "@/lib/theme";
 
 /** ACP: the analyses the agent sees on the site, newest first, searched by title; from a property, only its own. */
 export default function AcpListScreen() {
+  const rise = useRise();
   const { propertyId, propertyTitle } = useLocalSearchParams<{ propertyId?: string; propertyTitle?: string }>();
   const { fetchAcpList } = useStore();
   const colors = useThemeColors();
@@ -97,7 +99,7 @@ export default function AcpListScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
-      <TopBar>
+      <TopBar icon="acp" title={ACP_LIST_TITLE}>
         <TopBarTitle>{ACP_LIST_TITLE}</TopBarTitle>
       </TopBar>
       {problem ? (
@@ -135,7 +137,11 @@ export default function AcpListScreen() {
           }
           ItemSeparatorComponent={Gap}
           ListFooterComponent={loadingMore ? <ActivityIndicator className="py-[16px]" color={colors.mutedForeground} /> : undefined}
-          renderItem={({ item }) => <AcpRow analysis={item} onPress={() => router.push({ pathname: "/acp/[id]", params: { id: item.id } })} />}
+          renderItem={({ item, index }) => (
+            <Rise by={rise} index={index}>
+              <AcpRow analysis={item} onPress={() => router.push({ pathname: "/acp/[id]", params: { id: item.id } })} />
+            </Rise>
+          )}
         />
       )}
       {problem ? null : (

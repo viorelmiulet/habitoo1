@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { Rise, useRise } from "@/components/app/Rise";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 
@@ -42,6 +43,7 @@ function leadRows(leads: Lead[]): Row[] {
 }
 
 export default function LeadsScreen() {
+  const rise = useRise();
   const store = useStore();
   const pad = useTabPadding();
   const now = useNow("minute");
@@ -195,8 +197,9 @@ export default function LeadsScreen() {
             <ActivityIndicator className="my-inset" />
           ) : undefined
         }
-        renderItem={({ item }) =>
-          item.kind === "stage" ? (
+        renderItem={({ item, index }) => (
+          <Rise by={rise} index={index}>
+            {item.kind === "stage" ? (
             <Text accessibilityRole="header" className="mt-[14px] px-[20px] pb-[10px] font-mb text-[15px] leading-[20px] text-foreground" numberOfLines={1}>
               {item.label}
               <Text className="font-m text-[15px] leading-[20px] text-muted-foreground">
@@ -213,8 +216,9 @@ export default function LeadsScreen() {
               {item.first ? null : <View className="ml-[70px] h-[1px] bg-border" />}
               <LeadRow lead={item.lead} now={now} />
             </View>
-          )
-        }
+          )}
+          </Rise>
+        )}
       />
       <TabActionFab action={tabAction} />
     </KeyboardAvoidingView>

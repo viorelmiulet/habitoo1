@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Rise, useRise } from "@/components/app/Rise";
 import { Linking, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -14,6 +15,7 @@ import { brand, useThemeColors } from "@/lib/theme";
 
 /** What the phone tells the agent about, and when. Today: the reminders before viewings, scheduled on this phone. */
 export default function NotificationSettingsScreen() {
+  const rise = useRise();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -49,11 +51,12 @@ export default function NotificationSettingsScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <TopBar>
+      <TopBar icon="notification-settings" title="Setări notificări">
         <TopBarTitle>Setări notificări</TopBarTitle>
       </TopBar>
       <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={[readable, { paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24, gap: 12 }]}>
         {/* In the dark appearance the plate has an edge; its padding gives the point back, so nothing below moves. */}
+        <Rise by={rise} index={0}>
         <View className="flex-row items-center gap-[12px] rounded-[20px] bg-plate px-[16px] py-[14px] dark:border dark:border-border dark:px-[15px] dark:py-[13px]">
           <View className="h-[40px] w-[40px] items-center justify-center rounded-full" style={{ backgroundColor: plate.active ? brand.brass : "rgba(255, 255, 255, 0.12)" }}>
             <Icon name={plate.active ? "check" : "bell"} size={22} color={plate.active ? brand.navy : brand.onPlate} weight={plate.active ? 2.6 : 1.9} />
@@ -63,8 +66,9 @@ export default function NotificationSettingsScreen() {
             <Text className="font-m text-[13px] leading-[18px] text-on-plate-muted">{plate.detail}</Text>
           </View>
         </View>
+        </Rise>
 
-        <View className="gap-[8px]">
+        <Rise by={rise} index={1} style={{ gap: 8 }}>
           <Text accessibilityRole="header" className="mt-[4px] font-mb text-[13px] leading-[18px] text-muted-foreground">
             Ce vrei să primești
           </Text>
@@ -78,7 +82,7 @@ export default function NotificationSettingsScreen() {
             </View>
           </View>
           {reminders.note ? <Text className="mx-[2px] font-m text-[13px] leading-[18px] text-muted-foreground">{reminders.note}</Text> : null}
-        </View>
+        </Rise>
 
         {reminders.settings ? (
           <Pressable

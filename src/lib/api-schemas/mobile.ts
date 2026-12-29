@@ -469,6 +469,8 @@ export const InboxCounts = z.object({
   oldestNewLeadAt: timestamp.nullable(),
   /** Potrivirile cu starea `new` pe care le vede agentul. */
   newMatches: z.number(),
+  /** Contractele trimise la semnat și încă nesemnate complet, pe care le vede agentul; lipsește când nu au putut fi numărate. */
+  toSign: z.number().optional(),
 });
 
 /** Clientul unei conversații: exact una dintre cele trei chei. */

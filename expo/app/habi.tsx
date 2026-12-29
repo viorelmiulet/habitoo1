@@ -1,4 +1,5 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
+import { FunctionTitle } from "@/components/app/TopBar";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Share, View } from "react-native";
@@ -122,7 +123,7 @@ export default function HabiScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0} className="bg-background">
-      <Stack.Screen options={{ title: "Habi – asistentul AI" }} />
+      <Stack.Screen options={{ title: "Habi – asistentul AI", headerTitle: () => <FunctionTitle icon="habi" title="Habi – asistentul AI" /> }} />
       <HeaderActions actions={actions} />
       {failed ? (
         <LoadError message={failed} onRetry={load} />

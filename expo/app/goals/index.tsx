@@ -1,4 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
+import { Rise, useRise } from "@/components/app/Rise";
 import { useCallback, useRef, useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,6 +19,7 @@ import { useThemeColors } from "@/lib/theme";
 
 /** Obiective: the monthly targets the agent sees on the site, with the progress the CRM computed from real data. */
 export default function GoalsScreen() {
+  const rise = useRise();
   const { fetchGoals } = useStore();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
@@ -61,7 +63,7 @@ export default function GoalsScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <TopBar>
+      <TopBar icon="goals" title={GOALS_TITLE}>
         <TopBarTitle>{GOALS_TITLE}</TopBarTitle>
       </TopBar>
       {problem ? (
@@ -103,7 +105,9 @@ export default function GoalsScreen() {
                 </View>
               ) : undefined
             }
-            renderItem={({ item }) => (
+            renderItem={({ item, index }) => (
+          <Rise by={rise} index={index}>
+            {(
               <View className="gap-[10px]">
                 <View className="flex-row items-baseline justify-between gap-[8px]">
                   <Text accessibilityRole="header" className="flex-1 font-mb text-[16px] leading-[22px] text-foreground">
@@ -116,6 +120,8 @@ export default function GoalsScreen() {
                 ))}
               </View>
             )}
+          </Rise>
+        )}
           />
           {goals?.canManage ? (
             <View className="border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>

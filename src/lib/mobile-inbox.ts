@@ -7,6 +7,22 @@ import { isWithinWhatsappWindow, WHATSAPP_NO_PHONE_MESSAGE, WHATSAPP_WINDOW_EXPI
 export const NOTIFICATION_TYPE_FILTER = "type.is.null,type.neq.portal_publish_done";
 export const NOTIFICATIONS_PAGE = 50;
 
+/** Stările în care un contract așteaptă semnături: cifra „de semnat” de pe Acasă. */
+export const TO_SIGN_STATUSES = ["pending_signature", "partially_signed"] as const;
+
+/**
+ * Contractele de semnat. `read` numără prin clientul apelantului, deci vede exact contractele din lista lui.
+ * O eroare lasă cifra nespusă (`undefined`), nu zero: telefonul arată „–”.
+ */
+export async function toSignCount(read: () => PromiseLike<{ count: number | null; error: unknown }>): Promise<number | undefined> {
+  try {
+    const { count, error } = await read();
+    return error || typeof count !== "number" || !Number.isFinite(count) || count < 0 ? undefined : Math.floor(count);
+  } catch {
+    return undefined;
+  }
+}
+
 export type NotificationKind = "lead" | "match" | "activity" | "portal" | "other";
 
 /**

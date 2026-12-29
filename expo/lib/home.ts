@@ -12,6 +12,12 @@ export function greeting(now: Date, name?: string | null): string {
   return firstName ? `${hello}, ${firstName}` : hello;
 }
 
+/** The greeting of Acasă, as in the approved model: „Bună, Andrei”; „Bună” while the name is not known. */
+export function hello(name?: string | null): string {
+  const firstName = (name ?? "").trim().split(/\s+/)[0] ?? "";
+  return firstName ? `Bună, ${firstName}` : "Bună";
+}
+
 /** A count that may be missing (an older server) or broken: a whole number, never below zero. */
 export function whole(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
@@ -147,4 +153,46 @@ export function waitingRows(counts: WaitingCounts, now: Date, details: WaitingDe
     rows.push({ key: "matches", title: tally(matches, "potrivire nouă", "potriviri noi"), subtitle: matchesFor(details.matches), icon: "sparkles", tone: "teal", pathname: "/clients" });
   }
   return rows;
+}
+
+/** What a figure of Acasă shows while its number is not known: still loading, the load failed, or an older server does not send it. */
+export const NO_FIGURE = "–";
+
+export interface HomeFigure {
+  key: "leads" | "viewings" | "sign";
+  /** The number, or `NO_FIGURE`. */
+  value: string;
+  /** The words under it, as in the approved model. */
+  label: string;
+  /** What it opens. */
+  pathname: "/leads" | "/today" | "/contracts";
+  /** The whole figure for a screen reader. */
+  said: string;
+}
+
+export interface HomeFigureInput {
+  /** The first load of the agency's data (the viewings come with it). */
+  state: "loading" | "ready" | "error" | "unavailable";
+  /** Whether the CRM has answered the counts at least once. */
+  countsReady: boolean;
+  newLeads?: number | null;
+  /** Missing on a server older than the figure. */
+  toSign?: number | null;
+  /** The viewings of today, done or not. */
+  viewingsToday: number;
+}
+
+const known = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
+
+/** The three figures of Acasă, in the model's order. A number that is not known shows „–”; each still opens its screen. */
+export function homeFigures(input: HomeFigureInput): HomeFigure[] {
+  const leads = input.countsReady && known(input.newLeads) ? String(Math.floor(input.newLeads)) : NO_FIGURE;
+  const viewings = input.state === "ready" && known(input.viewingsToday) ? String(Math.floor(input.viewingsToday)) : NO_FIGURE;
+  const sign = input.countsReady && known(input.toSign) ? String(Math.floor(input.toSign)) : NO_FIGURE;
+  const said = (value: string, label: string, opens: string) => `${value === NO_FIGURE ? "Număr necunoscut" : value} ${label}. Deschide ${opens}`;
+  return [
+    { key: "leads", value: leads, label: "lead-uri noi", pathname: "/leads", said: said(leads, "lead-uri noi", "Lead-uri") },
+    { key: "viewings", value: viewings, label: "vizionări azi", pathname: "/today", said: said(viewings, "vizionări azi", "Astăzi") },
+    { key: "sign", value: sign, label: "de semnat", pathname: "/contracts", said: said(sign, "de semnat", "Contracte") },
+  ];
 }

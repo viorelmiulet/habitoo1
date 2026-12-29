@@ -1,4 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
+import { Rise, useRise } from "@/components/app/Rise";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,6 +22,7 @@ type Loaded = Pick<DevelopmentPage, "total" | "nextOffset" | "statuses" | "canRe
 
 /** Ansambluri: the agency's developments, searched and filtered by status as on the site. */
 export default function DevelopmentsScreen() {
+  const rise = useRise();
   const { developmentFilters: filters, setDevelopmentFilters, fetchDevelopments } = useStore();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -103,7 +105,7 @@ export default function DevelopmentsScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
-      <TopBar>
+      <TopBar icon="developments" title="Ansambluri">
         <TopBarTitle>Ansambluri</TopBarTitle>
       </TopBar>
       {problem ? (
@@ -154,7 +156,11 @@ export default function DevelopmentsScreen() {
               <Text className="pt-[16px] text-center font-m text-[13px] leading-[18px] text-muted-foreground">{loaded.webNote}</Text>
             ) : undefined
           }
-          renderItem={({ item }) => <DevelopmentCard development={item} onPress={() => router.push({ pathname: "/developments/[id]", params: { id: item.id } })} />}
+          renderItem={({ item, index }) => (
+            <Rise by={rise} index={index}>
+              <DevelopmentCard development={item} onPress={() => router.push({ pathname: "/developments/[id]", params: { id: item.id } })} />
+            </Rise>
+          )}
         />
       )}
     </KeyboardAvoidingView>

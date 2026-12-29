@@ -1,4 +1,5 @@
 import * as Crypto from "expo-crypto";
+import { Rise, useRise } from "@/components/app/Rise";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { FlatList, type FlatList as FlatListType, RefreshControl, Share, View } from "react-native";
@@ -49,6 +50,7 @@ import { useThemeColors } from "@/lib/theme";
 
 /** Floor Planner: a 3D plan from the photograph of the apartment's sketch, with its cost said on the button, and the plans made so far. */
 export default function FloorPlannerScreen() {
+  const rise = useRise();
   const { fetchFloorPlans, startFloorPlan, fetchFloorPlan, deleteFloorPlan } = useStore();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
@@ -166,7 +168,7 @@ export default function FloorPlannerScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <TopBar>
+      <TopBar icon="floor-planner" title={FLOOR_PLANNER_TITLE}>
         <TopBarTitle>{FLOOR_PLANNER_TITLE}</TopBarTitle>
       </TopBar>
       {problem ? (
@@ -224,7 +226,9 @@ export default function FloorPlannerScreen() {
               </View>
             ) : undefined
           }
-          renderItem={({ item }) => (
+          renderItem={({ item, index }) => (
+          <Rise by={rise} index={index}>
+            {(
             <PlanRow
               plan={item}
               selected={item.id === selected?.id}
@@ -234,6 +238,8 @@ export default function FloorPlannerScreen() {
               }}
             />
           )}
+          </Rise>
+        )}
         />
       )}
       <ConfirmModal question={toDelete ? (plans?.deleteQuestion.title ?? null) : null} warning={plans?.deleteQuestion.body ?? null} confirm={plans?.deleteQuestion.confirm ?? "Șterge planul"} busy={deleting} busyLabel="Se șterge…" onConfirm={remove} onCancel={() => setToDelete(null)} />

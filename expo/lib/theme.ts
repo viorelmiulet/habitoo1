@@ -80,10 +80,12 @@ export const tagTones: Record<keyof typeof palette, Record<TagTone, { background
 };
 
 // Values of the approved model that no token carries: the bottom bar's ground, the pill under the selected tab, and
-// the navy-and-brass pair of the „+” and of the account circle, which swaps in the dark appearance. Defined only here.
+// the navy-and-brass pair of the „+” and of the account circle, which swaps in the dark appearance. `line`, `quiet` and
+// `back` are the dividers, the quiet lettering and the „Înapoi” of Acasă, the bottom bar and a function's header: the
+// approved model's in the dark appearance, the tokens' in the light one. Defined only here.
 export const chrome = {
-  light: { bar: "#ffffff", tabPill: "#f6ecd9", accent: "#0e1e2b", onAccent: "#d6a85a", ring: "#8b95a0", grabber: "#c3cbd3", danger: "#f7e1de", raised: "#ffffff", placeholder: "#757575" },
-  dark: { bar: "#1a2b3a", tabPill: "#463b25", accent: "#d6a85a", onAccent: "#0e1e2b", ring: "#8b95a0", grabber: "#4a6074", danger: "#4a2a28", raised: "#3a5165", placeholder: "#9aa7b4" },
+  light: { bar: "#ffffff", tabPill: "#f6ecd9", accent: "#0e1e2b", onAccent: "#d6a85a", ring: "#8b95a0", grabber: "#c3cbd3", danger: "#f7e1de", raised: "#ffffff", placeholder: "#757575", line: "#dde2e7", quiet: "#56616d", back: "#8a6324" },
+  dark: { bar: "#1a2b3a", tabPill: "#463b25", accent: "#d6a85a", onAccent: "#0e1e2b", ring: "#8b95a0", grabber: "#4a6074", danger: "#4a2a28", raised: "#3a5165", placeholder: "#9aa7b4", line: "#38526a", quiet: "#aebac5", back: "#d6a85a" },
 } as const;
 
 // Manrope, one family name per weight (React Native picks a font file by name).
