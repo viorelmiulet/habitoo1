@@ -92,23 +92,20 @@ describe("Acasă: cifre și mini-grafice", () => {
     expect(sparkPath([0, 2, 1])).toBe("M0.0 37.0 L50.0 3.0 L100.0 20.0");
   });
 
-  it("afișează cifrele finale, indicatorul LIVE și graficele doar pe cardurile cu date din ultimele 7 zile", () => {
+  it("afișează cifrele finale și graficele doar pe cardurile cu date din ultimele 7 zile", () => {
     vi.useFakeTimers({ now: NOW });
     home.value = { data: homeData, isLoading: false };
-    act(() => root!.render(<HomeDashboard organizationId="o1" firstName="Ana" />));
+    act(() => root!.render(<HomeDashboard organizationId="o1" />));
     const cards = [...host.querySelectorAll<HTMLElement>("[data-metric-card]")];
     expect(cards.map((card) => card.querySelector("[data-count-up]")?.textContent)).toEqual(["12.345", "17", "5", "0"]);
     expect(cards.map((card) => card.querySelectorAll(".draw-line").length)).toEqual([1, 1, 0, 0]);
     expect(cards.map((card) => card.style.getPropertyValue("--delay"))).toEqual(["0ms", "70ms", "140ms", "210ms"]);
     expect(cards.every((card) => card.querySelector("a.lift"))).toBe(true);
-    const live = host.querySelector('[data-testid="home-live"]')!;
-    expect(live.textContent).toBe("LIVE");
-    expect(live.querySelector(".pulse-dot")).not.toBeNull();
   });
 
   it("arată skeleton cât timp se încarcă cifrele și „Top acțiuni”", () => {
     home.value = { data: undefined, isLoading: true };
-    act(() => root!.render(<><HomeDashboard organizationId="o1" firstName="Ana" /><DailyBriefCard userId="u1" organizationId="o1" /></>));
+    act(() => root!.render(<><HomeDashboard organizationId="o1" /><DailyBriefCard userId="u1" organizationId="o1" /></>));
     expect(host.querySelector("[data-metric-card]")).toBeNull();
     expect(host.querySelectorAll(".skeleton").length).toBeGreaterThanOrEqual(6);
     expect(host.querySelectorAll('[data-testid="home-actions-skeleton"] .skeleton')).toHaveLength(4);

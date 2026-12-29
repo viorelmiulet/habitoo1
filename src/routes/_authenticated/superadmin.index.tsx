@@ -1,11 +1,11 @@
 /**
- * Superadmin → Dashboard global: De rezolvat → Ultimele 7 zile → Agenții →
- * Portaluri, dintr-o singură interogare agregată server-side.
+ * Superadmin → Acasă platformă: sus conținutul din modelul aprobat (PlatformHome), dedesubt ce arăta
+ * „Dashboard global”: De rezolvat → Ultimele 7 zile → Agenții → Portaluri.
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { PageHeader } from "@/components/app/PageHeader";
+import { PlatformHome } from "@/components/app/home/PlatformHome";
 import { QueryError } from "@/components/app/QueryError";
 import { getSuperadminDashboard } from "@/lib/superadmin-dashboard.functions";
 import { appHead } from "@/components/app/app-head";
@@ -33,32 +33,28 @@ function SuperadminDashboard() {
 
 
   return (
-    <>
-      <PageHeader
-        eyebrow="Platformă"
-        title="Dashboard global"
-        description={
-          data?.todo
-            ? todoSubtitle(new Date(), todoItemCount(data.todo))
-            : "Ce așteaptă intervenția ta, starea integrărilor și evoluția platformei."
-        }
-      />
+    <div data-own-motion className="space-y-4">
+      <PlatformHome />
 
-      {isError ? (
-        <div className="panel">
-          <QueryError error={error} onRetry={() => void refetch()} />
-        </div>
-      ) : null}
+      <div className="hb-lower space-y-4">
+        {data?.todo ? <p className="text-sm text-muted-foreground">{todoSubtitle(new Date(), todoItemCount(data.todo))}</p> : null}
 
-      {/* 1 · De rezolvat */}
-      <TodoBlock todo={data?.todo} loading={isLoading} />
+        {isError ? (
+          <div className="panel">
+            <QueryError error={error} onRetry={() => void refetch()} />
+          </div>
+        ) : null}
 
-      {/* 2 · Ultimele 7 zile */}
-      <WeekBlock week={data?.week} loading={isLoading} />
+        {/* 1 · De rezolvat */}
+        <TodoBlock todo={data?.todo} loading={isLoading} />
 
-      <AgenciesCard rows={data?.agencies} loading={isLoading} />
+        {/* 2 · Ultimele 7 zile */}
+        <WeekBlock week={data?.week} loading={isLoading} />
 
-      <PortalsSection portals={data?.portals} todo={data?.todo} loading={isLoading} />
-    </>
+        <AgenciesCard rows={data?.agencies} loading={isLoading} />
+
+        <PortalsSection portals={data?.portals} todo={data?.todo} loading={isLoading} />
+      </div>
+    </div>
   );
 }

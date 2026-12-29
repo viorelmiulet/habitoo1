@@ -54,12 +54,12 @@ afterEach(() => {
 });
 
 describe("Acasă: elemente readuse (CR16)", () => {
-  it("butoane rapide, Mesajul zilei, linkuri agendă, un h1, fără Publicări pe portaluri", () => {
+  it("butoane rapide, Mesajul zilei, linkuri agendă, fără h1 propriu, fără Publicări pe portaluri", () => {
     document.body.innerHTML = "";
     const host = document.createElement("div");
     document.body.appendChild(host);
     root = createRoot(host);
-    act(() => root?.render(<HomeDashboard organizationId="o1" firstName="Ana" />));
+    act(() => root?.render(<HomeDashboard organizationId="o1" />));
     const hrefs = [...document.querySelectorAll("a")].map((a) => [a.getAttribute("href"), a.textContent ?? ""]);
     const has = (href: string, text: string) => hrefs.some(([h, t]) => h === href && (t ?? "").includes(text));
     expect(has("/app/properties/new", "Adaugă proprietate")).toBe(true);
@@ -67,7 +67,8 @@ describe("Acasă: elemente readuse (CR16)", () => {
     expect(has("/app/activities?new=true", "+ Adaugă activitate")).toBe(true);
     expect(has("/app/activities", "Vezi agenda")).toBe(true);
     expect(document.body.textContent).toContain("Mesajul zilei");
-    expect(document.querySelectorAll("h1")).toHaveLength(1);
+    // Salutul (singurul h1) este în partea din model, AgencyHome.
+    expect(document.querySelectorAll("h1")).toHaveLength(0);
     expect(document.body.textContent).not.toContain("Publicări pe portaluri");
   });
 });

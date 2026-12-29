@@ -1,5 +1,6 @@
 /**
- * Ecranul principal al aplicației: dashboard randat condiționat după rol.
+ * Ecranul principal al aplicației: sus conținutul din modelul aprobat (AgencyHome), dedesubt
+ * rezumatul zilei și extrasele pe rol.
  * - `agent` → „ziua mea” (ce trebuie făcut acum)
  * - `agency_admin` → „unde pierdem” (blocajele agenției)
  * Superadminul fără agenție intră direct în panoul platformei.
@@ -14,6 +15,10 @@ import { appHead } from "@/components/app/app-head";
 import { dashboardHomeFor } from "@/lib/superadmin-status";
 import { DailyBriefCard } from "@/components/app/dashboard/DailyBriefCard";
 import { LivePublishCard } from "@/components/app/dashboard/LivePublishCard";
+import { AgencyHome } from "@/components/app/home/AgencyHome";
+import { agencyNavFor, withMarketDataNav } from "@/components/app/AppSidebar";
+import { filterAiNavigation } from "@/components/app/sidebar-navigation";
+import { useAiFeatures } from "@/hooks/use-ai-features";
 
 export const Route = createFileRoute("/_authenticated/app/")({
   head: () => {
@@ -26,6 +31,7 @@ export const Route = createFileRoute("/_authenticated/app/")({
 
 function DashboardPage() {
   const { data: user, isLoading } = useCurrentUser();
+  const { features } = useAiFeatures();
 
   if (isLoading || !user) return <DetailSkeleton />;
 
@@ -34,14 +40,20 @@ function DashboardPage() {
   if (dashboardHomeFor(user) === "/superadmin") return <Navigate to="/superadmin" replace />;
 
   const firstName = (user.profile?.full_name || user.email || "").trim().split(/\s+/)[0] || "coleg";
+  // Aceleași intrări ca în meniu: „Toate funcțiile” arată doar ce are voie rolul și abonamentul.
+  const groups = withMarketDataNav(filterAiNavigation(agencyNavFor(user.isAdmin), features), user.isSuperadmin);
 
   return (
-    <div className="space-y-8">
+    <div data-own-motion className="space-y-4">
+      {/* Publicarea în desfășurare apare sus doar cât există una activă. */}
       <LivePublishCard userId={user.userId} />
-      {user.organization?.id ? <DailyBriefCard userId={user.userId} organizationId={user.organization.id} /> : null}
-      <HomeDashboard organizationId={user.organization?.id} firstName={firstName} />
-      <div data-tour="dashboard-work" className="space-y-6">
-        {user.role === "agent" ? <AgentDashboard /> : <ManagerDashboard />}
+      <AgencyHome userId={user.userId} organizationId={user.organization?.id} firstName={firstName} agencyName={user.organization?.name ?? null} isAdmin={user.isAdmin} groups={groups} />
+      <div className="hb-lower space-y-4">
+        {user.organization?.id ? <DailyBriefCard userId={user.userId} organizationId={user.organization.id} /> : null}
+        <HomeDashboard organizationId={user.organization?.id} />
+        <div data-tour="dashboard-work" className="space-y-4">
+          {user.role === "agent" ? <AgentDashboard /> : <ManagerDashboard />}
+        </div>
       </div>
     </div>
   );

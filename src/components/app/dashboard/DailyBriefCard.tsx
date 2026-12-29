@@ -27,7 +27,7 @@ export function DailyBriefCard({userId,organizationId}:{userId:string;organizati
  const ignoreAll=useMutation({mutationFn:(kind:ActionKind)=>ignoreGroup({data:{kind,...filter}}),onSuccess:()=>refresh.mutate()});
  const data=query.data?.data;const actions=data?.actions??[];const groups=groupHomeActions(actions);
  const busy=preference.isPending||ignoreAll.isPending||refresh.isPending;
- return <section id="home-actions" aria-label="Top acțiuni" className="min-w-0 border-b border-border py-5 sm:py-6">
+ return <section id="home-actions" aria-label="Top acțiuni" className="hb-panel min-w-0">
  <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-lg font-semibold"><CalendarCheck className="size-5 text-gold-dark"/>Top acțiuni</h2><div className="flex flex-wrap gap-2">
  {data?.isAdmin?<Select value={agent} onValueChange={setAgent}><SelectTrigger className="w-52" aria-label="Filtrează după agent"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Toată agenția</SelectItem>{data.agents.map(a=><SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select>:null}
  <Button variant="outline" size="sm" disabled={query.isPending||refresh.isPending} onClick={()=>refresh.mutate()}><RefreshCw className="size-4"/>Actualizează</Button></div></div>

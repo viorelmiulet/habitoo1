@@ -1,12 +1,11 @@
 /**
- * Pagina Acasă (admin și agent): salut, agenda, cifre, etape și ultimele
+ * Pagina Acasă (admin și agent), sub conținutul din model: mesajul zilei, cifre, recomandări, etape și ultimele
  * proprietăți/lead-uri. Datele vin din `useHomeDashboard` (RLS decide ce vede fiecare).
  */
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Building2,
-  CalendarDays,
   ClipboardList,
   FileText,
   Lightbulb,
@@ -25,7 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { HOME_STAGES, useHomeDashboard, type HomeMetric } from "@/hooks/use-home-dashboard";
 import { useAgencyLeadsView } from "@/hooks/use-agency-leads-view";
 import { AgencyLeadsSwitch } from "@/components/app/AgencyLeadsSwitch";
-import { formatMoney, formatTime, relativeDays } from "@/lib/format";
+import { formatMoney, relativeDays } from "@/lib/format";
 import { leadStageLabels, propertyStatusLabels, propertyStatusTone } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { CountUp, DrawLine, Stagger, rowIn } from "@/components/motion";
@@ -34,11 +33,10 @@ import { ExtensionPromoCard } from "./ExtensionPromoCard";
 import { WhatsappConnectPrompt } from "./WhatsappConnectPrompt";
 import { MobileAppPromoCard } from "./MobileAppPromoCard";
 import { HabitooNewsCard } from "./HabitooNewsCard";
-import { dashboardDateLabel, greetingFor } from "./greeting";
 import { tipOfTheDay } from "./daily-tips";
 import { dailyAdditions, leadSourceLabel, monthComparison, relativeTime, sparkPath, SPARK_DAYS, trendLabel } from "./home-stats";
 
-const CARD = "rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6";
+const CARD = "hb-panel";
 const MONO = "font-mono text-[11px] tracking-wide text-muted-foreground";
 
 const STAGE_STYLE: Record<(typeof HOME_STAGES)[number], string> = {
@@ -160,61 +158,56 @@ function RecommendationRow({ rec, style }: { rec: Recommendation; style?: CSSPro
   );
 }
 
-export function HomeDashboard({ organizationId, firstName }: { organizationId?: string | null; firstName: string }) {
+export function HomeDashboard({ organizationId }: { organizationId?: string | null }) {
   const leadsView = useAgencyLeadsView();
   const { data, isLoading } = useHomeDashboard(organizationId, { showAgency: leadsView.showAgency, ownUserId: leadsView.ownUserId });
   const coverFor = usePropertyCovers((data?.latestProperties ?? []).map((p) => p.id));
   const now = new Date();
-  const recs = data ? buildRecommendations({ properties: data.recProperties, matches: data.newMatches }) : [];
+  // Potrivirile noi sunt deja în „Te așteaptă”: aici rămân doar recomandările despre anunțuri.
+  const recs = data ? buildRecommendations({ properties: data.recProperties, matches: data.newMatches }).filter((rec) => rec.kind !== "matches") : [];
   const maxStage = Math.max(1, ...(data?.stages ?? []).map((s) => s.count));
 
   return (
-    <div className="min-w-0 space-y-6" data-tour="dashboard-overview">
+    <div className="min-w-0 space-y-4" data-tour="dashboard-overview">
       {/* Extensia Chrome Habitoo Catch – primul element, vizibil și în starea de încărcare */}
       <ExtensionPromoCard />
       <WhatsappConnectPrompt />
       <MobileAppPromoCard />
 
-      {/* 1. Antet: dată, salut, recomandări */}
-      <header className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:items-start">
+      {/* Mesajul zilei și scurtăturile care nu sunt în „+ Adaugă”; salutul și programul zilei sunt în partea din model. */}
+      <div className="hb-panel grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
         <div className="min-w-0">
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs tracking-[0.14em] text-muted-foreground uppercase">
-          <span>{dashboardDateLabel(now)}</span>
-          <span data-testid="home-live" className="inline-flex items-center gap-1.5 font-semibold text-success"><span className="pulse-dot" aria-hidden />LIVE</span>
-        </p>
-        <h1 className="mt-1 text-2xl font-bold text-balance sm:text-3xl">{greetingFor(now)}, {firstName}</h1>
-        <p className="mt-1 text-muted-foreground">
-          {data
-            ? recs.length
-              ? <>Habi – asistentul AI a pregătit <strong className="text-ai">{recs.length} {recs.length === 1 ? "recomandare" : "recomandări"}</strong> pentru tine.</>
-              : "Totul e la zi."
-            : "Se pregătesc recomandările…"}
-        </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button asChild>
-              <Link to="/app/properties/new">
-                <Plus className="size-4" /> Adaugă proprietate
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/app/requests" search={{ new: true }}>
-                <Plus className="size-4" /> Adaugă cerere
-              </Link>
-            </Button>
-          </div>
-        </div>
-        <div className="min-w-0 rounded-xl border border-gold/30 bg-card p-4">
-          <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-gold uppercase">
+          <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-gold-dark uppercase">
             <Lightbulb className="size-4" aria-hidden /> Mesajul zilei
           </p>
           <p className="mt-2 text-sm leading-relaxed">{tipOfTheDay(now)}</p>
         </div>
-      </header>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild>
+            <Link to="/app/properties/new">
+              <Plus className="size-4" /> Adaugă proprietate
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/app/requests" search={{ new: true }}>
+              <Plus className="size-4" /> Adaugă cerere
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/app/activities" search={{ new: true }}>
+              + Adaugă activitate
+            </Link>
+          </Button>
+          <Link to="/app/activities" className="text-sm font-medium text-gold-dark hover:underline">
+            Vezi agenda →
+          </Link>
+        </div>
+      </div>
 
       {isLoading || !data ? (
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-32 rounded-2xl" />)}</div>
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">{[0, 1].map((i) => <Skeleton key={i} className="h-72 rounded-2xl" />)}</div>
+          <div className="grid gap-4 lg:grid-cols-2">{[0, 1].map((i) => <Skeleton key={i} className="h-72 rounded-2xl" />)}</div>
         </div>
       ) : (
         <>
@@ -226,53 +219,18 @@ export function HomeDashboard({ organizationId, firstName }: { organizationId?: 
             <MetricCard label="Contacte" metric={data.metrics.contacts} icon={UserRound} to="/app/contacts" now={now} />
           </Stagger>
 
-          {/* 4. Recomandări + 5. Agenda */}
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-            <section className={cn(CARD, "min-w-0 border-ai/30")} data-testid="home-recommendations">
-              <div className="mb-4 flex min-w-0 items-center justify-between gap-3">
-                <h2 className="flex items-center gap-2 text-base font-semibold"><Sparkles className="size-4 text-ai" aria-hidden />Habi – asistentul AI recomandă</h2>
-                <span className={MONO}>reguli din datele tale</span>
-              </div>
-              {recs.length === 0 ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">Totul e la zi.</p>
-              ) : (
-                <Stagger as="ul" className="space-y-3">{recs.map((r) => <RecommendationRow key={r.kind} rec={r} />)}</Stagger>
-              )}
-            </section>
-
-            <section className={cn(CARD, "min-w-0")}>
-              <div className="mb-4 flex min-w-0 items-center justify-between gap-3">
-                <h2 className="text-base font-semibold">Agenda de azi</h2>
-                <Link to="/app/calendar" className="shrink-0 text-sm font-medium text-primary hover:underline">Calendar →</Link>
-              </div>
-              {data.today.length === 0 ? (
-                <EmptyNote icon={CalendarDays} title="Nicio activitate pentru azi" text="Ziua ta e liberă. Adaugă o activitate ca să începi." />
-              ) : (
-                <Stagger as="ol" className="divide-y divide-border">
-                  {data.today.map((a, i) => (
-                    <li key={a.id} className={cn(rowIn(i), "py-1.5 first:pt-0 last:pb-0")}>
-                      <div className="row-hover flex min-w-0 gap-4 rounded-lg py-1.5">
-                      <span className="w-12 shrink-0 pt-0.5 font-mono text-xs tabular-nums text-muted-foreground">{formatTime(a.startsAt)}</span>
-                      <span aria-hidden className={cn("w-0.5 shrink-0 rounded-full", KIND_BAR[a.kind] ?? "bg-muted-foreground/50")} />
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">{a.title}</p>
-                        {a.description ? <p className="truncate text-sm text-muted-foreground">{a.description}</p> : null}
-                      </div>
-                      </div>
-                    </li>
-                  ))}
-                </Stagger>
-              )}
-              <div className="mt-4 flex flex-wrap justify-between gap-2 border-t border-border pt-3 text-sm font-medium">
-                <Link to="/app/activities" search={{ new: true }} className="text-primary hover:underline">
-                  + Adaugă activitate
-                </Link>
-                <Link to="/app/activities" className="text-gold-dark hover:underline">
-                  Vezi agenda →
-                </Link>
-              </div>
-            </section>
-          </div>
+          {/* 4. Recomandări (programul zilei este în partea din model) */}
+          <section className={cn(CARD, "min-w-0 border-ai/30")} data-testid="home-recommendations">
+            <div className="mb-4 flex min-w-0 items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2 text-base font-semibold"><Sparkles className="size-4 text-ai" aria-hidden />Habi – asistentul AI recomandă</h2>
+              <span className={MONO}>reguli din datele tale</span>
+            </div>
+            {recs.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">Totul e la zi.</p>
+            ) : (
+              <Stagger as="ul" className="space-y-3">{recs.map((r) => <RecommendationRow key={r.kind} rec={r} />)}</Stagger>
+            )}
+          </section>
 
           {/* 6. Pipeline lead-uri */}
           <section className={cn(CARD, "min-w-0")}>

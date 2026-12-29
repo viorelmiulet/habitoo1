@@ -73,33 +73,30 @@ afterEach(() => {
 });
 
 describe("pagina Acasă", () => {
-  it("un singur h1 cu salutul după ora locală", () => {
-    render(<HomeDashboard organizationId="o1" firstName="Ana" />);
-    const h1 = document.querySelectorAll("h1");
-    expect(h1).toHaveLength(1);
-    expect(h1[0].textContent).toMatch(/^Bună (dimineața|ziua|seara), Ana$/);
+  it("conținutul de sub model nu are titlu de pagină propriu: salutul e în AgencyHome", () => {
+    render(<HomeDashboard organizationId="o1" />);
+    expect(document.querySelectorAll("h1")).toHaveLength(0);
   });
 
-  it("cardul Habitoo Catch e primul element, deasupra bannerului de salut", () => {
-    render(<HomeDashboard organizationId="o1" firstName="Ana" />);
+  it("cardul Habitoo Catch e primul element al conținutului de sub model, urmat de cel al aplicației de telefon", () => {
+    render(<HomeDashboard organizationId="o1" />);
     const page = document.querySelector('[data-tour="dashboard-overview"]');
     const card = page?.querySelector("section:first-child");
     expect(card?.querySelector(`a[href="${CHROME_EXTENSION_URL}"]`)).not.toBeNull();
-    const h1 = document.querySelector("h1");
     expect(card).not.toBeNull();
-    expect(h1).not.toBeNull();
-    // Cardul Habitoo Catch este chiar primul copil al paginii, în starea „niciun dispozitiv conectat”.
+    // Cardul Habitoo Catch este chiar primul copil, în starea „niciun dispozitiv conectat”.
     expect(page?.firstElementChild).toBe(card);
     expect(card?.getAttribute("data-extension-state")).toBe("disconnected");
     // Restul datelor lipsesc (useHomeDashboard mockuit cu isLoading: true) și cardul tot apare.
-    expect(card!.compareDocumentPosition(h1!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // Cardul aplicației pentru Android vine după Habitoo Catch și tot înaintea salutului.
     const mobile = page?.querySelector("section[data-mobile-app-promo]");
     expect(mobile).not.toBeNull();
     expect(mobile?.querySelector(`a[href="${ANDROID_APP_URL}"]`)).not.toBeNull();
     expect(mobile?.parentElement).toBe(page);
     expect(card!.compareDocumentPosition(mobile!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(mobile!.compareDocumentPosition(h1!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // „Mesajul zilei” vine după cardurile de sus.
+    const tip = [...(page?.children ?? [])].find((el) => el.textContent?.includes("Mesajul zilei"));
+    expect(tip).toBeDefined();
+    expect(mobile!.compareDocumentPosition(tip!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("extrasele pe rol nu adaugă alte titluri de pagină", () => {
