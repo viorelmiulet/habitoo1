@@ -41,7 +41,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { SummaryCard } from "@/components/superadmin/SuperadminUi";
-import { orgStatusBadge } from "@/lib/superadmin-status";
+import { agencyStateTotals, orgStatusBadge } from "@/lib/superadmin-status";
 import { AgencyLogo, useAgencyLogoUrls } from "@/components/superadmin/AgencyLogo";
 
 export const Route = createFileRoute("/_authenticated/superadmin/stare-agentii")({
@@ -185,16 +185,7 @@ function AgencyOverviewPage() {
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {(() => {
-          const all = data?.agencies ?? [];
-          const sums = all.map((o) => subscriptionSummary({ subscription_expires_at: o.subscriptionExpiresAt, subscription_grace_until: o.subscriptionGraceUntil ?? null, subscription_term: o.subscriptionTerm, is_trial: o.isTrial }));
-          return (<>
-            <SummaryCard label="Active" value={isLoading ? "—" : all.filter((o) => o.status === "active" && !o.archivedAt).length} tone="success" />
-            <SummaryCard label="În probă" value={isLoading ? "—" : all.filter((o) => o.isTrial).length} tone="primary" />
-            <SummaryCard label="Expiră curând / în grație" value={isLoading ? "—" : sums.filter((s) => s.tone === "warning").length} tone="warning" />
-            <SummaryCard label="Suspendate sau expirate" value={isLoading ? "—" : all.filter((o, i) => o.status === "suspended" || sums[i].tone === "danger").length} tone="danger" />
-          </>);
-        })()}
+        {agencyStateTotals(data?.agencies ?? []).map((t) => <SummaryCard key={t.label} label={t.label} value={isLoading ? "—" : t.value} tone={t.tone} />)}
       </div>
 
       <div className="mb-4 flex items-center gap-4 rounded-[14px] border border-border bg-card p-4">

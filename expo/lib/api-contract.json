@@ -591,6 +591,416 @@
       }
     },
     {
+      "name": "changeMobilePlatformAgency",
+      "method": "POST",
+      "path": "/api/public/mobile/platform/agencies/$id",
+      "file": "src/routes/api/public/mobile/platform.agencies.$id.ts",
+      "summary": "Schimbă planul, prelungește abonamentul, blochează sau deblochează o agenție, cu regulile și jurnalul de pe site. O agenție aflată deja în starea cerută nu se schimbă. Doar superadmin.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "plan",
+              "extend",
+              "block",
+              "unblock"
+            ]
+          },
+          "plan": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "term": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "id",
+          "action"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "agency": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "state": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "tone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "tone"
+                ],
+                "additionalProperties": false
+              },
+              "marks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "figures": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "contact": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "phone",
+                  "email"
+                ],
+                "additionalProperties": false
+              },
+              "sections": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "lines"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "plans": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "current": {
+                      "type": "boolean"
+                    },
+                    "refusal": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ask": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "question": {
+                              "type": "string"
+                            },
+                            "warning": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "confirm": {
+                              "type": "string"
+                            },
+                            "busy": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "question",
+                            "warning",
+                            "confirm",
+                            "busy"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label",
+                    "detail",
+                    "current",
+                    "refusal",
+                    "ask"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "terms": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "ask": {
+                      "type": "object",
+                      "properties": {
+                        "question": {
+                          "type": "string"
+                        },
+                        "warning": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "confirm": {
+                          "type": "string"
+                        },
+                        "busy": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "question",
+                        "warning",
+                        "confirm",
+                        "busy"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label",
+                    "ask"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "block": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "question": {
+                        "type": "string"
+                      },
+                      "warning": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "confirm": {
+                        "type": "string"
+                      },
+                      "busy": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "question",
+                      "warning",
+                      "confirm",
+                      "busy"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unblock": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "question": {
+                        "type": "string"
+                      },
+                      "warning": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "confirm": {
+                        "type": "string"
+                      },
+                      "busy": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "question",
+                      "warning",
+                      "confirm",
+                      "busy"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "state",
+              "marks",
+              "figures",
+              "contact",
+              "sections",
+              "note",
+              "plans",
+              "terms",
+              "block",
+              "unblock"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "done",
+          "message",
+          "agency"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "checkMobileContractDraft",
       "method": "POST",
       "path": "/api/public/mobile/contract-form/check",
@@ -6282,6 +6692,247 @@
           "entries",
           "approval",
           "error"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "decideMobilePlatformPortalRequest",
+      "method": "POST",
+      "path": "/api/public/mobile/platform/portals/$id",
+      "file": "src/routes/api/public/mobile/platform.portals.$id.ts",
+      "summary": "Aprobă sau respinge o cerere de activare, cu efectele de pe site. Un portal care cere date de conectare nu se aprobă de aici. O cerere deja rezolvată nu se schimbă. Doar superadmin.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "id",
+          "decision"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "request": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "agencyName": {
+                "type": "string"
+              },
+              "portalName": {
+                "type": "string"
+              },
+              "requested": {
+                "type": "string"
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "pending": {
+                "type": "boolean"
+              },
+              "state": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "tone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "tone"
+                ],
+                "additionalProperties": false
+              },
+              "resolved": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "approve": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "question": {
+                        "type": "string"
+                      },
+                      "warning": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "confirm": {
+                        "type": "string"
+                      },
+                      "busy": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "question",
+                      "warning",
+                      "confirm",
+                      "busy"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reject": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "question": {
+                        "type": "string"
+                      },
+                      "warning": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "confirm": {
+                        "type": "string"
+                      },
+                      "busy": {
+                        "type": "string"
+                      },
+                      "reasonLabel": {
+                        "type": "string"
+                      },
+                      "reasonRequired": {
+                        "type": "boolean"
+                      },
+                      "reasonMax": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "question",
+                      "warning",
+                      "confirm",
+                      "busy",
+                      "reasonLabel",
+                      "reasonRequired",
+                      "reasonMax"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "site": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "note": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "note",
+                      "url"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "agencyName",
+              "portalName",
+              "requested",
+              "note",
+              "pending",
+              "state",
+              "resolved",
+              "approve",
+              "reject",
+              "site"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "done",
+          "message",
+          "request"
         ],
         "additionalProperties": false
       }
@@ -14453,6 +15104,381 @@
       }
     },
     {
+      "name": "getMobilePlatformAgency",
+      "method": "GET",
+      "path": "/api/public/mobile/platform/agencies/$id",
+      "file": "src/routes/api/public/mobile/platform.agencies.$id.ts",
+      "summary": "Fișa unei agenții: datele firmei, abonamentul, numărul de agenți și de anunțuri, contactul și acțiunile posibile. Doar superadmin.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "tone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "tone"
+            ],
+            "additionalProperties": false
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "figures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "contact": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "phone": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "email": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "phone",
+              "email"
+            ],
+            "additionalProperties": false
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "title",
+                "lines"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "current": {
+                  "type": "boolean"
+                },
+                "refusal": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "ask": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "question": {
+                          "type": "string"
+                        },
+                        "warning": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "confirm": {
+                          "type": "string"
+                        },
+                        "busy": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "question",
+                        "warning",
+                        "confirm",
+                        "busy"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "label",
+                "detail",
+                "current",
+                "refusal",
+                "ask"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "ask": {
+                  "type": "object",
+                  "properties": {
+                    "question": {
+                      "type": "string"
+                    },
+                    "warning": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "confirm": {
+                      "type": "string"
+                    },
+                    "busy": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "question",
+                    "warning",
+                    "confirm",
+                    "busy"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "value",
+                "label",
+                "ask"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "block": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string"
+                  },
+                  "warning": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "confirm": {
+                    "type": "string"
+                  },
+                  "busy": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "question",
+                  "warning",
+                  "confirm",
+                  "busy"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unblock": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string"
+                  },
+                  "warning": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "confirm": {
+                    "type": "string"
+                  },
+                  "busy": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "question",
+                  "warning",
+                  "confirm",
+                  "busy"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state",
+          "marks",
+          "figures",
+          "contact",
+          "sections",
+          "note",
+          "plans",
+          "terms",
+          "block",
+          "unblock"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobilePlatformHome",
       "method": "GET",
       "path": "/api/public/mobile/platform",
@@ -14801,6 +15827,305 @@
           "sections",
           "approve",
           "reject"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobilePlatformStats",
+      "method": "GET",
+      "path": "/api/public/mobile/platform/stats",
+      "file": "src/routes/api/public/mobile/platform.stats.ts",
+      "summary": "Cifrele principale din „Stare agenții” și „Dashboard global”. O parte care nu se poate citi arată „–”. Doar superadmin.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "figures": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "hint": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "value",
+                      "hint"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "title",
+                "figures"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "partial": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "sections",
+          "partial"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobilePlatformTicket",
+      "method": "GET",
+      "path": "/api/public/mobile/platform/tickets/$id",
+      "file": "src/routes/api/public/mobile/platform.tickets.$id.ts",
+      "summary": "Conversația unui tichet, cu imaginile atașate ca adrese temporare și stările în care poate fi trecut. Doar superadmin.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "status": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "tone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "tone"
+            ],
+            "additionalProperties": false
+          },
+          "lastMessageAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "staffReplied": {
+            "type": "boolean"
+          },
+          "openedBy": {
+            "type": "string"
+          },
+          "agency": {
+            "type": "string"
+          },
+          "waiting": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "canReply": {
+            "type": "boolean"
+          },
+          "closedNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "body": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                },
+                "staff": {
+                  "type": "boolean"
+                },
+                "sender": {
+                  "type": "string"
+                },
+                "images": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "body",
+                "at",
+                "staff",
+                "sender",
+                "images"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "replyMin": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "replyMax": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "current": {
+                  "type": "boolean"
+                },
+                "ask": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "question": {
+                          "type": "string"
+                        },
+                        "warning": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "confirm": {
+                          "type": "string"
+                        },
+                        "busy": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "question",
+                        "warning",
+                        "confirm",
+                        "busy"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "label",
+                "current",
+                "ask"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "subject",
+          "category",
+          "status",
+          "lastMessageAt",
+          "staffReplied",
+          "openedBy",
+          "agency",
+          "waiting",
+          "createdAt",
+          "canReply",
+          "closedNote",
+          "messages",
+          "replyMin",
+          "replyMax",
+          "statuses"
         ],
         "additionalProperties": false
       }
@@ -22230,6 +23555,434 @@
       }
     },
     {
+      "name": "listMobilePlatformAgencies",
+      "method": "GET",
+      "path": "/api/public/mobile/platform/agencies",
+      "file": "src/routes/api/public/mobile/platform.agencies.ts",
+      "summary": "Agențiile platformei, pe pagini, cu căutare și filtru (active, în probă, expirate, blocate). Doar superadmin.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "search": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "filter": {
+            "type": "string",
+            "enum": [
+              "all",
+              "active",
+              "trial",
+              "expired",
+              "blocked"
+            ]
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "agencies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "place": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "state": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "tone": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "tone"
+                  ],
+                  "additionalProperties": false
+                },
+                "plan": {
+                  "type": "string"
+                },
+                "validity": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "place",
+                "state",
+                "plan",
+                "validity"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "empty": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "description"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "agencies",
+          "next",
+          "filters",
+          "empty"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobilePlatformPortalRequests",
+      "method": "GET",
+      "path": "/api/public/mobile/platform/portals",
+      "file": "src/routes/api/public/mobile/platform.portals.ts",
+      "summary": "Cererile de activare a portalurilor, cu agenția și portalul, pe pagini. Fără date de conectare. Doar superadmin.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "filter": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "all"
+            ]
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "agencyName": {
+                  "type": "string"
+                },
+                "portalName": {
+                  "type": "string"
+                },
+                "requested": {
+                  "type": "string"
+                },
+                "note": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "pending": {
+                  "type": "boolean"
+                },
+                "state": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "tone": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "tone"
+                  ],
+                  "additionalProperties": false
+                },
+                "resolved": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "approve": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "question": {
+                          "type": "string"
+                        },
+                        "warning": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "confirm": {
+                          "type": "string"
+                        },
+                        "busy": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "question",
+                        "warning",
+                        "confirm",
+                        "busy"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reject": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "question": {
+                          "type": "string"
+                        },
+                        "warning": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "confirm": {
+                          "type": "string"
+                        },
+                        "busy": {
+                          "type": "string"
+                        },
+                        "reasonLabel": {
+                          "type": "string"
+                        },
+                        "reasonRequired": {
+                          "type": "boolean"
+                        },
+                        "reasonMax": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "question",
+                        "warning",
+                        "confirm",
+                        "busy",
+                        "reasonLabel",
+                        "reasonRequired",
+                        "reasonMax"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "site": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "note": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "note",
+                        "url"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "agencyName",
+                "portalName",
+                "requested",
+                "note",
+                "pending",
+                "state",
+                "resolved",
+                "approve",
+                "reject",
+                "site"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "empty": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "description"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "requests",
+          "next",
+          "filters",
+          "empty"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "listMobilePlatformRegistrations",
       "method": "GET",
       "path": "/api/public/mobile/platform/registrations",
@@ -22537,6 +24290,336 @@
           "pending",
           "empty",
           "emptyAll"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobilePlatformTickets",
+      "method": "GET",
+      "path": "/api/public/mobile/platform/tickets",
+      "file": "src/routes/api/public/mobile/platform.tickets.ts",
+      "summary": "Tichetele de suport ale tuturor agențiilor, deschise sau rezolvate, pe pagini. Doar superadmin.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "filter": {
+            "type": "string",
+            "enum": [
+              "open",
+              "resolved"
+            ]
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "tickets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "tone": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "tone"
+                  ],
+                  "additionalProperties": false
+                },
+                "lastMessageAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                },
+                "staffReplied": {
+                  "type": "boolean"
+                },
+                "openedBy": {
+                  "type": "string"
+                },
+                "agency": {
+                  "type": "string"
+                },
+                "waiting": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "subject",
+                "category",
+                "status",
+                "lastMessageAt",
+                "staffReplied",
+                "openedBy",
+                "agency",
+                "waiting"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "empty": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "description"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "tickets",
+          "next",
+          "filters",
+          "empty"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobilePlatformUsers",
+      "method": "GET",
+      "path": "/api/public/mobile/platform/users",
+      "file": "src/routes/api/public/mobile/platform.users.ts",
+      "summary": "Utilizatorii platformei, pe pagini, cu căutare: rol, agenție și ultima intrare. Fără parole. Doar superadmin.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "search": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "email": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "role": {
+                  "type": "string"
+                },
+                "agency": {
+                  "type": "string"
+                },
+                "lastSignIn": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "tone": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "tone"
+                  ],
+                  "additionalProperties": false
+                },
+                "toggle": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "active": {
+                          "type": "boolean"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "ask": {
+                          "type": "object",
+                          "properties": {
+                            "question": {
+                              "type": "string"
+                            },
+                            "warning": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "confirm": {
+                              "type": "string"
+                            },
+                            "busy": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "question",
+                            "warning",
+                            "confirm",
+                            "busy"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "active",
+                        "label",
+                        "ask"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "email",
+                "role",
+                "agency",
+                "lastSignIn",
+                "state",
+                "toggle"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "empty": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "description"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "users",
+          "next",
+          "empty"
         ],
         "additionalProperties": false
       }
@@ -24495,6 +26578,257 @@
         },
         "required": [
           "photos"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "replyMobilePlatformTicket",
+      "method": "POST",
+      "path": "/api/public/mobile/platform/tickets/$id",
+      "file": "src/routes/api/public/mobile/platform.tickets.$id.ts",
+      "summary": "Răspunsul suportului pe un tichet; utilizatorul este anunțat ca la răspunsul de pe site. Aceeași cheie trimisă de două ori nu adaugă două mesaje. Doar superadmin.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 20000
+          }
+        },
+        "required": [
+          "id",
+          "requestId",
+          "body"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              },
+              "status": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "tone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "tone"
+                ],
+                "additionalProperties": false
+              },
+              "lastMessageAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+              },
+              "staffReplied": {
+                "type": "boolean"
+              },
+              "openedBy": {
+                "type": "string"
+              },
+              "agency": {
+                "type": "string"
+              },
+              "waiting": {
+                "type": "boolean"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+              },
+              "canReply": {
+                "type": "boolean"
+              },
+              "closedNote": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "messages": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    },
+                    "body": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                    },
+                    "staff": {
+                      "type": "boolean"
+                    },
+                    "sender": {
+                      "type": "string"
+                    },
+                    "images": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "body",
+                    "at",
+                    "staff",
+                    "sender",
+                    "images"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "replyMin": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "replyMax": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "statuses": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "current": {
+                      "type": "boolean"
+                    },
+                    "ask": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "question": {
+                              "type": "string"
+                            },
+                            "warning": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "confirm": {
+                              "type": "string"
+                            },
+                            "busy": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "question",
+                            "warning",
+                            "confirm",
+                            "busy"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label",
+                    "current",
+                    "ask"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "subject",
+              "category",
+              "status",
+              "lastMessageAt",
+              "staffReplied",
+              "openedBy",
+              "agency",
+              "waiting",
+              "createdAt",
+              "canReply",
+              "closedNote",
+              "messages",
+              "replyMin",
+              "replyMax",
+              "statuses"
+            ],
+            "additionalProperties": false
+          },
+          "message": {
+            "type": "string"
+          },
+          "repeated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ticket",
+          "message",
+          "repeated"
         ],
         "additionalProperties": false
       }
@@ -27485,6 +29819,414 @@
         "required": [
           "id",
           "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "setMobilePlatformTicketStatus",
+      "method": "POST",
+      "path": "/api/public/mobile/platform/tickets/$id/status",
+      "file": "src/routes/api/public/mobile/platform.tickets.$id.status.ts",
+      "summary": "Schimbă starea unui tichet, cu notificarea și jurnalul de pe site. Aceeași stare nu schimbă și nu anunță nimic. Doar superadmin.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "in_progress",
+              "resolved",
+              "closed"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "ticket": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              },
+              "status": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "tone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "tone"
+                ],
+                "additionalProperties": false
+              },
+              "lastMessageAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+              },
+              "staffReplied": {
+                "type": "boolean"
+              },
+              "openedBy": {
+                "type": "string"
+              },
+              "agency": {
+                "type": "string"
+              },
+              "waiting": {
+                "type": "boolean"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+              },
+              "canReply": {
+                "type": "boolean"
+              },
+              "closedNote": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "messages": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    },
+                    "body": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                    },
+                    "staff": {
+                      "type": "boolean"
+                    },
+                    "sender": {
+                      "type": "string"
+                    },
+                    "images": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "body",
+                    "at",
+                    "staff",
+                    "sender",
+                    "images"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "replyMin": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "replyMax": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "statuses": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "current": {
+                      "type": "boolean"
+                    },
+                    "ask": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "question": {
+                              "type": "string"
+                            },
+                            "warning": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "confirm": {
+                              "type": "string"
+                            },
+                            "busy": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "question",
+                            "warning",
+                            "confirm",
+                            "busy"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label",
+                    "current",
+                    "ask"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "subject",
+              "category",
+              "status",
+              "lastMessageAt",
+              "staffReplied",
+              "openedBy",
+              "agency",
+              "waiting",
+              "createdAt",
+              "canReply",
+              "closedNote",
+              "messages",
+              "replyMin",
+              "replyMax",
+              "statuses"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "done",
+          "message",
+          "ticket"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "setMobilePlatformUserActive",
+      "method": "POST",
+      "path": "/api/public/mobile/platform/users/$id",
+      "file": "src/routes/api/public/mobile/platform.users.$id.ts",
+      "summary": "Dezactivează sau reactivează un cont, ca pe site, cu rând în jurnalul de audit. Nu schimbă roluri și nu atinge parole. Doar superadmin.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "active"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "email": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "role": {
+                "type": "string"
+              },
+              "agency": {
+                "type": "string"
+              },
+              "lastSignIn": {
+                "type": "string"
+              },
+              "state": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "tone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "tone"
+                ],
+                "additionalProperties": false
+              },
+              "toggle": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "ask": {
+                        "type": "object",
+                        "properties": {
+                          "question": {
+                            "type": "string"
+                          },
+                          "warning": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "confirm": {
+                            "type": "string"
+                          },
+                          "busy": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "question",
+                          "warning",
+                          "confirm",
+                          "busy"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "active",
+                      "label",
+                      "ask"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "email",
+              "role",
+              "agency",
+              "lastSignIn",
+              "state",
+              "toggle"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "done",
+          "message",
+          "user"
         ],
         "additionalProperties": false
       }
@@ -30583,8 +33325,9 @@
     "src/lib/announcements/content.ts": "sha256:e3938fc5340c9d9094022c7b7fa29dfbca9270cfe299473a09e72265fc77387d",
     "src/lib/announcements/media.ts": "sha256:8ad00eb1096e0433bdd6ea41b984c0778b10812daf526143dad0298e3bb48449",
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
-    "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
-    "src/lib/api-route.ts": "sha256:f4d5fdbd0dfe164c93ca195b394ae1b7c87a7efc7811f8822dd5be0c6b62e197",
+    "src/lib/api-auth.server.ts": "sha256:c12e6943f3a7e396340aff50f630e1f78ec789352ce58ed69c778f0b11e953cc",
+    "src/lib/api-route.ts": "sha256:8e20d4030486978970ab357c1ae12f2abd2bd53694f90494a846efa34e00894f",
+    "src/lib/api-schemas/mobile-platform-admin.ts": "sha256:4deff4cfce2c55e1fbb6955fdf4eaa93ce9340a70f35fede36a4346337683000",
     "src/lib/api-schemas/mobile-platform.ts": "sha256:0e78f995e4375c99ea878066e2e4dc5e2e796f5edea95fb6b51bc6e13c4c7caf",
     "src/lib/api-schemas/mobile.ts": "sha256:793a4fa8a3d5d48e8d908ff37b0ac70046ed1cffa0bf103d2c0bcc2e40d178fc",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
@@ -30662,7 +33405,7 @@
     "src/lib/meta/reel-finalize.server.ts": "sha256:2152bc4797ce730045d34fab10d942dcae1976b710c7bafd2dfd7894b9e49c8f",
     "src/lib/mobile-acp.server.ts": "sha256:36457929268f8c99bc6bcb00f98184a24bab577083b6f35d7d0da55108a0d815",
     "src/lib/mobile-admin.server.ts": "sha256:997ecbe9ddc168ef81ac46c66297182bc74c3f672d8d36ff2f583847df855e3c",
-    "src/lib/mobile-admin.ts": "sha256:c36b64f747a4a58b36bc5fe9a28f663a0331859ff52bb39fe1d3b28127ba8f7e",
+    "src/lib/mobile-admin.ts": "sha256:69e9add6809cb25e74f32f92b1aef7c5fcf20c76c5509c550dcc5f17c91110a8",
     "src/lib/mobile-ai.server.ts": "sha256:77c4b798c909e31dde3fbf09b429bb8083f7caa16af803ffd6b51e2c2981eb76",
     "src/lib/mobile-ai.ts": "sha256:2f16dd4961c2c6ee7df9b148413203fc8ad097b0b9ff44e25cd25c3866161354",
     "src/lib/mobile-api.server.ts": "sha256:b7336f76728f60a00d998476437b4a2db97b758079c0cdfe396a763027dd11c6",
@@ -30682,7 +33425,8 @@
     "src/lib/mobile-links.ts": "sha256:dde877db8331f2172c3c8a516675124d75cec6de42efe56e9f3422cc3362b562",
     "src/lib/mobile-media.server.ts": "sha256:a618acae9ca58b9b8b37a0ff1a0d188dfb8fdf3b0d4787bb3400aafc57025a82",
     "src/lib/mobile-owner-listings.server.ts": "sha256:def00446206f093281993bd02be07e5e4fab363593bf43d672a685b4608d4000",
-    "src/lib/mobile-platform.server.ts": "sha256:fd0fe2729f649e654463098c0502c3fb03ecc8d508f60fb3345c7ea3d28afd4c",
+    "src/lib/mobile-platform-admin.server.ts": "sha256:f52bf29f6ffcce1ce9975d3c91e1737c2de260d529c3a9adc01b6d8b7a7c48d4",
+    "src/lib/mobile-platform.server.ts": "sha256:7377e0b5a707509188188911f24ab67dc60fa3474fb805bdbffc7bf6f6d151a1",
     "src/lib/mobile-platform.ts": "sha256:9ba22d54580cf4a993270f78f0781636408f8e55ec1d5e0e4f2b672050e09304",
     "src/lib/mobile-portals.server.ts": "sha256:77acc94fd6857ab64a90904f7496cf7b4fa1a4bd12dc1d5594f6baad2313cdb7",
     "src/lib/mobile-portals.ts": "sha256:4a5670c46477c22ffccbc32e267c561b3cca540f1618db848f6120347e7192d7",
@@ -31042,11 +33786,21 @@
     "src/routes/api/public/mobile/owner-listings.$id.ts": "sha256:9fcb5f7f5ce6a0d088535d709efa524dfaeb1183d7ce525e5d505dab86cd6d51",
     "src/routes/api/public/mobile/owner-listings.ts": "sha256:d158ca309d3f1ec22c4fa0039d5ffba0c6f9faa92d1142476b78b187b5fa6cfd",
     "src/routes/api/public/mobile/owner-places.ts": "sha256:7aae74a809d9428006d2efd08681c919209003978f6adbc3212770c6934a711f",
+    "src/routes/api/public/mobile/platform.agencies.$id.ts": "sha256:e0efb823dd4aa3f95df1bfc0cd8a29db9ef68735e0fd4494005363fb69122ee7",
+    "src/routes/api/public/mobile/platform.agencies.ts": "sha256:8675c8c7a9f66a299f3232d42a55339f866318e6acf1662139dd483d7bea5545",
+    "src/routes/api/public/mobile/platform.portals.$id.ts": "sha256:703d7c72c6ab2a2149ffc999aac736698be5b8bb8adceb355b57477a90584778",
+    "src/routes/api/public/mobile/platform.portals.ts": "sha256:1770b3f55a10eda62af176cd5b66c1dba344b703b64a21c4dd3f83912d200410",
     "src/routes/api/public/mobile/platform.registrations.$id.ts": "sha256:0a1e820fbe70e0dac7e4c0784c478b79f63e094fc29cf8df7656814902580a4b",
     "src/routes/api/public/mobile/platform.registrations.ts": "sha256:66baa86f471757d732d4e86c3c10ee2721c66ae4202fadd4d40f7ff4e69b852e",
+    "src/routes/api/public/mobile/platform.stats.ts": "sha256:f7898e0d4f1fcec681a5b8a592eb95b3c905fc4d5702b02caa4605f2f53bebe3",
     "src/routes/api/public/mobile/platform.subscriptions.$id.ts": "sha256:8e5304b12d02ddeba8e14194816721cd2ed17f057a573ae4bb1ee7b83ac284b2",
     "src/routes/api/public/mobile/platform.subscriptions.ts": "sha256:ab03f2d7df947ffc1061dc351e8f1992e2db8d78a31dc525690bde27573ceb8f",
+    "src/routes/api/public/mobile/platform.tickets.$id.status.ts": "sha256:58c5af7e9516604a1ac155d34f6d66b13dbe4a4e7411ff802910ccf3320329a0",
+    "src/routes/api/public/mobile/platform.tickets.$id.ts": "sha256:303ebaf8a3fb28e974a3d8e2ca237f7abce4d3f9d0183198fa1a4da39d7dc298",
+    "src/routes/api/public/mobile/platform.tickets.ts": "sha256:1519ff7992ec39440d46a56c2290c7c494ced31ed776103003337a764f48ec64",
     "src/routes/api/public/mobile/platform.ts": "sha256:0e8eb6d63dab9375603113412fde2c32efeb41df6d73b18de406071f3e6a5aee",
+    "src/routes/api/public/mobile/platform.users.$id.ts": "sha256:6728f271309ce9af8e928c49af5561b9f60d6b4729e7a9fed73f8fa9deba3731",
+    "src/routes/api/public/mobile/platform.users.ts": "sha256:0f1b70040ca8642d8bfb0b2735886e96c7d610d07683577cce7bdc8ebc2c841f",
     "src/routes/api/public/mobile/properties.$id.autofill.ts": "sha256:8f2973328d32409e37a15d78e37bb45ecb5d49f0b2b05dfcd47c5dc8fa508ebf",
     "src/routes/api/public/mobile/properties.$id.check.ts": "sha256:72d6e9085dbd413b1972cd75e77a2d8954b262de96e495c586c6b39eeed6ddc1",
     "src/routes/api/public/mobile/properties.$id.form.ts": "sha256:3854fcfb7cf84b77db4ea4fc2c0ad96cdfdc987dd358ffdd1667c2c8dfa5620e",

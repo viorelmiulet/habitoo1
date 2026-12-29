@@ -12,8 +12,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireActiveOrgAuth } from "@/lib/org-access";
-import { SUPPORT_STATUS_LABELS, type SupportTicketDetail, type SupportTicketRow } from "@/lib/support";
-import type { SupportContext, TicketDbRow } from "@/lib/support.server";
+import type { SupportTicketDetail, SupportTicketRow } from "@/lib/support";
+import type { SupportContext } from "@/lib/support.server";
 
 export { SUPPORT_CATEGORIES, SUPPORT_CATEGORY_LABELS, SUPPORT_STATUS_LABELS } from "@/lib/support";
 export type { SupportCategory, SupportStatus, SupportTicketDetail, SupportTicketMessage, SupportTicketRow } from "@/lib/support";
@@ -96,26 +96,7 @@ export const listAllSupportTickets = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }): Promise<SupportTicketRow[]> => {
     const s = await import("@/lib/support.server");
-    await s.requireSuperadmin(context as unknown as AuthContext);
-    const admin = await s.loadAdmin();
-
-    let query = admin
-      .from("support_tickets")
-      .select(s.TICKET_COLUMNS)
-      .order("last_message_at", { ascending: false })
-      .limit(300);
-    if (data.status === "unresolved") query = query.in("status", ["open", "in_progress"]);
-    else if (data.status !== "all") query = query.eq("status", data.status);
-    if (data.organizationId) query = query.eq("organization_id", data.organizationId);
-    if (data.category) query = query.eq("category", data.category);
-    if (data.search) {
-      const term = data.search.replace(/[%,()]/g, " ").trim();
-      if (term) query = query.ilike("subject", `%${term}%`);
-    }
-
-    const { data: rows, error } = await query;
-    if (error) throw new Error(error.message);
-    return s.decorate((rows ?? []) as unknown as TicketDbRow[], admin);
+    return s.listAllTicketsCore(context as unknown as AuthContext, data);
   });
 
 /** Contorul de tichete nerezolvate, pentru badge-ul din sidebar-ul Superadmin. */
@@ -146,43 +127,7 @@ export const replySupportTicketAsStaff = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const s = await import("@/lib/support.server");
-    await s.requireSuperadmin(context as unknown as AuthContext);
-    const ctx = context as unknown as AuthContext;
-    const admin = await s.loadAdmin();
-
-    const { data: raw } = await admin
-      .from("support_tickets")
-      .select(s.TICKET_COLUMNS)
-      .eq("id", data.ticketId)
-      .maybeSingle();
-    const ticket = raw as unknown as TicketDbRow | null;
-    if (!ticket) throw new Error("Tichetul nu există.");
-
-    await s.appendMessage(admin, ticket, {
-      senderId: ctx.userId,
-      body: data.body,
-      isStaff: true,
-      isInternalNote: data.isInternalNote,
-    });
-
-    if (!data.isInternalNote) {
-      await admin.from("notifications").insert({
-        organization_id: ticket.organization_id,
-        user_id: ticket.created_by,
-        type: "support_ticket",
-        title: "Răspuns la tichetul tău de suport",
-        body: `Suportul Habitoo a răspuns la „${ticket.subject}”.`,
-        link: `/app/support?ticket=${ticket.id}`,
-        created_by: ctx.userId,
-      } as never);
-      if (ticket.status === "open") {
-        await admin
-          .from("support_tickets")
-          .update({ status: "in_progress" } as never)
-          .eq("id", ticket.id);
-      }
-    }
-
+    await s.staffReplyCore(context as unknown as AuthContext, data);
     return { ok: true as const };
   });
 
@@ -199,50 +144,6 @@ export const setSupportTicketStatus = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const s = await import("@/lib/support.server");
-    await s.requireSuperadmin(context as unknown as AuthContext);
-    const ctx = context as unknown as AuthContext;
-    const admin = await s.loadAdmin();
-
-    const { data: raw } = await admin
-      .from("support_tickets")
-      .select(s.TICKET_COLUMNS)
-      .eq("id", data.ticketId)
-      .maybeSingle();
-    const ticket = raw as unknown as TicketDbRow | null;
-    if (!ticket) throw new Error("Tichetul nu există.");
-    if (ticket.status === data.status) return { ok: true as const };
-
-    const resolved = data.status === "resolved" || data.status === "closed";
-    const { error } = await admin
-      .from("support_tickets")
-      .update({
-        status: data.status,
-        resolved_at: resolved ? new Date().toISOString() : null,
-        resolved_by: resolved ? ctx.userId : null,
-      } as never)
-      .eq("id", ticket.id);
-    if (error) throw new Error(error.message);
-
-    await admin.from("notifications").insert({
-      organization_id: ticket.organization_id,
-      user_id: ticket.created_by,
-      type: "support_ticket",
-      title: `Tichet ${SUPPORT_STATUS_LABELS[data.status].toLowerCase()}`,
-      body: `Statusul tichetului „${ticket.subject}” a fost schimbat în „${SUPPORT_STATUS_LABELS[data.status]}”.`,
-      link: `/app/support?ticket=${ticket.id}`,
-      created_by: ctx.userId,
-    } as never);
-
-    await admin.from("audit_logs").insert({
-      organization_id: ticket.organization_id,
-      actor_id: ctx.userId,
-      action: "support_ticket.status_changed",
-      entity: "support_tickets",
-      entity_id: ticket.id,
-      old_values: { status: ticket.status },
-      new_values: { status: data.status, changed_at: new Date().toISOString() },
-      created_by: ctx.userId,
-    } as never);
-
+    await s.setTicketStatusCore(context as unknown as AuthContext, data);
     return { ok: true as const };
   });

@@ -57,6 +57,18 @@ import {
   getMobileLead,
   getMobileProfile,
   getMobilePlatformHome,
+  getMobilePlatformAgency,
+  getMobilePlatformStats,
+  getMobilePlatformTicket,
+  listMobilePlatformAgencies,
+  listMobilePlatformPortalRequests,
+  listMobilePlatformTickets,
+  listMobilePlatformUsers,
+  changeMobilePlatformAgency,
+  decideMobilePlatformPortalRequest,
+  replyMobilePlatformTicket,
+  setMobilePlatformTicketStatus,
+  setMobilePlatformUserActive,
   getMobilePlatformRegistration,
   listMobilePlatformRegistrations,
   listMobilePlatformSubscriptions,
@@ -205,6 +217,8 @@ import { sampleCollabClients, sampleCollabImport, sampleCollabMessage, sampleCol
 import { type CollabClient, type CollabFilters, collabFilterInput, type CollabImportResult, type CollabOfferDetail, type CollabOfferPage, type CollabOverview, collabProblem, type CollabProposals, type CollabTab, type CollabThread, NO_COLLAB_FILTERS } from "./collaboration";
 import { sampleContractCancel, sampleContractDetail, sampleContractDocument, sampleContractList, sampleContractReview, sampleContractSend, sampleContractSignHere } from "./sample-data";
 import type { PlatformDecision, PlatformHome, PlatformRegistration, PlatformRegistrationDecision, PlatformRegistrations, PlatformSubscriptionDecision, PlatformSubscriptions } from "./platform";
+import type { AgencyFilter, Page, PlatformAgency, PlatformAgencyAction, PlatformAgencyChange, PlatformAgencyRow, PlatformPortalDecision, PlatformPortalRow, PlatformStats, PlatformTicket, PlatformTicketReplied, PlatformTicketRow, PlatformTicketStatus, PlatformUserActive, PlatformUserRow, PortalFilter, TicketFilter } from "./platform-admin";
+import { samplePlatformAgencies, samplePlatformAgency, samplePlatformAgencyChange, samplePlatformPortalDecide, samplePlatformPortals, samplePlatformStats, samplePlatformTicket, samplePlatformTicketReply, samplePlatformTickets, samplePlatformTicketStatus, samplePlatformUserActive, samplePlatformUsers } from "./sample-platform-admin";
 import { samplePlatformHome, samplePlatformProfile, samplePlatformRegistration, samplePlatformRegistrationDecide, samplePlatformRegistrations, samplePlatformSubscriptionDecide, samplePlatformSubscriptions } from "./sample-platform";
 import { workspaceOf } from "./workspace";
 import { workspaceChoice, workspaceChoiceReady } from "./workspace-store";
@@ -459,6 +473,19 @@ type Store = {
   decidePlatformRegistration: (id: string, decision: PlatformDecision, reason: string) => Promise<PlatformRegistrationDecision>;
   fetchPlatformSubscriptions: () => Promise<PlatformSubscriptions>;
   decidePlatformSubscription: (id: string, decision: PlatformDecision, reason: string) => Promise<PlatformSubscriptionDecision>;
+  /** The platform administrator's lists, read a page at a time, and what can be done from them. The CRM refuses them to an agency account. */
+  fetchPlatformAgencies: (ask: { search: string; filter: AgencyFilter; offset: number }) => Promise<Page<PlatformAgencyRow>>;
+  fetchPlatformAgency: (id: string) => Promise<PlatformAgency>;
+  changePlatformAgency: (id: string, change: PlatformAgencyAction) => Promise<PlatformAgencyChange>;
+  fetchPlatformUsers: (ask: { search: string; offset: number }) => Promise<Page<PlatformUserRow>>;
+  setPlatformUserActive: (id: string, active: boolean) => Promise<PlatformUserActive>;
+  fetchPlatformTickets: (ask: { filter: TicketFilter; offset: number }) => Promise<Page<PlatformTicketRow>>;
+  fetchPlatformTicket: (id: string) => Promise<PlatformTicket>;
+  replyPlatformTicket: (id: string, requestId: string, body: string) => Promise<PlatformTicketReplied>;
+  setPlatformTicketStatus: (id: string, status: string) => Promise<PlatformTicketStatus>;
+  fetchPlatformPortals: (ask: { filter: PortalFilter; offset: number }) => Promise<Page<PlatformPortalRow>>;
+  decidePlatformPortal: (id: string, decision: PlatformDecision, reason: string) => Promise<PlatformPortalDecision>;
+  fetchPlatformStats: () => Promise<PlatformStats>;
   fetchTicket: (id: string) => Promise<Ticket>;
   /** Opens a ticket: the pictures are measured and uploaded first, then the ticket is sent under the same key. */
   createTicket: (input: CreateMobileTicketInput, images: TicketImage[], limits: TicketLimits, onStage?: (stage: "upload" | "send") => void) => Promise<{ id: string; message: string; repeated: boolean }>;
@@ -544,6 +571,14 @@ export function platformLoadProblem(error: unknown, what: "requests" | "request"
   const kind: OwnerProblem["kind"] = found === "offline" || found === "access" || found === "session" || found === "preview" ? found : found === "missing" ? "gone" : "server";
   const title =
     kind === "offline" ? "Fără internet" : kind === "access" ? "Fără acces" : kind === "session" ? "Sesiune expirată" : kind === "gone" ? "Cererea nu mai există" : kind === "preview" ? "Previzualizare fără date" : what === "request" ? "Cererea nu a putut fi încărcată" : "Cererile nu au putut fi încărcate";
+  return { kind, title, message: serverSentence(error) ?? problemText(error, "Verifică internetul și încearcă din nou."), retry: kind !== "access" && kind !== "gone" && kind !== "preview" };
+}
+
+/** Why an administrator's list or sheet could not load: `failed` is the screen's own title, `gone` what it says about a row that no longer exists. */
+export function platformProblem(error: unknown, failed: string, gone = "Nu mai există"): OwnerProblem {
+  const found = problemKind(error);
+  const kind: OwnerProblem["kind"] = found === "offline" || found === "access" || found === "session" || found === "preview" ? found : found === "missing" ? "gone" : "server";
+  const title = kind === "offline" ? "Fără internet" : kind === "access" ? "Fără acces" : kind === "session" ? "Sesiune expirată" : kind === "gone" ? gone : kind === "preview" ? "Previzualizare fără date" : failed;
   return { kind, title, message: serverSentence(error) ?? problemText(error, "Verifică internetul și încearcă din nou."), retry: kind !== "access" && kind !== "gone" && kind !== "preview" };
 }
 
@@ -1697,6 +1732,48 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const generateAcpReport = useCallback(async (versionId: string, includeAppendix: boolean) => (isSampleData() ? sampleAcpReport(versionId) : generateMobileAcpReport({ id: versionId, ...(includeAppendix ? { includeAppendix: true } : {}) })), []);
   const openAcpReport = useCallback(async (reportId: string) => (isSampleData() ? sampleAcpReportUrl() : getMobileAcpReportUrl({ reportId })), []);
 
+  const fetchPlatformAgencies = useCallback(async (ask: { search: string; filter: AgencyFilter; offset: number }): Promise<Page<PlatformAgencyRow>> => {
+    if (isSampleData()) return samplePlatformAgencies(ask);
+    const answer = await listMobilePlatformAgencies({ filter: ask.filter, offset: ask.offset, ...(ask.search ? { search: ask.search } : {}) });
+    return { rows: answer.agencies, next: answer.next, empty: answer.empty };
+  }, []);
+  const fetchPlatformAgency = useCallback(async (id: string) => (isSampleData() ? samplePlatformAgency(id) : getMobilePlatformAgency({ id })), []);
+  const changePlatformAgency = useCallback(
+    async (id: string, change: PlatformAgencyAction) => (isSampleData() ? samplePlatformAgencyChange(id, change) : changeMobilePlatformAgency({ id, ...change })),
+    [],
+  );
+  const fetchPlatformUsers = useCallback(async (ask: { search: string; offset: number }): Promise<Page<PlatformUserRow>> => {
+    if (isSampleData()) return samplePlatformUsers(ask);
+    const answer = await listMobilePlatformUsers({ offset: ask.offset, ...(ask.search ? { search: ask.search } : {}) });
+    return { rows: answer.users, next: answer.next, empty: answer.empty };
+  }, []);
+  const setPlatformUserActive = useCallback(async (id: string, active: boolean) => (isSampleData() ? samplePlatformUserActive(id, active) : setMobilePlatformUserActive({ id, active })), []);
+  const fetchPlatformTickets = useCallback(async (ask: { filter: TicketFilter; offset: number }): Promise<Page<PlatformTicketRow>> => {
+    if (isSampleData()) return samplePlatformTickets(ask);
+    const answer = await listMobilePlatformTickets(ask);
+    return { rows: answer.tickets, next: answer.next, empty: answer.empty };
+  }, []);
+  const fetchPlatformTicket = useCallback(async (id: string) => (isSampleData() ? samplePlatformTicket(id) : getMobilePlatformTicket({ id })), []);
+  const replyPlatformTicket = useCallback(
+    async (id: string, requestId: string, body: string) => (isSampleData() ? samplePlatformTicketReply(id, requestId, body) : replyMobilePlatformTicket({ id, requestId, body })),
+    [],
+  );
+  const setPlatformTicketStatus = useCallback(
+    async (id: string, status: string) => (isSampleData() ? samplePlatformTicketStatus(id, status) : setMobilePlatformTicketStatus({ id, status: status as "open" | "in_progress" | "resolved" | "closed" })),
+    [],
+  );
+  const fetchPlatformPortals = useCallback(async (ask: { filter: PortalFilter; offset: number }): Promise<Page<PlatformPortalRow>> => {
+    if (isSampleData()) return samplePlatformPortals(ask);
+    const answer = await listMobilePlatformPortalRequests(ask);
+    return { rows: answer.requests, next: answer.next, empty: answer.empty };
+  }, []);
+  const decidePlatformPortal = useCallback(
+    async (id: string, decision: PlatformDecision, reason: string) =>
+      isSampleData() ? samplePlatformPortalDecide(id, decision, reason) : decideMobilePlatformPortalRequest({ id, decision, ...(reason.trim() ? { reason: reason.trim() } : {}) }),
+    [],
+  );
+  const fetchPlatformStats = useCallback(async () => (isSampleData() ? samplePlatformStats() : getMobilePlatformStats()), []);
+
   // Contracte. Nothing a contract holds is kept here: each screen asks again, and the PDF address and the signing
   // links pass through to the screen that asked for them.
   // Contract nou. The form is never kept here: it lives in its screen, so nothing typed from an ID outlives the screen.
@@ -1951,6 +2028,18 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       decidePlatformRegistration,
       fetchPlatformSubscriptions,
       decidePlatformSubscription,
+      fetchPlatformAgencies,
+      fetchPlatformAgency,
+      changePlatformAgency,
+      fetchPlatformUsers,
+      setPlatformUserActive,
+      fetchPlatformTickets,
+      fetchPlatformTicket,
+      replyPlatformTicket,
+      setPlatformTicketStatus,
+      fetchPlatformPortals,
+      decidePlatformPortal,
+      fetchPlatformStats,
       fetchTicket,
       createTicket,
       replyTicket,

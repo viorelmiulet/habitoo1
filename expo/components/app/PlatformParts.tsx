@@ -2,13 +2,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, View } from "react-native";
 
 import { CollabStatus } from "@/components/app/CollabParts";
+import { Icon, type IconName } from "@/components/app/Icon";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { PLATFORM_LINK_FAILED, type PlatformHome, type PlatformLink, reasonMissing } from "@/lib/platform";
+import { call, whatsapp } from "@/lib/screen";
 import { problemText, useStore } from "@/lib/store";
+import { useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { whatsappNumber } from "@/lib/whatsapp";
 
 /** The addresses of the site's SuperAdmin pages, as the CRM last gave them: kept while the app is open. */
 let lastLinks: PlatformHome["links"] | null = null;
@@ -140,6 +144,31 @@ export function RequestsSkeleton({ label }: { label: string }) {
           <View className="h-[14px] w-2/5 rounded-full bg-muted" />
         </View>
       ))}
+    </View>
+  );
+}
+
+/** One way to reach a person: its icon above its name, so three stand side by side on a narrow phone. */
+function ContactAction({ icon, label, said, onPress }: { icon: IconName; label: string; said: string; onPress: () => void }) {
+  const colors = useThemeColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={said} onPress={onPress} className="min-h-[60px] flex-1 items-center justify-center gap-[4px] rounded-[14px] bg-secondary px-[6px] py-[8px] active:opacity-70">
+      <Icon name={icon} size={20} color={colors.foreground} weight={1.9} />
+      <Text className="text-center font-mb text-[13px] leading-[18px] text-foreground">{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Sună, Email and WhatsApp for a contact; each shows only when there is a number or an address for it. */
+export function ContactActions({ name, phone, email, none }: { name: string; phone: string | null; email: string | null; none: string }) {
+  const toast = useToast();
+  const canWrite = Boolean(whatsappNumber(phone));
+  if (!phone && !email) return <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">{none}</Text>;
+  return (
+    <View className="flex-row gap-[8px]">
+      {phone ? <ContactAction icon="phone" label="Sună" said={`Sună pe ${name}`} onPress={() => call(phone)} /> : null}
+      {email ? <ContactAction icon="mail" label="Email" said={`Scrie un email lui ${name}`} onPress={() => Linking.openURL(`mailto:${email}`).catch(() => toast.show({ message: "Aplicația de email nu a putut fi deschisă" }))} /> : null}
+      {canWrite ? <ContactAction icon="chat" label="WhatsApp" said={`Scrie pe WhatsApp lui ${name}`} onPress={() => void whatsapp(phone).then((opened) => (opened ? undefined : toast.show({ message: "WhatsApp nu a putut fi deschis" })))} /> : null}
     </View>
   );
 }

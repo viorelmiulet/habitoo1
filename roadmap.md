@@ -1098,4 +1098,10 @@ Ordinea aleasă (19 dec 2026): Clienți și potriviri → Calendar și activită
 ## SA1 — Administratorul de platformă în aplicația de telefon
 - [x] Rolul vine de la server, ecran de verificare și „Reîncearcă”, Acasă de administrator după model, Cereri de înscriere și Cereri abonament cu confirmare, trecerea la agenția proprie din Cont, notificarea de abonament deschide cererea; teste noi.
 - [ ] Verificarea pe un telefon real și cu un cont real de superadmin: nefăcută (fără contul proprietarului).
-- [ ] SA2: Agenții, Utilizatori, Tichete, Activări portaluri și Statistici pe telefon (până atunci deschid site-ul).
+- [x] SA2: făcut la 29 dec 2026 (mai jos).
+
+## SA2 — Administratorul lucrează din telefon
+- [x] Agenții (listă, fișă, plan, prelungire, blocare/deblocare), Utilizatori (dezactivare/reactivare), Tichete (conversație, răspuns, stare), Activări portaluri (aprobare, respingere, „Pe site”), Statistici; liste pe pagini; teste noi; capturi în ambele teme.
+- [ ] Verificarea pe un telefon real și cu un cont real de superadmin: nefăcută (fără contul proprietarului).
+- [ ] Paginile SuperAdmin de pe site (Agenții, Stare agenții, Utilizatori, Suport, Portaluri, Dashboard) nu au fost deschise după mutarea regulilor în locul comun cu telefonul; au trecut doar testele lor.
+- [ ] Nepublicat: telefoanele văd SA1 și SA2 după publicare și după versiunea nouă a aplicației.

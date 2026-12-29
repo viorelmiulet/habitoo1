@@ -1,4 +1,4 @@
-// lovable-skill: expo-backend-api@11. A newer skill release replaces this file; extend behavior in app code.
+// lovable-skill: expo-backend-api@16. A newer skill release replaces this file; extend behavior in app code.
 // Declares the phone app's API; `bun run gen:api` turns it into <app>/lib/api.gen.ts, the phone's only way to data.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -6,8 +6,10 @@ import { z } from "zod/v4";
 
 import type { Database } from "@/integrations/supabase/types";
 
-import { ApiAuthError, authenticateApiRequest } from "./api-auth.server";
+import { ApiAuthError, type ApiAuthErrorCode, type ApiUser, authenticateApiRequest } from "./api-auth.server";
 import { copyOriginalDenied } from "./developments/copy-edit";
+
+export { ApiAuthError, type ApiAuthErrorCode, type ApiUser };
 
 export type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -16,6 +18,8 @@ export interface ApiContext<Input, UserId> {
   // Reads and writes as the caller, so row-level security applies.
   supabase: SupabaseClient<Database>;
   userId: UserId;
+  // Loads the caller's id, email and emailVerified (null for an anonymous caller or a revoked session on a public operation).
+  getUser: () => Promise<[null] extends [UserId] ? ApiUser | null : ApiUser>;
   request: Request;
 }
 
@@ -30,7 +34,7 @@ export interface ApiOperation<
   // An object schema. Path params ($id) are merged in as the URL's strings; GET and DELETE send the rest as ?input=<json>.
   input?: I;
   output: O;
-  // Callable without sign-in; userId is then null when the caller sent no token.
+  // Callable without sign-in; userId and getUser() are then null when the caller sent no token.
   public?: P;
   handler: (ctx: ApiContext<z.output<I>, P extends true ? string | null : string>) => Promise<z.input<O>> | z.input<O>;
 }
@@ -291,7 +295,12 @@ function respond(entry: ApiOperationEntry, cors: Record<string, string>) {
     };
     try {
       // Sign-in is checked before the version, so a dropped version answers 401 to a caller without one.
-      const { userId, getDataAccessToken } = await authenticateApiRequest(request, operation.public);
+      const { userId, getDataAccessToken, getUser: loadUser } = await authenticateApiRequest(request, operation.public);
+      const getUser = async (): Promise<ApiUser | null> => {
+        const user = await loadUser();
+        if (!user && !operation.public) throw new ApiAuthError("Sign-in required");
+        return user;
+      };
       const version = callerApiVersion(request);
       if (retired && version <= retired.until) return json({ error: "Update required" }, 426);
       // The oldest entry that still covers the caller's version; -1 is the current schema.
@@ -327,7 +336,13 @@ function respond(entry: ApiOperationEntry, cors: Record<string, string>) {
         input = newer.data;
       }
 
-      const result = await operation.handler({ input, supabase, userId: userId as string, request });
+      const result = await operation.handler({
+        input,
+        supabase,
+        userId: userId as string,
+        getUser: getUser as () => Promise<ApiUser>,
+        request,
+      });
       // Stripping through the output schema keeps undeclared columns off the wire.
       const parsedOutput = operation.output.safeParse(result);
       if (!parsedOutput.success) return mismatch("output", parsedOutput.error.issues);
@@ -342,7 +357,9 @@ function respond(entry: ApiOperationEntry, cors: Record<string, string>) {
       }
       return json(output ?? null);
     } catch (error) {
-      if (error instanceof ApiAuthError) return json({ error: error.message }, 401);
+      if (error instanceof ApiAuthError) {
+        return json({ error: error.message, code: error.code ?? "sign_in_required" }, error.status ?? 401);
+      }
       if (error instanceof ApiRouteError && error.status < 500) return json({ error: error.message }, error.status);
       const answer = supabaseErrorAnswer(error);
       if (answer) {

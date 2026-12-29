@@ -38,7 +38,7 @@ export async function assertPlatformAdmin(db: Db): Promise<void> {
 }
 
 /** Propoziția unei reguli a bazei de date ajunge la administrator; fără ea, eroarea rămâne eroare de server. */
-function refusal(problem: unknown): never {
+export function refusal(problem: unknown): never {
   if (problem instanceof Error && "status" in problem) throw problem;
   const text = problem instanceof Error ? problem.message.trim() : "";
   if (text && /^[A-ZĂÂÎȘȚ]/.test(text) && !/[{}<>]|\bat\b .*:\d+/.test(text) && text.length <= 300) throw apiError(409, text);

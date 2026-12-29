@@ -16,7 +16,6 @@ import { useChrome, useThemeColors } from "@/lib/theme";
 import { useToastClearance } from "@/lib/toast-clearance";
 import { useWorkspace } from "@/lib/use-workspace";
 
-import { useOpenPlatformLink } from "./PlatformParts";
 
 // The bar as the approved model draws it: 82 pt tall on a phone without a home indicator, 9 pt above the icons.
 const BAR = 60;
@@ -79,8 +78,7 @@ export function TabBar(props: BottomTabBarProps) {
 }
 
 /**
- * The administrator's bar, as in the model: Acasă, Agenții, the round „+”, Tichete, Utilizatori. Until those three have
- * screens on the phone they open the site's page in the browser, and say so to a screen reader.
+ * The administrator's bar, as in the model: Acasă, Agenții, the round „+”, Tichete, Utilizatori, each a screen of the app.
  */
 function PlatformTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const colors = useThemeColors();
@@ -88,7 +86,6 @@ function PlatformTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const foot = barFoot(insets.bottom);
   const keyboardUp = useKeyboardUp();
-  const openLink = useOpenPlatformLink();
   useToastClearance(keyboardUp ? 0 : BAR + foot - insets.bottom);
   if (keyboardUp) return null;
   const home = state.routes.find((r) => r.name === "index");
@@ -96,18 +93,18 @@ function PlatformTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const glyph = { home: "index", agencies: "properties", tickets: "tickets", users: "leads" } as const;
 
   const item = (spec: (typeof PLATFORM_BAR)[number]) => {
-    const link = spec.link;
-    const selected = link === null && onHome;
+    const screen = spec.screen;
+    const selected = screen === null && onHome;
     const tint = selected ? colors.primary : chrome.quiet;
     return (
       <Pressable
         key={spec.key}
-        accessibilityRole={link ? "link" : "tab"}
-        accessibilityState={link ? undefined : { selected }}
-        aria-selected={link ? undefined : selected}
-        accessibilityLabel={link ? `${spec.title}, se deschide în browser` : spec.title}
+        accessibilityRole={screen ? "button" : "tab"}
+        accessibilityState={screen ? undefined : { selected }}
+        aria-selected={screen ? undefined : selected}
+        accessibilityLabel={spec.title}
         onPress={() => {
-          if (link) return openLink(link);
+          if (screen) return router.push(screen);
           if (!home) return;
           const event = emitter.emit({ type: "tabPress", target: home.key, canPreventDefault: true });
           if (!selected && !event.defaultPrevented) navigateToTab(home.key);

@@ -169,6 +169,83 @@ export function cancelMobileContract(input: CancelMobileContractInput): Promise<
   return api.post<CancelMobileContractOutput>(`/api/public/mobile/contracts/${encodeURIComponent(String(id))}/cancel`, rest);
 }
 
+export interface ChangeMobilePlatformAgencyInput {
+  id: string;
+  action: "plan" | "extend" | "block" | "unblock";
+  plan?: string;
+  term?: string;
+}
+export interface ChangeMobilePlatformAgencyOutput {
+  done: boolean;
+  message: string;
+  agency: {
+    id: string;
+    name: string;
+    state: {
+      label: string;
+      tone: string;
+    };
+    marks: string[];
+    figures: {
+      label: string;
+      value: string;
+    }[];
+    contact: {
+      name: string;
+      phone: string | null;
+      email: string | null;
+    };
+    sections: {
+      title: string;
+      lines: {
+        label: string;
+        value: string;
+      }[];
+    }[];
+    note: string | null;
+    plans: {
+      value: string;
+      label: string;
+      detail: string;
+      current: boolean;
+      refusal: string | null;
+      ask: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+      } | null;
+    }[];
+    terms: {
+      value: string;
+      label: string;
+      ask: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+      };
+    }[];
+    block: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+    } | null;
+    unblock: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+    } | null;
+  };
+}
+/** Schimbă planul, prelungește abonamentul, blochează sau deblochează o agenție, cu regulile și jurnalul de pe site. O agenție aflată deja în starea cerută nu se schimbă. Doar superadmin. */
+export function changeMobilePlatformAgency(input: ChangeMobilePlatformAgencyInput): Promise<ChangeMobilePlatformAgencyOutput> {
+  const { id, ...rest } = input;
+  return api.post<ChangeMobilePlatformAgencyOutput>(`/api/public/mobile/platform/agencies/${encodeURIComponent(String(id))}`, rest);
+}
+
 export interface CheckMobileContractDraftInput {
   kind: "rent_agreement" | "exclusive_representation" | "commission" | "loan_for_use" | "viewing";
   templateId: string;
@@ -1345,6 +1422,54 @@ export interface DecideMobileHabiActionOutput {
 /** Aprobă sau respinge acțiunea propusă de Habi. Se execută exact acțiunea aprobată, o singură dată; la respingere nu se schimbă nimic. */
 export function decideMobileHabiAction(input: DecideMobileHabiActionInput): Promise<DecideMobileHabiActionOutput> {
   return api.post<DecideMobileHabiActionOutput>(`/api/public/mobile/habi/decision`, input).then((data) => _knownEnums(data, {"props":{"approval":{"anyOf":{"object":{"props":{"source":{"enum":["crm","manager"]}}}}}}}) as DecideMobileHabiActionOutput);
+}
+
+export interface DecideMobilePlatformPortalRequestInput {
+  id: string;
+  decision: "approve" | "reject";
+  reason?: string;
+}
+export interface DecideMobilePlatformPortalRequestOutput {
+  done: boolean;
+  message: string;
+  request: {
+    id: string;
+    agencyName: string;
+    portalName: string;
+    requested: string;
+    note: string | null;
+    pending: boolean;
+    state: {
+      label: string;
+      tone: string;
+    };
+    resolved: string | null;
+    approve: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+    } | null;
+    reject: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+      reasonLabel: string;
+      reasonRequired: boolean;
+      reasonMax: number;
+    } | null;
+    site: {
+      label: string;
+      note: string;
+      url: string;
+    } | null;
+  };
+}
+/** Aprobă sau respinge o cerere de activare, cu efectele de pe site. Un portal care cere date de conectare nu se aprobă de aici. O cerere deja rezolvată nu se schimbă. Doar superadmin. */
+export function decideMobilePlatformPortalRequest(input: DecideMobilePlatformPortalRequestInput): Promise<DecideMobilePlatformPortalRequestOutput> {
+  const { id, ...rest } = input;
+  return api.post<DecideMobilePlatformPortalRequestOutput>(`/api/public/mobile/platform/portals/${encodeURIComponent(String(id))}`, rest);
 }
 
 export interface DecideMobilePlatformRegistrationInput {
@@ -2951,6 +3076,76 @@ export function getMobileOwnerListing(input: GetMobileOwnerListingInput): Promis
   return api.get<GetMobileOwnerListingOutput>(`/api/public/mobile/owner-listings/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
+export interface GetMobilePlatformAgencyInput {
+  id: string;
+}
+export interface GetMobilePlatformAgencyOutput {
+  id: string;
+  name: string;
+  state: {
+    label: string;
+    tone: string;
+  };
+  marks: string[];
+  figures: {
+    label: string;
+    value: string;
+  }[];
+  contact: {
+    name: string;
+    phone: string | null;
+    email: string | null;
+  };
+  sections: {
+    title: string;
+    lines: {
+      label: string;
+      value: string;
+    }[];
+  }[];
+  note: string | null;
+  plans: {
+    value: string;
+    label: string;
+    detail: string;
+    current: boolean;
+    refusal: string | null;
+    ask: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+    } | null;
+  }[];
+  terms: {
+    value: string;
+    label: string;
+    ask: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+    };
+  }[];
+  block: {
+    question: string;
+    warning: string | null;
+    confirm: string;
+    busy: string;
+  } | null;
+  unblock: {
+    question: string;
+    warning: string | null;
+    confirm: string;
+    busy: string;
+  } | null;
+}
+/** Fișa unei agenții: datele firmei, abonamentul, numărul de agenți și de anunțuri, contactul și acțiunile posibile. Doar superadmin. */
+export function getMobilePlatformAgency(input: GetMobilePlatformAgencyInput): Promise<GetMobilePlatformAgencyOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobilePlatformAgencyOutput>(`/api/public/mobile/platform/agencies/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface GetMobilePlatformHomeOutput {
   registrations: number | null;
   subscriptions: number | null;
@@ -3015,6 +3210,69 @@ export interface GetMobilePlatformRegistrationOutput {
 export function getMobilePlatformRegistration(input: GetMobilePlatformRegistrationInput): Promise<GetMobilePlatformRegistrationOutput> {
   const { id, ...rest } = input;
   return api.get<GetMobilePlatformRegistrationOutput>(`/api/public/mobile/platform/registrations/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"statusTone":{"enum":["waiting","good","bad","quiet"]},"anaf":{"props":{"tone":{"enum":["waiting","good","bad","quiet"]}}}}}) as GetMobilePlatformRegistrationOutput);
+}
+
+export interface GetMobilePlatformStatsOutput {
+  sections: {
+    title: string;
+    figures: {
+      label: string;
+      value: string;
+      hint: string | null;
+    }[];
+  }[];
+  partial: string | null;
+}
+/** Cifrele principale din „Stare agenții” și „Dashboard global”. O parte care nu se poate citi arată „–”. Doar superadmin. */
+export function getMobilePlatformStats(): Promise<GetMobilePlatformStatsOutput> {
+  return api.get<GetMobilePlatformStatsOutput>(`/api/public/mobile/platform/stats`);
+}
+
+export interface GetMobilePlatformTicketInput {
+  id: string;
+}
+export interface GetMobilePlatformTicketOutput {
+  id: string;
+  subject: string;
+  category: string;
+  status: {
+    label: string;
+    tone: string;
+  };
+  lastMessageAt: string;
+  staffReplied: boolean;
+  openedBy: string;
+  agency: string;
+  waiting: boolean;
+  createdAt: string;
+  canReply: boolean;
+  closedNote: string | null;
+  messages: {
+    id: string;
+    body: string;
+    at: string;
+    staff: boolean;
+    sender: string;
+    images: string[];
+  }[];
+  replyMin: number;
+  replyMax: number;
+  statuses: {
+    value: string;
+    label: string;
+    current: boolean;
+    ask: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+    } | null;
+  }[];
+}
+/** Conversația unui tichet, cu imaginile atașate ca adrese temporare și stările în care poate fi trecut. Doar superadmin. */
+export function getMobilePlatformTicket(input: GetMobilePlatformTicketInput): Promise<GetMobilePlatformTicketOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobilePlatformTicketOutput>(`/api/public/mobile/platform/tickets/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
 export interface GetMobileProfileOutput {
@@ -4485,6 +4743,91 @@ export function listMobileOwnerPlaces(input: ListMobileOwnerPlacesInput = {}): P
   return api.get<ListMobileOwnerPlacesOutput>(`/api/public/mobile/owner-places` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
+export interface ListMobilePlatformAgenciesInput {
+  search?: string;
+  filter?: "all" | "active" | "trial" | "expired" | "blocked";
+  offset?: number;
+}
+export interface ListMobilePlatformAgenciesOutput {
+  agencies: {
+    id: string;
+    name: string;
+    place: string | null;
+    state: {
+      label: string;
+      tone: string;
+    };
+    plan: string;
+    validity: string;
+  }[];
+  next: number | null;
+  filters: {
+    value: string;
+    label: string;
+  }[];
+  empty: {
+    title: string;
+    description: string;
+  };
+}
+/** Agențiile platformei, pe pagini, cu căutare și filtru (active, în probă, expirate, blocate). Doar superadmin. */
+export function listMobilePlatformAgencies(input: ListMobilePlatformAgenciesInput = {}): Promise<ListMobilePlatformAgenciesOutput> {
+  return api.get<ListMobilePlatformAgenciesOutput>(`/api/public/mobile/platform/agencies` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface ListMobilePlatformPortalRequestsInput {
+  filter?: "pending" | "all";
+  offset?: number;
+}
+export interface ListMobilePlatformPortalRequestsOutput {
+  requests: {
+    id: string;
+    agencyName: string;
+    portalName: string;
+    requested: string;
+    note: string | null;
+    pending: boolean;
+    state: {
+      label: string;
+      tone: string;
+    };
+    resolved: string | null;
+    approve: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+    } | null;
+    reject: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+      reasonLabel: string;
+      reasonRequired: boolean;
+      reasonMax: number;
+    } | null;
+    site: {
+      label: string;
+      note: string;
+      url: string;
+    } | null;
+  }[];
+  next: number | null;
+  filters: {
+    value: string;
+    label: string;
+  }[];
+  empty: {
+    title: string;
+    description: string;
+  };
+}
+/** Cererile de activare a portalurilor, cu agenția și portalul, pe pagini. Fără date de conectare. Doar superadmin. */
+export function listMobilePlatformPortalRequests(input: ListMobilePlatformPortalRequestsInput = {}): Promise<ListMobilePlatformPortalRequestsOutput> {
+  return api.get<ListMobilePlatformPortalRequestsOutput>(`/api/public/mobile/platform/portals` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
 export interface ListMobilePlatformRegistrationsOutput {
   requests: {
     id: string;
@@ -4547,6 +4890,78 @@ export interface ListMobilePlatformSubscriptionsOutput {
 /** Cererile de abonament: toate cele în așteptare și cele mai noi rezolvate, cu planul cerut și cel actual. Doar superadmin. */
 export function listMobilePlatformSubscriptions(): Promise<ListMobilePlatformSubscriptionsOutput> {
   return api.get<ListMobilePlatformSubscriptionsOutput>(`/api/public/mobile/platform/subscriptions`).then((data) => _knownEnums(data, {"props":{"requests":{"items":{"props":{"statusTone":{"enum":["waiting","good","bad","quiet"]}}}}}}) as ListMobilePlatformSubscriptionsOutput);
+}
+
+export interface ListMobilePlatformTicketsInput {
+  filter?: "open" | "resolved";
+  offset?: number;
+}
+export interface ListMobilePlatformTicketsOutput {
+  tickets: {
+    id: string;
+    subject: string;
+    category: string;
+    status: {
+      label: string;
+      tone: string;
+    };
+    lastMessageAt: string;
+    staffReplied: boolean;
+    openedBy: string;
+    agency: string;
+    waiting: boolean;
+  }[];
+  next: number | null;
+  filters: {
+    value: string;
+    label: string;
+  }[];
+  empty: {
+    title: string;
+    description: string;
+  };
+}
+/** Tichetele de suport ale tuturor agențiilor, deschise sau rezolvate, pe pagini. Doar superadmin. */
+export function listMobilePlatformTickets(input: ListMobilePlatformTicketsInput = {}): Promise<ListMobilePlatformTicketsOutput> {
+  return api.get<ListMobilePlatformTicketsOutput>(`/api/public/mobile/platform/tickets` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface ListMobilePlatformUsersInput {
+  search?: string;
+  offset?: number;
+}
+export interface ListMobilePlatformUsersOutput {
+  users: {
+    id: string;
+    name: string;
+    email: string | null;
+    role: string;
+    agency: string;
+    lastSignIn: string;
+    state: {
+      label: string;
+      tone: string;
+    };
+    toggle: {
+      active: boolean;
+      label: string;
+      ask: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+      };
+    } | null;
+  }[];
+  next: number | null;
+  empty: {
+    title: string;
+    description: string;
+  };
+}
+/** Utilizatorii platformei, pe pagini, cu căutare: rol, agenție și ultima intrare. Fără parole. Doar superadmin. */
+export function listMobilePlatformUsers(input: ListMobilePlatformUsersInput = {}): Promise<ListMobilePlatformUsersOutput> {
+  return api.get<ListMobilePlatformUsersOutput>(`/api/public/mobile/platform/users` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface ListMobilePropertiesInput {
@@ -4971,6 +5386,59 @@ export interface RemoveMobilePropertyPhotoOutput {
 export function removeMobilePropertyPhoto(input: RemoveMobilePropertyPhotoInput): Promise<RemoveMobilePropertyPhotoOutput> {
   const { id, photoId, ...rest } = input;
   return api.delete<RemoveMobilePropertyPhotoOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/photos/${encodeURIComponent(String(photoId))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface ReplyMobilePlatformTicketInput {
+  id: string;
+  requestId: string;
+  body: string;
+}
+export interface ReplyMobilePlatformTicketOutput {
+  ticket: {
+    id: string;
+    subject: string;
+    category: string;
+    status: {
+      label: string;
+      tone: string;
+    };
+    lastMessageAt: string;
+    staffReplied: boolean;
+    openedBy: string;
+    agency: string;
+    waiting: boolean;
+    createdAt: string;
+    canReply: boolean;
+    closedNote: string | null;
+    messages: {
+      id: string;
+      body: string;
+      at: string;
+      staff: boolean;
+      sender: string;
+      images: string[];
+    }[];
+    replyMin: number;
+    replyMax: number;
+    statuses: {
+      value: string;
+      label: string;
+      current: boolean;
+      ask: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+      } | null;
+    }[];
+  };
+  message: string;
+  repeated: boolean;
+}
+/** Răspunsul suportului pe un tichet; utilizatorul este anunțat ca la răspunsul de pe site. Aceeași cheie trimisă de două ori nu adaugă două mesaje. Doar superadmin. */
+export function replyMobilePlatformTicket(input: ReplyMobilePlatformTicketInput): Promise<ReplyMobilePlatformTicketOutput> {
+  const { id, ...rest } = input;
+  return api.post<ReplyMobilePlatformTicketOutput>(`/api/public/mobile/platform/tickets/${encodeURIComponent(String(id))}`, rest);
 }
 
 export interface ReplyMobileTicketInput {
@@ -5616,6 +6084,94 @@ export interface SetMobileMatchAlertStatusOutput {
 export function setMobileMatchAlertStatus(input: SetMobileMatchAlertStatusInput): Promise<SetMobileMatchAlertStatusOutput> {
   const { id, ...rest } = input;
   return api.post<SetMobileMatchAlertStatusOutput>(`/api/public/mobile/match-alerts/${encodeURIComponent(String(id))}`, rest).then((data) => _knownEnums(data, {"props":{"status":{"enum":["new","sent","ignored"]}}}) as SetMobileMatchAlertStatusOutput);
+}
+
+export interface SetMobilePlatformTicketStatusInput {
+  id: string;
+  status: "open" | "in_progress" | "resolved" | "closed";
+}
+export interface SetMobilePlatformTicketStatusOutput {
+  done: boolean;
+  message: string;
+  ticket: {
+    id: string;
+    subject: string;
+    category: string;
+    status: {
+      label: string;
+      tone: string;
+    };
+    lastMessageAt: string;
+    staffReplied: boolean;
+    openedBy: string;
+    agency: string;
+    waiting: boolean;
+    createdAt: string;
+    canReply: boolean;
+    closedNote: string | null;
+    messages: {
+      id: string;
+      body: string;
+      at: string;
+      staff: boolean;
+      sender: string;
+      images: string[];
+    }[];
+    replyMin: number;
+    replyMax: number;
+    statuses: {
+      value: string;
+      label: string;
+      current: boolean;
+      ask: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+      } | null;
+    }[];
+  };
+}
+/** Schimbă starea unui tichet, cu notificarea și jurnalul de pe site. Aceeași stare nu schimbă și nu anunță nimic. Doar superadmin. */
+export function setMobilePlatformTicketStatus(input: SetMobilePlatformTicketStatusInput): Promise<SetMobilePlatformTicketStatusOutput> {
+  const { id, ...rest } = input;
+  return api.post<SetMobilePlatformTicketStatusOutput>(`/api/public/mobile/platform/tickets/${encodeURIComponent(String(id))}/status`, rest);
+}
+
+export interface SetMobilePlatformUserActiveInput {
+  id: string;
+  active: boolean;
+}
+export interface SetMobilePlatformUserActiveOutput {
+  done: boolean;
+  message: string;
+  user: {
+    id: string;
+    name: string;
+    email: string | null;
+    role: string;
+    agency: string;
+    lastSignIn: string;
+    state: {
+      label: string;
+      tone: string;
+    };
+    toggle: {
+      active: boolean;
+      label: string;
+      ask: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+      };
+    } | null;
+  };
+}
+/** Dezactivează sau reactivează un cont, ca pe site, cu rând în jurnalul de audit. Nu schimbă roluri și nu atinge parole. Doar superadmin. */
+export function setMobilePlatformUserActive(input: SetMobilePlatformUserActiveInput): Promise<SetMobilePlatformUserActiveOutput> {
+  const { id, ...rest } = input;
+  return api.post<SetMobilePlatformUserActiveOutput>(`/api/public/mobile/platform/users/${encodeURIComponent(String(id))}`, rest);
 }
 
 export interface SetMobilePropertyCoverInput {

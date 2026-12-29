@@ -16,6 +16,7 @@ import {
   SUPPORT_IMAGE_TOO_BIG,
   SUPPORT_IMAGES_MAX,
   SUPPORT_IMAGES_TOO_MANY,
+  SUPPORT_STATUS_LABELS,
   supportImageOf,
   supportImagePath,
   type SupportCategory,
@@ -467,4 +468,138 @@ export async function replyTicketCore(
     await notifySupportTicketReply(messageId);
   }
   return { ok: true as const, repeated: messageId === null && Boolean(extra.id) };
+}
+
+/* ---------------------------------- Superadmin --------------------------------- */
+
+export type AllTicketsFilter = {
+  status: SupportStatus | "unresolved" | "all" | "done";
+  organizationId?: string | undefined;
+  category?: string | undefined;
+  search?: string | undefined;
+};
+
+/**
+ * Lista completă a tichetelor din platformă, cu filtre (doar Superadmin). Fără `page`, primele 300, ca pe site; cu
+ * `page`, o pagină (telefonul). `done` = rezolvate și închise.
+ */
+export async function listAllTicketsCore(context: SupportContext, data: AllTicketsFilter, page?: { offset: number; limit: number }): Promise<SupportTicketRow[]> {
+  await requireSuperadmin(context);
+  const admin = await loadAdmin();
+
+  let query = admin.from("support_tickets").select(TICKET_COLUMNS).order("last_message_at", { ascending: false });
+  query = page ? query.order("id", { ascending: false }).range(page.offset, page.offset + page.limit - 1) : query.limit(300);
+  if (data.status === "unresolved") query = query.in("status", ["open", "in_progress"]);
+  else if (data.status === "done") query = query.in("status", ["resolved", "closed"]);
+  else if (data.status !== "all") query = query.eq("status", data.status);
+  if (data.organizationId) query = query.eq("organization_id", data.organizationId);
+  if (data.category) query = query.eq("category", data.category);
+  if (data.search) {
+    const term = data.search.replace(/[%,()]/g, " ").trim();
+    if (term) query = query.ilike("subject", `%${term}%`);
+  }
+
+  const { data: rows, error } = await query;
+  if (error) throw new Error(error.message);
+  return decorate((rows ?? []) as unknown as TicketDbRow[], admin);
+}
+
+async function loadTicketForStaff(admin: Admin, ticketId: string): Promise<TicketDbRow> {
+  const { data: raw } = await admin.from("support_tickets").select(TICKET_COLUMNS).eq("id", ticketId).maybeSingle();
+  const ticket = raw as unknown as TicketDbRow | null;
+  if (!ticket) throw new Error("Tichetul nu există.");
+  return ticket;
+}
+
+/**
+ * Răspuns de suport sau notiță internă (doar Superadmin). `id` vine doar de la telefon: același `id` trimis a doua
+ * oară nu adaugă al doilea mesaj și nu mai anunță utilizatorul.
+ */
+export async function staffReplyCore(
+  context: SupportContext,
+  data: { ticketId: string; body: string; isInternalNote: boolean },
+  extra: { id?: string } = {},
+): Promise<{ ok: true; repeated: boolean }> {
+  await requireSuperadmin(context);
+  const admin = await loadAdmin();
+  const ticket = await loadTicketForStaff(admin, data.ticketId);
+  if (extra.id) {
+    const { data: earlier } = await admin.from("support_ticket_messages").select("id,ticket_id,sender_id").eq("id", extra.id).maybeSingle();
+    const sent = earlier as { ticket_id: string; sender_id: string | null } | null;
+    if (sent) {
+      if (sent.ticket_id !== ticket.id || sent.sender_id !== context.userId) throw saidRefusal(TICKET_GONE, 404);
+      return { ok: true as const, repeated: true };
+    }
+  }
+
+  const messageId = await appendMessage(admin, ticket, {
+    senderId: context.userId,
+    body: data.body,
+    isStaff: true,
+    isInternalNote: data.isInternalNote,
+    ...(extra.id ? { id: extra.id } : {}),
+  });
+  if (messageId === null && extra.id) return { ok: true as const, repeated: true };
+
+  if (!data.isInternalNote) {
+    await admin.from("notifications").insert({
+      organization_id: ticket.organization_id,
+      user_id: ticket.created_by,
+      type: "support_ticket",
+      title: "Răspuns la tichetul tău de suport",
+      body: `Suportul Habitoo a răspuns la „${ticket.subject}”.`,
+      link: `/app/support?ticket=${ticket.id}`,
+      created_by: context.userId,
+    } as never);
+    if (ticket.status === "open") {
+      await admin
+        .from("support_tickets")
+        .update({ status: "in_progress" } as never)
+        .eq("id", ticket.id);
+    }
+  }
+
+  return { ok: true as const, repeated: false };
+}
+
+/** Schimbă statusul unui tichet (doar Superadmin) + notificare + audit. Același status nu schimbă și nu anunță nimic. */
+export async function setTicketStatusCore(context: SupportContext, data: { ticketId: string; status: SupportStatus }): Promise<{ ok: true; changed: boolean }> {
+  await requireSuperadmin(context);
+  const admin = await loadAdmin();
+  const ticket = await loadTicketForStaff(admin, data.ticketId);
+  if (ticket.status === data.status) return { ok: true as const, changed: false };
+
+  const resolved = data.status === "resolved" || data.status === "closed";
+  const { error } = await admin
+    .from("support_tickets")
+    .update({
+      status: data.status,
+      resolved_at: resolved ? new Date().toISOString() : null,
+      resolved_by: resolved ? context.userId : null,
+    } as never)
+    .eq("id", ticket.id);
+  if (error) throw new Error(error.message);
+
+  await admin.from("notifications").insert({
+    organization_id: ticket.organization_id,
+    user_id: ticket.created_by,
+    type: "support_ticket",
+    title: `Tichet ${SUPPORT_STATUS_LABELS[data.status].toLowerCase()}`,
+    body: `Statusul tichetului „${ticket.subject}” a fost schimbat în „${SUPPORT_STATUS_LABELS[data.status]}”.`,
+    link: `/app/support?ticket=${ticket.id}`,
+    created_by: context.userId,
+  } as never);
+
+  await admin.from("audit_logs").insert({
+    organization_id: ticket.organization_id,
+    actor_id: context.userId,
+    action: "support_ticket.status_changed",
+    entity: "support_tickets",
+    entity_id: ticket.id,
+    old_values: { status: ticket.status },
+    new_values: { status: data.status, changed_at: new Date().toISOString() },
+    created_by: context.userId,
+  } as never);
+
+  return { ok: true as const, changed: true };
 }

@@ -28,7 +28,8 @@ export const SUBSCRIPTIONS_TITLE = "Cereri abonament";
 export const PLATFORM_LINK_FAILED = "Pagina nu a putut fi deschisă";
 
 /** Where an icon or a figure leads: a screen of the app, or a SuperAdmin page of the site, opened in the browser. */
-export type PlatformTarget = { screen: "/platform/registrations" | "/platform/subscriptions" | "/notification-settings" } | { link: PlatformLink };
+export type PlatformScreen = "/platform/registrations" | "/platform/subscriptions" | "/platform/tickets" | "/platform/portals" | "/platform/agencies" | "/platform/users" | "/platform/stats" | "/notification-settings";
+export type PlatformTarget = { screen: PlatformScreen } | { link: PlatformLink };
 
 export interface PlatformGridItem {
   /** Its drawing and colours are in lib/home-icons.ts, by `key`. */
@@ -40,24 +41,29 @@ export interface PlatformGridItem {
 }
 
 const inBrowser = (name: string) => `${name}, se deschide în browser`;
+export const AGENCIES_TITLE = "Agenții";
+export const USERS_TITLE = "Utilizatori";
+export const TICKETS_TITLE = "Tichete";
+export const PORTALS_TITLE = "Activări portaluri";
+export const STATS_TITLE = "Statistici";
 
-/** The model's groups, in its order and with its names. */
+/** The model's groups, in its order and with its names. Only „Mai mult în browser” leaves the app. */
 export const PLATFORM_GROUPS: { title: string; items: PlatformGridItem[] }[] = [
   {
     title: "De rezolvat",
     items: [
       { key: "platform-registrations", label: "Cereri de înscriere", name: "Cereri de înscriere", target: { screen: "/platform/registrations" } },
       { key: "platform-subscriptions", label: "Cereri abonament", name: "Cereri abonament", target: { screen: "/platform/subscriptions" } },
-      { key: "platform-tickets", label: "Tichete", name: inBrowser("Tichete"), target: { link: "tickets" } },
-      { key: "platform-portals", label: "Activări portaluri", name: inBrowser("Activări portaluri"), target: { link: "portals" } },
+      { key: "platform-tickets", label: TICKETS_TITLE, name: TICKETS_TITLE, target: { screen: "/platform/tickets" } },
+      { key: "platform-portals", label: PORTALS_TITLE, name: PORTALS_TITLE, target: { screen: "/platform/portals" } },
     ],
   },
   {
     title: "Platformă",
     items: [
-      { key: "platform-agencies", label: "Agenții", name: inBrowser("Agenții"), target: { link: "agencies" } },
-      { key: "platform-users", label: "Utilizatori", name: inBrowser("Utilizatori"), target: { link: "users" } },
-      { key: "platform-stats", label: "Statistici", name: inBrowser("Statistici"), target: { link: "stats" } },
+      { key: "platform-agencies", label: AGENCIES_TITLE, name: AGENCIES_TITLE, target: { screen: "/platform/agencies" } },
+      { key: "platform-users", label: USERS_TITLE, name: USERS_TITLE, target: { screen: "/platform/users" } },
+      { key: "platform-stats", label: STATS_TITLE, name: STATS_TITLE, target: { screen: "/platform/stats" } },
       { key: "platform-web", label: "Mai mult în browser", name: inBrowser("Mai mult în browser"), target: { link: "web" } },
     ],
   },
@@ -84,16 +90,16 @@ export function platformFigures(home: Pick<PlatformHome, "registrations" | "subs
   return [
     { key: "registrations", value: registrations, label: "înscrieri", said: said(registrations, "cereri de înscriere", REGISTRATIONS_TITLE), target: { screen: "/platform/registrations" } },
     { key: "subscriptions", value: subscriptions, label: "abonamente", said: said(subscriptions, "cereri de abonament", SUBSCRIPTIONS_TITLE), target: { screen: "/platform/subscriptions" } },
-    { key: "tickets", value: tickets, label: "tichete", said: said(tickets, "tichete deschise", "Tichete, în browser"), target: { link: "tickets" } },
+    { key: "tickets", value: tickets, label: "tichete", said: said(tickets, "tichete deschise", TICKETS_TITLE), target: { screen: "/platform/tickets" } },
   ];
 }
 
-/** The bottom bar of the administrator, as in the model. Until those screens exist on the phone, three of them open the site. */
-export const PLATFORM_BAR: { key: "home" | "agencies" | "tickets" | "users"; title: string; link: PlatformLink | null }[] = [
-  { key: "home", title: "Acasă", link: null },
-  { key: "agencies", title: "Agenții", link: "agencies" },
-  { key: "tickets", title: "Tichete", link: "tickets" },
-  { key: "users", title: "Utilizatori", link: "users" },
+/** The bottom bar of the administrator, as in the model: each item is a screen of the app. */
+export const PLATFORM_BAR: { key: "home" | "agencies" | "tickets" | "users"; title: string; screen: PlatformScreen | null }[] = [
+  { key: "home", title: "Acasă", screen: null },
+  { key: "agencies", title: AGENCIES_TITLE, screen: "/platform/agencies" },
+  { key: "tickets", title: TICKETS_TITLE, screen: "/platform/tickets" },
+  { key: "users", title: USERS_TITLE, screen: "/platform/users" },
 ];
 
 /**

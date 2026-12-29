@@ -1,4 +1,4 @@
-import { subscriptionState } from "@/lib/subscription";
+import { subscriptionState, subscriptionSummary } from "@/lib/subscription";
 
 export type StatusTone = "success" | "warning" | "danger" | "neutral" | "primary";
 
@@ -64,4 +64,17 @@ export function superadminGateDecision(
 /** Eligibilitate pentru listele administrative, fără schimbarea accesului agenției. */
 export function isOperationalAgency(org: { status: string; archived_at?: string | null; subscription_expires_at?: string | null; subscription_grace_until?: string | null }, now = Date.now()): boolean {
   return !org.archived_at && (org.status === "active" || org.status === "trial") && subscriptionState(org, now).kind !== "expired";
+}
+
+type StateRow = { status: string; archivedAt: string | null; isTrial: boolean; subscriptionTerm: string | null; subscriptionExpiresAt: string | null; subscriptionGraceUntil?: string | null };
+
+/** Cele patru cifre din capul paginii „Stare agenții”, în ordinea și cu numele de acolo. */
+export function agencyStateTotals(agencies: readonly StateRow[], now: number = Date.now()): { label: string; value: number; tone: StatusTone }[] {
+  const sums = agencies.map((o) => subscriptionSummary({ subscription_expires_at: o.subscriptionExpiresAt, subscription_grace_until: o.subscriptionGraceUntil ?? null, subscription_term: o.subscriptionTerm, is_trial: o.isTrial }, now));
+  return [
+    { label: "Active", value: agencies.filter((o) => o.status === "active" && !o.archivedAt).length, tone: "success" },
+    { label: "În probă", value: agencies.filter((o) => o.isTrial).length, tone: "primary" },
+    { label: "Expiră curând / în grație", value: sums.filter((s) => s.tone === "warning").length, tone: "warning" },
+    { label: "Suspendate sau expirate", value: agencies.filter((o, i) => o.status === "suspended" || sums[i]?.tone === "danger").length, tone: "danger" },
+  ];
 }

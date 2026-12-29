@@ -21,9 +21,10 @@ import { organizationDeletionBlock } from "@/lib/user-deletion";
 import { isPartnerApiSandboxAgency } from "@/lib/partner-api/sandbox-identity";
 import { approveRegistrationRequest } from "@/lib/registration-approval.functions";
 import { setOrganizationAiEnabled } from "@/lib/ai/features/features.functions";
-import { PLAN_AGENT_LIMITS, PLAN_KEYS, PLAN_LABELS, keepsLegacyPrice, normalizePlan, planAgentLimitLabel, planPriceLabel, planTermRefusal, type PlanKey } from "@/lib/plans";
+import { PLAN_KEYS, PLAN_LABELS, keepsLegacyPrice, normalizePlan, planAgentLimitLabel, planPriceLabel, planTermRefusal, type PlanKey } from "@/lib/plans";
 import { SUBSCRIPTION_TERM_LABELS, type SubscriptionTerm } from "@/lib/subscription";
 import { ORG_STATUS_LABELS } from "@/lib/superadmin-status";
+import { saveAgencyPlan, setAgencySubscription, updateAgency } from "@/lib/superadmin-agency-actions";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Org = Tables<"organizations">;
@@ -59,27 +60,17 @@ function useOrgMutations() {
   const { data: me } = useCurrentUser();
   const done = (msg: string) => { void queryClient.invalidateQueries({ queryKey: ["superadmin"] }); toast.success(msg); };
   const update = useMutation({
-    mutationFn: async ({ id, patch }: { id: string; patch: Record<string, unknown> }) => {
-      const { error } = await supabase.from("organizations").update(patch as never).eq("id", id);
-      if (error) throw error;
-    },
+    mutationFn: async ({ id, patch }: { id: string; patch: Record<string, unknown> }) => updateAgency(supabase, id, patch),
     onSuccess: () => done("Agenția a fost actualizată."),
     onError: (e: Error) => toastError(e),
   });
   const saveSubscription = useMutation({
-    mutationFn: async ({ id, term }: { id: string; term: SubscriptionTerm | null }) => {
-      const { error } = await supabase.rpc("set_organization_subscription", { _org: id, _term: term as string });
-      if (error) throw error;
-    },
+    mutationFn: async ({ id, term }: { id: string; term: SubscriptionTerm | null }) => setAgencySubscription(supabase, id, term),
     onSuccess: (_r, vars) => done(vars.term ? `Termenul abonamentului a fost setat la ${SUBSCRIPTION_TERM_LABELS[vars.term]}.` : "Agenția rămâne fără termen (acces nelimitat)."),
     onError: (e: Error) => toastError(e),
   });
   const savePlan = useMutation({
-    mutationFn: async ({ id, plan, previous }: { id: string; plan: PlanKey; previous: string }) => {
-      const { error } = await supabase.from("organizations").update({ plan }).eq("id", id);
-      if (error) throw error;
-      await supabase.from("audit_logs").insert({ organization_id: id, action: "organization.plan_changed", entity: "organizations", entity_id: id, old_values: { plan: previous }, new_values: { plan, agent_limit: PLAN_AGENT_LIMITS[plan] } });
-    },
+    mutationFn: async (input: { id: string; plan: PlanKey; previous: string }) => saveAgencyPlan(supabase, input),
     onSuccess: () => done("Planul agenției a fost salvat."),
     onError: (e: Error) => toastError(e),
   });

@@ -1,12 +1,11 @@
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Linking, Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AdminCard } from "@/components/app/AdminParts";
-import { Icon, type IconName } from "@/components/app/Icon";
 import { OwnerProblemView } from "@/components/app/OwnerProblemView";
-import { type DecideAsk, DecideModal, PlatformLine, PlatformNote, PlatformStatus, RequestsSkeleton } from "@/components/app/PlatformParts";
+import { ContactActions, type DecideAsk, DecideModal, PlatformLine, PlatformNote, PlatformStatus, RequestsSkeleton } from "@/components/app/PlatformParts";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
@@ -14,10 +13,7 @@ import { useToast } from "@/components/ui/Toast";
 import { readable } from "@/lib/layout";
 import type { OwnerProblem } from "@/lib/owner-listings";
 import type { PlatformDecision, PlatformRegistration } from "@/lib/platform";
-import { call, whatsapp } from "@/lib/screen";
 import { platformLoadProblem, problemText, useStore } from "@/lib/store";
-import { useThemeColors } from "@/lib/theme";
-import { whatsappNumber } from "@/lib/whatsapp";
 
 /**
  * One registration request: who asks, the company and what ANAF says about it, then „Respinge” and „Aprobă”. Each
@@ -85,7 +81,6 @@ export default function RegistrationScreen() {
   const ask: DecideAsk | null = !request || !asking ? null : asking === "approve" ? request.approve : request.reject;
   const phone = request?.contact.phone ?? null;
   const email = request?.contact.email ?? null;
-  const canWrite = Boolean(whatsappNumber(phone));
   const canDecide = Boolean(request?.approve && request.reject);
 
   return (
@@ -119,24 +114,7 @@ export default function RegistrationScreen() {
             </AdminCard>
 
             <AdminCard title="Solicitant" description={request.contact.name}>
-              {phone || email ? (
-                <View className="flex-row gap-[8px]">
-                  {phone ? <ContactAction icon="phone" label="Sună" said={`Sună pe ${request.contact.name}`} onPress={() => call(phone)} /> : null}
-                  {email ? (
-                    <ContactAction icon="mail" label="Email" said={`Scrie un email lui ${request.contact.name}`} onPress={() => Linking.openURL(`mailto:${email}`).catch(() => toast.show({ message: "Aplicația de email nu a putut fi deschisă" }))} />
-                  ) : null}
-                  {canWrite ? (
-                    <ContactAction
-                      icon="chat"
-                      label="WhatsApp"
-                      said={`Scrie pe WhatsApp lui ${request.contact.name}`}
-                      onPress={() => void whatsapp(phone).then((opened) => (opened ? undefined : toast.show({ message: "WhatsApp nu a putut fi deschis" })))}
-                    />
-                  ) : null}
-                </View>
-              ) : (
-                <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">Cererea nu are telefon sau email.</Text>
-              )}
+              <ContactActions name={request.contact.name} phone={phone} email={email} none="Cererea nu are telefon sau email." />
             </AdminCard>
 
             {request.sections.map((section) => (
@@ -163,16 +141,5 @@ export default function RegistrationScreen() {
       )}
       <DecideModal ask={ask} busy={busy} onConfirm={decide} onCancel={() => (busy ? undefined : setAsking(null))} />
     </View>
-  );
-}
-
-/** One way to reach the person who asked: its icon above its name, so three stand side by side on a narrow phone. */
-function ContactAction({ icon, label, said, onPress }: { icon: IconName; label: string; said: string; onPress: () => void }) {
-  const colors = useThemeColors();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={said} onPress={onPress} className="min-h-[60px] flex-1 items-center justify-center gap-[4px] rounded-[14px] bg-secondary px-[6px] py-[8px] active:opacity-70">
-      <Icon name={icon} size={20} color={colors.foreground} weight={1.9} />
-      <Text className="text-center font-mb text-[13px] leading-[18px] text-foreground">{label}</Text>
-    </Pressable>
   );
 }

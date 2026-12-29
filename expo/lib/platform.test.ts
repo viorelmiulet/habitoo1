@@ -34,17 +34,26 @@ describe("Acasă de administrator, ca în model", () => {
     expect(HOME_ICONS.web.layers[1]).toMatchObject({ motion: "r", shapes: [{ paint: "sa", d: "m10 17.500 5-5m-4 0h4v4" }] });
   });
 
-  test("doar cererile de înscriere și de abonament au ecran pe telefon; restul deschid site-ul și o spun", () => {
+  test("fiecare funcție are ecran pe telefon; doar „Mai mult în browser” deschide site-ul și o spune", () => {
     const items = PLATFORM_GROUPS.flatMap((group) => group.items);
-    const onPhone = items.filter((item) => "screen" in item.target).map((item) => item.label);
-    expect(onPhone).toEqual(["Cereri de înscriere", "Cereri abonament", "Setări notificări"]);
-    for (const item of items.filter((i) => "link" in i.target)) expect(item.name).toBe(`${item.label}, se deschide în browser`);
-    expect(items.find((item) => item.label === "Mai mult în browser")?.target).toEqual({ link: "web" });
-    expect(items.find((item) => item.label === "Activări portaluri")?.target).toEqual({ link: "portals" });
+    expect(items.filter((item) => "link" in item.target).map((item) => item.label)).toEqual(["Mai mult în browser"]);
+    expect(items.find((item) => item.label === "Mai mult în browser")).toMatchObject({ target: { link: "web" }, name: "Mai mult în browser, se deschide în browser" });
+    expect(items.filter((item) => "screen" in item.target).map((item) => [item.label, "screen" in item.target ? item.target.screen : null])).toEqual([
+      ["Cereri de înscriere", "/platform/registrations"],
+      ["Cereri abonament", "/platform/subscriptions"],
+      ["Tichete", "/platform/tickets"],
+      ["Activări portaluri", "/platform/portals"],
+      ["Agenții", "/platform/agencies"],
+      ["Utilizatori", "/platform/users"],
+      ["Statistici", "/platform/stats"],
+      ["Setări notificări", "/notification-settings"],
+    ]);
+    // Un ecran al aplicației nu se anunță ca pagină de browser.
+    for (const item of items.filter((i) => "screen" in i.target)) expect(item.name).toBe(item.label);
   });
 
-  test("bara de jos: Acasă, Agenții, „+”, Tichete, Utilizatori; „+” deschide cererile de înscriere", () => {
-    expect(PLATFORM_BAR.map((item) => [item.title, item.link])).toEqual([["Acasă", null], ["Agenții", "agencies"], ["Tichete", "tickets"], ["Utilizatori", "users"]]);
+  test("bara de jos: Acasă, Agenții, „+”, Tichete, Utilizatori, fiecare un ecran; „+” deschide cererile de înscriere", () => {
+    expect(PLATFORM_BAR.map((item) => [item.title, item.screen])).toEqual([["Acasă", null], ["Agenții", "/platform/agencies"], ["Tichete", "/platform/tickets"], ["Utilizatori", "/platform/users"]]);
     expect(PLATFORM_PLUS).toEqual({ title: "Cereri de înscriere", screen: "/platform/registrations" });
   });
 
@@ -55,7 +64,7 @@ describe("Acasă de administrator, ca în model", () => {
     const [registrations, subscriptions, tickets] = platformFigures({ registrations: 3, subscriptions: 2, tickets: 5 });
     expect(registrations?.target).toEqual({ screen: "/platform/registrations" });
     expect(subscriptions?.target).toEqual({ screen: "/platform/subscriptions" });
-    expect(tickets?.target).toEqual({ link: "tickets" });
+    expect(tickets?.target).toEqual({ screen: "/platform/tickets" });
     expect(platformFigures(null)[0]?.said).toBe("Număr necunoscut cereri de înscriere. Deschide Cereri de înscriere");
   });
 });

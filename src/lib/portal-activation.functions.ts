@@ -377,22 +377,8 @@ export const requestPortalActivation = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => requestPortalActivationForSession(context as unknown as AuthContext, data));
 
-export type PortalActivationRequestRow = {
-  id: string;
-  organizationId: string;
-  organizationName: string;
-  portalId: string;
-  portalName: string;
-  status: "pending" | "approved" | "rejected";
-  requestedAt: string;
-  requestedByName: string | null;
-  resolvedAt: string | null;
-  rejectionReason: string | null;
-  note: string | null;
-  providerNotifyRequired: boolean;
-  providerNotifiedAt: string | null;
-  providerNotifyError: string | null;
-};
+export type { PortalActivationRequestRow } from "@/lib/portal-activation-requests.server";
+import type { PortalActivationRequestRow } from "@/lib/portal-activation-requests.server";
 
 /** Lista cererilor pentru Superadmin. */
 export const listPortalActivationRequests = createServerFn({ method: "POST" })
@@ -404,51 +390,8 @@ export const listPortalActivationRequests = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }): Promise<PortalActivationRequestRow[]> => {
     await requireSuperadmin(context as unknown as AuthContext);
-    const admin = await loadAdmin();
-
-    let query = admin
-      .from("portal_activation_requests")
-      .select(
-        "id, organization_id, portal, status, requested_at, requested_by, resolved_at, rejection_reason, note, provider_notify_required, provider_notified_at, provider_notify_error",
-      )
-      .order("requested_at", { ascending: false })
-      .limit(200);
-    if (data.status !== "all") query = query.eq("status", data.status);
-
-    const { data: rows, error } = await query;
-    if (error) throw new Error(error.message);
-    const list = rows ?? [];
-    if (list.length === 0) return [];
-
-    const orgIds = Array.from(new Set(list.map((r) => r.organization_id)));
-    const userIds = Array.from(
-      new Set(list.map((r) => r.requested_by).filter((v): v is string => !!v)),
-    );
-    const [{ data: orgs }, { data: profiles }] = await Promise.all([
-      admin.from("organizations").select("id, name").in("id", orgIds),
-      userIds.length > 0
-        ? admin.from("profiles").select("id, full_name").in("id", userIds)
-        : Promise.resolve({ data: [] as { id: string; full_name: string }[] }),
-    ]);
-    const orgName = new Map((orgs ?? []).map((o) => [o.id, o.name]));
-    const userName = new Map((profiles ?? []).map((p) => [p.id, p.full_name]));
-
-    return list.map((r) => ({
-      id: r.id,
-      organizationId: r.organization_id,
-      organizationName: orgName.get(r.organization_id) ?? "Agenție",
-      portalId: r.portal,
-      portalName: portalDisplayName(r.portal),
-      status: r.status as "pending" | "approved" | "rejected",
-      requestedAt: r.requested_at,
-      requestedByName: r.requested_by ? (userName.get(r.requested_by) ?? null) : null,
-      resolvedAt: r.resolved_at,
-      rejectionReason: r.rejection_reason,
-      note: r.note,
-      providerNotifyRequired: r.provider_notify_required === true,
-      providerNotifiedAt: r.provider_notified_at,
-      providerNotifyError: r.provider_notify_error,
-    }));
+    const { listPortalActivationRequestsCore } = await import("@/lib/portal-activation-requests.server");
+    return listPortalActivationRequestsCore(data.status);
   });
 
 /** Marchează o cerere ca aprobată sau respinsă (Superadmin). */
@@ -465,52 +408,8 @@ export const resolvePortalActivationRequest = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await requireSuperadmin(context as unknown as AuthContext);
-    const admin = await loadAdmin();
-
-    const { data: request } = await admin
-      .from("portal_activation_requests")
-      .select("id, organization_id, portal, status")
-      .eq("id", data.requestId)
-      .maybeSingle();
-    if (!request) throw new Error("Cererea nu a fost găsită.");
-    if (request.status !== "pending") throw new Error("Cererea a fost deja rezolvată.");
-
-    const { error } = await admin
-      .from("portal_activation_requests")
-      .update({
-        status: data.status,
-        resolved_by: context.userId,
-        resolved_at: new Date().toISOString(),
-        rejection_reason: data.status === "rejected" ? (data.reason ?? null) : null,
-        // Aprobările portalurilor cu cerere de cheie trimit cererea către portal;
-        // la cele cu cerere de activare, emailul a plecat deja și starea lui se păstrează.
-        ...(isActivationNoticePortal(request.portal)
-          ? {}
-          : { provider_notify_required: data.status === "approved" && isKeyRequestPortal(request.portal) }),
-      } as never)
-      .eq("id", request.id);
-    if (error) throw new Error(error.message);
-
-    await admin.from("audit_logs").insert({
-      organization_id: request.organization_id,
-      actor_id: context.userId,
-      action:
-        data.status === "approved"
-          ? "portal.activation_request_approved"
-          : "portal.activation_request_rejected",
-      entity: "portal_activation_requests",
-      entity_id: request.id,
-      old_values: { status: "pending" },
-      new_values: { status: data.status, reason: data.reason ?? null, portal: request.portal },
-      created_by: context.userId,
-    } as never);
-
-    let providerNotify: NotifyOutcome | null = null;
-    if (data.status === "approved" && isKeyRequestPortal(request.portal)) {
-      const { notifyKeyRequest } = await import("@/lib/portals/imospot-key-request.server");
-      providerNotify = await notifyKeyRequest(request.id, context.userId);
-    }
-    return { ok: true as const, providerNotify };
+    const { resolvePortalActivationRequestCore } = await import("@/lib/portal-activation-requests.server");
+    return resolvePortalActivationRequestCore(context.userId, data);
   });
 
 export class PortalAccessError extends Error {

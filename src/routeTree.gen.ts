@@ -293,8 +293,13 @@ import { Route as ApiPublicMobileHabiHistoryRouteImport } from './routes/api/pub
 import { Route as ApiPublicMobileLeadsIdRouteImport } from './routes/api/public/mobile/leads.$id'
 import { Route as ApiPublicMobileMatchAlertsIdRouteImport } from './routes/api/public/mobile/match-alerts.$id'
 import { Route as ApiPublicMobileOwnerListingsIdRouteImport } from './routes/api/public/mobile/owner-listings.$id'
+import { Route as ApiPublicMobilePlatformAgenciesRouteImport } from './routes/api/public/mobile/platform.agencies'
+import { Route as ApiPublicMobilePlatformPortalsRouteImport } from './routes/api/public/mobile/platform.portals'
 import { Route as ApiPublicMobilePlatformRegistrationsRouteImport } from './routes/api/public/mobile/platform.registrations'
+import { Route as ApiPublicMobilePlatformStatsRouteImport } from './routes/api/public/mobile/platform.stats'
 import { Route as ApiPublicMobilePlatformSubscriptionsRouteImport } from './routes/api/public/mobile/platform.subscriptions'
+import { Route as ApiPublicMobilePlatformTicketsRouteImport } from './routes/api/public/mobile/platform.tickets'
+import { Route as ApiPublicMobilePlatformUsersRouteImport } from './routes/api/public/mobile/platform.users'
 import { Route as ApiPublicMobilePropertiesIdRouteImport } from './routes/api/public/mobile/properties.$id'
 import { Route as ApiPublicMobileRequestsIdRouteImport } from './routes/api/public/mobile/requests.$id'
 import { Route as ApiPublicMobileStudioIdRouteImport } from './routes/api/public/mobile/studio.$id'
@@ -367,8 +372,12 @@ import { Route as ApiPublicMobileMatchAlertsIdDraftRouteImport } from './routes/
 import { Route as ApiPublicMobileOwnerListingsIdApproachRouteImport } from './routes/api/public/mobile/owner-listings.$id.approach'
 import { Route as ApiPublicMobileOwnerListingsIdCommentsRouteImport } from './routes/api/public/mobile/owner-listings.$id.comments'
 import { Route as ApiPublicMobileOwnerListingsIdImportRouteImport } from './routes/api/public/mobile/owner-listings.$id.import'
+import { Route as ApiPublicMobilePlatformAgenciesIdRouteImport } from './routes/api/public/mobile/platform.agencies.$id'
+import { Route as ApiPublicMobilePlatformPortalsIdRouteImport } from './routes/api/public/mobile/platform.portals.$id'
 import { Route as ApiPublicMobilePlatformRegistrationsIdRouteImport } from './routes/api/public/mobile/platform.registrations.$id'
 import { Route as ApiPublicMobilePlatformSubscriptionsIdRouteImport } from './routes/api/public/mobile/platform.subscriptions.$id'
+import { Route as ApiPublicMobilePlatformTicketsIdRouteImport } from './routes/api/public/mobile/platform.tickets.$id'
+import { Route as ApiPublicMobilePlatformUsersIdRouteImport } from './routes/api/public/mobile/platform.users.$id'
 import { Route as ApiPublicMobilePropertiesIdAutofillRouteImport } from './routes/api/public/mobile/properties.$id.autofill'
 import { Route as ApiPublicMobilePropertiesIdCheckRouteImport } from './routes/api/public/mobile/properties.$id.check'
 import { Route as ApiPublicMobilePropertiesIdFormRouteImport } from './routes/api/public/mobile/properties.$id.form'
@@ -411,6 +420,7 @@ import { Route as ApiPublicMobileCollaborationProposalsIdMessagesRouteImport } f
 import { Route as ApiPublicMobileCollaborationProposalsIdStatusRouteImport } from './routes/api/public/mobile/collaboration.proposals.$id.status'
 import { Route as ApiPublicMobileDevelopmentsIdPortalsResumeRouteImport } from './routes/api/public/mobile/developments.$id.portals.resume'
 import { Route as ApiPublicMobileLeadsIdAiRequestRouteImport } from './routes/api/public/mobile/leads.$id.ai.request'
+import { Route as ApiPublicMobilePlatformTicketsIdStatusRouteImport } from './routes/api/public/mobile/platform.tickets.$id.status'
 import { Route as ApiPublicMobilePropertiesIdPhotosPhotoIdRouteImport } from './routes/api/public/mobile/properties.$id.photos.$photoId'
 import { Route as ApiPublicPartnerV1LeadsIdMessagesRouteImport } from './routes/api/public/partner/v1/leads.$id.messages'
 import { Route as ApiPublicPartnerV1ListingsIdPublicationRouteImport } from './routes/api/public/partner/v1/listings.$id.publication'
@@ -2014,16 +2024,46 @@ const ApiPublicMobileOwnerListingsIdRoute =
     path: '/$id',
     getParentRoute: () => ApiPublicMobileOwnerListingsRoute,
   } as any)
+const ApiPublicMobilePlatformAgenciesRoute =
+  ApiPublicMobilePlatformAgenciesRouteImport.update({
+    id: '/agencies',
+    path: '/agencies',
+    getParentRoute: () => ApiPublicMobilePlatformRoute,
+  } as any)
+const ApiPublicMobilePlatformPortalsRoute =
+  ApiPublicMobilePlatformPortalsRouteImport.update({
+    id: '/portals',
+    path: '/portals',
+    getParentRoute: () => ApiPublicMobilePlatformRoute,
+  } as any)
 const ApiPublicMobilePlatformRegistrationsRoute =
   ApiPublicMobilePlatformRegistrationsRouteImport.update({
     id: '/registrations',
     path: '/registrations',
     getParentRoute: () => ApiPublicMobilePlatformRoute,
   } as any)
+const ApiPublicMobilePlatformStatsRoute =
+  ApiPublicMobilePlatformStatsRouteImport.update({
+    id: '/stats',
+    path: '/stats',
+    getParentRoute: () => ApiPublicMobilePlatformRoute,
+  } as any)
 const ApiPublicMobilePlatformSubscriptionsRoute =
   ApiPublicMobilePlatformSubscriptionsRouteImport.update({
     id: '/subscriptions',
     path: '/subscriptions',
+    getParentRoute: () => ApiPublicMobilePlatformRoute,
+  } as any)
+const ApiPublicMobilePlatformTicketsRoute =
+  ApiPublicMobilePlatformTicketsRouteImport.update({
+    id: '/tickets',
+    path: '/tickets',
+    getParentRoute: () => ApiPublicMobilePlatformRoute,
+  } as any)
+const ApiPublicMobilePlatformUsersRoute =
+  ApiPublicMobilePlatformUsersRouteImport.update({
+    id: '/users',
+    path: '/users',
     getParentRoute: () => ApiPublicMobilePlatformRoute,
   } as any)
 const ApiPublicMobilePropertiesIdRoute =
@@ -2447,6 +2487,18 @@ const ApiPublicMobileOwnerListingsIdImportRoute =
     path: '/import',
     getParentRoute: () => ApiPublicMobileOwnerListingsIdRoute,
   } as any)
+const ApiPublicMobilePlatformAgenciesIdRoute =
+  ApiPublicMobilePlatformAgenciesIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicMobilePlatformAgenciesRoute,
+  } as any)
+const ApiPublicMobilePlatformPortalsIdRoute =
+  ApiPublicMobilePlatformPortalsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicMobilePlatformPortalsRoute,
+  } as any)
 const ApiPublicMobilePlatformRegistrationsIdRoute =
   ApiPublicMobilePlatformRegistrationsIdRouteImport.update({
     id: '/$id',
@@ -2458,6 +2510,18 @@ const ApiPublicMobilePlatformSubscriptionsIdRoute =
     id: '/$id',
     path: '/$id',
     getParentRoute: () => ApiPublicMobilePlatformSubscriptionsRoute,
+  } as any)
+const ApiPublicMobilePlatformTicketsIdRoute =
+  ApiPublicMobilePlatformTicketsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicMobilePlatformTicketsRoute,
+  } as any)
+const ApiPublicMobilePlatformUsersIdRoute =
+  ApiPublicMobilePlatformUsersIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicMobilePlatformUsersRoute,
   } as any)
 const ApiPublicMobilePropertiesIdAutofillRoute =
   ApiPublicMobilePropertiesIdAutofillRouteImport.update({
@@ -2709,6 +2773,12 @@ const ApiPublicMobileLeadsIdAiRequestRoute =
     id: '/request',
     path: '/request',
     getParentRoute: () => ApiPublicMobileLeadsIdAiRoute,
+  } as any)
+const ApiPublicMobilePlatformTicketsIdStatusRoute =
+  ApiPublicMobilePlatformTicketsIdStatusRouteImport.update({
+    id: '/status',
+    path: '/status',
+    getParentRoute: () => ApiPublicMobilePlatformTicketsIdRoute,
   } as any)
 const ApiPublicMobilePropertiesIdPhotosPhotoIdRoute =
   ApiPublicMobilePropertiesIdPhotosPhotoIdRouteImport.update({
@@ -3060,8 +3130,13 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/leads/$id': typeof ApiPublicMobileLeadsIdRouteWithChildren
   '/api/public/mobile/match-alerts/$id': typeof ApiPublicMobileMatchAlertsIdRouteWithChildren
   '/api/public/mobile/owner-listings/$id': typeof ApiPublicMobileOwnerListingsIdRouteWithChildren
+  '/api/public/mobile/platform/agencies': typeof ApiPublicMobilePlatformAgenciesRouteWithChildren
+  '/api/public/mobile/platform/portals': typeof ApiPublicMobilePlatformPortalsRouteWithChildren
   '/api/public/mobile/platform/registrations': typeof ApiPublicMobilePlatformRegistrationsRouteWithChildren
+  '/api/public/mobile/platform/stats': typeof ApiPublicMobilePlatformStatsRoute
   '/api/public/mobile/platform/subscriptions': typeof ApiPublicMobilePlatformSubscriptionsRouteWithChildren
+  '/api/public/mobile/platform/tickets': typeof ApiPublicMobilePlatformTicketsRouteWithChildren
+  '/api/public/mobile/platform/users': typeof ApiPublicMobilePlatformUsersRouteWithChildren
   '/api/public/mobile/properties/$id': typeof ApiPublicMobilePropertiesIdRouteWithChildren
   '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
   '/api/public/mobile/studio/$id': typeof ApiPublicMobileStudioIdRoute
@@ -3135,8 +3210,12 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/owner-listings/$id/approach': typeof ApiPublicMobileOwnerListingsIdApproachRoute
   '/api/public/mobile/owner-listings/$id/comments': typeof ApiPublicMobileOwnerListingsIdCommentsRoute
   '/api/public/mobile/owner-listings/$id/import': typeof ApiPublicMobileOwnerListingsIdImportRoute
+  '/api/public/mobile/platform/agencies/$id': typeof ApiPublicMobilePlatformAgenciesIdRoute
+  '/api/public/mobile/platform/portals/$id': typeof ApiPublicMobilePlatformPortalsIdRoute
   '/api/public/mobile/platform/registrations/$id': typeof ApiPublicMobilePlatformRegistrationsIdRoute
   '/api/public/mobile/platform/subscriptions/$id': typeof ApiPublicMobilePlatformSubscriptionsIdRoute
+  '/api/public/mobile/platform/tickets/$id': typeof ApiPublicMobilePlatformTicketsIdRouteWithChildren
+  '/api/public/mobile/platform/users/$id': typeof ApiPublicMobilePlatformUsersIdRoute
   '/api/public/mobile/properties/$id/autofill': typeof ApiPublicMobilePropertiesIdAutofillRoute
   '/api/public/mobile/properties/$id/check': typeof ApiPublicMobilePropertiesIdCheckRoute
   '/api/public/mobile/properties/$id/form': typeof ApiPublicMobilePropertiesIdFormRoute
@@ -3179,6 +3258,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/collaboration/proposals/$id/status': typeof ApiPublicMobileCollaborationProposalsIdStatusRoute
   '/api/public/mobile/developments/$id/portals/resume': typeof ApiPublicMobileDevelopmentsIdPortalsResumeRoute
   '/api/public/mobile/leads/$id/ai/request': typeof ApiPublicMobileLeadsIdAiRequestRoute
+  '/api/public/mobile/platform/tickets/$id/status': typeof ApiPublicMobilePlatformTicketsIdStatusRoute
   '/api/public/mobile/properties/$id/photos/$photoId': typeof ApiPublicMobilePropertiesIdPhotosPhotoIdRoute
   '/api/public/partner/v1/leads/$id/messages': typeof ApiPublicPartnerV1LeadsIdMessagesRoute
   '/api/public/partner/v1/listings/$id/publication': typeof ApiPublicPartnerV1ListingsIdPublicationRoute
@@ -3470,8 +3550,13 @@ export interface FileRoutesByTo {
   '/api/public/mobile/leads/$id': typeof ApiPublicMobileLeadsIdRouteWithChildren
   '/api/public/mobile/match-alerts/$id': typeof ApiPublicMobileMatchAlertsIdRouteWithChildren
   '/api/public/mobile/owner-listings/$id': typeof ApiPublicMobileOwnerListingsIdRouteWithChildren
+  '/api/public/mobile/platform/agencies': typeof ApiPublicMobilePlatformAgenciesRouteWithChildren
+  '/api/public/mobile/platform/portals': typeof ApiPublicMobilePlatformPortalsRouteWithChildren
   '/api/public/mobile/platform/registrations': typeof ApiPublicMobilePlatformRegistrationsRouteWithChildren
+  '/api/public/mobile/platform/stats': typeof ApiPublicMobilePlatformStatsRoute
   '/api/public/mobile/platform/subscriptions': typeof ApiPublicMobilePlatformSubscriptionsRouteWithChildren
+  '/api/public/mobile/platform/tickets': typeof ApiPublicMobilePlatformTicketsRouteWithChildren
+  '/api/public/mobile/platform/users': typeof ApiPublicMobilePlatformUsersRouteWithChildren
   '/api/public/mobile/properties/$id': typeof ApiPublicMobilePropertiesIdRouteWithChildren
   '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
   '/api/public/mobile/studio/$id': typeof ApiPublicMobileStudioIdRoute
@@ -3545,8 +3630,12 @@ export interface FileRoutesByTo {
   '/api/public/mobile/owner-listings/$id/approach': typeof ApiPublicMobileOwnerListingsIdApproachRoute
   '/api/public/mobile/owner-listings/$id/comments': typeof ApiPublicMobileOwnerListingsIdCommentsRoute
   '/api/public/mobile/owner-listings/$id/import': typeof ApiPublicMobileOwnerListingsIdImportRoute
+  '/api/public/mobile/platform/agencies/$id': typeof ApiPublicMobilePlatformAgenciesIdRoute
+  '/api/public/mobile/platform/portals/$id': typeof ApiPublicMobilePlatformPortalsIdRoute
   '/api/public/mobile/platform/registrations/$id': typeof ApiPublicMobilePlatformRegistrationsIdRoute
   '/api/public/mobile/platform/subscriptions/$id': typeof ApiPublicMobilePlatformSubscriptionsIdRoute
+  '/api/public/mobile/platform/tickets/$id': typeof ApiPublicMobilePlatformTicketsIdRouteWithChildren
+  '/api/public/mobile/platform/users/$id': typeof ApiPublicMobilePlatformUsersIdRoute
   '/api/public/mobile/properties/$id/autofill': typeof ApiPublicMobilePropertiesIdAutofillRoute
   '/api/public/mobile/properties/$id/check': typeof ApiPublicMobilePropertiesIdCheckRoute
   '/api/public/mobile/properties/$id/form': typeof ApiPublicMobilePropertiesIdFormRoute
@@ -3589,6 +3678,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/collaboration/proposals/$id/status': typeof ApiPublicMobileCollaborationProposalsIdStatusRoute
   '/api/public/mobile/developments/$id/portals/resume': typeof ApiPublicMobileDevelopmentsIdPortalsResumeRoute
   '/api/public/mobile/leads/$id/ai/request': typeof ApiPublicMobileLeadsIdAiRequestRoute
+  '/api/public/mobile/platform/tickets/$id/status': typeof ApiPublicMobilePlatformTicketsIdStatusRoute
   '/api/public/mobile/properties/$id/photos/$photoId': typeof ApiPublicMobilePropertiesIdPhotosPhotoIdRoute
   '/api/public/partner/v1/leads/$id/messages': typeof ApiPublicPartnerV1LeadsIdMessagesRoute
   '/api/public/partner/v1/listings/$id/publication': typeof ApiPublicPartnerV1ListingsIdPublicationRoute
@@ -3886,8 +3976,13 @@ export interface FileRoutesById {
   '/api/public/mobile/leads/$id': typeof ApiPublicMobileLeadsIdRouteWithChildren
   '/api/public/mobile/match-alerts/$id': typeof ApiPublicMobileMatchAlertsIdRouteWithChildren
   '/api/public/mobile/owner-listings/$id': typeof ApiPublicMobileOwnerListingsIdRouteWithChildren
+  '/api/public/mobile/platform/agencies': typeof ApiPublicMobilePlatformAgenciesRouteWithChildren
+  '/api/public/mobile/platform/portals': typeof ApiPublicMobilePlatformPortalsRouteWithChildren
   '/api/public/mobile/platform/registrations': typeof ApiPublicMobilePlatformRegistrationsRouteWithChildren
+  '/api/public/mobile/platform/stats': typeof ApiPublicMobilePlatformStatsRoute
   '/api/public/mobile/platform/subscriptions': typeof ApiPublicMobilePlatformSubscriptionsRouteWithChildren
+  '/api/public/mobile/platform/tickets': typeof ApiPublicMobilePlatformTicketsRouteWithChildren
+  '/api/public/mobile/platform/users': typeof ApiPublicMobilePlatformUsersRouteWithChildren
   '/api/public/mobile/properties/$id': typeof ApiPublicMobilePropertiesIdRouteWithChildren
   '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
   '/api/public/mobile/studio/$id': typeof ApiPublicMobileStudioIdRoute
@@ -3961,8 +4056,12 @@ export interface FileRoutesById {
   '/api/public/mobile/owner-listings/$id/approach': typeof ApiPublicMobileOwnerListingsIdApproachRoute
   '/api/public/mobile/owner-listings/$id/comments': typeof ApiPublicMobileOwnerListingsIdCommentsRoute
   '/api/public/mobile/owner-listings/$id/import': typeof ApiPublicMobileOwnerListingsIdImportRoute
+  '/api/public/mobile/platform/agencies/$id': typeof ApiPublicMobilePlatformAgenciesIdRoute
+  '/api/public/mobile/platform/portals/$id': typeof ApiPublicMobilePlatformPortalsIdRoute
   '/api/public/mobile/platform/registrations/$id': typeof ApiPublicMobilePlatformRegistrationsIdRoute
   '/api/public/mobile/platform/subscriptions/$id': typeof ApiPublicMobilePlatformSubscriptionsIdRoute
+  '/api/public/mobile/platform/tickets/$id': typeof ApiPublicMobilePlatformTicketsIdRouteWithChildren
+  '/api/public/mobile/platform/users/$id': typeof ApiPublicMobilePlatformUsersIdRoute
   '/api/public/mobile/properties/$id/autofill': typeof ApiPublicMobilePropertiesIdAutofillRoute
   '/api/public/mobile/properties/$id/check': typeof ApiPublicMobilePropertiesIdCheckRoute
   '/api/public/mobile/properties/$id/form': typeof ApiPublicMobilePropertiesIdFormRoute
@@ -4005,6 +4104,7 @@ export interface FileRoutesById {
   '/api/public/mobile/collaboration/proposals/$id/status': typeof ApiPublicMobileCollaborationProposalsIdStatusRoute
   '/api/public/mobile/developments/$id/portals/resume': typeof ApiPublicMobileDevelopmentsIdPortalsResumeRoute
   '/api/public/mobile/leads/$id/ai/request': typeof ApiPublicMobileLeadsIdAiRequestRoute
+  '/api/public/mobile/platform/tickets/$id/status': typeof ApiPublicMobilePlatformTicketsIdStatusRoute
   '/api/public/mobile/properties/$id/photos/$photoId': typeof ApiPublicMobilePropertiesIdPhotosPhotoIdRoute
   '/api/public/partner/v1/leads/$id/messages': typeof ApiPublicPartnerV1LeadsIdMessagesRoute
   '/api/public/partner/v1/listings/$id/publication': typeof ApiPublicPartnerV1ListingsIdPublicationRoute
@@ -4302,8 +4402,13 @@ export interface FileRouteTypes {
     | '/api/public/mobile/leads/$id'
     | '/api/public/mobile/match-alerts/$id'
     | '/api/public/mobile/owner-listings/$id'
+    | '/api/public/mobile/platform/agencies'
+    | '/api/public/mobile/platform/portals'
     | '/api/public/mobile/platform/registrations'
+    | '/api/public/mobile/platform/stats'
     | '/api/public/mobile/platform/subscriptions'
+    | '/api/public/mobile/platform/tickets'
+    | '/api/public/mobile/platform/users'
     | '/api/public/mobile/properties/$id'
     | '/api/public/mobile/requests/$id'
     | '/api/public/mobile/studio/$id'
@@ -4377,8 +4482,12 @@ export interface FileRouteTypes {
     | '/api/public/mobile/owner-listings/$id/approach'
     | '/api/public/mobile/owner-listings/$id/comments'
     | '/api/public/mobile/owner-listings/$id/import'
+    | '/api/public/mobile/platform/agencies/$id'
+    | '/api/public/mobile/platform/portals/$id'
     | '/api/public/mobile/platform/registrations/$id'
     | '/api/public/mobile/platform/subscriptions/$id'
+    | '/api/public/mobile/platform/tickets/$id'
+    | '/api/public/mobile/platform/users/$id'
     | '/api/public/mobile/properties/$id/autofill'
     | '/api/public/mobile/properties/$id/check'
     | '/api/public/mobile/properties/$id/form'
@@ -4421,6 +4530,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/collaboration/proposals/$id/status'
     | '/api/public/mobile/developments/$id/portals/resume'
     | '/api/public/mobile/leads/$id/ai/request'
+    | '/api/public/mobile/platform/tickets/$id/status'
     | '/api/public/mobile/properties/$id/photos/$photoId'
     | '/api/public/partner/v1/leads/$id/messages'
     | '/api/public/partner/v1/listings/$id/publication'
@@ -4712,8 +4822,13 @@ export interface FileRouteTypes {
     | '/api/public/mobile/leads/$id'
     | '/api/public/mobile/match-alerts/$id'
     | '/api/public/mobile/owner-listings/$id'
+    | '/api/public/mobile/platform/agencies'
+    | '/api/public/mobile/platform/portals'
     | '/api/public/mobile/platform/registrations'
+    | '/api/public/mobile/platform/stats'
     | '/api/public/mobile/platform/subscriptions'
+    | '/api/public/mobile/platform/tickets'
+    | '/api/public/mobile/platform/users'
     | '/api/public/mobile/properties/$id'
     | '/api/public/mobile/requests/$id'
     | '/api/public/mobile/studio/$id'
@@ -4787,8 +4902,12 @@ export interface FileRouteTypes {
     | '/api/public/mobile/owner-listings/$id/approach'
     | '/api/public/mobile/owner-listings/$id/comments'
     | '/api/public/mobile/owner-listings/$id/import'
+    | '/api/public/mobile/platform/agencies/$id'
+    | '/api/public/mobile/platform/portals/$id'
     | '/api/public/mobile/platform/registrations/$id'
     | '/api/public/mobile/platform/subscriptions/$id'
+    | '/api/public/mobile/platform/tickets/$id'
+    | '/api/public/mobile/platform/users/$id'
     | '/api/public/mobile/properties/$id/autofill'
     | '/api/public/mobile/properties/$id/check'
     | '/api/public/mobile/properties/$id/form'
@@ -4831,6 +4950,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/collaboration/proposals/$id/status'
     | '/api/public/mobile/developments/$id/portals/resume'
     | '/api/public/mobile/leads/$id/ai/request'
+    | '/api/public/mobile/platform/tickets/$id/status'
     | '/api/public/mobile/properties/$id/photos/$photoId'
     | '/api/public/partner/v1/leads/$id/messages'
     | '/api/public/partner/v1/listings/$id/publication'
@@ -5127,8 +5247,13 @@ export interface FileRouteTypes {
     | '/api/public/mobile/leads/$id'
     | '/api/public/mobile/match-alerts/$id'
     | '/api/public/mobile/owner-listings/$id'
+    | '/api/public/mobile/platform/agencies'
+    | '/api/public/mobile/platform/portals'
     | '/api/public/mobile/platform/registrations'
+    | '/api/public/mobile/platform/stats'
     | '/api/public/mobile/platform/subscriptions'
+    | '/api/public/mobile/platform/tickets'
+    | '/api/public/mobile/platform/users'
     | '/api/public/mobile/properties/$id'
     | '/api/public/mobile/requests/$id'
     | '/api/public/mobile/studio/$id'
@@ -5202,8 +5327,12 @@ export interface FileRouteTypes {
     | '/api/public/mobile/owner-listings/$id/approach'
     | '/api/public/mobile/owner-listings/$id/comments'
     | '/api/public/mobile/owner-listings/$id/import'
+    | '/api/public/mobile/platform/agencies/$id'
+    | '/api/public/mobile/platform/portals/$id'
     | '/api/public/mobile/platform/registrations/$id'
     | '/api/public/mobile/platform/subscriptions/$id'
+    | '/api/public/mobile/platform/tickets/$id'
+    | '/api/public/mobile/platform/users/$id'
     | '/api/public/mobile/properties/$id/autofill'
     | '/api/public/mobile/properties/$id/check'
     | '/api/public/mobile/properties/$id/form'
@@ -5246,6 +5375,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/collaboration/proposals/$id/status'
     | '/api/public/mobile/developments/$id/portals/resume'
     | '/api/public/mobile/leads/$id/ai/request'
+    | '/api/public/mobile/platform/tickets/$id/status'
     | '/api/public/mobile/properties/$id/photos/$photoId'
     | '/api/public/partner/v1/leads/$id/messages'
     | '/api/public/partner/v1/listings/$id/publication'
@@ -7475,6 +7605,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileOwnerListingsIdRouteImport
       parentRoute: typeof ApiPublicMobileOwnerListingsRoute
     }
+    '/api/public/mobile/platform/agencies': {
+      id: '/api/public/mobile/platform/agencies'
+      path: '/agencies'
+      fullPath: '/api/public/mobile/platform/agencies'
+      preLoaderRoute: typeof ApiPublicMobilePlatformAgenciesRouteImport
+      parentRoute: typeof ApiPublicMobilePlatformRoute
+    }
+    '/api/public/mobile/platform/portals': {
+      id: '/api/public/mobile/platform/portals'
+      path: '/portals'
+      fullPath: '/api/public/mobile/platform/portals'
+      preLoaderRoute: typeof ApiPublicMobilePlatformPortalsRouteImport
+      parentRoute: typeof ApiPublicMobilePlatformRoute
+    }
     '/api/public/mobile/platform/registrations': {
       id: '/api/public/mobile/platform/registrations'
       path: '/registrations'
@@ -7482,11 +7626,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobilePlatformRegistrationsRouteImport
       parentRoute: typeof ApiPublicMobilePlatformRoute
     }
+    '/api/public/mobile/platform/stats': {
+      id: '/api/public/mobile/platform/stats'
+      path: '/stats'
+      fullPath: '/api/public/mobile/platform/stats'
+      preLoaderRoute: typeof ApiPublicMobilePlatformStatsRouteImport
+      parentRoute: typeof ApiPublicMobilePlatformRoute
+    }
     '/api/public/mobile/platform/subscriptions': {
       id: '/api/public/mobile/platform/subscriptions'
       path: '/subscriptions'
       fullPath: '/api/public/mobile/platform/subscriptions'
       preLoaderRoute: typeof ApiPublicMobilePlatformSubscriptionsRouteImport
+      parentRoute: typeof ApiPublicMobilePlatformRoute
+    }
+    '/api/public/mobile/platform/tickets': {
+      id: '/api/public/mobile/platform/tickets'
+      path: '/tickets'
+      fullPath: '/api/public/mobile/platform/tickets'
+      preLoaderRoute: typeof ApiPublicMobilePlatformTicketsRouteImport
+      parentRoute: typeof ApiPublicMobilePlatformRoute
+    }
+    '/api/public/mobile/platform/users': {
+      id: '/api/public/mobile/platform/users'
+      path: '/users'
+      fullPath: '/api/public/mobile/platform/users'
+      preLoaderRoute: typeof ApiPublicMobilePlatformUsersRouteImport
       parentRoute: typeof ApiPublicMobilePlatformRoute
     }
     '/api/public/mobile/properties/$id': {
@@ -7993,6 +8158,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileOwnerListingsIdImportRouteImport
       parentRoute: typeof ApiPublicMobileOwnerListingsIdRoute
     }
+    '/api/public/mobile/platform/agencies/$id': {
+      id: '/api/public/mobile/platform/agencies/$id'
+      path: '/$id'
+      fullPath: '/api/public/mobile/platform/agencies/$id'
+      preLoaderRoute: typeof ApiPublicMobilePlatformAgenciesIdRouteImport
+      parentRoute: typeof ApiPublicMobilePlatformAgenciesRoute
+    }
+    '/api/public/mobile/platform/portals/$id': {
+      id: '/api/public/mobile/platform/portals/$id'
+      path: '/$id'
+      fullPath: '/api/public/mobile/platform/portals/$id'
+      preLoaderRoute: typeof ApiPublicMobilePlatformPortalsIdRouteImport
+      parentRoute: typeof ApiPublicMobilePlatformPortalsRoute
+    }
     '/api/public/mobile/platform/registrations/$id': {
       id: '/api/public/mobile/platform/registrations/$id'
       path: '/$id'
@@ -8006,6 +8185,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/mobile/platform/subscriptions/$id'
       preLoaderRoute: typeof ApiPublicMobilePlatformSubscriptionsIdRouteImport
       parentRoute: typeof ApiPublicMobilePlatformSubscriptionsRoute
+    }
+    '/api/public/mobile/platform/tickets/$id': {
+      id: '/api/public/mobile/platform/tickets/$id'
+      path: '/$id'
+      fullPath: '/api/public/mobile/platform/tickets/$id'
+      preLoaderRoute: typeof ApiPublicMobilePlatformTicketsIdRouteImport
+      parentRoute: typeof ApiPublicMobilePlatformTicketsRoute
+    }
+    '/api/public/mobile/platform/users/$id': {
+      id: '/api/public/mobile/platform/users/$id'
+      path: '/$id'
+      fullPath: '/api/public/mobile/platform/users/$id'
+      preLoaderRoute: typeof ApiPublicMobilePlatformUsersIdRouteImport
+      parentRoute: typeof ApiPublicMobilePlatformUsersRoute
     }
     '/api/public/mobile/properties/$id/autofill': {
       id: '/api/public/mobile/properties/$id/autofill'
@@ -8300,6 +8493,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/mobile/leads/$id/ai/request'
       preLoaderRoute: typeof ApiPublicMobileLeadsIdAiRequestRouteImport
       parentRoute: typeof ApiPublicMobileLeadsIdAiRoute
+    }
+    '/api/public/mobile/platform/tickets/$id/status': {
+      id: '/api/public/mobile/platform/tickets/$id/status'
+      path: '/status'
+      fullPath: '/api/public/mobile/platform/tickets/$id/status'
+      preLoaderRoute: typeof ApiPublicMobilePlatformTicketsIdStatusRouteImport
+      parentRoute: typeof ApiPublicMobilePlatformTicketsIdRoute
     }
     '/api/public/mobile/properties/$id/photos/$photoId': {
       id: '/api/public/mobile/properties/$id/photos/$photoId'
@@ -9172,6 +9372,36 @@ const ApiPublicMobileOwnerListingsRouteWithChildren =
     ApiPublicMobileOwnerListingsRouteChildren,
   )
 
+interface ApiPublicMobilePlatformAgenciesRouteChildren {
+  ApiPublicMobilePlatformAgenciesIdRoute: typeof ApiPublicMobilePlatformAgenciesIdRoute
+}
+
+const ApiPublicMobilePlatformAgenciesRouteChildren: ApiPublicMobilePlatformAgenciesRouteChildren =
+  {
+    ApiPublicMobilePlatformAgenciesIdRoute:
+      ApiPublicMobilePlatformAgenciesIdRoute,
+  }
+
+const ApiPublicMobilePlatformAgenciesRouteWithChildren =
+  ApiPublicMobilePlatformAgenciesRoute._addFileChildren(
+    ApiPublicMobilePlatformAgenciesRouteChildren,
+  )
+
+interface ApiPublicMobilePlatformPortalsRouteChildren {
+  ApiPublicMobilePlatformPortalsIdRoute: typeof ApiPublicMobilePlatformPortalsIdRoute
+}
+
+const ApiPublicMobilePlatformPortalsRouteChildren: ApiPublicMobilePlatformPortalsRouteChildren =
+  {
+    ApiPublicMobilePlatformPortalsIdRoute:
+      ApiPublicMobilePlatformPortalsIdRoute,
+  }
+
+const ApiPublicMobilePlatformPortalsRouteWithChildren =
+  ApiPublicMobilePlatformPortalsRoute._addFileChildren(
+    ApiPublicMobilePlatformPortalsRouteChildren,
+  )
+
 interface ApiPublicMobilePlatformRegistrationsRouteChildren {
   ApiPublicMobilePlatformRegistrationsIdRoute: typeof ApiPublicMobilePlatformRegistrationsIdRoute
 }
@@ -9202,17 +9432,75 @@ const ApiPublicMobilePlatformSubscriptionsRouteWithChildren =
     ApiPublicMobilePlatformSubscriptionsRouteChildren,
   )
 
+interface ApiPublicMobilePlatformTicketsIdRouteChildren {
+  ApiPublicMobilePlatformTicketsIdStatusRoute: typeof ApiPublicMobilePlatformTicketsIdStatusRoute
+}
+
+const ApiPublicMobilePlatformTicketsIdRouteChildren: ApiPublicMobilePlatformTicketsIdRouteChildren =
+  {
+    ApiPublicMobilePlatformTicketsIdStatusRoute:
+      ApiPublicMobilePlatformTicketsIdStatusRoute,
+  }
+
+const ApiPublicMobilePlatformTicketsIdRouteWithChildren =
+  ApiPublicMobilePlatformTicketsIdRoute._addFileChildren(
+    ApiPublicMobilePlatformTicketsIdRouteChildren,
+  )
+
+interface ApiPublicMobilePlatformTicketsRouteChildren {
+  ApiPublicMobilePlatformTicketsIdRoute: typeof ApiPublicMobilePlatformTicketsIdRouteWithChildren
+}
+
+const ApiPublicMobilePlatformTicketsRouteChildren: ApiPublicMobilePlatformTicketsRouteChildren =
+  {
+    ApiPublicMobilePlatformTicketsIdRoute:
+      ApiPublicMobilePlatformTicketsIdRouteWithChildren,
+  }
+
+const ApiPublicMobilePlatformTicketsRouteWithChildren =
+  ApiPublicMobilePlatformTicketsRoute._addFileChildren(
+    ApiPublicMobilePlatformTicketsRouteChildren,
+  )
+
+interface ApiPublicMobilePlatformUsersRouteChildren {
+  ApiPublicMobilePlatformUsersIdRoute: typeof ApiPublicMobilePlatformUsersIdRoute
+}
+
+const ApiPublicMobilePlatformUsersRouteChildren: ApiPublicMobilePlatformUsersRouteChildren =
+  {
+    ApiPublicMobilePlatformUsersIdRoute: ApiPublicMobilePlatformUsersIdRoute,
+  }
+
+const ApiPublicMobilePlatformUsersRouteWithChildren =
+  ApiPublicMobilePlatformUsersRoute._addFileChildren(
+    ApiPublicMobilePlatformUsersRouteChildren,
+  )
+
 interface ApiPublicMobilePlatformRouteChildren {
+  ApiPublicMobilePlatformAgenciesRoute: typeof ApiPublicMobilePlatformAgenciesRouteWithChildren
+  ApiPublicMobilePlatformPortalsRoute: typeof ApiPublicMobilePlatformPortalsRouteWithChildren
   ApiPublicMobilePlatformRegistrationsRoute: typeof ApiPublicMobilePlatformRegistrationsRouteWithChildren
+  ApiPublicMobilePlatformStatsRoute: typeof ApiPublicMobilePlatformStatsRoute
   ApiPublicMobilePlatformSubscriptionsRoute: typeof ApiPublicMobilePlatformSubscriptionsRouteWithChildren
+  ApiPublicMobilePlatformTicketsRoute: typeof ApiPublicMobilePlatformTicketsRouteWithChildren
+  ApiPublicMobilePlatformUsersRoute: typeof ApiPublicMobilePlatformUsersRouteWithChildren
 }
 
 const ApiPublicMobilePlatformRouteChildren: ApiPublicMobilePlatformRouteChildren =
   {
+    ApiPublicMobilePlatformAgenciesRoute:
+      ApiPublicMobilePlatformAgenciesRouteWithChildren,
+    ApiPublicMobilePlatformPortalsRoute:
+      ApiPublicMobilePlatformPortalsRouteWithChildren,
     ApiPublicMobilePlatformRegistrationsRoute:
       ApiPublicMobilePlatformRegistrationsRouteWithChildren,
+    ApiPublicMobilePlatformStatsRoute: ApiPublicMobilePlatformStatsRoute,
     ApiPublicMobilePlatformSubscriptionsRoute:
       ApiPublicMobilePlatformSubscriptionsRouteWithChildren,
+    ApiPublicMobilePlatformTicketsRoute:
+      ApiPublicMobilePlatformTicketsRouteWithChildren,
+    ApiPublicMobilePlatformUsersRoute:
+      ApiPublicMobilePlatformUsersRouteWithChildren,
   }
 
 const ApiPublicMobilePlatformRouteWithChildren =

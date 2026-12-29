@@ -219,7 +219,7 @@ const ticketStatus = (status: SupportStatus) => ({ label: SUPPORT_STATUS_LABELS[
 
 export const mobileTicketLimits = () => ({ ...SUPPORT_LIMITS, images: SUPPORT_IMAGES_MAX, imageBytes: SUPPORT_IMAGE_MAX_BYTES, imageNote: "Cel mult 4 imagini, fiecare de cel mult 5 MB." });
 
-function toTicketRow(t: SupportTicketRow) {
+export function toTicketRow(t: SupportTicketRow) {
   return {
     id: t.id,
     subject: t.subject,
