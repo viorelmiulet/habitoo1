@@ -117,8 +117,10 @@ describe("pipeline: cardul mutat alunecă, coloana țintă se luminează", () =>
   });
 
   it("pipeline-ul de lead-uri folosește aceste piese pe carduri și coloane", () => {
-    const leads = readFileSync("src/routes/_authenticated/app.leads.tsx", "utf8");
-    expect(leads).toContain("useFlipBoard(boardRef, visible.map((l) => `${l.id}:${l.stage}`).join(\"|\"));");
+    // Tabla pe etape s-a mutat din pagină în componenta ei (WB3); pagina o folosește.
+    expect(readFileSync("src/routes/_authenticated/app.leads.tsx", "utf8")).toContain("<LeadBoard stages={columns} leads={visible} onMove={requestStageChange}");
+    const leads = readFileSync("src/components/app/leads/LeadBoard.tsx", "utf8");
+    expect(leads).toContain("useFlipBoard(boardRef, leads.map((l) => `${l.id}:${l.stage}`).join(\"|\"));");
     expect(leads).toContain("data-flip-key={l.id}");
     expect(leads).toContain('movedInto.target === stage && "col-flash"');
   });

@@ -1,200 +1,121 @@
-import type React from "react";
+import type { CSSProperties, ReactNode } from "react";
 /**
- * Cardul de proprietate din grila listei, în stilul „Proprietăți recente" de pe
- * dashboard. Prezentare doar: nu conține logică de business, primește datele și
- * acțiunile din pagina listei.
+ * Cardul de proprietate din grila listei, după modelul aprobat (`V.pro` din `docs/model-web.html`):
+ * poza mare, titlul, suprafața și etajul, prețul auriu și eticheta colorată a stării.
+ * Prezentare doar: datele și acțiunile vin din pagina listei.
  */
 import { Link } from "@tanstack/react-router";
-import { Bath, BedDouble, Building, Ruler, Star } from "lucide-react";
+import { Star } from "lucide-react";
 
 import { PortalLogoLinks } from "@/components/app/properties/PortalLogoLinks";
-import { StatusBadge } from "@/components/app/StatusBadge";
-import { PropertyThumb, type PropertyCover } from "@/components/app/PropertyThumb";
-import { Button } from "@/components/ui/button";
+import { type PropertyCover } from "@/components/app/PropertyThumb";
+import { HbIcon } from "@/components/icons/HbIcon";
 import { Checkbox } from "@/components/ui/checkbox";
-import { formatMoney, formatNumber } from "@/lib/format";
-import {
-  propertyStatusLabels,
-  propertyStatusTone,
-  propertyTypeLabels,
-  transactionLabels,
-} from "@/lib/labels";
+import { propertyTypeLabels } from "@/lib/labels";
 import type { PropertyPortalCell } from "@/lib/portals.functions";
+import { propertyCardFacts, propertyCardPrice, propertyCardTag, STAGGERED_ROWS } from "@/lib/property-list-row";
 import { cn } from "@/lib/utils";
 import { DevelopmentBadge } from "@/components/app/developments/DevelopmentBadge";
+import { useState } from "react";
 
 export type PropertyCardRow = {
   id: string;
   title: string;
   reference: string | null;
-  status: keyof typeof propertyStatusLabels;
+  status: string;
   property_type: string;
-  transaction_kind: keyof typeof transactionLabels;
+  transaction_kind: string;
   price: number | null;
   currency: string | null;
   surface: number | null;
-  rooms: number | null;
-  bathrooms: number | null;
   floor: number | null;
-  city: string | null;
-  district: string | null;
-  features?: string[] | null;
+  building_floors?: number | null;
   development_id?: string | null;
-  created_at: string;
-  tags: string[] | null;
 };
 
-const NEW_DAYS = 7;
-
-/** Badge-ul din colțul imaginii: un singur badge, în ordinea de importanță. */
-function cornerBadge(p: PropertyCardRow): { label: string; tone: string } | null {
-  if (p.status === "reserved")
-    return { label: "Rezervat", tone: "bg-warning text-gold-foreground" };
-  const exclusive = (p.tags ?? []).some((t) => t.toLowerCase().includes("exclusiv"));
-  if (exclusive) return { label: "Exclusivitate", tone: "bg-primary text-primary-foreground" };
-  const ageDays = (Date.now() - new Date(p.created_at).getTime()) / 86_400_000;
-  if (ageDays <= NEW_DAYS) return { label: "Nou", tone: "bg-success text-success-foreground" };
-  return null;
+/** Poza reală a anunțului; fără poză, un fond simplu cu iconița funcției. */
+function Photo({ cover, title }: { cover: PropertyCover; title: string }) {
+  const [failed, setFailed] = useState(false);
+  if (cover.src && !failed) {
+    return <img src={cover.src} alt={cover.alt ?? title} loading="lazy" decoding="async" onError={() => setFailed(true)} />;
+  }
+  return <span className="hb-p-none" data-no-photo><HbIcon glyph="pro" size="m" /><span className="sr-only">Fără fotografie</span></span>;
 }
 
 export function PropertyCard({
-  property,
-  cover,
-  favorite,
-  onToggleFavorite,
-  selected,
-  onSelectedChange,
-  portalCells,
-  developmentName,
-  cloneMarks,
+  property, cover, favorite, onToggleFavorite, selected, onSelectedChange, portalCells,
+  developmentName, cloneMarks, agentName, promotions = [], menu, index = 0,
 }: {
   property: PropertyCardRow;
   developmentName?: string | null | undefined;
-  cloneMarks?: React.ReactNode;
+  cloneMarks?: ReactNode;
   cover: PropertyCover;
   favorite: boolean;
   onToggleFavorite: () => void;
   selected: boolean;
   onSelectedChange: (next: boolean) => void;
   portalCells: PropertyPortalCell[];
+  agentName?: string | null;
+  /** Etichetele „Promovat” (portal · serviciu). */
+  promotions?: { label: string }[];
+  /** Meniul de acțiuni al rândului, același ca în listă. */
+  menu?: ReactNode;
+  /** Locul în pagină: doar primele carduri vin pe rând. */
+  index?: number;
 }) {
-  const badge = cornerBadge(property);
   const activePortals = portalCells.filter((c) => c.selected);
-
-  const facts = [
-    property.surface ? { icon: Ruler, text: `${formatNumber(property.surface)} m²` } : null,
-    property.rooms ? { icon: BedDouble, text: `${property.rooms} cam.` } : null,
-    property.bathrooms ? { icon: Bath, text: `${property.bathrooms} băi` } : null,
-    property.floor !== null && property.floor !== undefined
-      ? { icon: Building, text: `Etaj ${property.floor}` }
-      : null,
-  ].filter(Boolean) as { icon: typeof Ruler; text: string }[];
+  const facts = propertyCardFacts(property) || (propertyTypeLabels[property.property_type] ?? property.property_type);
+  const price = propertyCardPrice(property);
+  const tag = propertyCardTag(property);
+  const staggered = index < STAGGERED_ROWS;
 
   return (
-    <article data-property-row className="lift group flex min-w-0 flex-col overflow-hidden rounded-[14px] bg-card ring-1 ring-border hover:shadow-soft">
-      <div data-property-photo className="relative">
-        <PropertyThumb
-          propertyId={property.id}
-          title={property.title}
-          cover={cover}
-          className="aspect-[1.82/1] w-full rounded-none border-0"
-        />
-        {badge ? (
-          <span
-            className={cn(
-              "absolute top-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium",
-              badge.tone,
-            )}
-          >
-            {badge.label}
-          </span>
-        ) : null}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={onToggleFavorite}
-          title={favorite ? "Scoate din favorite" : "Adaugă la favorite"}
-          aria-label={favorite ? "Scoate din favorite" : "Adaugă la favorite"}
-          className="absolute top-2.5 right-2.5 size-8 rounded-full bg-card/90 text-muted-foreground shadow-sm backdrop-blur hover:bg-card hover:text-primary"
-        >
-          <Star className={cn("size-4", favorite && "fill-primary text-primary")} />
-        </Button>
-        <span className="absolute bottom-2.5 left-2.5">
+    <article
+      data-property-row
+      data-selected={selected || undefined}
+      className={cn("hb-card hb-p", !staggered && "hb-still")}
+      style={staggered ? ({ "--i": index } as CSSProperties) : undefined}
+    >
+      <div data-property-photo className="hb-p-ph">
+        <Photo cover={cover} title={property.title} />
+        <span className="hb-p-on left-2.5">
           <Checkbox
             checked={selected}
             onCheckedChange={(c) => onSelectedChange(c === true)}
-            aria-label={`Selectează ${property.title}`}
-            className="bg-card/90 backdrop-blur"
+            aria-label={`Selectează ${property.reference ?? property.title}`}
+            className="bg-card"
           />
+        </span>
+        <span className="hb-p-on right-2.5">
+          <button type="button" onClick={onToggleFavorite} aria-pressed={favorite} aria-label={favorite ? "Scoate din favorite" : "Adaugă la favorite"} title={favorite ? "Scoate din favorite" : "Adaugă la favorite"}>
+            <Star className={cn("size-4", favorite && "fill-gold text-gold")} aria-hidden />
+          </button>
+          {menu}
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col gap-2.5 p-3.5">
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">
-            {property.reference ? `${property.reference} · ` : ""}
-            {propertyTypeLabels[property.property_type] ?? property.property_type}
+      <div className="hb-p-body">
+        <Link to="/app/properties/$id" params={{ id: property.id }} className="hb-p-t">{property.title}</Link>
+        <small>{facts}</small>
+        <span className="hb-p-r">
+          {price ? <strong>{price}</strong> : <strong data-no-price>Fără preț</strong>}
+          <span className="hb-tag" style={{ "--k": tag.color } as CSSProperties}>{tag.label}</span>
+        </span>
+        <div className="hb-p-x">
+          <p>
+            {property.reference ? <span className="font-mono">{property.reference}</span> : null}
+            {property.reference && agentName ? " · " : null}
+            {agentName ?? null}
           </p>
-          <Link
-            to="/app/properties/$id"
-            params={{ id: property.id }}
-            className="mt-0.5 line-clamp-1 font-semibold hover:text-primary"
-          >
-            {property.title}
-          </Link>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            {[property.district, property.city].filter(Boolean).join(", ") ||
-              "Locație nespecificată"}
-          </p>
-          {property.development_id ? <div className="mt-1"><DevelopmentBadge id={property.development_id} name={developmentName} /></div> : null}
+          {promotions.length > 0 ? (
+            <p className="flex flex-wrap gap-1.5">
+              {promotions.map((badge) => <span key={badge.label} className="hb-tag hb-tag-gold">{badge.label}</span>)}
+            </p>
+          ) : null}
+          {activePortals.length > 0 ? <PortalLogoLinks cells={activePortals} /> : null}
+          {property.development_id ? <DevelopmentBadge id={property.development_id} name={developmentName} /> : null}
           {cloneMarks}
         </div>
-
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <StatusBadge tone={propertyStatusTone[property.status]} dot>
-              {propertyStatusLabels[property.status]}
-            </StatusBadge>
-            <span className={cn("rounded-pill px-2.5 py-0.5 text-xs font-bold", property.transaction_kind === "rent" ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground")}>{transactionLabels[property.transaction_kind]}</span>
-          </div>
-          <p className="shrink-0 text-[18px] font-extrabold">
-            {formatMoney(property.price, property.currency)}
-          </p>
-        </div>
-
-        {facts.length > 0 ? (
-          <div className="grid grid-cols-2 gap-1.5">
-            {facts.map((f) => (
-              <span
-                key={f.text}
-                className="inline-flex min-w-0 items-center gap-1.5 rounded-lg border border-border px-2 py-1.5 text-xs text-muted-foreground"
-              >
-                <f.icon className="size-3.5 shrink-0" aria-hidden />
-                <span className="truncate">{f.text}</span>
-              </span>
-            ))}
-          </div>
-        ) : null}
-
-        {(property.features ?? []).length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
-            {(property.features ?? []).slice(0, 3).map((f) => (
-              <span
-                key={f}
-                className="rounded-full bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground"
-              >
-                {f}
-              </span>
-            ))}
-          </div>
-        ) : null}
-
-        {activePortals.length > 0 ? (
-          <div className="mt-auto min-w-0 pt-1">
-            <PortalLogoLinks cells={activePortals} />
-          </div>
-        ) : null}
       </div>
     </article>
   );

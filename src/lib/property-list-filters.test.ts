@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  PROPERTY_QUICK_FILTERS,
   PROPERTY_TYPE_TABS,
+  activeQuickFilter,
+  applyQuickFilter,
   emptyPropertyListFilters,
   buildCityFilterOptions,
   buildDistrictFilterOptions,
@@ -10,6 +13,7 @@ import {
   normalizeSavedPropertyFilters,
   numericFilterValue,
   propertyListSearchFromState,
+  selectedStatuses,
   propertyListSearchSchema,
   propertyListStateFromSearch,
   romaniaDateBoundary,
@@ -141,12 +145,57 @@ describe("filtrele listei de proprietăți", () => {
     const defaults = propertyListStateFromSearch(propertyListSearchSchema.parse({}));
     expect(propertyListSearchFromState(defaults.filters, defaults.sort, defaults.page, defaults.view)).toEqual({});
 
+    expect(defaults.view).toBe("grid");
     expect(propertyListSearchFromState(
       { ...defaults.filters, city: "București", mine: true },
       "updated_desc",
       2,
-      "grid",
-    )).toEqual({ city: "București", mine: true, sort: "updated_desc", page: 2, view: "grid" });
+      "list",
+    )).toEqual({ city: "București", mine: true, sort: "updated_desc", page: 2, view: "list" });
+  });
+
+  it("cardurile sunt vederea implicită, iar lista aleasă se scrie în URL ca să fie ținută minte", () => {
+    const state = propertyListStateFromSearch(propertyListSearchSchema.parse({ view: "list" }));
+    expect(state.view).toBe("list");
+    expect(propertyListSearchFromState(state.filters, state.sort, state.page, state.view)).toEqual({ view: "list" });
+    expect(propertyListStateFromSearch(propertyListSearchSchema.parse({ view: "altceva" })).view).toBe("grid");
+  });
+
+  describe("filtrele rapide", () => {
+    const start = propertyListStateFromSearch(propertyListSearchSchema.parse({})).filters;
+    const others = { ...start, q: "Zona Test", city: "Oraș de probă", rooms: "2", portal: "portal-a:published", mine: true, favoritesOnly: true };
+
+    it("au ordinea și denumirile din model", () => {
+      expect(PROPERTY_QUICK_FILTERS.map((f) => f.label)).toEqual(["Toate", "De vânzare", "De închiriat", "Ciorne"]);
+      expect(activeQuickFilter(start)).toBe("all");
+    });
+
+    it("schimbă doar tranzacția sau valabilitatea și lasă neatinse celelalte filtre", () => {
+      const sale = applyQuickFilter(others, "sale");
+      expect(sale).toEqual({ ...others, transaction: "sale" });
+      expect(activeQuickFilter(sale)).toBe("sale");
+      const rent = applyQuickFilter(sale, "rent");
+      expect(rent).toEqual({ ...others, transaction: "rent" });
+      const drafts = applyQuickFilter(rent, "drafts");
+      expect(drafts).toEqual({ ...others, transaction: "all", statuses: "draft" });
+      expect(activeQuickFilter(drafts)).toBe("drafts");
+      expect(selectedStatuses(drafts)).toEqual(["draft"]);
+      expect(applyQuickFilter(drafts, "all")).toEqual(others);
+    });
+
+    it("păstrează valabilitatea aleasă în panou și nu apasă niciun buton pentru o combinație fără buton", () => {
+      const chosen = { ...start, statuses: "active,reserved" };
+      expect(applyQuickFilter(chosen, "rent")).toEqual({ ...chosen, transaction: "rent" });
+      expect(activeQuickFilter({ ...chosen, transaction: "rent" })).toBe("rent");
+      expect(applyQuickFilter(applyQuickFilter(chosen, "drafts"), "sale").statuses).toBe("");
+      expect(activeQuickFilter({ transaction: "rent", statuses: "draft" })).toBeNull();
+    });
+
+    it("se scriu în URL ca filtrele obișnuite", () => {
+      expect(propertyListSearchFromState(applyQuickFilter(start, "rent"), "created_desc", 1, "grid")).toEqual({ transaction: "rent" });
+      expect(propertyListSearchFromState(applyQuickFilter(start, "drafts"), "created_desc", 1, "grid")).toEqual({ statuses: "draft" });
+      expect(propertyListSearchFromState(applyQuickFilter(applyQuickFilter(start, "drafts"), "all"), "created_desc", 1, "grid")).toEqual({});
+    });
   });
 
   it("citește și scrie view=publish în URL", () => {

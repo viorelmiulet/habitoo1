@@ -76,7 +76,8 @@ export const emptyPropertyListFilters: PropertyListFilters = {
 };
 
 export const PROPERTY_LIST_DEFAULT_SORT = "created_desc" as const;
-export const PROPERTY_LIST_DEFAULT_VIEW = "list" as const;
+/** Cardurile sunt vederea implicită (modelul aprobat); lista și publicarea se scriu în URL și se țin minte cu restul stării. */
+export const PROPERTY_LIST_DEFAULT_VIEW: PropertyListView = "grid";
 
 const optionalSearchString = z.preprocess(
   (value) => typeof value === "string" && value.length > 0 ? value : undefined,
@@ -163,7 +164,7 @@ export function propertyListStateFromSearch(search: PropertyListSearch): {
       ? search.sort as PropertyListSort
       : PROPERTY_LIST_DEFAULT_SORT,
     page: search.page ?? 1,
-    view: search.view === "grid" || search.view === "publish" ? search.view : PROPERTY_LIST_DEFAULT_VIEW,
+    view: search.view === "list" || search.view === "grid" || search.view === "publish" ? search.view : PROPERTY_LIST_DEFAULT_VIEW,
   };
 }
 
@@ -445,4 +446,29 @@ export function buildAgentFilterOptions(
       count: counts.get(m.id) ?? 0,
     }));
   return [...options, { value: UNASSIGNED_AGENT_FILTER, label: "Nealocate", count: unassigned }];
+}
+
+/** Filtrele rapide de deasupra listei, în ordinea din modelul aprobat. */
+export const PROPERTY_QUICK_FILTERS = [
+  { key: "all", label: "Toate" },
+  { key: "sale", label: "De vânzare" },
+  { key: "rent", label: "De închiriat" },
+  { key: "drafts", label: "Ciorne" },
+] as const;
+export type PropertyQuickFilter = (typeof PROPERTY_QUICK_FILTERS)[number]["key"];
+
+/** Filtrul rapid care descrie filtrele aplicate; `null` când panoul a ales o combinație fără buton (de exemplu ciorne de închiriat). */
+export function activeQuickFilter(filters: Pick<PropertyListFilters, "transaction" | "statuses">): PropertyQuickFilter | null {
+  if (filters.statuses === "draft") return filters.transaction === "all" ? "drafts" : null;
+  if (filters.transaction === "all") return "all";
+  return filters.transaction === "sale" || filters.transaction === "rent" ? filters.transaction : null;
+}
+
+/**
+ * Un filtru rapid schimbă numai tranzacția și, pentru „Ciorne”, valabilitatea; toate celelalte filtre rămân.
+ * Ieșirea din „Ciorne” readuce valabilitatea implicită; o valabilitate aleasă în panou se păstrează.
+ */
+export function applyQuickFilter(filters: PropertyListFilters, key: PropertyQuickFilter): PropertyListFilters {
+  if (key === "drafts") return { ...filters, transaction: "all", statuses: "draft" };
+  return { ...filters, transaction: key === "all" ? "all" : key, statuses: filters.statuses === "draft" ? "" : filters.statuses };
 }

@@ -76,3 +76,50 @@ export function portalStateLabel(state: PropertyPortalCell["state"]): string {
 export function canShowDeleteAction(allowed: boolean): boolean {
   return allowed;
 }
+
+export type PropertyCardInput = {
+  status: string;
+  transaction_kind: string;
+  price?: number | null;
+  currency?: string | null;
+  surface?: number | null;
+  floor?: number | null;
+  building_floors?: number | null;
+};
+
+/** Rândul de sub titlu pe card: suprafața și etajul, numai ce este completat («54 mp, etaj 3 din 8», «58 mp, parter»). */
+export function propertyCardFacts(p: Pick<PropertyCardInput, "surface" | "floor" | "building_floors">): string {
+  const floor = p.floor === null || p.floor === undefined
+    ? null
+    : p.floor === -1 ? "demisol" : p.floor === 0 ? "parter"
+      : `etaj ${p.floor}${p.building_floors && p.building_floors >= p.floor ? ` din ${p.building_floors}` : ""}`;
+  return [p.surface ? `${new Intl.NumberFormat("ro-RO").format(p.surface)} mp` : null, floor].filter(Boolean).join(", ");
+}
+
+/** Prețul de pe card («78.500 €», «450 € / lună»); `null` când nu este completat. */
+export function propertyCardPrice(p: Pick<PropertyCardInput, "price" | "currency" | "transaction_kind">): string | null {
+  if (p.price === null || p.price === undefined) return null;
+  const price = formatPropertyListPrice(p.price, p.currency, p.transaction_kind, null);
+  return price.suffix ? `${price.main} / lună` : price.main;
+}
+
+const CARD_TAG: Record<string, [string, string]> = {
+  draft: ["Ciornă", "#9fb4c8"],
+  active: ["Activ", "#4fd1a5"],
+  reserved: ["Rezervat", "#ffc94d"],
+  negotiation: ["În negociere", "#c3d65c"],
+  sold: ["Vândut", "#ff9a62"],
+  rented: ["Închiriat", "#ff9a62"],
+  expired: ["Expirat", "#ff8a8a"],
+  archived: ["Arhivat", "#9fb4c8"],
+};
+
+/** Eticheta colorată a stării; un anunț activ de închiriat spune «De închiriat», ca în model. */
+export function propertyCardTag(p: Pick<PropertyCardInput, "status" | "transaction_kind">): { label: string; color: string } {
+  if (p.status === "active" && p.transaction_kind === "rent") return { label: "De închiriat", color: "#6fc2ff" };
+  const [label, color] = CARD_TAG[p.status] ?? [p.status, "#9fb4c8"];
+  return { label, color };
+}
+
+/** Câte carduri vin pe rând la prima încărcare; restul apar fără întârziere, ca listele lungi să rămână fluide. */
+export const STAGGERED_ROWS = 12;

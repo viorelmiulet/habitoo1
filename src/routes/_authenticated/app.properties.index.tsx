@@ -1,7 +1,5 @@
 import { SendOfferDialog } from "@/components/app/SendOfferDialog";
 import { SendCollaboratorOfferDialog } from "@/components/app/SendCollaboratorOfferDialog";
-import { neutralOfferReason } from "@/lib/neutral-offer";
-import { offerSendReason } from "@/lib/offer-client";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { SearchPlacesPicker } from "@/components/app/SearchPlacesPicker";
 import { buildSearchPlaces, legacyPlaceChoices, parsePlaceChoices, serializePlaces } from "@/lib/search-places";
@@ -13,15 +11,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_LIST_PAGE_SIZE, normalizeListPageSize, type ListPageSize } from "@/lib/list-page-size";
 import { ListPagination, PageRange, PageSizeSelect } from "@/components/app/ListPagination";
 import {
-  ArchiveRestore,
   Trash2,
   Building2,
   ChevronDown,
   ChevronUp,
   Download,
-  ExternalLink,
-  MoreVertical,
-  Pencil,
   LayoutGrid,
   List,
   Send,
@@ -44,6 +38,8 @@ import {
 } from "@/lib/portals/promotion-filter.functions";
 import { portalListingLink } from "@/lib/portals/listing-links";
 import { PropertyCard, type PropertyCardRow } from "@/components/app/PropertyCard";
+import { PropertyRowActions } from "@/components/app/properties/PropertyRowActions";
+import { countLabel } from "@/lib/developments/resync-view";
 import { DevelopmentBadge } from "@/components/app/developments/DevelopmentBadge";
 import { CloneMarks, useCloneLinks } from "@/components/app/developments/CloneMarks";
 import { AllocateAction, AllocateToDevelopmentDialog } from "@/components/app/developments/AllocateToDevelopmentDialog";
@@ -63,7 +59,7 @@ import { PortalRepublishButton } from "@/components/app/PortalRepublishDialog";
 import { StatusBadge } from "@/components/app/StatusBadge";
 import { CHROME_EXTENSION_URL } from "@/components/marketing/chrome-extension-content";
 import { IncompletePropertiesBand } from "@/components/app/properties/IncompletePropertiesBand";
-import { useCloneProperty, ClonePropertyMenuItem } from "@/components/app/properties/ClonePropertyMenuItem";
+import { useCloneProperty } from "@/components/app/properties/ClonePropertyMenuItem";
 import { ESSENTIALS_COLUMNS, missingEssentials, type EssentialsRow } from "@/lib/property-essentials";
 import { PortalLogoLinks } from "@/components/app/properties/PortalLogoLinks";
 import { portalLogoLayout } from "@/components/app/properties/portal-logo-layout";
@@ -131,7 +127,10 @@ import {
   isAtLeastFilter,
   normalizeSavedPropertyFilters,
   numericFilterValue,
+  PROPERTY_QUICK_FILTERS,
   PROPERTY_TYPE_TABS,
+  activeQuickFilter,
+  applyQuickFilter,
   propertyListSearchFromState,
   propertyListSearchSchema,
   propertyListStateFromSearch,
@@ -716,6 +715,21 @@ function PropertiesPage() {
     setFilters((f) => ({ ...f, [key]: emptyFilters[key], ...(key === "showDevelopments" ? { development: "all" } : {}) }) as Filters);
 
   const filtersActive = activePills.length > 0 || Boolean(filters.locuri);
+  const quickFilter = activeQuickFilter(filters);
+  const rowActions = (p: (typeof rows)[number], className?: string) => (
+    <PropertyRowActions
+      property={p}
+      className={className}
+      canManage={canDeleteProperty(user, p)}
+      canDelete={canShowDeleteAction(canDeleteProperty(user, p))}
+      unarchivePending={unarchiveOne.isPending}
+      onSendOffer={() => setSendOfferTarget(p.id)}
+      onCollaboratorOffer={() => setCollaboratorOfferTarget(p.id)}
+      onClone={() => cloneProperty(p.id)}
+      onUnarchive={() => unarchiveOne.mutate(p.id)}
+      onDelete={() => setDeleteTarget(p.id)}
+    />
+  );
 
   /** Stare goală utilă: fără portofoliu vs. fără rezultate la filtrare. */
   const emptyBlock = promotionValues.length > 0 && promotionIdsError ? (
@@ -772,8 +786,8 @@ function PropertiesPage() {
   return (
     <>
       <PageHeader
-        title={<span className="inline-flex items-baseline gap-3">Proprietăți<span className="font-mono text-base font-normal text-muted-foreground">{total}</span></span>}
-        description="Portofoliul agenției, cu filtrare avansată, editare rapidă și acțiuni în masă."
+        title="Proprietăți"
+        description={result ? (filtersActive ? `${countLabel(total, "anunț", "anunțuri")} din ${portfolioTotal} în portofoliu` : countLabel(total, "anunț", "anunțuri")) : "Portofoliul agenției"}
         actions={
           <>
             <PortalRepublishButton organizationId={orgId} reportBatchId={search.republicare} />
@@ -784,11 +798,19 @@ function PropertiesPage() {
               <a href={CHROME_EXTENSION_URL} target="_blank" rel="noopener noreferrer">Preia cu Habitoo Catch</a>
             </Button>
             <Button size="sm" asChild data-tour="property-add">
-              <Link to="/app/properties/new">Adaugă proprietate</Link>
+              <Link to="/app/properties/new">+ Adaugă proprietate</Link>
             </Button>
           </>
         }
       />
+
+      <div className="hb-chips" role="group" aria-label="Filtre rapide" data-quick-filters>
+        {PROPERTY_QUICK_FILTERS.map((chip) => (
+          <button key={chip.key} type="button" aria-pressed={quickFilter === chip.key} onClick={() => { if (!confirmDiscardDrafts()) return; setFilters((current) => applyQuickFilter(current, chip.key)); }}>
+            {chip.label}
+          </button>
+        ))}
+      </div>
 
       <div className="space-y-4">
         <IncompletePropertiesBand items={incompleteItems} />
@@ -824,7 +846,7 @@ function PropertiesPage() {
 
         <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
           <div data-tour="properties-views" className="scrollbar-hidden inline-flex w-fit max-w-full overflow-x-auto rounded-[10px] bg-muted p-1">
-            {([["list", "Afișare în Listă", List], ["grid", "Carduri", LayoutGrid], ["publish", "Publicare", Send]] as const).map(([key, label, Icon]) => (
+            {([["grid", "Carduri", LayoutGrid], ["list", "Afișare în Listă", List], ["publish", "Publicare", Send]] as const).map(([key, label, Icon]) => (
               <button key={key} type="button" data-tour={key === "publish" ? "properties-view-publish" : undefined} aria-pressed={view === key} onClick={() => setView(key)} className={cn("inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-4 text-[15px]", view === key ? "bg-surface font-bold text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:text-foreground")}>
                 <Icon className="size-4" aria-hidden /> {label}
               </button>
@@ -925,8 +947,8 @@ function PropertiesPage() {
         ) : null}
       </div>
 
-      <div data-tour="properties-results" style={{ "--portal-column-width": `${portalColumnWidth}px` } as CSSProperties} className="panel overflow-hidden rounded-[14px]">
-        <div className="flex flex-col justify-between gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center">
+      <div data-tour="properties-results" data-view={view} data-own-motion={view === "grid" ? "" : undefined} style={{ "--portal-column-width": `${portalColumnWidth}px` } as CSSProperties} className={cn(view === "grid" ? "space-y-4" : "panel overflow-hidden")}>
+        <div className={cn("flex flex-col justify-between gap-3 sm:flex-row sm:items-center", view === "grid" ? "sr-only" : "border-b border-border px-4 py-3")}>
           <div className="flex items-baseline gap-2">
             <span className="whitespace-nowrap font-semibold">{total} {total === 1 ? "proprietate" : "proprietăți"}</span>
             <span className="whitespace-nowrap text-sm text-muted-foreground"><PageRange page={page + 1} pageSize={PAGE_SIZE} total={total} /></span>
@@ -934,7 +956,7 @@ function PropertiesPage() {
           </div>
         </div>
         {totalPages > 1 ? (
-          <div className="border-b border-border px-4 py-3">
+          <div className={cn(view !== "grid" && "border-b border-border px-4 py-3")}>
             <ListPagination page={page + 1} pages={totalPages} onGo={(p) => setPage(p - 1)} />
           </div>
         ) : null}
@@ -985,7 +1007,6 @@ function PropertiesPage() {
                   const propertyPromotionBadges = promotionBadges[p.id] ?? [];
                   const details = formatPropertyListDetails(p);
                   const price = formatPropertyListPrice(p.price, p.currency, p.transaction_kind, p.surface);
-                  const permittedDelete = canShowDeleteAction(canDeleteProperty(user, p));
                   return (
                   <li
                     data-property-row
@@ -1055,24 +1076,7 @@ function PropertiesPage() {
                       <UserAvatar name={agentName(p.assigned_to)} className="size-8 bg-sidebar text-sidebar-foreground" textClassName="text-xs font-bold" />
                       <div className="min-w-0"><p className="truncate text-[13px] font-semibold">{agentName(p.assigned_to)}</p><p className="truncate text-xs text-muted-foreground">Actualizat {relativeDays(p.updated_at)}</p></div>
                     </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" aria-label={`Acțiuni pentru ${p.reference ?? p.title}`} className="absolute top-5 right-6 size-9 border border-transparent hover:border-border focus-visible:border-border lg:static">
-                          <MoreVertical className="size-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem asChild><Link to="/app/properties/$id" params={{ id: p.id }}><ExternalLink /> Deschide</Link></DropdownMenuItem>
-                        <DropdownMenuItem disabled={Boolean(offerSendReason(p))} title={offerSendReason(p) ?? undefined} onSelect={() => setSendOfferTarget(p.id)}><Send /> Trimite oferta</DropdownMenuItem>
-                        <DropdownMenuItem disabled={Boolean(neutralOfferReason(p))} title={neutralOfferReason(p) ?? undefined} onSelect={() => setCollaboratorOfferTarget(p.id)}><Send /> Trimite unui colaborator</DropdownMenuItem>
-                        {offerSendReason(p) ? <p className="max-w-64 px-2 py-1 text-xs text-muted-foreground">{offerSendReason(p)}</p> : null}
-                        <DropdownMenuItem asChild><a href={`/app/properties/${p.id}?edit=true`}><Pencil /> Editează</a></DropdownMenuItem>
-                        {canDeleteProperty(user, p) ? <ClonePropertyMenuItem onRequest={() => cloneProperty(p.id)} /> : null}
-                        <DropdownMenuItem asChild><a href={`/app/properties/${p.id}?tab=publishing`}><ExternalLink /> Publicare pe portaluri</a></DropdownMenuItem>
-                        {p.status === "archived" ? <DropdownMenuItem disabled={unarchiveOne.isPending} onSelect={() => unarchiveOne.mutate(p.id)}><ArchiveRestore /> Dezarhivează</DropdownMenuItem> : null}
-                        {permittedDelete ? <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleteTarget(p.id)}><Trash2 /> Șterge</DropdownMenuItem> : null}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    {rowActions(p, "absolute top-5 right-6 lg:static")}
                   </li>
                   );
                 })}
@@ -1080,14 +1084,15 @@ function PropertiesPage() {
             )}
           </>
         ) : isLoading ? (
-          <CardGridSkeleton count={6} className="p-4" />
+          <CardGridSkeleton count={6} className={cn(view === "grid" ? "hb-ps !gap-4" : "p-4")} />
         ) : rows.length === 0 ? (
           emptyBlock
         ) : (
-          <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-            {rows.map((p) => (
+          <div className="hb-ps">
+            {rows.map((p, index) => (
               <PropertyCard
                 key={p.id}
+                index={index}
                 property={p as unknown as PropertyCardRow}
                 developmentName={developmentName(p.development_id)}
                 cloneMarks={<CloneMarks {...cloneLinks(p)} />}
@@ -1099,12 +1104,15 @@ function PropertiesPage() {
                   setSelected((s) => (next ? [...s, p.id] : s.filter((id) => id !== p.id)))
                 }
                 portalCells={portals.hasPortals ? portals.cellsFor(p.id) : []}
+                agentName={agentName(p.assigned_to)}
+                promotions={promotionBadges[p.id] ?? []}
+                menu={rowActions(p)}
               />
             ))}
           </div>
         )}
 
-        <div className="border-t border-border px-4 py-3">
+        <div className={cn(view !== "grid" && "border-t border-border px-4 py-3")}>
           <ListPagination page={page + 1} pages={totalPages} onGo={(p) => setPage(p - 1)} />
         </div>
       </div>

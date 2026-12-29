@@ -1,10 +1,10 @@
 import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
-import { StatusButton, SuccessCheck, useFlipBoard, useMovedInto, useSuccessMarks } from "@/components/motion";
+import { StatusButton, SuccessCheck, useSuccessMarks } from "@/components/motion";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { getPortalDefinition } from "@/lib/portals/registry";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Flame,
   Phone,
@@ -19,13 +19,13 @@ import {
   StickyNote,
   Users,
   Trash2,
-  Pencil,
-  AlertCircle,
 } from "lucide-react";
 import { LEAD_LIST_DEFAULTS as leadListDefaults, leadAgentChoices, leadForDetail, leadHandoffDoneText, leadHandoffTarget, leadMatchesFilters, leadViewScope, parseLeadSort, pipelineLayout, resolveMobileStage, stageChangeAction } from "@/lib/lead-pipeline";
 import { useAgencyLeadsView } from "@/hooks/use-agency-leads-view";
 import { AgencyLeadsSwitch } from "@/components/app/AgencyLeadsSwitch";
 import { LeadStageTable, portalKeyOf } from "@/components/app/LeadStageTable";
+import { LeadBoard, LeadCard } from "@/components/app/leads/LeadBoard";
+import { countLabel } from "@/lib/developments/resync-view";
 import { DeleteLeadDialog, canDeleteLead } from "@/components/app/DeleteLeadDialog";
 import { LeadHandoffDialog } from "@/components/app/LeadHandoffDialog";
 import { toast } from "@/components/ui/sonner";
@@ -39,7 +39,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { LeadAiAssist, LeadAiBadges, useLeadAiBadges } from "@/components/app/ai/LeadAiAssist";
+import { LeadAiAssist, useLeadAiBadges } from "@/components/app/ai/LeadAiAssist";
 import { ClientAiPanel } from "@/components/app/ai/ClientAiPanel";
 import { Slider } from "@/components/ui/slider";
 import {
@@ -112,15 +112,6 @@ const stageTone: Record<string, "neutral" | "success" | "warning" | "info" | "da
     lost: "danger",
   };
 
-const STALE_MS = 7 * 24 * 60 * 60 * 1000;
-
-/** Lead fără nicio atingere de peste o săptămână. */
-function isStale(lead: Lead) {
-  const last = lead.last_interaction_at ?? lead.created_at;
-  if (!last) return false;
-  return Date.now() - new Date(last).getTime() > STALE_MS;
-}
-
 const LEAD_EVENT_ICONS: Record<string, typeof Phone> = {
   call: Phone,
   email: Mail,
@@ -177,8 +168,6 @@ function LeadsPage() {
   const setCampaignFilter = (value: string) => persisted.set("campaign", value);
   const leadSort = parseLeadSort(persisted.state.sort);
   const [detailLead, setDetailLead] = useState<Lead | null>(null);
-  const [dragId, setDragId] = useState<string | null>(null);
-  const [dragOverStage, setDragOverStage] = useState<LeadStage | null>(null);
   const [lostDialog, setLostDialog] = useState<{ lead: Lead } | null>(null);
   const [lostReason, setLostReason] = useState(leadLostReasons[0]);
   const [lostReasonFree, setLostReasonFree] = useState("");
@@ -527,14 +516,6 @@ function LeadsPage() {
     setDetailLead((d) => (d && d.id === lead.id ? { ...d, stage } : d));
   };
 
-  const handleDrop = (stage: LeadStage) => {
-    if (!dragId) return;
-    const lead = leads.find((l) => l.id === dragId);
-    setDragId(null);
-    if (!lead) return;
-    requestStageChange(lead, stage);
-  };
-
   const confirmLost = () => {
     if (!lostDialog) return;
     const reason = lostReason === "Altul" ? lostReasonFree || "Altul" : lostReason;
@@ -558,113 +539,26 @@ function LeadsPage() {
       leadMatchesFilters(l, { ownView: leadScope.ownView, userId: user?.userId, agent: leadScope.agent, source: sourceFilter, campaign: campaignFilter, q: search }),
   );
 
-  const isOverdue = (lead: Lead) =>
-    lead.next_followup_at ? new Date(lead.next_followup_at).getTime() < Date.now() : false;
   const activeMobileStage = resolveMobileStage(mobileStage, columns, visible);
-
-  // Doar prezentare: cardul mutat alunecă la noul loc, iar coloana care îl primește se luminează scurt.
-  const boardRef = useRef<HTMLDivElement>(null);
-  const stageByLead = Object.fromEntries(visible.map((l) => [l.id, l.stage]));
-  useFlipBoard(boardRef, visible.map((l) => `${l.id}:${l.stage}`).join("|"));
-  const movedInto = useMovedInto(stageByLead);
-
-  const iconBtn = "inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted sm:size-8";
-  const renderLeadCard = (l: Lead) => {
-    const portalKey = portalKeyOf(l.source);
-    const stale = isStale(l);
-    const agentName = agentById.get(l.assigned_to ?? "") ?? null;
-    return (
-      <div
-        data-tour="lead-open"
-        key={l.id}
-        data-flip-key={l.id}
-        draggable={!isPhone}
-        onDragStart={() => setDragId(l.id)}
-        onDragEnd={() => {
-          setDragId(null);
-          setDragOverStage(null);
-        }}
-        onClick={() => setDetailLead(l)}
-        className={cn(
-          "lift cursor-pointer rounded-xl border border-border bg-card p-3.5 hover:border-primary/40",
-          dragId === l.id && "opacity-40",
-        )}
-      >
-        <div className="flex items-start justify-between gap-1">
-          <p className="min-w-0 flex-1 truncate pt-1 text-[15px] font-bold">{l.name}</p>
-          {stale ? (
-            <span className="pt-1" title="Fără activitate de peste o săptămână">
-              <StatusBadge tone="warning">stagnat</StatusBadge>
-            </span>
-          ) : null}
-          <button
-            type="button"
-            aria-label="Editează"
-            title="Editează"
-            className={iconBtn}
-            onClick={(e) => {
-              e.stopPropagation();
-              openEdit(l);
-            }}
-          >
-            <Pencil className="size-4" aria-hidden />
-          </button>
-          {canDeleteLead(user, l) ? (
-            <button
-              type="button"
-              aria-label={`Șterge lead-ul ${l.name}`}
-              title="Șterge lead-ul"
-              onClick={(e) => {
-                e.stopPropagation();
-                setDeleteLeadId(l.id);
-              }}
-              className={cn(iconBtn, "hover:text-destructive")}
-            >
-              <Trash2 className="size-4" aria-hidden />
-            </button>
-          ) : null}
-        </div>
-
-        {l.property_id ? (
-          <p className="mt-1 truncate text-[13px] text-muted-foreground">
-            {propertyById.get(l.property_id) ?? "Proprietate"}
-          </p>
-        ) : null}
-
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex max-w-40 items-center gap-1.5 rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
-            {portalKey ? <PortalLogo portalId={portalKey} name={l.source ?? portalKey} size={14} /> : null}
-            <span className="truncate">{l.source ?? "sursă necunoscută"}</span>
-          </span>
-          {l.value ? <span className="text-sm font-bold">{formatMoney(l.value)}</span> : null}
-          <LeadAiBadges info={leadAiBadges?.get(l.id)} />
-        </div>
-
-        <div className="mt-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <UserAvatar name={agentName} className="size-6 text-[10px]" />
-            <span className="truncate">{agentName ?? "Neasignat"}</span>
-          </span>
-          <span className="shrink-0">{relativeDays(l.last_interaction_at)}</span>
-        </div>
-
-        {l.next_followup_at ? (
-          <p className={cn("mt-2 flex items-center gap-1 text-xs", isOverdue(l) ? "font-semibold text-destructive" : "text-muted-foreground")}>
-            {isOverdue(l) ? <AlertCircle className="size-3.5" aria-hidden /> : <CalendarClock className="size-3.5" aria-hidden />}
-            Follow-up: {relativeDays(l.next_followup_at)}
-          </p>
-        ) : null}
-      </div>
-    );
+  const cardProps = {
+    aiInfo: leadAiBadges,
+    propertyTitle: (id: string) => propertyById.get(id),
+    agentName: (id: string | null) => agentById.get(id ?? "") ?? null,
+    canDelete: (l: Lead) => canDeleteLead(user, l),
+    onOpen: setDetailLead,
+    onEdit: openEdit,
+    onDelete: (l: Lead) => setDeleteLeadId(l.id),
   };
   return (
     <>
       <PageHeader
-        title="Pipeline lead-uri"
+        title="Lead-uri"
         description={
-          stageParam
-            ? `Filtrat pe etapa „${leadStageLabels[stageParam]}”.`
-            : "Urmărește fiecare lead pe etape, de la primul contact până la tranzacție."
+          isLoading
+            ? "Pipeline pe etape"
+            : stageParam
+              ? `${countLabel(visible.filter((l) => l.stage === stageParam).length, "lead", "lead-uri")} în etapa „${leadStageLabels[stageParam]}”`
+              : countLabel(visible.length, "lead", "lead-uri")
         }
         actions={
           <>
@@ -677,13 +571,13 @@ function LeadsPage() {
             <AgencyLeadsSwitch view={leadsView} />
             {leadCreated.has() ? <SuccessCheck className="size-5 text-success" /> : null}
             <Button size="sm" onClick={openCreate}>
-              <Plus className="size-4" /> Adaugă lead
+              + Lead nou
             </Button>
           </>
         }
       />
 
-      <div data-tour="leads-filters" className="grid grid-cols-2 items-center gap-2 rounded-[14px] border border-border bg-card p-3 sm:flex sm:flex-wrap">
+      <div data-tour="leads-filters" className="panel grid grid-cols-2 items-center gap-2 p-3 sm:flex sm:flex-wrap">
         {propertyFilter ? (
           <Button variant="secondary" size="sm" className="col-span-2 justify-self-start" aria-label="Scoate filtrul de proprietate" onClick={() => void navigate({ search: (prev) => ({ ...prev, proprietate: undefined }) })}>
             Proprietate: {properties.find((p) => p.id === propertyFilter)?.reference ?? "…"} ×
@@ -767,7 +661,7 @@ function LeadsPage() {
           />
         </div>
       ) : (
-        <div data-tour="leads-pipeline">
+        <div data-tour="leads-pipeline" data-own-motion>
           {pipelineLayout(stageParam) === "table" ? (
             <LeadStageTable
               leads={visible.filter((l) => l.stage === stageParam)}
@@ -811,7 +705,7 @@ function LeadsPage() {
               </div>
               {activeMobileStage ? (
                 <div className="space-y-3">
-                  {visible.filter((l) => l.stage === activeMobileStage).map(renderLeadCard)}
+                  {visible.filter((l) => l.stage === activeMobileStage).map((l, index) => <LeadCard key={l.id} lead={l} index={index} {...cardProps} />)}
                   {visible.every((l) => l.stage !== activeMobileStage) ? (
                     <p className="rounded-xl border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
                       Nimic în „{leadStageLabels[activeMobileStage]}”.
@@ -821,51 +715,7 @@ function LeadsPage() {
               ) : null}
             </div>
           ) : (
-        <div ref={boardRef} className="flex gap-4 overflow-x-auto pb-4">
-          {columns.map((stage) => {
-            const items = visible.filter((l) => l.stage === stage);
-            const total = items.reduce((sum, l) => sum + (l.value ?? 0), 0);
-            const isDropTarget = dragOverStage === stage && dragId !== null;
-            return (
-              <div
-                key={stage}
-                data-stage={stage}
-                className={cn(
-                  "flex w-[300px] shrink-0 flex-col rounded-[14px] border border-border bg-muted transition",
-                  movedInto.target === stage && "col-flash",
-                  isDropTarget && "border-2 border-gold bg-gold-tint",
-                )}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  if (dragOverStage !== stage) setDragOverStage(stage);
-                }}
-                onDragLeave={() => setDragOverStage((s) => (s === stage ? null : s))}
-                onDrop={() => {
-                  setDragOverStage(null);
-                  handleDrop(stage);
-                }}
-              >
-                <div className="flex items-start justify-between gap-2 px-4 pt-4 pb-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold">{leadStageLabels[stage]}</p>
-                    {total > 0 ? (
-                      <p className="mt-0.5 text-[13px] text-muted-foreground">{formatMoney(total)}</p>
-                    ) : null}
-                  </div>
-                  <StatusBadge tone={stageTone[stage]}>{items.length}</StatusBadge>
-                </div>
-                <div className="flex-1 space-y-3 px-3 pb-3">
-                  {items.map(renderLeadCard)}
-                  {items.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
-                      Nimic în „{leadStageLabels[stage]}”. Trage un lead aici.
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+            <LeadBoard stages={columns} leads={visible} onMove={requestStageChange} {...cardProps} />
           )}
         </div>
       )}

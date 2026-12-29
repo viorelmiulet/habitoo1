@@ -1548,6 +1548,79 @@ a.hb-li:hover b { color: var(--gold-dark); }
   .hb-quick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+/* WB3: antetul paginilor, filtrele rapide, cardurile de proprietate și tabla de lead-uri din modelul aprobat. */
+/* Distanța de sub antet este cea din model (22), nu pasul comun al paginii. */
+.hb-hdw:not(:last-child) { margin-block-end: 22px; }
+.hb-hd { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; font: 600 15px/1.45 var(--font-sans); }
+.hb-hd > div:not(.hb-hd-x) { flex: 1; min-width: 180px; }
+.hb-hd-sub { margin: 3px 0 0; color: var(--muted-foreground); }
+.hb-hd-x { display: flex; max-width: 100%; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.hb-hd-x > * { max-width: 100%; }
+.hb-hd-x :is(a, button):is(.bg-primary, .border-input) { height: auto; min-height: 46px; padding: 0 18px; border-width: 0; border-radius: 14px; font-size: 15px; font-weight: 800; }
+.hb-hd-x :is(a, button).bg-primary, .hb-hd-x :is(a, button).bg-primary:hover { background: var(--gold); color: #0e1e2b; }
+.hb-hd-x :is(a, button).bg-primary:hover { filter: brightness(1.07); }
+.hb-hd-x :is(a, button).bg-primary:active { transform: scale(.97); }
+.hb-hd-x :is(a, button).border-input { background: var(--secondary); color: var(--foreground); }
+@media (max-width: 639px) { .hb-hd-x { width: 100%; justify-content: flex-start; } }
+.hb-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; font: 700 15px/1.45 var(--font-sans); }
+.hb-chips button { min-height: 44px; padding: 0 16px; border-radius: 13px; background: var(--card); }
+html.app-ui .hb-chips button[aria-pressed="true"] { background: var(--gold); color: #0e1e2b; }
+.hb-chips button:focus-visible, .hb-ld:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.hb-tag { flex: none; border-radius: 8px; padding: 3px 9px; background: color-mix(in srgb, var(--k) 20%, transparent); color: color-mix(in srgb, var(--k) 50%, var(--foreground)); font-size: 13px; font-weight: 800; }
+/* Textul etichetei: mai puțină culoare decât în model (72%), ca să păstreze contrastul 4,5 și pe cardul de sub mouse. */
+html.app-ui:not(.dark) .hb-tag { color: color-mix(in srgb, var(--k) 40%, var(--foreground)); }
+.hb-tag-gold { --k: var(--gold); }
+.hb-still { animation: none; }
+.hb-ps { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; font: 600 15px/1.45 var(--font-sans); }
+.hb-p { position: relative; display: flex; flex-direction: column; overflow: hidden; text-align: left; transition: transform .16s, background .16s; }
+.hb-p:hover { background: var(--secondary); transform: translateY(-3px); }
+.hb-p[data-selected] { outline: 2px solid var(--gold); outline-offset: -2px; }
+.hb-p:has(.hb-p-t:focus-visible) { outline: 3px solid var(--gold); outline-offset: 2px; }
+.hb-p-ph { position: relative; height: 150px; background: var(--secondary); }
+.hb-p-ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hb-p-none { display: grid; width: 100%; height: 100%; place-items: center; }
+.hb-p-on { position: absolute; top: 10px; z-index: 2; display: flex; align-items: center; gap: 6px; }
+.hb-p-on button:not([role="checkbox"]) { display: grid; width: 36px; height: 36px; min-height: 0; place-items: center; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--card) 92%, transparent); color: var(--foreground); }
+.hb-p-body { display: flex; flex: 1; flex-direction: column; padding: 14px 18px 18px; }
+.hb-p-t { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 17px; font-weight: 800; overflow-wrap: anywhere; }
+.hb-p-t::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.hb-p-t:focus-visible { outline: none; }
+.hb-p-body > small { display: block; margin: 2px 0 10px; color: var(--muted-foreground); font-size: 14px; }
+.hb-p-r { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hb-p-r strong { color: var(--gold-dark); font-size: 20px; font-weight: 800; }
+.hb-p-r strong[data-no-price] { color: var(--muted-foreground); font-size: 15px; }
+.hb-p-x { position: relative; z-index: 2; display: grid; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: 13px; pointer-events: none; }
+.hb-p-x :is(a, button) { pointer-events: auto; }
+.hb-p-x p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-p-x p:empty, .hb-p-x:not(:has(> :not(p:empty))) { display: none; }
+.hb-kb { display: grid; grid-auto-columns: minmax(210px, 1fr); grid-auto-flow: column; gap: 14px; overflow-x: auto; padding-bottom: 8px; font: 600 15px/1.45 var(--font-sans); }
+.hb-kb > section { min-width: 0; border-top: 4px solid var(--k); border-radius: 22px; padding: 14px; background: color-mix(in srgb, var(--card) 55%, var(--background)); }
+.hb-kb > section[data-drop] { outline: 2px solid var(--gold); outline-offset: -2px; background: color-mix(in srgb, var(--gold) 12%, var(--card)); }
+.hb-kb h2 { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 14px; font: 800 16px/1.45 var(--font-sans); letter-spacing: 0; }
+.hb-kb h2 span { color: var(--muted-foreground); }
+.hb-kb-sum { margin: -10px 0 12px; color: var(--muted-foreground); font-size: 13px; }
+.hb-kb-none { margin: 0; border: 1px dashed var(--border); border-radius: 16px; padding: 22px 12px; color: var(--muted-foreground); font-size: 13px; text-align: center; }
+.hb-ld { position: relative; display: block; margin-bottom: 10px; border-radius: 16px; padding: 16px 18px; background: var(--card); box-shadow: var(--hb-sh); cursor: pointer; font: 600 15px/1.45 var(--font-sans); text-align: left; transition: transform .16s, background .16s; animation: hb-in .5s cubic-bezier(.2, 1.1, .4, 1) backwards; animation-delay: calc(var(--i, 0) * 55ms); }
+.hb-ld:hover { background: var(--secondary); transform: translateY(-3px); }
+.hb-ld > b { display: block; padding-right: 60px; line-height: 21.75px; font-weight: 800; overflow-wrap: anywhere; }
+.hb-ld > small { display: block; min-height: 20px; overflow-wrap: anywhere; margin: 2px 0 9px; color: var(--muted-foreground); font-size: 14px; }
+.hb-ld-tags { display: flex; min-height: 21.75px; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hb-ld-tags .hb-tag { margin-block: -1.5px; line-height: 18px; }
+.hb-ld-acts { position: absolute; top: 8px; right: 8px; display: flex; }
+.hb-ld-b { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 10px; color: var(--muted-foreground); }
+.hb-ld-b:hover { background: var(--background); }
+.hb-p-on [role="checkbox"] { position: relative; }
+.hb-p-on [role="checkbox"]::after { content: ""; position: absolute; inset: -14px; }
+@media (max-width: 767px) {
+  .hb-p-on button:not([role="checkbox"]), .hb-ld-b { width: 44px; height: 44px; }
+  .hb-ld > b { padding-right: 92px; }
+}
+/* Cardurile, ferestrele și câmpurile din celelalte pagini iau forma din model prin componentele comune. */
+html.app-ui { --control-radius: 13px; }
+html.app-ui :is(.panel, [data-slot="card"]) { border-color: transparent; border-radius: 22px; box-shadow: var(--hb-sh); }
+html.app-ui :is(.panel, [data-slot="card"]) :is(.panel, [data-slot="card"]) { border-color: var(--border); border-radius: 16px; box-shadow: none; }
+html.app-ui .rounded-panel { border-radius: 22px; }
+
 /* Apariția paginii și a cardurilor, cu durata și curba din model; pornește doar la schimbarea paginii. */
 @keyframes hb-in { from { opacity: 0; transform: translateY(18px); } }
 [data-page-transition].page-in { animation: none; opacity: 1; transform: none; }
@@ -1563,6 +1636,8 @@ a.hb-li:hover b { color: var(--gold-dark); }
   .hb-ic, .hb-ic *, .hb-aside, .hb-main, .hb-n, .hb-gb { animation: none !important; transition: none !important; }
   [data-page-transition].page-in > *, [data-page-transition].page-in > :only-child > * { animation: none !important; }
   .hb-card, .hb-q, .hb-ch i, .hb-kpi { animation: none !important; transition: none !important; }
+  .hb-p, .hb-ld, .hb-chips button, .hb-hd-x * { animation: none !important; transition: none !important; }
+  .hb-p:hover, .hb-ld:hover { transform: none; }
 }
 /* Acasă își aduce singură cardurile pe rând, ca în model: tranziția comună a paginii nu se suprapune. */
 [data-page-transition].page-in > [data-own-motion], [data-page-transition].page-in > [data-own-motion] > * { animation: none; }

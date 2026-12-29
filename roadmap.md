@@ -1089,3 +1089,8 @@ Ordinea aleasă (19 dec 2026): Clienți și potriviri → Calendar și activită
 
 ## Capturi App Store
 - [x] screenshot-1.png (Azi) și screenshot-2.png (Lead-uri), 1290x2796 (capturate în Quick view: linkul aplicației nu se deschide pe simulatorul iPhone), în `expo/assets/app-store/`, cu date de exemplu inventate (`expo/lib/sample-data.ts`, link `lovable-sample-data=1`); copii în Files, colecția „App Store screenshots”.
+
+## WB3 — Proprietăți, Lead-uri și antetele paginilor după model
+- [x] Antet unic, filtre rapide, carduri de proprietate, tablă de lead-uri pe etape, forma comună a cardurilor și ferestrelor; capturi alăturate cu modelul; teste noi.
+- [ ] Verificarea în aplicația reală cu un cont: nefăcută, la cererea proprietarului (fără contul lui).
+- [ ] Publicare cerută de proprietar după WB3.

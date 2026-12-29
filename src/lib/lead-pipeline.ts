@@ -198,3 +198,24 @@ export function leadHandoffTarget(input: { editing: boolean; isAdmin: boolean; u
 
 export const leadHandoffConfirmText = (name: string) => `Predai lead-ul către ${name}? După predare nu îl vei mai vedea.`;
 export const leadHandoffDoneText = (name: string) => `Lead predat către ${name}.`;
+
+/** Culoarea fiecărei etape pe tablă: cele patru din model, restul din aceeași paletă. */
+export const LEAD_STAGE_COLORS: Record<string, string> = {
+  new: "#ff9a62",
+  contacted: "#6fc2ff",
+  qualified: "#a78bfa",
+  viewing: "#c3d65c",
+  offer: "#4fd1a5",
+  negotiation: "#ffc94d",
+  transaction: "#7db9d8",
+  won: "#74dd6b",
+  lost: "#9fb4c8",
+};
+export const leadStageColor = (stage: string) => LEAD_STAGE_COLORS[stage] ?? "#9fb4c8";
+
+/** Ce caută clientul, pe card: proprietatea despre care a întrebat, altfel primul rând din notițe. */
+export function leadWish(lead: { property_id: string | null; notes?: string | null }, propertyTitle: (id: string) => string | undefined): string | null {
+  if (lead.property_id) return propertyTitle(lead.property_id) ?? "Proprietate";
+  const line = (lead.notes ?? "").split("\n").map((x) => x.trim()).find(Boolean);
+  return line ? (line.length > 90 ? `${line.slice(0, 89).trimEnd()}…` : line) : null;
+}

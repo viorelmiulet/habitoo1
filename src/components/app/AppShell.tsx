@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { FlaskConical } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -13,7 +13,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { getMenuCounts } from "@/lib/menu-counts.functions";
 import { activeNavigationItem, activeTab, shellBadges } from "@/components/app/sidebar-navigation";
 import { SectionTabs } from "@/components/app/SectionTabs";
-import type { HbGlyph } from "@/components/icons/HbIcon";
 import { ImpersonationBanner } from "@/components/app/ImpersonationBanner";
 import { ActiveAccessBanner } from "@/components/app/AccountAccessCard";
 import { SubscriptionBanner } from "@/components/app/SubscriptionBanner";
@@ -44,12 +43,8 @@ function useNarrowMenu() {
   );
 }
 
-/** Desenul paginii curente, pentru antetul ei: numai pe paginile din meniu sau din filele lui. */
-const PageGlyphContext = createContext<HbGlyph | null>(null);
-export const PageGlyphProvider = PageGlyphContext.Provider;
-export function usePageGlyph(): HbGlyph | null {
-  return useContext(PageGlyphContext);
-}
+import { PageGlyphProvider } from "@/components/app/page-glyph";
+export { PageGlyphProvider, usePageGlyph } from "@/components/app/page-glyph";
 
 /**
  * Shell-ul zonei autentificate: sidebar colapsabil (desktop), drawer + bară

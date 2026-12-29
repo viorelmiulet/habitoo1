@@ -3,12 +3,12 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HbIcon } from "@/components/icons/HbIcon";
-import { usePageGlyph } from "@/components/app/AppShell";
+import { usePageGlyph } from "@/components/app/page-glyph";
 
 /**
- * Antet de pagină standard: (link înapoi) · eyebrow · titlu · descriere ·
- * meta (badge-uri) · acțiuni. Compatibil cu utilizarea existentă
- * `<PageHeader title description actions />`.
+ * Antetul unic al paginilor, după funcția `head` din modelul aprobat: iconița mare a funcției,
+ * titlul, o linie scurtă și acțiunile în dreapta (butonul principal devine auriu prin `.hb-hd-x`).
+ * Fișele (cu „Înapoi”) păstrează eyebrow și meta, fără iconiță.
  */
 export function PageHeader({
   title,
@@ -35,7 +35,7 @@ export function PageHeader({
   const menuGlyph = usePageGlyph();
   const glyph = backTo ? null : menuGlyph;
   return (
-    <div className={cn("flex flex-col gap-3", className)}>
+    <div className={cn("hb-hdw flex flex-col gap-3", className)}>
       {backTo ? (
         <Link
           to={backTo}
@@ -44,23 +44,19 @@ export function PageHeader({
           <ArrowLeft className="size-3.5" /> {backLabel}
         </Link>
       ) : null}
-      <div className="flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className={cn("min-w-0 sm:flex-1", glyph && "flex items-center gap-4")}>
-          {glyph ? <HbIcon glyph={glyph} go className="max-sm:hidden" /> : null}
-          <div className="min-w-0">
+      <div className="hb-hd">
+        {glyph ? <HbIcon glyph={glyph} go /> : null}
+        <div>
           {eyebrow ? (
             <p className="mb-1 text-[11px] font-semibold text-navy-muted uppercase">
               {eyebrow}
             </p>
           ) : null}
           <h1 className="hb-h1 text-balance break-words">{title}</h1>
-          {description ? (
-            <p className="mt-[3px] max-w-2xl text-[15px] text-muted-foreground">{description}</p>
-          ) : null}
+          {description ? <p className="hb-hd-sub">{description}</p> : null}
           {meta ? <div className="mt-2.5 flex flex-wrap items-center gap-2">{meta}</div> : null}
-          </div>
         </div>
-        {actions ? <div className="flex w-full min-w-0 flex-wrap items-center gap-2 [&>*]:max-w-full sm:w-auto sm:justify-end">{actions}</div> : null}
+        {actions ? <div className="hb-hd-x">{actions}</div> : null}
       </div>
     </div>
   );
