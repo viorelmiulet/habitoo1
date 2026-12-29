@@ -1,4 +1,4 @@
-/** Procesarea promovărilor Storia (`vas_lifecycle` / `publish_vas`) — doar citiri către Storia. */
+/** Procesarea promovărilor Storia (`vas_lifecycle` / `publish_vas`) — doar citiri către Storia. Unitățile din ansambluri: `promotions.server.ts` (PR1). */
 import { parseAdvertRefs } from "./adverts.server";
 import { applyOlxExport, hasOlxLink, readVasEvent, readVasList, type StoriaVasEvent } from "./vas";
 
@@ -50,6 +50,10 @@ export async function applyVasEvent(
 }
 
 export async function processStoriaVas(admin: Admin, parsed: unknown) {
+  // PR1: promovările unităților din ansambluri (contul de dezvoltator) își actualizează starea; restul rămâne ca până acum.
+  const { applyDevelopmentVasEvent } = await import("./promotions.server");
+  const unit = await applyDevelopmentVasEvent(admin, parsed);
+  if (unit) return { processed: true as const, note: unit, changed: true };
   return applyVasEvent(admin, readVasEvent(parsed));
 }
 

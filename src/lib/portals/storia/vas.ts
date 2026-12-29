@@ -1,8 +1,9 @@
 /**
  * Promovările Storia (VAS). Singura cu efect în Habitoo este exportul automat
  * pe OLX.ro (`promotion_code = "olx"`): memorăm linkul OLX per tranzacție în
- * `portal_listings.portal_offers` (eticheta „OLX”). Habitoo nu cumpără și nu
- * aplică promovări — doar citește ce raportează Storia.
+ * `portal_listings.portal_offers` (eticheta „OLX”). Pe contul de agenție Habitoo nu
+ * cumpără și nu aplică promovări — doar citește ce raportează Storia. Promovările
+ * unităților din ansambluri (contul de dezvoltator) sunt în `promotions.ts` (PR1).
  */
 import type { PortalOffer } from "../imobiliare/offer-links";
 import { parsePortalOffers } from "../imobiliare/offer-links";
@@ -16,6 +17,9 @@ export type StoriaVasEvent = {
   olxId: string | null;
   olxUrl: string | null;
   expiresAt: string | null;
+  /** PR1: data creării și identificatorul promovării, unde Storia le trimite. */
+  createdAt?: string | null;
+  vasUuid?: string | null;
 };
 
 type Json = Record<string, unknown>;
@@ -42,6 +46,8 @@ export function readVasRecord(raw: unknown, fallbackUuid?: string | null): Stori
     olxId: str(cf["olx_id"]),
     olxUrl: url && /^https:\/\/(www\.)?olx\.ro\//i.test(url) ? url : null,
     expiresAt: str(d["expires_at"]),
+    createdAt: str(d["created_at"]),
+    vasUuid: str(d["vas_uuid"]) ?? str(d["uuid"]),
   };
 }
 

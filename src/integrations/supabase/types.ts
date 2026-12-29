@@ -14536,6 +14536,209 @@ export type Database = {
           },
         ]
       }
+      storia_promotion_requests: {
+        Row: {
+          created_at: string
+          duration_days: number | null
+          finished_at: string | null
+          id: string
+          idempotency_key: string
+          organization_id: string
+          promotion_code: string
+          requested_by: string
+          skipped: NonNullable<Json>
+          status: string
+          stop_reason: string | null
+          stopped_by: string | null
+          total: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          duration_days?: number | null
+          finished_at?: string | null
+          id?: string
+          idempotency_key: string
+          organization_id: string
+          promotion_code: string
+          requested_by: string
+          skipped?: NonNullable<Json>
+          status?: string
+          stop_reason?: string | null
+          stopped_by?: string | null
+          total?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          duration_days?: number | null
+          finished_at?: string | null
+          id?: string
+          idempotency_key?: string
+          organization_id?: string
+          promotion_code?: string
+          requested_by?: string
+          skipped?: NonNullable<Json>
+          status?: string
+          stop_reason?: string | null
+          stopped_by?: string | null
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storia_promotion_requests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      storia_promotion_settings: {
+        Row: {
+          agents_can_promote: boolean
+          created_at: string
+          organization_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          agents_can_promote?: boolean
+          created_at?: string
+          organization_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          agents_can_promote?: boolean
+          created_at?: string
+          organization_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storia_promotion_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      storia_unit_promotions: {
+        Row: {
+          advert_uuid: string
+          attempts: number
+          counted: boolean
+          created_at: string
+          duration_days: number | null
+          expires_at: string | null
+          id: string
+          last_event_at: string | null
+          lease_until: string | null
+          message: string | null
+          not_before: string | null
+          olx_id: string | null
+          olx_url: string | null
+          organization_id: string
+          promotion_code: string
+          property_id: string
+          request_id: string | null
+          requested_by: string | null
+          retries: number
+          started_at: string | null
+          status: string
+          transaction_id: string | null
+          unit_id: string
+          updated_at: string
+          vas_uuid: string | null
+          verify: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          advert_uuid: string
+          attempts?: number
+          counted?: boolean
+          created_at?: string
+          duration_days?: number | null
+          expires_at?: string | null
+          id?: string
+          last_event_at?: string | null
+          lease_until?: string | null
+          message?: string | null
+          not_before?: string | null
+          olx_id?: string | null
+          olx_url?: string | null
+          organization_id: string
+          promotion_code: string
+          property_id: string
+          request_id?: string | null
+          requested_by?: string | null
+          retries?: number
+          started_at?: string | null
+          status: string
+          transaction_id?: string | null
+          unit_id: string
+          updated_at?: string
+          vas_uuid?: string | null
+          verify?: boolean
+        }
+        Update: {
+          advert_uuid?: string
+          attempts?: number
+          counted?: boolean
+          created_at?: string
+          duration_days?: number | null
+          expires_at?: string | null
+          id?: string
+          last_event_at?: string | null
+          lease_until?: string | null
+          message?: string | null
+          not_before?: string | null
+          olx_id?: string | null
+          olx_url?: string | null
+          organization_id?: string
+          promotion_code?: string
+          property_id?: string
+          request_id?: string | null
+          requested_by?: string | null
+          retries?: number
+          started_at?: string | null
+          status?: string
+          transaction_id?: string | null
+          unit_id?: string
+          updated_at?: string
+          vas_uuid?: string | null
+          verify?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storia_unit_promotions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storia_unit_promotions_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "storia_promotion_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storia_unit_promotions_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "storia_development_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscription_cron_runs: {
         Row: {
           error: string | null
@@ -18307,6 +18510,103 @@ export type Database = {
         Args: { p_development: string }
         Returns: boolean
       }
+      storia_promo_apply_event: {
+        Args: {
+          _advert_uuid: string
+          _code: string
+          _event: string
+          _event_at: string
+          _expires_at: string
+          _message: string
+          _olx_id: string
+          _olx_url: string
+          _started_at: string
+          _transaction_id: string
+          _vas_uuid: string
+        }
+        Returns: string
+      }
+      storia_promo_claim: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          advert_uuid: string
+          attempts: number
+          counted: boolean
+          created_at: string
+          duration_days: number | null
+          expires_at: string | null
+          id: string
+          last_event_at: string | null
+          lease_until: string | null
+          message: string | null
+          not_before: string | null
+          olx_id: string | null
+          olx_url: string | null
+          organization_id: string
+          promotion_code: string
+          property_id: string
+          request_id: string | null
+          requested_by: string | null
+          retries: number
+          started_at: string | null
+          status: string
+          transaction_id: string | null
+          unit_id: string
+          updated_at: string
+          vas_uuid: string | null
+          verify: boolean
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "storia_unit_promotions"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      storia_promo_finish: { Args: { _request: string }; Returns: undefined }
+      storia_promo_instant: { Args: { _code: string }; Returns: boolean }
+      storia_promo_open: {
+        Args: { _code: string; _unit: string }
+        Returns: boolean
+      }
+      storia_promo_refund: { Args: { _id: string }; Returns: undefined }
+      storia_promo_reset_usage: {
+        Args: {
+          _actor: string
+          _code?: string
+          _organization_id: string
+          _user_id: string
+        }
+        Returns: number
+      }
+      storia_promo_result: {
+        Args: {
+          _delay_seconds?: number
+          _id: string
+          _message?: string
+          _outcome: string
+          _transaction_id?: string
+          _vas_uuid?: string
+        }
+        Returns: string
+      }
+      storia_promo_start: {
+        Args: {
+          _actor: string
+          _code: string
+          _duration: number
+          _key: string
+          _label: string
+          _organization_id: string
+          _unit_ids: string[]
+        }
+        Returns: Json
+      }
+      storia_promo_stop: {
+        Args: { _actor: string; _reason?: string; _request: string }
+        Returns: Json
+      }
+      storia_promo_ts: { Args: { _value: string }; Returns: string }
       storia_record_expiry: {
         Args: {
           p_code?: string

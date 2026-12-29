@@ -98,6 +98,9 @@ export async function runPortalPublishRequest(): Promise<Response> {
         });
         const { runDevelopmentWorker } = await import("@/lib/portals/storia/development.server");
         await runDevelopmentWorker(supabaseAdmin);
+        // PR1: promovările unităților din ansambluri, în loturi mici; o eroare aici nu oprește restul lucrătorului.
+        const { runStoriaPromotions } = await import("@/lib/portals/storia/promotions.server");
+        await runStoriaPromotions(supabaseAdmin).catch(() => console.error("[storia] coada de promovări nu a putut avansa"));
         const { runMvaInitialSyncTick } = await import("@/lib/portals/mvaimobiliare/sync.server");
         await runMvaInitialSyncTick(supabaseAdmin).catch(() => console.error("[mvaimobiliare] sincronizarea nu a putut avansa"));
         await relayRecovery;
