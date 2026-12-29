@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   ANNUAL_ONLY_LABEL, LEGACY_PLAN_PRICES, LEGACY_PRICE_NOTE, PLAN_AGENT_LIMITS, PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, SOLO_ANNUAL_ONLY_MESSAGE,
   keepsLegacyPrice, nextPlan, normalizePlan, planAgentLimit, planAgentLimitLabel, planAllowsTerm, planAnnualTotal, planLabel, planPrice, planPriceLabel,
-  planSeatLimitMessage, planTermRefusal, planTerms, planCountsEveryAccount, planSeatsUsed, planSeatsUsedLabel, teamSeatsLine, soloSwitchRefusal, SOLO_SINGLE_ACCOUNT_MESSAGE,
+  planSeatLimitMessage, planSwitchRefusal, planTermRefusal, planTerms, planHasSingleAccount, planSeatsUsed, planSeatsUsedLabel, teamSeatsLine, soloSwitchRefusal, SOLO_SINGLE_ACCOUNT_MESSAGE,
 } from "./plans";
 import { createAgencySchema } from "./superadmin-create-agency";
 import { toMobileTeam } from "./mobile-admin";
@@ -19,7 +19,7 @@ describe("planurile noi", () => {
   it("conturi de agent: 1, 5, 10, fără limită; o valoare necunoscută se tratează ca Basic", () => {
     expect(PLAN_AGENT_LIMITS).toEqual({ solo: 1, basic: 5, pro: 10, unlimited: null });
     expect([planAgentLimit("ceva"), planAgentLimit(null), planAgentLimit("SOLO"), planAgentLimit("enterprise")]).toEqual([5, 5, 1, null]);
-    expect(PLAN_KEYS.map((key) => planAgentLimitLabel(key))).toEqual(["un singur cont", "5 agenți", "10 agenți", "fără limită"]);
+    expect(PLAN_KEYS.map((key) => planAgentLimitLabel(key))).toEqual(["un singur cont", "până la 5 agenți, inclusiv administratorul", "până la 10 agenți, inclusiv administratorul", "agenți fără limită"]);
     expect([normalizePlan("solo"), planLabel("solo")]).toEqual(["solo", "Solo"]);
   });
   it("prețurile, fără TVA: lunar și totalul anual", () => {
@@ -47,10 +47,14 @@ describe("planurile noi", () => {
     expect(planPriceLabel("solo", null)).toBe("5€/lună · facturat anual, 60€/an · numai plată anuală");
     expect(planPriceLabel("unlimited", null)).toBe("200€/lună sau 100€/lună anual");
   });
-  it("mesajul de la limită spune planul și propune planul următor", () => {
+  it("AB3: mesajul de la limită spune planul, limita, câte conturi sunt folosite și planul următor", () => {
     expect(planSeatLimitMessage("solo")).toBe("Planul Solo are un singur cont. Pentru mai mulți agenți, alege planul Basic.");
-    expect(planSeatLimitMessage("basic")).toBe("Ai atins limita planului Basic de 5 agenți — treci la Pro pentru mai mulți.");
-    expect(planSeatLimitMessage("pro")).toBe("Ai atins limita planului Pro de 10 agenți — treci la Unlimited pentru mai mulți.");
+    expect(planSeatLimitMessage("solo", 1)).toBe("Planul Solo are un singur cont. Pentru mai mulți agenți, alege planul Basic.");
+    expect(planSeatLimitMessage("basic", 5)).toBe("Planul Basic are 5 conturi, inclusiv administratorul, iar agenția folosește deja 5. Pentru mai multe conturi, alege planul Pro.");
+    expect(planSeatLimitMessage("pro", 10)).toBe("Planul Pro are 10 conturi, inclusiv administratorul, iar agenția folosește deja 10. Pentru mai multe conturi, alege planul Unlimited.");
+    expect(planSeatLimitMessage("basic")).toBe("Planul Basic are 5 conturi, inclusiv administratorul. Pentru mai multe conturi, alege planul Pro.");
+    expect(planSwitchRefusal("basic", 6)).toBe("Planul Basic are 5 conturi, inclusiv administratorul, dar agenția are 6 conturi active, cu tot cu invitațiile în așteptare.");
+    expect(planSwitchRefusal("solo", 3)).toBe(soloSwitchRefusal(3));
   });
 });
 
@@ -59,13 +63,13 @@ describe("AB1b: Solo are un singur cont cu totul", () => {
   const agent = { is_active: true, roles: ["agent"] };
   const invited = { is_active: true, roles: ["agent"], invited: true };
   const off = { is_active: false, roles: ["agent"] };
-  it("la Solo se numără toate conturile active, cu administratorul; la celelalte numai agenții activi", () => {
-    expect(planCountsEveryAccount("solo")).toBe(true);
-    expect(["basic", "pro", "unlimited", "ceva"].map((key) => planCountsEveryAccount(key))).toEqual([false, false, false, false]);
-    expect(planSeatsUsed("solo", [admin])).toBe(1);
-    expect(planSeatsUsed("solo", [admin, invited, off])).toBe(2);
-    expect(["basic", "pro", "unlimited"].map((key) => planSeatsUsed(key, [admin, agent, invited, off]))).toEqual([2, 2, 2]);
-    expect(planSeatsUsed("basic", [admin])).toBe(0);
+  it("AB3: la orice plan se numără toate conturile active, cu administratorii; cele dezactivate nu", () => {
+    expect(planHasSingleAccount("solo")).toBe(true);
+    expect(["basic", "pro", "unlimited", "ceva"].map((key) => planHasSingleAccount(key))).toEqual([false, false, false, false]);
+    expect(planSeatsUsed([admin])).toBe(1);
+    expect(planSeatsUsed([admin, invited, off])).toBe(2);
+    expect(planSeatsUsed([admin, admin, agent, invited, off])).toBe(4);
+    expect(planSeatsUsed([off, { is_active: false, roles: ["agency_admin"] }])).toBe(0);
   });
   it("textele: „un singur cont”, niciodată „1 agent” sau „până la 1 agenți”", () => {
     expect(SOLO_SINGLE_ACCOUNT_MESSAGE).toBe("Planul Solo are un singur cont. Pentru mai mulți agenți, alege planul Basic.");
@@ -75,9 +79,13 @@ describe("AB1b: Solo are un singur cont cu totul", () => {
     expect(soloSwitchRefusal(3)).toBe("Planul Solo are un singur cont, dar agenția are 3 conturi active, cu tot cu invitațiile în așteptare.");
     for (const text of [planAgentLimitLabel("solo"), teamSeatsLine("solo", 1, 1), planSeatsUsedLabel("solo", 1, 1), planSeatLimitMessage("solo")]) expect(text).not.toMatch(/1 agent|până la 1/);
   });
-  it("celelalte planuri arată locurile ca până acum", () => {
-    expect([teamSeatsLine("basic", 2, 5), teamSeatsLine("pro", 10, 10), teamSeatsLine("unlimited", 12, null)]).toEqual(["2 din 5 locuri", "10 din 10 locuri", "12 agenți activi"]);
-    expect([planSeatsUsedLabel("basic", 2, 5), planSeatsUsedLabel("unlimited", 12, null)]).toEqual(["2 din 5 agenți activi", "12 agenți activi · fără limită de locuri"]);
+  it("AB3: celelalte planuri arată locurile folosite cu administratorul inclus", () => {
+    expect([teamSeatsLine("basic", 2, 5), teamSeatsLine("pro", 10, 10), teamSeatsLine("unlimited", 12, null)]).toEqual([
+      "2 din 5 conturi folosite, inclusiv administratorul", "10 din 10 conturi folosite, inclusiv administratorul", "12 conturi active, inclusiv administratorul · fără limită"]);
+    expect([planSeatsUsedLabel("basic", 2, 5), planSeatsUsedLabel("unlimited", 12, null)]).toEqual(["2 din 5 conturi folosite, inclusiv administratorul", "12 conturi active, inclusiv administratorul · fără limită"]);
+    const team = toMobileTeam({ organizationId: "o", organizationName: "Agenția Inventată", plan: "basic", planLabel: "Basic", seatLimit: 5, seatsUsed: 2, canInvite: true, upgradeHint: null, members: [] }, "u");
+    expect(team).toMatchObject({ seatsLine: "2 din 5 conturi folosite, inclusiv administratorul", seatsBadge: { label: "3 locuri libere", tone: "success" } });
+    for (const text of [teamSeatsLine("basic", 2, 5), planAgentLimitLabel("basic"), planSeatLimitMessage("basic", 5)]) expect(text).not.toMatch(/agenți activi|fără administrator|\+ administrator/);
   });
   it("telefonul primește la Solo același rând de locuri și limita atinsă", () => {
     const solo = toMobileTeam({ organizationId: "o", organizationName: "Agenția Inventată", plan: "solo", planLabel: "Solo", seatLimit: 1, seatsUsed: 1, canInvite: false,

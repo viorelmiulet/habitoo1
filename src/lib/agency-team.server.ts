@@ -88,8 +88,8 @@ export async function buildOverview(admin: Admin, organizationId: string): Promi
 
   const plan = normalizePlan(org.data.plan);
   const seatLimit = planAgentLimit(plan);
-  // La Solo se numără toate conturile active (locul unic este al administratorului), altfel agenții activi.
-  const seatsUsed = planSeatsUsed(plan, members);
+  // Toate conturile active ocupă un loc, cu administratorii incluși (aceeași regulă ca în baza de date).
+  const seatsUsed = planSeatsUsed(members);
   // Planul Unlimited nu are limită: nicio comparație numerică nu se aplică.
   const canInvite = seatLimit === null || seatsUsed < seatLimit;
 
@@ -101,7 +101,7 @@ export async function buildOverview(admin: Admin, organizationId: string): Promi
     seatLimit,
     seatsUsed,
     canInvite,
-    upgradeHint: canInvite ? null : planSeatLimitMessage(plan),
+    upgradeHint: canInvite ? null : planSeatLimitMessage(plan, seatsUsed),
     members,
   };
 }
@@ -204,7 +204,7 @@ export async function inviteAgentCore(
     // Limita planului se verifică server-side, imediat înainte de creare.
     const before = await buildOverview(admin, organizationId);
     if (!before.canInvite) {
-      throw saidRefusal(before.upgradeHint ?? "Ai atins limita de agenți a planului.");
+      throw saidRefusal(before.upgradeHint ?? "Ai atins limita de conturi a planului.");
     }
 
     const email = data.email.toLowerCase();
@@ -304,7 +304,7 @@ export async function setAgentActiveCore(context: TeamContext, data: { userId: s
     if (data.isActive) {
       const before = await buildOverview(admin, organizationId);
       if (!before.canInvite) {
-        throw saidRefusal(before.upgradeHint ?? "Ai atins limita de agenți a planului.");
+        throw saidRefusal(before.upgradeHint ?? "Ai atins limita de conturi a planului.");
       }
     }
 

@@ -80,7 +80,7 @@ describe("prețurile abonamentelor au „+ TVA” pe site-ul public", () => {
     expect(llms).toContain("Solo: 60 €/an + TVA (5 € + TVA/lună echivalent)");
     expect(missingVat(llms)).toEqual([]);
     const full = buildLlmsFullTxt();
-    expect(full).toContain("Basic: 30 € + TVA/lună, până la 5 agenți; plata anuală: 180 €/an + TVA");
+    expect(full).toContain("Basic: 30 € + TVA/lună, până la 5 agenți, inclusiv administratorul; plata anuală: 180 €/an + TVA");
     expect(full).toContain("Unlimited: 200 € + TVA/lună, agenți fără limită; plata anuală: 1200 €/an + TVA");
     expect(full).toMatch(/Cu Habitoo \w+: [\d.]+ € \+ TVA pe lună la plata lunară sau [\d.]+ € \+ TVA pe an/);
     // Exemplul calculatorului conține și prețul pe agent al altui CRM, care nu este un preț Habitoo.

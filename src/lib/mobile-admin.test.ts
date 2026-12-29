@@ -313,10 +313,10 @@ describe("Agenți", () => {
     const m = await server();
     world.tables["profiles"]!.find((p) => p["id"] === U.ana)!["is_active"] = false;
     world.tables["organizations"]!.find((o) => o["id"] === ORG.mine)!["plan"] = "basic";
-    // Planul fictiv are locurile pline: adminul (și agent) + Bogdan + încă agenți până la limită.
+    // Planul fictiv are locurile pline: toate conturile active se numără, cu administratorul (AB3).
     const { planAgentLimit } = await import("@/lib/plans");
     const limit = planAgentLimit("basic") ?? 0;
-    for (let i = 0; world.tables["profiles"]!.filter((p) => p["organization_id"] === ORG.mine && p["is_active"] && rolesOf(String(p["id"])).includes("agent")).length < limit; i += 1) {
+    for (let i = 0; world.tables["profiles"]!.filter((p) => p["organization_id"] === ORG.mine && p["is_active"]).length < limit; i += 1) {
       const extra = id(400 + i);
       orgOf[extra] = ORG.mine;
       world.tables["profiles"]!.push(profile(extra, `Agent Umplutură ${i}`));
@@ -324,7 +324,7 @@ describe("Agenți", () => {
     }
     const answer = await refused(m.mobileTeamSetActive(caller(U.admin), U.admin, { id: U.ana, active: true }));
     expect(answer.status).toBe(409);
-    expect(answer.message).toContain("Ai atins limita planului Basic");
+    expect(answer.message).toBe("Planul Basic are 5 conturi, inclusiv administratorul, iar agenția folosește deja 5. Pentru mai multe conturi, alege planul Pro.");
     expect(world.tables["profiles"]!.find((p) => p["id"] === U.ana)!["is_active"]).toBe(false);
   });
 

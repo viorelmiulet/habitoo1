@@ -120,7 +120,7 @@ describe("AB1b: trecerea pe Solo", () => {
     const a = await newAgency(530, "basic");
     await inactive(a.org, 5301, "agency_admin");
     await db.server("update profiles set is_active = true where id = $1", [id(5301)]);
-    expect((await usage(a.org)).used).toBe(0);
+    expect((await usage(a.org)).used).toBe(2);
     expect(await db.refusal(() => request(a.admin, "solo", "12m"))).toBe(soloSwitchRefusal(2));
   });
   it("un cont adăugat după cerere oprește aprobarea, iar planul rămâne cel vechi", async () => {
@@ -138,49 +138,10 @@ describe("AB1b: trecerea pe Solo", () => {
     expect(await db.refusal(() => db.server("update organizations set plan='solo', subscription_term='12m' where id=$1", [a.org]))).toBe(soloSwitchRefusal(3));
     expect(await plan(a.org)).toBe("pro");
   });
-  it("rezumatul paginii „Abonament” spune agenții activi și conturile active", async () => {
+  it("rezumatul paginii „Abonament” spune conturile active, cu administratorul, în ambele chei (AB3)", async () => {
     const a = await newAgency(560, "basic");
     await attach(a.org, 5601);
     const rows = await db.as<{ s: { activeAgents: number; activeAccounts: number } }>(a.admin, "select public.subscription_request_summary() s");
-    expect(rows[0]!.s).toMatchObject({ activeAgents: 1, activeAccounts: 2 });
-  });
-});
-
-describe("AB1b: Basic, Pro și Unlimited numără ca până acum", () => {
-  it("Basic: administratorul plus cinci agenți; al șaselea este refuzat", async () => {
-    const a = await newAgency(600, "basic");
-    for (let n = 1; n <= 5; n += 1) await attach(a.org, 6000 + n);
-    expect(await usage(a.org)).toEqual({ plan: "basic", seat_limit: 5, used: 5 });
-    expect(await accounts(a.org)).toBe(6);
-    expect(await db.refusal(() => attach(a.org, 6006))).toBe("Ai atins limita planului Basic de 5 agenți — treci la Pro pentru mai mulți.");
-  });
-  it("Pro: administratorul plus zece agenți; al unsprezecelea este refuzat", async () => {
-    const a = await newAgency(620, "pro");
-    for (let n = 1; n <= 10; n += 1) await attach(a.org, 6200 + n);
-    expect(await usage(a.org)).toEqual({ plan: "pro", seat_limit: 10, used: 10 });
-    expect(await db.refusal(() => attach(a.org, 6211))).toBe("Ai atins limita planului Pro de 10 agenți — treci la Unlimited pentru mai mulți.");
-  });
-  it("Unlimited nu are limită, iar al doilea administrator nu ocupă loc la Basic", async () => {
-    const u = await newAgency(640, "unlimited");
-    for (let n = 1; n <= 12; n += 1) await attach(u.org, 6400 + n);
-    expect(await usage(u.org)).toEqual({ plan: "unlimited", seat_limit: null, used: 12 });
-    const b = await newAgency(660, "basic");
-    await inactive(b.org, 6601, "agency_admin");
-    await activate(b.org, 6601);
-    expect(await usage(b.org)).toEqual({ plan: "basic", seat_limit: 5, used: 0 });
-  });
-  it("Basic cu un singur loc liber: două activări pornite împreună — una singură trece", async () => {
-    const a = await newAgency(680, "basic");
-    for (let n = 1; n <= 4; n += 1) await attach(a.org, 6800 + n);
-    await inactive(a.org, 6811);
-    await inactive(a.org, 6812);
-    const results = await Promise.allSettled([6811, 6812].map((n) => activate(a.org, n)));
-    expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
-    expect((await usage(a.org)).used).toBe(5);
-  });
-  it("de la Pro la Basic se numără tot agenții, nu conturile", async () => {
-    const a = await newAgency(700, "pro");
-    for (let n = 1; n <= 5; n += 1) await attach(a.org, 7000 + n);
-    await request(a.admin, "basic", "12m");
+    expect(rows[0]!.s).toMatchObject({ activeAgents: 2, activeAccounts: 2 });
   });
 });

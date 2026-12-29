@@ -8,11 +8,12 @@ describe("cereri abonament", () => {
     expect(canChooseSubscription({ isAdmin: true, isSuperadmin: true })).toBe(false);
     expect(canChooseSubscription({ isAdmin: true, isSuperadmin: false, impersonation: {} })).toBe(false);
   });
-  it("blochează Solo peste un singur cont cu totul, Basic peste 5 agenți și Pro peste 10", () => {
-    expect(subscriptionPlanFits("solo", 0, 1)).toBe(true);
-    expect(subscriptionPlanFits("solo", 1, 2)).toBe(false);
-    expect(subscriptionPlanFits("solo", 0, 2)).toBe(false);
-    expect(subscriptionPlanFits("solo", 1)).toBe(false);
+  it("AB3: numără conturile active, cu administratorul: Solo peste 1, Basic peste 5 și Pro peste 10 sunt blocate", () => {
+    expect(subscriptionPlanFits("solo", 1)).toBe(true);
+    expect(subscriptionPlanFits("solo", 2)).toBe(false);
+    // Planul pe care agenția îl are deja poate fi reînnoit și peste limită; un plan mai mic rămâne blocat.
+    expect(subscriptionPlanFits("basic", 6, "basic")).toBe(true);
+    expect(subscriptionPlanFits("basic", 6, "pro")).toBe(false);
     expect(subscriptionPlanFits("basic", 5)).toBe(true);
     expect(subscriptionPlanFits("basic", 6)).toBe(false);
     expect(subscriptionPlanFits("pro", 10)).toBe(true);

@@ -3,7 +3,7 @@ import { ANNUAL_DISCOUNT_PERCENT, ANNUAL_ONLY_PLAN_NAMES, DISCOUNT_PLAN_NAMES, P
 
 export type ComparisonFaq = { q: string; a: string };
 
-/** Smallest plan whose agent limit covers the team: 1 → Solo, 2–5 → Basic, 6–10 → Pro, more → Unlimited. */
+/** Smallest plan whose account limit covers the team, administrator included: 1 → Solo, 2–5 → Basic, 6–10 → Pro, more → Unlimited. */
 export function planForAgents(agents: number): PlanKey {
   const n = Math.max(1, Math.floor(agents));
   return PLAN_KEYS.find((key) => { const limit = PLAN_AGENT_LIMITS[key]; return limit === null || n <= limit; }) ?? "unlimited";
@@ -70,10 +70,10 @@ export const COST_CALCULATOR = {
   title: "Cost CRM imobiliar: preț pe agenție vs preț pe agent",
   seoTitle: "Cost CRM: preț pe agenție vs pe agent | Calculator",
   description: "Calculează cât plătești acum pentru CRM-ul imobiliar cu preț pe agent și compară cu planul Habitoo potrivit echipei tale, la plata lunară și la plata anuală.",
-  intro: "Introdu numărul de agenți și prețul pe agent pe lună pe care îl plătești acum. Calculatorul îți arată costul lunar și anual actual și îl compară cu planul Habitoo potrivit echipei tale.",
+  intro: "Introdu numărul de agenți, cu administratorul inclus, și prețul pe agent pe lună pe care îl plătești acum. Calculatorul îți arată costul lunar și anual actual și îl compară cu planul Habitoo potrivit echipei tale.",
   explanation: [
     "La prețul pe agent plătești o sumă pentru fiecare utilizator. Costul crește de fiecare dată când angajezi un agent nou sau adaugi un colaborator.",
-    "La prețul pe agenție plătești un abonament pentru toată agenția, în limita de agenți a planului. Costul rămâne același cât timp echipa încape în plan, iar Unlimited nu are limită de agenți.",
+    "La prețul pe agenție plătești un abonament pentru toată agenția, în limita de agenți a planului, cu administratorul inclus. Costul rămâne același cât timp echipa încape în plan, iar Unlimited nu are limită de agenți.",
   ],
   faq: [
     { q: "Cum aleg planul Habitoo potrivit?", a: planChoiceAnswer() },

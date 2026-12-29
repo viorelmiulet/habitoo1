@@ -44,7 +44,7 @@ const COLS: Col[] = [
   { key: "pub", label: "Publicate", num: (r) => r.listings_published, cell: (r) => r.listings_published, csv: (r) => r.listings_published },
   { key: "err", label: "Cu erori", num: (r) => r.listings_with_errors, cell: (r) => <span className={r.listings_with_errors ? "text-destructive" : ""}>{r.listings_with_errors}</span>, csv: (r) => r.listings_with_errors },
   { key: "add", label: "Adăugate 30z", num: (r) => r.listings_added_30d, cell: (r) => r.listings_added_30d, csv: (r) => r.listings_added_30d },
-  { key: "users", label: "Agenți / locuri", num: (r) => r.users_active, cell: (r) => `${r.users_active}/${seatLimitLabel(r.max_users)}`, csv: (r) => `${r.users_active}/${seatLimitLabel(r.max_users)}` },
+  { key: "users", label: "Conturi / locuri", num: (r) => r.users_active, cell: (r) => `${r.users_active}/${seatLimitLabel(r.max_users)}`, csv: (r) => `${r.users_active}/${seatLimitLabel(r.max_users)}` },
   { key: "ln", label: "Lead-uri noi 30z", num: (r) => r.leads_new_30d, cell: (r) => r.leads_new_30d, csv: (r) => r.leads_new_30d },
   { key: "lo", label: "Lead-uri deschise", num: (r) => r.leads_open, cell: (r) => r.leads_open, csv: (r) => r.leads_open },
   { key: "req", label: "Cereri active", num: (r) => r.requests_active, cell: (r) => r.requests_active, csv: (r) => r.requests_active },

@@ -384,8 +384,8 @@ export function TeamPortfolioReport() {
           <div className="flex items-center justify-between text-sm">
             <span className="font-medium">
               {data && data.team.limit === null
-                ? `${data.team.activeAgents} agenți activi · fără limită`
-                : `${data?.team.activeAgents ?? 0} / ${data?.team.limit ?? 0} agenți activi`}
+                ? `${data.team.activeAgents} conturi active · fără limită`
+                : `${data?.team.activeAgents ?? 0} din ${data?.team.limit ?? 0} conturi folosite, inclusiv administratorul`}
             </span>
             {limitReached ? (
               <StatusBadge tone="danger">Limita planului atinsă</StatusBadge>

@@ -90,7 +90,7 @@ describe("AB2: aceleași prețuri ca plans.ts", () => {
   it("valorile din plans.ts sunt cele stabilite", () => {
     expect(PLAN_KEYS).toEqual(["solo", "basic", "pro", "unlimited"]);
     expect(PLAN_KEYS.map((key) => [PLAN_PRICES[key].monthly, planAnnualTotal(key), PLAN_AGENT_LIMITS[key]])).toEqual([[null, 60, 1], [30, 180, 5], [50, 300, 10], [200, 1200, null]]);
-    expect(PLAN_KEYS.map(publicPlanSeats)).toEqual(["un singur cont", "până la 5 agenți", "până la 10 agenți", "agenți fără limită"]);
+    expect(PLAN_KEYS.map(publicPlanSeats)).toEqual(["un singur cont", "până la 5 agenți, inclusiv administratorul", "până la 10 agenți, inclusiv administratorul", "agenți fără limită"]);
   });
   it.each(PLAN_KEYS)("%s: carduri, markdown, llms.txt, llms-full și date structurate", (key) => {
     const card = planCardPrice(key, "monthly");
@@ -134,14 +134,14 @@ describe("AB2: aceleași prețuri ca plans.ts", () => {
     expect(JSON.stringify(COMPARISON_HUB)).toContain("cu planurile Solo, Basic, Pro și Unlimited.");
   });
   it("textele exacte", () => {
-    expect(plansOverviewAnswer()).toBe("Habitoo are patru planuri: Solo la 60 € + TVA pe an, cu un singur cont; Basic la 30 € + TVA/lună, pentru până la 5 agenți; Pro la 50 € + TVA/lună, pentru până la 10 agenți; Unlimited la 200 € + TVA/lună, fără limită de agenți. La plata anuală, prețul lunar scade cu 50% la Basic, Pro și Unlimited; Solo are numai plată anuală. Toate planurile încep cu 90 de zile gratuite, fără card bancar.");
-    expect(planCostAnswer()).toBe("Planul Solo costă 60 € + TVA pe an și are un singur cont. Planul Basic costă 30 € + TVA pe lună, Pro 50 € + TVA pe lună, iar Unlimited 200 € + TVA pe lună. Basic include până la 5 agenți, Pro până la 10, iar Unlimited nu are limită de agenți. Detaliile sunt pe pagina Prețuri.");
+    expect(plansOverviewAnswer()).toBe("Habitoo are patru planuri: Solo la 60 € + TVA pe an, cu un singur cont; Basic la 30 € + TVA/lună, pentru până la 5 agenți, inclusiv administratorul; Pro la 50 € + TVA/lună, pentru până la 10 agenți, inclusiv administratorul; Unlimited la 200 € + TVA/lună, fără limită de agenți. La plata anuală, prețul lunar scade cu 50% la Basic, Pro și Unlimited; Solo are numai plată anuală. Toate planurile încep cu 90 de zile gratuite, fără card bancar.");
+    expect(planCostAnswer()).toBe("Planul Solo costă 60 € + TVA pe an și are un singur cont. Planul Basic costă 30 € + TVA pe lună, Pro 50 € + TVA pe lună, iar Unlimited 200 € + TVA pe lună. Basic include până la 5 agenți, inclusiv administratorul; Pro include până la 10 agenți, inclusiv administratorul; Unlimited nu are limită de agenți. Detaliile sunt pe pagina Prețuri.");
     expect(annualDiscountAnswer()).toBe("La plata anuală, tariful lunar este cu 50% mai mic la Basic, Pro și Unlimited, dar factura se emite o singură dată, pentru 12 luni: 180 €/an + TVA pentru Basic, 300 €/an + TVA pentru Pro și 1200 €/an + TVA pentru Unlimited. Solo are numai plată anuală, 60 €/an + TVA, fără reducere.");
-    expect(agentLimitAnswer()).toBe("Solo are un singur cont, al administratorului. Basic include 5 agenți activi, Pro include 10, iar Unlimited nu are nicio limită de agenți. Poți schimba planul oricând, iar locurile se recalculează imediat.");
+    expect(agentLimitAnswer()).toBe("Limita este numărul total de conturi active ale agenției. Administratorul agenției se numără ca orice alt cont. Solo are un singur cont, al administratorului. Basic include până la 5 agenți, inclusiv administratorul; Pro include până la 10 agenți, inclusiv administratorul; Unlimited nu are limită de agenți. Poți schimba planul oricând, iar locurile se recalculează imediat.");
     expect(PLAN_KEYS.map(planLlmsLine)).toEqual([
       "Solo: 60 €/an + TVA (5 € + TVA/lună echivalent), un singur cont; numai plată anuală.",
-      "Basic: 30 € + TVA/lună, până la 5 agenți; plata anuală: 180 €/an + TVA (15 € + TVA/lună echivalent), reducere 50%.",
-      "Pro: 50 € + TVA/lună, până la 10 agenți; plata anuală: 300 €/an + TVA (25 € + TVA/lună echivalent), reducere 50%.",
+      "Basic: 30 € + TVA/lună, până la 5 agenți, inclusiv administratorul; plata anuală: 180 €/an + TVA (15 € + TVA/lună echivalent), reducere 50%.",
+      "Pro: 50 € + TVA/lună, până la 10 agenți, inclusiv administratorul; plata anuală: 300 €/an + TVA (25 € + TVA/lună echivalent), reducere 50%.",
       "Unlimited: 200 € + TVA/lună, agenți fără limită; plata anuală: 1200 €/an + TVA (100 € + TVA/lună echivalent), reducere 50%.",
     ]);
   });
@@ -185,7 +185,7 @@ describe("AB2: îndrumarea după numărul de agenți", () => {
     expect([1, 2, 5, 6, 10, 11].map((agents) => compareCost(agents, 20).planLabel)).toEqual(["Solo", "Basic", "Basic", "Pro", "Pro", "Unlimited"]);
   });
   it("întrebarea „Cum aleg planul Habitoo potrivit?” spune aceleași praguri", () => {
-    expect(planChoiceAnswer()).toBe("Planul depinde de numărul de agenți: Solo pentru un singur agent, Basic pentru 2–5 agenți, Pro pentru 6–10 agenți și Unlimited pentru mai mult de 10 agenți.");
+    expect(planChoiceAnswer()).toBe("Planul depinde de numărul de agenți, cu administratorul inclus: Solo pentru un singur agent, Basic pentru 2–5 agenți, Pro pentru 6–10 agenți și Unlimited pentru mai mult de 10 agenți.");
     expect(COST_CALCULATOR.faq.find((f) => f.q === "Cum aleg planul Habitoo potrivit?")?.a).toBe(planChoiceAnswer());
     expect(llmsFull).toContain(planChoiceAnswer());
   });

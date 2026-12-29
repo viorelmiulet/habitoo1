@@ -16,7 +16,7 @@ import { BackLink, DetailCard, DetailNotFound, DetailRow } from "@/components/su
 import { listPlatformUsers } from "@/lib/superadmin-users.functions";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { roleLabels } from "@/lib/labels";
-import { PLAN_LABELS, PLAN_VAT_NOTE, keepsLegacyPrice, normalizePlan, planAgentLimit, planPriceLabel, planSeatsUsed, seatLimitLabel } from "@/lib/plans";
+import { PLAN_LABELS, PLAN_VAT_NOTE, keepsLegacyPrice, normalizePlan, planAgentLimit, planPriceLabel, planSeatsUsed, planSeatsUsedLabel } from "@/lib/plans";
 import { subscriptionSummary, subscriptionTermLabel } from "@/lib/subscription";
 import { PORTAL_CONNECTION_LABEL, portalDisplayName, portalDisplayStatus, type PortalId } from "@/lib/portals/registry";
 import { orgStatusBadge, userStatusBadge } from "@/lib/superadmin-status";
@@ -65,7 +65,7 @@ function AgencyDetail({ org }: { org: Tables<"organizations"> }) {
   });
   const summary = subscriptionSummary(org);
   const limit = planAgentLimit(org.plan);
-  const seatsUsed = planSeatsUsed(org.plan, members);
+  const seatsUsed = planSeatsUsed(members);
 
   return (
     <div className="min-w-0 max-w-full space-y-6 overflow-x-hidden">
@@ -106,7 +106,7 @@ function AgencyDetail({ org }: { org: Tables<"organizations"> }) {
             <DetailRow label="Preț">{keepsLegacyPrice(org.plan, org.legacy_price_plan) ? "Preț vechi, păstrat cât rămâne pe acest plan" : "Prețurile noi"}</DetailRow>
             <DetailRow label="Perioadă">{subscriptionTermLabel(org.subscription_term)} · {summary.label}</DetailRow>
             {summary.detail ? <DetailRow label="Detalii">{summary.detail}</DetailRow> : null}
-            <DetailRow label="Locuri folosite">{limit === null ? `${seatsUsed} · fără limită` : `${seatsUsed} din ${seatLimitLabel(limit)}`}</DetailRow>
+            <DetailRow label="Locuri folosite">{planSeatsUsedLabel(org.plan, seatsUsed, limit)}</DetailRow>
           </dl>
           <AgencySubscriptionControls org={org} />
           <div className="mt-4"><AgencyPublicCatalogToggle org={org} /></div>

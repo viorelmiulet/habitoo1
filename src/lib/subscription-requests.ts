@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PAID_TERMS, PLAN_KEYS, planAgentLimit, planCountsEveryAccount, planTermRefusal, type PaidTerm, type PlanKey } from "@/lib/plans";
+import { PAID_TERMS, PLAN_KEYS, normalizePlan, planAgentLimit, planTermRefusal, type PaidTerm, type PlanKey } from "@/lib/plans";
 export const paidTermSchema = z.enum(PAID_TERMS);
 export type { PaidTerm };
 /** Alegerea agenției: un plan fără plată lunară (Solo) nu poate fi cerut lunar. */
@@ -12,11 +12,13 @@ export const subscriptionResolutionSchema = z.object({ requestId: z.string().uui
   if (v.status === "rejected" && !v.reason) ctx.addIssue({ code: "custom", message: "Completează motivul respingerii." });
 });
 export function canChooseSubscription(user: { isAdmin: boolean; isSuperadmin: boolean; impersonation?: unknown }) { return user.isAdmin && !user.isSuperadmin && !user.impersonation; }
-/** Planul încape: Solo numai cu un singur cont activ cu totul (`accounts`), celelalte după agenții activi. */
-export function subscriptionPlanFits(plan: PlanKey, agents: number, accounts = agents + 1) {
-  if (planCountsEveryAccount(plan)) return accounts <= 1;
+/**
+ * Planul încape când conturile active ale agenției, cu administratorul, nu trec de limita lui. Planul pe care
+ * agenția îl are deja poate fi reînnoit oricând, ca o agenție peste limită să nu piardă nimic.
+ */
+export function subscriptionPlanFits(plan: PlanKey, accounts: number, currentPlan?: string | null) {
   const limit = planAgentLimit(plan);
-  return limit === null || agents <= limit;
+  return limit === null || accounts <= limit || (currentPlan != null && normalizePlan(currentPlan) === plan);
 }
 export function paidTermLabel(term: string) { return term === "12m" ? "anual" : "lunar"; }
 export function defaultSubscriptionDates(term: PaidTerm, start = new Date().toISOString().slice(0, 10)) {

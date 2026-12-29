@@ -60,7 +60,7 @@ export function toMobileTeam(o: TeamOverview, me: string) {
     planLine: `Plan ${o.planLabel}`,
     seatsLine: teamSeatsLine(o.plan, o.seatsUsed, o.seatLimit),
     seatsBadge: {
-      label: limitReached ? "Limită atinsă" : o.seatLimit === null ? "Locuri nelimitate" : `${o.seatLimit - o.seatsUsed} locuri libere`,
+      label: limitReached ? "Limită atinsă" : o.seatLimit === null ? "Locuri nelimitate" : `${Math.max(0, o.seatLimit - o.seatsUsed)} locuri libere`,
       tone: limitReached ? "warning" : "success",
     },
     seatShare: o.seatLimit ? Math.min(1, o.seatsUsed / o.seatLimit) : null,

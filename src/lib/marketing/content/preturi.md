@@ -36,7 +36,7 @@ Pentru agenții mici care vor ordine în portofoliu și în clienți.
 
 Facturat lunar
 
-Până la 5 agenți
+Până la 5 agenți, inclusiv administratorul
 
 * Publicare pe portalurile imobiliare
 * Colaborare între agenții
@@ -58,7 +58,7 @@ Pentru echipe care lucrează zilnic în CRM și au nevoie de pipeline, obiective
 
 Facturat lunar
 
-Până la 10 agenți
+Până la 10 agenți, inclusiv administratorul
 
 * Toate portalurile activate pentru agenție
 * Colaborare și comisioane partajate
@@ -119,7 +119,7 @@ La plata anuală, tariful lunar este cu 50% mai mic la Basic, Pro și Unlimited,
 
 ### Ce înseamnă limita de agenți?
 
-Solo are un singur cont, al administratorului. Basic include 5 agenți activi, Pro include 10, iar Unlimited nu are nicio limită de agenți. Poți schimba planul oricând, iar locurile se recalculează imediat.
+Limita este numărul total de conturi active ale agenției. Administratorul agenției se numără ca orice alt cont. Solo are un singur cont, al administratorului. Basic include până la 5 agenți, inclusiv administratorul; Pro include până la 10 agenți, inclusiv administratorul; Unlimited nu are limită de agenți. Poți schimba planul oricând, iar locurile se recalculează imediat.
 
 ### Pot plăti online din aplicație?
 

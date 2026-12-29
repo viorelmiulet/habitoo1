@@ -140,7 +140,7 @@ function TeamPage() {
                   ? "Limită atinsă"
                   : data.seatLimit === null
                     ? "Locuri nelimitate"
-                    : `${data.seatLimit - data.seatsUsed} locuri libere`}
+                    : `${Math.max(0, data.seatLimit - data.seatsUsed)} locuri libere`}
               </StatusBadge>
             ) : null}
           </div>

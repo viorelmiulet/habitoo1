@@ -41,7 +41,7 @@ function CostCalculatorPage() {
       <Section>
         <Container className="max-w-3xl">
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2"><Label htmlFor="agents">Număr de agenți</Label><Input id="agents" type="number" min={1} inputMode="numeric" value={agents} onChange={(e) => setAgents(e.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="agents">Număr de agenți, cu administratorul</Label><Input id="agents" type="number" min={1} inputMode="numeric" value={agents} onChange={(e) => setAgents(e.target.value)} /></div>
             <div className="space-y-2"><Label htmlFor="price">Preț pe agent pe lună (€)</Label><Input id="price" type="number" min={0} step="0.01" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} /></div>
           </div>
           <div className="mt-8 grid gap-4 sm:grid-cols-2" aria-live="polite">

@@ -17414,11 +17414,19 @@ export type Database = {
       plan_agent_limit: { Args: { _plan: string }; Returns: number }
       plan_label: { Args: { _plan: string }; Returns: string }
       plan_seat_limit_message: { Args: { _plan: string }; Returns: string }
+      plan_seat_refusal: {
+        Args: { _plan: string; _used: number }
+        Returns: string
+      }
       plan_seats_used: {
         Args: { _org: string; _plan: string }
         Returns: number
       }
       plan_solo_switch_refusal: { Args: { _accounts: number }; Returns: string }
+      plan_switch_refusal: {
+        Args: { _accounts: number; _plan: string }
+        Returns: string
+      }
       portal_alert_class: {
         Args: { _code?: string; _http?: number; _message: string }
         Returns: string

@@ -726,10 +726,8 @@ export const getManagerDashboard = createServerFn({ method: "GET" })
     ).length;
 
     // --- Secțiunea 5: echipă ---------------------------------------------
-    const agentUserIds = new Set(
-      roles.filter((r) => r.role === "agent" || r.role === "agency_admin").map((r) => r.user_id),
-    );
-    const activeAgents = profiles.filter((p) => p.is_active && agentUserIds.has(p.id)).length;
+    // Locurile planului: toate conturile active ale agenției, cu administratorii incluși (AB3).
+    const activeAgents = profiles.filter((p) => p.is_active).length;
 
     return {
       organizationName: org.name,

@@ -2,11 +2,12 @@
  * Textele publice despre planuri, prețuri și numărul de agenți. Toate valorile vin din `src/lib/plans.ts`; paginile
  * de prezentare, întrebările frecvente, llms.txt, llms-full și datele structurate folosesc propozițiile de aici,
  * ca să nu rămână un preț sau o limită scrise de mână. Reducerea la plata anuală se spune numai despre planurile
- * care o au (`annualDiscount`), niciodată despre „toate planurile”.
+ * care o au (`annualDiscount`), niciodată despre „toate planurile”. Limita de agenți numără și administratorul (AB3):
+ * orice limită scrisă aici spune „inclusiv administratorul”.
  */
 import {
-  ANNUAL_ONLY_LABEL, PLAN_AGENT_LIMITS, PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, SINGLE_ACCOUNT_LABEL,
-  planAnnualTotal, planCountsEveryAccount, type PlanKey,
+  ADMIN_INCLUDED, ANNUAL_ONLY_LABEL, PLAN_AGENT_LIMITS, PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, SINGLE_ACCOUNT_LABEL,
+  planAgentLimitLabel, planAnnualTotal, planHasSingleAccount, type PlanKey,
 } from "@/lib/plans";
 
 export { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, ANNUAL_ONLY_LABEL, type PlanKey };
@@ -37,19 +38,19 @@ export const PLAN_NAMES_LIST = roList(PLAN_KEYS.map((key) => PLAN_LABELS[key]));
 export const DISCOUNT_PLAN_NAMES = roList(DISCOUNT_PLAN_KEYS.map((key) => PLAN_LABELS[key]));
 export const ANNUAL_ONLY_PLAN_NAMES = roList(ANNUAL_ONLY_PLAN_KEYS.map((key) => PLAN_LABELS[key]));
 
-/** Câte conturi are planul, pentru carduri: „un singur cont”, „până la 5 agenți”, „agenți fără limită”. */
+/** Câte conturi are planul, pentru carduri: „un singur cont”, „până la 5 agenți, inclusiv administratorul”, „agenți fără limită”. */
 export function publicPlanSeats(key: PlanKey): string {
-  if (planCountsEveryAccount(key)) return SINGLE_ACCOUNT_LABEL;
-  const limit = PLAN_AGENT_LIMITS[key];
-  return limit === null ? "agenți fără limită" : `până la ${limit} agenți`;
+  return planAgentLimitLabel(key);
 }
+/** „Administratorul agenției se numără ca orice alt cont.” */
+export const ADMIN_COUNTS_SENTENCE = "Administratorul agenției se numără ca orice alt cont.";
 export const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** Aceeași limită într-o propoziție: „cu un singur cont”, „pentru până la 5 agenți”, „fără limită de agenți”. */
+/** Aceeași limită într-o propoziție: „cu un singur cont”, „pentru până la 5 agenți, inclusiv administratorul”, „fără limită de agenți”. */
 function seatsClause(key: PlanKey): string {
-  if (planCountsEveryAccount(key)) return `cu ${SINGLE_ACCOUNT_LABEL}`;
+  if (planHasSingleAccount(key)) return `cu ${SINGLE_ACCOUNT_LABEL}`;
   const limit = PLAN_AGENT_LIMITS[key];
-  return limit === null ? "fără limită de agenți" : `pentru până la ${limit} agenți`;
+  return limit === null ? "fără limită de agenți" : `pentru până la ${limit} agenți, ${ADMIN_INCLUDED}`;
 }
 
 export type Cycle = "monthly" | "annual";
@@ -106,14 +107,13 @@ export function planCostAnswer(): string {
   return [...annualOnly, `${prices}.`, `${agentLimitsSentence()}`, "Detaliile sunt pe pagina Prețuri."].join(" ");
 }
 
-/** „Basic include până la 5 agenți, Pro până la 10, iar Unlimited nu are limită de agenți.” */
+/** „Basic include până la 5 agenți, inclusiv administratorul; Pro include până la 10 agenți, inclusiv administratorul; Unlimited nu are limită de agenți.” */
 function agentLimitsSentence(): string {
-  const counted = PLAN_KEYS.filter((key) => !planCountsEveryAccount(key));
-  return `${counted.map((key, i) => {
+  const counted = PLAN_KEYS.filter((key) => !planHasSingleAccount(key));
+  return `${counted.map((key) => {
     const limit = PLAN_AGENT_LIMITS[key];
-    if (limit === null) return `iar ${PLAN_LABELS[key]} nu are limită de agenți`;
-    return i === 0 ? `${PLAN_LABELS[key]} include până la ${limit} agenți` : `${PLAN_LABELS[key]} până la ${limit}`;
-  }).join(", ")}.`;
+    return limit === null ? `${PLAN_LABELS[key]} nu are limită de agenți` : `${PLAN_LABELS[key]} include până la ${limit} agenți, ${ADMIN_INCLUDED}`;
+  }).join("; ")}.`;
 }
 
 /** Totalurile anuale ale planurilor cu reducere: „180 €/an + TVA pentru Basic, … și 1200 €/an + TVA pentru Unlimited”. */
@@ -133,17 +133,11 @@ export function annualDiscountFaqAnswer(): string {
 
 /** „Ce înseamnă limita de agenți?” (pagina Prețuri). */
 export function agentLimitAnswer(): string {
-  const solo = PLAN_KEYS.filter(planCountsEveryAccount).map((key) => `${PLAN_LABELS[key]} are ${SINGLE_ACCOUNT_LABEL}, al administratorului.`);
-  const counted = PLAN_KEYS.filter((key) => !planCountsEveryAccount(key));
-  const limits = counted.map((key, i) => {
-    const limit = PLAN_AGENT_LIMITS[key];
-    if (limit === null) return `iar ${PLAN_LABELS[key]} nu are nicio limită de agenți`;
-    return i === 0 ? `${PLAN_LABELS[key]} include ${limit} agenți activi` : `${PLAN_LABELS[key]} include ${limit}`;
-  }).join(", ");
-  return [...solo, `${limits}.`, "Poți schimba planul oricând, iar locurile se recalculează imediat."].join(" ");
+  const solo = PLAN_KEYS.filter(planHasSingleAccount).map((key) => `${PLAN_LABELS[key]} are ${SINGLE_ACCOUNT_LABEL}, al administratorului.`);
+  return [`Limita este numărul total de conturi active ale agenției. ${ADMIN_COUNTS_SENTENCE}`, ...solo, agentLimitsSentence(), "Poți schimba planul oricând, iar locurile se recalculează imediat."].join(" ");
 }
 
-/** Îndrumarea după numărul de agenți: Solo pentru un singur agent, Basic pentru 2–5, Pro pentru 6–10, Unlimited peste 10. */
+/** Îndrumarea după mărimea echipei, cu administratorul inclus: Solo pentru un singur cont, Basic pentru 2–5, Pro pentru 6–10, Unlimited peste 10. */
 export function planChoiceAnswer(): string {
   let from = 1;
   const parts = PLAN_KEYS.map((key) => {
@@ -153,7 +147,7 @@ export function planChoiceAnswer(): string {
     if (limit === null) return `${PLAN_LABELS[key]} pentru mai mult de ${start - 1} agenți`;
     return limit === 1 ? `${PLAN_LABELS[key]} pentru un singur agent` : `${PLAN_LABELS[key]} pentru ${start}–${limit} agenți`;
   });
-  return `Planul depinde de numărul de agenți: ${roList(parts)}.`;
+  return `Planul depinde de numărul de agenți, cu administratorul inclus: ${roList(parts)}.`;
 }
 
 /** Răspunsul scurt de pe pagina Prețuri. */

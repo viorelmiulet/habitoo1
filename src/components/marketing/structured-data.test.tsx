@@ -138,8 +138,8 @@ describe("JSON-LD public", () => {
     expect(offers.map((o) => (o.priceSpecification as Node).unitText)).toEqual(["YEAR", "MONTH", "MONTH", "MONTH"]);
     expect(offers.map((o) => o.description)).toEqual([
       "Planul Solo Habitoo CRM, un singur cont, facturat anual.",
-      "Planul Basic Habitoo CRM, până la 5 agenți, facturat lunar.",
-      "Planul Pro Habitoo CRM, până la 10 agenți, facturat lunar.",
+      "Planul Basic Habitoo CRM, până la 5 agenți, inclusiv administratorul, facturat lunar.",
+      "Planul Pro Habitoo CRM, până la 10 agenți, inclusiv administratorul, facturat lunar.",
       "Planul Unlimited Habitoo CRM, agenți fără limită, facturat lunar.",
     ]);
     for (const o of offers) {

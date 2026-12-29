@@ -79,10 +79,16 @@ export function ab1bMigrationFile(): string {
   return file ? `drizzle/migrations/${file}` : (process.env["AB1B_SQL"] ?? "supabase/ab1b_solo_single_account.sql");
 }
 
+/** AB3 — administratorul intră în numărul de conturi; se aplică peste AB1b. */
+export function ab3MigrationFile(): string {
+  const file = readdirSync("drizzle/migrations").find((name) => /_ab3_admin_counts\.sql$/.test(name));
+  return file ? `drizzle/migrations/${file}` : (process.env["AB3_SQL"] ?? "supabase/ab3_admin_counts.sql");
+}
+
 export type Ab1Db = Awaited<ReturnType<typeof openAb1Db>>;
 
-/** `seed` rulează înaintea migrării, cu drepturile bazei: aici se creează agențiile „existente”. */
-export async function openAb1Db(seed?: (pg: PGlite) => Promise<void>) {
+/** `seed` rulează înaintea migrării, cu drepturile bazei: aici se creează agențiile „existente”; `beforeAb3` rulează după AB1b, sub regula veche de numărare. */
+export async function openAb1Db(seed?: (pg: PGlite) => Promise<void>, beforeAb3?: (pg: PGlite) => Promise<void>) {
   const pg = new PGlite();
   await pg.exec(`create role authenticated; create role anon; create role service_role; create schema auth;
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
@@ -95,6 +101,8 @@ export async function openAb1Db(seed?: (pg: PGlite) => Promise<void>) {
   if (seed) await seed(pg);
   await pg.exec(readFileSync(ab1MigrationFile(), "utf8").replaceAll("--> statement-breakpoint", ""));
   await pg.exec(readFileSync(ab1bMigrationFile(), "utf8").replaceAll("--> statement-breakpoint", ""));
+  if (beforeAb3) await beforeAb3(pg);
+  await pg.exec(readFileSync(ab3MigrationFile(), "utf8").replaceAll("--> statement-breakpoint", ""));
   /** Rulează ca utilizatorul dat, cu rolul `authenticated` (RLS și gărzile se aplică). */
   const as = <T = Record<string, unknown>>(uid: string, sql: string, params: unknown[] = []) =>
     pg.transaction(async (tx) => {
