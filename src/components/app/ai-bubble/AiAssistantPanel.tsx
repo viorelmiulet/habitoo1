@@ -41,19 +41,15 @@ import {
   type AIResponseLike,
 } from "@/lib/ai/ai-client";
 import {
-  askCrmAgent,
   decideCrmAction,
   listCrmAgentRuns,
   type CrmAgentRun,
-  type CrmAgentTurn,
 } from "@/lib/ai/agents/crm/crm-client";
 import {
   decideManagerPlan,
   listManagerPlans,
-  runManagerPlan,
   type ManagerDecisionResult,
   type ManagerRun,
-  type ManagerTurn,
 } from "@/lib/ai/agents/manager/manager-client";
 import { generateMarketing, type MarketingTurn } from "@/lib/ai/agents/marketing/marketing-client";
 import {
@@ -62,7 +58,7 @@ import {
   type AssistantPage,
   type AssistantRoute,
 } from "@/lib/ai/assistant/assistant";
-import { CHAT_ERROR, crmDecisionText, managerDecisionText, managerText, marketingText, NOT_SAVED } from "@/lib/ai/assistant/turn-text";
+import { CHAT_ERROR, crmDecisionText, managerDecisionText, marketingText, NOT_SAVED } from "@/lib/ai/assistant/turn-text";
 
 type Entry = {
   role: "user" | "assistant";
@@ -127,10 +123,8 @@ export function AiAssistantPanel({
   const fetchConversations = useServerFn(listAiConversations);
   const fetchConversation = useServerFn(getAiConversation);
   const removeConversation = useServerFn(deleteAiConversation);
-  const askCrm = useServerFn(askCrmAgent);
   const decideCrm = useServerFn(decideCrmAction);
   const fetchCrmRuns = useServerFn(listCrmAgentRuns);
-  const runPlan = useServerFn(runManagerPlan);
   const decidePlan = useServerFn(decideManagerPlan);
   const fetchPlans = useServerFn(listManagerPlans);
   const generate = useServerFn(generateMarketing);
@@ -172,32 +166,6 @@ export function AiAssistantPanel({
   });
 
   async function runTurn(text: string, route: AssistantRoute, typed: boolean): Promise<Outcome> {
-    if (route.kind === "crm") {
-      const result = (await askCrm({
-        data: { question: text, leadId: page.leadId, contactId: page.contactId, conversationId },
-      })) as CrmAgentTurn;
-      if (result.conversationId) setConversationId(result.conversationId);
-      if (result.status !== "ok") {
-        return { entries: [], error: result.message ?? CHAT_ERROR };
-      }
-      return {
-        entries: [{ role: "assistant", content: result.answer, warnings: result.warnings }],
-        pending: result.run?.status === "suspended" ? { source: "crm", run: result.run } : null,
-      };
-    }
-    if (route.kind === "manager") {
-      const result = (await runPlan({
-        data: { request: text, propertyIds: page.propertyId ? [page.propertyId] : [], conversationId },
-      })) as ManagerTurn;
-      if (result.conversationId) setConversationId(result.conversationId);
-      if (!result.run) return { entries: [], error: result.message ?? CHAT_ERROR };
-      const outcome: Outcome = {
-        entries: [{ role: "assistant", content: managerText(result.run) }],
-        pending: managerApprovalView(result.run) ? { source: "manager", run: result.run } : null,
-      };
-      if (result.status !== "ok" && result.message) outcome.error = result.message;
-      return outcome;
-    }
     if (route.kind === "marketing" && page.propertyId) {
       const result = (await generate({
         data: {
@@ -226,13 +194,23 @@ export function AiAssistantPanel({
         }),
       };
     }
+    // Un singur asistent: mesajul pleacă împreună cu pagina deschisă; calea nu se alege după cuvinte.
     const response = (await send({
-      data: { message: text, conversationId, propertyId: page.propertyId },
+      data: {
+        message: text,
+        conversationId,
+        propertyId: page.propertyId,
+        leadId: page.leadId,
+        contactId: page.contactId,
+        home: page.kind === "home",
+        shortcut: route.kind === "daily" ? "daily" : null,
+      },
     })) as AIResponseLike;
     if (response.conversationId) setConversationId(response.conversationId);
     if (response.status !== "ok") return { entries: [], error: response.message ?? CHAT_ERROR };
     return {
       entries: [{ role: "assistant", content: response.answer, warnings: response.warnings }],
+      pending: response.run?.status === "suspended" ? { source: "crm", run: response.run } : null,
     };
   }
 

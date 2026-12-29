@@ -38,6 +38,8 @@ export const ENABLED_REVERSIBLE_ACTIONS = [
 export const ENABLED_DRAFT_ACTIONS = [
   "generate_property_description",
   "generate_offer_draft",
+  /* HA2: textul unui mesaj pentru client, salvat ca notă. Nu se trimite nimănui. */
+  "draft_client_message",
 ] as const;
 
 /**

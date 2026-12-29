@@ -19,10 +19,15 @@ describe("Habi pe telefon", () => {
     expect(habiRoute("Scrie un titlu și o descriere pentru această proprietate.", page)).toEqual({ route: { kind: "marketing", contentType: "listing", channel: "site" }, typed: false });
   });
 
-  it("un mesaj scris liber este rutat ca pe site", () => {
+  it("HA2: un mesaj scris liber ajunge la același asistent, de pe orice ecran", () => {
     expect(habiRoute("Ce am de făcut azi?", habiPage({}))).toEqual({ route: { kind: "chat" }, typed: true });
-    expect(habiRoute("Salut, cum merge piața?", habiPage({ leadId: LEAD }))).toEqual({ route: { kind: "crm" }, typed: true });
-    expect(habiRoute("Creează un task pentru mâine", habiPage({}))).toEqual({ route: { kind: "crm" }, typed: true });
+    expect(habiRoute("Salut, cum merge piața?", habiPage({ leadId: LEAD }))).toEqual({ route: { kind: "chat" }, typed: true });
+    expect(habiRoute("Creează un task pentru mâine", habiPage({}))).toEqual({ route: { kind: "chat" }, typed: true });
+    expect(habiRoute("Fă o analiză ACP pentru HB-120", habiPage({ home: true }))).toEqual({ route: { kind: "chat" }, typed: true });
+  });
+
+  it("HA2: butonul „Ce am de făcut azi?” de pe Acasă rămâne scurtătură", () => {
+    expect(habiRoute("Ce am de făcut azi?", habiPage({ home: true }))).toEqual({ route: { kind: "daily" }, typed: false });
   });
 
   it("legăturile către site rămân doar cu numele lor", () => {

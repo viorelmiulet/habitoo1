@@ -2,7 +2,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
-import { CHAT_ERROR, crmDecisionText, managerDecisionText, managerText, marketingText, NOT_SAVED } from "@/lib/ai/assistant/turn-text";
+import { CHAT_ERROR, crmDecisionText, managerDecisionText, marketingText, NOT_SAVED } from "@/lib/ai/assistant/turn-text";
 import { crmApproval, habiPage, habiRoute, managerApproval, plainAnswer, type HabiApprovalSource, type HabiContext } from "@/lib/mobile-habi";
 
 type Entry = { content: string; warnings: string[]; note: string | null; copyable: boolean };
@@ -32,27 +32,6 @@ export async function runMobileHabiTurn(
 
   if (route.kind === "listing_check") return { ...base, opens: "property_check" };
 
-  if (route.kind === "crm") {
-    const result = await cores.crmTurnForUser(userId, { question: text, leadId: page.leadId, contactId: page.contactId, conversationId: input.conversationId ?? null });
-    const conversationId = result.conversationId ?? base.conversationId;
-    if (result.status !== "ok") return { ...base, conversationId, error: result.message ?? CHAT_ERROR };
-    return { ...base, conversationId, entries: [entry(result.answer, { warnings: result.warnings })], approval: result.run ? crmApproval(result.run) : null, approvalTouched: true };
-  }
-
-  if (route.kind === "manager") {
-    const result = await cores.managerTurnForUser(userId, { request: text, propertyIds: page.propertyId ? [page.propertyId] : [], conversationId: input.conversationId ?? null });
-    const conversationId = result.conversationId ?? base.conversationId;
-    if (!result.run) return { ...base, conversationId, error: result.message ?? CHAT_ERROR };
-    return {
-      ...base,
-      conversationId,
-      entries: [entry(managerText(result.run))],
-      approval: managerApproval(result.run),
-      approvalTouched: true,
-      error: result.status !== "ok" && result.message ? result.message : null,
-    };
-  }
-
   if (route.kind === "marketing" && page.propertyId) {
     const result = await cores.marketingTurnForUser(userId, {
       propertyIds: [page.propertyId],
@@ -70,10 +49,20 @@ export async function runMobileHabiTurn(
     return { ...base, conversationId, entries: results.map((item) => ({ content: marketingText(item.content), warnings: [], note: NOT_SAVED, copyable: true })) };
   }
 
-  const response = await cores.chatTurnForUser(db, userId, { message: text, conversationId: input.conversationId ?? null, propertyId: page.propertyId });
+  // Un singur asistent pentru orice mesaj scris liber: istoricul conversației, ecranul deschis și toate instrumentele permise.
+  const response = await cores.chatTurnForUser(db, userId, {
+    message: text,
+    conversationId: input.conversationId ?? null,
+    propertyId: page.propertyId,
+    leadId: page.leadId,
+    contactId: page.contactId,
+    home: page.kind === "home",
+    shortcut: route.kind === "daily" ? "daily" : null,
+  });
   const conversationId = response.conversationId ?? base.conversationId;
   if (response.status !== "ok") return { ...base, conversationId, error: response.message ?? CHAT_ERROR };
-  return { ...base, conversationId, entries: [entry(response.answer, { warnings: response.warnings })] };
+  // O acțiune propusă apare cu aceleași butoane ca până acum; se execută doar după aprobare.
+  return { ...base, conversationId, entries: [entry(response.answer, { warnings: response.warnings })], approval: response.run ? crmApproval(response.run) : null, approvalTouched: true };
 }
 
 /** Aprobă sau respinge acțiunea propusă. Execuția are loc doar la aprobare, în nucleul site-ului. */

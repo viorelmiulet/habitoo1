@@ -15,6 +15,7 @@ import type { AiToolExecution } from "@/lib/ai/tools/executors.server";
 import { AI_AUDIT_ACTIONS, logAiAudit } from "@/lib/ai/security/audit";
 import {
   crmActionIdempotencyKey,
+  CRM_TASK_KIND_LABELS,
   validateCrmAction,
   isAllowedLeadTransition,
   type CrmActionTool,
@@ -267,15 +268,17 @@ export async function runCrmTool(
   name: string,
   args: Record<string, unknown>,
   capability: string,
-  options: { approvalGranted: boolean },
+  options: { approvalGranted: boolean; db?: unknown },
 ): Promise<AiToolExecution> {
   const admin = await loadAdmin();
+  // Habi citește cu drepturile utilizatorului: vede ce îi arată și ecranele. Fără client, citirea rămâne pe agenție.
+  const reader = (options.db as Admin | undefined) ?? admin;
   const org = actor.organizationId;
 
   switch (name) {
     /* ------------------------------- CITIRE ------------------------------- */
     case "search_crm_properties": {
-      let query = admin
+      let query = reader
         .from("properties")
         .select(PROPERTY_FIELDS)
         .eq("organization_id", org)
@@ -328,7 +331,7 @@ export async function runCrmTool(
       };
     }
     case "search_crm_contacts": {
-      let query = admin
+      let query = reader
         .from("contacts")
         .select(CONTACT_FIELDS)
         .eq("organization_id", org)
@@ -357,7 +360,7 @@ export async function runCrmTool(
 
       // „Clienți activi” = clienți cu cel puțin o cerere deschisă.
       if (args["withActiveRequests"] === true && rows.length > 0) {
-        const { data: requests } = await admin
+        const { data: requests } = await reader
           .from("requests")
           .select("contact_id,status")
           .eq("organization_id", org)
@@ -392,7 +395,7 @@ export async function runCrmTool(
       };
     }
     case "search_crm_leads": {
-      let query = admin
+      let query = reader
         .from("leads")
         .select(LEAD_FIELDS)
         .is("deleted_at", null)
@@ -439,7 +442,7 @@ export async function runCrmTool(
       };
     }
     case "search_crm_requests": {
-      let query = admin
+      let query = reader
         .from("requests")
         .select(REQUEST_FIELDS)
         .eq("organization_id", org)
@@ -478,7 +481,7 @@ export async function runCrmTool(
     }
     case "get_crm_contact": {
       const contactId = String(args["contactId"]);
-      const { data } = await admin
+      const { data } = await reader
         .from("contacts")
         .select(CONTACT_FIELDS)
         .eq("id", contactId)
@@ -487,13 +490,13 @@ export async function runCrmTool(
       if (!data) return { ok: false, error: "Clientul nu există în agenția ta.", code: "not_found" };
       const row = data as unknown as Record<string, unknown>;
       const [{ data: requests }, { data: leads }] = await Promise.all([
-        admin
+        reader
           .from("requests")
           .select(REQUEST_FIELDS)
           .eq("organization_id", org)
           .eq("contact_id", contactId)
           .limit(5),
-        admin
+        reader
           .from("leads")
           .select(LEAD_FIELDS)
           .is("deleted_at", null)
@@ -521,7 +524,7 @@ export async function runCrmTool(
     }
     case "get_crm_lead": {
       const leadId = String(args["leadId"]);
-      const { data } = await admin
+      const { data } = await reader
         .from("leads")
         .select(LEAD_FIELDS)
         .is("deleted_at", null)
@@ -540,7 +543,7 @@ export async function runCrmTool(
       };
     }
     case "get_crm_property": {
-      const { data } = await admin
+      const { data } = await reader
         .from("properties")
         .select(PROPERTY_FIELDS)
         .eq("id", String(args["propertyId"]))
@@ -573,7 +576,7 @@ export async function runCrmTool(
           code: "invalid_input",
         };
       }
-      let query = admin
+      let query = reader
         .from("activities")
         .select(ACTIVITY_FIELDS)
         .eq("organization_id", org)
@@ -613,7 +616,7 @@ export async function runCrmTool(
       if (!requestId && !contactId) {
         return { ok: false, error: "Precizează cererea sau clientul.", code: "invalid_input" };
       }
-      let requestQuery = admin
+      let requestQuery = reader
         .from("requests")
         .select("*")
         .eq("organization_id", org)
@@ -632,7 +635,7 @@ export async function runCrmTool(
         };
       }
 
-      const { data: properties, error } = await admin
+      const { data: properties, error } = await reader
         .from("properties")
         .select(PROPERTY_FIELDS)
         .eq("organization_id", org)
@@ -686,7 +689,7 @@ export async function runCrmTool(
       };
     }
     case "get_crm_priorities": {
-      let query = admin
+      let query = reader
         .from("leads")
         .select(LEAD_FIELDS)
         .is("deleted_at", null)
@@ -732,7 +735,8 @@ export async function runCrmTool(
     case "create_property_match":
     case "create_client_property_match":
     case "generate_property_description":
-    case "generate_offer_draft": {
+    case "generate_offer_draft":
+    case "draft_client_message": {
       if (!options.approvalGranted) {
         return denied(
           actor,
@@ -832,7 +836,7 @@ async function executeCrmAction(
         ? new Date(String(data["dueAt"])).toISOString()
         : new Date().toISOString();
       const result = await insertActivityIdempotent(admin, actor, {
-        kind: isTask ? "task" : "note",
+        kind: isTask ? String(data["kind"] ?? "task") : "note",
         title: String(data["title"]),
         description: isTask
           ? ((data["description"] as string | undefined) ?? null)
@@ -871,7 +875,7 @@ async function executeCrmAction(
         result.duplicate
           ? "Activitatea exista deja: nu am creat un duplicat."
           : isTask
-            ? "Activitate creată."
+            ? `${CRM_TASK_KIND_LABELS[String(data["kind"] ?? "task") as keyof typeof CRM_TASK_KIND_LABELS] ?? "Activitate"} creată.`.replace("Sarcină creată.", "Activitate creată.")
             : "Notă adăugată.",
         leadId ? [{ type: "lead", id: leadId, label: String(data["title"]) }] : [],
         { entityId: result.id, duplicate: result.duplicate },
@@ -1159,6 +1163,62 @@ async function executeCrmAction(
             ? "Ciorna de descriere a fost salvată. Descrierea publicată a proprietății a rămas neschimbată."
             : "Ciorna de ofertă a fost salvată. Nu a fost publicată nicăieri.",
         [{ type: "property", id: propertyId, label: propertyLabel }],
+        { entityId: result.id, duplicate: result.duplicate },
+      );
+    }
+    /**
+     * MESAJ PENTRU CLIENT: textul se salvează ca notă pe lead sau pe client. Nu se trimite nimănui:
+     * agentul îl copiază și îl trimite el.
+     */
+    case "draft_client_message": {
+      const leadId = (data["leadId"] as string | null) ?? null;
+      const contactId = (data["contactId"] as string | null) ?? null;
+      const propertyId = (data["propertyId"] as string | null) ?? null;
+      let label = "client";
+      if (leadId) {
+        const owned = await loadOwnedLead(admin, actor, leadId);
+        if (!owned.ok) return owned.execution;
+        label = String(owned.lead["name"] ?? "lead");
+      }
+      if (contactId) {
+        const { data: contact } = await admin
+          .from("contacts")
+          .select("id,first_name,last_name")
+          .eq("id", contactId)
+          .eq("organization_id", org)
+          .maybeSingle();
+        if (!contact) return { ok: false, error: "Clientul nu există în agenția ta.", code: "not_found" };
+        if (!leadId) label = `${contact.first_name ?? ""} ${contact.last_name ?? ""}`.trim() || "client";
+      }
+      if (propertyId) {
+        const { data: property } = await admin
+          .from("properties")
+          .select("id")
+          .eq("id", propertyId)
+          .eq("organization_id", org)
+          .is("deleted_at", null)
+          .maybeSingle();
+        if (!property) return { ok: false, error: "Proprietatea nu există în agenția ta.", code: "not_found" };
+      }
+      const result = await insertActivityIdempotent(admin, actor, {
+        kind: "note",
+        title: `Mesaj pregătit pentru ${label}`.slice(0, 160),
+        description: String(data["message"]),
+        starts_at: new Date().toISOString(),
+        status: "done",
+        done: true,
+        lead_id: leadId,
+        contact_id: contactId,
+        property_id: propertyId,
+        request_id: null,
+      });
+      if (!result.ok) return finish(false, result.message, []);
+      return finish(
+        true,
+        result.duplicate
+          ? "Mesajul exista deja ca notă: nu am creat un duplicat."
+          : "Mesajul a fost salvat ca notă. Nu a fost trimis: îl trimiți tu clientului.",
+        leadId ? [{ type: "lead", id: leadId, label }] : contactId ? [{ type: "contact", id: contactId, label }] : [],
         { entityId: result.id, duplicate: result.duplicate },
       );
     }

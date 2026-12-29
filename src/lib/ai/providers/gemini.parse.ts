@@ -89,7 +89,9 @@ export function parseGeminiResponse(payload: unknown): AiGenerateResult {
     }
   }
 
+  const truncated = candidate.finishReason === "MAX_TOKENS";
   if (text.trim() === "" && toolCalls.length === 0) {
+    if (truncated) throw new AiProviderError("Răspunsul AI a depășit limita de lungime. Reformulează cererea mai scurt.");
     throw new AiProviderError("Răspuns AI invalid.");
   }
 
@@ -98,6 +100,7 @@ export function parseGeminiResponse(payload: unknown): AiGenerateResult {
     toolCalls,
     inputTokens: num(data.usageMetadata?.promptTokenCount),
     outputTokens: num(data.usageMetadata?.candidatesTokenCount),
+    ...(truncated ? { truncated: true } : {}),
     ...(candidate.groundingMetadata ? { grounding: parseGrounding(candidate.groundingMetadata) } : {}),
   };
 }

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const m = vi.hoisted(() => ({ ask: vi.fn() }));
+const m = vi.hoisted(() => ({ ask: vi.fn(), send: vi.fn() }));
 vi.mock("@tanstack/react-router", () => ({
   useLocation: () => ({ pathname: "/app", href: "/app", search: {} }),
   useRouter: () => ({ history: { replace: vi.fn() } }),
@@ -16,7 +16,7 @@ vi.mock("@/hooks/use-ai-features", () => ({
   useAiFeatures: () => ({ isLoading: false, isEnabled: () => true }),
 }));
 vi.mock("@/lib/ai/ai-client", () => ({
-  sendAiMessage: vi.fn(),
+  sendAiMessage: m.send,
   listAiConversations: vi.fn(async () => []),
   getAiConversation: vi.fn(async () => []),
   deleteAiConversation: vi.fn(async () => ({ ok: true })),
@@ -118,7 +118,7 @@ describe("robotelul asistentului", () => {
 
   it("starea „gândește” apare cât timp se așteaptă răspunsul", async () => {
     let resolve: (value: unknown) => void = () => undefined;
-    m.ask.mockReturnValue(new Promise((done) => { resolve = done; }));
+    m.send.mockReturnValue(new Promise((done) => { resolve = done; }));
     await mount(<AiAgentBubble />);
     await act(async () => { bubble()?.click(); });
     expect(panelRobots()[0]?.getAttribute("data-thinking")).toBe("false");

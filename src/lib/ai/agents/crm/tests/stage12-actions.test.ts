@@ -78,7 +78,9 @@ describe("Stage 12 — politica centrală de acțiuni", () => {
     expect(isCrmDraftAction("generate_property_description")).toBe(true);
     expect(isCrmDraftAction("generate_offer_draft")).toBe(true);
     expect(isCrmDraftAction("update_lead_status")).toBe(false);
-    expect(CRM_DRAFT_ACTIONS.length).toBe(2);
+    // HA2: mesajul pregătit pentru client este tot o ciornă; nu se trimite nimănui.
+    expect(isCrmDraftAction("draft_client_message")).toBe(true);
+    expect(CRM_DRAFT_ACTIONS.length).toBe(3);
     for (const forbidden of ["publish_to_portal", "send_email", "sign_contract"]) {
       expect(CRM_DRAFT_ACTIONS as readonly string[]).not.toContain(forbidden);
     }

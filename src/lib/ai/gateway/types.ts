@@ -73,6 +73,8 @@ export type AIResponse = {
   usage: AiUsage | null;
   /** Mesaj sigur pentru utilizator când `status` nu este `ok`. */
   message?: string;
+  /** Acțiunea propusă în acest răspuns, care așteaptă „Aprobă” sau „Respinge”. */
+  run?: import("../agents/crm/runtime.server").CrmRunView;
 };
 
 /** Cod stabil pentru lipsa configurării providerului AI. */

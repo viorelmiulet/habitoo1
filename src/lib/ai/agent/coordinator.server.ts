@@ -10,7 +10,7 @@
  * Agentul nu cunoaște providerul: primește un `AIProvider` gata construit, deci
  * Gemini poate fi înlocuit cu OpenAI sau Anthropic fără modificări aici.
  */
-import type { AIProvider, AiProviderMessage, AiToolDeclaration } from "../providers/types";
+import type { AIProvider, AiGenerateRequest, AiGenerateResult, AiProviderMessage, AiToolDeclaration } from "../providers/types";
 import { safeAiProviderMessage } from "../providers/types";
 import {
   truncateAiToolCall,
@@ -41,7 +41,42 @@ export type CoordinatorRun = {
   maxSteps?: number;
   maxToolCalls?: number;
   throwProviderErrors?: boolean;
+  /* Opțiunile asistentului unic. Fără ele, bucla se poartă exact ca înainte. */
+  maxOutputTokens?: number;
+  thinkingLevel?: "low" | "medium" | "high";
+  /** Bugetul de timp al întregii cereri: după el nu mai pornește niciun pas. */
+  deadlineMs?: number;
+  /** La limita de pași sau de timp se cere un răspuns final: ce s-a aflat și ce lipsește. */
+  finalizeOnLimit?: boolean;
+  /** De câte ori se continuă un răspuns tăiat la limita de lungime. */
+  maxContinuations?: number;
 };
+
+export const AI_LIMIT_STEPS_WARNING = "Am atins limita de pași pentru această întrebare.";
+export const AI_LIMIT_TIME_WARNING = "Am atins limita de timp pentru această întrebare.";
+export const AI_TRUNCATED_WARNING = "Răspunsul a fost scurtat la limita de lungime.";
+export const AI_CONTINUE_PROMPT = "Răspunsul tău s-a oprit la limita de lungime. Continuă exact de unde ai rămas, fără să repeți ce ai scris deja și fără introducere.";
+const FINAL_PROMPT: Record<"steps" | "time", string> = {
+  steps: "Ai atins limita de pași. Nu mai cere instrumente. Răspunde acum, pe scurt: ce ai aflat din datele de mai sus și ce lipsește ca răspunsul să fie complet.",
+  time: "Ai atins limita de timp. Nu mai cere instrumente. Răspunde acum, pe scurt: ce ai aflat din datele de mai sus și ce lipsește ca răspunsul să fie complet.",
+};
+const MIN_CALL_MS = 15_000;
+const MAX_CALL_MS = 60_000;
+
+/** Răspunsul de rezervă la limită, scris din rezultatele instrumentelor, fără alt apel la model. */
+export function limitFallbackAnswer(limit: "steps" | "time", toolCalls: AiToolCallRecord[]): string {
+  const found = toolCalls.filter((call) => call.ok && call.summary.trim() !== "").map((call) => `• ${call.summary}`);
+  return [
+    limit === "time" ? "Nu am reușit să termin în limita de timp." : "Nu am reușit să termin în limita de pași.",
+    found.length > 0 ? `Am aflat până acum:\n${[...new Set(found)].slice(0, 8).join("\n")}` : "Nu am găsit încă date pe care să mă bazez.",
+    "Lipsește răspunsul complet. Pune întrebarea mai îngust (un singur anunț, client sau o singură perioadă) și continui de aici.",
+  ].join("\n\n");
+}
+
+function joinContinuation(text: string, next: string): string {
+  if (next.trim() === "") return text;
+  return /\s$/.test(text) || /^\s/.test(next) ? `${text}${next}` : `${text} ${next}`;
+}
 
 export type CoordinatorResult = {
   answer: string;
@@ -52,6 +87,8 @@ export type CoordinatorResult = {
   outputTokens: number | null;
   /** Mesaj sigur pentru utilizator când agentul nu a putut răspunde. */
   failure: string | null;
+  /** Limita atinsă înainte de un răspuns al modelului, dacă a fost cazul. */
+  limit?: "steps" | "time" | null;
 };
 
 function summarize(execution: { ok: boolean; summary?: string; error?: string }): string {
@@ -79,32 +116,68 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
   let answer = "";
   let inputTokens: number | null = null;
   let outputTokens: number | null = null;
+  let limit: "steps" | "time" | null = null;
+  const startedAt = Date.now();
+  const remainingMs = () => (run.deadlineMs === undefined ? null : run.deadlineMs - (Date.now() - startedAt));
+
+  /** Un apel la model, cu opțiunile cererii și timpul rămas. */
+  const callModel = async (step: number, extra: Partial<AiGenerateRequest> = {}): Promise<AiGenerateResult> => {
+    const modelStart = Date.now();
+    const left = remainingMs();
+    // Reîncercare doar pentru erori tranzitorii de provider (fără efecte secundare).
+    const result = await withRetry(
+      () =>
+        provider.generate({
+          system,
+          messages,
+          tools: declarations,
+          ...(run.maxOutputTokens ? { maxOutputTokens: run.maxOutputTokens } : {}),
+          ...(run.thinkingLevel ? { thinkingLevel: run.thinkingLevel } : {}),
+          ...(left === null ? {} : { timeoutMs: Math.max(MIN_CALL_MS, Math.min(MAX_CALL_MS, left)) }),
+          ...extra,
+        }),
+      {
+        onRetry: (attempt) =>
+          tracer.record("model", `${provider.id}.retry`, {
+            status: "failed",
+            details: { attempt: attempt.attempt, reason: attempt.reason },
+          }),
+      },
+    );
+    tracer.record("model", `${provider.id}:${provider.model}`, {
+      latencyMs: Date.now() - modelStart,
+      details: { step, toolCalls: result.toolCalls.length, ...(result.truncated ? { truncated: true } : {}) },
+    });
+    inputTokens = result.inputTokens === null ? inputTokens : (inputTokens ?? 0) + result.inputTokens;
+    outputTokens = result.outputTokens === null ? outputTokens : (outputTokens ?? 0) + result.outputTokens;
+    return result;
+  };
+
+  /** Textul întreg al unui răspuns: unul tăiat la limita de lungime se continuă, fără instrumente. */
+  const completeText = async (first: AiGenerateResult, step: number): Promise<string> => {
+    let text = first.text;
+    let last = first;
+    for (let round = 0; last.truncated === true && round < (run.maxContinuations ?? 0); round += 1) {
+      messages.push({ role: "assistant", content: last.text });
+      messages.push({ role: "user", content: AI_CONTINUE_PROMPT });
+      last = await callModel(step, { toolChoice: "none" });
+      text = joinContinuation(text, last.text);
+    }
+    if (last.truncated === true && (run.maxContinuations ?? 0) > 0) warnings.push(AI_TRUNCATED_WARNING);
+    return text;
+  };
 
   try {
     for (let step = 0; step < maxSteps; step += 1) {
-      const modelStart = Date.now();
-      // Reîncercare doar pentru erori tranzitorii de provider (fără efecte secundare).
-      const result = await withRetry(
-        () => provider.generate({ system, messages, tools: declarations }),
-        {
-          onRetry: (attempt) =>
-            tracer.record("model", `${provider.id}.retry`, {
-              status: "failed",
-              details: { attempt: attempt.attempt, reason: attempt.reason },
-            }),
-        },
-      );
-      tracer.record("model", `${provider.id}:${provider.model}`, {
-        latencyMs: Date.now() - modelStart,
-        details: { step, toolCalls: result.toolCalls.length },
-      });
-      inputTokens =
-        result.inputTokens === null ? inputTokens : (inputTokens ?? 0) + result.inputTokens;
-      outputTokens =
-        result.outputTokens === null ? outputTokens : (outputTokens ?? 0) + result.outputTokens;
+      const left = remainingMs();
+      if (left !== null && left <= 0) {
+        limit = "time";
+        break;
+      }
+      const result = await callModel(step);
 
       if (result.toolCalls.length === 0) {
-        answer = result.text;
+        answer = await completeText(result, step);
         break;
       }
 
@@ -226,8 +299,22 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
       }
 
       if (step === maxSteps - 1 && answer === "") {
-        warnings.push("Am limitat numărul de pași pentru această cerere.");
+        limit = "steps";
+        if (!run.finalizeOnLimit) warnings.push("Am limitat numărul de pași pentru această cerere.");
       }
+    }
+
+    // La limită, modelul spune ce a aflat și ce lipsește; dacă nici acest apel nu reușește, răspunsul se scrie din rezultate.
+    if (answer.trim() === "" && limit !== null && run.finalizeOnLimit) {
+      messages.push({ role: "user", content: FINAL_PROMPT[limit] });
+      try {
+        const final = await callModel(maxSteps, { toolChoice: "none" });
+        answer = final.text.trim() === "" ? "" : await completeText(final, maxSteps);
+      } catch {
+        answer = "";
+      }
+      if (answer.trim() === "") answer = limitFallbackAnswer(limit, toolCalls);
+      warnings.push(limit === "time" ? AI_LIMIT_TIME_WARNING : AI_LIMIT_STEPS_WARNING);
     }
   } catch (error) {
     if (run.throwProviderErrors) throw error;
@@ -246,5 +333,5 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
     };
   }
 
-  return { answer, toolCalls, sources, warnings, inputTokens, outputTokens, failure: null };
+  return { answer, toolCalls, sources, warnings, inputTokens, outputTokens, failure: null, limit };
 }

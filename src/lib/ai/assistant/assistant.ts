@@ -1,12 +1,10 @@
 /**
  * Asistentul AI unic (bula din colț) — modul pur.
  *
- * Decide doar CE funcție de server existentă primește mesajul și ce sugestii
- * apar pe pagina curentă. Nu atinge providerul, baza de date sau regulile de
- * acces: fiecare funcție de server își păstrează propriile verificări.
+ * Orice mesaj scris liber ajunge la același asistent (`chat`); cuvintele din mesaj nu aleg calea. Butoanele de
+ * sugestii sunt scurtături: lista zilei, verificarea anunțului și textele de marketing ale proprietății deschise.
+ * Nu atinge providerul, baza de date sau regulile de acces: fiecare funcție de server își păstrează verificările.
  */
-import { routeManagerRequest } from "@/lib/ai/agents/manager/intent";
-import { agencyQueryFor } from "@/lib/ai/agents/manager/agency-insights";
 
 export const LEGACY_ASSISTANT_PATHS = [
   "/app/ai",
@@ -59,12 +57,10 @@ export function assistantPageContext(
 }
 
 export type AssistantRoute =
-  /** Asistentul de conversație (cu istoric). */
+  /** Habi: un singur asistent, cu istoric, pagina deschisă și toate instrumentele permise utilizatorului. */
   | { kind: "chat" }
-  /** Agentul CRM: întrebări și acțiuni propuse, cu aprobare. */
-  | { kind: "crm" }
-  /** Managerul: planuri cu ACP, promovare și marketing fără proprietate deschisă. */
-  | { kind: "manager" }
+  /** Scurtătura „Ce am de făcut azi?”: lista de pe Acasă, fără apel la AI. */
+  | { kind: "daily" }
   /** Texte de marketing pentru proprietatea curentă; nu se salvează. */
   | { kind: "marketing"; contentType: "listing" | "social_post"; channel: "site" | "facebook" }
   /** Verificarea anunțului de pe fișa proprietății (fără apel AI). */
@@ -79,11 +75,11 @@ export function assistantSuggestions(page: AssistantPage): AssistantSuggestion[]
   const list: AssistantSuggestion[] =
     page.kind === "home"
       ? [
-          { label: "Ce am de făcut azi?", message: "Ce am de făcut azi?", route: { kind: "chat" } },
+          { label: "Ce am de făcut azi?", message: "Ce am de făcut azi?", route: { kind: "daily" } },
           {
             label: "Lead-uri fără follow-up",
             message: "Ce lead-uri nu au primit follow-up?",
-            route: { kind: "crm" },
+            route: { kind: "chat" },
           },
         ]
       : page.kind === "property"
@@ -112,66 +108,33 @@ export function assistantSuggestions(page: AssistantPage): AssistantSuggestion[]
                   page.kind === "lead"
                     ? "Propune un răspuns pentru acest lead."
                     : "Propune un răspuns pentru acest client.",
-                route: { kind: "crm" },
+                route: { kind: "chat" },
               },
               {
                 label: "Ce proprietăți i se potrivesc?",
                 message: "Ce proprietăți i se potrivesc acestui client?",
-                route: { kind: "crm" },
+                route: { kind: "chat" },
               },
             ]
           : [
               {
                 label: "Prioritățile mele",
                 message: "Care sunt lead-urile mele prioritare azi?",
-                route: { kind: "crm" },
+                route: { kind: "chat" },
               },
               {
                 label: "Clienții mei activi",
                 message: "Arată-mi clienții mei activi.",
-                route: { kind: "crm" },
+                route: { kind: "chat" },
               },
             ];
   return list.slice(0, MAX_ASSISTANT_SUGGESTIONS);
 }
 
-function fold(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
-
-const DAILY = /ce\s+am\s+de\s+facut\s+(?:azi|astazi)/;
-const SOCIAL = /postare|social|facebook|instagram|hashtag/;
-/** Cuvinte care arată o cerere pentru agentul CRM (date de lucru sau o acțiune). */
-const CRM_WORK =
-  /follow|urmarire|task|sarcin|reamint|creeaz|adaug|programeaz|seteaz|muta|schimba|actualizeaz|noteaz|marcheaz|atribui|propune|potriv|priorit|necontactat|client activ|clientii mei|lead-urile mele|leadurile mele/;
-
 /**
- * Alege funcția de server existentă pentru un mesaj scris liber. Textul este
- * DATĂ: se citesc doar cuvinte-cheie, iar permisiunile rămân ale serverului.
+ * Un mesaj scris liber merge mereu la același asistent: textul este DATĂ pentru model, nu o cheie de rutare.
+ * Parametrii rămân pentru apelanții existenți.
  */
-export function routeAssistantMessage(text: string, page: AssistantPage): AssistantRoute {
-  const folded = fold(text);
-  if (DAILY.test(folded) || agencyQueryFor(text)) return { kind: "chat" };
-
-  const intent = routeManagerRequest(text).intent;
-  if (intent === "marketing_content") {
-    if (!page.propertyId) return { kind: "manager" };
-    return SOCIAL.test(folded)
-      ? { kind: "marketing", contentType: "social_post", channel: "facebook" }
-      : { kind: "marketing", contentType: "listing", channel: "site" };
-  }
-  if (
-    intent === "property_promotion" ||
-    intent === "acp_analysis" ||
-    intent === "prospecting_discovery" ||
-    intent === "unavailable"
-  ) {
-    return { kind: "manager" };
-  }
-  if (intent === "crm_followup") return { kind: "crm" };
-  if (page.kind === "lead" || page.kind === "contact") return { kind: "crm" };
-  return CRM_WORK.test(folded) ? { kind: "crm" } : { kind: "chat" };
+export function routeAssistantMessage(_text: string, _page: AssistantPage): AssistantRoute {
+  return { kind: "chat" };
 }

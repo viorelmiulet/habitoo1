@@ -17,8 +17,17 @@ import {
   type AiToolCallRecord,
 } from "./types";
 import { buildAiContext, type AiContext } from "../context/builder";
-import { buildAiSystemPrompt, buildAiUserPrompt } from "../prompts/system";
-import { aiToolDeclarations } from "../tools/registry";
+import { buildAiSystemPrompt, buildAiUserPrompt, type AiPageContext } from "../prompts/system";
+import {
+  actionClaimWarning,
+  HABI_DEADLINE_MS,
+  HABI_MAX_CONTINUATIONS,
+  HABI_MAX_OUTPUT_TOKENS,
+  HABI_MAX_STEPS,
+  HABI_MAX_TOOL_CALLS,
+  HABI_PROPOSAL_FAILED_WARNING,
+  HABI_THINKING_LEVEL,
+} from "../assistant/habi";
 import { AI_AUDIT_ACTIONS, logAiAudit } from "../security/audit";
 import { writeAiUsage } from "../usage/tracking.server";
 import {
@@ -54,6 +63,12 @@ export type AiChatRequest = {
   message: string;
   /** Focus opțional: proprietatea din care a pornit conversația. */
   propertyId?: string | null;
+  /** Pagina deschisă: lead-ul sau contactul din a cărui fișă s-a scris mesajul, ori Acasă. */
+  leadId?: string | null;
+  contactId?: string | null;
+  home?: boolean;
+  /** Clientul utilizatorului: instrumentele citesc cu drepturile lui, ca ecranele. */
+  db?: unknown;
 };
 
 async function loadAdmin() {
@@ -195,24 +210,36 @@ async function ensureConversation(
   return createConversation(admin, actor, title);
 }
 
-/** Contextul de start: doar proprietatea de focus, dacă a fost cerută explicit. */
+/** Contextul de start: ce este deschis pe pagină (anunț, lead sau contact), citit cu drepturile utilizatorului. */
 export async function buildRequestContext(
   admin: Admin,
   actor: AiActor,
   propertyId: string | null | undefined,
+  page: { leadId?: string | null | undefined; contactId?: string | null | undefined; db?: unknown } = {},
 ): Promise<AiContext> {
   let property: Record<string, unknown> | null = null;
+  let lead: Record<string, unknown> | null = null;
+  let client: Record<string, unknown> | null = null;
+  const options = page.db ? { db: page.db } : {};
+  const { executeAiTool } = await import("../tools/executors.server");
   if (propertyId) {
-    const { executeAiTool } = await import("../tools/executors.server");
-    const result = await executeAiTool(actor, "get_property", { propertyId });
+    const result = await executeAiTool(actor, "get_property", { propertyId }, options);
     if (result.ok) property = result.data as Record<string, unknown>;
+  }
+  if (page.leadId) {
+    const result = await executeAiTool(actor, "get_crm_lead", { leadId: page.leadId }, options);
+    if (result.ok) lead = result.data as Record<string, unknown>;
+  }
+  if (page.contactId) {
+    const result = await executeAiTool(actor, "get_crm_contact", { contactId: page.contactId }, options);
+    if (result.ok) client = result.data as Record<string, unknown>;
   }
   const { data: org } = await admin
     .from("organizations")
     .select("name")
     .eq("id", actor.organizationId)
     .maybeSingle();
-  return buildAiContext({ organizationName: org?.name ?? null, property });
+  return buildAiContext({ organizationName: org?.name ?? null, property, lead, client });
 }
 
 function confidenceOf(
@@ -290,42 +317,72 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
   const history = buildConversationHistory(retried ? stored.slice(0, -1) : stored);
 
   const context = await tracer.span("step", "build_context", () =>
-    buildRequestContext(admin, actor, request.propertyId),
+    buildRequestContext(admin, actor, request.propertyId, { leadId: request.leadId, contactId: request.contactId, db: request.db }),
   );
-  const declarations = aiToolDeclarations();
-  const system = buildAiSystemPrompt(declarations);
+  const page: AiPageContext = {
+    kind: request.propertyId ? "property" : request.leadId ? "lead" : request.contactId ? "contact" : request.home ? "home" : "other",
+    propertyId: request.propertyId ?? null,
+    leadId: request.leadId ?? null,
+    contactId: request.contactId ?? null,
+  };
+
+  // Un singur asistent: toate instrumentele la care utilizatorul are drept, indiferent de cuvintele din mesaj.
+  const { buildHabiToolset } = await import("../assistant/habi.server");
+  const declarations = buildHabiToolset(actor, request.db, message).declarations;
+  let helpTopicLines: string[] = [];
+  try {
+    const [{ helpIndexFor, helpTopics }, { loadAiFeatures }] = await Promise.all([import("../assistant/help"), import("../features/features.server")]);
+    helpTopicLines = helpTopics(helpIndexFor(actor.role, await loadAiFeatures(actor.organizationId)));
+  } catch (error) {
+    console.error("[ai] help topics unavailable", error instanceof Error ? error.message : "");
+  }
+  const system = buildAiSystemPrompt(declarations, helpTopicLines);
 
   const messages: AiProviderMessage[] = history.turns.map((turn) => ({ role: turn.role, content: turn.content }));
   messages.push({
     role: "user",
-    content: buildAiUserPrompt(context, message, { summary: history.summary, references: history.references }),
+    content: buildAiUserPrompt(context, message, { summary: history.summary, references: history.references }, page),
   });
 
   let fallbackUsed = false;
   let outcome;
+  let proposal: import("../agents/crm/actions").CrmActionProposal | null = null;
   try {
     const { withAiCredits } = await import("../credits/credits.server");
     const { textCreditAction } = await import("../credits/credits");
     const primary = provider;
+    // Un mesaj = o singură rezervare de credite, oricâți pași face modelul.
     const completed = await withAiCredits(
       actor,
       textCreditAction(GATEWAY_AI_MODEL_CLASS),
       () =>
-        withAiProviderFallback(primary, (selected) =>
-          runCoordinator({
+        withAiProviderFallback(primary, async (selected) => {
+          // Rezerva reia întrebarea de la capăt, cu un set nou: o propunere a încercării eșuate nu rămâne.
+          const toolset = buildHabiToolset(actor, request.db, message);
+          const result = await runCoordinator({
             actor,
             provider: selected,
             system,
             messages,
-            declarations,
+            declarations: toolset.declarations,
+            tools: toolset.tools,
             tracer,
             conversationId,
             throwProviderErrors: true,
-          }),
-        ),
+            maxSteps: HABI_MAX_STEPS,
+            maxToolCalls: HABI_MAX_TOOL_CALLS,
+            deadlineMs: HABI_DEADLINE_MS,
+            maxOutputTokens: HABI_MAX_OUTPUT_TOKENS,
+            thinkingLevel: HABI_THINKING_LEVEL,
+            finalizeOnLimit: true,
+            maxContinuations: HABI_MAX_CONTINUATIONS,
+          });
+          return { ...result, proposal: toolset.proposal() };
+        }),
       { isSuccess: (done) => done.result.failure === null },
     );
     outcome = completed.result;
+    proposal = completed.result.proposal;
     provider = completed.provider;
     fallbackUsed = completed.fallbackUsed;
   } catch (error) {
@@ -400,6 +457,24 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
     (source, index) => sources.findIndex((s) => s.id === source.id) === index,
   );
 
+  // Acțiunea propusă intră în fluxul de aprobare existent: nimic nu se execută până la „Aprobă”.
+  let run: import("../agents/crm/runtime.server").CrmRunView | null = null;
+  if (proposal) {
+    const { suspendCrmProposal } = await import("../agents/crm/runtime.server");
+    run = await suspendCrmProposal(actor, {
+      question: message,
+      leadId: request.leadId ?? null,
+      contactId: request.contactId ?? null,
+      answer,
+      proposal,
+      conversationId,
+      traceId: tracer.traceId,
+    });
+    if (!run) memoryWarnings.push(HABI_PROPOSAL_FAILED_WARNING);
+  }
+  const claim = actionClaimWarning(answer, run !== null);
+  if (claim) memoryWarnings.push(claim);
+
   const saved = await saveConversationMessage(admin, actor, conversationId, {
     role: "assistant",
     content: answer,
@@ -412,7 +487,7 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
     outputTokens,
     latencyMs,
   });
-  if (!saved && memoryWarnings.length === 0) memoryWarnings.push(AI_MEMORY_SAVE_WARNING);
+  if (!saved && !memoryWarnings.includes(AI_MEMORY_SAVE_WARNING)) memoryWarnings.push(AI_MEMORY_SAVE_WARNING);
   await touchConversation(admin, actor, conversationId);
 
   return {
@@ -428,5 +503,6 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
     provider: provider.id,
     model: provider.model,
     usage: { inputTokens, outputTokens, latencyMs },
+    ...(run ? { run } : {}),
   };
 }

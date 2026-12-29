@@ -57,6 +57,8 @@ export type CrmWorkflowState = {
   notes: string[];
   /** Eșec explicit: cererea de modificare nu a putut fi transformată în propunere. */
   failure: string | null;
+  /** Conversația lui Habi din care a pornit propunerea: rezultatul aprobării se scrie în ea. */
+  conversationId?: string | null;
 };
 
 

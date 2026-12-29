@@ -17,6 +17,12 @@ export const AI_CAPABILITIES = [
   "read:prospecting",
   "write:prospecting",
   "write:crm",
+  "read:developments",
+  "read:contracts",
+  "read:reports",
+  "read:portals",
+  "read:help",
+  "read:agency",
 ] as const;
 
 export type AiCapability = (typeof AI_CAPABILITIES)[number];
@@ -26,8 +32,11 @@ export type AiCapability = (typeof AI_CAPABILITIES)[number];
  * scrierea rămâne condiționată de aprobare umană explicită, iar restricțiile
  * fine (de exemplu alocarea unui lead altcuiva) sunt verificate în executor.
  */
+/** Întrebările despre toată agenția (cine are lead-uri neatinse) sunt doar ale administratorului. */
+const AGENT_CAPABILITIES = AI_CAPABILITIES.filter((capability) => capability !== "read:agency");
+
 const ROLE_CAPABILITIES: Record<AiRole, readonly AiCapability[]> = {
-  agent: AI_CAPABILITIES,
+  agent: AGENT_CAPABILITIES,
   admin: AI_CAPABILITIES,
   superadmin: AI_CAPABILITIES,
 };

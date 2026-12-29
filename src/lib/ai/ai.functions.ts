@@ -164,9 +164,15 @@ const sendSchema = z.object({
     .max(AI_MAX_MESSAGE_CHARS + 1),
   conversationId: z.string().uuid().nullable().optional(),
   propertyId: z.string().uuid().nullable().optional(),
+  /** Pagina deschisă: lead-ul sau contactul din a cărui fișă s-a scris mesajul, ori Acasă. */
+  leadId: z.string().uuid().nullable().optional(),
+  contactId: z.string().uuid().nullable().optional(),
+  home: z.boolean().optional(),
+  /** Butonul „Ce am de făcut azi?”: lista de pe Acasă, fără apel la AI. */
+  shortcut: z.enum(["daily"]).nullable().optional(),
 });
 
-/** Trimite un mesaj către Habitoo AI prin gateway. */
+/** Trimite un mesaj către Habi – un singur asistent pentru orice mesaj scris liber. */
 export const sendAiMessage = createServerFn({ method: "POST" })
   .middleware([requireActiveOrgAuth])
   .inputValidator((data: unknown) => sendSchema.parse(data))

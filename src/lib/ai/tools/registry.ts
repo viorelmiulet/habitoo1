@@ -95,14 +95,25 @@ export type AiToolName =
   | "get_agency_branding_context"
   | "validate_marketing_facts"
   | "save_marketing_draft"
-  | "apply_marketing_draft";
+  | "apply_marketing_draft"
+  | "draft_client_message"
+  | "find_properties"
+  | "get_property_details"
+  | "get_property_portals"
+  | "list_activities"
+  | "find_developments"
+  | "find_contracts"
+  | "get_report"
+  | "get_agency_insight"
+  | "get_today_actions"
+  | "get_help";
 
 export type AiToolDefinition = {
   name: AiToolName;
   description: string;
   capability: AiCapability;
   /** Categoria de context pe care o alimentează rezultatul. */
-  category: "property" | "client" | "lead" | "acp" | "prospect" | "crm" | "marketing";
+  category: "property" | "client" | "lead" | "acp" | "prospect" | "crm" | "marketing" | "habi";
 
   /**
    * `read` = citire pură; `action` = modifică date CRM și cere OBLIGATORIU
@@ -623,7 +634,7 @@ export const AI_TOOLS: readonly AiToolDefinition[] = [
   {
     name: "create_task",
     description:
-      "Propune o activitate (task/follow-up) legată de un lead, client sau proprietate. Necesită aprobare umană explicită.",
+      "Propune o sarcină sau o programare (apel, întâlnire, vizionare, follow-up) legată de un lead, client sau proprietate. Necesită aprobare umană explicită.",
     capability: "write:crm",
     category: "crm",
     kind: "action",
@@ -636,6 +647,7 @@ export const AI_TOOLS: readonly AiToolDefinition[] = [
         assigneeId: { type: "string" },
         title: { type: "string" },
         dueAt: { type: "string", description: "Data și ora în format ISO" },
+        kind: { type: "string", enum: ["task", "call", "meeting", "viewing", "followup"], description: "Felul activității: sarcină (implicit) sau o programare: apel, întâlnire, vizionare, follow-up" },
         priority: { type: "string", enum: ["low", "normal", "high"] },
         description: { type: "string" },
       },
@@ -752,6 +764,24 @@ export const AI_TOOLS: readonly AiToolDefinition[] = [
       ["propertyId", "draft"],
     ),
   },
+  {
+    name: "draft_client_message",
+    description:
+      "Propune textul unui mesaj pentru un client (lead sau contact), opțional despre o proprietate. După aprobare se salvează ca notă; NU se trimite nimănui. Necesită aprobare umană explicită.",
+    capability: "write:crm",
+    category: "crm",
+    kind: "action",
+    schema: CRM_ACTION_SCHEMAS.draft_client_message,
+    parameters: objectSchema(
+      {
+        leadId: { type: "string" },
+        contactId: { type: "string" },
+        propertyId: { type: "string" },
+        message: { type: "string", description: "Textul mesajului, în română, gata de trimis de către agent" },
+      },
+      ["message"],
+    ),
+  },
   /* ---------------- Marketing Agent (Stage 16): citiri + ciorne ---------------- */
   {
     name: "get_property_marketing_context",
@@ -839,6 +869,183 @@ export const AI_TOOLS: readonly AiToolDefinition[] = [
       "propertyId",
       "draftId",
     ]),
+  },
+  /* ------ Habi (HA2): citiri cu drepturile utilizatorului, ca ecranul corespunzător ------ */
+  {
+    name: "find_properties",
+    description:
+      "Caută anunțurile pe care utilizatorul le vede în lista Proprietăți, după tip, tranzacție, camere, preț, suprafață, zonă, ansamblu, stare sau referință. Tolerează lipsa diacriticelor. Întoarce `total` (câte sunt în total), `inDevelopments` (câte unități din ansambluri nu sunt arătate) și primele rezultate, cu link.",
+    capability: "read:properties",
+    category: "habi",
+    kind: "read",
+    schema: z.object({
+      query: z.string().max(120).optional(),
+      reference: z.string().max(60).optional(),
+      propertyType: z.enum(["apartment", "studio", "house", "land", "commercial", "office", "industrial"]).optional(),
+      transaction: z.enum(["sale", "rent"]).optional(),
+      roomsMin: z.number().int().min(0).max(30).optional(),
+      roomsMax: z.number().int().min(0).max(30).optional(),
+      minPrice: z.number().nonnegative().optional(),
+      maxPrice: z.number().nonnegative().optional(),
+      surfaceMin: z.number().nonnegative().optional(),
+      surfaceMax: z.number().nonnegative().optional(),
+      zone: z.string().max(80).optional(),
+      development: z.string().max(120).optional(),
+      developmentId: uuid.optional(),
+      status: z.enum(["draft", "active", "reserved", "negotiation", "sold", "rented", "expired", "archived"]).optional(),
+      mine: z.boolean().optional(),
+      includeDevelopmentUnits: z.boolean().optional(),
+      limit: searchLimit,
+    }),
+    parameters: objectSchema({
+      query: { type: "string", description: "Cuvinte din titlu, adresă sau stradă" },
+      reference: { type: "string", description: "Referința anunțului, întreagă sau parțială" },
+      propertyType: { type: "string", enum: ["apartment", "studio", "house", "land", "commercial", "office", "industrial"], description: "studio = garsonieră" },
+      transaction: { type: "string", enum: ["sale", "rent"] },
+      roomsMin: { type: "integer" },
+      roomsMax: { type: "integer" },
+      minPrice: { type: "number" },
+      maxPrice: { type: "number" },
+      surfaceMin: { type: "number", description: "Suprafața utilă minimă, mp" },
+      surfaceMax: { type: "number" },
+      zone: { type: "string", description: "Cartier, localitate sau județ" },
+      development: { type: "string", description: "Numele ansamblului" },
+      developmentId: { type: "string" },
+      status: { type: "string", enum: ["draft", "active", "reserved", "negotiation", "sold", "rented", "expired", "archived"], description: "Fără el: toate, în afară de arhivate" },
+      mine: { type: "boolean", description: "Doar anunțurile utilizatorului" },
+      includeDevelopmentUnits: { type: "boolean", description: "Include și unitățile din ansambluri" },
+      limit: { type: "integer", description: "Maximum 20" },
+    }),
+  },
+  {
+    name: "get_property_details",
+    description:
+      "Detaliile unui anunț pe care utilizatorul îl vede: date, descriere, agent responsabil, ansamblu, linkul din Habitoo și linkul public (numai dacă oferta e publică). După ID sau după referință.",
+    capability: "read:properties",
+    category: "habi",
+    kind: "read",
+    schema: z.object({ propertyId: uuid.optional(), reference: z.string().max(60).optional() }),
+    parameters: objectSchema({ propertyId: { type: "string" }, reference: { type: "string" } }),
+  },
+  {
+    name: "get_property_portals",
+    description:
+      "Starea unui anunț pe portaluri, ca în fila Publicare: unde e bifat, starea pe fiecare portal, ultima eroare, linkul public de pe portal și ce date lipsesc. Doar citește.",
+    capability: "read:portals",
+    category: "habi",
+    kind: "read",
+    schema: z.object({ propertyId: uuid }),
+    parameters: objectSchema({ propertyId: { type: "string" } }, ["propertyId"]),
+  },
+  {
+    name: "list_activities",
+    description:
+      "Activitățile și vizionările pe care utilizatorul le vede în Activități și Calendar: pe interval de zile, fel, stare, sau pentru un lead, client ori anunț. Fără interval: de azi înainte. Întoarce și totalul.",
+    capability: "read:activities",
+    category: "habi",
+    kind: "read",
+    schema: z.object({
+      from: z.string().max(40).optional(),
+      to: z.string().max(40).optional(),
+      kind: z.enum(["call", "meeting", "viewing", "task", "email", "followup", "note"]).optional(),
+      status: z.enum(["planned", "done", "cancelled"]).optional(),
+      mine: z.boolean().optional(),
+      leadId: uuid.optional(),
+      contactId: uuid.optional(),
+      propertyId: uuid.optional(),
+      limit: z.number().int().min(1).max(30).optional(),
+    }),
+    parameters: objectSchema({
+      from: { type: "string", description: "Prima zi, AAAA-LL-ZZ" },
+      to: { type: "string", description: "Ultima zi, AAAA-LL-ZZ" },
+      kind: { type: "string", enum: ["call", "meeting", "viewing", "task", "email", "followup", "note"], description: "viewing = vizionare" },
+      status: { type: "string", enum: ["planned", "done", "cancelled"] },
+      mine: { type: "boolean", description: "Doar ale utilizatorului (implicit). false = tot ce vede el" },
+      leadId: { type: "string" },
+      contactId: { type: "string" },
+      propertyId: { type: "string" },
+      limit: { type: "integer", description: "Maximum 30" },
+    }),
+  },
+  {
+    name: "find_developments",
+    description:
+      "Ansamblurile pe care utilizatorul le vede, după nume, dezvoltator sau localitate (fără diacritice), cu numărul de unități active și total. Pentru apartamentele unui ansamblu se folosește find_properties cu developmentId.",
+    capability: "read:developments",
+    category: "habi",
+    kind: "read",
+    schema: z.object({ query: z.string().max(120).optional(), developmentId: uuid.optional(), limit: searchLimit }),
+    parameters: objectSchema({ query: { type: "string" }, developmentId: { type: "string" }, limit: { type: "integer" } }),
+  },
+  {
+    name: "find_contracts",
+    description:
+      "Contractele pe care utilizatorul le vede, cu starea lor: număr, fel, stare, proprietate, date și câte părți au semnat. Fără date personale ale părților.",
+    capability: "read:contracts",
+    category: "habi",
+    kind: "read",
+    schema: z.object({
+      query: z.string().max(120).optional(),
+      status: z.string().max(40).optional(),
+      kind: z.string().max(40).optional(),
+      limit: searchLimit,
+    }),
+    parameters: objectSchema({
+      query: { type: "string", description: "Număr, titlu sau proprietate" },
+      status: { type: "string", description: "draft, sent, partially_signed, signed, cancelled" },
+      kind: { type: "string" },
+      limit: { type: "integer" },
+    }),
+  },
+  {
+    name: "get_report",
+    description:
+      "Cifrele din pagina Rapoarte pentru o perioadă: proprietăți active, lead-uri noi, conversie, vândute/închiriate, lead-uri pe surse și etape, activitatea pe agenți. Aceleași calcule ca pagina; nu se recalculează.",
+    capability: "read:reports",
+    category: "habi",
+    kind: "read",
+    schema: z.object({
+      period: z.enum(["month", "3months", "6months", "year", "custom"]).optional(),
+      from: z.string().max(10).optional(),
+      to: z.string().max(10).optional(),
+      agentId: uuid.optional(),
+    }),
+    parameters: objectSchema({
+      period: { type: "string", enum: ["month", "3months", "6months", "year", "custom"], description: "Implicit ultimele 6 luni" },
+      from: { type: "string", description: "Numai la custom: AAAA-LL-ZZ" },
+      to: { type: "string" },
+      agentId: { type: "string" },
+    }),
+  },
+  {
+    name: "get_agency_insight",
+    description:
+      "Numai pentru administratorul agenției: agenții cu lead-uri neatinse (untouched_leads) sau anunțurile active fără lead-uri luna aceasta (properties_without_leads).",
+    capability: "read:agency",
+    category: "habi",
+    kind: "read",
+    schema: z.object({ query: z.enum(["untouched_leads", "properties_without_leads"]) }),
+    parameters: objectSchema({ query: { type: "string", enum: ["untouched_leads", "properties_without_leads"] } }, ["query"]),
+  },
+  {
+    name: "get_today_actions",
+    description:
+      "Lista „Ce am de făcut azi” de pe Acasă: lead-uri de contactat, activități restante, vizionări, potriviri netrimise, anunțuri cu date lipsă, cu motivul fiecăreia.",
+    capability: "read:activities",
+    category: "habi",
+    kind: "read",
+    schema: z.object({ limit: searchLimit }),
+    parameters: objectSchema({ limit: { type: "integer" } }),
+  },
+  {
+    name: "get_help",
+    description:
+      "Caută în ghidurile Habitoo cum se face ceva în aplicație („cum adaug o proprietate”, „unde public pe portaluri”). Întoarce pașii din ghidurile potrivite. Dacă nu găsește nimic, nu există documentație despre asta.",
+    capability: "read:help",
+    category: "habi",
+    kind: "read",
+    schema: z.object({ topic: z.string().min(2).max(160) }),
+    parameters: objectSchema({ topic: { type: "string" } }, ["topic"]),
   },
 ] as const;
 

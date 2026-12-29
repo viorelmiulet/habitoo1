@@ -46,29 +46,30 @@ describe("sugestiile asistentului după pagină", () => {
   });
 });
 
-describe("rutarea mesajelor către funcțiile existente", () => {
+describe("HA2: orice mesaj scris liber ajunge la același asistent", () => {
   const home = assistantPageContext("/app");
   const property = assistantPageContext(`/app/properties/${PROPERTY}`);
-  it("textele de marketing merg la proprietatea curentă", () => {
-    expect(routeAssistantMessage("Scrie o descriere mai caldă", property)).toEqual({
-      kind: "marketing",
-      contentType: "listing",
-      channel: "site",
-    });
-    expect(routeAssistantMessage("Fă o postare de Facebook", property)).toMatchObject({
-      kind: "marketing",
-      contentType: "social_post",
-    });
-    expect(routeAssistantMessage("Scrie o descriere pentru HB-120", home)).toEqual({ kind: "manager" });
+  const lead = assistantPageContext("/app/leads", { lead: LEAD });
+  it("cuvintele din mesaj nu aleg calea, pe nicio pagină", () => {
+    for (const text of [
+      "Scrie o descriere mai caldă",
+      "Fă o postare de Facebook",
+      "Creează un follow-up pentru mâine",
+      "Fă o analiză ACP pentru HB-120",
+      "Ce apartamente cu 3 camere am?",
+      "și cel de 2 camere?",
+      "Ce am de făcut azi?",
+      "Cine are lead-uri neatinse în echipă?",
+    ]) {
+      for (const page of [home, property, lead]) expect(routeAssistantMessage(text, page)).toEqual({ kind: "chat" });
+    }
   });
-  it("acțiunile și lead-urile merg la agentul cu aprobare", () => {
-    expect(routeAssistantMessage("Creează un follow-up pentru mâine", home)).toEqual({ kind: "crm" });
-    expect(routeAssistantMessage("Ce i-aș putea spune?", assistantPageContext("/app/leads", { lead: LEAD }))).toEqual({ kind: "crm" });
-  });
-  it("ACP merge la manager, întrebările generale la conversație", () => {
-    expect(routeAssistantMessage("Fă o analiză ACP pentru HB-120", home)).toEqual({ kind: "manager" });
-    expect(routeAssistantMessage("Ce apartamente cu 3 camere am?", home)).toEqual({ kind: "chat" });
-    expect(routeAssistantMessage("Ce am de făcut azi?", home)).toEqual({ kind: "chat" });
+  it("butoanele de sugestii rămân scurtături", () => {
+    const routes = (page: ReturnType<typeof assistantPageContext>) => assistantSuggestions(page).map((item) => item.route.kind);
+    expect(routes(home)).toEqual(["daily", "chat"]);
+    expect(routes(property)).toEqual(["listing_check", "marketing", "marketing"]);
+    expect(routes(lead)).toEqual(["chat", "chat"]);
+    expect(routes(assistantPageContext("/app/calendar"))).toEqual(["chat", "chat"]);
   });
 });
 

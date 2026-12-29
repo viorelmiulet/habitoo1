@@ -67,7 +67,14 @@ export function toGeminiContents(messages: AiProviderMessage[]): GeminiContent[]
       });
     }
   }
-  return contents;
+  // Două mesaje la rând de la aceeași parte (rezultat de instrument urmat de o cerere scrisă) devin un singur tur.
+  const merged: GeminiContent[] = [];
+  for (const content of contents) {
+    const previous = merged[merged.length - 1];
+    if (previous && previous.role === content.role && content.role === "user") previous.parts.push(...content.parts);
+    else merged.push({ role: content.role, parts: [...content.parts] });
+  }
+  return merged;
 }
 
 export function toGeminiTools(tools: AiToolDeclaration[], googleSearch = false): Record<string, unknown>[] {
@@ -103,6 +110,7 @@ export function createGeminiProvider(
         systemInstruction: { parts: [{ text: request.system }] },
         contents: toGeminiContents(request.messages),
         tools: toGeminiTools(request.tools, request.googleSearch === true),
+        ...(request.toolChoice === "none" && request.tools.length > 0 ? { toolConfig: { functionCallingConfig: { mode: "NONE" } } } : {}),
         generationConfig: {
           temperature: 0.2,
           maxOutputTokens: request.maxOutputTokens ?? GEMINI_MAX_OUTPUT_TOKENS,
@@ -111,6 +119,8 @@ export function createGeminiProvider(
       };
 
       let response: Response | undefined;
+      // Un model care nu cunoaște nivelul de gândire cerut refuză cererea (400): se reia o dată cu nivelul obișnuit.
+      let downgraded = false;
       for (let attempt = 0; attempt < 2; attempt++) {
       try {
         response = await fetch(`${API_BASE}/${model}:generateContent`, {
@@ -129,6 +139,13 @@ export function createGeminiProvider(
           throw new AiProviderError("Serviciul AI nu a răspuns în timp util.", 504, true);
         }
         throw new AiProviderError("Serviciul AI nu a putut fi contactat.", undefined, true);
+      }
+      if (response.status === 400 && !downgraded && request.thinkingLevel && request.thinkingLevel !== "low" && !/^gemini-[12]\./.test(model)) {
+        downgraded = true;
+        body.generationConfig.thinkingConfig = geminiThinkingConfig(model);
+        console.error(`[ai] gemini 400 (${model}) cu nivelul de gândire ${request.thinkingLevel}, reiau cu nivelul obișnuit`);
+        attempt -= 1;
+        continue;
       }
       if (response.status !== 503 || attempt > 0 || request.retry503 === false) break;
       console.error(`[ai] gemini 503 (${model}), reîncerc o dată`);

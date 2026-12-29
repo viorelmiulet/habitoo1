@@ -20,7 +20,7 @@ export function habiSuggestions(page: AssistantPage): { label: string; message: 
   return assistantSuggestions(page).map(({ label, message }) => ({ label, message }));
 }
 
-/** O sugestie apăsată își păstrează ruta de pe site; un mesaj scris liber este rutat după cuvinte-cheie. */
+/** O sugestie apăsată își păstrează scurtătura de pe site; un mesaj scris liber ajunge mereu la același asistent. */
 export function habiRoute(message: string, page: AssistantPage): { route: AssistantRoute; typed: boolean } {
   const suggestion = assistantSuggestions(page).find((item) => item.message === message.trim());
   return suggestion ? { route: suggestion.route, typed: false } : { route: routeAssistantMessage(message, page), typed: true };

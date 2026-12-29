@@ -31,6 +31,7 @@ import {
   buildCrmProposal,
   crmActionIdempotencyKey,
   CRM_ACTION_LABELS,
+  CRM_TASK_KIND_LABELS,
   LEAD_STAGE_LABELS,
   isAllowedLeadTransition,
   type CrmActionChange,
@@ -81,6 +82,8 @@ export type CrmRunView = {
   execution: CrmWorkflowState["execution"];
   notes: string[];
   updatedAt: string;
+  /** Conversația lui Habi în care a fost propusă acțiunea, dacă a pornit de acolo. */
+  conversationId?: string | null;
 };
 
 export type CrmTurnResult = {
@@ -116,6 +119,7 @@ function view(row: {
     execution: state.execution ?? null,
     notes: state.notes ?? [],
     updatedAt: row.updated_at,
+    conversationId: state.conversationId ?? null,
   };
 }
 
@@ -147,7 +151,7 @@ async function persist(
  * actuală → valoarea nouă, responsabilul, termenul și motivul. Valorile
  * actuale sunt citite din baza de date, nu de la model.
  */
-async function describeProposal(
+export async function describeProposal(
   admin: Admin,
   actor: AiActor,
   tool: CrmActionTool,
@@ -342,7 +346,7 @@ async function describeProposal(
     };
   }
 
-  // create_task / create_note
+  // create_task / create_note / draft_client_message
   const leadId = (data["leadId"] as string | null) ?? null;
   const contactId = (data["contactId"] as string | null) ?? null;
   const propertyId = (data["propertyId"] as string | null) ?? null;
@@ -386,10 +390,27 @@ async function describeProposal(
     entityId = property.id;
   }
 
+  if (tool === "draft_client_message") {
+    const message = String(data["message"] ?? "");
+    changes.push({ field: "message", label: "Mesaj pentru client", from: null, to: message });
+    return {
+      ok: true,
+      proposal: buildCrmProposal({
+        tool,
+        args: data,
+        entity: { type: entityType, id: entityId, label },
+        changes,
+        reason,
+        warnings: ["Mesajul nu se trimite: se salvează ca notă, iar tu îl trimiți clientului."],
+      }),
+    };
+  }
+
   const dueAt = tool === "create_task" ? String(data["dueAt"]) : null;
+  const taskKind = String(data["kind"] ?? "task") as keyof typeof CRM_TASK_KIND_LABELS;
   changes.push({
     field: tool === "create_task" ? "activity" : "note",
-    label: tool === "create_task" ? "Activitate nouă" : "Notă nouă",
+    label: tool === "create_task" ? (taskKind === "task" ? "Activitate nouă" : `${CRM_TASK_KIND_LABELS[taskKind] ?? "Activitate"} nouă`) : "Notă nouă",
     from: null,
     to: String(data["title"]),
   });
@@ -738,6 +759,65 @@ export async function runCrmTurn(
       updated_at: new Date().toISOString(),
     }),
   };
+}
+
+/**
+ * Propunerea făcută de Habi în conversație, pusă în același flux de aprobare ca propunerile agentului CRM:
+ * o rulare SUSPENDATĂ, pe care o decid aceleași butoane „Aprobă” și „Respinge”. Nimic nu se execută aici.
+ */
+export async function suspendCrmProposal(
+  actor: AiActor,
+  input: {
+    question: string;
+    leadId?: string | null;
+    contactId?: string | null;
+    answer: string;
+    proposal: CrmActionProposal;
+    conversationId: string | null;
+    traceId?: string | null;
+  },
+): Promise<CrmRunView | null> {
+  const admin = await loadAdmin();
+  let state = initialCrmState({ question: input.question, leadId: input.leadId ?? null, contactId: input.contactId ?? null });
+  for (const step of ["authenticate", "resolve_organization", "classify_request", "build_context", "read_tools", "analyze", "respond"] as const) {
+    state = completeCrmStep(state, step);
+  }
+  state = {
+    ...state,
+    intent: "search",
+    answer: input.answer,
+    proposal: input.proposal,
+    step: "approval",
+    completed: [...new Set([...state.completed, "action_proposal"])] as typeof state.completed,
+    conversationId: input.conversationId,
+  };
+  const { data: created, error } = await admin
+    .from("ai_workflow_runs")
+    .insert({
+      organization_id: actor.organizationId,
+      user_id: actor.userId,
+      workflow: HABITOO_CRM_WORKFLOW,
+      status: statusOfCrmState(state),
+      current_step: state.step,
+      state: state as never,
+      pending_approval: input.proposal as never,
+      result: { answer: input.answer } as never,
+      trace_id: input.traceId ?? newTraceId(),
+    })
+    .select("id,status,current_step,state,updated_at")
+    .single();
+  if (error || !created) {
+    console.error("[ai-crm] proposal suspend failed", error?.message);
+    return null;
+  }
+  await logAiAudit({
+    organizationId: actor.organizationId,
+    actorId: actor.userId,
+    action: AI_AUDIT_ACTIONS.crmActionProposed,
+    conversationId: input.conversationId,
+    details: { tool: input.proposal.tool, entityId: input.proposal.entity.id, runId: created.id, traceId: input.traceId ?? null },
+  });
+  return view(created);
 }
 
 /**

@@ -18,7 +18,9 @@ export const AI_RATE_LIMITS = {
 export const AI_ORG_USAGE_CEILING = {
   windowSeconds: 3600,
   maxRequests: 250,
-  maxTokens: 400_000,
+  // HA2: o întrebare a lui Habi face mai mulți pași și trimite de circa 2,5 ori mai mult text; plafonul crește
+  // în aceeași măsură, ca același număr de întrebări pe oră să încapă sub el.
+  maxTokens: 1_000_000,
 } as const;
 
 export type AiOrgUsageSnapshot = {

@@ -122,6 +122,7 @@ export function parseMistralResponse(payload: unknown): AiGenerateResult {
     toolCalls,
     inputTokens: typeof usage?.["prompt_tokens"] === "number" ? usage["prompt_tokens"] : null,
     outputTokens: typeof usage?.["completion_tokens"] === "number" ? usage["completion_tokens"] : null,
+    ...(choice?.["finish_reason"] === "length" ? { truncated: true } : {}),
   };
 }
 
@@ -142,7 +143,7 @@ export function createMistralProvider(apiKey: string, model = MISTRAL_DEFAULT_MO
                 type: "function",
                 function: { name: tool.name, description: tool.description, parameters: tool.parameters },
               })),
-              tool_choice: "auto",
+              tool_choice: request.toolChoice === "none" ? "none" : "auto",
             }
           : {}),
       };

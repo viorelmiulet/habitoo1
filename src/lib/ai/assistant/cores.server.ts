@@ -86,38 +86,32 @@ async function finishExchange(
   await finishConversationExchange(actor, conversationId, answers);
 }
 
-/** Un mesaj către asistentul de conversație, prin gateway. */
+/**
+ * Un mesaj către Habi. Orice mesaj scris liber ajunge la același asistent, cu istoricul conversației, pagina deschisă
+ * și toate instrumentele la care utilizatorul are drept; cuvintele din mesaj nu aleg altă cale. `shortcut: "daily"`
+ * este butonul „Ce am de făcut azi?”: lista de pe Acasă, fără apel la AI.
+ */
 export async function chatTurnForUser(
   db: Db,
   userId: string,
-  data: { message: string; conversationId?: string | null | undefined; propertyId?: string | null | undefined },
+  data: {
+    message: string;
+    conversationId?: string | null | undefined;
+    propertyId?: string | null | undefined;
+    leadId?: string | null | undefined;
+    contactId?: string | null | undefined;
+    home?: boolean | undefined;
+    shortcut?: "daily" | null | undefined;
+  },
 ): Promise<AIResponse> {
-  const actor = await resolveActor(userId, false);
+  // Același rol ca la agentul CRM: administratorul agenției poate propune acțiuni pe lead-urile colegilor.
+  const actor = await resolveActor(userId, true);
   if (!actor) return emptyAiResponse("failed", NO_AGENCY);
 
   const blocked = await assistantBlocked(actor.organizationId);
   if (blocked) return emptyAiResponse("failed", blocked);
 
-  const { agencyQueryFor } = await import("@/lib/ai/agents/manager/agency-insights");
-  const agencyQuery = agencyQueryFor(data.message);
-  if (agencyQuery) {
-    const { data: allowed, error } = await db.rpc("has_role", { _user_id: userId, _role: "agency_admin" });
-    if (error || allowed !== true) return emptyAiResponse("failed", "Aceste întrebări sunt disponibile doar administratorului agenției.");
-    const { isAiFeatureEnabled } = await import("@/lib/ai/features/features.server");
-    if (!(await isAiFeatureEnabled(actor.organizationId, "ai_assistant"))) return emptyAiResponse("failed", "Funcția AI este dezactivată.");
-    const { readAgencyInsight } = await import("@/lib/ai/agents/manager/agency-insights.server");
-    const conversationId = await beginExchange(actor, data.conversationId ?? null, data.message);
-    try {
-      const result = await readAgencyInsight(db, actor.organizationId, agencyQuery);
-      const answer = [result.title, `Perioada: ${result.period}`, ...result.items.map((i) => `- [${i.label}](${i.href})`), result.items.length ? "" : "Niciun rezultat."].filter(Boolean).join("\n");
-      await finishExchange(actor, conversationId, [{ content: answer, contextUsed: ["lead", "property"] }]);
-      return { ...emptyAiResponse("ok"), answer, contextUsed: ["lead", "property"], confidence: "high", conversationId };
-    } catch {
-      return { ...emptyAiResponse("failed", "Datele agenției nu au putut fi încărcate."), conversationId };
-    }
-  }
-
-  if (/ce\s+am\s+de\s+f[aă]cut\s+(?:azi|ast[aă]zi)/i.test(data.message)) {
+  if (data.shortcut === "daily") {
     const { dailyActions } = await import("@/lib/daily-brief/service.server");
     const conversationId = await beginExchange(actor, data.conversationId ?? null, data.message);
     const result = await dailyActions(db, userId);
@@ -136,6 +130,10 @@ export async function chatTurnForUser(
     message: data.message,
     conversationId: data.conversationId ?? null,
     propertyId: data.propertyId ?? null,
+    leadId: data.leadId ?? null,
+    contactId: data.contactId ?? null,
+    home: data.home === true,
+    db,
   });
 }
 
@@ -237,7 +235,13 @@ export async function crmDecisionForUser(userId: string, runId: string, approved
   const blocked = await assistantBlocked(actor.organizationId);
   if (blocked) return { ok: false, message: blocked };
   const { resumeCrmWorkflow } = await import("@/lib/ai/agents/crm/runtime.server");
-  return resumeCrmWorkflow(actor, runId, approved);
+  const result = await resumeCrmWorkflow(actor, runId, approved);
+  // Rezultatul deciziei intră în conversația din care a pornit propunerea: Habi știe la întrebarea următoare ce s-a făcut.
+  if (result.ok && result.run.conversationId) {
+    const { crmDecisionText } = await import("@/lib/ai/assistant/turn-text");
+    await finishExchange(actor, result.run.conversationId, [{ content: crmDecisionText(result.run) }]);
+  }
+  return result;
 }
 
 /** Rulările proprii ale agentului CRM, cu starea persistată. */

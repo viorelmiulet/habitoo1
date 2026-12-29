@@ -20,6 +20,7 @@ export const CRM_ACTION_TOOLS = [
   "create_client_property_match",
   "generate_property_description",
   "generate_offer_draft",
+  "draft_client_message",
 ] as const;
 
 export type CrmActionTool = (typeof CRM_ACTION_TOOLS)[number];
@@ -71,6 +72,16 @@ const uuid = z.string().uuid();
 
 export const CRM_TASK_PRIORITIES = ["low", "normal", "high"] as const;
 
+/** Felul activității propuse: sarcină sau o programare (apel, întâlnire, vizionare, follow-up). */
+export const CRM_TASK_KINDS = ["task", "call", "meeting", "viewing", "followup"] as const;
+export const CRM_TASK_KIND_LABELS: Record<(typeof CRM_TASK_KINDS)[number], string> = {
+  task: "Sarcină",
+  call: "Apel",
+  meeting: "Întâlnire",
+  viewing: "Vizionare",
+  followup: "Follow-up",
+};
+
 export const CRM_ACTION_SCHEMAS: Record<CrmActionTool, z.ZodTypeAny> = {
   create_task: z.object({
     leadId: uuid.nullable().optional(),
@@ -79,6 +90,7 @@ export const CRM_ACTION_SCHEMAS: Record<CrmActionTool, z.ZodTypeAny> = {
     assigneeId: uuid.nullable().optional(),
     title: z.string().min(3).max(160),
     dueAt: z.string().min(8).max(40),
+    kind: z.enum(CRM_TASK_KINDS).nullable().optional(),
     priority: z.enum(CRM_TASK_PRIORITIES).nullable().optional(),
     description: z.string().max(1000).nullable().optional(),
   }),
@@ -122,12 +134,19 @@ export const CRM_ACTION_SCHEMAS: Record<CrmActionTool, z.ZodTypeAny> = {
     draft: z.string().min(40).max(4000),
     title: z.string().min(3).max(160).nullable().optional(),
   }),
+  draft_client_message: z.object({
+    leadId: uuid.nullable().optional(),
+    contactId: uuid.nullable().optional(),
+    propertyId: uuid.nullable().optional(),
+    message: z.string().min(10).max(1500),
+  }),
 };
 
 /** Ciornele nu suprascriu nimic publicat: se salvează ca text separat. */
 export const CRM_DRAFT_ACTIONS: readonly CrmActionTool[] = [
   "generate_property_description",
   "generate_offer_draft",
+  "draft_client_message",
 ];
 
 export function isCrmDraftAction(tool: CrmActionTool): boolean {
@@ -169,6 +188,9 @@ export function validateCrmAction(
       return { ok: false, message: "Acțiunea trebuie legată de un lead, client sau proprietate." };
     }
   }
+  if (tool === "draft_client_message" && !data["leadId"] && !data["contactId"]) {
+    return { ok: false, message: "Mesajul trebuie legat de un lead sau de un client." };
+  }
   if (tool === "create_task") {
     const due = Date.parse(String(data["dueAt"]));
     if (!Number.isFinite(due)) {
@@ -209,6 +231,7 @@ export function crmActionIdempotencyKey(
     String(args["stage"] ?? ""),
     String(args["assigneeId"] ?? ""),
     String(args["title"] ?? ""),
+    String(args["message"] ?? "").slice(0, 80),
     day,
   ];
   return parts.join("|");
@@ -223,6 +246,7 @@ export const CRM_ACTION_LABELS: Record<CrmActionTool, string> = {
   create_client_property_match: "Înregistrare potrivire client ↔ proprietate",
   generate_property_description: "Ciornă de descriere pentru proprietate",
   generate_offer_draft: "Ciornă de ofertă",
+  draft_client_message: "Mesaj pregătit pentru client",
 };
 
 export const LEAD_STAGE_LABELS: Record<string, string> = {

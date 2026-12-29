@@ -16248,6 +16248,7 @@ export type Database = {
         Args: { p_month: string; p_org: string }
         Returns: number
       }
+      ai_find_properties: { Args: { _f: Json; _org: string }; Returns: Json }
       ai_media_monthly_usage: {
         Args: Record<PropertyKey, never>
         Returns: Json

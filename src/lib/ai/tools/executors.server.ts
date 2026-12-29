@@ -116,7 +116,40 @@ export type AiToolExecutionOptions = {
    * indicator: vine din codul serverului, nu din argumentele tool-ului.
    */
   approvalGranted?: boolean;
+  /**
+   * Clientul utilizatorului (Habi). Cu el, citirile respectă regulile de acces ale bazei de date, ca ecranele, iar
+   * orice ID primit de la model trebuie să fie vizibil utilizatorului. Fără el, citirea rămâne filtrată pe agenție.
+   */
+  db?: unknown;
 };
+
+/** Ce înregistrare numește fiecare parametru de tip ID. */
+const VISIBLE_ID_TABLES = {
+  propertyId: "properties",
+  leadId: "leads",
+  contactId: "contacts",
+  clientId: "contacts",
+  requestId: "requests",
+  analysisId: "acp_analyses",
+  developmentId: "developments",
+} as const;
+
+export const AI_RECORD_NOT_VISIBLE = "Înregistrarea nu există sau nu ai acces la ea.";
+
+/**
+ * `null` când fiecare ID din argumente este al unei înregistrări pe care utilizatorul o vede; altfel mesajul de refuz.
+ * Un ID cunoscut din altă agenție sau al unui coleg, la care ecranul nu dă acces, nu ajunge la niciun instrument.
+ */
+export async function hiddenRecordMessage(db: unknown, actor: AiActor, args: Record<string, unknown>): Promise<string | null> {
+  const client = db as Awaited<ReturnType<typeof loadAdmin>>;
+  for (const [key, table] of Object.entries(VISIBLE_ID_TABLES)) {
+    const id = args[key];
+    if (typeof id !== "string" || id === "") continue;
+    const { data, error } = await client.from(table).select("id").eq("id", id).eq("organization_id", actor.organizationId).maybeSingle();
+    if (error || !data) return AI_RECORD_NOT_VISIBLE;
+  }
+  return null;
+}
 
 async function runTool(
   tool: AiToolDefinition,
@@ -130,10 +163,15 @@ async function runTool(
       approvalGranted: options.approvalGranted === true,
     });
   }
+  if (tool.category === "habi") {
+    const { runHabiTool } = await import("./habi.server");
+    return runHabiTool(actor, tool.name, args, tool.capability, options.db);
+  }
   if (tool.category === "crm") {
     const { runCrmTool } = await import("@/lib/ai/agents/crm/tools.server");
     return runCrmTool(actor, tool.name, args, tool.capability, {
       approvalGranted: options.approvalGranted === true,
+      ...(options.db ? { db: options.db } : {}),
     });
   }
   if (tool.category === "marketing") {
@@ -142,7 +180,8 @@ async function runTool(
       approvalGranted: options.approvalGranted === true,
     });
   }
-  const admin = await loadAdmin();
+  // Cu clientul utilizatorului (Habi), citirea trece prin regulile de acces; altfel rămâne pe agenție.
+  const admin = (options.db as Awaited<ReturnType<typeof loadAdmin>> | undefined) ?? (await loadAdmin());
   const org = actor.organizationId;
   const capability = tool.capability;
 
@@ -544,6 +583,10 @@ export async function executeAiTool(
   }
 
   try {
+    if (options.db && tool.kind === "read") {
+      const hidden = await hiddenRecordMessage(options.db, actor, parsed.data as Record<string, unknown>);
+      if (hidden) return { ok: false, error: hidden, code: "not_found" };
+    }
     const result = await runTool(tool, actor, parsed.data as Record<string, unknown>, options);
     if (!result.ok) return result;
     return { ...result, data: sanitizeCrmValue(result.data) };

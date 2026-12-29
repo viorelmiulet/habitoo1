@@ -176,14 +176,12 @@ describe("bula asistentului AI", () => {
   });
 
   it("o acțiune propusă nu se execută fără aprobare", async () => {
-    m.ask.mockResolvedValue({
+    // HA2: propunerea vine de la același asistent ca orice alt răspuns, nu de la o cale separată.
+    m.send.mockResolvedValue({
       status: "ok",
       answer: "Am pregătit un follow-up.",
       warnings: [],
-      sources: [],
-      toolCalls: [],
-      contextUsed: [],
-      intent: "action",
+      conversationId: null,
       run: {
         id: "run-1",
         status: "suspended",
@@ -207,7 +205,9 @@ describe("bula asistentului AI", () => {
     });
     await openOn("/app");
     await click("Lead-uri fără follow-up");
-    expect(m.ask).toHaveBeenCalledTimes(1);
+    expect(m.send).toHaveBeenCalledTimes(1);
+    expect(m.send).toHaveBeenCalledWith({ data: expect.objectContaining({ message: "Ce lead-uri nu au primit follow-up?", home: true, shortcut: null }) });
+    expect(m.ask).not.toHaveBeenCalled();
     expect(document.querySelector('[data-testid="assistant-approval"]')).not.toBeNull();
     expect(document.body.textContent).toContain("Așteaptă aprobarea ta");
     expect(m.decide).not.toHaveBeenCalled();
@@ -262,18 +262,43 @@ describe("HA1: conversația ținută minte", () => {
   });
 
   it("întrebarea următoare merge în aceeași conversație, pe orice rută, până la „Conversație nouă”", async () => {
-    m.ask.mockResolvedValue({ status: "ok", answer: "Două lead-uri.", warnings: [], sources: [], toolCalls: [], contextUsed: [], intent: "search", run: null, conversationId: CONVERSATION });
     m.send.mockResolvedValue({ status: "ok", answer: "Trei sarcini.", warnings: [], conversationId: CONVERSATION });
     await openOn("/app");
     await click("Lead-uri fără follow-up");
-    expect(m.ask).toHaveBeenCalledWith({ data: expect.objectContaining({ conversationId: null }) });
+    expect(m.send).toHaveBeenCalledWith({ data: expect.objectContaining({ conversationId: null, shortcut: null }) });
     expect(window.localStorage.getItem("habi:conversation")).toBe(CONVERSATION);
     await click("Ce am de făcut azi?");
-    expect(m.send).toHaveBeenCalledWith({ data: expect.objectContaining({ conversationId: CONVERSATION }) });
+    expect(m.send).toHaveBeenLastCalledWith({ data: expect.objectContaining({ conversationId: CONVERSATION, shortcut: "daily" }) });
+    expect(m.ask).not.toHaveBeenCalled();
+    expect(m.runPlan).not.toHaveBeenCalled();
     await click("Conversație nouă");
     expect(window.localStorage.getItem("habi:conversation")).toBeNull();
     await click("Ce am de făcut azi?");
     expect(m.send).toHaveBeenLastCalledWith({ data: expect.objectContaining({ conversationId: null }) });
+  });
+
+  it("HA2: un mesaj scris liber pleacă la același asistent, cu pagina deschisă, de pe Acasă și de pe fișa unui lead", async () => {
+    m.send.mockResolvedValue({ status: "ok", answer: "Unul singur.", warnings: [], conversationId: CONVERSATION });
+    const type = async (text: string) => {
+      const field = document.querySelector<HTMLTextAreaElement>('[data-testid="assistant-panel"] textarea');
+      expect(field).not.toBeNull();
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value")?.set;
+        setter?.call(field, text);
+        field?.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await click("Trimite");
+    };
+    await openOn("/app");
+    await type("Creează un follow-up pentru mâine și fă o analiză ACP");
+    expect(m.send).toHaveBeenLastCalledWith({ data: expect.objectContaining({ message: "Creează un follow-up pentru mâine și fă o analiză ACP", home: true, leadId: null, shortcut: null }) });
+    unmountAll();
+    await openOn("/app/leads", { lead: LEAD });
+    await type("și cel de 2 camere?");
+    expect(m.send).toHaveBeenLastCalledWith({ data: expect.objectContaining({ message: "și cel de 2 camere?", home: false, leadId: LEAD, shortcut: null }) });
+    expect(m.ask).not.toHaveBeenCalled();
+    expect(m.runPlan).not.toHaveBeenCalled();
+    expect(m.generate).not.toHaveBeenCalled();
   });
 
   it("o conversație se șterge numai după confirmare", async () => {

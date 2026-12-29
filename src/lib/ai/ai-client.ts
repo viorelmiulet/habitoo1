@@ -25,4 +25,6 @@ export type AIResponseLike = {
   warnings: string[];
   conversationId: string | null;
   message?: string;
+  /** Acțiunea propusă în acest răspuns, care așteaptă aprobarea. */
+  run?: import("./agents/crm/runtime.server").CrmRunView;
 };

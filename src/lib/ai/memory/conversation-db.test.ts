@@ -307,9 +307,11 @@ describe("HA1: cererea trimisă de aplicația de telefon", () => {
     expect((await chatConversationForUser(AGENT, conversationId)).map((m) => m.role)).toEqual(["user", "assistant", "user", "assistant"]);
   });
 
-  it("un răspuns al agentului CRM intră în aceeași conversație și este cunoscut la întrebarea următoare", async () => {
+  it("HA2: o întrebare despre lead-uri merge la același asistent, iar răspunsul este cunoscut la întrebarea următoare", async () => {
+    ai.next = answerWith("Lead-ul prioritar este Client Inventat.", [{ type: "lead", id: "00000000-0000-4000-8000-000000000701", label: "Client Inventat" }]);
     const first = await runMobileHabiTurn(db(), AGENT, { message: "Care sunt lead-urile mele prioritare azi?", conversationId: null });
-    expect(ai.crm).toEqual(["Care sunt lead-urile mele prioritare azi?"]);
+    // Calea separată a agentului CRM nu mai este aleasă după cuvintele din mesaj.
+    expect(ai.crm).toEqual([]);
     const conversationId = first.conversationId as string;
     expect(conversationId).toMatch(/^[0-9a-f-]{36}$/);
     expect((await messages(conversationId)).map((m) => [m.role, m.content])).toEqual([

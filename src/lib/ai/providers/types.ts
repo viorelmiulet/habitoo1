@@ -54,7 +54,9 @@ export type AiGenerateRequest = {
   signal?: AbortSignal;
   timeoutMs?: number;
   retry503?: boolean;
-  thinkingLevel?: "low";
+  thinkingLevel?: "low" | "medium" | "high";
+  /** `none` = modelul răspunde în text, fără să mai ceară instrumente (răspunsul de final). */
+  toolChoice?: "none";
 };
 
 export type AiGenerateResult = {
@@ -70,6 +72,8 @@ export type AiGenerateResult = {
   outputTokens: number | null;
   /** Surse și susțineri Google Search, numai când grounding-ul este cerut. */
   grounding?: AiGroundingMetadata;
+  /** Răspunsul s-a oprit la limita de lungime: textul este incomplet. */
+  truncated?: boolean;
   /** Unmodified provider blocks, held in memory only for tool continuation. */
   rawAssistantContent?: Record<string, unknown>[];
 };
