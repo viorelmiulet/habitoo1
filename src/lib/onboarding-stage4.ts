@@ -24,7 +24,7 @@ export const stage4Guides:GuideDefinition[]=[
   {id:'consent',title:'Acordul proprietarului',text:'Importă numai după ce ai obținut acordul proprietarului. Deschiderea acestei ferestre nu importă nimic.',selector:'[role="alertdialog"]'},
   {id:'data',title:'Ce se importă',text:'Se preiau datele anunțului și descrierea, iar fotografiile accesibile se copiază în ordinea sursei.'},
   {id:'draft',title:'Ciornă, fără publicare',text:'Rezultă o proprietate ciornă cu tine ca agent. Sursa, linkul și confirmarea acordului rămân în notele interne.'},
-  {id:'duplicate',title:'Fără dubluri în agenție',text:'Același anunț se importă o singură dată per agenție. Importat deschide proprietatea deja creată.'},
+  {id:'duplicate',title:'Fără dubluri în agenție',text:'Același anunț se importă o singură dată în aceeași agenție. Importat deschide proprietatea deja creată.'},
   {id:'stop',title:'Ne oprim înainte de confirmare',text:'Da pornește importul real; Nu închide fără import. Ghidul nu apasă Da și nu confirmă acordul în locul tău.',selector:'[role="alertdialog"]'},
  ]},
  {id:'acp-new',title:'ACP — analiză nouă',group:'ACP',path:'/app/acp/new',roles,steps:[

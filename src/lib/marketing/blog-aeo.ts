@@ -1,3 +1,4 @@
+import { splitSentences } from "./sentences";
 import type { BlogFaq, BlogPost } from "@/lib/blog";
 import { FEATURE_PAGES } from "./feature-pages";
 
@@ -42,7 +43,7 @@ export function normalizeSummaryPoints(value: unknown): string[] {
 
 export function blogAnswer(excerpt: string | null | undefined, html: string): string {
   const source = excerpt?.trim() || strip(html.match(/<p>([\s\S]*?)<\/p>/)?.[1] ?? "");
-  const sentences = source.match(/[^.!?]+[.!?]+/g) ?? [source];
+  const sentences = splitSentences(source);
   return sentences.slice(0, 3).join(" ").replace(/\s+/g, " ").trim();
 }
 

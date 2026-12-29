@@ -89,7 +89,7 @@ const included = [
   "Matching automat cerere ↔ proprietate",
   "Activități, calendar și notificări",
   "Dashboard pe rol, obiective și rapoarte",
-  "Echipă, roluri și date izolate per agenție",
+  "Echipă, roluri și date separate pentru fiecare agenție",
   "Căutare globală și adăugare rapidă",
 ];
 
@@ -151,7 +151,7 @@ function PlanCard({ plan: p, cycle }: { plan: (typeof plans)[number]; cycle: Cyc
       </div>
       <p className="mt-3 text-sm leading-relaxed ds-text-2 xl:min-h-[4.5rem]">{p.audience}</p>
       <p className="mt-8 flex flex-wrap items-baseline gap-x-1.5 font-display text-5xl font-bold tracking-[-0.04em]">
-        <SwapText value={`${shown.amount} €`} />
+        <SwapText value={`${shown.amount} €`} />{" "}
         <span className="font-sans text-base font-normal tracking-normal whitespace-nowrap ds-text-2"><SwapText cross={false} value={shown.unit} /></span>
       </p>
       <p className="mt-3 min-h-8 font-mono text-xs ds-text-3 xl:min-h-12">

@@ -52,6 +52,7 @@ export const mobileAppFeatures = [
 export const mobileAppFeatureNotes = [
   "Butonul „+” din bara de jos adaugă rapid o proprietate, un contact, un lead, o cerere, o activitate sau o vizionare.",
   "Funcțiile AI apar în aplicație când sunt pornite pentru agenția ta.",
+  "Tot din aplicație pregătești și semnezi contracte și vezi rapoartele, comisioanele și obiectivele. Administratorul agenției are și agenții, setările agenției și tichetele de suport.",
 ] as const;
 
 export const MOBILE_APP_STEPS_TITLE = "Trei pași";
@@ -72,7 +73,7 @@ export const mobileAppShotAlts = [
 
 export const MOBILE_APP_SITE_TITLE = "Ce faci în continuare pe site";
 export const MOBILE_APP_SITE_TEXT =
-  "Setările agenției, echipa, activarea portalurilor, contractele și rapoartele se fac pe site. Site-ul funcționează și în browserul telefonului, fără instalare.";
+  "Activarea și conectarea portalurilor, abonamentul, rolurile echipei, exporturile din rapoarte și editarea textului unui contract se fac pe site. Site-ul funcționează și în browserul telefonului, fără instalare.";
 
 export const mobileAppFaq: FaqItem[] = [
   { q: "Aplicația este gratuită?", a: "Da. Aplicația se descarcă gratuit din Google Play și se folosește cu contul tău Habitoo, fără cost suplimentar." },
@@ -80,7 +81,7 @@ export const mobileAppFaq: FaqItem[] = [
   { q: "Există aplicație și pentru iPhone?", a: "Versiunea pentru iPhone este în pregătire. Până atunci, Habitoo funcționează în browserul telefonului, fără instalare." },
   { q: "Datele din aplicație sunt aceleași ca pe site?", a: "Da. Aplicația și site-ul folosesc același cont, deci ce adaugi sau schimbi pe telefon apare și pe calculator." },
   { q: "Pot publica anunțuri pe portaluri din aplicație?", a: "Da. Din fișa proprietății bifezi portalurile și apeși „Publică”. Portalurile se activează și se conectează din Setări, pe site." },
-  { q: "Ce nu pot face din aplicație?", a: "Setările agenției, echipa, activarea portalurilor, contractele și rapoartele se fac pe site." },
+  { q: "Ce nu pot face din aplicație?", a: "Activarea și conectarea portalurilor, abonamentul, rolurile echipei, exporturile din rapoarte și editarea textului unui contract se fac pe site." },
   { q: "Pe ce telefoane funcționează?", a: "Pe telefoane cu Android 8.0 sau mai nou." },
 ];
 

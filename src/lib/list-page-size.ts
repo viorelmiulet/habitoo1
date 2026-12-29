@@ -13,13 +13,13 @@ export function normalizeListPageSize(value: unknown): ListPageSize {
   return isListPageSize(n) ? n : DEFAULT_LIST_PAGE_SIZE;
 }
 
-/** „51–100 din 1.240 rezultate” — page este 1-based. */
+/** „51–100 din 1.240 de rezultate” — page este 1-based. */
 export function pageRangeLabel(page: number, pageSize: number, total: number): string {
   const fmt = (n: number) => new Intl.NumberFormat("ro-RO").format(n);
   if (total <= 0) return "0 rezultate";
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
-  return `${fmt(from)}–${fmt(to)} din ${fmt(total)} ${total === 1 ? "rezultat" : "rezultate"}`;
+  return `${fmt(from)}–${fmt(to)} din ${fmt(total)} ${total === 1 ? "rezultat" : `${total % 100 === 0 || total % 100 >= 20 ? "de " : ""}rezultate`}`;
 }
 
 /** Paginare numerotată: prima, ultima și paginile din jurul celei curente. */

@@ -347,7 +347,7 @@ function SettingsPage() {
       <div className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
         <PageHeader
           title="Setări"
-          description="Profilul tău, accesul la cont și, pentru manager, toate datele agenției."
+          description="Profilul tău, accesul la cont și, pentru administrator, toate datele agenției."
         />
         {user?.organization ? (
           <div className="hidden min-w-0 items-center gap-3 rounded-[20px] border border-border/70 bg-card px-4 py-2 shadow-sm sm:flex">

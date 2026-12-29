@@ -53,7 +53,7 @@ export function HomePricingSection() {
                 {featured ? <span className="absolute top-6 right-6 rounded-full bg-[color:var(--ds-cyan)] px-2.5 py-1 font-mono text-[10px] font-medium tracking-wider text-[color:var(--ds-cyan-ink)] uppercase">Recomandat</span> : null}
                 <h3 className={cn("text-xl font-semibold", featured ? "text-navy-foreground" : "text-navy")}>{PLAN_LABELS[key]}</h3>
                 <p className={cn("mt-5 flex flex-wrap items-baseline gap-x-1.5 text-5xl font-bold font-display tracking-[-0.04em]", featured ? "text-navy-foreground" : "text-navy")}>
-                  {shown.amount} €
+                  {shown.amount} €{" "}
                   <span className={cn("text-base font-medium whitespace-nowrap", featured ? "text-navy-muted" : "text-muted-foreground")}>{shown.unit}</span>
                 </p>
                 <p className={cn("mt-2 text-sm", cycle === "annual" && "sm:min-h-10 xl:min-h-[3.75rem]", featured ? "text-navy-muted" : "text-muted-foreground")}>

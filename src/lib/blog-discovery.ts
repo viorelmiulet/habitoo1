@@ -3,6 +3,7 @@ import { DYNAMIC_INTEGRATION_PAGES, INTEGRATION_PAGES, joinNames, publicNonPorta
 import type { BlogStatus } from "@/lib/blog";
 import { PLAN_KEYS, PLAN_NAMES_LIST, planLlmsLine } from "@/lib/marketing/plan-copy";
 import { marketSourceName } from "@/lib/market/sources";
+import { countPhrase, thousands } from "@/lib/ro-numbers";
 import { SITE_NAME, LEGAL_NAME, COMPANY_TAX_ID, COMPANY_REGISTER_ID, FACEBOOK_URL, GOOGLE_PROFILE_URL } from "@/components/marketing/public-identity";
 import { ANDROID_APP_URL } from "@/components/marketing/mobile-app-content";
 import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY } from "@/components/marketing/structured-data";
@@ -148,7 +149,7 @@ ${hasPartners ? `- [Agenții partenere Habitoo](${BLOG_SITE_URL}/agentii): Agen�
 - Publicare pe ${publicPortalListText(dynamicPages.map((page) => page.definition))}${otherPages.length ? `; separat, ${joinNames(otherPages)}` : ""}
 - Ansambluri rezidențiale: unități, investiții pe Storia și portaluri alese pe ansamblu
 - WhatsApp: conversațiile cu clienții, în același loc
-- Anunțuri de la proprietari: adunate automat din Storia, OLX, Romimo, Imoradar24 și Anuntul.ro, cu filtre pe județ, oraș și zone; importul în portofoliu se face doar după confirmarea acordului proprietarului
+- Anunțuri de la proprietari: adunate automat din Storia, OLX, Romimo, Imoradar24, Anuntul.ro și HomeZZ, cu filtre pe județ, oraș și zone; importul în portofoliu se face doar după confirmarea acordului proprietarului
 - Analiză comparativă de piață (ACP) din ofertele active
 - Funcții AI: Habi – asistentul AI (întrebări despre clienți, cereri, lead-uri și priorități), AI Marketing (titluri, descrieri și postări pentru anunțuri), Studio AI (îmbunătățirea pozelor, video din poză, imagini de marketing), voce AI în română pentru videoclipuri, comentariu AI în analiza comparativă de preț și citirea automată a actelor de identitate în contracte; AI-ul propune, agentul aprobă
 - Colaborare între agenții (de tip MLS), cu comision stabilit
@@ -158,8 +159,8 @@ ${hasPartners ? `- [Agenții partenere Habitoo](${BLOG_SITE_URL}/agentii): Agen�
 - Aplicație pentru Android, disponibilă în Google Play (${ANDROID_APP_URL}): programul zilei, lead-uri, clienți și proprietăți, cu poze și publicare pe portaluri din telefon; se folosește cu același cont ca pe site
 
 ${statistics ? `## Cifre (generate automat)
-- La ${today}, Habitoo avea ${total} anunțuri active de la proprietari, din ${sources.length} surse: ${sources.map((row) => `${marketSourceName(row.source)} (${row.count})`).join(", ") || "niciuna"}.
-- ${statistics.market_active} oferte de piață active folosite în analizele comparative.
+- La ${today}, Habitoo avea ${countPhrase(total, "anunț activ", "anunțuri active")} de la proprietari, din ${countPhrase(sources.length, "sursă", "surse")}: ${sources.map((row) => `${marketSourceName(row.source)} (${thousands(row.count)})`).join(", ") || "niciuna"}.
+- ${countPhrase(statistics.market_active, "ofertă de piață activă folosită", "oferte de piață active folosite")} în analizele comparative.
 ` : ""}
 ## Ce nu face Habitoo
 - Nu are încă aplicație pentru iPhone (este în pregătire); în browser funcționează pe telefon, tabletă și calculator.

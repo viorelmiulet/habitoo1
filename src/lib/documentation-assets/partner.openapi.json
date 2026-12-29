@@ -1699,7 +1699,7 @@
     "/listings": {
       "get": {
         "summary": "Inventarul anunțurilor",
-        "description": "Ordine stabilă după actualizare și identificator. Retragerile se păstrează 30 zile.",
+        "description": "Ordine stabilă după actualizare și identificator. Retragerile se păstrează 30 de zile.",
         "security": [
           {
             "PartnerBearer": []
@@ -4231,7 +4231,7 @@
     "/changes": {
       "get": {
         "summary": "Flux de modificări",
-        "description": "Evenimente crescătoare după seq, păstrate 90 zile. Salvează next_cursor numai după aplicarea paginii.",
+        "description": "Evenimente crescătoare după seq, păstrate 90 de zile. Salvează next_cursor numai după aplicarea paginii.",
         "security": [
           {
             "PartnerBearer": []
@@ -4611,7 +4611,7 @@
     "/listings/{id}/publication": {
       "post": {
         "summary": "Starea publicării",
-        "description": "Acceptă anunțuri vizibile acum sau retrase în ultimele 30 zile. O stare mai veche nu suprascrie starea nouă. Test: id este identificatorul înregistrării de feedback, nu listing_id.",
+        "description": "Acceptă anunțuri vizibile acum sau retrase în ultimele 30 de zile. O stare mai veche nu suprascrie starea nouă. Test: id este identificatorul înregistrării de feedback, nu listing_id.",
         "security": [
           {
             "PartnerBearer": []
@@ -4632,7 +4632,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
-            "description": "1–200 caractere ASCII vizibile; unic per operație, păstrat 24 ore. Reîncercarea păstrează metoda, URL-ul, Content-Type și corpul brut identice.",
+            "description": "1–200 de caractere ASCII vizibile; unic per operație, păstrat 24 de ore. Reîncercarea păstrează metoda, URL-ul, Content-Type și corpul brut identice.",
             "schema": {
               "type": "string",
               "minLength": 1,
@@ -5134,7 +5134,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
-            "description": "1–200 caractere ASCII vizibile; unic per operație, păstrat 24 ore. Reîncercarea păstrează metoda, URL-ul, Content-Type și corpul brut identice.",
+            "description": "1–200 de caractere ASCII vizibile; unic per operație, păstrat 24 de ore. Reîncercarea păstrează metoda, URL-ul, Content-Type și corpul brut identice.",
             "schema": {
               "type": "string",
               "minLength": 1,
@@ -5740,7 +5740,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
-            "description": "1–200 caractere ASCII vizibile; unic per operație, păstrat 24 ore. Reîncercarea păstrează metoda, URL-ul, Content-Type și corpul brut identice.",
+            "description": "1–200 de caractere ASCII vizibile; unic per operație, păstrat 24 de ore. Reîncercarea păstrează metoda, URL-ul, Content-Type și corpul brut identice.",
             "schema": {
               "type": "string",
               "minLength": 1,
@@ -6230,7 +6230,7 @@
     "/stats": {
       "post": {
         "summary": "Statistici zilnice",
-        "description": "Maximum 500 rânduri; valorile suprascriu ziua, fără adunare la retrimitere. Anunț accesibil acum sau retras în ultimele 30 zile. Corpul este limitat la 1 MiB.",
+        "description": "Maximum 500 de rânduri; valorile suprascriu ziua, fără adunare la retrimitere. Anunț accesibil acum sau retras în ultimele 30 de zile. Corpul este limitat la 1 MiB.",
         "security": [
           {
             "PartnerBearer": []
@@ -6241,7 +6241,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
-            "description": "1–200 caractere ASCII vizibile; unic per operație, păstrat 24 ore. Reîncercarea păstrează metoda, URL-ul, Content-Type și corpul brut identice.",
+            "description": "1–200 de caractere ASCII vizibile; unic per operație, păstrat 24 de ore. Reîncercarea păstrează metoda, URL-ul, Content-Type și corpul brut identice.",
             "schema": {
               "type": "string",
               "minLength": 1,
@@ -6745,7 +6745,7 @@
     "/sandbox/simulate": {
       "post": {
         "summary": "Simulează o modificare demo",
-        "description": "Doar test; live primește 403. Generează eveniment în /changes. Corpul este limitat la 1000 caractere.",
+        "description": "Doar test; live primește 403. Generează eveniment în /changes. Corpul este limitat la 1.000 de caractere.",
         "security": [
           {
             "PartnerBearer": []
@@ -6756,7 +6756,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
-            "description": "1–200 caractere ASCII vizibile; unic per operație, păstrat 24 ore. Reîncercarea păstrează metoda, URL-ul, Content-Type și corpul brut identice.",
+            "description": "1–200 de caractere ASCII vizibile; unic per operație, păstrat 24 de ore. Reîncercarea păstrează metoda, URL-ul, Content-Type și corpul brut identice.",
             "schema": {
               "type": "string",
               "minLength": 1,
@@ -7276,7 +7276,7 @@
     "/sandbox/reset": {
       "post": {
         "summary": "Resetează datele demo",
-        "description": "Restaurează 12 anunțuri, 2 agenți și ansamblul demo (3 anunțuri atașate) pentru portalul curent. Șterge feedbackul demo, nu datele reale. Corpul este limitat la 1000 caractere.",
+        "description": "Restaurează 12 anunțuri, 2 agenți și ansamblul demo (3 anunțuri atașate) pentru portalul curent. Șterge feedbackul demo, nu datele reale. Corpul este limitat la 1.000 de caractere.",
         "security": [
           {
             "PartnerBearer": []
@@ -7287,7 +7287,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
-            "description": "1–200 caractere ASCII vizibile; unic per operație, păstrat 24 ore. Reîncercarea păstrează metoda, URL-ul, Content-Type și corpul brut identice.",
+            "description": "1–200 de caractere ASCII vizibile; unic per operație, păstrat 24 de ore. Reîncercarea păstrează metoda, URL-ul, Content-Type și corpul brut identice.",
             "schema": {
               "type": "string",
               "minLength": 1,
@@ -8953,7 +8953,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
-            "description": "1–200 caractere ASCII vizibile; unic per operație, păstrat 24 ore. Reîncercarea păstrează metoda, URL-ul, Content-Type și corpul brut identice.",
+            "description": "1–200 de caractere ASCII vizibile; unic per operație, păstrat 24 de ore. Reîncercarea păstrează metoda, URL-ul, Content-Type și corpul brut identice.",
             "schema": {
               "type": "string",
               "minLength": 1,
@@ -12410,7 +12410,7 @@
             "type": "string",
             "format": "uri",
             "maxLength": 2048,
-            "description": "HTTPS public sur portul 443, fără credențiale, IP literal sau redirecționări. A și AAAA verificate prin DNS-over-HTTPS la salvare și livrare; orice adresă nepublică este respinsă."
+            "description": "HTTPS public sur portul 443, fără date de autentificare, IP literal sau redirecționări. A și AAAA verificate prin DNS-over-HTTPS la salvare și livrare; orice adresă nepublică este respinsă."
           },
           "events": {
             "type": "array",
@@ -12537,7 +12537,7 @@
           "secret": {
             "type": "string",
             "pattern": "^[a-f0-9]{64}$",
-            "description": "32 bytes hex, afișat numai la prima setare sau rotate_secret. Pentru HMAC se decodează hex în 32 bytes, nu se folosește șirul hex ca text."
+            "description": "32 de bytes hex, afișat numai la prima setare sau rotate_secret. Pentru HMAC se decodează hex în 32 de bytes, nu se folosește șirul hex ca text."
           }
         },
         "required": [

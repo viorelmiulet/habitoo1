@@ -146,7 +146,7 @@ describe("paginile existente despre telefon anunță aplicația de Android", () 
 
   it("„Habitoo pe telefon” spune că există aplicația din Google Play", () => {
     const answer = page?.faq.find((item) => item.q === "Trebuie să instalez o aplicație?")?.a;
-    expect(answer).toBe("Nu este nevoie. Habitoo funcționează în browserul telefonului, cu același cont ca pe calculator. Dacă ai telefon cu Android, poți instala și aplicația Habitoo din Google Play. Versiunea pentru iPhone este în pregătire.");
+    expect(answer).toBe("Pe Android instalezi aplicația Habitoo din Google Play și intri cu același cont ca pe calculator. Pe iPhone nu instalezi nimic: Habitoo funcționează în browserul telefonului, iar versiunea pentru iPhone este în pregătire.");
     expect(answer).not.toContain("magazinele de aplicații");
     expect(contentModified("/functionalitati/aplicatie-mobil")).toBe("2026-12-23");
   });

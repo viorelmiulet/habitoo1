@@ -318,7 +318,7 @@ export function TeamPortfolioReport() {
       {/* Secțiunea 3 — Portaluri */}
       <SectionCard
         title="Portaluri"
-         description="Anunțuri active per portal"
+         description="Anunțuri active pe fiecare portal"
         icon={Plug}
       >
         {(data?.portals.length ?? 0) === 0 ? (

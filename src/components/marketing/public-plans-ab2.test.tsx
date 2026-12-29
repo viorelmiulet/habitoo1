@@ -136,13 +136,13 @@ describe("AB2: aceleași prețuri ca plans.ts", () => {
   it("textele exacte", () => {
     expect(plansOverviewAnswer()).toBe("Habitoo are patru planuri: Solo la 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an, cu un singur cont; Basic la 30 € + TVA/lună, pentru până la 5 agenți, inclusiv administratorul; Pro la 50 € + TVA/lună, pentru până la 10 agenți, inclusiv administratorul; Unlimited la 200 € + TVA/lună, fără limită de agenți. La plata anuală, prețul lunar scade cu 50% la Basic, Pro și Unlimited; Solo se plătește o dată pe an. Toate planurile încep cu 90 de zile gratuite, fără card bancar.");
     expect(planCostAnswer()).toBe("Planul Solo costă 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an, și are un singur cont. Planul Basic costă 30 € + TVA pe lună, Pro 50 € + TVA pe lună, iar Unlimited 200 € + TVA pe lună. Basic include până la 5 agenți, inclusiv administratorul; Pro include până la 10 agenți, inclusiv administratorul; Unlimited nu are limită de agenți. Detaliile sunt pe pagina Prețuri.");
-    expect(annualDiscountAnswer()).toBe("La plata anuală, tariful lunar este cu 50% mai mic la Basic, Pro și Unlimited, dar factura se emite o singură dată, pentru 12 luni: 180 €/an + TVA pentru Basic, 300 €/an + TVA pentru Pro și 1200 €/an + TVA pentru Unlimited. Solo se plătește o dată pe an: 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an.");
+    expect(annualDiscountAnswer()).toBe("La plata anuală, tariful lunar este cu 50% mai mic la Basic, Pro și Unlimited, dar factura se emite o singură dată, pentru 12 luni: 180 €/an + TVA pentru Basic, 300 €/an + TVA pentru Pro și 1.200 €/an + TVA pentru Unlimited. Solo se plătește o dată pe an: 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an.");
     expect(agentLimitAnswer()).toBe("Limita este numărul total de conturi active ale agenției. Administratorul agenției se numără ca orice alt cont. Solo are un singur cont, al administratorului. Basic include până la 5 agenți, inclusiv administratorul; Pro include până la 10 agenți, inclusiv administratorul; Unlimited nu are limită de agenți. Poți schimba planul oricând, iar locurile se recalculează imediat.");
     expect(PLAN_KEYS.map(planLlmsLine)).toEqual([
       "Solo: 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an, un singur cont.",
       "Basic: 30 € + TVA/lună, până la 5 agenți, inclusiv administratorul; plata anuală: 180 €/an + TVA (15 € + TVA/lună echivalent), reducere 50%.",
       "Pro: 50 € + TVA/lună, până la 10 agenți, inclusiv administratorul; plata anuală: 300 €/an + TVA (25 € + TVA/lună echivalent), reducere 50%.",
-      "Unlimited: 200 € + TVA/lună, agenți fără limită; plata anuală: 1200 €/an + TVA (100 € + TVA/lună echivalent), reducere 50%.",
+      "Unlimited: 200 € + TVA/lună, agenți fără limită; plata anuală: 1.200 €/an + TVA (100 € + TVA/lună echivalent), reducere 50%.",
     ]);
   });
 });
@@ -150,18 +150,18 @@ describe("AB2: aceleași prețuri ca plans.ts", () => {
 describe("AB2: comutatorul Lunar/Anual", () => {
   it("la „Lunar”: Solo arată același preț ca la „Anual” (AB5), celelalte prețul pe lună", () => {
     expect(PLAN_KEYS.map((key) => planCardPrice(key, "monthly"))).toEqual([
-      { amount: 5, unit: "+ TVA /lună", note: "Facturat anual, 60 €/an + TVA", discount: null },
-      { amount: 30, unit: "+ TVA /lună", note: "Facturat lunar", discount: null },
-      { amount: 50, unit: "+ TVA /lună", note: "Facturat lunar", discount: null },
-      { amount: 200, unit: "+ TVA /lună", note: "Facturat lunar", discount: null },
+      { amount: 5, unit: "+ TVA/lună", note: "Facturat anual, 60 €/an + TVA", discount: null },
+      { amount: 30, unit: "+ TVA/lună", note: "Facturat lunar", discount: null },
+      { amount: 50, unit: "+ TVA/lună", note: "Facturat lunar", discount: null },
+      { amount: 200, unit: "+ TVA/lună", note: "Facturat lunar", discount: null },
     ]);
   });
   it("la „Anual”: Solo 5 € + TVA/lună, facturat anual 60 €/an + TVA, fără reducere; 50% numai la Basic, Pro și Unlimited", () => {
     expect(PLAN_KEYS.map((key) => planCardPrice(key, "annual"))).toEqual([
-      { amount: 5, unit: "+ TVA /lună", note: "Facturat anual, 60 €/an + TVA", discount: null },
-      { amount: 15, unit: "+ TVA /lună", note: "Facturat anual, 180 €/an + TVA, cu 50% reducere (în loc de 30 € + TVA/lună)", discount: 50 },
-      { amount: 25, unit: "+ TVA /lună", note: "Facturat anual, 300 €/an + TVA, cu 50% reducere (în loc de 50 € + TVA/lună)", discount: 50 },
-      { amount: 100, unit: "+ TVA /lună", note: "Facturat anual, 1200 €/an + TVA, cu 50% reducere (în loc de 200 € + TVA/lună)", discount: 50 },
+      { amount: 5, unit: "+ TVA/lună", note: "Facturat anual, 60 €/an + TVA", discount: null },
+      { amount: 15, unit: "+ TVA/lună", note: "Facturat anual, 180 €/an + TVA, cu 50% reducere (în loc de 30 € + TVA/lună)", discount: 50 },
+      { amount: 25, unit: "+ TVA/lună", note: "Facturat anual, 300 €/an + TVA, cu 50% reducere (în loc de 50 € + TVA/lună)", discount: 50 },
+      { amount: 100, unit: "+ TVA/lună", note: "Facturat anual, 1.200 €/an + TVA, cu 50% reducere (în loc de 200 € + TVA/lună)", discount: 50 },
     ]);
     expect(PLAN_KEYS.map(annualDiscountPercent)).toEqual([null, 50, 50, 50]);
   });

@@ -1,6 +1,7 @@
 import type { LlmsStatistics } from "@/lib/blog-discovery";
 import { ACP_SCORE_COMPONENTS, ACP_SCORE_LABELS, ACP_SCORE_WEIGHTS, ACP_THRESHOLDS } from "@/lib/acp/config";
 import type { FaqItem } from "./FaqSection";
+import { countPhrase } from "@/lib/ro-numbers";
 
 export const PUBLIC_ACP_PATH = "/analiza-comparativa-de-piata";
 export const PUBLIC_ACP_TITLE = "Analiză comparativă de piață (ACP) | Habitoo CRM";
@@ -22,7 +23,7 @@ export function summarizePublicMarket(statistics: LlmsStatistics, observedAt: st
 export function publicMarketText(statistics: LlmsStatistics | null, observedAt: string) {
   if (!statistics) return "ACP folosește ofertele de piață active; cifrele actualizate nu sunt disponibile momentan.";
   const { date, total } = summarizePublicMarket(statistics, observedAt);
-  return `La ${date}: ${total} oferte de piață active.`;
+  return `La ${date}: ${countPhrase(total, "ofertă de piață activă", "oferte de piață active")}.`;
 }
 
 export function publicAcpFaq(statisticsText: string): FaqItem[] {

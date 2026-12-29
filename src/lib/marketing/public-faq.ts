@@ -1,6 +1,6 @@
 // Shared public FAQ; no imports from route modules. Page text and FAQPage JSON-LD both read this list.
 import { annualDiscountFaqAnswer, planCostAnswer } from "./plan-copy";
-import { publicPortalListText } from "@/lib/portals/integration-pages";
+import { publicLeadPortalListText, publicPortalListText } from "@/lib/portals/integration-pages";
 import type { PortalDefinition } from "@/lib/portals/registry";
 
 export type PublicFaqGroup = { id: string; title: string; faqs: { q: string; a: string }[] };
@@ -38,7 +38,7 @@ export function publicFaqGroups(dynamic?: PortalDefinition[]): PublicFaqGroup[] 
       },
       {
         q: "Primesc mesajele clienților de pe portaluri în CRM?",
-        a: "Da, pe portalurile care permit asta: Storia, OLX, VDI.ro și Properstar. Mesajele ajung în CRM ca lead-uri, la agentul responsabil de proprietate. Astfel nu se pierde nicio cerere.",
+        a: `Da, pe portalurile care permit asta: ${publicLeadPortalListText(dynamic)}. Mesajele ajung în CRM ca lead-uri, la agentul responsabil de proprietate. Astfel nu se pierde nicio cerere.`,
       },
     ],
   },
@@ -74,7 +74,7 @@ export function publicFaqGroups(dynamic?: PortalDefinition[]): PublicFaqGroup[] 
       },
       {
         q: "Proprietățile importate se publică automat pe portaluri?",
-        a: "Nu, proprietățile importate intră ca ciorne și nu se publică automat. Le verifici, le completezi dacă e nevoie și alegi tu portalurile pe care le publici.",
+        a: "Nu, proprietățile importate intră ca ciorne și nu se publică automat. Le verifici, le completezi dacă e nevoie și alegi tu portalurile pe care publici.",
       },
     ],
   },
@@ -98,11 +98,11 @@ export function publicFaqGroups(dynamic?: PortalDefinition[]): PublicFaqGroup[] 
     faqs: [
       {
         q: "Cum îmi creez cont de agenție în Habitoo?",
-        a: "Intri pe pagina de înregistrare și completezi datele agenției și adresa ta de email. Confirmi adresa din emailul primit, apoi creezi agenția și îți poți invita echipa.",
+        a: "Intri pe pagina de înregistrare și îți creezi contul. Confirmi emailul dacă ți se solicită, completezi datele firmei, alegi planul și trimiți cererea de înscriere. Echipa Habitoo verifică datele și îți activează accesul după aprobare; apoi îți poți invita echipa.",
       },
       {
         q: "Cum îmi activez contul după înregistrare?",
-        a: "Contul se activează când apeși linkul din emailul de confirmare. Emailul ajunge la adresa introdusă la înregistrare. După confirmare te poți autentifica imediat.",
+        a: "Confirmi adresa din emailul primit la înregistrare și trimiți cererea de înscriere. Accesul în platformă se activează după ce echipa Habitoo aprobă cererea; atunci încep și cele 90 de zile gratuite.",
       },
       {
         q: "Nu am primit emailul de confirmare. Ce fac?",
@@ -110,7 +110,7 @@ export function publicFaqGroups(dynamic?: PortalDefinition[]): PublicFaqGroup[] 
       },
       {
         q: "Cum îmi adaug colegii în agenție?",
-        a: "Îi inviți din Setări → Echipă, pe adresa lor de email. Fiecare primește o invitație, își creează parola și intră direct în agenția ta. Rolul, agent sau manager, îl alegi tu.",
+        a: "Îi inviți din Setări → Echipă, pe adresa lor de email. Fiecare primește o invitație, își creează parola și intră direct în agenția ta. Rolul, agent sau administrator de agenție, îl alegi tu.",
       },
       {
         q: "Am uitat parola. Cum o resetez?",

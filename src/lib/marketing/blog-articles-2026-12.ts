@@ -91,7 +91,7 @@ Habitoo se folosește pe telefon în două feluri, cu același cont.
 
 Din aplicație faci ce ține de teren: vezi programul zilei, lucrezi cu lead-urile, clienții și proprietățile, adaugi poze și publici pe portaluri.
 
-Pe site faci restul: setările agenției, echipa, activarea portalurilor, contractele și rapoartele. Site-ul funcționează și în browserul telefonului, fără instalare. Detalii găsești pe pagina [Habitoo în browserul telefonului](/functionalitati/aplicatie-mobil).
+Tot din aplicație pregătești și semnezi contracte și vezi rapoartele, comisioanele și obiectivele. Pe site rămân activarea și conectarea portalurilor, abonamentul, rolurile echipei, exporturile din rapoarte și editarea textului unui contract. Site-ul funcționează și în browserul telefonului, fără instalare. Detalii găsești pe pagina [Habitoo în browserul telefonului](/functionalitati/aplicatie-mobil).
 
 ## Ce pregătești pe site înainte de prima zi pe teren
 
@@ -128,7 +128,7 @@ Dacă abia alegi un CRM, citește și [CRM imobiliar: ghid practic pentru agenț
     { q: "Habitoo are aplicație pentru Android?", a: "Da. Aplicația se numește „Habitoo CRM imobiliar AI”, este disponibilă în Google Play și funcționează pe telefoane cu Android 8.0 sau mai nou." },
     { q: "Am nevoie de un cont nou ca să folosesc aplicația?", a: "Nu. Intri cu același email și aceeași parolă ca pe site, iar ce adaugi pe telefon apare și pe calculator." },
     { q: "Pot adăuga poze și publica anunțuri din telefon?", a: "Da. Fotografiezi proprietatea sau alegi poze din galerie, stabilești coperta, apoi bifezi portalurile și apeși „Publică”. Portalurile se activează și se conectează din Setări, pe site." },
-    { q: "Ce nu pot face din aplicație?", a: "Setările agenției, echipa, activarea portalurilor, contractele și rapoartele se fac pe site, care funcționează și în browserul telefonului." },
+    { q: "Ce nu pot face din aplicație?", a: "Activarea și conectarea portalurilor, abonamentul, rolurile echipei, exporturile din rapoarte și editarea textului unui contract se fac pe site, care funcționează și în browserul telefonului." },
     { q: "Există aplicație Habitoo pentru iPhone?", a: "Versiunea pentru iPhone este în pregătire. Până atunci, Habitoo funcționează în browserul telefonului, fără instalare." },
   ],
 },

@@ -1,3 +1,4 @@
+import { needsDe } from "@/lib/ro-numbers";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 import markDark from "@/assets/brand/habitoo-mark-dark.png.asset.json";
@@ -25,10 +26,10 @@ import type { PortalDefinition } from "@/lib/portals/registry";
 export function HomeContent({ dynamic }: { dynamic: PortalDefinition[] }) {
   const portalCount = publicPortalCount(dynamic);
   const facts = [
-    { value: portalCount, suffix: "", label: "portaluri integrate" },
-    { value: 90, suffix: " zile", label: "gratuit, fără card bancar" },
-    { value: 1, suffix: " click", label: "preluare cu Habitoo Catch" },
-    { value: 100, suffix: "%", label: "date izolate per agenție" },
+    { value: portalCount, suffix: "", label: `${needsDe(portalCount) ? "de " : ""}portaluri integrate` },
+    { value: 90, suffix: " de zile", label: "gratuit, fără card bancar" },
+    { value: 1, suffix: " clic", label: "preluare cu Habitoo Catch" },
+    { value: 100, suffix: "%", label: "date separate pentru fiecare agenție" },
   ];
   useApplyPublicTheme();
   return (

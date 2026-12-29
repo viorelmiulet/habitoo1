@@ -1,3 +1,4 @@
+import { thousands } from "@/lib/ro-numbers";
 import { describe, expect, it } from "vitest";
 import { BLOG_SITE_URL, buildLlmsTxt, buildSitemapXml, type DiscoverableBlogPost } from "@/lib/blog-discovery";
 import { contentModified } from "@/lib/marketing/content-revisions";
@@ -51,8 +52,8 @@ describe("llms public", () => {
   const build = (partners = false) => buildLlmsTxt([], now, partners, stats);
   it("excludes Facebook listings from the public owner total and number of sources", () => {
     const text = buildLlmsTxt([], now, false, { ...stats, owner_sources: [...stats.owner_sources, { source: "facebook", count: 99 }] });
-    const counts = /Habitoo avea (\d+) anunțuri active de la proprietari, din (\d+) surse/.exec(text);
-    expect(Number(counts?.[1])).toBe(1008);
+    const counts = /Habitoo avea ([\d.]+) anunțuri active de la proprietari, din (\d+) surse/.exec(text);
+    expect(Number(counts?.[1]?.replace(".", ""))).toBe(1008);
     expect(Number(counts?.[2])).toBe(2);
   });
   it("includes collaboration in the main public discovery links", () => {
@@ -60,8 +61,8 @@ describe("llms public", () => {
     expect(mainPages).toContain("https://www.habitoo.ro/colaborare-intre-agentii");
   });
   it("sums positive owner sources and reads the active market count", () => {
-    expect(build()).toContain("1008 anunțuri active de la proprietari, din 2 surse: Storia.ro (388), Anuntul.ro (620)");
-    expect(build()).toContain("8056 oferte de piață active");
+    expect(build()).toContain("1.008 anunțuri active de la proprietari, din 2 surse: Storia.ro (388), Anuntul.ro (620)");
+    expect(build()).toContain("8.056 de oferte de piață active");
   });
   it("uses the current Romanian calendar day rather than a fixed date", () => {
     expect(build()).toContain("La 25 octombrie 2026");
@@ -71,7 +72,7 @@ describe("llms public", () => {
     const price = PLAN_PRICES[key];
     expect(build()).toContain(`- ${planLlmsLine(key)}`);
     expect(build()).toContain(price.monthly === null ? `${PLAN_LABELS[key]}: ${price.annualMonthly} € + TVA pe lună, facturat anual, ${price.annualMonthly * 12} € + TVA pe an, ${publicPlanSeats(key)}.` : `${PLAN_LABELS[key]}: ${price.monthly} € + TVA/lună, ${publicPlanSeats(key)}`);
-    if (price.monthly !== null) expect(build()).toContain(`${price.annualMonthly * 12} €/an + TVA (${price.annualMonthly} € + TVA/lună echivalent)`);
+    if (price.monthly !== null) expect(build()).toContain(`${thousands(price.annualMonthly * 12)} €/an + TVA (${price.annualMonthly} € + TVA/lună echivalent)`);
     // Reducerea de 50% există numai la planurile cu plată lunară; Solo nu are reducere.
     expect(annualDiscountPercent(key)).toBe(key === "solo" ? null : 50);
   });

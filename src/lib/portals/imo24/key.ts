@@ -6,7 +6,7 @@
 export const IMO24_KEY_PATTERN = /^i24_[0-9a-f]{8}_[0-9a-f]{40}$/i;
 
 export const IMO24_KEY_FORMAT_MESSAGE =
-  "Cheia imo24.ro are formatul i24_ + 8 caractere hex + _ + 40 caractere hex. Copiaz-o din panoul agenției imo24.ro.";
+  "Cheia imo24.ro are formatul i24_ + 8 caractere hex + _ + 40 de caractere hex. Copiaz-o din panoul agenției imo24.ro.";
 
 export function normalizeImo24Key(raw: string | null | undefined): string {
   return (raw ?? "").trim();

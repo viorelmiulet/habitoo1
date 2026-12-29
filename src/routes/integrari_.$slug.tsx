@@ -8,6 +8,7 @@ import { buildDynamicIntegrationPage, integrationPageAliasTarget, integrationPag
 import { integrationJsonLd } from "@/lib/portals/integration-jsonld";
 import { getPublicDynamicFeedPortals } from "@/lib/dynamic-feed-portals.functions";
 import { PublicAnswer } from "@/components/marketing/PublicAnswer";
+import { introBelowAnswer } from "@/lib/marketing/answer-content";
 import { PortalActivationDemo } from "@/components/marketing/PortalActivationDemo";
 
 
@@ -82,7 +83,7 @@ function IntegrationPage() {
             </p>
           ) : null}
           <div className="mt-6 max-w-3xl space-y-4 text-base text-muted-foreground sm:text-lg">
-            {page.intro.map((p) => <p key={p}>{p}</p>)}
+            {introBelowAnswer(`/integrari/${slug}`, page.intro).map((p) => <p key={p}>{p}</p>)}
             {page.website ? (
               <p>
                 Site oficial:{" "}

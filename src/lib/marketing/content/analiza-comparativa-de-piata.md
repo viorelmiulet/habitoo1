@@ -6,7 +6,7 @@ ACP-ul din Habitoo estimează prețul unei proprietăți din portofoliu comparâ
 
 ## Din ce oferte se face analiza
 
-Trei surse, bifate implicit: proprietățile agenției, ofertele deschise colaborării de agențiile partenere și ofertele de piață (de la particulari și agenții) din Storia, OLX, Romimo, Imoradar24 și Anuntul.ro. Se caută doar oferte cu același tip de proprietate și de tranzacție, în același oraș; sectorul contează când are destule oferte, altfel se caută în tot orașul. O proprietate apărută pe mai multe portaluri se numără o singură dată.
+Trei surse, bifate implicit: proprietățile agenției, ofertele deschise colaborării de agențiile partenere și ofertele de piață (de la particulari și agenții) din Storia, OLX, Romimo, Imoradar24, Anuntul.ro și HomeZZ. Se caută doar oferte cu același tip de proprietate și de tranzacție, în același oraș; sectorul contează când are destule oferte, altfel se caută în tot orașul. O proprietate apărută pe mai multe portaluri se numără o singură dată.
 
 {{PUBLIC_STATISTICS}}
 

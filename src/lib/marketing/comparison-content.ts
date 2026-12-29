@@ -53,7 +53,7 @@ export const COMPARISON_HUB = {
     { title: "Aplicația pe telefon", text: "Agenții lucrează pe teren, deci CRM-ul trebuie să meargă bine pe telefon.", habitoo: "ai aplicație pentru Android în Google Play, iar în browser Habitoo funcționează pe orice telefon.", to: "/aplicatie-mobila", linkLabel: "Aplicația pentru Android" },
     { title: "Funcțiile AI", text: "Verifică ce face concret AI-ul și cât costă folosirea lui.", habitoo: "creezi anunțuri din poze și voce și ai credite AI lunare incluse în fiecare plan.", to: "/functionalitati", linkLabel: "Funcționalități" },
     { title: "Accesul portalurilor partenere", text: "Un acces documentat pentru portaluri și site-ul agenției evită exporturile manuale.", habitoo: "portalurile partenere și site-ul agenției primesc anunțurile prin Partner API și feed documentate public.", to: "/dezvoltatori", linkLabel: "Documentație API" },
-    { title: "Drepturile agenților", text: "Fiecare agent ar trebui să vadă și să modifice doar ce îi permite rolul.", habitoo: "stabilești roluri pentru administratori, manageri și agenți, iar mutarea proprietăților o fac doar administratorii.", to: "/functionalitati/echipa-si-roluri", linkLabel: "Echipă și roluri" },
+    { title: "Drepturile agenților", text: "Fiecare agent ar trebui să vadă și să modifice doar ce îi permite rolul.", habitoo: "stabilești roluri pentru administratori și agenți, iar mutarea proprietăților o fac doar administratorii.", to: "/functionalitati/echipa-si-roluri", linkLabel: "Echipă și roluri" },
   ] satisfies ChecklistItem[],
   faq: [
     { q: "Ce criterii contează cel mai mult la un CRM imobiliar?", a: "Publicarea pe portaluri din CRM, modelul de preț, importul și exportul datelor și drepturile agenților. Ele îți arată cât timp economisești și cât te costă pe măsură ce crește echipa." },
@@ -92,7 +92,7 @@ export const ALTERNATIVE_PAGE = {
   intro: "Treci la Habitoo în patru pași: importi proprietățile cu poze, inviți echipa, activezi portalurile și folosești perioada de probă de 90 de zile ca să verifici totul pe date reale. Proprietățile importate intră ca ciorne, deci nimic nu se publică până nu decizi tu.",
   steps: [
     { title: "1. Importă proprietățile cu poze", text: "Proprietățile intră în Habitoo cu fotografii, caracteristici și locație. Importul evită dublurile, iar proprietățile rămân ciorne până le verifici.", to: "/import-proprietati", linkLabel: "Import proprietăți" },
-    { title: "2. Invită echipa", text: "Trimite invitații agenților și stabilește rolurile: administrator, manager sau agent. Fiecare vede și modifică doar ce îi permite rolul.", to: "/functionalitati/echipa-si-roluri", linkLabel: "Echipă și roluri" },
+    { title: "2. Invită echipa", text: "Trimite invitații agenților și stabilește rolurile: administrator de agenție sau agent. Fiecare vede și modifică doar ce îi permite rolul.", to: "/functionalitati/echipa-si-roluri", linkLabel: "Echipă și roluri" },
     { title: "3. Activează portalurile", text: "Conectează conturile de portal ale agenției și bifează portalurile pe fiecare proprietate. Publicarea, actualizarea și retragerea se fac din CRM.", to: "/integrari", linkLabel: "Integrări cu portalurile" },
     { title: "4. Folosește perioada de probă", text: "Ai 90 de zile de acces gratuit, fără card bancar, ca să lucrezi cu toată echipa. La final alegi planul potrivit.", to: "/preturi", linkLabel: "Prețuri" },
   ] satisfies { title: string; text: string; to: ComparisonLinkPath; linkLabel: string }[],

@@ -56,12 +56,12 @@ function OwnerListingsPage() {
     <PublicLayout>
       <section className="mk-page-hero border-b">
         <Container className="py-14 sm:py-20">
-          <SectionHeading as="h1" eyebrow="Anunțuri de la proprietari" title="Anunțurile de la proprietari din cinci portaluri, într-o singură listă" text="Habitoo adună automat anunțurile publicate de proprietari pe portalurile imobiliare și le pune într-o listă comună, filtrabilă pe județ, oraș și cartier. Agentul vede ce e nou în zona lui fără să deschidă cinci site-uri." />
+          <SectionHeading as="h1" eyebrow="Anunțuri de la proprietari" title="Anunțurile de la proprietari din șase portaluri, într-o singură listă" text="Habitoo adună automat anunțurile publicate de proprietari pe portalurile imobiliare și le pune într-o listă comună, filtrabilă pe județ, oraș și cartier. Agentul vede ce e nou în zona lui fără să deschidă șase site-uri." />
         </Container>
       </section>
       <Section className="py-12 sm:py-16 lg:py-16">
         <Container className="max-w-3xl">
-          <SectionHeading align="left" title="De unde vin anunțurile" text="Din Storia, OLX, Romimo (Publi24), Imoradar24 (care include anunțuri de pe Imobiliare.ro și alte site-uri) și Anuntul.ro. Lista se actualizează la fiecare 30 de minute pentru majoritatea surselor." />
+          <SectionHeading align="left" title="De unde vin anunțurile" text="Din Storia, OLX, Romimo (Publi24), Imoradar24 (care include anunțuri de pe Imobiliare.ro și alte site-uri), Anuntul.ro și HomeZZ. Lista se actualizează la fiecare 30 de minute pentru majoritatea surselor." />
           <p className="mt-6 border-l-2 border-primary pl-5 text-base leading-relaxed text-foreground">{statisticsText}</p>
           {sections.map((section) => (
             <section key={section.title} className="mt-12 border-t border-border pt-10">

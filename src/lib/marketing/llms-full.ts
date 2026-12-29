@@ -1,5 +1,5 @@
 import { FEATURE_PAGES } from "./feature-pages";
-import { INTEGRATION_PAGES, DYNAMIC_INTEGRATION_PAGES, dynamicIntegrationPages, portalsLabel, publicPortalCount, withPublicPortalCount } from "@/lib/portals/integration-pages";
+import { INTEGRATION_PAGES, DYNAMIC_INTEGRATION_PAGES, dynamicIntegrationPages, portalsLabel, publicPortalCount, withPublicLeadPortals, withPublicPortalCount } from "@/lib/portals/integration-pages";
 import type { PortalDefinition } from "@/lib/portals/registry";
 import { PLAN_KEYS, planLlmsLine } from "@/lib/marketing/plan-copy";
 import { contentModified } from "./content-revisions";
@@ -31,7 +31,7 @@ export function buildLlmsFullTxt(statistics: LlmsStatistics | null = null, obser
     return section(slug === "home" ? "/" : `/${slug}`, slug === "home" ? "Habitoo CRM" : slug.replaceAll("-", " "), text);
   });
   const prices = PLAN_KEYS.map(planLlmsLine).join("\n\n");
-  const features = FEATURE_PAGES.map(p => section(`/functionalitati/${p.slug}`, p.name, [p.h1, ...p.intro, "### Ce câștigi", ...p.benefits.map(b => `**${b.title}**\n\n${b.text}`), "### Cum funcționează", ...p.steps.map(s => `**${s.title}**\n\n${s.text}`), faqMarkdown(p.faq)].join("\n\n"))).map(text => dynamic ? withPublicPortalCount(text, dynamic) : text); // același număr ca pagina funcției
+  const features = FEATURE_PAGES.map(p => section(`/functionalitati/${p.slug}`, p.name, [p.h1, ...p.intro, "### Ce câștigi", ...p.benefits.map(b => `**${b.title}**\n\n${b.text}`), "### Cum funcționează", ...p.steps.map(s => `**${s.title}**\n\n${s.text}`), faqMarkdown(p.faq)].join("\n\n"))).map(text => dynamic ? withPublicLeadPortals(withPublicPortalCount(text, dynamic), dynamic) : text); // același număr ca pagina funcției
   const integrations = [...INTEGRATION_PAGES, ...(dynamic ? dynamicIntegrationPages(dynamic) : DYNAMIC_INTEGRATION_PAGES)].map(p => section(`/integrari/${p.slug}`, p.name, [...p.intro, p.whyHabitoo, "### Ce poți face", ...p.canDo, "### Cum lucrezi", ...p.dailyWork, "### Activare", p.activationText, ...p.notes, faqMarkdown(p.faq)].join("\n\n")));
   const blogSection = (revision: string) => (a: SeedBlogArticle) => `## ${a.title}\n\nSource: ${SITE}/blog/${a.slug}\n\nActualizat: ${revision}\n\n${a.excerpt}\n\n${blogSummaryMarkdown(a.slug)}${faqMarkdown(a.faq)}`;
   const blog = [...BLOG_ARTICLES_2026_11.map(blogSection(BLOG_ARTICLES_REVISION)), ...BLOG_ARTICLES_2026_12.map(blogSection(BLOG_ARTICLES_2026_12_REVISION))];

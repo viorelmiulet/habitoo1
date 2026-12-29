@@ -19,7 +19,7 @@ describe("pagina publică a agențiilor partenere", () => {
       "Un singur sistem pentru portofoliu și clienți",
       "Anunțuri publicate pe portaluri dintr-un singur loc",
       "Colaborare cu alte agenții din platformă",
-      "Ceri de la proprietari și potriviri automate",
+      "Cereri de la proprietari și potriviri automate",
       "Piața analizată din date reale, nu din estimări",
     ]) {
       expect(content).toContain(phrase);

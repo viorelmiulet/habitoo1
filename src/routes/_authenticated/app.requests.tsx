@@ -1,3 +1,4 @@
+import { countPhrase } from "@/lib/ro-numbers";
 import { StatusButton } from "@/components/motion";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -583,7 +584,7 @@ function RequestsPage() {
                     </p>
                   </div>
                   <StatusBadge tone={matchTone(matches > 0 ? 80 : 40)}>
-                    <Sparkles className="size-3" /> {matches} potriviri
+                    <Sparkles className="size-3" /> {countPhrase(matches, "potrivire", "potriviri")}
                   </StatusBadge>
                   <Select
                     value={r.status}

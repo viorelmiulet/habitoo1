@@ -35,8 +35,8 @@ const sections: LegalSection[] = [
           Habitoo este o platformă software (CRM) destinată agențiilor imobiliare, operată de MVA
           PERFECT BUSINESS S.R.L., cu sediul social în jud. Ilfov, sat Dudu, comuna Chiajna, strada
           Tineretului nr. 35BIS, camera 1, bl. 2, scara 2, etaj 2, ap. 26, înregistrată la Registrul
-          Comerțului sub nr. J2024018361001, CUI 50477503, denumită în continuare „Habitoo" sau
-          „noi".
+          Comerțului sub nr. J2024018361001, CUI 50477503, denumită în continuare „Habitoo” sau
+          „noi”.
         </p>
         <p>Platforma este disponibilă la habitoo.ro și crm.habitoo.ro.</p>
       </>
@@ -111,7 +111,7 @@ const sections: LegalSection[] = [
       <>
         <p>
           Rămâi proprietarul tuturor datelor pe care le introduci în platformă: proprietăți,
-          fotografii, contacte, documente și orice alt conținut („Conținutul tău").
+          fotografii, contacte, documente și orice alt conținut („Conținutul tău”).
         </p>
         <p>
           Ne acorzi un drept limitat de a stoca, procesa și afișa Conținutul tău exclusiv în scopul
@@ -168,7 +168,7 @@ const sections: LegalSection[] = [
       <>
         <p>
           Platforma permite transmiterea anunțurilor către portaluri imobiliare terțe. Aceste
-          portaluri sunt servicii independente, cu proprii termeni și proprii politici de moderare.
+          portaluri sunt servicii independente, cu propriii termeni și propriile politici de moderare.
         </p>
         <p>
           Nu garantăm că un anunț transmis va fi acceptat, publicat sau menținut de un portal terț,
@@ -217,7 +217,7 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          Platforma este furnizată „ca atare". În limitele permise de lege, nu răspundem pentru
+          Platforma este furnizată „ca atare”. În limitele permise de lege, nu răspundem pentru
           pierderi de profit, pierderi de oportunități comerciale, pierderi de date rezultate din
           utilizarea sau imposibilitatea utilizării platformei, sau pentru decizii comerciale luate
           pe baza informațiilor din platformă.

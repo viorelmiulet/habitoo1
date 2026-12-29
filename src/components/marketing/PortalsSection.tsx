@@ -19,7 +19,7 @@ export function PortalsSection() {
             </>
           }
           title="Publică automat anunțurile pe cele mai importante portaluri imobiliare din România, direct din Habitoo — fără muncă dublă."
-          text="Introduci proprietatea o singură dată în Habitoo și alegi unde vrei să apară. Restul se întâmplă singur: economisești timp și ajungi pe toate canalele dintr-un singur click."
+          text="Introduci proprietatea o singură dată în Habitoo și alegi unde vrei să apară. Restul se întâmplă singur: economisești timp și ajungi pe toate canalele dintr-un singur clic."
         />
 
         <ul className="mx-auto mt-10 flex max-w-3xl flex-wrap justify-center gap-3">

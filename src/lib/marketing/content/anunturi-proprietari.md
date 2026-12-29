@@ -1,12 +1,12 @@
 Anunțuri de la proprietari
 
-# Anunțurile de la proprietari din cinci portaluri, într-o singură listă
+# Anunțurile de la proprietari din șase portaluri, într-o singură listă
 
-Habitoo adună automat anunțurile publicate de proprietari pe portalurile imobiliare și le pune într-o listă comună, filtrabilă pe județ, oraș și cartier. Agentul vede ce e nou în zona lui fără să deschidă cinci site-uri.
+Habitoo adună automat anunțurile publicate de proprietari pe portalurile imobiliare și le pune într-o listă comună, filtrabilă pe județ, oraș și cartier. Agentul vede ce e nou în zona lui fără să deschidă șase site-uri.
 
 ## De unde vin anunțurile
 
-Din Storia, OLX, Romimo (Publi24), Imoradar24 (care include anunțuri de pe Imobiliare.ro și alte site-uri) și Anuntul.ro. Lista se actualizează la fiecare 30 de minute pentru majoritatea surselor.
+Din Storia, OLX, Romimo (Publi24), Imoradar24 (care include anunțuri de pe Imobiliare.ro și alte site-uri), Anuntul.ro și HomeZZ. Lista se actualizează la fiecare 30 de minute pentru majoritatea surselor.
 
 {{PUBLIC_STATISTICS}}ro (1850), Homezz.ro (899), Imobiliare.ro (10), Imoradar24 (7649), OLX (4234), Romimo (11507), Storia.ro (1691).
 

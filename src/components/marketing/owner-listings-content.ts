@@ -1,10 +1,11 @@
 import type { LlmsStatistics } from "@/lib/blog-discovery";
 import { marketSourceName } from "@/lib/market/sources";
+import { countPhrase, thousands } from "@/lib/ro-numbers";
 import type { FaqItem } from "./FaqSection";
 
 export const OWNER_LISTINGS_PATH = "/anunturi-proprietari";
 export const OWNER_LISTINGS_TITLE = "Anunțuri de la proprietari pentru agenții | Habitoo CRM";
-export const OWNER_LISTINGS_DESCRIPTION = "Anunțurile de la proprietari din Storia, OLX, Romimo, Imoradar24 și Anuntul.ro, într-o singură listă, cu filtre pe zone și import în portofoliu.";
+export const OWNER_LISTINGS_DESCRIPTION = "Anunțurile de la proprietari din Storia, OLX, Romimo, Imoradar24, Anuntul.ro și HomeZZ, într-o singură listă, cu filtre pe zone și import în portofoliu.";
 
 export function summarizeOwnerStatistics(statistics: LlmsStatistics, observedAt: string) {
   const sources = statistics.owner_sources.filter((row) => row.count > 0 && row.source !== "facebook");
@@ -16,7 +17,7 @@ export function summarizeOwnerStatistics(statistics: LlmsStatistics, observedAt:
 export function ownerStatisticsText(statistics: LlmsStatistics | null, observedAt: string) {
   if (!statistics) return "Anunțurile de la proprietari sunt adunate automat din mai multe surse; cifrele actualizate nu sunt disponibile momentan.";
   const { sources, date, total } = summarizeOwnerStatistics(statistics, observedAt);
-  return `La ${date}: ${total} anunțuri de la proprietari din ${sources.length} surse: ${sources.map((row) => `${marketSourceName(row.source)} (${row.count})`).join(", ") || "niciuna"}.`;
+  return `La ${date}: ${countPhrase(total, "anunț", "anunțuri")} de la proprietari din ${countPhrase(sources.length, "sursă", "surse")}: ${sources.map((row) => `${marketSourceName(row.source)} (${thousands(row.count)})`).join(", ") || "niciuna"}.`;
 }
 
 export function ownerListingsFaq(statisticsText: string): FaqItem[] {

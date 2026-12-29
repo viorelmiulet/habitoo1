@@ -2,7 +2,7 @@
  * Funcționalitățile Habitoo CRM: paginile dedicate /functionalitati/<slug> și cuprinsul de pe /functionalitati.
  * Textele sunt pentru agenți, fără termeni tehnici, prețuri sau nume de persoane.
  */
-import { portalsLabel, publicPortalCount } from "@/lib/portals/integration-pages";
+import { portalsLabel, publicLeadPortalListText, publicPortalCount } from "@/lib/portals/integration-pages";
 
 export const FEATURE_CATEGORIES = [
   "Portofoliu și publicare",
@@ -39,8 +39,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
     slug: "proprietati",
     name: "Proprietăți",
     category: "Portofoliu și publicare",
-    title: "Program gestiune proprietăți imobiliare | Habitoo CRM",
-    description: "Program gestiune proprietăți imobiliare pentru agenția ta: fișe complete, fotografii ordonate, filtre salvate și publicare pe portaluri din același loc.",
+    title: "Program de gestiune a proprietăților imobiliare | Habitoo",
+    description: "Program de gestiune a proprietăților imobiliare pentru agenția ta: fișe complete, fotografii ordonate, filtre salvate și publicare pe portaluri din același loc.",
     h1: "Gestiunea proprietăților agenției, într-o singură fișă",
     intro: [
       "Un program de gestiune a proprietăților imobiliare trebuie să-ți dea răspunsul în câteva secunde, nu după zece minute de căutat prin dosare și mesaje. În Habitoo, fiecare proprietate are o singură fișă. Acolo găsești datele ofertei, fotografiile, proprietarul și tot ce ai programat pentru ea.",
@@ -48,9 +48,9 @@ export const FEATURE_PAGES: FeaturePage[] = [
       "Pentru agenție, asta înseamnă un portofoliu comun, pe care fiecare agent îl găsește la fel de ușor. Pentru tine, înseamnă mai puțin timp pierdut cu căutări și mai mult timp pentru clienți. Când proprietarul sună să întrebe ce mai e nou, deschizi fișa și îi răspunzi pe loc: ce stare are oferta, ce vizionări au fost și pe ce portaluri apare anunțul."
     ],
     benefits: [
-      { title: "Toate datele ofertei, la un click", text: "Caracteristicile, localizarea, facilitățile și descrierea stau împreună. Proprietarul este legat direct de ofertă. Înainte de un apel sau de o vizionare, ai totul în față." },
+      { title: "Toate datele ofertei, la un clic", text: "Caracteristicile, localizarea, facilitățile și descrierea stau împreună. Proprietarul este legat direct de ofertă. Înainte de un apel sau de o vizionare, ai totul în față." },
       { title: "Fotografii în ordinea aleasă de tine", text: "Încarci imaginile în galerie și le reordonezi cum vrei. Prima fotografie devine poza principală. Alegi tu imaginea care vinde oferta." },
-      { title: "Starea reală a fiecărei proprietăți", text: "Folosești stările draft, activ, rezervat, în negociere, vândut, închiriat, expirat și arhivat. Dintr-o privire știi ce mai poți propune și ce este deja în discuție." },
+      { title: "Starea reală a fiecărei proprietăți", text: "Folosești stările ciornă, activ, rezervat, în negociere, vândut, închiriat, expirat și arhivat. Dintr-o privire știi ce mai poți propune și ce este deja în discuție." },
       { title: "Găsești rapid oferta potrivită", text: "Cauți, filtrezi și sortezi lista. Salvezi vederile pe care le folosești des și marchezi favoritele. Revii la aceeași selecție fără să o refaci de fiecare dată." },
       { title: "Activități și publicare din aceeași fișă", text: `Programezi apeluri și vizionări direct din proprietate. Din fila Publicare alegi portalurile active ale agenției și urmărești rezultatul. Habitoo are integrări cu ${portalsLabel(publicPortalCount())} imobiliare.` }
     ],
@@ -108,8 +108,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
     slug: "contacte",
     name: "Contacte",
     category: "Clienți și vânzări",
-    title: "CRM clienți agenție imobiliară | Habitoo CRM",
-    description: "CRM clienți agenție imobiliară: păstrezi contacte, surse, cereri, lead-uri, proprietăți, activități și note, cu legături directe în fișa fiecărui client.",
+    title: "CRM pentru clienții agenției imobiliare | Habitoo CRM",
+    description: "Un CRM pentru clienții agenției imobiliare: păstrezi contacte, surse, cereri, lead-uri, proprietăți, activități și note, legate direct în fișa fiecărui client.",
     h1: "Toți clienții agenției, cu istoricul complet",
     intro: [
       "Un CRM pentru clienții agenției imobiliare înseamnă mai mult decât o agendă de telefoane. În Habitoo, deschizi fișa unui client și vezi imediat ce caută, ce proprietăți deține, în ce discuții este implicat și ce ai vorbit ultima dată. Suni pregătit, nu din memorie.",
@@ -120,7 +120,7 @@ export const FEATURE_PAGES: FeaturePage[] = [
       { title: "Fiecare relație, cu tipul ei", text: "Alegi dacă persoana este proprietar, cumpărător, chiriaș, investitor sau partener. Filtrezi lista după tip și ajungi direct la oamenii de care ai nevoie acum." },
       { title: "Știi de unde a venit fiecare client", text: "Sursa contactului rămâne în fișă și poți filtra după ea. Deosebești imediat o recomandare de o cerere venită de pe un portal. Continui discuția știind cum a început." },
       { title: "Cereri și lead-uri, legate de client", text: "Din fișă ajungi direct la cererile și lead-urile persoanei. Cererea îți spune ce caută, lead-ul îți arată unde ai ajuns cu ea. Ai tabloul complet înainte de fiecare apel." },
-      { title: "Proprietăți și activități în același loc", text: "Vezi proprietățile pe care le deține clientul și activitățile legate de el. De la un proprietar ajungi într-un click la oferta lui. Nicio vizionare programată nu se pierde." },
+      { title: "Proprietăți și activități în același loc", text: "Vezi proprietățile pe care le deține clientul și activitățile legate de el. De la un proprietar ajungi într-un clic la oferta lui. Nicio vizionare programată nu se pierde." },
       { title: "Note pentru discuția următoare", text: "Notezi ce nu încape într-o cerere sau într-o fișă de proprietate. La următoarea discuție, notele te așteaptă lângă istoric. Clientul simte că îl cunoști." }
     ],
     steps: [
@@ -141,8 +141,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
     slug: "cereri",
     name: "Cereri",
     category: "Clienți și vânzări",
-    title: "Evidență cereri clienți imobiliare | Habitoo CRM",
-    description: "Evidență cereri clienți imobiliare cu buget, zone, camere și suprafață: organizezi criteriile, verifici potrivirile și păstrezi legătura cu fiecare contact.",
+    title: "Evidența cererilor de la clienți în imobiliare | Habitoo CRM",
+    description: "Ții evidența cererilor de la clienți, cu buget, zone, camere și suprafață: organizezi criteriile, verifici potrivirile și păstrezi legătura cu fiecare contact.",
     h1: "Cererile clienților, transformate în criterii clare",
     intro: [
       "Evidența cererilor clienților te ajută doar dacă poți lucra cu ea, nu doar s-o recitești. În Habitoo, ce îți spune clientul devine criterii clare: buget, zone, camere, suprafață și tip de proprietate. Pe baza lor vezi imediat ofertele potrivite din portofoliu.",
@@ -166,7 +166,7 @@ export const FEATURE_PAGES: FeaturePage[] = [
       { q: "Ce tipuri de cereri pot înregistra?", a: "Cumpărare, închiriere și investiție. Pentru fiecare completezi criteriile proprietății: buget, zone, camere, suprafață și tip. Ai astfel scopul căutării și detaliile ei la un loc." },
       { q: "De ce să nu păstrez criteriile doar în note?", a: "Pentru că doar criteriile din câmpurile cererii sunt comparate cu proprietățile. O notă nu poate aduce oferte potrivite. Cu criterii clare, vezi imediat ce trebuie actualizat după un apel." },
       { q: "Pot vedea de ce o proprietate se potrivește?", a: "Da. Fiecare rezultat are un scor și motive: ce criterii sunt îndeplinite și unde apar diferențe. Ai argumente concrete pentru discuția cu clientul." },
-      { q: "Cererea rămâne legată de client?", a: "Da. Cererea este legată de contact și de lead-urile lui. Ajungi într-un click la istoricul persoanei sau la evoluția discuției. Dacă același client are mai multe căutări, de exemplu o închiriere acum și o cumpărare mai târziu, le ții ca cereri separate, fiecare cu criteriile ei." }
+      { q: "Cererea rămâne legată de client?", a: "Da. Cererea este legată de contact și de lead-urile lui. Ajungi într-un clic la istoricul persoanei sau la evoluția discuției. Dacă același client are mai multe căutări, de exemplu o închiriere acum și o cumpărare mai târziu, le ții ca cereri separate, fiecare cu criteriile ei." }
     ],
     related: ["contacte", "proprietati", "lead-uri", "potriviri-automate"]
   },
@@ -174,8 +174,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
     slug: "lead-uri",
     name: "Lead-uri",
     category: "Clienți și vânzări",
-    title: "Pipeline vânzări imobiliare | Habitoo CRM",
-    description: "Pipeline vânzări imobiliare cu nouă etape, coloane și listă: urmărești lead-urile, istoricul și agentul responsabil, inclusiv cererile venite de pe portaluri.",
+    title: "Pipeline de vânzări imobiliare | Habitoo CRM",
+    description: "Pipeline de vânzări imobiliare cu nouă etape, pe coloane sau în listă: urmărești lead-urile, istoricul și agentul responsabil și cererile de pe portaluri.",
     h1: "Pipeline-ul de vânzări al agenției, de la primul contact la tranzacție",
     intro: [
       "Un pipeline de vânzări imobiliare îți arată unde ești cu fiecare client, nu doar câți clienți ai. În Habitoo, urmărești fiecare lead de la primul mesaj până la tranzacție. Știi mereu cine așteaptă un telefon, cine a văzut proprietatea și cine e aproape de semnare.",
@@ -187,7 +187,7 @@ export const FEATURE_PAGES: FeaturePage[] = [
       { title: "Coloane sau listă, cum lucrezi tu", text: "Pe calculator tragi cardul în coloana potrivită. În listă filtrezi după etapă, agent, sursă sau căutare. Pe telefon schimbi etapa dintr-o selecție." },
       { title: "Istoric complet și agent responsabil", text: "Vezi toate schimbările, notele și activitățile lead-ului. Știi cine se ocupă de el. Preiei o discuție fără să întrebi pe nimeni ce s-a întâmplat." },
       { title: "Legat de client, cerere și proprietate", text: "Din lead ajungi direct la contact, la cererea lui și la proprietatea discutată. Pregătești o ofertă sau o vizionare fără să rescrii informațiile." },
-      { title: "Cererile de pe portaluri intră singure", text: "Cererile primite pe Storia/OLX, Housera, VDI și Properstar devin automat lead-uri, pentru agențiile conectate. Le lucrezi în același loc cu restul clienților. Nicio cerere pierdută." }
+      { title: "Cererile de pe portaluri intră singure", text: `Cererile primite pe ${publicLeadPortalListText([])} devin automat lead-uri, pentru agențiile conectate. Le lucrezi în același loc cu restul clienților. Nicio cerere pierdută.` }
     ],
     steps: [
       { title: "Deschizi lead-ul", text: "Vezi sursa, agentul responsabil și legăturile cu clientul, cererea și proprietatea. Pentru lead-urile de pe portaluri, citești mesajul primit înainte să suni." },
@@ -206,8 +206,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
     slug: "potriviri-automate",
     name: "Potriviri automate",
     category: "Clienți și vânzări",
-    title: "Matching proprietăți clienți | Habitoo CRM",
-    description: "Matching proprietăți clienți în ambele sensuri: compari cereri și oferte după criterii, cu scor și motive explicate, recalculate din informațiile actualizate.",
+    title: "Matching între proprietăți și clienți | Habitoo CRM",
+    description: "Matching între proprietăți și clienți, în ambele sensuri: compari cereri și oferte după criterii, cu scor și motive explicate, recalculate din datele la zi.",
     h1: "Potriviri automate între cereri și proprietăți",
     intro: [
       "Potrivirea proprietăților cu clienții îți ia ore când o faci de mână. În Habitoo, o vezi imediat: pentru o cerere, proprietățile potrivite; pentru o proprietate, clienții care caută ceva asemănător. Totul pornind de la datele pe care le ai deja în aplicație.",
@@ -238,8 +238,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
     slug: "activitati",
     name: "Activități",
     category: "Echipă și organizare",
-    title: "Activități agenție imobiliară, organizate | Habitoo CRM",
-    description: "Activități agenție imobiliară: apeluri, întâlniri, vizionări, sarcini și reveniri legate de client și proprietate, cu termen, responsabil și stare.",
+    title: "Activitățile agenției imobiliare, organizate | Habitoo CRM",
+    description: "Activitățile agenției imobiliare la un loc: apeluri, întâlniri, vizionări, sarcini și reveniri legate de client și proprietate, cu termen, responsabil și stare.",
     h1: "Toate activitățile agenției, legate de client și proprietate",
     intro: [
       "O zi de agent înseamnă zeci de lucruri mărunte: un apel promis, o vizionare, un email către proprietar, o revenire după o ofertă. Ținute în memorie sau pe bilețele, unele se pierd. Cu Habitoo, toate activitățile agenției imobiliare stau într-un singur loc, fiecare legată de clientul, proprietatea sau lead-ul la care se referă.",
@@ -271,8 +271,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
     slug: "calendar",
     name: "Calendar",
     category: "Echipă și organizare",
-    title: "Calendar vizionări imobiliare pentru echipă | Habitoo CRM",
-    description: "Calendar vizionări imobiliare pentru toată agenția: întâlnirile și vizionările pe zi, săptămână sau lună, pentru tine sau pentru fiecare agent din echipă.",
+    title: "Calendar de vizionări imobiliare pentru echipă | Habitoo CRM",
+    description: "Un calendar de vizionări imobiliare pentru toată agenția: întâlnirile și vizionările pe zi, săptămână sau lună, pentru tine sau pentru fiecare agent din echipă.",
     h1: "Vizionările și întâlnirile echipei, într-o singură agendă",
     intro: [
       "În imobiliare, programul se mută des. Un client amână, un proprietar cere altă oră, un coleg are nevoie de cheie. Cu Habitoo ai un calendar al vizionărilor imobiliare comun pentru toată agenția, unde vezi fiecare întâlnire la locul ei.",
@@ -286,7 +286,7 @@ export const FEATURE_PAGES: FeaturePage[] = [
       { title: "Muți programarea cu un gest", text: "O vizionare s-a amânat? O tragi pe altă zi sau la altă oră. Programarea se actualizează pentru toată echipa." }
     ],
     steps: [
-      { title: "Programezi din fișă", text: "Din proprietate sau din lead programezi o vizionare, cu dată, oră și agent. Ea apare imediat în calendar. Clientul și proprietatea rămân legate de programare, deci ai detaliile la un click." },
+      { title: "Programezi din fișă", text: "Din proprietate sau din lead programezi o vizionare, cu dată, oră și agent. Ea apare imediat în calendar. Clientul și proprietatea rămân legate de programare, deci ai detaliile la un clic." },
       { title: "Alegi vederea", text: "Deschizi calendarul pe zi, săptămână sau lună. Alegi dacă vezi doar programul tău sau pe al agenției. Treci ușor de la o vedere la alta, după ce ai de organizat." },
       { title: "Pornești ziua de pe ecranul de start", text: "Agenda de azi apare imediat după autentificare. Vezi ce urmează fără să deschizi calendarul complet. Pornești ziua știind unde trebuie să ajungi și la ce oră." },
       { title: "Închizi activitatea după întâlnire", text: "Marchezi vizionarea ca finalizată. Ea rămâne în istoricul proprietății și al clientului, iar tu programezi pasul următor. Istoricul rămâne complet pentru tine și pentru colegi." }
@@ -303,8 +303,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
     slug: "obiective",
     name: "Obiective",
     category: "Echipă și organizare",
-    title: "Obiective agenți imobiliari, cu progres real | Habitoo CRM",
-    description: "Obiective agenți imobiliari pe luni: lead-uri, vizionări, proprietăți noi, tranzacții sau comision, pe agent și pe agenție, cu progres calculat automat.",
+    title: "Obiective pentru agenți imobiliari, cu progres | Habitoo CRM",
+    description: "Obiective pentru agenți imobiliari, stabilite lunar: lead-uri, vizionări, proprietăți noi, tranzacții sau comision, pe agent și pe agenție, cu progres vizibil.",
     h1: "Obiective lunare pentru fiecare agent, cu progres real",
     intro: [
       "O țintă te ajută doar dacă știi, în timpul lunii, cât de aproape ești de ea. Dacă afli rezultatul abia la final, e prea târziu să schimbi ceva. Cu Habitoo stabilești obiectivele agenților imobiliari pe fiecare lună și vezi progresul pe tot parcursul ei.",
@@ -335,8 +335,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
     slug: "dashboard",
     name: "Ecran de start",
     category: "Analize și documente",
-    title: "Dashboard agenție imobiliară, pe roluri | Habitoo CRM",
-    description: "Dashboard agenție imobiliară diferit pentru agent și administrator: agenda de azi, pipeline-ul, portofoliul și indicatorii agenției, din primul ecran.",
+    title: "Dashboard pentru agenția imobiliară, pe roluri | Habitoo CRM",
+    description: "Dashboard pentru agenția imobiliară, diferit pentru agent și administrator: agenda de azi, pipeline-ul, portofoliul și indicatorii agenției, din primul ecran.",
     h1: "Un ecran de start pentru fiecare rol din agenție",
     intro: [
       "Primul ecran al dimineții trebuie să-ți spună ce ai de făcut, nu să te plimbe prin meniuri. În Habitoo, dashboard-ul agenției imobiliare se schimbă după rolul tău. Agentul își vede ziua, iar administratorul vede toată agenția.",
@@ -346,7 +346,7 @@ export const FEATURE_PAGES: FeaturePage[] = [
     benefits: [
       { title: "Agentul își vede ziua", text: "Vezi ce ai de făcut azi, pipeline-ul tău pe etape și obiectivele lunii, cu progresul lor. Dedesubt ai portofoliul și anunțurile care au nevoie de atenție. La fel și propunerile de colaborare în așteptare." },
       { title: "Administratorul vede agenția", text: "Vezi pipeline-ul pe agenți, portofoliile fiecăruia și sănătatea portofoliului. Urmărești portalurile, conversia din ultimele 30 de zile și echipa. Afli repede unde se blochează lucrurile." },
-      { title: "Indicatori dintr-o privire", text: "Proprietățile active, lead-urile noi, vizionările de azi și tranzacțiile câștigate sunt primele cifre pe care le vezi. Un click te duce la lista din spatele fiecărei cifre." },
+      { title: "Indicatori dintr-o privire", text: "Proprietățile active, lead-urile noi, vizionările de azi și tranzacțiile câștigate sunt primele cifre pe care le vezi. Un clic te duce la lista din spatele fiecărei cifre." },
       { title: "Adăugare rapidă și căutare globală", text: "Din orice ecran adaugi un contact, un lead, o cerere, un contract, o activitate sau o vizionare. Căutarea globală găsește clientul sau proprietatea în câteva secunde." }
     ],
     steps: [
@@ -367,8 +367,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
     slug: "rapoarte",
     name: "Rapoarte",
     category: "Analize și documente",
-    title: "Rapoarte agenție imobiliară, fără calcule | Habitoo CRM",
-    description: "Rapoarte agenție imobiliară despre portofoliu, sursele și etapele lead-urilor și activitatea agenților, cu filtre pe perioadă și agent și descărcare.",
+    title: "Rapoarte pentru agenția imobiliară, fără calcule | Habitoo",
+    description: "Rapoarte pentru agenția imobiliară despre portofoliu, sursele și etapele lead-urilor și activitatea agenților, cu filtre pe perioadă și agent și cu descărcare.",
     h1: "Cifrele agenției, fără calcule de mână",
     intro: [
       "Deciziile bune pornesc de la cifre corecte. Dacă le aduni la final de lună din tabele separate, pierzi timp și greșești ușor. În Habitoo, rapoartele agenției imobiliare se calculează din ce lucrați zilnic în aplicație.",
@@ -386,7 +386,7 @@ export const FEATURE_PAGES: FeaturePage[] = [
       { title: "Lucrezi în aplicație", text: "Adaugi proprietăți, înregistrezi lead-urile cu sursa lor și finalizezi activități. Aceste date sunt baza rapoartelor. Nu completezi nimic separat pentru rapoarte." },
       { title: "Alegi perioada și agentul", text: "Luna aceasta, ultimele 3 sau 6 luni, ultimul an sau un interval ales de tine. Poți restrânge la un agent sau la o sursă de lead-uri. Poți compara ușor două perioade sau doi agenți." },
       { title: "Citești cifrele", text: "Treci prin portofoliu, surse, etape, activitate și agenți. Fiecare grafic arată situația din perioada aleasă. Vezi imediat ce merge bine și ce trebuie schimbat." },
-      { title: "Descarci ce îți trebuie", text: "Salvezi tabelul de care ai nevoie și îl folosești la ședință sau la planificarea lunii următoare. Așa urmărești luna de luna dacă schimbările au avut efect." }
+      { title: "Descarci ce îți trebuie", text: "Salvezi tabelul de care ai nevoie și îl folosești la ședință sau la planificarea lunii următoare. Așa urmărești lună de lună dacă schimbările au avut efect." }
     ],
     faq: [
       { q: "Ce rapoarte am la dispoziție?", a: "Proprietăți pe stări, lead-uri pe surse și pe etape, activitatea pe săptămâni și un tabel pe agenți. Pentru comisioane există o secțiune separată, cu rapoarte și exporturi proprii. Toate pornesc de la aceleași date, introduse o singură dată." },
@@ -400,8 +400,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
     slug: "contracte",
     name: "Contracte",
     category: "Analize și documente",
-    title: "Contracte agenție imobiliară, din CRM | Habitoo CRM",
-    description: "Contracte agenție imobiliară completate din datele clientului și ale proprietății, cu scanarea actului de identitate și semnare pe ecran, păstrate în CRM.",
+    title: "Contractele agenției imobiliare, din CRM | Habitoo CRM",
+    description: "Contractele agenției imobiliare, completate din datele clientului și ale proprietății, cu scanarea actului de identitate și semnare pe ecran, păstrate în CRM.",
     h1: "Contractele agenției, generate și semnate din CRM",
     intro: [
       "Un contract scris de mână la fiecare vizionare costă timp și aduce greșeli. Numele greșit, CNP-ul incomplet, adresa copiată prost. Cu Habitoo, contractele agenției imobiliare se completează din datele pe care le ai deja în aplicație.",
@@ -467,27 +467,27 @@ export const FEATURE_PAGES: FeaturePage[] = [
     name: "Habitoo pe telefon",
     category: "Echipă și organizare",
     title: "CRM imobiliar pe telefon, pe teren | Habitoo CRM",
-    description: "CRM imobiliar pe telefon: adaugi rapid clienți și vizionări, fotografiezi actele, schimbi etapa lead-ului și îți vezi agenda, direct din browserul telefonului.",
+    description: "CRM imobiliar pe telefon: adaugi rapid clienți și vizionări, fotografiezi actele și schimbi etapa lead-ului, din aplicația de Android sau din browser.",
     h1: "Habitoo pe telefon, la vizionare și pe teren",
     intro: [
       "Agentul imobiliar stă puțin la birou. Vizionările, întâlnirile cu proprietarii și apelurile se întâmplă pe drum. Cu Habitoo ai CRM-ul imobiliar pe telefon, cu tot ce îți trebuie între două întâlniri.",
-      "Deschizi Habitoo în browserul telefonului și te autentifici cu același cont. Jos ai o bară cu Acasă, Proprietăți, Lead-uri și butonul plus. Ecranele se așază pe lățimea telefonului, cu butoane ușor de apăsat.",
+      "Pe Android instalezi aplicația Habitoo din Google Play și intri cu același cont ca pe site. Pe iPhone, până apare aplicația, deschizi Habitoo în browserul telefonului, cu același cont. Jos ai o bară cu Acasă, Proprietăți, Lead-uri și butonul plus, iar ecranele se așază pe lățimea telefonului, cu butoane ușor de apăsat.",
       "Notezi clientul nou chiar la vizionare. Fotografiezi actul de identitate pentru contract. Schimbi etapa lead-ului imediat după discuție. Totul ajunge pe loc la colegi. Când te întorci la birou, nu ai nimic de recuperat. Iar clientul vede un agent organizat, care răspunde repede. Lucrezi la fel de bine pe teren ca la birou, iar seara nu mai ai nimic de recopiat."
     ],
     benefits: [
       { title: "Adaugi rapid cu butonul plus", text: "Din bara de jos adaugi un contact, un lead, o cerere, un contract, o activitate sau o vizionare. Câteva câmpuri și ai terminat. Nu mai notezi pe hârtie ca să copiezi seara." },
       { title: "Fotografiezi actele pe loc", text: "Pentru contract, fotografiezi actul de identitate cu camera telefonului. Datele clientului se completează automat. Tu doar le verifici." },
       { title: "Lead-ul, la zi după fiecare discuție", text: "Pe telefon schimbi etapa lead-ului dintr-o simplă selecție. Notezi ce ai aflat și programezi pasul următor. Colegii văd imediat unde ai ajuns." },
-      { title: "Agenda zilei, mereu la tine", text: "Pe ecranul de start vezi vizionările și întâlnirile de azi. Calendarul complet e la un click. Știi unde trebuie să ajungi și la ce oră." }
+      { title: "Agenda zilei, mereu la tine", text: "Pe ecranul de start vezi vizionările și întâlnirile de azi. Calendarul complet e la un clic. Știi unde trebuie să ajungi și la ce oră." }
     ],
     steps: [
-      { title: "Deschizi Habitoo pe telefon", text: "Intri din browserul telefonului cu contul tău. Nu ai nimic de instalat. Același cont, aceleași date ca pe calculator." },
+      { title: "Deschizi Habitoo pe telefon", text: "Pe Android deschizi aplicația Habitoo, instalată din Google Play. Pe iPhone intri din browserul telefonului, fără instalare. Același cont, aceleași date ca pe calculator." },
       { title: "Verifici agenda", text: "Ecranul de start îți arată ce ai azi. Deschizi vizionarea și vezi proprietatea și clientul. Ai toate detaliile întâlnirii înainte să suni la ușă." },
       { title: "Notezi pe loc", text: "Cu butonul plus adaugi contactul, cererea sau următoarea vizionare. Pentru contract, fotografiezi actul de identitate. Nu mai amâni notițele până ajungi la birou." },
       { title: "Actualizezi lead-ul", text: "Alegi etapa nouă și adaugi o notă. Totul e salvat înainte să pleci de la întâlnire. Colegii văd imediat unde ai ajuns cu clientul." }
     ],
     faq: [
-      { q: "Trebuie să instalez o aplicație?", a: "Nu este nevoie. Habitoo funcționează în browserul telefonului, cu același cont ca pe calculator. Dacă ai telefon cu Android, poți instala și aplicația Habitoo din Google Play. Versiunea pentru iPhone este în pregătire." },
+      { q: "Trebuie să instalez o aplicație?", a: "Pe Android instalezi aplicația Habitoo din Google Play și intri cu același cont ca pe calculator. Pe iPhone nu instalezi nimic: Habitoo funcționează în browserul telefonului, iar versiunea pentru iPhone este în pregătire." },
       { q: "Ce pot face de pe telefon?", a: "Adaugi contacte, lead-uri, cereri, contracte, activități și vizionări. Schimbi etapa lead-urilor, îți vezi agenda și cauți orice client sau proprietate. Ai la tine tot ce îți trebuie între două întâlniri." },
       { q: "Pot fotografia actul de identitate cu telefonul?", a: "Da. La contract alegi fotografierea actului, iar camera telefonului se deschide. Datele se completează automat și le verifici înainte de a merge mai departe. Poți și încărca o poză făcută mai devreme, dacă preferi." },
       { q: "Colegii văd imediat ce adaug?", a: "Da. Tot ce salvezi pe telefon ajunge în aceeași agenție. Colegii văd lead-ul actualizat sau vizionarea nouă fără să le mai spui tu. Administratorul vede și el situația la zi, pe ecranul de start, fără telefoane în plus. Nu mai trimiți mesaje separate ca să anunți ce s-a schimbat." }

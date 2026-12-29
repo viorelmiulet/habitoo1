@@ -260,7 +260,7 @@ Cererile clienților de pe portalurile care le trimit intră direct în CRM, la 
   + Activezi singur[Vezi detalii](/integrari/zup)
 * ### Housera.ro
 
-  Agenția își conectează contul Housera.ro cu un singur click, din Setări → Portaluri, aprobând accesul direct în Housera. Conectarea o face titularul sau administratorul agenției. După aceea, Habitoo publică, actualizează și retrage anunțurile, fără să le introduci din nou pe portal.
+  Agenția își conectează contul Housera.ro cu un singur clic, din Setări → Portaluri, aprobând accesul direct în Housera. Conectarea o face titularul sau administratorul agenției. După aceea, Habitoo publică, actualizează și retrage anunțurile, fără să le introduci din nou pe portal.
 
   + Publicare directă
   + Retragere automată
@@ -294,7 +294,7 @@ Cererile clienților de pe portalurile care le trimit intră direct în CRM, la 
   + Retragere automată[Vezi detalii](/integrari/imopedia)
 * ### PrimulAnunț.ro
 
-  Publici anunțul cu poze și îl retragi dintr-un click.
+  Publici anunțul cu poze și îl retragi dintr-un clic.
 
   + Publicare directă
   + Retragere automată[Vezi detalii](/integrari/primulanunt)
@@ -362,7 +362,7 @@ Integrările sunt incluse în abonamentul Habitoo. Pachetele sau promovările cu
 
 ### Cine activează un portal?
 
-Administratorul agenției, din Setări → Portaluri. Unele portaluri se activează dintr-un click, altele cer contul agenției de pe portal; fiecare pagină de integrare explică pașii.
+Administratorul agenției, din Setări → Portaluri. Unele portaluri se activează dintr-un clic, altele cer contul agenției de pe portal; fiecare pagină de integrare explică pașii.
 
 ### Ce se întâmplă cu anunțurile la vânzare?
 

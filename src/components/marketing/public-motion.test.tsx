@@ -60,7 +60,7 @@ describe("pagina principală la SSR", () => {
   it("conține toate textele hero, vizibile de la început", () => {
     const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "";
     expect(text(h1).trim()).toBe("CRM-ul imobiliar full AI. Tu decizi. AI-ul execută.");
-    for (const part of ["Habi – asistentul AI lucrează acum", "Introduci proprietatea o dată.", "Tu doar aprobi.", "Începe gratuit 90 de zile", "Vezi AI-ul în acțiune", "Fără card bancar · Habi – asistentul AI inclus în toate planurile · Date izolate per agenție"]) {
+    for (const part of ["Habi – asistentul AI lucrează acum", "Introduci proprietatea o dată.", "Tu doar aprobi.", "Începe gratuit 90 de zile", "Vezi AI-ul în acțiune", "Fără card bancar · Habi – asistentul AI inclus în toate planurile · Date separate pentru fiecare agenție"]) {
       expect(plain).toContain(part);
     }
     expect(html).not.toContain("anim-wait");
@@ -84,9 +84,9 @@ describe("pagina principală la SSR", () => {
   it("cifrele finale sunt în HTML, primul card este cel bleumarin", () => {
     const facts = html.slice(html.indexOf('aria-label="Pe scurt"'), html.indexOf('id="pe-telefon"'));
     const values = [...facts.matchAll(/<span data-count-up[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
-    expect(values).toEqual([String(publicPortalCount([])), "90 zile", "1 click", "100%"]);
+    expect(values).toEqual([String(publicPortalCount([])), "90 de zile", "1 clic", "100%"]);
     expect(facts.match(/ds-fact-navy/g)).toHaveLength(1);
-    expect(facts.indexOf("ds-fact-navy")).toBeLessThan(facts.indexOf("90 zile"));
+    expect(facts.indexOf("ds-fact-navy")).toBeLessThan(facts.indexOf("90 de zile"));
     expect(facts.match(/class="lift /g)).toHaveLength(4);
   });
 

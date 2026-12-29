@@ -27,7 +27,7 @@ Habitoo reunește într-un singur loc toate modulele de care are nevoie agenția
   [Află mai multe](/anunturi-proprietari)
 * ### Proprietăți
 
-  Program gestiune proprietăți imobiliare pentru agenția ta: fișe complete, fotografii ordonate, filtre salvate și publicare pe portaluri din același loc.
+  Program de gestiune a proprietăților imobiliare pentru agenția ta: fișe complete, fotografii ordonate, filtre salvate și publicare pe portaluri din același loc.
 
   [Află mai multe](/functionalitati/proprietati)
 
@@ -40,22 +40,22 @@ Habitoo reunește într-un singur loc toate modulele de care are nevoie agenția
   [Află mai multe](/colaborare-intre-agentii)
 * ### Contacte
 
-  CRM clienți agenție imobiliară: păstrezi contacte, surse, cereri, lead-uri, proprietăți, activități și note, cu legături directe în fișa fiecărui client.
+  Un CRM pentru clienții agenției imobiliare: păstrezi contacte, surse, cereri, lead-uri, proprietăți, activități și note, legate direct în fișa fiecărui client.
 
   [Află mai multe](/functionalitati/contacte)
 * ### Cereri
 
-  Evidență cereri clienți imobiliare cu buget, zone, camere și suprafață: organizezi criteriile, verifici potrivirile și păstrezi legătura cu fiecare contact.
+  Ții evidența cererilor de la clienți, cu buget, zone, camere și suprafață: organizezi criteriile, verifici potrivirile și păstrezi legătura cu fiecare contact.
 
   [Află mai multe](/functionalitati/cereri)
 * ### Lead-uri
 
-  Pipeline vânzări imobiliare cu nouă etape, coloane și listă: urmărești lead-urile, istoricul și agentul responsabil, inclusiv cererile venite de pe portaluri.
+  Pipeline de vânzări imobiliare cu nouă etape, pe coloane sau în listă: urmărești lead-urile, istoricul și agentul responsabil și cererile de pe portaluri.
 
   [Află mai multe](/functionalitati/lead-uri)
 * ### Potriviri automate
 
-  Matching proprietăți clienți în ambele sensuri: compari cereri și oferte după criterii, cu scor și motive explicate, recalculate din informațiile actualizate.
+  Matching între proprietăți și clienți, în ambele sensuri: compari cereri și oferte după criterii, cu scor și motive explicate, recalculate din datele la zi.
 
   [Află mai multe](/functionalitati/potriviri-automate)
 
@@ -73,17 +73,17 @@ Habitoo reunește într-un singur loc toate modulele de care are nevoie agenția
   [Află mai multe](/aplicatie-mobila)
 * ### Activități
 
-  Activități agenție imobiliară: apeluri, întâlniri, vizionări, sarcini și reveniri legate de client și proprietate, cu termen, responsabil și stare.
+  Activitățile agenției imobiliare la un loc: apeluri, întâlniri, vizionări, sarcini și reveniri legate de client și proprietate, cu termen, responsabil și stare.
 
   [Află mai multe](/functionalitati/activitati)
 * ### Calendar
 
-  Calendar vizionări imobiliare pentru toată agenția: întâlnirile și vizionările pe zi, săptămână sau lună, pentru tine sau pentru fiecare agent din echipă.
+  Un calendar de vizionări imobiliare pentru toată agenția: întâlnirile și vizionările pe zi, săptămână sau lună, pentru tine sau pentru fiecare agent din echipă.
 
   [Află mai multe](/functionalitati/calendar)
 * ### Obiective
 
-  Obiective agenți imobiliari pe luni: lead-uri, vizionări, proprietăți noi, tranzacții sau comision, pe agent și pe agenție, cu progres calculat automat.
+  Obiective pentru agenți imobiliari, stabilite lunar: lead-uri, vizionări, proprietăți noi, tranzacții sau comision, pe agent și pe agenție, cu progres vizibil.
 
   [Află mai multe](/functionalitati/obiective)
 * ### Echipă și roluri
@@ -93,7 +93,7 @@ Habitoo reunește într-un singur loc toate modulele de care are nevoie agenția
   [Află mai multe](/functionalitati/echipa-si-roluri)
 * ### Habitoo pe telefon
 
-  CRM imobiliar pe telefon: adaugi rapid clienți și vizionări, fotografiezi actele, schimbi etapa lead-ului și îți vezi agenda, direct din browserul telefonului.
+  CRM imobiliar pe telefon: adaugi rapid clienți și vizionări, fotografiezi actele și schimbi etapa lead-ului, din aplicația de Android sau din browser.
 
   [Află mai multe](/functionalitati/aplicatie-mobil)
 
@@ -106,17 +106,17 @@ Habitoo reunește într-un singur loc toate modulele de care are nevoie agenția
   [Află mai multe](/analiza-comparativa-de-piata)
 * ### Ecran de start
 
-  Dashboard agenție imobiliară diferit pentru agent și administrator: agenda de azi, pipeline-ul, portofoliul și indicatorii agenției, din primul ecran.
+  Dashboard pentru agenția imobiliară, diferit pentru agent și administrator: agenda de azi, pipeline-ul, portofoliul și indicatorii agenției, din primul ecran.
 
   [Află mai multe](/functionalitati/dashboard)
 * ### Rapoarte
 
-  Rapoarte agenție imobiliară despre portofoliu, sursele și etapele lead-urilor și activitatea agenților, cu filtre pe perioadă și agent și descărcare.
+  Rapoarte pentru agenția imobiliară despre portofoliu, sursele și etapele lead-urilor și activitatea agenților, cu filtre pe perioadă și agent și cu descărcare.
 
   [Află mai multe](/functionalitati/rapoarte)
 * ### Contracte
 
-  Contracte agenție imobiliară completate din datele clientului și ale proprietății, cu scanarea actului de identitate și semnare pe ecran, păstrate în CRM.
+  Contractele agenției imobiliare, completate din datele clientului și ale proprietății, cu scanarea actului de identitate și semnare pe ecran, păstrate în CRM.
 
   [Află mai multe](/functionalitati/contracte)
 

@@ -35,7 +35,7 @@ Problemele apar mai ales după publicare:
 - un coleg preia proprietatea și nu știe pe ce portaluri e publicată;
 - nu mai știi care este varianta corectă a descrierii.
 
-Un singur loc de adevăr rezolvă aceste probleme. Anunțul există o dată, iar portalurile primesc copii ale aceleiași fișe.
+O singură sursă corectă rezolvă aceste probleme. Anunțul există o dată, iar portalurile primesc copii ale aceleiași fișe.
 
 ## Pasul 1: o fișă de proprietate completă
 
@@ -334,7 +334,7 @@ Pentru fiecare contact este util să știi de unde vine: a sunat la un anunț, a
 
 ### 2. Stabilește roluri
 
-Agenții, managerii și administratorii au nevoi diferite. Rolurile din [Echipă și roluri](/functionalitati/echipa-si-roluri) stabilesc cine vede și cine poate modifica date. Un agent lucrează cu clienții și proprietățile lui, iar administratorul agenției are o imagine de ansamblu.
+Agenții și administratorii au nevoi diferite. Rolurile din [Echipă și roluri](/functionalitati/echipa-si-roluri) stabilesc cine vede și cine poate modifica date. Un agent lucrează cu clienții și proprietățile lui, iar administratorul agenției are o imagine de ansamblu.
 
 ### 3. Ține actele de identitate separat
 
@@ -411,7 +411,7 @@ GDPR, pentru o agenție imobiliară, înseamnă obiceiuri de lucru: scop clar, d
   excerpt: "Unitățile dintr-un ansamblu se vând mai ușor când ansamblul are o fișă proprie, fiecare unitate are anunțul ei și alegi portalurile potrivite proiectului.",
   category: "Ansambluri rezidențiale",
   seo_title: "Cum vinzi unitățile unui ansamblu rezidențial nou",
-  seo_description: "Cum organizezi vânzarea unităților dintr-un ansamblu rezidențial nou: fișa proiectului, unități cu anunț propriu, portaluri alese per ansamblu și stări la zi.",
+  seo_description: "Cum organizezi vânzarea unităților dintr-un ansamblu rezidențial nou: fișa proiectului, unități cu anunț propriu și portaluri alese pentru fiecare ansamblu.",
   legalNote: false,
   content: `Unitățile dintr-un ansamblu rezidențial nou se vând mai ușor când proiectul are o fișă proprie, fiecare apartament disponibil are anunțul lui, iar disponibilitatea este ținută la zi pe toate canalele. Alegi portalurile potrivite proiectului, publici unitățile împreună cu ansamblul și retragi imediat ce se vinde sau se rezervă. Așa clienții văd o ofertă corectă, iar echipa nu pierde timp cu unități deja vândute.
 

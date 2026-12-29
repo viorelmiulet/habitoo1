@@ -149,11 +149,11 @@ Aplicația Habitoo pentru Android este disponibilă în Google Play. Intri cu ac
 
 Extensie Chrome
 
-## Habitoo Catch: anunțuri preluate dintr-un click
+## Habitoo Catch: anunțuri preluate dintr-un clic
 
 Habitoo Catch este extensia Chrome gratuită pentru agențiile Habitoo. Deschizi anunțul pe un portal imobiliar și îl preiei direct în CRM, cu datele, pozele și prețul completate. Proprietarul se salvează automat ca contact al proprietății, iar dublurile sunt evitate.
 
-* Preluare într-un click
+* Preluare într-un clic
 * Proprietar salvat automat ca contact
 * Conectare sigură cu contul Habitoo
 
@@ -189,7 +189,7 @@ LunarAnual
 
 ### Solo
 
-5 € + TVA /lună
+5 € + TVA/lună
 
 Facturat anual, 60 €/an + TVA
 
@@ -201,7 +201,7 @@ Habi – asistentul AI inclus
 
 ### Basic
 
-30 € + TVA /lună
+30 € + TVA/lună
 
 Facturat lunar
 
@@ -215,7 +215,7 @@ Recomandat
 
 ### Pro
 
-50 € + TVA /lună
+50 € + TVA/lună
 
 Facturat lunar
 
@@ -227,7 +227,7 @@ Habi – asistentul AI inclus
 
 ### Unlimited
 
-200 € + TVA /lună
+200 € + TVA/lună
 
 Facturat lunar
 
@@ -261,7 +261,7 @@ Habitoo compară criteriile fiecărei cereri (tip de tranzacție, buget, oraș �
 
 ### Pot aduce în Habitoo proprietățile dintr-un alt CRM?
 
-Da. Habitoo are infrastructura necesară pentru import din orice CRM imobiliar, inclusiv fotografiile. Proprietățile tale ajung în Habitoo fără să le introduci din nou de mână.
+Da, din IMMOFLUX: proprietățile se importă cu fotografii, caracteristici și locație, ca ciorne, fără publicare automată. Importul îl face echipa Habitoo pentru agenția ta. Detaliile sunt pe pagina Import proprietăți.
 
 ### Cât costă Habitoo CRM?
 

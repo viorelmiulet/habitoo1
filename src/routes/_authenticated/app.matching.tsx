@@ -1,3 +1,4 @@
+import { countPhrase } from "@/lib/ro-numbers";
 import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { ListSkeleton } from "@/components/app/LoadingState";
@@ -451,7 +452,7 @@ function MatchingPage() {
           !isLoading ? (
             <>
               <StatusBadge tone="primary" dot>
-                {items.length} potriviri afișate
+                {countPhrase(items.length, "potrivire afișată", "potriviri afișate")}
               </StatusBadge>
               <StatusBadge tone="neutral">
                 {requests.length} cereri · {activeLeads.length} lead-uri · {properties.length} proprietăți

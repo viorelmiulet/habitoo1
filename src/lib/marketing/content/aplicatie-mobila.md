@@ -42,6 +42,8 @@ Butonul „+” din bara de jos adaugă rapid o proprietate, un contact, un lead
 
 Funcțiile AI apar în aplicație când sunt pornite pentru agenția ta.
 
+Tot din aplicație pregătești și semnezi contracte și vezi rapoartele, comisioanele și obiectivele. Administratorul agenției are și agenții, setările agenției și tichetele de suport.
+
 ## Trei pași
 
 1. 1
@@ -70,7 +72,7 @@ Capturi din aplicație, cu date demonstrative.
 
 ## Ce faci în continuare pe site
 
-Setările agenției, echipa, activarea portalurilor, contractele și rapoartele se fac pe site. Site-ul funcționează și în browserul telefonului, fără instalare.
+Activarea și conectarea portalurilor, abonamentul, rolurile echipei, exporturile din rapoarte și editarea textului unui contract se fac pe site. Site-ul funcționează și în browserul telefonului, fără instalare.
 
 [Habitoo în browserul telefonului](/functionalitati/aplicatie-mobil)
 
@@ -100,7 +102,7 @@ Da. Din fișa proprietății bifezi portalurile și apeși „Publică”. Porta
 
 ### Ce nu pot face din aplicație?
 
-Setările agenției, echipa, activarea portalurilor, contractele și rapoartele se fac pe site.
+Activarea și conectarea portalurilor, abonamentul, rolurile echipei, exporturile din rapoarte și editarea textului unui contract se fac pe site.
 
 ### Pe ce telefoane funcționează?
 

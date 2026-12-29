@@ -645,8 +645,8 @@ export function MarketIntelligenceCard({
           <SelectContent>
             <SelectItem value="all">Fără limită</SelectItem>
             <SelectItem value="7">Văzute în 7 zile</SelectItem>
-            <SelectItem value="30">Văzute în 30 zile</SelectItem>
-            <SelectItem value="90">Văzute în 90 zile</SelectItem>
+            <SelectItem value="30">Văzute în 30 de zile</SelectItem>
+            <SelectItem value="90">Văzute în 90 de zile</SelectItem>
             <SelectItem value="365">Văzute în 12 luni</SelectItem>
           </SelectContent>
         </Select>

@@ -96,7 +96,7 @@ const CONTENT: Record<string, Content> = {
     name: "Housera.ro",
     description: "Conectezi contul Housera.ro la Habitoo CRM dintr-un click: publici, actualizezi și retragi anunțuri, iar cererile clienților ajung ca lead-uri, cu mesaje.",
     intro: [
-      "Agenția își conectează contul Housera.ro cu un singur click, din Setări → Portaluri, aprobând accesul direct în Housera. Conectarea o face titularul sau administratorul agenției. După aceea, Habitoo publică, actualizează și retrage anunțurile, fără să le introduci din nou pe portal.",
+      "Agenția își conectează contul Housera.ro cu un singur clic, din Setări → Portaluri, aprobând accesul direct în Housera. Conectarea o face titularul sau administratorul agenției. După aceea, Habitoo publică, actualizează și retrage anunțurile, fără să le introduci din nou pe portal.",
       "O proprietate de vânzare și de închiriere devine două anunțuri separate, cu până la 100 de poze fiecare. Anunțurile noi trec prin moderarea Housera, iar rezultatul apare în Habitoo, pe fiecare proprietate. Disponibilitatea anunțurilor active se confirmă automat, iar Vândut sau Închiriat se transmite și pe Housera.",
       "Cererile clienților de pe Housera.ro, adică mesajele, cererile de apel și cele de vizionare, ajung ca lead-uri în Habitoo, împreună cu mesajele lor. Agenții primesc anunțurile pe contul lor de pe Housera dacă folosesc acolo același email ca în Habitoo.",
     ],
@@ -107,7 +107,7 @@ const CONTENT: Record<string, Content> = {
       "Agenții cu același email în Housera și în Habitoo primesc anunțurile pe contul lor.",
     ],
     faq: [
-      { q: "Cine conectează Housera.ro?", a: "Titularul sau administratorul agenției, din Setări → Portaluri, cu un singur click și aprobarea accesului în Housera. Nu trebuie copiate chei sau parole. După conectare, agenții publică din fila Publicare a fiecărei proprietăți." },
+      { q: "Cine conectează Housera.ro?", a: "Titularul sau administratorul agenției, din Setări → Portaluri, cu un singur clic și aprobarea accesului în Housera. Nu trebuie copiate chei sau parole. După conectare, agenții publică din fila Publicare a fiecărei proprietăți." },
       { q: "Ce se întâmplă la moderare?", a: "Anunțurile noi sunt verificate de Housera înainte să apară public. În Habitoo vezi pe proprietate că anunțul este în moderare, apoi că a fost publicat sau, dacă a fost respins, motivul primit de la Housera." },
       { q: "Cum ajung cererile clienților?", a: "Mesajele, cererile de apel și cererile de vizionare de pe Housera.ro devin lead-uri în Habitoo, legate de proprietatea potrivită, iar mesajele noi se adaugă pe același lead. Agentul responsabil primește o notificare." },
       { q: "Cum retrag un anunț de pe Housera.ro?", a: "Debifezi Housera.ro pentru proprietate, iar Habitoo retrage anunțul. Când marchezi proprietatea Vândut sau Închiriat, starea se transmite automat pe Housera." },
@@ -250,10 +250,10 @@ const CONTENT: Record<string, Content> = {
   homedirect: {
     slug: "homedirect",
     name: "HomeDirect.ro",
-    description: "Publici pe HomeDirect.ro din Habitoo CRM fără o cheie de introdus; conturile se creează la primul anunț, iar retragerea ofertei rămâne reversibilă.",
+    description: "Publici pe HomeDirect.ro din Habitoo CRM fără nicio cheie de introdus; conturile se creează la primul anunț, iar retragerea ofertei rămâne reversibilă.",
     intro: [
       "HomeDirect.ro se conectează cu Habitoo fără ca agenția să introducă o cheie. Administratorul cere activarea din Setări → Portaluri, iar echipa Habitoo o aprobă, astfel încât agenții să poată folosi integrarea pentru ofertele lor.",
-      "La primul anunț, HomeDirect creează automat contul agenției și contul agentului și trimite email de activare. Dacă agenția are deja un cont HomeDirect creat pe același email, legarea acestuia la Habitoo nu se poate face automat.",
+      "La primul anunț, HomeDirect creează automat contul agenției și contul agentului și trimite un email de activare. Dacă agenția are deja un cont HomeDirect creat pe același email, legarea acestuia la Habitoo nu se poate face automat.",
       "Retragerea unui anunț este reversibilă. Când proprietatea este marcată Vândut sau Închiriat în Habitoo, anunțul primește marcajul corespunzător pe HomeDirect. Prețurile introduse în lei se trimit în euro, folosind cursul BNR al zilei.",
     ],
     activation: "Administratorul agenției cere activarea din Setări → Portaluri, iar echipa Habitoo o aprobă. Agenția nu introduce nicio cheie. HomeDirect creează conturile agenției și agentului la primul anunț și trimite emailurile de activare.",
@@ -298,14 +298,14 @@ const CONTENT: Record<string, Content> = {
       "După ce anunțul este creat pe Ofera.ro, Habitoo îl activează, astfel încât să poată apărea pe portal. Când retragi oferta, anunțul este dezactivat pe Ofera, nu șters. Dacă proprietatea este oferită și la vânzare, și la închiriere, se trimite câte un anunț pentru fiecare tranzacție.",
       "Pentru ofertele pe care vrei să le scoți în evidență poți folosi bifa Promovat, care se transmite odată cu anunțul. Activarea integrării o face echipa Habitoo, pe baza ID-ului de furnizor pe care agenția îl primește de la Ofera.",
     ],
-    activation: "Activarea o face SuperAdminul Habitoo, cu ID-ul de furnizor pe care agenția îl primește de la Ofera.ro. Agenția nu introduce chei sau parole.",
+    activation: "Activarea o face echipa Habitoo, cu ID-ul de furnizor pe care agenția îl primește de la Ofera.ro. Agenția nu introduce chei sau parole.",
     notes: [
-      "Activarea cere ID-ul de furnizor primit de la Ofera; îl introduce SuperAdminul Habitoo.",
+      "Activarea cere ID-ul de furnizor primit de la Ofera; îl introduce echipa Habitoo.",
       "Anunțul se activează după creare, iar retragerea îl dezactivează pe Ofera.",
       "Bifa Promovat este disponibilă pentru oferte.",
     ],
     faq: [
-      { q: "Cum activez Ofera.ro?", a: "Soliciți ID-ul de furnizor de la Ofera.ro și îl transmiți echipei Habitoo. SuperAdminul îl introduce și activează integrarea pentru agenția ta; nu ai chei sau parole de completat." },
+      { q: "Cum activez Ofera.ro?", a: "Soliciți ID-ul de furnizor de la Ofera.ro și îl transmiți echipei Habitoo. Echipa îl introduce și activează integrarea pentru agenția ta; nu ai chei sau parole de completat." },
       { q: "Ce se întâmplă când retrag un anunț?", a: "Anunțul este dezactivat pe Ofera.ro, nu șters. Publicarea, actualizarea și retragerea se fac din fișa proprietății în Habitoo." },
       { q: "Pot promova un anunț pe Ofera.ro?", a: "Da. Bifa Promovat este disponibilă pentru oferte și se transmite odată cu anunțul." },
     ],
@@ -335,28 +335,29 @@ const CONTENT: Record<string, Content> = {
   storia: {
     slug: "storia",
     name: "Storia.ro + OLX.ro",
-    description: "Publici anunțurile pe Storia.ro și OLX.ro din Habitoo CRM: conectezi contul agenției, alegi prelungirea automată și retragi oferta dintr-un click.",
+    description: "Publici anunțurile pe Storia.ro și OLX.ro din Habitoo CRM: conectezi contul agenției, alegi prelungirea automată și retragi oferta dintr-un clic.",
     intro: [
       "Storia.ro și OLX.ro sunt printre cele mai vizitate locuri unde românii caută locuințe. Prin integrarea cu Habitoo, anunțul pe care îl introduci o singură dată în CRM ajunge pe Storia, iar de acolo apare și pe OLX.ro, fără o a doua publicare.",
       "Lucrezi în fișa proprietății din Habitoo: bifezi portalul și apeși Publică. Anunțul trece prin verificarea Storia, iar starea reală — în validare, publicat sau respins de moderare — se vede în Habitoo. Se publică doar categoriile rezidențiale și comerciale acceptate de Storia, iar mesajele primite de la clienți pe portal intră în CRM ca lead-uri, la agentul care se ocupă de proprietate.",
-      "Pentru fiecare anunț alegi dacă se prelungește automat la expirare, cu bifa „Prelungire automată”; dacă nu alegi, se folosește setarea agenției. Habitoo doar transmite opțiunea către Storia: nu aplică promovări și nu cumpără nimic. Când marchezi proprietatea Vândut, Închiriat sau Arhivat, anunțul se retrage automat.",
+      "Pentru fiecare anunț alegi dacă se prelungește automat la expirare, cu bifa „Prelungire automată”; dacă nu alegi, se folosește setarea agenției. Habitoo doar transmite opțiunea către Storia. Când marchezi proprietatea Vândut, Închiriat sau Arhivat, anunțul se retrage automat.",
     ],
     activation: "Administratorul agenției intră în Setări → Portaluri, apasă „Conectează contul Storia” și se autentifică în contul agenției de pe Storia.ro. După aprobare, conexiunea rămâne activă și se reînnoiește singură.",
     notes: [
       "Anunțul trece prin verificarea Storia înainte să apară public; statusul îl vezi în Habitoo.",
       "Bifa „Prelungire automată” se alege pe fiecare anunț; implicit se folosește setarea agenției.",
-      "Promovările plătite se fac din contul tău de pe portal, nu din Habitoo.",
+      "Pentru anunțurile din contul de agenție, promovările plătite se fac din contul tău de pe portal, nu din Habitoo.",
+      "Pentru unitățile din ansambluri publicate prin contul de dezvoltator Storia, administratorul agenției poate porni promovările din Habitoo; ele se plătesc din contul Storia al agenției.",
     ],
     faq: [
       { q: "Anunțul apare și pe OLX.ro?", a: "Da. Ce publici pe Storia prin Habitoo apare automat și pe OLX.ro, fără o a doua publicare." },
-      { q: "Cum funcționează prelungirea automată?", a: "Pentru fiecare anunț bifezi dacă Storia îl prelungește automat la expirare; dacă nu alegi, se folosește setarea agenției. Habitoo transmite opțiunea, dar nu cumpără promovări." },
+      { q: "Cum funcționează prelungirea automată?", a: "Pentru fiecare anunț bifezi dacă Storia îl prelungește automat la expirare; dacă nu alegi, se folosește setarea agenției. Habitoo doar transmite opțiunea către Storia." },
       { q: "Ce se întâmplă când vând proprietatea?", a: "Când marchezi proprietatea Vândut, Închiriat sau Arhivat, anunțul este retras automat de pe portal." },
     ],
   },
   olx_direct: {
     slug: "olx",
     name: "OLX.ro",
-    description: "Publici anunțurile pe OLX.ro din pachetul agenției, direct din Habitoo CRM: conectezi contul OLX, actualizezi anunțul și îl retragi dintr-un click.",
+    description: "Publici anunțurile pe OLX.ro din pachetul agenției, direct din Habitoo CRM: conectezi contul OLX, actualizezi anunțul și îl retragi dintr-un clic.",
     intro: [
       "Integrarea OLX.ro este pentru agențiile care publică din propriul pachet OLX, cu contul OLX al agenției. Habitoo trimite anunțul în contul tău, iar costul îl acoperă pachetul pe care îl ai deja; Habitoo nu cumpără pachete și nici promovări.",
       "Anunțul îl scrii o singură dată în fișa proprietății. Când modifici prețul, descrierea sau pozele, apeși Publică și OLX primește varianta nouă. Anunțul apare ca publicat în Habitoo abia după ce OLX confirmă că este activ.",
@@ -377,11 +378,11 @@ const CONTENT: Record<string, Content> = {
   imobiliare_ro: {
     slug: "imobiliare-ro",
     name: "Imobiliare.ro",
-    description: "Publici anunțurile pe Imobiliare.ro direct din Habitoo CRM: agenții se sincronizează automat, modificările ajung pe portal și retragi dintr-un click.",
+    description: "Publici anunțurile pe Imobiliare.ro direct din Habitoo CRM: agenții se sincronizează automat, modificările ajung pe portal și retragi dintr-un clic.",
     intro: [
       "Imobiliare.ro este unul dintre cele mai cunoscute portaluri imobiliare din România. Prin Habitoo îți publici anunțurile acolo direct din fișa proprietății, fără să le introduci a doua oară în contul de pe portal.",
       "Conectezi contul agenției o singură dată. De atunci, apeși Publică în Habitoo, iar anunțul ajunge online pe Imobiliare.ro, cu poze, cu watermark-ul agenției dacă l-ai activat. Agenții echipei se sincronizează automat la prima publicare.",
-      "Când modifici proprietatea, trimiți varianta nouă tot cu Publică, iar dacă renunți la anunț îl retragi dintr-un click.",
+      "Când modifici proprietatea, trimiți varianta nouă tot cu Publică, iar dacă renunți la anunț îl retragi dintr-un clic.",
     ],
     activation: "Administratorul agenției solicită activarea din Setări → Portaluri, iar echipa Habitoo o aprobă. Apoi conectezi contul agenției de pe Imobiliare.ro cu utilizatorul și parola lui; parola se folosește doar o dată, la conectare.",
     notes: [
@@ -398,11 +399,11 @@ const CONTENT: Record<string, Content> = {
   romimo: {
     slug: "publi24-romimo",
     name: "Publi24.ro + Romimo.ro",
-    description: "Publici anunțurile pe Romimo.ro și Publi24.ro direct din Habitoo CRM, dintr-o singură conexiune: actualizezi anunțul și îl retragi dintr-un click.",
+    description: "Publici anunțurile pe Romimo.ro și Publi24.ro direct din Habitoo CRM, dintr-o singură conexiune: actualizezi anunțul și îl retragi dintr-un clic.",
     intro: [
       "Romimo.ro și Publi24.ro aduc anunțurile tale în fața multor cumpărători și chiriași. Printr-o singură conexiune, anunțul publicat din Habitoo apare pe ambele site-uri.",
       "Lucrezi doar în fișa proprietății din Habitoo: bifezi portalul, apeși Publică, iar anunțul pleacă spre Romimo. Modificările de preț, text sau poze le trimiți la fel, cu Publică.",
-      "Dacă renunți la anunț, îl retragi dintr-un click, de pe ambele site-uri deodată.",
+      "Dacă renunți la anunț, îl retragi dintr-un clic, de pe ambele site-uri deodată.",
     ],
     notes: [
       "Contul Romimo al agenției trebuie să aibă un pachet activ.",
@@ -418,11 +419,11 @@ const CONTENT: Record<string, Content> = {
   imospot: {
     slug: "imospot",
     name: "Imospot.ro",
-    description: "Publici anunțurile pe Imospot.ro direct din Habitoo CRM: soliciți cheia din Setări, actualizezi anunțurile și le retragi dintr-un click, fără dubluri.",
+    description: "Publici anunțurile pe Imospot.ro direct din Habitoo CRM: soliciți cheia din Setări, actualizezi anunțurile și le retragi dintr-un clic, fără dubluri.",
     intro: [
       "Imospot.ro este un portal imobiliar cu care Habitoo lucrează direct. Anunțul introdus în CRM ajunge pe Imospot când apeși Publică, fără să-l rescrii în alt cont.",
       "Habitoo verifică anunțul înainte să-l trimită, ca să nu fie respins: titlul, descrierea, prețul, telefonul de contact, locația și cel puțin o poză. Dacă lipsește ceva, vezi exact ce trebuie completat.",
-      "Modificările le trimiți tot cu Publică, iar retragerea se face dintr-un click.",
+      "Modificările le trimiți tot cu Publică, iar retragerea se face dintr-un clic.",
     ],
     notes: [
       "Titlul are cel puțin 8 caractere, descrierea cel puțin 60, iar telefonul de contact este obligatoriu.",
@@ -441,7 +442,7 @@ const CONTENT: Record<string, Content> = {
     description: "Publici anunțurile pe VDI.ro direct din Habitoo CRM: agentul responsabil se trimite automat, iar mesajele clienților ajung ca lead-uri în CRM.",
     intro: [
       "VDI.ro este un portal imobiliar românesc cu care Habitoo lucrează direct. Anunțul pe care îl ai deja în CRM ajunge pe VDI.ro când apeși Publică.",
-      "Înaintea anunțului, Habitoo trimite automat și agentul responsabil, ca pe portal să apară persoana potrivită pentru contact. Modificările le trimiți tot cu Publică, iar retragerea se face dintr-un click.",
+      "Înaintea anunțului, Habitoo trimite automat și agentul responsabil, ca pe portal să apară persoana potrivită pentru contact. Modificările le trimiți tot cu Publică, iar retragerea se face dintr-un clic.",
       "Mesajele lăsate de clienți pe VDI.ro intră în Habitoo ca lead-uri, la agentul proprietății.",
     ],
     notes: [
@@ -458,14 +459,14 @@ const CONTENT: Record<string, Content> = {
   lacheie: {
     slug: "la-cheie",
     name: "La Cheie",
-    description: "Publici anunțurile pe La Cheie direct din Habitoo CRM: activezi portalul singur din Setări, actualizezi anunțurile și le retragi dintr-un click.",
+    description: "Publici anunțurile pe La Cheie direct din Habitoo CRM: activezi portalul singur din Setări, actualizezi anunțurile și le retragi dintr-un clic.",
     intro: [
       "La Cheie este un portal imobiliar pe care îl poți activa singur, fără cereri și fără chei de introdus. Habitoo se ocupă de conexiune, folosind datele reale ale agenției tale.",
-      "După activare, anunțurile se publică din fișa proprietății cu Publică. Când schimbi ceva, trimiți varianta completă din nou, iar portalul o înlocuiește pe cea veche. Retragerea se face dintr-un click.",
+      "După activare, anunțurile se publică din fișa proprietății cu Publică. Când schimbi ceva, trimiți varianta completă din nou, iar portalul o înlocuiește pe cea veche. Retragerea se face dintr-un clic.",
       "Dacă o trimitere nu reușește din cauza unei probleme temporare, Habitoo o reia singur.",
     ],
     notes: [
-      "Se trimit cel mult 30 de poze per anunț.",
+      "Se trimit cel mult 30 de poze pentru un anunț.",
       "Mesajele clienților nu se preiau din La Cheie în Habitoo.",
       "Dacă portalul suspendă contul agenției, situația se rezolvă cu La Cheie, nu din CRM.",
     ],
@@ -478,7 +479,7 @@ const CONTENT: Record<string, Content> = {
   primulanunt: {
     slug: "primulanunt",
     name: "PrimulAnunț.ro",
-    description: "Publici anunțurile pe PrimulAnunț.ro direct din Habitoo CRM: pozele se încarcă automat, actualizezi anunțul și îl retragi dintr-un click, fără dubluri.",
+    description: "Publici anunțurile pe PrimulAnunț.ro direct din Habitoo CRM: pozele se încarcă automat, actualizezi anunțul și îl retragi dintr-un clic, fără dubluri.",
     intro: [
       "PrimulAnunț.ro este un portal imobiliar cu care Habitoo lucrează direct. Anunțul pe care îl ai în CRM ajunge pe portal când apeși Publică, împreună cu pozele, încărcate automat.",
       "Prima poză devine coperta anunțului. Modificările le trimiți tot cu Publică și se actualizează același anunț, fără dubluri. Retragerea îl arhivează pe portal, nu îl șterge definitiv.",
@@ -561,7 +562,7 @@ const CONTENT: Record<string, Content> = {
     name: "ClickImob",
     description: "Ofertele agenției ajung pe ClickImob din Habitoo CRM: activezi singur portalul, iar modificările apar pe portal în cel mult 15 minute, fără chei de introdus.",
     intro: [
-      "ClickImob preia ofertele agenției direct din Habitoo. Agențiile noi îl au activ de la început, iar celelalte îl pot activa singure, dintr-un click.",
+      "ClickImob preia ofertele agenției direct din Habitoo. Agențiile noi îl au activ de la început, iar celelalte îl pot activa singure, dintr-un clic.",
       "Bifezi ClickImob la ofertele pe care vrei să le arăți. Modificările de preț, text sau poze ajung pe portal în cel mult 15 minute, fără să faci nimic în plus.",
       "Când debifezi o ofertă sau o marchezi vândută, iese de pe ClickImob la următoarea preluare. Astfel, ce vede clientul pe portal rămâne mereu la fel cu ce ai în CRM, fără verificări manuale.",
     ],
@@ -623,9 +624,9 @@ function canDo(def: PortalDefinition, name: string): string[] {
     out.push(`Alegi din Habitoo ce oferte apar pe ${name}; portalul le preia singur.`);
   }
   if (c.has("update_listing") || c.has("feed_pull")) {
-    out.push(direct ? "Trimiți modificările de preț, text sau poze cu un singur click pe Publică." : "Modificările din Habitoo ajung pe portal automat, la următoarea preluare.");
+    out.push(direct ? "Trimiți modificările de preț, text sau poze cu un singur clic pe Publică." : "Modificările din Habitoo ajung pe portal automat, la următoarea preluare.");
   }
-  if (c.has("withdraw_listing")) out.push(def.id === "homedirect" ? "Retragi anunțul reversibil; la Vândut sau Închiriat, HomeDirect îl marchează corespunzător." : "Retragi anunțul dintr-un click; la Vândut, Închiriat sau Arhivat se retrage automat.");
+  if (c.has("withdraw_listing")) out.push(def.id === "homedirect" ? "Retragi anunțul reversibil; la Vândut sau Închiriat, HomeDirect îl marchează corespunzător." : "Retragi anunțul dintr-un clic; la Vândut, Închiriat sau Arhivat se retrage automat.");
   else if (c.has("feed_pull")) out.push("Dacă debifezi oferta, aceasta iese de pe portal la următoarea preluare.");
   if (c.has("manage_media")) out.push("Pozele se încarcă automat odată cu anunțul.");
   if (c.has("fetch_agents") || def.id === "vdi") out.push("Agentul responsabil se sincronizează automat cu portalul.");
@@ -666,7 +667,7 @@ function activationText(def: PortalDefinition, custom?: string): string {
   if (isKeyRequestPortal(def.id)) {
     return `Administratorul agenției solicită activarea din Setări → Portaluri. Habitoo trimite cererea, iar cheia o emite ${def.display_name} și ajunge pe emailul administratorului; echipa Habitoo finalizează apoi conexiunea.`;
   }
-  if (def.activation === "self_service") return "Administratorul agenției activează portalul singur, dintr-un click, din Setări → Portaluri. Nu trebuie să aștepți aprobare.";
+  if (def.activation === "self_service") return "Administratorul agenției activează portalul singur, dintr-un clic, din Setări → Portaluri. Nu trebuie să aștepți aprobare.";
   if (def.activation === "oauth") return `Administratorul agenției intră în Setări → Portaluri și își conectează contul de pe ${def.display_name}.`;
   return `Administratorul agenției solicită activarea din Setări → Portaluri, iar echipa Habitoo o aprobă. Datele de acces le primești de la ${def.display_name} și le introduci o singură dată; se păstrează în siguranță.`;
 }
@@ -1025,4 +1026,40 @@ export function integrationFeatures(p: IntegrationPage) {
 export function withPublicPortalCount(text: string, dynamic: PortalDefinition[] = []): string {
   // Registrul poate primi portaluri dinamice la rulare: înlocuim orice „N (de) portaluri”, nu doar valoarea statică.
   return text.replace(/\b\d+(?: de)? portaluri\b/g, portalsLabel(publicPortalCount(dynamic)));
+}
+
+/** Numele scurt al unui portal în lista celor care trimit lead-uri: perechea Storia/OLX rămâne împreună. */
+const LEAD_PORTAL_NAMES: Record<string, string> = { storia: "Storia.ro și OLX.ro" };
+
+/**
+ * Portalurile de pe care mesajele clienților ajung ca lead-uri în CRM. Aceeași regulă ca tabelul de pe
+ * /integrari (`integrationFeatures`), deci lista din texte nu se scrie de mână. Storia rămâne prima.
+ */
+export function publicLeadPortalNames(dynamic?: PortalDefinition[]): string[] {
+  // Aceeași regulă ca `publicPortalNames`: fără listă primită, se folosesc portalurile dinamice din registru.
+  const pages = [...INTEGRATION_PAGES, ...dynamicIntegrationPages(dynamic ?? PORTALS.filter((p) => p.dynamic_feed))];
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const p of pages) {
+    if (seen.has(p.portalId) || !integrationFeatures(p).leads) continue;
+    seen.add(p.portalId);
+    const name = LEAD_PORTAL_NAMES[p.portalId] ?? p.name.split(" + ")[0] ?? p.name;
+    if (p.portalId === "storia") names.unshift(name); else names.push(name);
+  }
+  return names;
+}
+
+/** „Storia.ro și OLX.ro, HomeZZ.ro, … și PropertyBook.ro”. */
+export function publicLeadPortalListText(dynamic?: PortalDefinition[]): string {
+  const names = publicLeadPortalNames(dynamic);
+  const [first, ...rest] = names;
+  // Perechea de la început are deja „și”; restul listei se leagă cu virgule și un „și” final.
+  if (first?.includes(" și ") && rest.length) return `${first}, ${joinNames(rest)}`;
+  return joinNames(names);
+}
+
+/** Înlocuiește în text lista fixă a portalurilor cu lead-uri cu cea care include portalurile publice din SuperAdmin. */
+export function withPublicLeadPortals(text: string, dynamic: PortalDefinition[] = []): string {
+  const fixed = publicLeadPortalListText([]);
+  return text.includes(fixed) ? text.replace(fixed, publicLeadPortalListText(dynamic)) : text;
 }

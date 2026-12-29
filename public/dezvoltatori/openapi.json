@@ -4,7 +4,7 @@
   "info": {
     "title": "Habitoo — API pentru integrarea portalurilor",
     "version": "1.5.0",
-    "description": "API pentru indexul agențiilor, anunțuri JSON, fotografii, lead-uri, vizualizări și XML Kyero v3. Toate exemplele sunt fictive. Cheia de index descoperă agențiile; tokenul fiecărei agenții autorizează accesul numai la aceasta. Folosiți Bearer; /sites/v1 nu acceptă token în query. Scopuri: feed:read, agents:read, leads:write. Limită orientativă: 120 cereri/60 secunde pentru aceeași cheie și adresă IP, inclusiv XML; media nu are o limită specifică. Limita poate varia între cereri: tratați 429 prin reîncercare cu întârziere progresivă. Parcurgeți toate paginile înainte de reconciliere; ordinea poate varia între pagini și nu există cursor sau instantaneu comun. Agențiile în perioada de retragere au inventar gol. XML și index: generarea incompletă întoarce 503 cu Retry-After: 300. Nu retrageți anunțuri după un răspuns care nu e 200 complet."
+    "description": "API pentru indexul agențiilor, anunțuri JSON, fotografii, lead-uri, vizualizări și XML Kyero v3. Toate exemplele sunt fictive. Cheia de index descoperă agențiile; tokenul fiecărei agenții autorizează accesul numai la aceasta. Folosiți Bearer; /sites/v1 nu acceptă token în query. Scopuri: feed:read, agents:read, leads:write. Limită orientativă: 120 de cereri/60 de secunde pentru aceeași cheie și adresă IP, inclusiv XML; media nu are o limită specifică. Limita poate varia între cereri: tratați 429 prin reîncercare cu întârziere progresivă. Parcurgeți toate paginile înainte de reconciliere; ordinea poate varia între pagini și nu există cursor sau instantaneu comun. Agențiile în perioada de retragere au inventar gol. XML și index: generarea incompletă întoarce 503 cu Retry-After: 300. Nu retrageți anunțuri după un răspuns care nu e 200 complet."
   },
   "x-developer-guide": {
     "introduction": "Habitoo oferă portalurilor anunțurile agențiilor care activează integrarea și selectează ofertele pentru acel portal, împreună cu agenții responsabili, fotografiile și actualizările. Sunt disponibile două modele: feed JSON pe agenție și feed XML Kyero v3. Indexul este punctul de pornire pentru descoperirea agențiilor eligibile.",
@@ -189,7 +189,7 @@
         "tags": [
           "Index portal"
         ],
-        "description": "Lista completă a agențiilor care au activat portalul și au cel puțin un anunț selectat. Fără paginare. Agențiile eligibile sunt active sau în perioada de probă; după dezactivare pot rămâne în perioada de retragere (grace) timp de 7 zile. Lipsa anunțurilor selectate elimină agenția din index. Folosiți feed.base_url și feed.token din fiecare agenție. iMove indică un feed dedicat; Properstar are un model separat. Limita orientativă este 120 cereri/60 secunde pentru același portal și IP, inclusiv chei invalide; la 429 aplicați întârziere progresivă. Dacă o agenție activă sau inventarul complet nu poate fi furnizat, răspunsul este 503, niciodată un index parțial.",
+        "description": "Lista completă a agențiilor care au activat portalul și au cel puțin un anunț selectat. Fără paginare. Agențiile eligibile sunt active sau în perioada de probă; după dezactivare pot rămâne în perioada de retragere (grace) timp de 7 zile. Lipsa anunțurilor selectate elimină agenția din index. Folosiți feed.base_url și feed.token din fiecare agenție. iMove indică un feed dedicat; Properstar are un model separat. Limita orientativă este 120 de cereri/60 de secunde pentru același portal și IP, inclusiv chei invalide; la 429 aplicați întârziere progresivă. Dacă o agenție activă sau inventarul complet nu poate fi furnizat, răspunsul este 503, niciodată un index parțial.",
         "security": [],
         "parameters": [
           {
@@ -245,7 +245,7 @@
             "description": "Limita locală depășită; fără Retry-After. Corp gol, fără anvelopă JSON."
           },
           "503": {
-            "description": "Inventarul nu a putut fi generat complet. Nu retrageți anunțuri după un răspuns care nu e 200 complet. Reîncercați după 300 secunde.",
+            "description": "Inventarul nu a putut fi generat complet. Nu retrageți anunțuri după un răspuns care nu e 200 complet. Reîncercați după 300 de secunde.",
             "headers": {
               "Retry-After": {
                 "schema": {
@@ -479,7 +479,7 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "UUID sau referință. Trim; gol sau peste 64 caractere: 400.",
+            "description": "UUID sau referință. Trim; gol sau peste 64 de caractere: 400.",
             "schema": {
               "type": "string",
               "maxLength": 64,
@@ -1013,7 +1013,7 @@
           "Media"
         ],
         "security": [],
-        "description": "Imagine inclusă la publicare, neconfidențială, cu proprietate eligibilă publicată. Nu verifică selecția unui anumit portal. Poate aplica watermark-ul agenției fără modificarea originalului. Fără token și fără limită de cereri pentru aceste adrese. Redirect 302, nu corp imagine. Urmați Location, fără a trata destinația drept URL permanent. Linkurile semnate durează 24 ore; cache redirect o oră. w/h transformă numai imaginile din stocare, calitate 75; la eșec se revine la original. URL-urile HTTPS externe sunt redirecționate neschimbate. Servește și galeriile ansamblurilor active, neșterse, cu cel puțin o ofertă publicată eligibilă într-un feed activ. Watermark-ul agenției și dimensiunile se aplică la fel; lipsa eligibilității produce 404.",
+        "description": "Imagine inclusă la publicare, neconfidențială, cu proprietate eligibilă publicată. Nu verifică selecția unui anumit portal. Poate aplica watermark-ul agenției fără modificarea originalului. Fără token și fără limită de cereri pentru aceste adrese. Redirect 302, nu corp imagine. Urmați Location, fără a trata destinația drept URL permanent. Linkurile semnate durează 24 de ore; cache redirect o oră. w/h transformă numai imaginile din stocare, calitate 75; la eșec se revine la original. URL-urile HTTPS externe sunt redirecționate neschimbate. Servește și galeriile ansamblurilor active, neșterse, cu cel puțin o ofertă publicată eligibilă într-un feed activ. Watermark-ul agenției și dimensiunile se aplică la fel; lipsa eligibilității produce 404.",
         "parameters": [
           {
             "name": "id",
@@ -1113,7 +1113,7 @@
           "Media"
         ],
         "security": [],
-        "description": "Agent activ cu avatar. Nu verifică eligibilitatea agenției în index. Fără token și fără limită de cereri pentru aceste adrese. Redirect 302, nu corp imagine. Urmați Location, fără a trata destinația drept URL permanent. Linkurile semnate durează 24 ore; cache redirect o oră. w/h transformă numai imaginile din stocare, calitate 75; la eșec se revine la original. URL-urile HTTPS externe sunt redirecționate neschimbate.",
+        "description": "Agent activ cu avatar. Nu verifică eligibilitatea agenției în index. Fără token și fără limită de cereri pentru aceste adrese. Redirect 302, nu corp imagine. Urmați Location, fără a trata destinația drept URL permanent. Linkurile semnate durează 24 de ore; cache redirect o oră. w/h transformă numai imaginile din stocare, calitate 75; la eșec se revine la original. URL-urile HTTPS externe sunt redirecționate neschimbate.",
         "parameters": [
           {
             "name": "id",
@@ -1213,7 +1213,7 @@
           "Media"
         ],
         "security": [],
-        "description": "Agenție existentă cu logo. Nu verifică starea sau eligibilitatea agenției în index. Fără token și fără limită de cereri pentru aceste adrese. Redirect 302, nu corp imagine. Urmați Location, fără a trata destinația drept URL permanent. Linkurile semnate durează 24 ore; cache redirect o oră. w/h transformă numai imaginile din stocare, calitate 75; la eșec se revine la original. URL-urile HTTPS externe sunt redirecționate neschimbate.",
+        "description": "Agenție existentă cu logo. Nu verifică starea sau eligibilitatea agenției în index. Fără token și fără limită de cereri pentru aceste adrese. Redirect 302, nu corp imagine. Urmați Location, fără a trata destinația drept URL permanent. Linkurile semnate durează 24 de ore; cache redirect o oră. w/h transformă numai imaginile din stocare, calitate 75; la eșec se revine la original. URL-urile HTTPS externe sunt redirecționate neschimbate.",
         "parameters": [
           {
             "name": "id",
@@ -2088,7 +2088,7 @@
             }
           },
           "503": {
-            "description": "Inventarul nu a putut fi generat complet. Nu retrageți anunțuri după un răspuns care nu e 200 complet. Reîncercați după 300 secunde.",
+            "description": "Inventarul nu a putut fi generat complet. Nu retrageți anunțuri după un răspuns care nu e 200 complet. Reîncercați după 300 de secunde.",
             "headers": {
               "Retry-After": {
                 "schema": {
@@ -2248,7 +2248,7 @@
             }
           },
           "503": {
-            "description": "Inventarul nu a putut fi generat complet. Nu retrageți anunțuri după un răspuns care nu e 200 complet. Reîncercați după 300 secunde.",
+            "description": "Inventarul nu a putut fi generat complet. Nu retrageți anunțuri după un răspuns care nu e 200 complet. Reîncercați după 300 de secunde.",
             "headers": {
               "Retry-After": {
                 "schema": {
@@ -2421,7 +2421,7 @@
             }
           },
           "503": {
-            "description": "Inventarul nu a putut fi generat complet. Nu retrageți anunțuri după un răspuns care nu e 200 complet. Reîncercați după 300 secunde.",
+            "description": "Inventarul nu a putut fi generat complet. Nu retrageți anunțuri după un răspuns care nu e 200 complet. Reîncercați după 300 de secunde.",
             "headers": {
               "Retry-After": {
                 "schema": {
@@ -2593,7 +2593,7 @@
             }
           },
           "503": {
-            "description": "Inventarul nu a putut fi generat complet. Nu retrageți anunțuri după un răspuns care nu e 200 complet. Reîncercați după 300 secunde.",
+            "description": "Inventarul nu a putut fi generat complet. Nu retrageți anunțuri după un răspuns care nu e 200 complet. Reîncercați după 300 de secunde.",
             "headers": {
               "Retry-After": {
                 "schema": {
@@ -4226,7 +4226,7 @@
           },
           "date": {
             "type": "string",
-            "description": "Dată calendaristică reală: de la azi UTC minus 365 zile la azi UTC plus 1 zi; implicit azi UTC.",
+            "description": "Dată calendaristică reală: de la azi UTC minus 365 de zile la azi UTC plus 1 zi; implicit azi UTC.",
             "format": "date"
           },
           "event_id": {
@@ -4513,7 +4513,7 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "description": "Dotare curățată de punctuație, maximum 35 caractere; valori unice.",
+                  "description": "Dotare curățată de punctuație, maximum 35 de caractere; valori unice.",
                   "maxLength": 35
                 },
                 "xml": {
@@ -5596,6 +5596,6 @@
     "iMove utilizează un feed dedicat, neacoperit de modelul JSON prezentat aici. Properstar utilizează un index și un model separat.",
     "Media: redimensionarea poate reveni la original și nu este garantată pentru fotografii externe. Păstrați URL-ul permanent Habitoo, nu destinația temporară a redirectului.",
     "GET /visits însumează cel mult ultimele 1.000 de înregistrări ale întregii agenții; nu garantează totalul istoric. event_id protejează POST de dublare, fără să schimbe limita GET.",
-    "Nu există un instantaneu comun între cererile JSON/XML sau paginile JSON. La 503 păstrați inventarul anterior și reîncercați după 300 secunde."
+    "Nu există un instantaneu comun între cererile JSON/XML sau paginile JSON. La 503 păstrați inventarul anterior și reîncercați după 300 de secunde."
   ]
 }

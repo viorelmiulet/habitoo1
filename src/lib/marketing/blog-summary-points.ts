@@ -92,7 +92,7 @@ export const BLOG_SUMMARY_POINTS: Readonly<Record<string, readonly string[]>> = 
     "Ecranul „Azi” arată următoarea vizionare și programul zilei, cu traseu și apel dintr-o atingere.",
     "Lead-urile sunt grupate pe etape, iar din fișa clientului suni sau scrii pe WhatsApp.",
     "Adaugi poze din telefon, bifezi portalurile și apeși „Publică”.",
-    "Setările agenției, echipa, activarea portalurilor, contractele și rapoartele se fac pe site.",
+    "Activarea și conectarea portalurilor, abonamentul, rolurile echipei, exporturile din rapoarte și editarea textului unui contract se fac pe site.",
   ],
   "crm-imobiliar-pe-iphone-raspuns-rapid-la-lead-uri": [
     "Cererile de pe portalurile conectate intră singure ca lead-uri, iar agentul responsabil primește o notificare.",

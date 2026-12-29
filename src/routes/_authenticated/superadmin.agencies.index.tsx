@@ -249,7 +249,7 @@ function AgenciesPage() {
         )}
       </SuperadminSection>
 
-      <SuperadminSection title="Utilizare per agenție" description="Anunțuri, publicări, lead-uri, agenți și activitate. Apasă pe nume pentru detaliu sau pe „Agenți” pentru echipă.">
+      <SuperadminSection title="Utilizare pe agenție" description="Anunțuri, publicări, lead-uri, agenți și activitate. Apasă pe nume pentru detaliu sau pe „Agenți” pentru echipă.">
         <AgencyStatsTable />
       </SuperadminSection>
 

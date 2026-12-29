@@ -190,7 +190,7 @@ export function DeveloperDocs() {
         <Section id="poze" title="Poze"><p>{guide.recommendations[2]}</p><Endpoints match={p => p.includes("/media/")} /></Section>
         <Section id="xml" title="Feed XML (Kyero v3)"><Endpoints match={p => p.endsWith("feed.xml")} /></Section>
         <Section id="xml-propertybook" title="Feed XML PropertyBook v1.4">
-          <p>Un document XML complet per agenție, în formatul PropertyBook v1.4: agenția, agenții responsabili și anunțurile, fiecare legat de agenție și de agent prin ID. Conține exact anunțurile din feedul JSON al aceleiași chei. Formatul se activează per portal, la cerere; URL-ul fiecărei agenții apare în index, în câmpul <code>propertybook_xml_url</code>.</p>
+          <p>Un document XML complet pentru fiecare agenție, în formatul PropertyBook v1.4: agenția, agenții responsabili și anunțurile, fiecare legat de agenție și de agent prin ID. Conține exact anunțurile din feedul JSON al aceleiași chei. Formatul se activează per portal, la cerere; URL-ul fiecărei agenții apare în index, în câmpul <code>propertybook_xml_url</code>.</p>
           <p><a href={PROPERTYBOOK_SAMPLE_PATH} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-navy underline underline-offset-4"><ExternalLink className="size-4" /> Exemplu complet: propertybook-exemplu.xml</a> <span className="text-sm text-muted-foreground">— date fictive, produs de același generator ca feedul real.</span></p>
           <Endpoints match={p => p.endsWith("propertybook.xml")} />
           <h3 className="pt-4 text-xl font-bold text-navy">Maparea câmpurilor anunțului</h3>

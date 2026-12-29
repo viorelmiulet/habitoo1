@@ -54,7 +54,7 @@ export function AppFrame({
           <span className="size-2.5 rounded-full bg-success/60" />
         </div>
         <div className="mx-auto flex h-6 w-full max-w-xs items-center justify-center rounded-md border border-border bg-background px-3 text-[10px] text-muted-foreground">
-          <span className="truncate">app.habitoo.ro / {title}</span>
+          <span className="truncate">crm.habitoo.ro / {title}</span>
         </div>
       </div>
       <div className="flex min-h-0">

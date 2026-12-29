@@ -37,31 +37,31 @@ export function partnerProgramSections(dynamic?: PortalDefinition[]): PartnerPro
   return [
   {
     title: "Un singur sistem pentru portofoliu și clienți",
-    text: "Agențiile din listă își țin proprietățile, clienții, cererile, lead-urile și programările în Habitoo CRM. Din același loc văd comisioanele, istoricul acțiunilor și rapoartele echipei, fără să copieze datele în mai multe aplicații.",
+    text: "Ca agenție parteneră, îți ții proprietățile, clienții, cererile, lead-urile și programările în Habitoo CRM. Din același loc vezi comisioanele, istoricul acțiunilor și rapoartele echipei, fără să copiezi datele în mai multe aplicații.",
     to: "/functionalitati",
     linkLabel: "Ce include platforma",
   },
   {
     title: "Anunțuri publicate pe portaluri dintr-un singur loc",
-    text: `O agenție parteneră publică și actualizează anunțurile din Habitoo pe ${publicPortalListText(dynamic)}. Prețul, fotografiile și descrierea se completează o singură dată.`,
+    text: `Publici și actualizezi anunțurile din Habitoo pe ${publicPortalListText(dynamic)}. Prețul, fotografiile și descrierea le completezi o singură dată.`,
     to: "/integrari",
     linkLabel: "Portaluri conectate",
   },
   {
     title: "Colaborare cu alte agenții din platformă",
-    text: "Agențiile își pot deschide proprietățile către alte agenții Habitoo, cu comision stabilit de fiecare. Partenera aduce clientul, datele proprietarului și notele interne rămân în agenția care a publicat proprietatea.",
+    text: "Îți poți deschide proprietățile către alte agenții Habitoo, cu comisionul stabilit de tine. Agenția parteneră aduce clientul, iar datele proprietarului și notele interne rămân în agenția care a publicat proprietatea.",
     to: "/colaborare-intre-agentii",
     linkLabel: "Cum funcționează colaborarea",
   },
   {
-    title: "Ceri de la proprietari și potriviri automate",
-    text: "Cererile venite de la proprietari intră direct în contul agenției, iar fiecare lead primește potriviri automate cu portofoliul existent, pe criteriile de preț, zonă și număr de camere. Agentul vede matching-ul din fișa lead-ului și din fișa proprietății.",
+    title: "Cereri de la proprietari și potriviri automate",
+    text: "Cererile venite de la proprietari intră direct în contul agenției tale, iar fiecare lead primește potriviri automate cu portofoliul existent, pe criteriile de preț, zonă și număr de camere. Vezi potrivirile din fișa lead-ului și din fișa proprietății.",
     to: "/anunturi-proprietari",
     linkLabel: "Anunțuri de la proprietari",
   },
   {
     title: "Piața analizată din date reale, nu din estimări",
-    text: "Analiza comparativă de piață (ACP) construiește comparații din ofertele agenției, din colaborări și din sursele de piață autorizate, cu istoric de prețuri și durată pe piață. Habitoo nu cumpără anunțuri și nu publică promovări plătite în numele agenției.",
+    text: "Analiza comparativă de piață (ACP) construiește comparații din ofertele agenției, din colaborări și din sursele de piață autorizate, cu istoric de prețuri și durată pe piață. Habitoo nu cumpără anunțuri și nu publică promovări plătite în numele agenției tale.",
     to: "/analiza-comparativa-de-piata",
     linkLabel: "Despre ACP",
   },
@@ -88,7 +88,7 @@ export const partnerListingRules: { title: string; text: string }[] = [
   },
   {
     title: "Agenția poate cere scoaterea din listă",
-    text: "O agenție care nu mai dorește să apară poate cere scoaterea din lista publică; listarea se oprește imediat, iar profilul public devine indisponibil.",
+    text: "Dacă nu mai vrei ca agenția ta să apară, poți cere scoaterea din lista publică; listarea se oprește imediat, iar profilul public devine indisponibil.",
   },
 ];
 
@@ -99,11 +99,11 @@ export const partnerAgenciesFaq: { q: string; a: string }[] = [
   },
   {
     q: "Ce vede un vizitator despre agenția mea?",
-    a: "Numele și logo-ul (sau inițialele). Dacă ați activat „Profil public pe site” în Setări → Agenție, vizitatorul mai vede o pagină proprie cu descrierea agenției și agenții publici. Datele de contact ale agenției nu se publică.",
+    a: "Numele și logo-ul (sau inițialele). Dacă ai activat „Profil public pe site” în Setări → Agenție, vizitatorul mai vede o pagină proprie cu descrierea agenției și agenții publici. Datele de contact ale agenției nu se publică.",
   },
   {
     q: "Pot scoate agenția din listă?",
-    a: "Da. Cereți scoaterea din lista publică, iar administratorul Habitoo ascunde agenția și profilul ei public.",
+    a: "Da. Ceri scoaterea din lista publică, iar administratorul Habitoo ascunde agenția și profilul ei public.",
   },
   {
     q: "Ce primește concret o agenție parteneră?",

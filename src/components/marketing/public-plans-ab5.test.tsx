@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// AB5 — prețul planului Solo, scris într-un singur fel: „5 € + TVA /lună” și „Facturat anual, 60 €/an + TVA”, la
+// AB5 — prețul planului Solo, scris într-un singur fel: „5 € + TVA/lună” și „Facturat anual, 60 €/an + TVA”, la
 // „Lunar” și la „Anual”, pe prima pagină, pe pagina Prețuri, în comparație, în înscriere, în markdown, llms și în
 // datele structurate. Celelalte planuri rămân cum erau.
 import { readFileSync } from "node:fs";
@@ -25,7 +25,7 @@ vi.mock("@tanstack/react-router", async (orig) => {
   return { ...actual, Link };
 });
 
-const SOLO_CARD = { amount: 5, unit: "+ TVA /lună", note: "Facturat anual, 60 €/an + TVA", discount: null };
+const SOLO_CARD = { amount: 5, unit: "+ TVA/lună", note: "Facturat anual, 60 €/an + TVA", discount: null };
 const SOLO_SENTENCE = "5 € + TVA pe lună, facturat anual, 60 € + TVA pe an";
 const read = (path: string) => readFileSync(path, "utf8");
 const llms = buildLlmsTxt([], new Date("2026-12-29T12:00:00Z"), false, null);
@@ -65,11 +65,11 @@ describe("AB5: cardul Solo, același la „Lunar” și la „Anual”", () => {
     const lines = (plan: string) => [...card(plan).querySelectorAll("p")].slice(0, 2).map(text);
     const monthly = lines("Solo");
     // Suma și unitatea sunt două elemente alăturate, despărțite pe ecran printr-un spațiu de așezare.
-    expect(monthly).toEqual(["5 €+ TVA /lună", "Facturat anual, 60 €/an + TVA"]);
-    expect(lines("Basic")).toEqual(["30 €+ TVA /lună", "Facturat lunar"]);
+    expect(monthly).toEqual(["5 € + TVA/lună", "Facturat anual, 60 €/an + TVA"]);
+    expect(lines("Basic")).toEqual(["30 € + TVA/lună", "Facturat lunar"]);
     act(() => button("Anual").click());
     expect(lines("Solo")).toEqual(monthly);
-    expect(lines("Basic")[0]).toBe("15 €+ TVA /lună");
+    expect(lines("Basic")[0]).toBe("15 € + TVA/lună");
     for (const forbidden of ["Numai plată anuală", "reducere", "/an +", "în loc de"]) expect(text(card("Solo")).replace("60 €/an + TVA", "")).not.toContain(forbidden);
     expect(card("Solo").querySelector("s, del, .line-through")).toBeNull();
   });
@@ -112,7 +112,7 @@ describe("AB5: aceleași cifre în texte, markdown, llms și date structurate", 
   it.each(["preturi.md", "home.md"])("markdown: %s", (file) => {
     const md = read(`src/lib/marketing/content/${file}`);
     const section = md.slice(md.search(/^#{2,3} Solo$/m));
-    expect(section.slice(0, section.search(/^#{2,3} Basic$/m))).toContain("\n5 € + TVA /lună\n\nFacturat anual, 60 €/an + TVA\n\n");
+    expect(section.slice(0, section.search(/^#{2,3} Basic$/m))).toContain("\n5 € + TVA/lună\n\nFacturat anual, 60 €/an + TVA\n\n");
     expect(md).not.toMatch(/Numai plată anuală|60 € \+ TVA \/an|Solo la 60 €/);
     expect(md).toContain(SOLO_SENTENCE);
   });

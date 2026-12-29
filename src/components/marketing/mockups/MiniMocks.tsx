@@ -1,3 +1,4 @@
+import { countPhrase } from "@/lib/ro-numbers";
 import { Bell, CheckCircle2, Circle, Phone, Shield, Star, Users, Video } from "lucide-react";
 import { StatusBadge } from "@/components/app/StatusBadge";
 import { Progress } from "@/components/ui/progress";
@@ -71,7 +72,7 @@ export function RequestsMini({ className }: { className?: string }) {
             </div>
             <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground">
               <span>Buget {r.budget}</span>
-              <span className="font-medium text-success">{r.matches} potriviri</span>
+              <span className="font-medium text-success">{countPhrase(r.matches, "potrivire", "potriviri")}</span>
             </div>
           </li>
         ))}

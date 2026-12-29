@@ -49,7 +49,7 @@ export async function servePartner(request: Request, store: PartnerStore, handle
             await store.touch(identity.id);
             const context = { identity, portal, requestId };
             const idem = request.method === "POST" ? request.headers.get("Idempotency-Key") : null;
-            if (idem && (idem.length>200 || !/^[\x21-\x7e]+$/.test(idem))) response = apiError(400,"INVALID_IDEMPOTENCY_KEY","Idempotency-Key trebuie să aibă 1–200 caractere ASCII vizibile.",requestId);
+            if (idem && (idem.length>200 || !/^[\x21-\x7e]+$/.test(idem))) response = apiError(400,"INVALID_IDEMPOTENCY_KEY","Idempotency-Key trebuie să aibă 1–200 de caractere ASCII vizibile.",requestId);
             else if (idem) {
               const hash = digest(JSON.stringify([request.method,new URL(request.url).pathname,new URL(request.url).search,request.headers.get("content-type"),await request.clone().text()]));
               const receipt = await store.claim(identity.portal,identity.environment,idem,hash,requestId);

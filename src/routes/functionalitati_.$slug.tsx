@@ -6,10 +6,11 @@ import { PublicLayout } from "@/components/marketing/PublicLayout";
 import { Container, Section } from "@/components/marketing/Section";
 import { publicHead, SITE_URL } from "@/components/marketing/public-head";
 import { FEATURE_PAGE_ALIASES, featureEntryByKey, featurePageBySlug, type FeaturePage } from "@/lib/marketing/feature-pages";
-import { integrationPageBySlug, withPublicPortalCount } from "@/lib/portals/integration-pages";
+import { integrationPageBySlug, withPublicLeadPortals, withPublicPortalCount } from "@/lib/portals/integration-pages";
 import { getPublicDynamicFeedPortals } from "@/lib/dynamic-feed-portals.functions";
 import { Eyebrow } from "@/components/marketing/Section";
 import { PublicAnswer } from "@/components/marketing/PublicAnswer";
+import { introBelowAnswer } from "@/lib/marketing/answer-content";
 
 function featureJsonLd(page: FeaturePage) {
   return [
@@ -62,7 +63,7 @@ function related(slug: string): { name: string; href: string } | null {
 
 function FeaturePageView() {
   const { slug, dynamic = [] } = Route.useLoaderData();
-  const t = (text: string) => withPublicPortalCount(text, dynamic);
+  const t = (text: string) => withPublicLeadPortals(withPublicPortalCount(text, dynamic), dynamic);
   const page = featurePageBySlug(slug);
   if (!page) throw notFound();
   const candidates = [...page.related, "proprietati", "contacte", "cereri", "potriviri-automate"];
@@ -79,7 +80,7 @@ function FeaturePageView() {
           <h1 className="text-4xl font-semibold tracking-tight text-balance text-navy sm:text-5xl">{page.h1}</h1>
           <PublicAnswer path={`/functionalitati/${slug}`} />
           <div className="mt-6 max-w-3xl space-y-4 text-base leading-relaxed text-foreground sm:text-lg">
-            {page.intro.map((p) => <p key={p}>{t(p)}</p>)}
+            {introBelowAnswer(`/functionalitati/${slug}`, page.intro).map((p) => <p key={p}>{t(p)}</p>)}
           </div>
         </Container>
       </section>

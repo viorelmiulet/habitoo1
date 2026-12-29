@@ -1105,3 +1105,8 @@ Ordinea aleasă (19 dec 2026): Clienți și potriviri → Calendar și activită
 - [ ] Verificarea pe un telefon real și cu un cont real de superadmin: nefăcută (fără contul proprietarului).
 - [ ] Paginile SuperAdmin de pe site (Agenții, Stare agenții, Utilizatori, Suport, Portaluri, Dashboard) nu au fost deschise după mutarea regulilor în locul comun cu telefonul; au trecut doar testele lor.
 - [ ] Nepublicat: telefoanele văd SA1 și SA2 după publicare și după versiunea nouă a aplicației.
+
+## TX1 — Corectarea textelor de pe site-ul public
+- [x] Făcut la 29 dec 2026: caseta „Pe scurt” nu mai taie numele portalurilor și nu mai repetă primul paragraf; corecturile de scriere, descrierile de pe cardurile de funcționalități, informațiile contradictorii și articolele de blog (migrările 0456 și 0457). Raportul este în Files: `tx1-raport-corecturi.md`.
+- [ ] Nepublicat: site-ul public arată textele noi după publicare. Articolele de blog sunt deja corectate, pentru că stau în baza de date.
+- [ ] De hotărât de proprietar: data „Actualizat” a paginilor (rămasă neschimbată), „Trial 30 zile” și „textele per portal” din platformă, pagina de profil a agențiilor din „Agenții partenere”.

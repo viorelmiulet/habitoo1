@@ -1,18 +1,20 @@
 import { describe, expect, it } from "vitest";
+import { splitSentences } from "@/lib/marketing/sentences";
+import { publicLeadPortalListText } from "@/lib/portals/integration-pages";
 import { FEATURE_ENTRIES, FEATURE_PAGES, featureHref, featurePageForSection } from "@/lib/marketing/feature-pages";
 
 const EXPECTED_PAGES = [
-  ["proprietati", "Gestiunea proprietăților agenției, într-o singură fișă", "program gestiune proprietăți imobiliare"],
-  ["contacte", "Toți clienții agenției, cu istoricul complet", "CRM clienți agenție imobiliară"],
-  ["cereri", "Cererile clienților, transformate în criterii clare", "evidență cereri clienți imobiliare"],
-  ["lead-uri", "Pipeline-ul de vânzări al agenției, de la primul contact la tranzacție", "pipeline vânzări imobiliare"],
-  ["potriviri-automate", "Potriviri automate între cereri și proprietăți", "matching proprietăți clienți"],
-  ["activitati", "Toate activitățile agenției, legate de client și proprietate", "activități agenție imobiliară"],
-  ["calendar", "Vizionările și întâlnirile echipei, într-o singură agendă", "calendar vizionări imobiliare"],
-  ["obiective", "Obiective lunare pentru fiecare agent, cu progres real", "obiective agenți imobiliari"],
-  ["dashboard", "Un ecran de start pentru fiecare rol din agenție", "dashboard agenție imobiliară"],
-  ["rapoarte", "Cifrele agenției, fără calcule de mână", "rapoarte agenție imobiliară"],
-  ["contracte", "Contractele agenției, generate și semnate din CRM", "contracte agenție imobiliară"],
+  ["proprietati", "Gestiunea proprietăților agenției, într-o singură fișă", "program de gestiune a proprietăților imobiliare"],
+  ["contacte", "Toți clienții agenției, cu istoricul complet", "CRM pentru clienții agenției imobiliare"],
+  ["cereri", "Cererile clienților, transformate în criterii clare", "evidența cererilor de la clienți"],
+  ["lead-uri", "Pipeline-ul de vânzări al agenției, de la primul contact la tranzacție", "pipeline de vânzări imobiliare"],
+  ["potriviri-automate", "Potriviri automate între cereri și proprietăți", "matching între proprietăți și clienți"],
+  ["activitati", "Toate activitățile agenției, legate de client și proprietate", "activitățile agenției imobiliare"],
+  ["calendar", "Vizionările și întâlnirile echipei, într-o singură agendă", "calendar de vizionări imobiliare"],
+  ["obiective", "Obiective lunare pentru fiecare agent, cu progres real", "obiective pentru agenți imobiliari"],
+  ["dashboard", "Un ecran de start pentru fiecare rol din agenție", "dashboard pentru agenția imobiliară"],
+  ["rapoarte", "Cifrele agenției, fără calcule de mână", "rapoarte pentru agenția imobiliară"],
+  ["contracte", "Contractele agenției, generate și semnate din CRM", "contractele agenției imobiliare"],
   ["echipa-si-roluri", "Toată echipa agenției, cu drepturi clare pentru fiecare rol", "CRM pentru echipa agenției imobiliare"],
   ["aplicatie-mobil", "Habitoo pe telefon, la vizionare și pe teren", "CRM imobiliar pe telefon"],
   ["ansambluri-rezidentiale", "CRM pentru ansambluri rezidențiale și dezvoltatori", "ansambluri rezidențiale"],
@@ -65,8 +67,10 @@ describe("/functionalitati", () => {
     expect(text).not.toMatch(/\b(API|feed|OAuth|JSON|XML)\b/i);
     // Numărul de portaluri se recalculează la randare cu portalurile dinamice publice.
     const n = (t: string) => t.replace(/\b\d+(?: de)? portaluri\b/g, "N portaluri");
-    for (const paragraph of page.intro) expect(n(html)).toContain(n(paragraph));
-    for (const b of page.benefits) expect(n(html)).toContain(n(b.text));
+    // TX1: propozițiile luate în caseta „Pe scurt” nu se repetă dedesubt, deci introducerea se caută pe propoziții.
+    for (const sentence of page.intro.flatMap(splitSentences)) expect(n(html)).toContain(n(sentence));
+    // Lista portalurilor cu lead-uri se recalculează la randare cu portalurile publice din SuperAdmin.
+    for (const b of page.benefits) for (const part of n(b.text).split(publicLeadPortalListText([]))) expect(n(html)).toContain(part);
     for (const s of page.steps) expect(n(html)).toContain(n(s.text));
     for (const f of page.faq) expect(html).toContain(f.a);
     expect(page.related.length).toBeGreaterThanOrEqual(3);

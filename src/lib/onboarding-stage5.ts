@@ -75,7 +75,7 @@ export const stage5Guides: GuideDefinition[] = [
     { id: 'seats', title: 'Locurile pentru agenți', text: 'Compară limita planului cu agenții activi. Un plan sub numărul lor este blocat; trebuie să rezolvi întâi locurile.', selector: '[data-tour="subscription-plans"]' },
     { id: 'period', title: 'Perioada', text: 'Lunar înseamnă 30 de zile, anual 12 luni. Verifică prețul și perioada înainte să trimiți cererea.', selector: '[data-tour="subscription-period"]' },
     { id: 'request', title: 'Ceri o schimbare', text: 'Alegi planul și perioada, apoi trimiți cererea. Nu este plată online; administratorul platformei activează manual abonamentul.', selector: '[data-tour="subscription-plans"]' },
-    { id: 'history', title: 'Cererea și răspunsul', text: 'Există o singură cerere în așteptare per agenție. Poți cere altă variantă ori anula; vezi răspunsul și perioada aprobată în istoric.', selector: '[data-tour="subscription-history"]' },
+    { id: 'history', title: 'Cererea și răspunsul', text: 'Există o singură cerere în așteptare pentru fiecare agenție. Poți cere altă variantă ori anula; vezi răspunsul și perioada aprobată în istoric.', selector: '[data-tour="subscription-history"]' },
     { id: 'stop', title: 'Ne oprim înainte de trimitere', text: 'Trimiterea notifică platforma și poate trimite email. Ghidul nu trimite, nu schimbă și nu anulează cereri.' },
   ] },
 ];

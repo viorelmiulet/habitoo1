@@ -120,8 +120,8 @@ export function AgencyStatsTable() {
           <SummaryCard label="Utilizatori activi" value={t.users_active} />
           <SummaryCard label="Anunțuri active" value={t.listings_active} />
           <SummaryCard label="Anunțuri publicate" value={t.listings_published} tone="success" />
-          <SummaryCard label="Lead-uri 30 zile" value={t.leads_30d} />
-          <SummaryCard label="Agenții noi 30 zile" value={t.agencies_new_30d} />
+          <SummaryCard label="Lead-uri, 30 de zile" value={t.leads_30d} />
+          <SummaryCard label="Agenții noi, 30 de zile" value={t.agencies_new_30d} />
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3">

@@ -15,7 +15,7 @@ const POINTS = [
   "Ecranul „Azi” arată următoarea vizionare și programul zilei, cu traseu și apel dintr-o atingere.",
   "Lead-urile sunt grupate pe etape, iar din fișa clientului suni sau scrii pe WhatsApp.",
   "Adaugi poze din telefon, bifezi portalurile și apeși „Publică”.",
-  "Setările agenției, echipa, activarea portalurilor, contractele și rapoartele se fac pe site.",
+  "Activarea și conectarea portalurilor, abonamentul, rolurile echipei, exporturile din rapoarte și editarea textului unui contract se fac pe site.",
 ];
 // Aceeași numărătoare ca în src/routes/-blog-articles-2026-11.test.ts.
 const words = (s: string) => s.replace(/[#*>[\]()]/g, " ").split(/\s+/).filter(Boolean).length;
@@ -30,7 +30,17 @@ const coverSql = readFileSync(join("drizzle/migrations", coverMigrationFile), "u
 // NM1 (24 decembrie 2026): numele din Google Play s-a schimbat; migrarea inițială păstrează numele de atunci.
 const OLD_APP_NAME = "„Habitoo: CRM imobiliar”";
 const NEW_APP_NAME = "„Habitoo CRM imobiliar AI”";
-const asFirstInserted = (value: string) => value.replaceAll(NEW_APP_NAME, OLD_APP_NAME);
+// TX1 (29 decembrie 2026): aplicația din Google Play face și contracte și rapoarte; migrarea inițială păstrează textele de atunci.
+const TX1: [string, string][] = [
+  ["Pe site faci restul: setările agenției, echipa, activarea portalurilor, contractele și rapoartele. Site-ul funcționează și în browserul telefonului, fără instalare.",
+    "Tot din aplicație pregătești și semnezi contracte și vezi rapoartele, comisioanele și obiectivele. Pe site rămân activarea și conectarea portalurilor, abonamentul, rolurile echipei, exporturile din rapoarte și editarea textului unui contract. Site-ul funcționează și în browserul telefonului, fără instalare."],
+  ["Setările agenției, echipa, activarea portalurilor, contractele și rapoartele se fac pe site, care funcționează și în browserul telefonului.",
+    "Activarea și conectarea portalurilor, abonamentul, rolurile echipei, exporturile din rapoarte și editarea textului unui contract se fac pe site, care funcționează și în browserul telefonului."],
+  ["Setările agenției, echipa, activarea portalurilor, contractele și rapoartele se fac pe site.",
+    "Activarea și conectarea portalurilor, abonamentul, rolurile echipei, exporturile din rapoarte și editarea textului unui contract se fac pe site."],
+];
+const asFirstInserted = (value: string) => TX1.reduce((text, [old, fresh]) => text.replaceAll(fresh, old), value.replaceAll(NEW_APP_NAME, OLD_APP_NAME));
+const tx1Sql = readFileSync(join("drizzle/migrations", readdirSync("drizzle/migrations").find((f) => f.includes("tx1_blog_text_corrections"))!), "utf8");
 const nameMigrationFile = readdirSync("drizzle/migrations").find((f) => f.includes("nm1_blog_android_app_name"))!;
 const nameSql = readFileSync(join("drizzle/migrations", nameMigrationFile), "utf8");
 
@@ -85,7 +95,9 @@ describe("articolul de blog din 23 decembrie 2026", () => {
     expect(sql).toContain(quoted(article.seo_title));
     expect(sql).toContain(quoted(article.seo_description));
     expect(sql).toContain(`${quoted(asFirstInserted(JSON.stringify(article.faq)))}::jsonb`);
-    expect(sql).toContain(`ARRAY[${POINTS.map(quoted).join(",")}]::text[]`);
+    expect(sql).toContain(`ARRAY[${POINTS.map(asFirstInserted).map(quoted).join(",")}]::text[]`);
+    // TX1 înlocuiește exact fragmentele vechi cu cele din registru.
+    for (const [old, fresh] of TX1) { expect(tx1Sql).toContain(old); expect(tx1Sql).toContain(fresh); }
     expect(sql).toContain(quoted(OLD_COVER));
     expect(sql).not.toContain(NEW_COVER);
     expect(sql).toContain(`${quoted("Echipa Habitoo")},${quoted("draft")},NULL,6,`);

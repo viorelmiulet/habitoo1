@@ -41,7 +41,7 @@ export function validateTrackInput(i: TrackInput): string | null {
   if (!(MUSIC_STYLES as readonly string[]).includes(i.style)) return "Alege stilul.";
   if (i.sourceUrl.trim() && !isHttpsUrl(i.sourceUrl)) return "Linkul sursă trebuie să fie un link https valid.";
   if (!i.license.trim()) return "Completează licența.";
-  if (i.license.trim().length > 120) return "Licența e prea lungă (max. 120 caractere).";
+  if (i.license.trim().length > 120) return "Licența e prea lungă (max. 120 de caractere).";
   if (i.requireFile && !i.file) return "Alege fișierul MP3.";
   if (i.file && !isMp3(i.file)) return "Fișierul trebuie să fie MP3.";
   if (i.file && i.file.size > MUSIC_MAX_BYTES) return "Fișierul MP3 depășește 10 MB.";

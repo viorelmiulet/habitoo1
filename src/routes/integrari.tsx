@@ -46,7 +46,7 @@ export const INTEGRARI_FAQ: FaqItem[] = [
   { q: "Pe câte portaluri pot publica din Habitoo?", a: `Din Habitoo poți publica pe ${portalsLabel(N)} imobiliare din România și internaționale. Lista completă, cu ce face fiecare integrare, este pe această pagină.` },
   { q: "Câte portaluri are Habitoo față de alte CRM-uri?", a: `Habitoo este conectat la ${portalsLabel(N)}, cele mai multe dintre CRM-urile imobiliare din România, iar lista completă e pe această pagină.` },
   { q: "Costă ceva în plus integrările?", a: "Integrările sunt incluse în abonamentul Habitoo. Pachetele sau promovările cumpărate direct de la portaluri rămân între agenție și portal." },
-  { q: "Cine activează un portal?", a: "Administratorul agenției, din Setări → Portaluri. Unele portaluri se activează dintr-un click, altele cer contul agenției de pe portal; fiecare pagină de integrare explică pașii." },
+  { q: "Cine activează un portal?", a: "Administratorul agenției, din Setări → Portaluri. Unele portaluri se activează dintr-un clic, altele cer contul agenției de pe portal; fiecare pagină de integrare explică pașii." },
   { q: "Ce se întâmplă cu anunțurile la vânzare?", a: "Când marchezi proprietatea Vândută, Închiriată sau Arhivată, anunțul se retrage automat de pe portalurile pe care era publicat." },
 ];
 

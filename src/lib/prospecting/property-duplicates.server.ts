@@ -64,5 +64,5 @@ export async function findPropertyDuplicates(db:SupabaseClient<Database>,org:str
     for(const image of o.images.slice(0,3)){if(Date.now()>=deadline)break;const h=await hashPhoto(image,storageHost);checkedPhotos++;if(h)o.hashes.push(h);else unavailable++;}
   }
   const matches=candidates.flatMap(c=>{const match=duplicateMatch(anchor,c);if(!match)return [];const {images:_images,...offer}=match.offer as PhotoOffer;return [{...match,offer:{...offer,hashes:[]}}];}).sort((a,b)=>b.score-a.score);
-  return {matches,checked:candidates.length,photoNotice:`${checkedPhotos} fotografii verificate, ${unavailable} indisponibile; maximum 3/anunț și 30 anunțuri similare, în limita timpului disponibil. Comparațiile rămase folosesc doar datele disponibile.`};
+  return {matches,checked:candidates.length,photoNotice:`${checkedPhotos} fotografii verificate, ${unavailable} indisponibile; maximum 3/anunț și 30 de anunțuri similare, în limita timpului disponibil. Comparațiile rămase folosesc doar datele disponibile.`};
 }

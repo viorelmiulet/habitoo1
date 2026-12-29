@@ -115,7 +115,7 @@ export function AiSettingsCard() {
               <p className="font-medium">Limite de utilizare</p>
               <p className="text-muted-foreground">
                 {data.limits.perUserMinute} cereri/minut și {data.limits.perUserHour} cereri/oră per
-                utilizator, {data.limits.perOrganizationHour} cereri/oră per agenție, maximum{" "}
+                utilizator, {data.limits.perOrganizationHour} cereri/oră pe agenție, maximum{" "}
                 {data.limits.maxMessageChars} de caractere pe mesaj.
               </p>
             </div>

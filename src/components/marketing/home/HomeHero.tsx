@@ -62,7 +62,7 @@ export function HomeHero({ portalCount }: { portalCount: number }) {
             </button>
           </div>
           <p className="anim-in mt-4 font-mono text-xs leading-relaxed ds-text-3">
-            Fără card bancar · Habi – asistentul AI inclus în toate planurile · Date izolate per agenție
+            Fără card bancar · Habi – asistentul AI inclus în toate planurile · Date separate pentru fiecare agenție
           </p>
         </Stagger>
         <div className="relative min-w-0">

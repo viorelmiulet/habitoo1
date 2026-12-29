@@ -6,7 +6,7 @@ import { HOME_EXTENSION } from "./home-content";
 
 describe("secțiunea Habitoo Catch de pe homepage", () => {
   it("textele secțiunii sunt definite și în română", () => {
-    expect(HOME_EXTENSION.title).toBe("Habitoo Catch: anunțuri preluate dintr-un click");
+    expect(HOME_EXTENSION.title).toBe("Habitoo Catch: anunțuri preluate dintr-un clic");
     expect(HOME_EXTENSION.bullets).toHaveLength(3);
     expect(HOME_EXTENSION.description).toContain("Proprietarul se salvează automat ca contact");
   });

@@ -40,7 +40,7 @@ export function homeFaq(dynamic?: PortalDefinition[]): FaqItem[] {
   },
   {
     q: "Pot aduce în Habitoo proprietățile dintr-un alt CRM?",
-    a: "Da. Habitoo are infrastructura necesară pentru import din orice CRM imobiliar, inclusiv fotografiile. Proprietățile tale ajung în Habitoo fără să le introduci din nou de mână.",
+    a: "Da, din IMMOFLUX: proprietățile se importă cu fotografii, caracteristici și locație, ca ciorne, fără publicare automată. Importul îl face echipa Habitoo pentru agenția ta. Detaliile sunt pe pagina Import proprietăți.",
   },
   {
     q: "Cât costă Habitoo CRM?",
@@ -102,10 +102,10 @@ export const HOME_FEATURES: HomeCard[] = [
 
 /** Secțiunea „Habitoo Catch” de pe pagina principală. */
 export const HOME_EXTENSION = {
-  title: "Habitoo Catch: anunțuri preluate dintr-un click",
+  title: "Habitoo Catch: anunțuri preluate dintr-un clic",
   description:
     "Habitoo Catch este extensia Chrome gratuită pentru agențiile Habitoo. Deschizi anunțul pe un portal imobiliar și îl preiei direct în CRM, cu datele, pozele și prețul completate. Proprietarul se salvează automat ca contact al proprietății, iar dublurile sunt evitate.",
-  bullets: ["Preluare într-un click", "Proprietar salvat automat ca contact", "Conectare sigură cu contul Habitoo"],
+  bullets: ["Preluare într-un clic", "Proprietar salvat automat ca contact", "Conectare sigură cu contul Habitoo"],
 } as const;
 
 export const HOME_STEPS = [

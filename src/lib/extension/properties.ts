@@ -138,7 +138,7 @@ const invalid = (c: ExtContext, message: string) => extError(422, "VALIDATION_ER
 export function createPropertyHandler(request: Request, store: ExtPropertyStore) {
   return async (c: ExtContext) => {
     const key = request.headers.get("Idempotency-Key");
-    if (!key || key.length > 200 || !/^[\x21-\x7e]+$/.test(key)) return extError(400, "INVALID_IDEMPOTENCY_KEY", "Antetul Idempotency-Key este obligatoriu (1–200 caractere ASCII vizibile).", c.requestId);
+    if (!key || key.length > 200 || !/^[\x21-\x7e]+$/.test(key)) return extError(400, "INVALID_IDEMPOTENCY_KEY", "Antetul Idempotency-Key este obligatoriu (1–200 de caractere ASCII vizibile).", c.requestId);
     const json = await readJson(request);
     if (!json) return invalid(c, "Corpul cererii trebuie să fie JSON valid.");
     const parsed = createPropertySchema.safeParse(json.body);

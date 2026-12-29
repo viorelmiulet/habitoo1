@@ -19,8 +19,8 @@ describe("anunțuri pe pagină", () => {
     expect(propertyListSearchSchema.parse({ perPagina: "25" }).perPagina).toBeUndefined();
   });
   it("intervalul afișat", () => {
-    expect(pageRangeLabel(2, 50, 1240)).toBe("51–100 din 1.240 rezultate");
-    expect(pageRangeLabel(7, 200, 1240)).toBe("1.201–1.240 din 1.240 rezultate");
+    expect(pageRangeLabel(2, 50, 1240)).toBe("51–100 din 1.240 de rezultate");
+    expect(pageRangeLabel(7, 200, 1240)).toBe("1.201–1.240 din 1.240 de rezultate");
   });
   it("paginare numerotată", () => {
     expect(pageNumbers(5, 10)).toEqual([1, "…", 4, 5, 6, "…", 10]);
