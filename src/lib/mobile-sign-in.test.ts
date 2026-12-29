@@ -26,7 +26,7 @@ describe("GL1 — cine intră în aplicație după Google", () => {
   it("agenția suspendată, arhivată, anulată sau expirată oprește intrarea cu propoziția CRM-ului", () => {
     const stop = (org: Parameters<typeof signInDecision>[0]["org"]) => signInDecision({ profile: active, superadmin: false, org });
     expect(stop({ status: "suspended" })).toEqual({ allowed: false, message: "Contul agenției tale este suspendat. Contactează administratorul platformei." });
-    expect(stop({ status: "suspended", suspended_reason: "subscription_expired" }).message).toBe("Abonamentul agenției tale a expirat. Contactează administratorul platformei.");
+    expect(stop({ status: "suspended", suspended_reason: "subscription_expired" }).message).toBe("Abonamentul agenției a expirat. Accesul este oprit, iar datele agenției sunt păstrate. Sună la 0767 941 512 pentru activare.");
     expect(stop({ status: "active", archived_at: "2026-12-01T00:00:00Z" }).allowed).toBe(false);
     expect(stop({ status: "cancelled" }).allowed).toBe(false);
     expect(stop({ status: "pending_approval" }).allowed).toBe(false);

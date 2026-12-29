@@ -5,16 +5,14 @@ import { CHROME_EXTENSION_URL } from "./chrome-extension-content";
 import { ANDROID_APP_URL } from "./mobile-app-content";
 import appScreenshot from "@/assets/mobile-app/aplicatie-habitoo-azi.webp.asset.json";
 export { FACEBOOK_URL, GOOGLE_PROFILE_URL } from "./public-identity";
+import { CONTACT_EMAIL, CONTACT_PHONE } from "./public-identity";
+export { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_DISPLAY, WHATSAPP_URL } from "./public-identity";
 
 /** Identități comune cu aceleași @id pe toate paginile publice. */
 export const ORG_ID = `${SITE_URL}/#organization`;
 export const WEBSITE_ID = `${SITE_URL}/#website`;
 export const SOFTWARE_ID = `${SITE_URL}/#software`;
 export const SERVICE_ID = `${SITE_URL}/#service`;
-export const CONTACT_EMAIL = "contact@habitoo.ro";
-export const CONTACT_PHONE = "+40767941512";
-export const CONTACT_PHONE_DISPLAY = "0767 941 512";
-export const WHATSAPP_URL = "https://wa.me/40767941512";
 
 const CTX = "https://schema.org";
 type Ld = Record<string, unknown>;

@@ -8400,8 +8400,11 @@ export type Database = {
           slug: string
           status: Database["public"]["Enums"]["org_status"]
           storia_auto_republish: boolean
+          subscription_expired_email_for: string | null
+          subscription_expired_notice_for: string | null
           subscription_expires_at: string | null
           subscription_grace_notified_at: string | null
+          subscription_grace_until: string | null
           subscription_started_at: string | null
           subscription_term: string | null
           suspended_reason: string | null
@@ -8482,8 +8485,11 @@ export type Database = {
           slug: string
           status?: Database["public"]["Enums"]["org_status"]
           storia_auto_republish?: boolean
+          subscription_expired_email_for?: string | null
+          subscription_expired_notice_for?: string | null
           subscription_expires_at?: string | null
           subscription_grace_notified_at?: string | null
+          subscription_grace_until?: string | null
           subscription_started_at?: string | null
           subscription_term?: string | null
           suspended_reason?: string | null
@@ -8559,8 +8565,11 @@ export type Database = {
           slug?: string
           status?: Database["public"]["Enums"]["org_status"]
           storia_auto_republish?: boolean
+          subscription_expired_email_for?: string | null
+          subscription_expired_notice_for?: string | null
           subscription_expires_at?: string | null
           subscription_grace_notified_at?: string | null
+          subscription_grace_until?: string | null
           subscription_started_at?: string | null
           subscription_term?: string | null
           suspended_reason?: string | null
@@ -17139,6 +17148,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      org_access_block_info: { Args: Record<PropertyKey, never>; Returns: Json }
       org_access_blocked: { Args: Record<PropertyKey, never>; Returns: string }
       org_active_accounts: { Args: { _org: string }; Returns: number }
       org_public_slug_for: {
@@ -18349,6 +18359,17 @@ export type Database = {
       subscription_enforce_daily: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      subscription_expired_email_claim: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      subscription_expired_notice: {
+        Args: { _expires: string; _is_trial: boolean }
+        Returns: {
+          body: string
+          title: string
+        }[]
       }
       subscription_request_org: {
         Args: Record<PropertyKey, never>

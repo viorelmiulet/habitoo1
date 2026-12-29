@@ -27,9 +27,9 @@ describe("perioada de probă de 90 de zile", () => {
     expect(trialBannerState(user, NOW)?.daysLeft).toBe(90);
   });
 
-  it("după expirare intră în grație de 5 zile", () => {
+  it("după expirare accesul se oprește, fără zile în plus (AB4)", () => {
     const s = subscriptionState({ subscription_expires_at: new Date(NOW - DAY).toISOString() }, NOW);
-    expect(s.kind).toBe("grace");
+    expect(s.kind).toBe("expired");
   });
 
   it("textele publice nu mai menționează 14 sau 30 de zile gratuite", () => {

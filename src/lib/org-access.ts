@@ -3,6 +3,7 @@
 // folosește `requireActiveOrgAuth` în loc de `requireSupabaseAuth`.
 import { createMiddleware } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { expiredAccessMessage } from "@/lib/subscription-expiry";
 
 export type OrgBlockReason =
   | "suspended"
@@ -19,16 +20,28 @@ export const ORG_BLOCKED_MESSAGES: Record<OrgBlockReason, string> = {
   suspended: "Contul agenției tale este suspendat. Contactează administratorul platformei.",
   archived: "Contul agenției tale a fost arhivat. Contactează administratorul platformei.",
   cancelled: "Contul agenției tale a fost anulat. Contactează administratorul platformei.",
-  expired: "Abonamentul agenției tale a expirat. Contactează administratorul platformei.",
-  trial_expired:
-    "Perioada ta gratuită s-a încheiat. Contactează administratorul platformei pentru activarea abonamentului.",
+  // Fără dată și fără rol cunoscut; cu ele, mesajul vine din `orgBlockedMessage`.
+  expired: expiredAccessMessage({ trial: false, expiresAt: null, isAdmin: true }),
+  trial_expired: expiredAccessMessage({ trial: true, expiresAt: null, isAdmin: true }),
   pending_approval:
     "Contul agenției tale așteaptă aprobare. Vei primi acces imediat ce este validat.",
 };
 
 
-export function orgBlockedError(reason: OrgBlockReason): Error {
-  const error = new Error(`${ORG_BLOCKED_CODE}:${reason}: ${ORG_BLOCKED_MESSAGES[reason]}`);
+/** Ce se mai știe despre oprire: data expirării și dacă cel oprit este administratorul agenției. */
+export type OrgBlockDetail = { expiresAt?: string | null; isAdmin?: boolean };
+
+/**
+ * Mesajul unei opriri. La abonament expirat și la perioadă gratuită încheiată spune data, că datele sunt
+ * păstrate și telefonul Habitoo; agentul care nu este administrator află și că trebuie să își anunțe administratorul.
+ */
+export function orgBlockedMessage(reason: OrgBlockReason, detail: OrgBlockDetail = {}): string {
+  if (reason !== "expired" && reason !== "trial_expired") return ORG_BLOCKED_MESSAGES[reason];
+  return expiredAccessMessage({ trial: reason === "trial_expired", expiresAt: detail.expiresAt ?? null, isAdmin: detail.isAdmin ?? true });
+}
+
+export function orgBlockedError(reason: OrgBlockReason, detail: OrgBlockDetail = {}): Error {
+  const error = new Error(`${ORG_BLOCKED_CODE}:${reason}: ${orgBlockedMessage(reason, detail)}`);
   (error as Error & { code?: string; reason?: OrgBlockReason }).code = ORG_BLOCKED_CODE;
   (error as Error & { code?: string; reason?: OrgBlockReason }).reason = reason;
   return error;

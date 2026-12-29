@@ -62,6 +62,6 @@ export function superadminGateDecision(
 }
 
 /** Eligibilitate pentru listele administrative, fără schimbarea accesului agenției. */
-export function isOperationalAgency(org: { status: string; archived_at?: string | null; subscription_expires_at?: string | null }, now = Date.now()): boolean {
+export function isOperationalAgency(org: { status: string; archived_at?: string | null; subscription_expires_at?: string | null; subscription_grace_until?: string | null }, now = Date.now()): boolean {
   return !org.archived_at && (org.status === "active" || org.status === "trial") && subscriptionState(org, now).kind !== "expired";
 }

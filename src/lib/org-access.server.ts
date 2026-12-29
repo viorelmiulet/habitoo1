@@ -30,12 +30,17 @@ export async function assertOrgActive(userId: string): Promise<void> {
 
   const { data: org } = await supabaseAdmin
     .from("organizations")
-    .select("status,archived_at,suspended_reason,email,phone,material_address,city,postal_code,created_by_superadmin")
+    .select("status,archived_at,suspended_reason,subscription_expires_at,email,phone,material_address,city,postal_code,created_by_superadmin")
     .eq("id", profile.organization_id)
     .maybeSingle();
 
   const reason = orgBlockReason(org);
-  if (reason) throw orgBlockedError(reason);
+  if (reason) {
+    throw orgBlockedError(reason, {
+      expiresAt: org?.subscription_expires_at ?? null,
+      isAdmin: (roles ?? []).some((r) => r.role === "agency_admin"),
+    });
+  }
 
   // Datele publice obligatorii: adminul agenției le completează înainte să poată lucra.
   if (

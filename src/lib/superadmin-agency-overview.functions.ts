@@ -31,6 +31,8 @@ export type AgencyOverviewRow = {
   plan: string;
   subscriptionTerm: string | null;
   subscriptionExpiresAt: string | null;
+  /** Numai la agențiile care au păstrat cele 5 zile anunțate înainte de regula nouă. */
+  subscriptionGraceUntil?: string | null;
   isTrial: boolean;
   archivedAt: string | null;
   createdAt: string;
@@ -65,7 +67,7 @@ export const getAgencyOverview = createServerFn({ method: "POST" })
       admin
         .from("organizations")
         .select(
-          "id,name,city,logo_path,status,plan,subscription_term,subscription_expires_at,is_trial,archived_at,created_at",
+          "id,name,city,logo_path,status,plan,subscription_term,subscription_expires_at,subscription_grace_until,is_trial,archived_at,created_at",
         )
         .eq("is_demo",false).order("name", { ascending: true }),
       admin.from("profiles").select("id,organization_id,is_active"),
@@ -135,6 +137,7 @@ export const getAgencyOverview = createServerFn({ method: "POST" })
         plan: o.plan,
         subscriptionTerm: o.subscription_term,
         subscriptionExpiresAt: o.subscription_expires_at,
+        subscriptionGraceUntil: o.subscription_grace_until,
         isTrial: o.is_trial ?? false,
         archivedAt: o.archived_at,
         createdAt: o.created_at,

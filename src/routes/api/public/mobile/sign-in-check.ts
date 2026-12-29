@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
 import { apiGet, apiHandlers } from "@/lib/api-route";
-import { signInDecision } from "@/lib/mobile-sign-in";
+import { parseSignInBlock, signInDecision } from "@/lib/mobile-sign-in";
 
 export const Route = createFileRoute("/api/public/mobile/sign-in-check")({
   server: {
@@ -18,13 +18,15 @@ export const Route = createFileRoute("/api/public/mobile/sign-in-check")({
             .eq("id", userId)
             .maybeSingle();
           if (error) throw error;
-          const [{ data: superadmin }, { data: org }] = await Promise.all([
+          // O agenție oprită nu își mai vede rândul prin RLS: starea ei vine din funcția bazei de date.
+          const [{ data: superadmin }, { data: block }, { data: org }] = await Promise.all([
             supabase.rpc("is_superadmin"),
+            supabase.rpc("org_access_block_info"),
             profile?.organization_id
               ? supabase.from("organizations").select("status,archived_at,suspended_reason").eq("id", profile.organization_id).maybeSingle()
               : Promise.resolve({ data: null }),
           ]);
-          return signInDecision({ profile, superadmin: superadmin === true, org });
+          return signInDecision({ profile, superadmin: superadmin === true, org, block: parseSignInBlock(block) });
         },
       }),
     ),

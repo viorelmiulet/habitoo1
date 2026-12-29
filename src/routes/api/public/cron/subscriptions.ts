@@ -1,80 +1,47 @@
-// Verificarea zilnică a abonamentelor: tranzițiile activ -> grație -> suspendat
-// se fac în baza de date (`subscription_enforce_daily`), iar această rută trimite
-// emailurile brandate pentru agențiile intrate azi în grație.
+// Verificarea abonamentelor (la 10 minute): oprirea accesului la expirare și notificările din aplicație se fac
+// în baza de date (`subscription_enforce_daily`), iar această rută trimite singurul email de la expirare.
+// Nu mai există zile de folosire după expirare și nici emailul care le anunța (AB4).
 // Apelantul este autentificat cu secretul de cron generat de platformă.
 import { keepRouteHandlersAlive } from "@/lib/after-response";
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
-import { GRACE_DAYS } from "@/lib/subscription";
+import type { ExpiredOrg } from "@/lib/subscription-expiry.server";
 
-type GraceOrg = { id: string; name: string; expires_at: string; is_trial?: boolean };
-
-async function sendGraceEmails(orgs: GraceOrg[]) {
+/** Revendică agențiile al căror termen a expirat și trimite emailul administratorilor lor, o singură dată. */
+async function sendPendingExpiredEmails() {
   const apiKey = process.env["LOVABLE_API_KEY"];
-  if (!apiKey || orgs.length === 0) return { emailsSent: 0 };
+  // Fără cheia de trimitere nu se revendică nimic: emailul pleacă la o rulare următoare.
+  if (!apiKey) return { emailsSent: 0 };
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const [{ sendLovableEmail }, { render }, { SubscriptionGraceEmail }] = await Promise.all([
+  const { data, error } = await supabaseAdmin.rpc("subscription_expired_email_claim");
+  if (error) throw new Error(error.message);
+  const orgs = (Array.isArray(data) ? data : []) as unknown as ExpiredOrg[];
+  if (orgs.length === 0) return { emailsSent: 0 };
+
+  const [{ sendLovableEmail }, { sendExpiredEmails }] = await Promise.all([
     import("@lovable.dev/email-js"),
-    import("@react-email/render"),
-    import("@/lib/email-templates/subscription-grace"),
+    import("@/lib/subscription-expiry.server"),
   ]);
-  const React = await import("react");
-
-  let emailsSent = 0;
-  for (const org of orgs) {
-    const { data: admins } = await supabaseAdmin
-      .from("user_roles")
-      .select("user_id")
-      .eq("organization_id", org.id)
-      .eq("role", "agency_admin");
-    const ids = Array.from(new Set((admins ?? []).map((r) => r.user_id)));
-    if (ids.length === 0) continue;
-
-    const { data: profiles } = await supabaseAdmin
-      .from("profiles")
-      .select("id,email,full_name")
-      .in("id", ids);
-
-    for (const profile of profiles ?? []) {
-      if (!profile.email) continue;
-      const element = React.createElement(SubscriptionGraceEmail, {
-        siteName: "Habitoo CRM",
-        appUrl: "https://crm.habitoo.ro/app",
-        agencyName: org.name,
-        fullName: profile.full_name ?? undefined,
-        expiresAt: new Date(org.expires_at).toLocaleDateString("ro-RO"),
-        graceDays: GRACE_DAYS,
-        isTrial: org.is_trial === true,
-      });
-      const [html, text] = await Promise.all([
-        render(element),
-        render(element, { plainText: true }),
-      ]);
-      try {
-        await sendLovableEmail(
-          {
-            to: profile.email,
-            from: "Habitoo CRM <noreply@habitoo.ro>",
-            sender_domain: "notify.habitoo.ro",
-            subject:
-              org.is_trial === true
-                ? `Perioada gratuită a agenției ${org.name} s-a încheiat — ${GRACE_DAYS} zile până la suspendare`
-                : `Abonamentul agenției ${org.name} a expirat — ${GRACE_DAYS} zile până la suspendare`,
-            html,
-            text,
-            purpose: "transactional",
-            idempotency_key: `subscription-grace-${org.id}-${org.expires_at}-${profile.id}`,
-          },
-          { apiKey },
-        );
-        emailsSent += 1;
-      } catch {
-        // Emailul este best-effort: notificarea din aplicație și banda rămân valabile.
-      }
-    }
-  }
-  return { emailsSent };
+  return sendExpiredEmails(orgs, {
+    admins: async (organizationId) => {
+      const { data: roles } = await supabaseAdmin
+        .from("user_roles")
+        .select("user_id")
+        .eq("organization_id", organizationId)
+        .eq("role", "agency_admin");
+      const ids = Array.from(new Set((roles ?? []).map((r) => r.user_id)));
+      if (ids.length === 0) return [];
+      const { data: profiles } = await supabaseAdmin.from("profiles").select("id,email,full_name").in("id", ids);
+      return profiles ?? [];
+    },
+    send: async (email) => {
+      await sendLovableEmail(
+        { ...email, from: "Habitoo CRM <noreply@habitoo.ro>", sender_domain: "notify.habitoo.ro", purpose: "transactional" },
+        { apiKey },
+      );
+    },
+  });
 }
 
 /**
@@ -96,6 +63,8 @@ async function authenticate(request: Request): Promise<Response | null> {
   return authenticateCronRequest(request);
 }
 
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
 export const Route = createFileRoute("/api/public/cron/subscriptions")({
   server: {
     handlers: {
@@ -103,40 +72,23 @@ export const Route = createFileRoute("/api/public/cron/subscriptions")({
         const unauthorized = await authenticate(request);
         if (unauthorized) return unauthorized;
 
-        // Jobul din bază face deja tranzițiile și notificările în aplicație, apoi
-        // apelează ruta doar pentru emailuri, cu lista agențiilor intrate în grație.
-        const payload = (await request.json().catch(() => ({}))) as {
-          emailsOnly?: boolean;
-          grace?: GraceOrg[];
-        };
-        if (payload.emailsOnly === true) {
-          const { emailsSent } = await sendGraceEmails(payload.grace ?? []);
-          return new Response(JSON.stringify({ ok: true, emailsOnly: true, emailsSent }), {
-            headers: { "Content-Type": "application/json" },
-          });
+        // Jobul din bază a oprit deja accesul și a scris notificările; ruta este chemată numai pentru emailuri.
+        const payload = (await request.json().catch(() => ({}))) as { emailsOnly?: boolean };
+        try {
+          if (payload.emailsOnly === true) {
+            const { emailsSent } = await sendPendingExpiredEmails();
+            return json({ ok: true, emailsOnly: true, emailsSent });
+          }
+
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { data, error } = await supabaseAdmin.rpc("subscription_enforce_daily");
+          if (error) return json({ ok: false, error: error.message }, 500);
+          const result = (data ?? {}) as { suspended?: { id: string }[] };
+          const { emailsSent } = await sendPendingExpiredEmails();
+          return json({ ok: true, suspended: (result.suspended ?? []).length, emailsSent });
+        } catch (problem) {
+          return json({ ok: false, error: problem instanceof Error ? problem.message : "Eroare" }, 500);
         }
-
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data, error } = await supabaseAdmin.rpc("subscription_enforce_daily");
-        if (error) {
-          return new Response(JSON.stringify({ ok: false, error: error.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json" },
-          });
-        }
-
-        const result = (data ?? {}) as { grace?: GraceOrg[]; suspended?: { id: string }[] };
-        const { emailsSent } = await sendGraceEmails(result.grace ?? []);
-
-        return new Response(
-          JSON.stringify({
-            ok: true,
-            grace: (result.grace ?? []).length,
-            suspended: (result.suspended ?? []).length,
-            emailsSent,
-          }),
-          { headers: { "Content-Type": "application/json" } },
-        );
       },
     },
   },

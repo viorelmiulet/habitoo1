@@ -1,15 +1,15 @@
 import { SubscriptionRequestAction } from "@/components/app/SubscriptionRequestAction";
 import { Sparkles } from "lucide-react";
 import { formatDate } from "@/lib/format";
-import { isTrialTerm, subscriptionState } from "@/lib/subscription";
+import { expiryWarning, isTrialTerm, subscriptionState } from "@/lib/subscription";
 import type { CurrentUser } from "@/hooks/use-session";
 
 export type TrialBannerState = { daysLeft: number; expiresAt: string; canActivate: boolean } | null;
 
 /**
  * Decizia de afișare a benzii de trial, separată de randare ca să fie testabilă.
- * Banda apare doar cât timp perioada gratuită e încă activă; în grație și după
- * expirare preia banda roșie existentă (`SubscriptionBanner`).
+ * Banda apare doar cât timp perioada gratuită e încă activă. În ultimele 7 zile, administratorul vede în locul
+ * ei avertizarea de expirare (`SubscriptionBanner`); agentul o vede în continuare pe aceasta.
  */
 export function trialBannerState(user: CurrentUser, now: number = Date.now()): TrialBannerState {
   if (user.isSuperadmin) return null;
@@ -19,6 +19,7 @@ export function trialBannerState(user: CurrentUser, now: number = Date.now()): T
   if (!trial) return null;
   const state = subscriptionState(org, now);
   if (state.kind !== "active") return null;
+  if (user.isAdmin && expiryWarning(org, now)) return null;
   return { daysLeft: state.daysLeft, expiresAt: state.expiresAt, canActivate: user.isAdmin };
 }
 

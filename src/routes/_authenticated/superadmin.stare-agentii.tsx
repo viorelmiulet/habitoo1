@@ -80,7 +80,7 @@ function actionLabel(entry: AgencyHistoryEntry): string {
     case "organization.subscription_renewed":
       return "Abonament reînnoit";
     case "organization.subscription_grace_started":
-      return "Intrare în perioada de grație";
+      return "Intrare în cele 5 zile de după expirare (regula veche)";
     case "organization.subscription_suspended":
       return "Suspendare la expirarea abonamentului";
     case "organization.archived":
@@ -115,6 +115,7 @@ function actionDetails(entry: AgencyHistoryEntry): string | null {
 function SubscriptionCell({ org }: { org: AgencyOverviewRow }) {
   const summary = subscriptionSummary({
     subscription_expires_at: org.subscriptionExpiresAt,
+    subscription_grace_until: org.subscriptionGraceUntil ?? null,
     subscription_term: org.subscriptionTerm,
     is_trial: org.isTrial,
   });
@@ -186,7 +187,7 @@ function AgencyOverviewPage() {
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {(() => {
           const all = data?.agencies ?? [];
-          const sums = all.map((o) => subscriptionSummary({ subscription_expires_at: o.subscriptionExpiresAt, subscription_term: o.subscriptionTerm, is_trial: o.isTrial }));
+          const sums = all.map((o) => subscriptionSummary({ subscription_expires_at: o.subscriptionExpiresAt, subscription_grace_until: o.subscriptionGraceUntil ?? null, subscription_term: o.subscriptionTerm, is_trial: o.isTrial }));
           return (<>
             <SummaryCard label="Active" value={isLoading ? "—" : all.filter((o) => o.status === "active" && !o.archivedAt).length} tone="success" />
             <SummaryCard label="În probă" value={isLoading ? "—" : all.filter((o) => o.isTrial).length} tone="primary" />

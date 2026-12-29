@@ -26,15 +26,16 @@ function user(
 
 describe("trialBannerState", () => {
   it("afișează zilele rămase în trial activ", () => {
+    // În ultimele 7 zile administratorul vede avertizarea de expirare în locul acestei benzi (AB4).
     const state = trialBannerState(
       user({
         subscription_term: "trial_14d",
-        subscription_expires_at: new Date(NOW + 5 * DAY).toISOString(),
+        subscription_expires_at: new Date(NOW + 10 * DAY).toISOString(),
         is_trial: true,
       }),
       NOW,
     );
-    expect(state?.daysLeft).toBe(5);
+    expect(state?.daysLeft).toBe(10);
     expect(state?.canActivate).toBe(true);
   });
 
@@ -60,7 +61,7 @@ describe("trialBannerState", () => {
     ).toBeNull();
   });
 
-  it("nu apare în perioada de grație", () => {
+  it("nu apare după expirare", () => {
     expect(
       trialBannerState(
         user({

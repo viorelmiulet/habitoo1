@@ -1,9 +1,12 @@
 import { formatDate } from "@/lib/format";
 
 /**
- * Abonamentul agenției: termen fix (30 de zile / 12 luni) și fereastră de grație
- * de 5 zile după expirare, în care contul rămâne funcțional.
+ * Abonamentul agenției: termen fix (30 de zile / 12 luni). Accesul se oprește la expirare (AB4); nu mai există
+ * zile de folosire după expirare. Excepție: agențiile care erau deja în cele 5 zile anunțate la trecerea pe
+ * regula nouă le păstrează până la `subscription_grace_until`.
  */
+import { expiryDate } from "@/lib/subscription-expiry";
+
 export const SUBSCRIPTION_TERMS = ["trial_14d", "trial_30d", "trial_90d", "30d", "12m"] as const;
 export type SubscriptionTerm = (typeof SUBSCRIPTION_TERMS)[number];
 
@@ -21,8 +24,10 @@ export function isTrialTerm(term?: string | null): boolean {
 }
 
 
-/** Numărul de zile de grație după expirarea termenului. */
-export const GRACE_DAYS = 5;
+/** Cu câte zile înainte de expirare vede administratorul banda de avertizare. */
+export const EXPIRY_WARNING_DAYS = 7;
+
+type OrgTerm = { subscription_expires_at?: string | null; subscription_grace_until?: string | null };
 
 export type SubscriptionState =
   | { kind: "none" }
@@ -39,9 +44,12 @@ export function subscriptionTermLabel(term?: string | null): string {
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Starea abonamentului, calculată exclusiv din data de expirare. */
+/**
+ * Starea abonamentului, din data de expirare. `grace` există numai pentru agențiile care au păstrat cele 5 zile
+ * anunțate (`subscription_grace_until`); pentru toate celelalte, după expirare starea este `expired`.
+ */
 export function subscriptionState(
-  org: { subscription_expires_at?: string | null } | null | undefined,
+  org: OrgTerm | null | undefined,
   now: number = Date.now(),
 ): SubscriptionState {
   const raw = org?.subscription_expires_at ?? null;
@@ -52,8 +60,8 @@ export function subscriptionState(
   if (now < expires) {
     return { kind: "active", expiresAt: raw, daysLeft: Math.max(1, Math.ceil((expires - now) / DAY)) };
   }
-  const graceEnd = expires + GRACE_DAYS * DAY;
-  if (now < graceEnd) {
+  const graceEnd = org?.subscription_grace_until ? new Date(org.subscription_grace_until).getTime() : Number.NaN;
+  if (!Number.isNaN(graceEnd) && graceEnd > expires && now < graceEnd) {
     return {
       kind: "grace",
       expiresAt: raw,
@@ -63,7 +71,24 @@ export function subscriptionState(
   return { kind: "expired", expiresAt: raw };
 }
 
-/** Text pentru banda de avertizare din aplicație. */
+/** Avertizarea dinaintea expirării: apare cu `EXPIRY_WARNING_DAYS` zile înainte și rămâne până la expirare. */
+export function expiryWarning(
+  org: (OrgTerm & { subscription_term?: string | null; is_trial?: boolean | null }) | null | undefined,
+  now: number = Date.now(),
+): { expiresAt: string; trial: boolean; text: string } | null {
+  const state = subscriptionState(org, now);
+  if (state.kind !== "active") return null;
+  if (new Date(state.expiresAt).getTime() - now > EXPIRY_WARNING_DAYS * DAY) return null;
+  const trial = (org?.is_trial ?? false) || isTrialTerm(org?.subscription_term);
+  return { expiresAt: state.expiresAt, trial, text: expiryWarningText(trial, state.expiresAt) };
+}
+
+/** „Abonamentul expiră pe 28.12.2026. După această dată accesul se oprește.” */
+export function expiryWarningText(trial: boolean, expiresAt: string): string {
+  return `${trial ? "Perioada gratuită" : "Abonamentul"} expiră pe ${expiryDate(expiresAt)}. După această dată accesul se oprește.`;
+}
+
+/** Text pentru banda agențiilor care au păstrat cele 5 zile anunțate. */
 export function graceBannerText(daysLeft: number): string {
   return daysLeft === 1
     ? "Contul va fi suspendat mâine"
@@ -83,7 +108,7 @@ export type SubscriptionSummary = {
   status: BillingStatus;
   /** Textul principal afișat în Superadmin. */
   label: string;
-  /** Detaliu secundar (zile rămase, grație). */
+  /** Detaliu secundar (zile rămase; grația numai la agențiile care au păstrat cele 5 zile anunțate). */
   detail: string | null;
   tone: "neutral" | "info" | "success" | "warning" | "danger";
 };
@@ -94,7 +119,7 @@ export type SubscriptionSummary = {
  */
 export function subscriptionSummary(
   org:
-    | { subscription_expires_at?: string | null; subscription_term?: string | null; is_trial?: boolean | null }
+    | (OrgTerm & { subscription_term?: string | null; is_trial?: boolean | null })
     | null
     | undefined,
   now: number = Date.now(),
