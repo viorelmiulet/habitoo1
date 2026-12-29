@@ -21,6 +21,8 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ in
 vi.mock("@/hooks/use-session", () => ({
   useCurrentUser: () => ({ data: { userId: "u1", organization: { id: "o1" } } }),
 }));
+const rights = vi.hoisted(() => ({ canCreate: false as boolean | null }));
+vi.mock("@/components/app/developments/DevelopmentPermissions", () => ({ useCanCreateDevelopment: () => rights.canCreate }));
 vi.mock("@/components/app/ActivityDialog", () => ({ ActivityDialog: () => null }));
 vi.mock("@/lib/onboarding-tour", () => ({ announceGuideContext: () => undefined }));
 vi.mock("@/components/app/contracts/NewContractDialog", async () => {
@@ -35,20 +37,53 @@ import { QuickAdd } from "./QuickAdd";
 
 let root: ReturnType<typeof createRoot> | null = null;
 
-function renderQuickAdd() {
+function renderQuickAdd(variant: "topbar" | "mobile-nav" = "mobile-nav") {
   document.body.innerHTML = "";
   const host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
-  act(() => root?.render(<QuickAdd />));
+  act(() => root?.render(<QuickAdd variant={variant} />));
 }
 
 afterEach(() => {
   if (root) act(() => root?.unmount());
   root = null;
+  rights.canCreate = false;
 });
 
-describe("Adăugare rapidă — Contract", () => {
+async function openMenu() {
+  const trigger = document.querySelector<HTMLButtonElement>('[data-tour="quick-add-open"]')!;
+  await act(async () => {
+    trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  return [...document.querySelectorAll<HTMLElement>('[data-tour="quick-add-menu"] [role="menuitem"]')];
+}
+
+describe("WB1 — butonul auriu „+ Adaugă” din bara de sus", () => {
+  it("deschide meniul scurt: Proprietate, Lead, Contact", async () => {
+    renderQuickAdd("topbar");
+    expect(document.querySelector('[data-tour="quick-add-open"]')?.textContent?.trim()).toBe("+ Adaugă");
+    const items = await openMenu();
+    expect(items.map((el) => el.textContent?.trim())).toEqual(["Proprietate", "Lead", "Contact"]);
+    expect(items[0]?.getAttribute("href")).toBe("/app/properties/new");
+  });
+
+  it("are și „Ansamblu” numai când rolul are dreptul să adauge ansambluri", async () => {
+    rights.canCreate = true;
+    renderQuickAdd("topbar");
+    const items = await openMenu();
+    expect(items.map((el) => el.textContent?.trim())).toEqual(["Proprietate", "Lead", "Contact", "Ansamblu"]);
+    expect(items[3]?.getAttribute("href")).toBe("/app/developments/new");
+  });
+
+  it("cât dreptul nu e încă știut, „Ansamblu” nu apare", async () => {
+    rights.canCreate = null;
+    renderQuickAdd("topbar");
+    expect((await openMenu()).map((el) => el.textContent?.trim())).not.toContain("Ansamblu");
+  });
+});
+
+describe("Adăugare rapidă — Contract (plusul din bara de jos, pe telefon)", () => {
   it("meniul conține „Contract” imediat după „Cerere”", async () => {
     renderQuickAdd();
     const trigger = document.querySelector<HTMLButtonElement>('[data-tour="quick-add-open"]')!;

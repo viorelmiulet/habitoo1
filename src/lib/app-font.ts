@@ -5,6 +5,11 @@
  */
 export const APP_FONT_HREF = "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap";
 
+/** Platforma (CRM și SuperAdmin) folosește Manrope servit din proiect (`src/styles.css`), nu foaia Google. */
+export function usesProjectFont(pathname: string): boolean {
+  return /^\/(app|superadmin|abonament)(\/|$)/.test(pathname);
+}
+
 /** Rădăcinile paginilor de prezentare al căror conținut nu folosește Manrope (măsurat în browser). */
 const FONT_FREE_ROOTS = new Set([
   "", "functionalitati", "integrari", "dezvoltatori", "agentii", "blog", "intrebari-frecvente", "dictionar-imobiliar", "anunturi-proprietari",

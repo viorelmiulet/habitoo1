@@ -61,14 +61,15 @@ describe("locul conectării WhatsApp", () => {
     }
   });
 
-  it("pictograma WhatsApp e glifa proprie, în culoarea temei, nu bula generică", () => {
+  it("pictograma WhatsApp din pagini e glifa proprie, în culoarea temei, nu bula generică", () => {
     const icon = readFileSync("src/components/icons/WhatsappIcon.tsx", "utf8");
     expect(icon).toContain('fill: "currentColor"');
     expect(icon).not.toMatch(/#25D366|#128C7E|#075E54/i);
+    // WB1: în meniu, WhatsApp are desenul din modelul aprobat, ca toate celelalte intrări.
     const sidebar = readFileSync("src/components/app/AppSidebar.tsx", "utf8");
-    expect(sidebar).toContain('{ label: "WhatsApp", to: "/app/whatsapp", icon: WhatsappIcon }');
+    expect(sidebar).toContain('{ label: "WhatsApp", to: "/app/whatsapp", icon: "wha" }');
     for (const file of [
-      "src/components/app/AppSidebar.tsx", "src/components/app/dashboard/WhatsappConnectPrompt.tsx", "src/components/app/whatsapp/WhatsappInbox.tsx",
+      "src/components/app/dashboard/WhatsappConnectPrompt.tsx", "src/components/app/whatsapp/WhatsappInbox.tsx",
       "src/components/app/WhatsappConnectionCard.tsx", "src/components/app/MultiOfferButton.tsx", "src/components/app/LeadMatches.tsx",
       "src/routes/_authenticated/app.contacts.$id.tsx", "src/routes/_authenticated/app.contacts.index.tsx", "src/routes/_authenticated/app.whatsapp.tsx",
     ]) {

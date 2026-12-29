@@ -3,6 +3,8 @@ import { APP_DEEP_CLASS, DEFAULT_THEME, PUBLIC_DARK_CLASS, THEME_STORAGE_KEY as 
 export { APP_DEEP_CLASS, DEFAULT_THEME, PUBLIC_DARK_CLASS, type ThemePreference } from "./theme-bootstrap";
 
 const EVENT = "habitoo:theme";
+/** Pe <html> cât e montat cadrul platformei, în ambele teme: culorile platformei nu ating site-ul public. */
+export const APP_UI_CLASS = "app-ui";
 
 function readPreference(): ThemePreference {
   if (typeof window === "undefined") return DEFAULT_THEME;
@@ -72,6 +74,7 @@ export function useApplyTheme() {
       const mode = resolve(readPreference());
       root.classList.toggle("dark", mode === "dark");
       root.classList.toggle(APP_DEEP_CLASS, mode === "dark");
+      root.classList.add(APP_UI_CLASS);
       root.style.colorScheme = mode;
     };
     apply();
@@ -81,6 +84,7 @@ export function useApplyTheme() {
       mql?.removeEventListener("change", apply);
       root.classList.remove("dark");
       root.classList.remove(APP_DEEP_CLASS);
+      root.classList.remove(APP_UI_CLASS);
       root.style.colorScheme = "";
     };
   }, [preference]);

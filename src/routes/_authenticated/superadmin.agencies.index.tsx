@@ -1,3 +1,4 @@
+import { REGISTRATION_REQUESTS_HASH } from "@/components/app/AppSidebar";
 import { CIF_LABEL, orgPrintedCui } from "@/lib/company-vat";
 import { useServerFn } from "@tanstack/react-start";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -224,6 +225,7 @@ function AgenciesPage() {
         <SummaryCard label="Suspendate" value={isLoading ? "—" : counts.suspended} tone="danger" />
       </div>
 
+      <span id={REGISTRATION_REQUESTS_HASH} aria-hidden className="sr-only scroll-mt-24" />
       <SuperadminSection title="Cereri de înscriere" description="Agenția se creează abia după aprobare.">
         {loadingRequests ? <ListSkeleton rows={3} /> : (requests ?? []).length === 0 ? (
           <div className="rounded-[14px] border border-border bg-card"><EmptyState icon={Building2} title="Nicio cerere în așteptare" /></div>

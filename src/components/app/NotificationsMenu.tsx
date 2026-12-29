@@ -13,7 +13,7 @@ import { NotificationToneIcon } from "@/components/app/NotificationTone";
 import { cn } from "@/lib/utils";
 import { PulseBadge, useFreshKeys, useIncreaseTick } from "@/components/motion";
 import { STAGGER_STEP_MS } from "@/components/motion/tokens";
-import type { CSSProperties } from "react";
+import type { ComponentType, CSSProperties } from "react";
 
 function relativeShort(value: string) {
   const diffMin = Math.round((Date.now() - new Date(value).getTime()) / 60_000);
@@ -52,7 +52,19 @@ export function useUnreadNotificationsCount(userId: string) {
  * Clopoțel cu popover: ultimele notificări, marcare citit, link către pagina completă.
  * Cheile de query sunt prefixate cu ["notifications"] pentru invalidare comună.
  */
-export function NotificationsMenu({ userId, triggerClassName }: { userId: string; triggerClassName?: string }) {
+export function NotificationsMenu({
+  userId,
+  triggerClassName,
+  badgeClassName,
+  bell: BellIcon = Bell,
+}: {
+  userId: string;
+  triggerClassName?: string;
+  /** Stilul contorului de necitite, când cadrul paginii îl desenează altfel (bara de sus). */
+  badgeClassName?: string;
+  /** Desenul clopoțelului; implicit cel obișnuit. */
+  bell?: ComponentType<{ className?: string; "data-bell"?: boolean }>;
+}) {
   const [open, setOpen] = useState(false);
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -113,11 +125,11 @@ export function NotificationsMenu({ userId, triggerClassName }: { userId: string
           className={cn("relative", triggerClassName)}
           aria-label={count > 0 ? `Notificări, ${count} necitite` : "Notificări"}
         >
-          <Bell key={ring} data-bell className={cn("size-[18px]", ring > 0 && "bell-ring")} />
+          <BellIcon key={ring} data-bell className={cn("size-[18px]", ring > 0 && "bell-ring")} />
           <PulseBadge
             count={count}
             live={loaded}
-            className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] leading-none font-semibold text-gold-foreground ring-2 ring-surface"
+            className={badgeClassName ?? "absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] leading-none font-semibold text-gold-foreground ring-2 ring-surface"}
           >
             {count > 9 ? "9+" : count}
           </PulseBadge>

@@ -109,23 +109,44 @@ describe("TH2 — `.dark` din site (același set ca aplicația de telefon)", () 
   });
 });
 
-describe("TH2 — CRM-ul web în tema întunecată (`html.dark.app-deep`)", () => {
-  const deep = block(css, "html.dark.app-deep");
+describe("WB1 — platforma web în tema întunecată (`.dark` + `html.dark.app-deep`, paleta modelului aprobat)", () => {
+  const deep = { ...block(css, "\n.dark"), ...block(css, "html.dark.app-deep") };
 
-  it("are fundalul, cardul și suprafețele cerute", () => {
-    expect(deep).toMatchObject({ background: "#101827", card: "#182235", surface: "#182235", secondary: "#202C44", muted: "#1C273C" });
-    // Regulile de lângă tokenuri nu mai scriu direct vechiul fundal.
-    expect(css).not.toMatch(/html\.app-deep[^\n]*(?:background(?:-color)?: #05080F|rgba\(5, 8, 15|rgba\(11, 18, 32)/i);
+  it("are culorile din model: fundal, card, secundar, margine, text, text stins, meniu și auriu", () => {
+    expect(deep).toMatchObject({ background: "#152432", card: "#1E3141", surface: "#1E3141", secondary: "#273D4F", border: "#38526A", foreground: "#E6EAEE", "muted-foreground": "#AEBAC5", menu: "#101D29", gold: "#D6A85A" });
+    // Regulile de lângă tokenuri nu mai scriu direct fundalurile vechi și nici fonturile temei vechi.
+    expect(css).not.toMatch(/html\.app-deep[^\n]*(?:background(?:-color)?: #05080F|rgba\(5, 8, 15|rgba\(11, 18, 32|#101827|#182235)/i);
+    expect(css).not.toMatch(/html\.app-deep[^\n]*font-family: "(?:Inter|Space Grotesk)"/);
   });
 
-  it("textul obișnuit și cel estompat ajung la 4,5:1 pe fiecare suprafață", () => {
-    expect(failing(deep, ["foreground", "muted-foreground", "faint", "primary", "destructive", "success", "ring", "control-disabled-foreground"], ["background", "card", "secondary", "muted", "popover"], TEXT)).toEqual([]);
-    expect(pairs(deep, [["primary-foreground", "primary"], ["destructive-foreground", "destructive"], ["success-foreground", "success"], ["destructive", "danger-tint"], ["info", "info-foreground"], ["neutral", "neutral-foreground"], ["warning-text", "gold-tint"], ["accent-foreground", "accent"], ["sidebar-foreground", "sidebar"], ["sidebar-accent-foreground", "sidebar-accent"], ["sidebar-primary-foreground", "sidebar-primary"], ["ai-foreground", "ai"], ["plate-foreground", "plate"]], TEXT)).toEqual([]);
+  it("textul obișnuit și cel stins ajung la 4,5:1 pe fiecare suprafață, inclusiv pe meniu", () => {
+    expect(failing(deep, ["foreground", "muted-foreground", "faint", "primary", "destructive", "success", "ring", "gold-dark"], ["background", "card", "secondary", "muted", "popover", "menu"], TEXT)).toEqual([]);
+    expect(pairs(deep, [["primary-foreground", "primary"], ["destructive-foreground", "destructive"], ["success", "success-foreground"], ["destructive", "danger-tint"], ["info", "info-foreground"], ["neutral", "neutral-foreground"], ["warning-text", "gold-tint"], ["accent-foreground", "accent"], ["sidebar-foreground", "sidebar"], ["sidebar-accent-foreground", "sidebar-accent"], ["gold-foreground", "gold"], ["ai-foreground", "ai"], ["plate-foreground", "plate"]], TEXT)).toEqual([]);
   });
 
-  it("contururile câmpurilor ajung la 3:1, iar meniul lateral rămâne cu o treaptă sub pagină", () => {
+  it("contururile câmpurilor ajung la 3:1, iar meniul rămâne cu o treaptă sub pagină", () => {
     expect(failing(deep, ["input", "input-error"], ["background", "card", "secondary", "popover"], LARGE)).toEqual([]);
-    expect(rising(steps(deep, ["sidebar", "background", "card", "popover"]))).toBe(true);
+    expect(rising(steps(deep, ["menu", "background", "card", "popover"]))).toBe(true);
+  });
+});
+
+describe("WB1 — platforma web în tema luminoasă (`:root` + `html.app-ui:not(.dark)`, valorile `.lite` din model)", () => {
+  const start = css.indexOf("\n:root {");
+  const root: Vars = {};
+  for (const match of css.slice(start, css.indexOf("\n.dark {", start)).matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)) root[match[1] ?? ""] = (match[2] ?? "").trim();
+  const lite = { ...root, ...block(css, "html.app-ui:not(.dark)") };
+
+  it("are culorile din model, iar site-ul public își păstrează valorile", () => {
+    expect(lite).toMatchObject({ background: "#F2F4F6", card: "#FFFFFF", secondary: "#E6EAEE", border: "#D6DCE2", foreground: "#0E1E2B", "muted-foreground": "#56616D", menu: "#FFFFFF", gold: "#D6A85A" });
+    expect(root).toMatchObject({ secondary: "#FFFFFF", border: "#E2E6EA" });
+    // Culorile platformei stau pe o clasă pusă numai de cadrul aplicației.
+    expect(read("src/hooks/use-theme.ts")).toMatch(/root\.classList\.add\(APP_UI_CLASS\)[\s\S]*root\.classList\.remove\(APP_UI_CLASS\)/);
+    expect(read("src/hooks/theme-bootstrap.ts")).not.toContain("app-ui");
+  });
+
+  it("textul obișnuit și cel stins ajung la 4,5:1 pe fiecare suprafață, inclusiv pe meniu", () => {
+    expect(failing(lite, ["foreground", "muted-foreground", "gold-dark"], ["background", "card", "secondary", "menu"], TEXT)).toEqual([]);
+    expect(pairs(lite, [["gold-foreground", "gold"], ["secondary-foreground", "secondary"]], TEXT)).toEqual([]);
   });
 });
 

@@ -212,7 +212,7 @@ export function OnboardingTourProvider({ user, children, openMenu, closeMenu }: 
 
   const show = (s: TourStep) => {
     if (!s.show) return;
-    if (s.show === "menu") { if (window.innerWidth < 1024) openMenu(); }
+    if (s.show === "menu") { if (window.innerWidth < 768) openMenu(); }
     else if (["portfolio", "clients", "management"].includes(s.show)) {
       const group = s.show === "portfolio" ? "Portofoliu" : s.show === "clients" ? "Clienți" : "Management";
       const el = visibleTarget(`[data-tour="group:${group}"]`);

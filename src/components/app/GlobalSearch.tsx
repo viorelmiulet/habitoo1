@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { Building2, CalendarClock, Flame, Search, Sparkles, Target, UserRound, X } from "lucide-react";
+import { Building2, CalendarClock, Flame, Search, Target, UserRound, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { announceGuideContext } from "@/lib/onboarding-tour";
 import { Button } from "@/components/ui/button";
@@ -120,7 +120,7 @@ const GROUPS: Array<{ kind: Result["kind"]; title: string; icon: typeof Building
   { kind: "activity", title: "Activități", icon: CalendarClock },
 ];
 
-const WIDE_PLACEHOLDER = "Întreabă Habi – asistentul AI sau caută proprietăți, clienți, cereri…";
+const WIDE_PLACEHOLDER = "Caută sau întreabă-l pe Habi";
 const COMPACT_PLACEHOLDER = "Caută în toată agenția…";
 /** Înălțimea barei de sus pe telefon, sub care începe lista. */
 const COMPACT_BAR_PX = 56;
@@ -403,7 +403,7 @@ export function GlobalSearch({ compact = false }: { compact?: boolean } = {}) {
   if (compact) {
     return (
       <div ref={rootRef}>
-        <Button
+        <button
           data-tour="global-search-open"
           type="button"
           onClick={() => {
@@ -412,12 +412,10 @@ export function GlobalSearch({ compact = false }: { compact?: boolean } = {}) {
           }}
           aria-label="Caută în agenție (⌘K)"
           aria-expanded={barOpen}
-          variant="outline"
-          size="icon"
-          className="size-11 text-muted-foreground sm:size-10"
+          className="hb-rnd"
         >
-          <Search className="size-[18px]" />
-        </Button>
+          <svg viewBox="0 0 24 24" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+        </button>
         {barOpen ? (
           <div className="absolute inset-0 z-50 flex items-center gap-2 bg-background px-3">
             <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-control border border-input bg-surface px-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-ring">
@@ -451,9 +449,9 @@ export function GlobalSearch({ compact = false }: { compact?: boolean } = {}) {
           inputRef.current?.focus();
           announceGuideContext("topbar:tools");
         }}
-        className="flex h-10 w-full min-w-0 cursor-text items-center gap-2.5 rounded-control border border-input bg-surface px-3 text-sm transition-colors hover:border-primary/40 focus-within:border-primary focus-within:ring-2 focus-within:ring-ring"
+        className="hb-find"
       >
-        <Sparkles className="size-4 shrink-0 text-ai" aria-hidden />
+        <svg viewBox="0 0 24 24" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
         {input}
         {term ? (
           <button
@@ -469,11 +467,7 @@ export function GlobalSearch({ compact = false }: { compact?: boolean } = {}) {
           >
             <X className="size-4" />
           </button>
-        ) : (
-          <kbd className="ml-auto hidden shrink-0 rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground sm:inline">
-            ⌘K
-          </kbd>
-        )}
+        ) : null}
       </div>
       {list}
     </div>

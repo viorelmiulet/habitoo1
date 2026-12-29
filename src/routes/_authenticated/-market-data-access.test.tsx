@@ -15,9 +15,9 @@ describe("Date piață — acces doar pentru SuperAdmin", () => {
     expect(hasItem(withMarketDataNav(agencyNav, false), MARKET_PATH)).toBe(false);
   });
 
-  it("apare în meniul SuperAdmin, în grupul ACP", () => {
-    const acp = withMarketDataNav(agencyNav, true).find((group) => group.title === "ACP");
-    expect(acp?.items.map((item) => String(item.to))).toContain(MARKET_PATH);
+  it("apare pentru SuperAdmin, ca filă la ACP", () => {
+    const acp = withMarketDataNav(agencyNav, true).flatMap((group) => group.items).find((item) => item.label === "ACP");
+    expect(acp?.tabs?.map((tab) => String(tab.to))).toContain(MARKET_PATH);
   });
 
   it("trimite oricine altcineva înapoi la ACP", () => {

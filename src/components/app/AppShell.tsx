@@ -1,17 +1,19 @@
-import { useRef, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { createContext, useContext, useRef, useState, useSyncExternalStore } from "react";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { FlaskConical } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppSidebar, type NavGroup, type ShellVariant } from "@/components/app/AppSidebar";
 import { Topbar } from "@/components/app/Topbar";
 import { MobileNav } from "@/components/app/MobileNav";
-import { useUnreadNotificationsCount } from "@/components/app/NotificationsMenu";
 import { useQuery } from "@tanstack/react-query";
 import { useWhatsappUnreadState } from "@/hooks/use-whatsapp-unread";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { countUnresolvedSupportTickets } from "@/lib/support.functions";
+import { getMenuCounts } from "@/lib/menu-counts.functions";
+import { activeNavigationItem, activeTab, shellBadges } from "@/components/app/sidebar-navigation";
+import { SectionTabs } from "@/components/app/SectionTabs";
+import type { HbGlyph } from "@/components/icons/HbIcon";
 import { ImpersonationBanner } from "@/components/app/ImpersonationBanner";
 import { ActiveAccessBanner } from "@/components/app/AccountAccessCard";
 import { SubscriptionBanner } from "@/components/app/SubscriptionBanner";
@@ -23,9 +25,31 @@ import { useApplyTheme } from "@/hooks/use-theme";
 import { useSidebarCollapsed } from "@/hooks/use-sidebar-state";
 import { roleLabels } from "@/lib/labels";
 
-import { cn } from "@/lib/utils";
 import type { CurrentUser } from "@/hooks/use-session";
 import { clearAuthenticatedSession } from "@/lib/sign-out";
+
+/** Între 768 și 1020 px meniul este restrâns automat, ca în modelul aprobat. */
+const NARROW_QUERY = "(min-width: 768px) and (max-width: 1020px)";
+function subscribeNarrow(onChange: () => void) {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => undefined;
+  const mql = window.matchMedia(NARROW_QUERY);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+}
+function useNarrowMenu() {
+  return useSyncExternalStore(
+    subscribeNarrow,
+    () => typeof window.matchMedia === "function" && window.matchMedia(NARROW_QUERY).matches,
+    () => false,
+  );
+}
+
+/** Desenul paginii curente, pentru antetul ei: numai pe paginile din meniu sau din filele lui. */
+const PageGlyphContext = createContext<HbGlyph | null>(null);
+export const PageGlyphProvider = PageGlyphContext.Provider;
+export function usePageGlyph(): HbGlyph | null {
+  return useContext(PageGlyphContext);
+}
 
 /**
  * Shell-ul zonei autentificate: sidebar colapsabil (desktop), drawer + bară
@@ -57,41 +81,37 @@ export function AppShell({
   const isDemo = !isPlatform && user.organization?.is_demo === true;
   const roleLabel = roleLabels[user.role];
 
-  const unread = useUnreadNotificationsCount(user.userId);
-  const countTickets = useServerFn(countUnresolvedSupportTickets);
-  const supportOpen = useQuery({
-    queryKey: ["support-unresolved"],
-    enabled: user.isSuperadmin,
-    queryFn: () => countTickets({}),
+  const narrow = useNarrowMenu();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const hash = useRouterState({ select: (state) => state.location.hash });
+  const currentItem = activeNavigationItem(pathname, hash, groups);
+  const onMenuPage = Boolean(currentItem) && (pathname === String(currentItem?.to) || activeTab(pathname, currentItem).shown);
+  const pageGlyph = onMenuPage && currentItem ? currentItem.icon : null;
+
+  // O singură cerere ușoară pentru toate insignele meniului; la eroare nu apare nicio insignă.
+  const loadCounts = useServerFn(getMenuCounts);
+  const scope = isPlatform ? "platform" : "agency";
+  const menuCounts = useQuery({
+    queryKey: ["menu-counts", scope, user.userId],
+    enabled: isPlatform ? user.isSuperadmin : Boolean(user.organization),
+    queryFn: () => loadCounts({ data: { scope } }),
     refetchInterval: 60_000,
+    retry: false,
   });
-  const { count: whatsappUnread, loaded: whatsappLoaded } = useWhatsappUnreadState(user.userId, !isPlatform);
-  const badges: Partial<Record<string, number>> = {};
-  if (whatsappUnread) badges["/app/whatsapp"] = whatsappUnread;
-  if (unread.data) badges["/app/notifications"] = unread.data;
-  if (supportOpen.data) badges["/superadmin/support"] = supportOpen.data;
+  const { count: whatsappUnread } = useWhatsappUnreadState(user.userId, !isPlatform);
+  const badges = shellBadges({ whatsapp: whatsappUnread, counts: menuCounts.isError ? undefined : menuCounts.data });
 
   const signOut = async () => {
     await clearAuthenticatedSession(queryClient);
     await navigate({ to: "/login", replace: true });
   };
 
-  const sidebarProps = {
-    groups,
-    organizationName: orgName,
-    roleLabel,
-    isDemo,
-    variant,
-    user,
-    onSignOut: signOut,
-    badges,
-    pulseBadges: whatsappLoaded ? ["/app/whatsapp"] : [],
-  };
+  const sidebarProps = { groups, variant, user, badges };
 
   return (
     <TooltipProvider delayDuration={150}>
       <OnboardingTourProvider user={user} openMenu={() => setMenuOpen(true)} closeMenu={() => setMenuOpen(false)}>
-        <div data-app-shell className="min-h-screen bg-background">
+        <div data-app-shell data-menu={collapsed ? "mini" : "full"} className="min-h-screen bg-background">
           <a
             href="#continut"
             className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:text-primary-foreground"
@@ -99,13 +119,8 @@ export function AppShell({
             Sari la conținut
           </a>
 
-          <aside
-            className={cn(
-              "fixed inset-y-0 left-0 z-40 hidden border-r border-sidebar-border transition-[width] duration-200 lg:block",
-              collapsed ? "w-[72px]" : "w-64",
-            )}
-          >
-            <AppSidebar {...sidebarProps} collapsed={collapsed} onToggleCollapse={toggle} />
+          <aside className="hb-aside">
+            <AppSidebar {...sidebarProps} collapsed={collapsed} narrow={narrow} onToggleCollapse={toggle} />
           </aside>
 
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
@@ -114,7 +129,7 @@ export function AppShell({
               onInteractOutside={(event) => { if (document.querySelector('[data-guide="first-steps"]')) event.preventDefault(); }}
               className="w-[min(85vw,300px)] p-0"
               aria-describedby={undefined}
-              overlayClassName="bg-sidebar/70"
+              overlayClassName="bg-navy/70"
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
                 menuTriggerRef.current?.focus();
@@ -125,18 +140,16 @@ export function AppShell({
             </SheetContent>
           </Sheet>
 
-          <div
-            className={cn(
-              "transition-[padding] duration-200",
-              collapsed ? "lg:pl-[72px]" : "lg:pl-64",
-            )}
-          >
+          <div className="hb-main">
             <Topbar
               user={user}
               onOpenMenu={() => setMenuOpen(true)}
               menuTriggerRef={menuTriggerRef}
               isDemo={isDemo}
               variant={variant}
+              roleLabel={roleLabel}
+              organizationName={orgName}
+              onSignOut={signOut}
             />
             <ImpersonationBanner user={user} />
             <SubscriptionBanner user={user} />
@@ -155,12 +168,11 @@ export function AppShell({
                 </span>
               </div>
             ) : null}
-            <main
-              id="continut"
-              tabIndex={-1}
-              className="mx-auto w-full max-w-[1500px] space-y-6 px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] outline-none sm:px-6 lg:px-8 lg:pt-6 lg:pb-10"
-            >
-              <DynamicFeedRegistry>{children}</DynamicFeedRegistry>
+            <main id="continut" tabIndex={-1} className="hb-view space-y-6">
+              <SectionTabs pathname={pathname} item={currentItem} />
+              <PageGlyphProvider value={pageGlyph}>
+                <DynamicFeedRegistry>{children}</DynamicFeedRegistry>
+              </PageGlyphProvider>
             </main>
           </div>
 

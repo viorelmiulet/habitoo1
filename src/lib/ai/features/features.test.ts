@@ -52,8 +52,9 @@ describe("meniul lateral", () => {
 
   it("afișează doar funcțiile activate", () => {
     const groups = filterAiNavigation(agencyNav, { ...disabled, ai_media: true });
-    const aiGroup = groups.find((group) => group.items.some((item) => item.label === "Studio AI"));
-    expect(aiGroup?.items.map((item) => String(item.to))).toEqual(["/app/ai-media"]);
+    const paths = groups.flatMap((group) => group.items.map((item) => String(item.to)));
+    expect(paths).toContain("/app/ai-media");
+    expect(paths).not.toContain("/app/floor-planner");
   });
 });
 

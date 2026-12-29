@@ -2,10 +2,11 @@ import { StatusButton } from "@/components/motion";
 import { lazy, Suspense, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Building2, CalendarPlus, Eye, FileSignature, Flame, Plus, Target, UserRound } from "lucide-react";
+import { Building2, CalendarPlus, Eye, FileSignature, Flame, Layers, Plus, Target, UserRound } from "lucide-react";
+import { ADD_DEVELOPMENT_TO, ADD_PROPERTY_TO } from "@/components/app/sidebar-navigation";
+import { useCanCreateDevelopment } from "@/components/app/developments/DevelopmentPermissions";
 import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -230,6 +231,9 @@ export function QuickAdd({ variant = "topbar" }: { variant?: "topbar" | "mobile-
   const [viewingOpen, setViewingOpen] = useState(false);
   const [contractOpen, setContractOpen] = useState(false);
   const [contractMounted, setContractMounted] = useState(false);
+  // Bara de sus are meniul scurt din model (Proprietate, Lead, Contact, Ansamblu); plusul de pe telefon își păstrează toate acțiunile.
+  const short = variant === "topbar";
+  const canAddDevelopment = useCanCreateDevelopment() === true;
 
   return (
     <>
@@ -245,45 +249,62 @@ export function QuickAdd({ variant = "topbar" }: { variant?: "topbar" | "mobile-
               <Plus className="size-6" strokeWidth={2.5} />
             </button>
           ) : (
-            <Button data-tour="quick-add-open" aria-label="Adăugare rapidă" size="sm" className="size-11 gap-1.5 p-0 sm:h-10 sm:w-auto sm:px-3">
-              <Plus className="size-4" />
-              <span className="hidden sm:inline">Adaugă</span>
-            </Button>
+            <button type="button" data-tour="quick-add-open" aria-label="Adaugă" className="hb-gb">
+              + Adaugă
+            </button>
           )}
         </DropdownMenuTrigger>
         <DropdownMenuContent data-tour="quick-add-menu" align={variant === "mobile-nav" ? "center" : "end"} side={variant === "mobile-nav" ? "top" : undefined} className="w-56">
-          <DropdownMenuLabel>Adăugare rapidă</DropdownMenuLabel>
+          <DropdownMenuLabel>{short ? "Adaugă" : "Adăugare rapidă"}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
-            <Link to="/app/properties/new">
+            <Link to={ADD_PROPERTY_TO}>
               <Building2 className="size-4" /> Proprietate
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setContactOpen(true)}>
-            <UserRound className="size-4" /> Contact
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setLeadOpen(true)}>
-            <Flame className="size-4" /> Lead
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() => navigate({ to: "/app/requests", search: { new: true } })}
-          >
-            <Target className="size-4" /> Cerere
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() => {
-              setContractMounted(true);
-              setContractOpen(true);
-            }}
-          >
-            <FileSignature className="size-4" /> Contract
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setActivityOpen(true)}>
-            <CalendarPlus className="size-4" /> Activitate
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setViewingOpen(true)}>
-            <Eye className="size-4" /> Vizionare
-          </DropdownMenuItem>
+          {short ? (
+            <>
+              <DropdownMenuItem onSelect={() => setLeadOpen(true)}>
+                <Flame className="size-4" /> Lead
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setContactOpen(true)}>
+                <UserRound className="size-4" /> Contact
+              </DropdownMenuItem>
+              {canAddDevelopment ? (
+                <DropdownMenuItem asChild>
+                  <Link to={ADD_DEVELOPMENT_TO}>
+                    <Layers className="size-4" /> Ansamblu
+                  </Link>
+                </DropdownMenuItem>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <DropdownMenuItem onSelect={() => setContactOpen(true)}>
+                <UserRound className="size-4" /> Contact
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setLeadOpen(true)}>
+                <Flame className="size-4" /> Lead
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => navigate({ to: "/app/requests", search: { new: true } })}>
+                <Target className="size-4" /> Cerere
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={() => {
+                  setContractMounted(true);
+                  setContractOpen(true);
+                }}
+              >
+                <FileSignature className="size-4" /> Contract
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setActivityOpen(true)}>
+                <CalendarPlus className="size-4" /> Activitate
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setViewingOpen(true)}>
+                <Eye className="size-4" /> Vizionare
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 
