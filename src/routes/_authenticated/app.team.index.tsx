@@ -26,6 +26,7 @@ import { UserAvatar } from "@/components/app/UserAvatar";
 import { roleLabels } from "@/lib/labels";
 import { getTeamOverview, inviteAgent } from "@/lib/agency-team.functions";
 import { TEAM_FILTERS, type TeamFilter } from "@/lib/agency-team";
+import { teamSeatsLine } from "@/lib/plans";
 import { useFilterList } from "@/hooks/use-list-state";
 import { validateListSearch } from "@/lib/list-state";
 import { appHead } from "@/components/app/app-head";
@@ -129,9 +130,7 @@ function TeamPage() {
               <p className="text-xs text-muted-foreground">{data ? `Plan ${data.planLabel}` : "Plan"}</p>
               <p className="mt-1 text-lg font-semibold">
                 {data
-                  ? data.seatLimit === null
-                    ? `${data.seatsUsed} agenți activi`
-                    : `${data.seatsUsed} din ${data.seatLimit} locuri`
+                  ? teamSeatsLine(data.plan, data.seatsUsed, data.seatLimit)
                   : "—"}
               </p>
             </div>

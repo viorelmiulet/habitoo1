@@ -1,7 +1,7 @@
 // Nucleele paginii „Agenți”: aceleași verificări și aceleași scrieri pentru site și pentru aplicația de telefon.
 // Fiecare nucleu re-verifică rolul de administrator de agenție pe server (prin RPC-ul acoperit de RLS) înainte de a
 // folosi clientul service-role, iar limita planului este aplicată aici, nu doar în interfață.
-import { planAgentLimit, planLabel, normalizePlan, planSeatLimitMessage } from "@/lib/plans";
+import { planAgentLimit, planLabel, normalizePlan, planSeatLimitMessage, planSeatsUsed } from "@/lib/plans";
 import { getCrmUrl } from "@/lib/host";
 import { saidRefusal } from "@/lib/said-refusal";
 import type { TeamMember, TeamOverview } from "@/lib/agency-team";
@@ -88,7 +88,8 @@ export async function buildOverview(admin: Admin, organizationId: string): Promi
 
   const plan = normalizePlan(org.data.plan);
   const seatLimit = planAgentLimit(plan);
-  const seatsUsed = members.filter((m) => m.roles.includes("agent") && m.is_active).length;
+  // La Solo se numără toate conturile active (locul unic este al administratorului), altfel agenții activi.
+  const seatsUsed = planSeatsUsed(plan, members);
   // Planul Unlimited nu are limită: nicio comparație numerică nu se aplică.
   const canInvite = seatLimit === null || seatsUsed < seatLimit;
 

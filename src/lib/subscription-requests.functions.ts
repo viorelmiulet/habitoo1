@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertNoActiveImpersonation } from "@/lib/impersonation.functions";
 import { subscriptionChoiceSchema, subscriptionResolutionSchema } from "@/lib/subscription-requests";
-const summarySchema = z.object({ organizationId: z.string(), organizationName: z.string(), plan: z.string(), activeAgents: z.number(), status: z.string(), legacyPricePlan: z.string().nullable().optional() });
+const summarySchema = z.object({ organizationId: z.string(), organizationName: z.string(), plan: z.string(), activeAgents: z.number(), activeAccounts: z.number().optional(), status: z.string(), legacyPricePlan: z.string().nullable().optional() });
 export const getSubscriptionChoices = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { data, error } = await context.supabase.rpc("subscription_request_summary");
   if (error) throw new Error(error.message);

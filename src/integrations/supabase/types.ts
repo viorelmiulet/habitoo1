@@ -17140,6 +17140,7 @@ export type Database = {
         Returns: undefined
       }
       org_access_blocked: { Args: Record<PropertyKey, never>; Returns: string }
+      org_active_accounts: { Args: { _org: string }; Returns: number }
       org_public_slug_for: {
         Args: { _city: string; _id: string; _name: string }
         Returns: string
@@ -17413,6 +17414,11 @@ export type Database = {
       plan_agent_limit: { Args: { _plan: string }; Returns: number }
       plan_label: { Args: { _plan: string }; Returns: string }
       plan_seat_limit_message: { Args: { _plan: string }; Returns: string }
+      plan_seats_used: {
+        Args: { _org: string; _plan: string }
+        Returns: number
+      }
+      plan_solo_switch_refusal: { Args: { _accounts: number }; Returns: string }
       portal_alert_class: {
         Args: { _code?: string; _http?: number; _message: string }
         Returns: string

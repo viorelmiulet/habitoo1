@@ -1,5 +1,7 @@
 /**
- * Planurile de abonament ale agențiilor: limita de conturi de agent și prețurile reale. Sursa unică a aplicației.
+ * Planurile de abonament ale agențiilor: limita de conturi și prețurile reale. Sursa unică a aplicației.
+ * La Solo limita numără toate conturile active, cu administratorul (un singur cont cu totul); la celelalte planuri
+ * numără agenții activi, fără administrator. Regula este aceeași în baza de date (`public.plan_seats_used`).
  * Limitele trebuie să rămână sincronizate cu funcția DB `public.plan_agent_limit`, iar mesajul de la limită cu
  * `public.plan_seat_limit_message`. Planul `unlimited` nu are limită de agenți (`null`), nu un număr foarte mare.
  * Un plan fără plată lunară are `monthly: null`, nu 0.
@@ -14,7 +16,7 @@ export const PLAN_LABELS: Record<PlanKey, string> = {
   unlimited: "Unlimited",
 };
 
-/** `null` = fără limită de agenți. */
+/** `null` = fără limită de agenți. La Solo, 1 înseamnă un singur cont cu totul (vezi `planCountsEveryAccount`). */
 export const PLAN_AGENT_LIMITS: Record<PlanKey, number | null> = {
   solo: 1,
   basic: 5,
@@ -51,6 +53,8 @@ export const LEGACY_PLAN_PRICES: Record<LegacyPlanKey, PlanPrice> = {
 export const LEGACY_PRICE_NOTE = "Prețul tău actual, păstrat cât rămâi pe acest plan";
 export const SOLO_ANNUAL_ONLY_MESSAGE = "Planul Solo are numai plată anuală.";
 export const ANNUAL_ONLY_LABEL = "Numai plată anuală";
+export const SOLO_SINGLE_ACCOUNT_MESSAGE = "Planul Solo are un singur cont. Pentru mai mulți agenți, alege planul Basic.";
+export const SINGLE_ACCOUNT_LABEL = "un singur cont";
 
 export function normalizePlan(plan?: string | null): PlanKey {
   const value = (plan ?? "").toLowerCase();
@@ -104,11 +108,40 @@ export function planLabel(plan?: string | null): string {
   return PLAN_LABELS[normalizePlan(plan)];
 }
 
-/** Textul limitei pentru interfață: „fără limită” la Unlimited. */
+/** La Solo locul unic este al administratorului: se numără toate conturile active, nu numai agenții. */
+export function planCountsEveryAccount(plan?: string | null): boolean {
+  return normalizePlan(plan) === "solo";
+}
+
+/** Locurile folosite, numărate după regula planului: la Solo toate conturile active, altfel agenții activi. */
+export function planSeatsUsed(plan: string | null | undefined, members: readonly { is_active: boolean; roles: readonly string[] }[]): number {
+  const everyone = planCountsEveryAccount(plan);
+  return members.filter((m) => m.is_active && (everyone || m.roles.includes("agent"))).length;
+}
+
+/** Textul limitei pentru interfață: „un singur cont” la Solo, „fără limită” la Unlimited. */
 export function planAgentLimitLabel(plan?: string | null): string {
+  if (planCountsEveryAccount(plan)) return SINGLE_ACCOUNT_LABEL;
   const limit = planAgentLimit(plan);
   if (limit === null) return "fără limită";
   return limit === 1 ? "1 agent" : `${limit} agenți`;
+}
+
+/** Locurile folosite, în cuvinte: „un singur cont, folosit” la Solo, „2 din 5 agenți activi” la celelalte. */
+export function planSeatsUsedLabel(plan: string | null | undefined, used: number, limit: number | null): string {
+  if (planCountsEveryAccount(plan)) return used === 1 ? `${SINGLE_ACCOUNT_LABEL}, folosit` : `${used} conturi active din 1`;
+  return limit === null ? `${used} agenți activi · fără limită de locuri` : `${used} din ${limit} agenți activi`;
+}
+
+/** Rândul cu locurile din ecranul de echipă (site și telefon). */
+export function teamSeatsLine(plan: string | null | undefined, used: number, limit: number | null): string {
+  if (planCountsEveryAccount(plan)) return used === 1 ? "Un singur cont, folosit" : `${used} conturi active din 1`;
+  return limit === null ? `${used} agenți activi` : `${used} din ${limit} locuri`;
+}
+
+/** Refuzul trecerii pe Solo când agenția are mai multe conturi active (același text ca în baza de date). */
+export function soloSwitchRefusal(accounts: number): string {
+  return `Planul Solo are un singur cont, dar agenția are ${accounts} conturi active, cu tot cu invitațiile în așteptare.`;
 }
 
 /**
@@ -144,12 +177,9 @@ export function nextPlan(plan?: string | null): PlanKey | null {
 /** Mesajul de la limita de conturi: spune planul și propune planul următor (același text ca în baza de date). */
 export function planSeatLimitMessage(plan?: string | null): string {
   const key = normalizePlan(plan);
+  if (planCountsEveryAccount(key)) return SOLO_SINGLE_ACCOUNT_MESSAGE;
   const limit = PLAN_AGENT_LIMITS[key];
   const upgrade = nextPlan(key);
   if (limit === null || !upgrade) return "Ai atins limita de agenți a planului.";
-  if (limit === 1) {
-    const next = PLAN_AGENT_LIMITS[upgrade];
-    return `Planul ${PLAN_LABELS[key]} include un singur cont de agent. Treci la ${PLAN_LABELS[upgrade]}${next === null ? "" : ` pentru până la ${next} agenți`}.`;
-  }
   return `Ai atins limita planului ${PLAN_LABELS[key]} de ${limit} agenți — treci la ${PLAN_LABELS[upgrade]} pentru mai mulți.`;
 }

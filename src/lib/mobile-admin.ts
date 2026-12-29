@@ -4,7 +4,7 @@ import { agencyIdentityForm, type AgencyIdentityForm } from "@/lib/agency-settin
 import { memberPermissions, TEAM_FILTERS, type TeamMember, type TeamOverview } from "@/lib/agency-team";
 import { NUMBERED_CONTRACT_KINDS, printedContractNumber, type NumberedContractKind } from "@/lib/contracts/numbering";
 import { roleLabels } from "@/lib/labels";
-import { PLAN_LABELS, normalizePlan, planAgentLimitLabel } from "@/lib/plans";
+import { PLAN_LABELS, normalizePlan, planAgentLimitLabel, teamSeatsLine } from "@/lib/plans";
 import {
   SUPPORT_CATEGORIES,
   SUPPORT_CATEGORY_LABELS,
@@ -58,7 +58,7 @@ export function toMobileTeam(o: TeamOverview, me: string) {
   const limitReached = !o.canInvite;
   return {
     planLine: `Plan ${o.planLabel}`,
-    seatsLine: o.seatLimit === null ? `${o.seatsUsed} agenți activi` : `${o.seatsUsed} din ${o.seatLimit} locuri`,
+    seatsLine: teamSeatsLine(o.plan, o.seatsUsed, o.seatLimit),
     seatsBadge: {
       label: limitReached ? "Limită atinsă" : o.seatLimit === null ? "Locuri nelimitate" : `${o.seatLimit - o.seatsUsed} locuri libere`,
       tone: limitReached ? "warning" : "success",

@@ -3102,6 +3102,13 @@
       "when": 1798506528803,
       "tag": "0442_ab1_subscription_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 443,
+      "version": "7",
+      "when": 1798507500333,
+      "tag": "0443_ab1b_solo_single_account",
+      "breakpoints": true
     }
   ]
 }

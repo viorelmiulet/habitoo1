@@ -54,7 +54,7 @@ import {
   uploadToBucket,
 } from "@/lib/storage";
 import { currentUserQueryKey, useCurrentUser } from "@/hooks/use-session";
-import { PLAN_LABELS, normalizePlan, planAgentLimitLabel } from "@/lib/plans";
+import { PLAN_LABELS, normalizePlan, planAgentLimitLabel, planSeatsUsedLabel } from "@/lib/plans";
 import { getTeamOverview } from "@/lib/agency-team.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { ProfileEditForm } from "@/components/app/ProfileEditForm";
@@ -643,9 +643,7 @@ function SettingsPage() {
                       </div>
                       <p className="text-xs text-muted-foreground">
                         {seats
-                          ? seats.seatLimit === null
-                            ? `${seats.seatsUsed} agenți activi · fără limită de locuri`
-                            : `${seats.seatsUsed} din ${seats.seatLimit} agenți activi`
+                          ? planSeatsUsedLabel(seats.plan, seats.seatsUsed, seats.seatLimit)
                           : "Se încarcă locurile ocupate…"}
                       </p>
                       <p className="text-xs text-muted-foreground">

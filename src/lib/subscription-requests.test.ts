@@ -8,9 +8,11 @@ describe("cereri abonament", () => {
     expect(canChooseSubscription({ isAdmin: true, isSuperadmin: true })).toBe(false);
     expect(canChooseSubscription({ isAdmin: true, isSuperadmin: false, impersonation: {} })).toBe(false);
   });
-  it("blochează Solo peste 1 agent, Basic peste 5 și Pro peste 10", () => {
-    expect(subscriptionPlanFits("solo", 1)).toBe(true);
-    expect(subscriptionPlanFits("solo", 2)).toBe(false);
+  it("blochează Solo peste un singur cont cu totul, Basic peste 5 agenți și Pro peste 10", () => {
+    expect(subscriptionPlanFits("solo", 0, 1)).toBe(true);
+    expect(subscriptionPlanFits("solo", 1, 2)).toBe(false);
+    expect(subscriptionPlanFits("solo", 0, 2)).toBe(false);
+    expect(subscriptionPlanFits("solo", 1)).toBe(false);
     expect(subscriptionPlanFits("basic", 5)).toBe(true);
     expect(subscriptionPlanFits("basic", 6)).toBe(false);
     expect(subscriptionPlanFits("pro", 10)).toBe(true);

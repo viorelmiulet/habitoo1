@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { SubscriptionChoiceView } from "./SubscriptionChoiceView";
 
 type Data = Parameters<typeof SubscriptionChoiceView>[0]["data"];
-const base = { organizationId: "o", organizationName: "Agenția Inventată", plan: "basic", activeAgents: 1, status: "active", requests: [] } as unknown as Data;
+const base = { organizationId: "o", organizationName: "Agenția Inventată", plan: "basic", activeAgents: 0, activeAccounts: 1, status: "active", requests: [] } as unknown as Data;
 const pendingAnnual = [{ id: "r1", status: "pending", plan: "basic", term: "12m", note: null, email: null, requested_at: "2026-12-29T08:00:00Z", rejection_reason: null }];
 const render = (data: Data) => renderToStaticMarkup(<SubscriptionChoiceView data={data} saving={false} onSubmit={() => {}} onCancel={() => {}} />);
 /** Cardul unui plan: de la titlul lui până la titlul următorului. */
@@ -14,11 +14,24 @@ const card = (html: string, plan: string) => {
   return html.slice(start, next);
 };
 
+describe("AB1b: Solo are un singur cont cu totul", () => {
+  it("cu un agent pe lângă administrator, Solo nu poate fi ales și spune câte conturi are agenția", () => {
+    const solo = card(render({ ...base, activeAgents: 1, activeAccounts: 2, initialTerm: "12m" } as Data), "Solo");
+    expect(solo).toContain("Planul Solo are un singur cont, dar agenția are 2 conturi active, cu tot cu invitațiile în așteptare.");
+    expect(solo).toMatch(/<button[^>]*disabled=""/);
+  });
+  it("un al doilea administrator, fără niciun agent, tot blochează Solo", () => {
+    const solo = card(render({ ...base, activeAgents: 0, activeAccounts: 2, initialTerm: "12m" } as Data), "Solo");
+    expect(solo).toMatch(/<button[^>]*disabled=""/);
+  });
+});
+
 describe("AB1: alegerea abonamentului", () => {
   it("arată cele patru planuri, în ordine, cu conturile lor", () => {
     const html = render(base);
     expect([...html.matchAll(/<h2 class="text-2xl font-semibold">([^<]+)<\/h2>/g)].map((m) => m[1])).toEqual(["Solo", "Basic", "Pro", "Unlimited"]);
-    expect(card(html, "Solo")).toContain("1 agent");
+    expect(card(html, "Solo")).toContain("un singur cont");
+    expect(card(html, "Solo")).not.toContain("1 agent");
     expect(card(html, "Basic")).toContain("5 agenți");
   });
   it("la „Lunar”, Solo arată „Numai plată anuală” și nu poate fi ales; celelalte au prețul lunar nou", () => {

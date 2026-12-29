@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PAID_TERMS, PLAN_KEYS, planAgentLimit, planTermRefusal, type PaidTerm, type PlanKey } from "@/lib/plans";
+import { PAID_TERMS, PLAN_KEYS, planAgentLimit, planCountsEveryAccount, planTermRefusal, type PaidTerm, type PlanKey } from "@/lib/plans";
 export const paidTermSchema = z.enum(PAID_TERMS);
 export type { PaidTerm };
 /** Alegerea agenției: un plan fără plată lunară (Solo) nu poate fi cerut lunar. */
@@ -12,7 +12,12 @@ export const subscriptionResolutionSchema = z.object({ requestId: z.string().uui
   if (v.status === "rejected" && !v.reason) ctx.addIssue({ code: "custom", message: "Completează motivul respingerii." });
 });
 export function canChooseSubscription(user: { isAdmin: boolean; isSuperadmin: boolean; impersonation?: unknown }) { return user.isAdmin && !user.isSuperadmin && !user.impersonation; }
-export function subscriptionPlanFits(plan: PlanKey, agents: number) { const limit = planAgentLimit(plan); return limit === null || agents <= limit; }
+/** Planul încape: Solo numai cu un singur cont activ cu totul (`accounts`), celelalte după agenții activi. */
+export function subscriptionPlanFits(plan: PlanKey, agents: number, accounts = agents + 1) {
+  if (planCountsEveryAccount(plan)) return accounts <= 1;
+  const limit = planAgentLimit(plan);
+  return limit === null || agents <= limit;
+}
 export function paidTermLabel(term: string) { return term === "12m" ? "anual" : "lunar"; }
 export function defaultSubscriptionDates(term: PaidTerm, start = new Date().toISOString().slice(0, 10)) {
   const date = new Date(`${start}T12:00:00Z`);

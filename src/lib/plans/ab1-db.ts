@@ -73,6 +73,12 @@ export function ab1MigrationFile(): string {
   return file ? `drizzle/migrations/${file}` : (process.env["AB1_SQL"] ?? "supabase/ab1_subscription_plans.sql");
 }
 
+/** AB1b — Solo cu un singur cont cu totul; se aplică peste AB1. */
+export function ab1bMigrationFile(): string {
+  const file = readdirSync("drizzle/migrations").find((name) => /_ab1b_solo_single_account\.sql$/.test(name));
+  return file ? `drizzle/migrations/${file}` : (process.env["AB1B_SQL"] ?? "supabase/ab1b_solo_single_account.sql");
+}
+
 export type Ab1Db = Awaited<ReturnType<typeof openAb1Db>>;
 
 /** `seed` rulează înaintea migrării, cu drepturile bazei: aici se creează agențiile „existente”. */
@@ -88,6 +94,7 @@ export async function openAb1Db(seed?: (pg: PGlite) => Promise<void>) {
   await pg.exec(POST_PRE_SQL);
   if (seed) await seed(pg);
   await pg.exec(readFileSync(ab1MigrationFile(), "utf8").replaceAll("--> statement-breakpoint", ""));
+  await pg.exec(readFileSync(ab1bMigrationFile(), "utf8").replaceAll("--> statement-breakpoint", ""));
   /** Rulează ca utilizatorul dat, cu rolul `authenticated` (RLS și gărzile se aplică). */
   const as = <T = Record<string, unknown>>(uid: string, sql: string, params: unknown[] = []) =>
     pg.transaction(async (tx) => {

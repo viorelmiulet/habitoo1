@@ -16,7 +16,7 @@ import { BackLink, DetailCard, DetailNotFound, DetailRow } from "@/components/su
 import { listPlatformUsers } from "@/lib/superadmin-users.functions";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { roleLabels } from "@/lib/labels";
-import { PLAN_LABELS, PLAN_VAT_NOTE, keepsLegacyPrice, normalizePlan, planAgentLimit, planPriceLabel, seatLimitLabel } from "@/lib/plans";
+import { PLAN_LABELS, PLAN_VAT_NOTE, keepsLegacyPrice, normalizePlan, planAgentLimit, planPriceLabel, planSeatsUsed, seatLimitLabel } from "@/lib/plans";
 import { subscriptionSummary, subscriptionTermLabel } from "@/lib/subscription";
 import { PORTAL_CONNECTION_LABEL, portalDisplayName, portalDisplayStatus, type PortalId } from "@/lib/portals/registry";
 import { orgStatusBadge, userStatusBadge } from "@/lib/superadmin-status";
@@ -65,7 +65,7 @@ function AgencyDetail({ org }: { org: Tables<"organizations"> }) {
   });
   const summary = subscriptionSummary(org);
   const limit = planAgentLimit(org.plan);
-  const seatsUsed = members.filter((m) => m.is_active && m.roles.includes("agent")).length;
+  const seatsUsed = planSeatsUsed(org.plan, members);
 
   return (
     <div className="min-w-0 max-w-full space-y-6 overflow-x-hidden">

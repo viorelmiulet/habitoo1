@@ -147,14 +147,13 @@ describe("AB1: prețul păstrat", () => {
 });
 
 describe("AB1: limita de conturi", () => {
-  it("Solo: primul agent intră, al doilea este refuzat cu planul și cu propunerea Basic", async () => {
+  it("Solo: locul unic este al administratorului, deci primul agent este refuzat cu planul și cu propunerea Basic (AB1b)", async () => {
     const a = await newAgency(230, "solo");
     expect((await org(a.org)).max_users).toBe(1);
-    await attach(a.org, 2301);
-    const refusal = await db.refusal(() => attach(a.org, 2302));
-    expect(refusal).toBe("Planul Solo include un singur cont de agent. Treci la Basic pentru până la 5 agenți.");
+    const refusal = await db.refusal(() => attach(a.org, 2301));
+    expect(refusal).toBe("Planul Solo are un singur cont. Pentru mai mulți agenți, alege planul Basic.");
     expect((await db.server<{ used: number }>("select used from public.org_seat_usage($1)", [a.org]))[0]!.used).toBe(1);
-    expect(await db.server("select 1 from profiles where id=$1", [id(2302)])).toEqual([]);
+    expect(await db.server("select 1 from profiles where id=$1", [id(2301)])).toEqual([]);
   });
   it("Basic: cinci agenți intră, al șaselea este refuzat și propune Pro", async () => {
     const a = await newAgency(240, "basic");
@@ -166,18 +165,19 @@ describe("AB1: limita de conturi", () => {
     for (let n = 1; n <= 12; n += 1) await attach(a.org, 2500 + n);
     expect((await db.server<{ used: number }>("select used from public.org_seat_usage($1)", [a.org]))[0]!.used).toBe(12);
   });
-  it("Solo: două activări pornite în același timp — una singură reușește", async () => {
-    const a = await newAgency(260, "solo");
+  it("Basic cu un singur loc liber: două activări pornite în același timp — una singură reușește", async () => {
+    const a = await newAgency(260, "basic");
+    for (let n = 1; n <= 4; n += 1) await attach(a.org, 2610 + n);
     for (const n of [2601, 2602]) {
       await db.server("insert into profiles (id, organization_id, full_name, email, is_active) values ($1,$2,$3,$4,false)", [id(n), a.org, `Agent ${n}`, `agent${n}@exemplu.test`]);
       await db.server("insert into user_roles (user_id, organization_id, role) values ($1,$2,'agent')", [id(n), a.org]);
     }
     const results = await Promise.allSettled([2601, 2602].map((n) => db.server("select public.team_activate_agent($1,$2)", [a.org, id(n)])));
     expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
-    expect((results.find((r) => r.status === "rejected") as PromiseRejectedResult).reason.message).toBe(planSeatLimitMessage("solo"));
-    expect((await db.server<{ used: number }>("select used from public.org_seat_usage($1)", [a.org]))[0]!.used).toBe(1);
+    expect((results.find((r) => r.status === "rejected") as PromiseRejectedResult).reason.message).toBe(planSeatLimitMessage("basic"));
+    expect((await db.server<{ used: number }>("select used from public.org_seat_usage($1)", [a.org]))[0]!.used).toBe(5);
     // Reactivarea unui cont deja activ nu se numără de două ori.
-    const active = (await db.server<{ id: string }>("select id from profiles where organization_id=$1 and is_active and id <> $2", [a.org, a.admin]))[0]!.id;
+    const active = (await db.server<{ id: string }>("select id from profiles where organization_id=$1 and is_active and id in ($2,$3)", [a.org, id(2601), id(2602)]))[0]!.id;
     await db.server("select public.team_activate_agent($1,$2)", [a.org, active]);
   });
   it("operațiile de echipă nu pot fi chemate de agenție direct", async () => {
@@ -186,21 +186,20 @@ describe("AB1: limita de conturi", () => {
     expect(await db.refusal(() => db.as(a.admin, "select public.team_activate_agent($1,$2)", [a.org, id(2701)]))).toMatch(/permission denied/);
   });
   it("trecerea pe un plan mai mic decât numărul de agenți activi este refuzată", async () => {
-    const a = await newAgency(280, "basic");
-    for (let n = 1; n <= 2; n += 1) await attach(a.org, 2800 + n);
-    expect(await db.refusal(() => request(a.admin, "solo", "12m"))).toBe("Planul Solo permite un agent, dar agenția are 2 agenți activi.");
+    const a = await newAgency(280, "pro");
+    for (let n = 1; n <= 6; n += 1) await attach(a.org, 2800 + n);
+    expect(await db.refusal(() => request(a.admin, "basic", "12m"))).toBe("Planul Basic permite 5 agenți, dar agenția are 6 agenți activi.");
   });
 });
 
 describe("AB1: înscriere și cereri pe Solo", () => {
-  it("înscriere pe Solo, aprobare: perioada gratuită ca până acum, cu un singur cont de agent", async () => {
+  it("înscriere pe Solo, aprobare: perioada gratuită ca până acum, cu un singur cont", async () => {
     const user = id(300);
     await db.server("insert into auth.users (id, email) values ($1,'nou300@exemplu.test')", [user]);
     const requestId = (await db.as<{ id: string }>(user, "select public.submit_agency_registration_request('Agenția Solo Nouă','x','14399840','', 'Ioana Inventată','0700000300','solo','12m') id"))[0]!.id;
     const created = (await db.as<{ id: string }>(SUPER, "select public.approve_registration_request($1) id", [requestId]))[0]!.id;
     expect(await org(created)).toMatchObject({ plan: "solo", subscription_term: "trial_90d", is_trial: true, max_users: 1, legacy_price_plan: null, status: "active" });
-    await attach(created, 3001);
-    expect(await db.refusal(() => attach(created, 3002))).toBe(planSeatLimitMessage("solo"));
+    expect(await db.refusal(() => attach(created, 3001))).toBe(planSeatLimitMessage("solo"));
     // Cererea de abonament Solo anual, aprobată.
     const sub = (await request(user, "solo", "12m"))[0]!.id;
     await approve(sub, YEAR);
