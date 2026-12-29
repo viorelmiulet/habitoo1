@@ -54,6 +54,20 @@ describe("confirmarea agentului în panoul existent", () => {
     await click(save);
     expect(mocks.apply).toHaveBeenCalledExactlyOnceWith({ data: { insightId: "i1", fields: ["kind", "budget_max", "currency"] } });
   });
+  it("analiza eșuată și după reluări: mesajul și „Încearcă din nou”, care repornește pregătirea", async () => {
+    mocks.insight = { id: "i9", status: "failed", updated_at: "2026-12-01", draft: null, proposed_changes: [] };
+    const host = await render();
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Nu am putut pregăti răspunsul.");
+    expect(mocks.analyze).not.toHaveBeenCalled();
+    mocks.analyze.mockResolvedValue({ ok: false, message: "Nu am putut pregăti răspunsul." });
+    await click(named(host, "Încearcă din nou"));
+    expect(mocks.analyze).toHaveBeenCalledExactlyOnceWith({ data: { leadId: "lead-a", source: "lead" } });
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Nu am putut pregăti răspunsul.");
+  });
+  it("o analiză reușită nu arată mesajul de eșec", async () => {
+    const host = await render();
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+  });
   it("lead fără analiză are butonul manual și nu generează nimic la deschidere", async () => {
     mocks.insight = null; const host = await render();
     expect(mocks.analyze).not.toHaveBeenCalled();

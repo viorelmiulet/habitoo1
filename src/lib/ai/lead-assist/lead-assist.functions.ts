@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+import { LEAD_AI_FAILED_MESSAGE } from "./schema";
+
 const insightInput = z.object({ insightId: z.string().uuid() });
 
 /** Existing analysis engine, initiated on demand for every source or a saved lead note. */
@@ -22,7 +24,7 @@ export const regenerateLeadDraft = createServerFn({ method: "POST" })
     const { data: row } = await context.supabase.from("lead_ai_insights").select("id,organization_id,lead_id,message_id").eq("id", data.insightId).maybeSingle();
     if (!row) return { ok: false, message: "Lead-ul nu este disponibil." };
     const { createLeadAiDeps } = await import("./deps.server");
-    const { processLeadInsight } = await import("./process.server");
+    const { processLeadInsight, LEAD_AI_INLINE_RETRY } = await import("./process.server");
     const deps = await createLeadAiDeps();
     if (!(await deps.isFeatureEnabled(row.organization_id))) {
       const { aiFeatureDisabledMessage } = await import("@/lib/ai/features/keys");
@@ -32,10 +34,10 @@ export const regenerateLeadDraft = createServerFn({ method: "POST" })
     const blocked = await aiCreditsBlockedMessage(row.organization_id);
     if (blocked) return { ok: false, message: blocked };
     try {
-      const outcome = await processLeadInsight({ ...deps, readDb: context.supabase }, row, { regenerate: true, actorUserId: context.userId });
-      return outcome === "done" ? { ok: true } : { ok: false, message: "Ciorna nu a putut fi generată. Încearcă din nou." };
+      const outcome = await processLeadInsight({ ...deps, readDb: context.supabase }, row, { regenerate: true, actorUserId: context.userId, retry: LEAD_AI_INLINE_RETRY });
+      return outcome === "done" ? { ok: true } : { ok: false, message: LEAD_AI_FAILED_MESSAGE };
     } catch {
-      return { ok: false, message: "Ciorna nu a putut fi generată. Încearcă din nou." };
+      return { ok: false, message: LEAD_AI_FAILED_MESSAGE };
     }
   });
 

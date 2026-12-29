@@ -5879,6 +5879,7 @@ export type Database = {
           created_at: string
           draft: string | null
           draft_language: string | null
+          draft_meta: Json | null
           extracted: Json | null
           id: string
           intent: string | null
@@ -5904,6 +5905,7 @@ export type Database = {
           created_at?: string
           draft?: string | null
           draft_language?: string | null
+          draft_meta?: Json | null
           extracted?: Json | null
           id?: string
           intent?: string | null
@@ -5928,6 +5930,7 @@ export type Database = {
           created_at?: string
           draft?: string | null
           draft_language?: string | null
+          draft_meta?: Json | null
           extracted?: Json | null
           id?: string
           intent?: string | null
@@ -17254,6 +17257,7 @@ export type Database = {
           created_at: string
           draft: string | null
           draft_language: string | null
+          draft_meta: Json | null
           extracted: Json | null
           id: string
           intent: string | null

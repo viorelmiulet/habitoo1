@@ -6,6 +6,10 @@
 import { z } from "zod";
 import { formatClientPrice, formatClientSurface, isStudioLike, propertyName } from "@/lib/property-naming";
 
+/** Ce vede agentul când răspunsul nu a putut fi pregătit nici după reluările automate. */
+export const LEAD_AI_FAILED_MESSAGE = "Nu am putut pregăti răspunsul.";
+export const LEAD_AI_RETRY_LABEL = "Încearcă din nou";
+
 export const LEAD_INTENTS = ["viewing", "question", "negotiation", "other"] as const;
 export type LeadIntent = (typeof LEAD_INTENTS)[number];
 export const LEAD_INTENT_LABELS: Record<LeadIntent, string> = {

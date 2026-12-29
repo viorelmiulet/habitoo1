@@ -5,7 +5,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { savedOrReported } from "../reliability/saved";
 import type { Database } from "@/integrations/supabase/types";
-import type { ExtractedRequest } from "./schema";
+import { LEAD_AI_FAILED_MESSAGE, type ExtractedRequest } from "./schema";
 
 type UserDb = SupabaseClient<Database>;
 export type LeadAiOutcome = { ok: boolean; message?: string };
@@ -48,15 +48,16 @@ export async function analyzeLeadForUser(userDb: UserDb, userId: string, data: {
     if (error || !created) return { ok: false, message: "O analiză este deja în curs pentru acest mesaj." };
     insightId = created.id;
   }
-  const { processLeadInsight } = await import("./process.server");
+  const { processLeadInsight, LEAD_AI_INLINE_RETRY } = await import("./process.server");
   try {
+    // Un eșec temporar al furnizorului se reia aici de cel mult trei ori, cu pauze crescătoare.
     const outcome = await processLeadInsight({ ...deps, readDb: userDb }, {
       id: insightId, organization_id: lead.organization_id, lead_id: lead.id, message_id: messageId, source_kind: data.source,
-    }, { actorUserId: userId });
-    return outcome === "done" ? { ok: true } : { ok: false, message: "Analiza nu a produs un răspuns valid. Datele lead-ului nu s-au schimbat." };
+    }, { actorUserId: userId, retry: LEAD_AI_INLINE_RETRY });
+    return outcome === "done" ? { ok: true } : { ok: false, message: LEAD_AI_FAILED_MESSAGE };
   } catch (error) {
-    await savedOrReported("lead_insight.failed_mark", () => supabaseAdmin.from("lead_ai_insights").update({ status: "failed", locked_until: null, skip_reason: "analysis_failed" }).eq("id", insightId), { organizationId: lead.organization_id, userId, retry: true });
-    return { ok: false, message: error instanceof Error && error.name === "AiCreditsExhaustedError" ? error.message : "Analiza nu a putut fi realizată. Datele lead-ului nu s-au schimbat." };
+    await savedOrReported("lead_insight.failed_mark", () => supabaseAdmin.from("lead_ai_insights").update({ status: "failed", locked_until: null, skip_reason: "analysis_failed", updated_at: new Date().toISOString() }).eq("id", insightId), { organizationId: lead.organization_id, userId, retry: true });
+    return { ok: false, message: error instanceof Error && error.name === "AiCreditsExhaustedError" ? error.message : LEAD_AI_FAILED_MESSAGE };
   }
 }
 

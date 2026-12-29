@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { StatusBadge } from "@/components/app/StatusBadge";
 import { useAiFeatures } from "@/hooks/use-ai-features";
 import { applyLeadRequestChanges, analyzeLeadConversation } from "@/lib/ai/lead-assist/lead-assist.functions";
-import { LEAD_INTENT_LABELS, type LeadIntent, type ProposedChange } from "@/lib/ai/lead-assist/schema";
+import { LEAD_AI_FAILED_MESSAGE, LEAD_AI_RETRY_LABEL, LEAD_INTENT_LABELS, type LeadIntent, type ProposedChange } from "@/lib/ai/lead-assist/schema";
 
 export type LeadAiBadgeInfo = { intent: string | null; request_created: boolean; draft: string | null; proposed: number; score: number | null; scoreReason: string | null };
 
@@ -82,18 +82,36 @@ export function LeadAiAssist({ leadId, phone, email, hasNote, messages = [], por
       return data ?? null;
     },
   });
+  // Ultima analiză, oricare i-ar fi starea: dacă a eșuat și după reluările automate, agentul o poate reporni.
+  const { data: latest } = useQuery({
+    queryKey: ["lead-ai-insight-latest", leadId],
+    enabled: !isLoading && isEnabled("ai_lead_assist"),
+    queryFn: async () => {
+      const { data } = await supabase.from("lead_ai_insights").select("id,status,updated_at").eq("lead_id", leadId).order("updated_at", { ascending: false }).order("id").limit(1).maybeSingle();
+      return data ?? null;
+    },
+  });
+  const [failed, setFailed] = useState(false);
   useEffect(() => { setBody(insight?.draft ?? ""); setSelected([]); }, [insight?.id, insight?.updated_at]);
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["lead-ai-insight", leadId] });
+    qc.invalidateQueries({ queryKey: ["lead-ai-insight-latest", leadId] });
     qc.invalidateQueries({ queryKey: ["lead-ai-badges"] });
     qc.invalidateQueries({ queryKey: ["daily-actions"] });
     qc.invalidateQueries({ queryKey: ["daily-brief"] });
   };
   const regenerate = useMutation({
     mutationFn: () => analyzeFn({ data: { leadId, source: source === "note" ? "note" : source === "lead" ? "lead" : "message", ...(source !== "lead" && source !== "note" ? { messageId: source } : {}) } }),
-    onSuccess: (r) => (r.ok ? refresh() : toast.error(r.message)),
-    onError: () => toast.error("Analiza nu a putut fi realizată."),
+    onMutate: () => setFailed(false),
+    onSuccess: (r) => {
+      refresh();
+      if (r.ok) return;
+      // Eșecul pregătirii rămâne pe ecran, cu butonul de reluare; alte refuzuri (credite, funcție oprită) sunt mesaje.
+      if (r.message === LEAD_AI_FAILED_MESSAGE) setFailed(true); else toast.error(r.message);
+    },
+    onError: () => setFailed(true),
   });
+  const showFailed = !regenerate.isPending && (failed || latest?.status === "failed");
   const apply = useMutation({
     mutationFn: () => { if (!insight) throw new Error("Analiza nu este disponibilă."); return applyFn({ data: { insightId: insight.id, fields: selected } }); },
     onSuccess: (r) => {
@@ -134,6 +152,12 @@ export function LeadAiAssist({ leadId, phone, email, hasNote, messages = [], por
           <Sparkles className="size-3.5" aria-hidden /> {regenerate.isPending ? "Se pregătește…" : "Răspunde cu AI"}
         </Button>
       </div>
+      {showFailed ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-2.5 text-sm">
+          <span>{LEAD_AI_FAILED_MESSAGE}</span>
+          <Button size="sm" variant="outline" onClick={() => regenerate.mutate()}>{LEAD_AI_RETRY_LABEL}</Button>
+        </div>
+      ) : null}
       {insight?.score !== null && insight?.score !== undefined ? <div className="space-y-1 text-sm">
         <p className="font-semibold">Scor lead: {insight.score}/100</p><p className="text-muted-foreground">{insight.score_reason}</p>
       </div> : null}

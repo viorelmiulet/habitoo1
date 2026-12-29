@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { processLeadAiBatch, processLeadInsight, type LeadAiDeps } from "./process.server";
 import { sanitizeDraft } from "./schema";
+import { LEAD_EXTRACT_SYSTEM } from "./reply";
 import { AiCreditsExhaustedError } from "@/lib/ai/credits/credits";
 
 const MSG = "Bună, caut 2 camere în Militari până în 80.000 €, se poate vizionare sâmbătă?";
@@ -50,7 +51,7 @@ function fakeDb(tables: Tables) {
   return { from, rpc };
 }
 
-function setup(opts: { requestId?: string | null; aiText?: string; enabled?: boolean; exhausted?: boolean; fail?: boolean } = {}) {
+function setup(opts: { requestId?: string | null; aiText?: string; reply?: string; enabled?: boolean; exhausted?: boolean; fail?: boolean } = {}) {
   const tables: Tables = {
     leads: [{ id: "lead1", organization_id: "org1", name: "Ana", assigned_to: "agent1", contact_id: "c1", request_id: opts.requestId ?? null, property_id: "p1", deleted_at: null }],
     properties: [{ id: "p1", organization_id: "org1", title: "Apartament 2 camere Militari", transaction_kind: "sale", property_type: "apartment", price: 79000, currency: "EUR", rooms: 2, surface: 54, usable_surface: 50, floor: 3, city: "București", balcony: true, parking: null, description: null }],
@@ -58,14 +59,15 @@ function setup(opts: { requestId?: string | null; aiText?: string; enabled?: boo
     requests: opts.requestId ? [{ id: opts.requestId, organization_id: "org1", kind: "buy", rooms_min: 2, budget_max: 70000, currency: "EUR", cities: [], areas: ["Militari"] }] : [],
     lead_ai_insights: [{ id: "i1", organization_id: "org1", lead_id: "lead1", message_id: "m1", status: "pending" }],
   };
+  // Două apeluri separate: extragerea cererii (JSON) și răspunsul (text simplu).
   const aiText = opts.aiText ?? JSON.stringify({
     request: { kind: "buy", budget_max: 80000, currency: "EUR", cities: [], areas: ["Militari"], rooms_min: 2, rooms_max: 2, surface_min: 120, wants_parking: true },
     intent: "viewing", language: "ro",
-    draft: "Bună ziua! Apartamentul de 2 camere din Militari este disponibil pentru vizionare. Vă pot propune sâmbătă la 11:00?",
   });
-  const generate = vi.fn(async () => {
+  const reply = opts.reply ?? "Bună ziua, apartamentul cu 2 camere din București costă 79.000 €. Vă putem propune sâmbătă la 11:00. Când v-ar conveni o vizionare?";
+  const generate = vi.fn(async (req: { system: string }) => {
     if (opts.fail) throw new Error("provider down");
-    return { text: aiText, toolCalls: [], inputTokens: 1, outputTokens: 1 };
+    return { text: req.system === LEAD_EXTRACT_SYSTEM ? aiText : reply, toolCalls: [], inputTokens: 1, outputTokens: 1 };
   });
   const settle = vi.fn();
   const db = fakeDb(tables);
@@ -101,8 +103,9 @@ describe("Asistent lead-uri", () => {
     expect(proposals).toContainEqual(expect.objectContaining({ field: "budget_max", value: 80000, evidence: MSG }));
     expect(proposals.map(p => p.field)).not.toContain("surface_min");
     expect(proposals.map(p => p.field)).not.toContain("wants_parking");
-    // Ciorna modelului confirma disponibilitatea și o oră → răspunsul determinist, natural.
-    expect(ins.draft).toBe("Bună ziua, ne-ați contactat pentru apartamentul cu 2 camere din București. Cu ce informații vă putem ajuta?");
+    // Propoziția cu ora inventată este scoasă; restul răspunsului rămâne, fără textul general.
+    expect(ins.draft).toBe("Bună ziua, apartamentul cu 2 camere din București costă 79.000 €. Când v-ar conveni o vizionare?");
+    expect(ins.draft_meta).toMatchObject({ source: "corrected", attempts: 1, fixes: ["date_removed"] });
     expect(settle).toHaveBeenCalledWith(true);
   });
 
@@ -168,7 +171,9 @@ describe("Asistent lead-uri", () => {
     tables.portal_messages = Array.from({ length: 1001 }, (_, n) => ({ ...original, id: n === 0 ? "m1" : `m${n + 1}` }));
     const recordUsage = vi.fn(async () => undefined);
     expect(await processLeadInsight({ ...deps, recordUsage }, row)).toBe("done");
-    expect(recordUsage).toHaveBeenCalledExactlyOnceWith({ organizationId: "org1", userId: "agent1" }, { inputTokens: 1, outputTokens: 1, success: true });
+    // Un consum pe fiecare apel: extragerea și răspunsul.
+    expect(recordUsage.mock.calls.map((c) => (c as unknown as [unknown, { stage: string }])[1].stage)).toEqual(["extract", "reply"]);
+    expect(recordUsage).toHaveBeenCalledWith({ organizationId: "org1", userId: "agent1" }, { inputTokens: 1, outputTokens: 1, success: true, provider: "gemini", model: "fast", stage: "reply" });
     expect(tables.lead_ai_insights?.[0]?.["score_reason"]).toContain("1001 mesaje");
   });
 
@@ -196,10 +201,14 @@ describe("Asistent lead-uri", () => {
     expect(tables.portal_messages![0]!.body).toBe(MSG);
   });
 
-  it("răspuns AI invalid → credite restituite", async () => {
-    const { deps, row, settle } = setup({ aiText: "nu e json" });
-    expect(await processLeadInsight(deps, row)).toBe("failed");
-    expect(settle).toHaveBeenCalledWith(false);
+  it("extragere nevalidă → răspunsul se pregătește oricum, fără propuneri de cerere", async () => {
+    const { tables, deps, row, settle } = setup({ aiText: "nu e json" });
+    expect(await processLeadInsight(deps, row)).toBe("done");
+    const ins = tables.lead_ai_insights![0]!;
+    expect(ins.proposed_changes).toEqual([]);
+    expect(ins.draft).toContain("79.000 €");
+    expect((ins.draft_meta as { fixes: string[] }).fixes).toContain("extraction_invalid");
+    expect(settle).toHaveBeenCalledWith(true);
   });
 
   it("mesajele nepotrivite (unmatched) nu intră în coadă: doar portal_messages cu lead", async () => {
