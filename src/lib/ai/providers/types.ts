@@ -60,6 +60,8 @@ export type AiGenerateRequest = {
   timeoutMs?: number;
   retry503?: boolean;
   thinkingLevel?: "low" | "medium" | "high";
+  /** Detaliul la care modelul citește imaginile cererii; lipsă = implicitul providerului (mare la Gemini 3). */
+  mediaResolution?: "low" | "medium" | "high";
   /** `none` = modelul răspunde în text, fără să mai ceară instrumente (răspunsul de final). */
   toolChoice?: "none";
 };

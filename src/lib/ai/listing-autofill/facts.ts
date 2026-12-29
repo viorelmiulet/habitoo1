@@ -132,7 +132,8 @@ const TYPE_WORDS: [RegExp, string][] = [
 type FeatureRule = { pattern?: RegExp; condition?: (known: Record<string, unknown>) => boolean; key: string; value: string | boolean; multi?: boolean };
 /** Exact taxonomy values; extend here, never invent an unavailable option. */
 export const AUTOFILL_FEATURE_RULES: FeatureRule[] = [
-  { condition: (k) => Number(k.building_floors) >= 4 || Number(k.floor) >= 4, key: "building_amenities", value: taxonomy.buildingAmenityOptions[3], multi: true },
+  // Blocurile cu parter și patru etaje nu au, de regulă, lift: deducția începe de la cinci etaje.
+  { condition: (k) => Number(k.building_floors) >= 5 || Number(k.floor) >= 5, key: "building_amenities", value: taxonomy.buildingAmenityOptions[3], multi: true },
   { pattern: /\b(?:lift|ascensor)\b/, key: "building_amenities", value: "Lift", multi: true },
   { pattern: /\bcentrala (?:proprie|termica)\b/, key: "heating_systems", value: "Centrală proprie", multi: true },
   { pattern: /\b(?:termoficare|radet)\b/, key: "heating_systems", value: "Termoficare", multi: true },
@@ -156,6 +157,11 @@ export const AUTOFILL_FEATURE_RULES: FeatureRule[] = [
   { pattern: /\b(?:parchet|laminat)\b/, key: "floor_finishes", value: "Parchet", multi: true },
   { pattern: /\bgresie\b/, key: "floor_finishes", value: "Gresie", multi: true },
   { pattern: /\bfaianta\b/, key: "wall_finishes", value: "Faianță", multi: true },
+  { pattern: /\bsemidecomandat\w*\b/, key: "layout", value: "Semidecomandat" },
+  { pattern: /\bnedecomandat\w*\b/, key: "layout", value: "Nedecomandat" },
+  { pattern: /\bdecomandat\w*\b/, key: "layout", value: "Decomandat" },
+  // „Bucătărie open space” este despre bucătărie, nu despre compartimentare.
+  { pattern: /(?<!bucatarie )(?<!bucatarie tip )(?<!bucatarie deschisa )\bopen ?space\b/, key: "layout", value: "Open space" },
   { pattern: /\bnemobilat\w*\b/, key: "furnishing", value: "Nemobilat" },
   { pattern: /\bpartial mobilat\w*\b/, key: "furnishing", value: "Parțial" },
   { pattern: /\bmobilat\w*\b/, key: "furnishing", value: "Complet" },

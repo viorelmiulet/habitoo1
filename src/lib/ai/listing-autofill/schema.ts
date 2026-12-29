@@ -17,6 +17,7 @@ import { deriveAutofillValues, deriveTextFeatures, textDeniesOption, extractStat
 import { HISTORY_FIELDS, type HistoryProposal } from "./history";
 import { isAutofillFieldEmpty } from "./empty";
 import { buildMarketingFactSheet, validateMarketingFacts } from "@/lib/ai/agents/marketing/facts";
+import type { AutofillStepState } from "./steps";
 import { HOUSE_LEVELS, newFieldEvidence, correctionTextEvidence, type AutofillCorrection, type AutofillPortalTarget } from "./review";
 
 export const AUTOFILL_MAX_PHOTOS = 20;
@@ -124,6 +125,12 @@ export type AutofillProposal = {
   ignored: string[];
   corrections?: AutofillCorrection[];
   portalTargets?: AutofillPortalTarget[];
+  /** Câmpuri permise pe tipul proprietății despre care nici textul, nici pozele nu spun nimic. */
+  unresolved?: string[];
+  /** Pașii rulați; un pas eșuat poate fi reluat singur. */
+  steps?: AutofillStepState[];
+  /** Cheia semnată cu care se reia un pas eșuat, fără alte credite. */
+  resume?: string | null;
 };
 
 /** Forma brută cerută modelului. */
@@ -197,6 +204,9 @@ export function sanitizeAutofillResponse(raw: unknown, ctx: AutofillContext): Au
   const sources: Record<string, AutofillSource> = {};
   const ignored: string[] = [];
   const evidenceByKey = new Map(response.fields.map(f => [f.key, f]));
+  // Când textul numește două tipuri („teren bun pentru casă”), contează tipul citit de model din text.
+  const typeField = response.fields.find((f) => f.key === "property_type" && f.source !== "photos" && f.confidence !== "low" && typeof f.value === "string" && f.value in propertyTypeLabels);
+  const statedType = typeof typeField?.value === "string" ? typeField.value : undefined;
 
   for (const field of response.fields) {
     // Text counts are parsed deterministically; photo counts remain reviewable proposals.
@@ -233,7 +243,7 @@ export function sanitizeAutofillResponse(raw: unknown, ctx: AutofillContext): Au
       const text = typeof field.value === "string" ? field.value.trim().slice(0, 200) : "";
       value = text && plain(spoken).includes(plain(text)) ? text : null;
     }
-    const type = ctx.current?.["property_type"] ?? facts.property_type;
+    const type = ctx.current?.["property_type"] ?? facts.property_type ?? statedType;
     if ((field.key === "category" || field.key in HOUSE_LEVELS) && !["house", "villa"].includes(String(type))) value = null;
     if (fromSpoken && value !== null && !newFieldEvidence(field.key, value as AutofillValue, field.source === "spoken" ? agentSpoken : ctx.contextText ?? "", type)) value = null;
     if (value === null) { ignored.push(field.key); continue; }
@@ -255,9 +265,14 @@ export function sanitizeAutofillResponse(raw: unknown, ctx: AutofillContext): Au
   // Lexical evidence has priority over history/photos while retaining the code-derived label.
   const textFeatures = deriveTextFeatures(ctx.current ?? {}, spoken);
   for (const [key, value] of Object.entries(textFeatures)) {
-    values[key] = value;
-    confidence[key] = "high";
-    sources[key] = "derived";
+    // Ce se vede în plus în poze rămâne lângă ce spune textul, ca listă „de verificat”.
+    const seen = values[key];
+    const fromText = sources[key] === "spoken" || sources[key] === "text";
+    const extra = Array.isArray(value) && Array.isArray(seen) && (fromText || (sources[key] === "photos" && key !== "heating_systems")) ? seen.filter((v) => !value.includes(v)) : [];
+    values[key] = extra.length && Array.isArray(value) ? [...value, ...extra] : value;
+    // Ce a mai citit modelul în text rămâne sigur; ce vine din poze face lista „de verificat”.
+    confidence[key] = extra.length && !fromText ? "medium" : "high";
+    sources[key] = extra.length ? (sources[key] ?? "derived") : "derived";
   }
   for (const [key, rawValue] of Object.entries(ctx.history?.values ?? {})) {
     if (!(HISTORY_FIELDS as readonly string[]).includes(key)) continue;
@@ -325,13 +340,15 @@ export function sanitizeAutofillResponse(raw: unknown, ctx: AutofillContext): Au
   const corrections: AutofillCorrection[] = [];
   for (const [key, proposed] of Object.entries(values)) {
     const current = ctx.current?.[key];
-    if (isAutofillFieldEmpty(ctx.current ?? {}, key) || JSON.stringify(current) === JSON.stringify(proposed)) continue;
+    if (isAutofillFieldEmpty(ctx.current ?? {}, key)) continue;
+    // Aceeași valoare ca în formular nu este o propunere.
+    if (JSON.stringify(current) === JSON.stringify(proposed)) { delete values[key]; delete confidence[key]; delete sources[key]; continue; }
     const source = sources[key];
-    const field = evidenceByKey.get(key);
+    const field = response.fields.find((f) => f.key === key && (source === "photos") === (f.source === "photos")) ?? evidenceByKey.get(key);
     const sourceText = source === "spoken" ? agentSpoken : ctx.contextText ?? "";
     const explicitNew = key === "category" || key in HOUSE_LEVELS || ["recessed_floors", "flood_risk", "land_classification"].includes(key);
     const supported = source === "photos" ? Boolean(AUTOFILL_FIELDS[key]?.fromPhotos && field?.confidence === "high" && field.reason?.trim() && field.evidence?.trim())
-      : (source === "spoken" || source === "text") && (explicitNew ? newFieldEvidence(key, proposed, sourceText, ctx.current?.["property_type"] ?? facts.property_type) : correctionTextEvidence(key, proposed, sourceText, field?.evidence ?? ""));
+      : (source === "spoken" || source === "text") && (explicitNew ? newFieldEvidence(key, proposed, sourceText, ctx.current?.["property_type"] ?? facts.property_type ?? statedType) : correctionTextEvidence(key, proposed, sourceText, field?.evidence ?? ""));
     if (!supported) { delete values[key]; delete confidence[key]; delete sources[key]; continue; }
     corrections.push({ key, current: current as AutofillValue, proposed, source: source ?? "text", reason: source === "photos" ? `${field?.reason} (${field?.evidence})` : `Contradicție explicită în ${source === "spoken" ? "textul agentului" : "descriere/titlu"}: «${field?.evidence && plain(sourceText).includes(plain(field.evidence)) ? field.evidence : sourceText.slice(0, 700)}»` });
     delete values[key]; delete confidence[key]; delete sources[key];

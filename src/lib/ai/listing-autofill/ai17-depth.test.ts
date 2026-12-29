@@ -3,7 +3,7 @@ import { deriveAutofillValues, deriveTextFeatures, textDeniesOption } from "./fa
 import { historyConsensus, selectHistoryRows, type HistoryRow } from "./history";
 import { onlyEmptyFields, sanitizeAutofillResponse } from "./schema";
 import { autofillSummaryRows } from "./summary";
-import { buildAutofillRequest, runListingAutofill } from "./autofill.server";
+import { autofillMessageText, buildAutofillTextRequest, runListingAutofill } from "./autofill.server";
 import { applyAutofillProposal } from "@/components/app/ai/listing-autofill-apply";
 import { loadAutofillHistory } from "./history.server";
 
@@ -109,12 +109,13 @@ describe("AI17 — deeper autofill and private history", () => {
     expect(textDeniesOption("nu are lift", "Lift")).toBe(true);
     expect(deriveAutofillValues({ building_floors: 8 }, "fără lift").building_amenities).toBeUndefined();
   });
-  it("deep request has 4500 tokens and private allowlisted history summary", () => {
+  it("text step has 6000 tokens; history is applied in code and never sent to the model", () => {
     const history = historyConsensus([row("a"), row("b")], location);
-    const request = buildAutofillRequest({ images: [], text: "", history });
-    expect(request.maxOutputTokens).toBe(4500);
-    expect(request.messages[0]?.content).toContain("Din istoricul contului, același imobil");
-    expect(request.messages[0]?.content).not.toContain("Strada Test");
+    const request = buildAutofillTextRequest({ images: [], text: "x", history });
+    expect(request.maxOutputTokens).toBe(6000);
+    expect(JSON.stringify(request)).not.toContain("Termoficare\"]; ");
+    expect(autofillMessageText(request.messages[0])).not.toContain("istoric");
+    expect(autofillMessageText(request.messages[0])).not.toContain("Strada Test");
   });
   it("caller-RLS history query scopes org, deleted and current and ignores far rows", async () => {
     const calls: unknown[][] = [];

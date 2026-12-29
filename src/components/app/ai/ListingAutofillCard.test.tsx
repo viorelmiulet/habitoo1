@@ -8,7 +8,8 @@ import type { AutofillProposal } from "@/lib/ai/listing-autofill/schema";
 const enabled = { value: false };
 const runResult: { value: unknown } = { value: null };
 vi.mock("@/hooks/use-ai-features", () => ({ useAiFeatures: () => ({ isLoading: false, isEnabled: () => enabled.value }) }));
-vi.mock("@tanstack/react-start", () => ({ useServerFn: () => () => Promise.resolve(runResult.value) }));
+const runCalls: unknown[] = [];
+vi.mock("@tanstack/react-start", () => ({ useServerFn: () => (arg: unknown) => { runCalls.push(arg); return Promise.resolve(runResult.value); } }));
 vi.mock("@/lib/ai/listing-autofill/autofill.functions", () => ({ autofillListing: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
@@ -261,5 +262,46 @@ describe("rezumatul „Completat de AI”", () => {
     const summary = el.querySelector("[data-testid=autofill-summary]")!;
     expect(summary.textContent).toContain("Completat de AI: 0 de câmpuri");
     expect(summary.textContent).toContain("Nu am găsit câmpuri noi de completat.");
+  });
+});
+
+describe("HA4 — rezumatul scurt și reluarea unui pas", () => {
+  it("arată câte câmpuri s-au completat, ce e de verificat, ce lipsește pentru portaluri și ce nu reiese", async () => {
+    enabled.value = true;
+    runResult.value = proposalWith({
+      values: { rooms: 2, floor_finishes: ["Parchet"] }, confidence: { rooms: "high", floor_finishes: "medium" }, sources: { rooms: "spoken", floor_finishes: "photos" },
+      corrections: [{ key: "floor", current: null, proposed: 7, source: "spoken", reason: "Etajul 7 depășește numărul de etaje al clădirii (4)." }],
+      portalTargets: [{ portalId: "p", portalName: "Portal", key: "layout", label: "Compartimentare", reason: "Compartimentarea este obligatorie" }],
+      unresolved: ["layout", "orientation"],
+    });
+    const { el } = await render({ marked: ["rooms", "floor_finishes"] });
+    await typeText(el, "2 camere");
+    await clickButton(el, "Completează cu AI");
+    const summary = el.querySelector("[data-testid=autofill-summary]")!;
+    expect(summary.textContent).toContain("Completat de AI: 2 câmpuri");
+    expect(el.querySelector("[data-testid=autofill-short]")!.textContent).toBe("2 de verificat · 1 lipsă pentru portaluri");
+    expect(summary.textContent).toContain("Valoarea actuală: necompletat · Propunere: 7");
+    expect(summary.textContent).toContain("Etajul 7 depășește numărul de etaje al clădirii (4).");
+    expect(summary.textContent).toContain("Nu reiese din text sau poze (2)");
+    await clickButton(el, "Nu reiese din text sau poze");
+    expect(summary.textContent).toContain("Compartimentare, Orientare");
+  });
+
+  it("un pas nereușit este numit, restul rămâne, iar „Reia” trimite numai acel pas cu cheia primită", async () => {
+    enabled.value = true;
+    runResult.value = proposalWith({ values: { rooms: 2 }, confidence: { rooms: "high" }, sources: { rooms: "spoken" }, resume: "cheie-semnata", steps: [{ id: "text", status: "ok" }, { id: "photos", status: "failed", message: "Nu am putut analiza pozele." }] });
+    const appended: boolean[] = [];
+    const { el } = await render({ marked: ["rooms"], onProposal: (p, append) => { appended.push(Boolean(append)); return p; } });
+    await typeText(el, "2 camere");
+    await clickButton(el, "Completează cu AI");
+    const summary = el.querySelector("[data-testid=autofill-summary]")!;
+    expect(summary.textContent).toContain("Nu am putut analiza pozele. Restul propunerilor s-au păstrat.");
+    runCalls.length = 0;
+    runResult.value = proposalWith({ values: { floor_finishes: ["Parchet"] }, confidence: { floor_finishes: "medium" }, sources: { floor_finishes: "photos" }, resume: null, steps: [{ id: "text", status: "ok" }, { id: "photos", status: "ok" }] });
+    await clickButton(el, "Reia");
+    expect(runCalls).toHaveLength(1);
+    expect((runCalls[0] as { data: { retry?: unknown } }).data.retry).toEqual({ token: "cheie-semnata", steps: ["photos"] });
+    expect(appended).toEqual([false, true]);
+    expect(el.querySelector("[data-testid=autofill-summary]")!.textContent).not.toContain("Nu am putut analiza pozele.");
   });
 });

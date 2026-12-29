@@ -28,6 +28,8 @@ import {
 } from "@/lib/ai/listing-autofill/schema";
 import { autofillCountLabel, autofillSummaryRows, formatAutofillValue } from "@/lib/ai/listing-autofill/summary";
 import { portalAutofillTargets, needsAutofillDescriptionSuggestion, type AutofillCorrection } from "@/lib/ai/listing-autofill/review";
+import { AUTOFILL_RETRY_STEP_LABEL, AUTOFILL_STEP_LABELS, AUTOFILL_UNRESOLVED_LABEL, type AutofillStepId } from "@/lib/ai/listing-autofill/steps";
+import { mergeAutofillProposals } from "@/components/app/ai/listing-autofill-apply";
 import type { AutofillFormContext } from "@/lib/ai/listing-autofill/autofill.server";
 
 async function blobToBase64(blob: Blob): Promise<string> {
@@ -49,7 +51,8 @@ type Props = {
   onPhotosChange?: (files: File[]) => void;
   /** Modul „edit”: galeria existentă a proprietății. */
   propertyId?: string;
-  onProposal: (proposal: AutofillProposal) => AutofillProposal;
+  /** `append` = rezultatul unui pas reluat, adăugat peste propunerea deja arătată. */
+  onProposal: (proposal: AutofillProposal, append?: boolean) => AutofillProposal;
   /** Câmpurile marcate „AI” acum în formular. */
   marked: string[];
   onRemoveField: (key: string) => void;
@@ -78,6 +81,7 @@ export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propert
   currentPhotos.current = photos;
   const [applied, setApplied] = useState<AutofillProposal | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [showUnresolved, setShowUnresolved] = useState(false);
   const [reviewed, setReviewed] = useState<Record<string, "applied" | "ignored">>({});
 
   const existing = useQuery({
@@ -116,7 +120,9 @@ export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propert
   const ctxNow = formContext?.();
   const hasInput = photoCount > 0 || text.trim().length > 0 || Boolean(ctxNow?.description?.trim() || ctxNow?.title?.trim());
 
-  const submit = async () => {
+  const submit = async (retrySteps?: AutofillStepId[]) => {
+    const retryToken = retrySteps ? applied?.resume : null;
+    if (retrySteps && !retryToken) return;
     setError(null);
     setBusy(true);
     const photosAtRun = [...photos];
@@ -137,13 +143,17 @@ export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propert
       const result = await run({ data: {
         images,
         text,
-        context: { ...context, portalTargets: portalAutofillTargets(portalCells, Object.fromEntries(Object.entries(AUTOFILL_FIELDS).map(([key, def]) => [key, def.label]))) },
+        ...(retrySteps && retryToken ? { retry: { token: retryToken, steps: retrySteps } } : {}),
+        context: { ...context, portalIds: portalCells.filter((cell) => cell.selected).map((cell) => cell.portalId), portalTargets: portalAutofillTargets(portalCells, Object.fromEntries(Object.entries(AUTOFILL_FIELDS).map(([key, def]) => [key, def.label]))) },
       } });
       if (!result.ok) { setError(result.message); return; }
-      const shown = onProposal(result.proposal);
+      const added = onProposal(result.proposal, Boolean(retrySteps));
+      const shown = retrySteps && applied ? mergeAutofillProposals(applied, added) : added;
       setApplied(shown);
-      setReviewed({});
+      if (!retrySteps) setReviewed({});
       setShowAll(false);
+      // Reluarea altui pas nu atinge ordinea pozelor deja propusă sau aplicată.
+      if (!retrySteps || retrySteps.includes("order")) {
       setOriginalPhotos(null);
       setCoverPreserved(false);
       setOrderPending(Boolean(result.proposal.photoOrder));
@@ -167,8 +177,9 @@ export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propert
           if (cover && result.proposal.photoOrder) setCoverPreserved(true);
         } else throw new Error("Pozele s-au schimbat. Analizează din nou.");
       } : null;
-      const count = Object.keys(shown.values).length + (shown.title ? 1 : 0) + (shown.description ? 1 : 0);
-      const corrections = shown.corrections?.length ?? 0;
+      }
+      const count = Object.keys(added.values).length + (added.title ? 1 : 0) + (added.description ? 1 : 0);
+      const corrections = added.corrections?.length ?? 0;
       toast.success(count || corrections ? `AI-ul a propus ${count} câmpuri${corrections ? ` și ${corrections} valori de verificat` : ""}. Verifică-le înainte de salvare.` : "AI-ul nu a găsit câmpuri noi de completat.");
     } catch {
       setError("Nu am putut completa automat. Încearcă din nou sau completează manual.");
@@ -215,6 +226,8 @@ export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propert
     return proposed !== undefined && JSON.stringify(ctxNow?.known?.[t.key]) === JSON.stringify(proposed);
   });
   const remainingTargets = targets.filter(t => !completedTargets.includes(t));
+  const failedSteps = (applied?.steps ?? []).filter((step) => step.status === "failed");
+  const unresolved = (applied?.unresolved ?? []).filter((key) => !marked.includes(key));
   const targetLabels = (rows: typeof targets) => [...new Set(rows.map(t => `${t.portalName}: ${t.label}`))].join("; ");
 
   return (
@@ -258,6 +271,15 @@ export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propert
         </div>
         {applied ? <div className="flex-1 space-y-2 rounded-card border border-border bg-muted/40 p-3 text-sm" data-testid="autofill-summary">
           <p className="font-medium">Completat de AI: {autofillCountLabel(summaryRows.length)}</p>
+          <p className="text-muted-foreground" data-testid="autofill-short">
+            {[`${summaryRows.filter((row) => row.check).length + (applied.corrections?.length ?? 0)} de verificat`, targets.length ? `${remainingTargets.length} lipsă pentru portaluri` : null].filter(Boolean).join(" · ")}
+          </p>
+          {failedSteps.length ? <ul className="space-y-1" aria-label="Pași nereușiți">
+            {failedSteps.map((step) => <li key={step.id} role="alert" className="flex flex-wrap items-center gap-2 rounded-control border border-destructive/40 bg-background px-2 py-1">
+              <span className="min-w-0 flex-1">{step.message ?? AUTOFILL_STEP_LABELS[step.id]} Restul propunerilor s-au păstrat.</span>
+              {applied.resume ? <Button type="button" size="sm" variant="outline" disabled={busy} aria-label={`${AUTOFILL_RETRY_STEP_LABEL}: ${AUTOFILL_STEP_LABELS[step.id]}`} onClick={() => void submit([step.id])}>{AUTOFILL_RETRY_STEP_LABEL}</Button> : null}
+            </li>)}
+          </ul> : null}
           {targets.length ? <>
             <p><span className="font-medium">Completat pentru portaluri:</span> {completedTargets.length ? targetLabels(completedTargets) : "—"}</p>
             {remainingTargets.length ? <p><span className="font-medium">Lipsește încă pentru portaluri:</span> {targetLabels(remainingTargets)}</p> : null}
@@ -297,6 +319,10 @@ export function ListingAutofillCard({ mode, photos = [], onPhotosChange, propert
             {summaryRows.length > 8 ? <button type="button" className="text-xs text-muted-foreground underline-offset-2 hover:underline" onClick={() => setShowAll((v) => !v)}>{showAll ? "Arată mai puțin" : `Arată tot (${summaryRows.length})`}</button> : null}
           </> : <p className="text-muted-foreground">Nu am găsit câmpuri noi de completat.</p>}
           {missing.length ? <p><span className="font-medium">Lipsește încă:</span> {missing.join(", ")}</p> : null}
+          {unresolved.length ? <div>
+            <button type="button" className="text-xs text-muted-foreground underline-offset-2 hover:underline" aria-expanded={showUnresolved} onClick={() => setShowUnresolved((v) => !v)}>{AUTOFILL_UNRESOLVED_LABEL} ({unresolved.length})</button>
+            {showUnresolved ? <p className="mt-1 text-xs text-muted-foreground">{unresolved.map((key) => autofillFieldLabel(key)).join(", ")}</p> : null}
+          </div> : null}
           {summaryRows.length ? <Button type="button" size="sm" variant="outline" onClick={onAcceptAll}>Acceptă tot</Button> : null}
         </div> : null}
       </div>

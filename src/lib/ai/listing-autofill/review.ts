@@ -6,6 +6,9 @@ import type { AutofillSource, AutofillValue } from "./schema";
 export const HOUSE_LEVELS: Record<string, string> = {
   has_basement: "subsol", has_semi_basement: "demisol", has_ground_floor: "parter", has_attic: "mansarda",
 };
+const HOUSE_LEVEL_NOTATION: Record<string, RegExp> = {
+  has_basement: /\bs\s*\+\s*(?:d\s*\+\s*)?p\b/, has_semi_basement: /\bd\s*\+\s*p\b/, has_ground_floor: /\bp\s*\+\s*(?:\d|m\b)/, has_attic: /\+\s*m\b/,
+};
 function explicitlyNegated(text: string, phrase: string): boolean {
   const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`\\b(?:nu|fara)\\b[^,.;:\\n]{0,50}\\b${escaped}\\b`).test(plainRo(text));
@@ -14,7 +17,12 @@ export function newFieldEvidence(key: string, value: AutofillValue, text: string
   const t = normalizeFactsText(text);
   if (key === "category") return ["house", "villa"].includes(String(type)) && typeof value === "string" && houseTypeOptions.some(v => v === value) && plainRo(text).includes(plainRo(value)) && !textDeniesOption(text, value) && !explicitlyNegated(text, plainRo(value));
   const level = HOUSE_LEVELS[key];
-  if (level) return ["house", "villa"].includes(String(type)) && new RegExp(`\\b${level}\\b`).test(t) && (value === false ? textDeniesOption(text, level) : !textDeniesOption(text, level));
+  if (level) {
+    if (!["house", "villa"].includes(String(type))) return false;
+    // Regimul de înălțime scris prescurtat: „S+P+1”, „D+P”, „P+1+M”.
+    if (value !== false && HOUSE_LEVEL_NOTATION[key]?.test(t) && !textDeniesOption(text, level)) return true;
+    return new RegExp(`\\b${level}\\b`).test(t) && (value === false ? textDeniesOption(text, level) : !textDeniesOption(text, level));
+  }
   if (key === "recessed_floors") return typeof value === "number" && new RegExp(`\\b${value}\\s*(?:etaje?\\s*retrase?|niveluri?\\s*retrase?)\\b`).test(t) && !explicitlyNegated(text, String(value));
   if (key === "land_classification") return type === "land" && typeof value === "string" && new RegExp(`\\b${value}\\b`).test(t) && !textDeniesOption(text, value) && !explicitlyNegated(text, value);
   if (key === "flood_risk") {
@@ -24,7 +32,8 @@ export function newFieldEvidence(key: string, value: AutofillValue, text: string
   return true;
 }
 
-export type AutofillCorrection = { key: string; current: AutofillValue; proposed: AutofillValue; source: AutofillSource; reason: string };
+/** `current: null` = câmpul este gol, iar valoarea nu a fost propusă din cauza unei nepotriviri de logică. */
+export type AutofillCorrection = { key: string; current: AutofillValue | null; proposed: AutofillValue; source: AutofillSource; reason: string };
 export type AutofillPortalTarget = { portalId: string; portalName: string; key: string; label: string; reason: string };
 export function needsAutofillDescriptionSuggestion(description: string | undefined): boolean {
   return (description?.trim().length ?? 0) < 300;

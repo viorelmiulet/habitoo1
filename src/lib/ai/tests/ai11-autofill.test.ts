@@ -18,17 +18,18 @@ const okBody = { candidates: [{ content: { parts: [{ text: '{"fields":[]}' }] } 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("AI11 listing_autofill", () => {
-  it("503 → o reîncercare pe același model, apoi rezerva", async () => {
+  it("503 → o reluare pe același model pentru fiecare pas, apoi rezerva", async () => {
     const fetchMock = vi.fn(async () => new Response("", { status: 503 }));
     vi.stubGlobal("fetch", fetchMock);
     const fallbackCalls: AiGenerateRequest[] = [];
     const fallback: AIProvider = {
-      id: "mistral", model: "mistral-small-latest", supportsTools: true,
+      id: "mistral", model: "mistral-small-latest", supportsTools: true, supportsImages: true,
       generate: async (r) => { fallbackCalls.push(r); return { text: '{"fields":[]}', toolCalls: [], inputTokens: 1, outputTokens: 1 }; },
     };
     const primary = { ...createGeminiProvider("k", "gemini-3.5-flash", { retryDelayMs: 1 }), fallback };
     const sink = usageSink();
-    const result = await executeListingAutofill(actor, primary, { images: [img], text: "" }, { client: credits, usageClient: sink.client });
+    // Cu o singură poză rulează un singur pas (faptele din poze): o reluare, apoi rezerva.
+    const result = await executeListingAutofill(actor, primary, { images: [img], text: "" }, { client: credits, usageClient: sink.client, pausesMs: [1] });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(String((fetchMock.mock.calls[1] as unknown[])[0])).toContain("gemini-3.5-flash:generateContent");
     expect(fallbackCalls).toHaveLength(1);
@@ -54,10 +55,11 @@ describe("AI11 listing_autofill", () => {
       generate: async (r) => { calls.push(r); return { text: '{"fields":[]}', toolCalls: [], inputTokens: 1, outputTokens: 1 }; },
     };
     const primary: AIProvider = { id: "gemini", model: "gemini-3.5-flash", supportsTools: true, fallback, generate: async () => { throw new AiProviderError("x", 503, true); } };
-    await executeListingAutofill(actor, primary, { images: [img, img], text: "2 camere" }, { client: credits, usageClient: usageSink().client });
-    const msg = calls[0]!.messages[0] as { content: string; attachments: unknown[] };
-    expect(msg.attachments).toEqual([]);
-    expect(msg.content).toContain("2 camere");
+    const result = await executeListingAutofill(actor, primary, { images: [img, img], text: "2 camere" }, { client: credits, usageClient: usageSink().client, pausesMs: [] });
+    // Rezerva primește numai pasul de text; pașii cu poze rămân nereușiți și pot fi reluați.
+    expect(calls.every((call) => call.messages.every((m) => !("attachments" in m) || !m.attachments?.length))).toBe(true);
+    expect((calls[0]!.messages[0] as { content: string }).content).toContain("2 camere");
+    expect(result.ok && result.proposal.steps?.filter((step) => step.status === "failed").map((step) => step.id)).toEqual(["photos", "order"]);
   });
 
   it("isSuccess=false fără excepție → usage success:false cu provider și model", async () => {

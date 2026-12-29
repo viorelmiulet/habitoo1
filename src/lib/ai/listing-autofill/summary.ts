@@ -20,7 +20,8 @@ const SURFACE_KEYS = new Set([
 ]);
 
 /** Valoarea afișată în rezumat: „Da” pentru boolean, listă cu virgulă, „mp” la suprafețe. */
-export function formatAutofillValue(key: string, value: AutofillValue): string {
+export function formatAutofillValue(key: string, value: AutofillValue | null): string {
+  if (value === null) return "necompletat";
   if (typeof value === "boolean") return value ? "Da" : "Nu";
   if (Array.isArray(value)) return value.join(", ");
   if (typeof value === "number") return SURFACE_KEYS.has(key) ? `${value} mp` : String(value);

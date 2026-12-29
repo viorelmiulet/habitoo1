@@ -158,7 +158,7 @@ describe("AI16 — deterministic room counts", () => {
     expect(details).toMatchObject({ rooms: 3, bedrooms: 2 });
   });
 
-  it("empty title → generated title → real draft gets 3/2 with review markers", async () => {
+  it("HA4: a generated title never introduces room counts the verified values do not have", async () => {
     let details: Record<string, unknown> = {};
     let title = "";
     const generate = vi.fn(async () => ({ text: '{"fields":[],"title":"Apartament 3 camere, Militari"}', toolCalls: [], inputTokens: 1, outputTokens: 1 }));
@@ -166,12 +166,11 @@ describe("AI16 — deterministic room counts", () => {
       images: [{ mimeType: "image/jpeg", base64: "AA==" }], text: "", context: { title: "" },
     });
     if (!result.ok) throw new Error(result.message);
-    const applied = applyAutofillProposal(result.proposal, {
+    applyAutofillProposal(result.proposal, {
       setDetails: (fn) => { details = fn(details); }, setText: (patch) => { title = patch.title ?? title; }, setTx: vi.fn(),
     }, {});
-    expect(title).toBe("Apartament 3 camere, Militari");
-    expect(details).toMatchObject({ rooms: 3, bedrooms: 2 });
-    expect(applied.keys).toEqual(expect.arrayContaining(["rooms", "bedrooms", "title"]));
-    expect(applied.proposal.confidence).toMatchObject({ rooms: "medium", bedrooms: "medium" });
+    // Fără fapte verificate nu se scrie niciun titlu, deci nici camere „din titlu”.
+    expect(title).toBe("");
+    expect(details).not.toHaveProperty("rooms");
   });
 });

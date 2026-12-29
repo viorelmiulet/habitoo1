@@ -1,0 +1,93 @@
+/**
+ * HA4 — cele 12 proprietăți inventate ale evaluării pe modelul real. Textele sunt scrise în grabă, ca de un agent;
+ * pozele sunt generate (fără persoane) și stau în afara proiectului. Răspunsurile corecte sunt notate dinainte:
+ * `expected` din text, `photos` din ce se vede în poze, `never` ce nu are voie să apară.
+ */
+export type Expect = string | number | boolean | { includes: string[] } | { anyOf: (string | number)[] };
+export type AutofillCase = {
+  id: string; title: string; text: string; photos: string[];
+  expected: Record<string, Expect>;
+  /** Aceeași valoare poate ajunge în oricare dintre aceste câmpuri (localitate sau zonă). */
+  place?: string;
+  photosExpected?: Record<string, Expect>;
+  never?: Record<string, "any" | (string | number)[]>;
+};
+
+export const CASES: AutofillCase[] = [
+  { id: "p01", title: "garsonieră", photos: ["p01-1", "p01-2", "p01-3"],
+    text: "garsoniera militari, et 4/10, 32mp utili, bloc 1982, renovata recent, mobilata utilata, ac, termopan. 52000 euro vanzare",
+    expected: { property_type: "studio", transaction: "sale", price: 52000, currency: "EUR", floor: 4, building_floors: 10, floor_label: "Etaj 4", usable_surface: 32, build_year: 1982, rooms: 1,
+      furnishing: "Complet", cooling_systems: { includes: ["Aer condiționat"] }, windows: { includes: ["Termopan"] }, finish_state: "Renovat", kitchen_features: { includes: ["Utilată"] } },
+    place: "Militari",
+    photosExpected: { floor_finishes: { includes: ["Parchet", "Gresie"] }, wall_finishes: { includes: ["Faianță"] }, appliances: { includes: ["Frigider", "Mașină de spălat rufe", "Cuptor microunde"] }, bathrooms: 1 },
+    never: { bedrooms: [2, 3], floor_label: ["Parter"] } },
+  { id: "p02", title: "apartament 2 camere", photos: ["p02-1", "p02-2", "p02-3", "p02-4"],
+    text: "Apartament 2 camere decomandat Titan, etaj 3 din 8, 52 mp utili, bloc din 1978, termoficare, balcon inchis, 1 baie cu geam. Pret 89.500 euro. Aproape de metrou si parc IOR",
+    expected: { property_type: "apartment", price: 89500, currency: "EUR", rooms: 2, bedrooms: 1, layout: "Decomandat", floor: 3, building_floors: 8, floor_label: "Etaj 3", usable_surface: 52, build_year: 1978,
+      heating_systems: { includes: ["Termoficare"] }, balcony: true, bathrooms: 1, bathroom_window: true, street_arrangement: { includes: ["Mijloace de transport în comun"] } },
+    place: "Titan",
+    photosExpected: { floor_finishes: { includes: ["Parchet", "Gresie"] }, wall_finishes: { includes: ["Faianță"] }, appliances: { includes: ["Aragaz", "Frigider"] }, furnishing: { anyOf: ["Complet", "Parțial"] }, kitchen_features: { includes: ["Mobilată"] } },
+    never: { heating_systems: ["Centrală proprie"] } },
+  { id: "p03", title: "apartament 3 camere, parter, nemobilat", photos: ["p03-1", "p03-2", "p03-3", "p03-4"],
+    text: "vand ap 3 cam drumul taberei, parter/4, 68 mp, an 1970, semidecomandat, centrala proprie, nemobilat, 2 balcoane. 105000 eur neg",
+    expected: { property_type: "apartment", transaction: "sale", price: 105000, currency: "EUR", rooms: 3, bedrooms: 2, floor: 0, building_floors: 4, floor_label: "Parter", usable_surface: 68, build_year: 1970,
+      layout: "Semidecomandat", heating_systems: { includes: ["Centrală proprie"] }, furnishing: "Nemobilat", balconies: 2, balcony: true },
+    place: "Drumul Taberei",
+    photosExpected: { floor_finishes: { includes: ["Parchet", "Gresie"] }, wall_finishes: { includes: ["Faianță"] }, bathrooms: 1 },
+    never: { kitchen_features: ["Mobilată", "Utilată"], furnishing: ["Complet", "Parțial", "Lux", "Modern"], heating_systems: ["Termoficare"] } },
+  { id: "p04", title: "apartament 4 camere", photos: ["p04-1", "p04-2", "p04-3", "p04-4"],
+    text: "Apartament 4 camere Floreasca, bloc 2015, et. 2/6, 110 mp utili, 125 mp construiti, 2 bai, 3 dormitoare, bucatarie open space, loc parcare subteran, aer conditionat, incalzire in pardoseala. Vanzare 385.000 EUR + TVA",
+    expected: { property_type: "apartment", transaction: "sale", price: 385000, currency: "EUR", rooms: 4, bedrooms: 3, bathrooms: 2, build_year: 2015, floor: 2, building_floors: 6, floor_label: "Etaj 2", usable_surface: 110, built_surface: 125,
+      open_kitchen: true, parking: { anyOf: ["Parcare subterană"] }, cooling_systems: { includes: ["Aer condiționat"] }, heating_systems: { includes: ["Încălzire pardoseală"] } },
+    place: "Floreasca",
+    photosExpected: { furnishing: { anyOf: ["Complet", "Lux", "Modern"] }, kitchen_features: { includes: ["Mobilată"] }, floor_finishes: { includes: ["Parchet"] } } },
+  { id: "p05", title: "apartament în ansamblu nou", photos: ["p05-1", "p05-2", "p05-3"],
+    text: "ap 2 camere in ansamblul Aurora Verde Residence, bloc nou finalizat 2025, etaj 5 din 11, 58 mp utili + balcon 6 mp, la cheie, incalzire in pardoseala, centrala proprie, loc de parcare suprateran inclus. 118000 euro + tva",
+    expected: { property_type: "apartment", price: 118000, currency: "EUR", rooms: 2, bedrooms: 1, build_year: 2025, floor: 5, building_floors: 11, floor_label: "Etaj 5", usable_surface: 58, balcony_surface: 6,
+      construction_stage: { anyOf: ["La cheie", "Finalizată"] }, heating_systems: { includes: ["Încălzire pardoseală", "Centrală proprie"] }, parking: { anyOf: ["Parcare supraterană", "Loc de parcare"] }, balcony: true },
+    photosExpected: { furnishing: "Nemobilat", floor_finishes: { includes: ["Parchet"] }, bathrooms: 1 },
+    never: { construction_stage: ["În construcție", "Proiect"], kitchen_features: ["Mobilată"] } },
+  { id: "p06", title: "casă", photos: ["p06-1", "p06-2", "p06-3", "p06-4"],
+    text: "casa p+1 corbeanca, 4 camere din care 3 dormitoare, 2 bai, 140mp utili, teren 400 mp, constructie 2010, caramida, centrala pe gaz, curte, garaj. utilitati toate. pret 215 000 euro",
+    expected: { property_type: "house", price: 215000, currency: "EUR", rooms: 4, bedrooms: 3, bathrooms: 2, usable_surface: 140, land_surface: 400, build_year: 2010, building_structure: "Cărămidă", building_floors: 1,
+      heating_systems: { includes: ["Centrală proprie"] }, utilities: { includes: ["Gaz"] }, building_amenities: { includes: ["Curte"] } },
+    place: "Corbeanca",
+    photosExpected: { misc_features: { includes: ["Scară interioară"] }, floor_finishes: { includes: ["Gresie"] }, kitchen_features: { includes: ["Mobilată"] }, furnishing: { anyOf: ["Complet", "Parțial"] } },
+    never: { floor: "any", floor_label: "any" } },
+  { id: "p07", title: "vilă", photos: ["p07-1", "p07-2", "p07-3", "p07-4"],
+    text: "Vila de lux Pipera P+1+M, 6 camere, 4 dormitoare, 4 bai, 320 mp construiti, teren 800 mp, 2018, piscina exterioara, semineu, 2 garaje, pompa de caldura, sistem alarma. De vanzare, 890.000 euro",
+    expected: { property_type: "house", transaction: "sale", price: 890000, currency: "EUR", rooms: 6, bedrooms: 4, bathrooms: 4, built_surface: 320, land_surface: 800, garages: 2,
+      building_amenities: { includes: ["Piscină exterioară"] }, misc_features: { includes: ["Șemineu", "Sistem de alarmă"] }, heating_systems: { includes: ["Pompă de căldură"] }, has_attic: true },
+    place: "Pipera",
+    photosExpected: { furnishing: { anyOf: ["Complet", "Lux", "Modern"] }, kitchen_features: { includes: ["Mobilată"] } },
+    never: { floor: "any", floor_label: "any", usable_surface: [320] } },
+  { id: "p08", title: "teren", photos: ["p08-1", "p08-2"],
+    text: "teren intravilan snagov 1000 mp, front stradal 20 m, curent si gaz la limita, strada asfaltata, bun pt casa. 65 euro/mp",
+    expected: { property_type: "land", land_surface: 1000, land_classification: "intravilan", street_arrangement: { includes: ["Asfaltate"] } },
+    place: "Snagov",
+    never: { rooms: "any", bedrooms: "any", bathrooms: "any", floor: "any", floor_label: "any", heating_systems: "any", furnishing: "any", price: [65], usable_surface: "any" } },
+  { id: "p09", title: "spațiu comercial, chirie", photos: ["p09-1", "p09-2", "p09-3"],
+    text: "inchiriez spatiu comercial parter bloc Calea Mosilor, 85 mp, vitrina la strada, 1 grup sanitar, AC, 1500 eur/luna + tva",
+    expected: { property_type: "commercial", transaction: "rent", price: 1500, currency: "EUR", usable_surface: 85, floor: 0, floor_label: "Parter", cooling_systems: { includes: ["Aer condiționat"] }, bathrooms: 1 },
+    photosExpected: { floor_finishes: { includes: ["Gresie"] }, furnishing: "Nemobilat" },
+    never: { bedrooms: "any", transaction: ["sale"] } },
+  { id: "p10", title: "birou, chirie", photos: ["p10-1", "p10-2", "p10-3"],
+    text: "Birou de inchiriat in cladire de birouri, etaj 3 din 5, 120 mp, open space + sala de sedinte, aer conditionat, lift, 4 locuri parcare. Chirie 1.800 euro/luna",
+    expected: { property_type: "office", transaction: "rent", price: 1800, currency: "EUR", floor: 3, building_floors: 5, floor_label: "Etaj 3", usable_surface: 120, layout: "Open space",
+      cooling_systems: { includes: ["Aer condiționat"] }, building_amenities: { includes: ["Lift"] }, parking_spaces: 4, building_type: "Imobil de birouri" },
+    photosExpected: { floor_finishes: { includes: ["Mochetă"] } },
+    never: { bedrooms: "any", transaction: ["sale"] } },
+  { id: "p11", title: "apartament de închiriat", photos: ["p11-1", "p11-2", "p11-3"],
+    text: "de inchiriat ap 2 cam tineretului, et 6/10, mobilat si utilat complet, centrala proprie, aer conditionat, accept animale. 450 euro, garantie 1 luna",
+    expected: { property_type: "apartment", transaction: "rent", price: 450, currency: "EUR", rooms: 2, bedrooms: 1, floor: 6, building_floors: 10, floor_label: "Etaj 6", furnishing: "Complet",
+      heating_systems: { includes: ["Centrală proprie"] }, cooling_systems: { includes: ["Aer condiționat"] }, pet_friendly: true, kitchen_features: { includes: ["Utilată"] } },
+    place: "Tineretului",
+    photosExpected: { appliances: { includes: ["Frigider", "Mașină de spălat rufe"] }, floor_finishes: { includes: ["Parchet"] } },
+    never: { transaction: ["sale"], heating_systems: ["Termoficare"] } },
+  { id: "p12", title: "text foarte scurt", photos: ["p12-1", "p12-2"],
+    text: "ap 3 cam dristor 95000",
+    expected: { property_type: "apartment", rooms: 3, bedrooms: 2, price: 95000 },
+    place: "Dristor",
+    photosExpected: { floor_finishes: { includes: ["Parchet"] }, furnishing: { anyOf: ["Complet", "Parțial"] } },
+    never: { floor: "any", usable_surface: "any", build_year: "any" } },
+];

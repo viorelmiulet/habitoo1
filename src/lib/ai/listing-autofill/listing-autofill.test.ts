@@ -40,7 +40,7 @@ describe("Anunț din poze și text", () => {
         { key: "price", value: 75000, confidence: "high", source: "spoken" },
         { key: "floor_label", value: "Etaj 3", confidence: "high", source: "spoken" },
         { key: "floor", value: 3, confidence: "high", source: "spoken" },
-        { key: "floor_finishes", value: ["Parchet", "Plută aurie"], confidence: "high", source: "photos" },
+        { key: "floor_finishes", value: ["Parchet", "Plută aurie"], confidence: "high", source: "photos", photos: [0] },
       ],
       title: null, description: null, photo_order: [1, 0],
     });
@@ -49,8 +49,8 @@ describe("Anunț din poze și text", () => {
     if (!result.ok) return;
     expect(result.proposal.values).toMatchObject({ rooms: 2, price: 75000, floor_label: "Etaj 3", floor: 3, floor_finishes: ["Parchet"] });
     expect(result.proposal.photoOrder).toEqual([1, 0]);
-    const req = provider.calls[0] as { messages: { attachments: { mimeType: string }[] }[] };
-    expect(req.messages[0]!.attachments.map((a) => a.mimeType)).toEqual(["image/jpeg", "image/jpeg"]);
+    const req = (provider.calls as { messages: { attachments?: { mimeType: string }[] }[] }[]).find((call) => call.messages[0]?.attachments?.length);
+    expect(req?.messages[0]!.attachments?.map((a) => a.mimeType)).toEqual(["image/jpeg", "image/jpeg"]);
   });
 
   it("doar poze, fără text → prețul și adresa rămân goale", () => {
@@ -144,10 +144,11 @@ describe("Anunț din poze și text", () => {
 
 describe("AI13: fără voce", () => {
   it("cererea nu mai menționează înregistrarea vocală și sursa „spoken” e „din text”", async () => {
-    const { buildAutofillRequest } = await import("./autofill.server");
+    const { autofillMessageText, buildAutofillPhotoRequest, buildAutofillTextRequest } = await import("./autofill.server");
     const { AUTOFILL_SOURCE_LABELS, AUTOFILL_EMPTY_MESSAGE } = await import("./schema");
-    const req = buildAutofillRequest({ images: [img], text: "2 camere" });
-    expect(req.system + req.messages[0]!.content).not.toMatch(/vocal|transcript/i);
+    for (const req of [buildAutofillTextRequest({ images: [img], text: "2 camere" }), buildAutofillPhotoRequest({ images: [img], text: "2 camere" })]) {
+      expect(req.system + autofillMessageText(req.messages[0])).not.toMatch(/vocal|transcript/i);
+    }
     expect(AUTOFILL_SOURCE_LABELS.spoken).toBe("din text");
     expect(AUTOFILL_SOURCE_LABELS.text).toBe("din descriere");
     expect(AUTOFILL_EMPTY_MESSAGE).toBe("Adaugă cel puțin o poză sau scrie câteva cuvinte despre proprietate.");

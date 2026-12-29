@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { AUTOFILL_FIELDS, onlyEmptyFields, sanitizeAutofillResponse } from "./schema";
 import { portalAutofillTargets, needsAutofillDescriptionSuggestion } from "./review";
-import { buildAutofillRequest } from "./autofill.server";
+import { autofillMessageText, buildAutofillTextRequest } from "./autofill.server";
 import { applyAutofillCorrection, applyAutofillProposal, type AutofillSetters } from "@/components/app/ai/listing-autofill-apply";
 import { validatePortalRequirements, type PortalRequirementSubject } from "@/lib/portals/requirements";
 
@@ -128,7 +128,9 @@ describe("ținte din cerințele portalurilor selectate", () => {
     expect(targets).toHaveLength(1);
     expect(targets[0]?.key).toBe("category");
     expect(targets[0]?.reason).toBe(subject.vrexaReasons?.[0]);
-    const request = buildAutofillRequest({ images: [], text: "Casă individuală", context: { portalTargets: targets } });
-    expect(request.messages[0]?.content).toContain(JSON.stringify(targets));
+    const request = buildAutofillTextRequest({ images: [], text: "Casă individuală", context: { portalTargets: targets } });
+    expect(autofillMessageText(request.messages[0])).toContain(JSON.stringify(targets[0]?.reason));
+    // Câmpul cerut de portal este primul din lista dată modelului.
+    expect(request.system.split("CÂMPURI (cheie|fel|opțiuni):\n")[1]?.startsWith("category|")).toBe(true);
   });
 });

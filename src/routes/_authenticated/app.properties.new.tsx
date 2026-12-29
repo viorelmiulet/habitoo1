@@ -12,7 +12,7 @@ import { withoutUnchosenDefaults } from "@/lib/ai/listing-autofill/empty";
 import { ListingAutofillCard } from "@/components/app/ai/ListingAutofillCard";
 import { DescriptionAiButton } from "@/components/app/ai/DescriptionAiButton";
 import { AiFieldMarksContext, AiMark } from "@/components/app/ai/AiFieldMarks";
-import { applyAutofillProposal, autofillKnownValues, clearAutofillField, currentAutofillValues, type AutofillSetters } from "@/components/app/ai/listing-autofill-apply";
+import { applyAutofillProposal, knownTransaction, autofillKnownValues, clearAutofillField, currentAutofillValues, type AutofillSetters } from "@/components/app/ai/listing-autofill-apply";
 import { uploadPropertyPhotos } from "@/lib/property-photo-upload";
 import {
   PropertyDetailsFields,
@@ -372,16 +372,16 @@ function NewPropertyPage() {
           mode="new"
           photos={pendingPhotos}
           onPhotosChange={setPendingPhotos}
-          onProposal={(p) => {
+          onProposal={(p, append) => {
             const { proposal, keys } = applyAutofillProposal(withoutInheritedLocation(p, inheritsLocation), autofillSetters, newFormCurrent());
-            setAiMarked(keys);
+            setAiMarked((marked) => (append ? [...new Set([...marked, ...keys])] : keys));
             return proposal;
           }}
           marked={aiMarked}
           onRemoveField={(key) => { clearAutofillField(key, autofillSetters); setAiMarked((m) => m.filter((k) => k !== key)); }}
           onAcceptAll={() => setAiMarked([])}
           missing={completeness.items.filter((i) => !i.done).map((i) => i.label)}
-          formContext={() => ({ title: form.title, description: form.description, known: autofillKnownValues(newFormCurrent()), location: {
+          formContext={() => ({ title: form.title, description: form.description, known: { ...autofillKnownValues(newFormCurrent()), ...knownTransaction(tx) }, location: {
             address: form.address, city: location.localityName || form.city, lat: coords?.lat, lng: coords?.lng,
             localitySirutaCode: location.localitySirutaCode ?? undefined,
           } })}

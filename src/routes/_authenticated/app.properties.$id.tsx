@@ -58,7 +58,7 @@ import { PropertyMediaLinks } from "@/components/app/PropertyMediaLinks";
 import { ListingAutofillCard } from "@/components/app/ai/ListingAutofillCard";
 import { DescriptionAiButton } from "@/components/app/ai/DescriptionAiButton";
 import { AiFieldMarksContext } from "@/components/app/ai/AiFieldMarks";
-import { applyAutofillProposal, applyAutofillCorrection, autofillKnownValues, clearAutofillField, currentAutofillValues, type AutofillSetters } from "@/components/app/ai/listing-autofill-apply";
+import { applyAutofillProposal, knownTransaction, applyAutofillCorrection, autofillKnownValues, clearAutofillField, currentAutofillValues, type AutofillSetters } from "@/components/app/ai/listing-autofill-apply";
 import { withoutUnchosenDefaults } from "@/lib/ai/listing-autofill/empty";
 import { PropertyAcpCard } from "@/components/app/PropertyAcpCard";
 import { PropertyPromotionTab } from "@/components/app/PropertyPromotionTab";
@@ -1345,16 +1345,16 @@ function PropertyDetailContent() {
                   if (inheritsLocation && ["city", "district", "address"].includes(correction.key)) return false;
                   return applyAutofillCorrection(correction, autofillSetters, currentAutofillValues(details, { title: draft.title, description: draft.description, city: draft.city, district: draft.district, address: draft.address }, tx));
                 }}
-                onProposal={(p) => {
+                onProposal={(p, append) => {
                   const { proposal, keys } = applyAutofillProposal(withoutInheritedLocation(p, inheritsLocation), autofillSetters, editAutofillCurrent());
-                  setAiMarked(keys);
+                  setAiMarked((marked) => (append ? [...new Set([...marked, ...keys])] : keys));
                   return proposal;
                 }}
                 marked={aiMarked}
                 onRemoveField={(key) => { clearAutofillField(key, autofillSetters); setAiMarked((m) => m.filter((k) => k !== key)); }}
                 onAcceptAll={() => setAiMarked([])}
                 missing={(completeness?.items ?? []).filter((item) => !item.done).map((item) => item.label)}
-                formContext={() => ({ title: draft.title, description: draft.description, known: autofillKnownValues(editAutofillCurrent()), location: {
+                formContext={() => ({ title: draft.title, description: draft.description, known: { ...autofillKnownValues(editAutofillCurrent()), ...knownTransaction(tx) }, location: {
                   propertyId: id, address: draft.address, city: location.localityName || draft.city, lat: coords?.lat, lng: coords?.lng,
                   localitySirutaCode: location.localitySirutaCode ?? undefined,
                 } })}

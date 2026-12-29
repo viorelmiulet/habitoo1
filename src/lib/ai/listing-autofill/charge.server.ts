@@ -1,4 +1,4 @@
-/** Rezervă creditele, rulează modelul (cu rezerva existentă) și restituie la eșec. */
+/** Rezervă creditele, rulează pașii (cu reluare și rezervă) și restituie la eșec. O completare = o rezervare, oricâți pași. */
 import {
   recordAiFailureUsage,
   withAiCredits,
@@ -6,13 +6,15 @@ import {
   type AiFailureUsageInfo,
   type UsageInsertClient,
 } from "@/lib/ai/credits/credits.server";
-import { shouldUseAiFallback } from "@/lib/ai/providers/fallback.server";
-import { mistralSupportsImages } from "@/lib/ai/providers/mistral.server";
 import { AiProviderError, type AIProvider } from "@/lib/ai/providers/types";
 import { resolveAutofillReserve } from "@/lib/ai/providers/registry.server";
-import { buildAutofillRequest, runListingAutofill, type AutofillInput, type AutofillResult } from "./autofill.server";
+import { newAutofillRuntime, providerAcceptsImages, runAutofillPipeline, type AutofillInput, type AutofillResult, type AutofillRuntime, type AutofillStepOutputs } from "./autofill.server";
+import { AUTOFILL_RESUME_TTL_MS, signAutofillResume } from "./resume.server";
 import { AUTOFILL_INVALID_MESSAGE } from "./schema";
+import type { AutofillStepId } from "./steps";
+import type { AutofillTextLimits } from "./texts";
 
+export { providerAcceptsImages };
 export const AUTOFILL_OVERLOADED_MESSAGE = "AI-ul este momentan supraîncărcat. Încearcă din nou peste un minut.";
 export function autofillFailureMessage(error: unknown): string {
   return error instanceof AiProviderError && (error.status === 503 || error.status === 504)
@@ -21,84 +23,50 @@ export function autofillFailureMessage(error: unknown): string {
 
 type CreditClient = NonNullable<Parameters<typeof withAiCredits>[3]>["client"];
 
-export function providerAcceptsImages(provider: AIProvider): boolean {
-  if (provider.supportsImages !== undefined) return provider.supportsImages;
-  return provider.id === "mistral" ? mistralSupportsImages(provider.model) : true;
-}
-
 /** Rezerva fără suport de imagini primește doar textul (descrierea agentului). */
 export function inputForProvider(provider: AIProvider, input: AutofillInput): AutofillInput {
   return providerAcceptsImages(provider) ? input : { ...input, images: [] };
 }
 
-export async function executeListingAutofill(
-  actor: AiCreditActor,
-  provider: AIProvider,
-  input: AutofillInput,
-  options: { client?: CreditClient; usageClient?: UsageInsertClient; recordUsage?: boolean; primaryTimeoutMs?: number; fallbackTimeoutMs?: number; fallbackDelayMs?: number; resolveReserve?: typeof resolveAutofillReserve } = {},
-): Promise<AutofillResult> {
-  const started = Date.now();
-  let used: AIProvider = provider;
-  let fallbackUsed = false;
-  let usage: { input: number | null; output: number | null } | undefined;
-  // Citit de withAiCredits abia la eșec: reflectă providerul și modelul reale.
-  const attempts: NonNullable<AiFailureUsageInfo["attempts"]> = [];
-  const info: AiFailureUsageInfo = { provider: provider.id, model: provider.model, capability: "listing_autofill", attempts };
-  const track = (p: AIProvider) => {
-    used = p;
-    info.provider = p.id;
-    info.model = p.model;
-  };
-  const attempt = async (p: AIProvider, timeoutMs: number) => {
-    track(p);
-    const attemptStarted = Date.now();
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let status: number | string = "error";
-    const actualInput = inputForProvider(p, input);
-    const request = buildAutofillRequest(actualInput);
-    const metadata = { photos: actualInput.images.length, prompt_chars: request.system.length + request.messages.reduce((n, m) => n + m.content.length, 0), image_base64_chars: actualInput.images.reduce((n, i) => n + i.base64.length, 0), maxOutputTokens: request.maxOutputTokens };
-    try {
-      const deadline = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => {
-          reject(new AiProviderError("Serviciul AI nu a răspuns în timp util.", 504, true));
-          controller.abort();
-        }, timeoutMs);
-      });
-      const result = await Promise.race([runListingAutofill(p, actualInput, { signal: controller.signal, timeoutMs }), deadline]);
-      status = result.ok ? 200 : "invalid";
-      return result;
-    } catch (error) {
-      status = error instanceof AiProviderError ? error.status ?? "network" : "error";
-      throw error;
-    } finally {
-      if (timer !== undefined) clearTimeout(timer);
-      track(p); // modelul lazy e cunoscut abia după apel
-      const entry = { provider: p.id, model: p.model, status, ms: Date.now() - attemptStarted };
-      attempts.push(entry);
-      info.latencyMs = Date.now() - started;
-      console.info("[ai_listing_autofill] attempt", JSON.stringify({ ...entry, ...metadata }));
-    }
-  };
+export type AutofillRetry = { steps: readonly AutofillStepId[]; carried: AutofillStepOutputs; failedBefore: readonly AutofillStepId[]; nonce: string };
+export type AutofillExecuteOptions = {
+  client?: CreditClient; usageClient?: UsageInsertClient; recordUsage?: boolean;
+  primaryTimeoutMs?: number; fallbackTimeoutMs?: number; pausesMs?: readonly number[]; sleep?: (ms: number) => Promise<void>;
+  resolveReserve?: typeof resolveAutofillReserve; limits?: AutofillTextLimits;
+  /** Reluarea unor pași eșuați: fără o nouă rezervare de credite. */
+  retry?: AutofillRetry;
+  /** Cu secret, un rezultat parțial primește cheia de reluare a pașilor eșuați. */
+  resumeSecret?: string; newNonce?: () => string; now?: () => number;
+};
 
-  const result = await withAiCredits(actor, "listing_autofill", async () => {
+export async function executeListingAutofill(actor: AiCreditActor, provider: AIProvider, input: AutofillInput, options: AutofillExecuteOptions = {}): Promise<AutofillResult> {
+  const started = Date.now();
+  const timeouts = options.primaryTimeoutMs !== undefined ? { text: options.primaryTimeoutMs, photos: options.primaryTimeoutMs, order: options.primaryTimeoutMs, write: options.primaryTimeoutMs } : undefined;
+  const rt: AutofillRuntime = newAutofillRuntime(provider, {
+    reserve: (options.resolveReserve ?? resolveAutofillReserve)(provider),
+    ...(options.pausesMs ? { pausesMs: options.pausesMs } : {}), ...(options.sleep ? { sleep: options.sleep } : {}), ...(timeouts ? { timeoutMs: timeouts } : {}),
+    ...(options.fallbackTimeoutMs !== undefined ? { reserveTimeoutMs: options.fallbackTimeoutMs } : {}), ...(options.limits ? { limits: options.limits } : {}),
+  });
+  // Citit de withAiCredits abia la eșec: reflectă providerul și modelul reale.
+  const info: AiFailureUsageInfo = { provider: provider.id, model: provider.model, capability: "listing_autofill", attempts: rt.attempts };
+  const retry = options.retry;
+  const work = async () => {
     try {
-      const r = await attempt(provider, options.primaryTimeoutMs ?? 15_000);
-      usage = r.usage;
-      return r;
-    } catch (error) {
-      if (!shouldUseAiFallback(error)) throw error;
-      const reserve = (options.resolveReserve ?? resolveAutofillReserve)(provider);
-      if (!reserve) throw error;
-      // Never replay immediately; one reserve attempt, no same-model retry.
-      await new Promise((resolve) => setTimeout(resolve, options.fallbackDelayMs ?? 500));
-      console.error(`[ai] listing_autofill: ${provider.id}/${provider.model} a eșuat, încerc rezerva`);
-      fallbackUsed = true;
-      const r = await attempt(reserve, options.fallbackTimeoutMs ?? 8_000);
-      usage = r.usage;
-      return r;
+      return await runAutofillPipeline(rt, input, retry ? { only: retry.steps, carried: retry.carried, failedBefore: retry.failedBefore } : {});
+    } finally {
+      info.provider = rt.last?.provider ?? provider.id;
+      info.model = rt.last?.model ?? provider.model;
+      info.latencyMs = Date.now() - started;
+      console.info("[ai_listing_autofill] steps", JSON.stringify({ photos: input.images.length, attempts: rt.attempts }));
     }
-  }, { isSuccess: (r) => r.ok, client: options.client, usage: info, usageClient: options.usageClient });
+  };
+  let result: Awaited<ReturnType<typeof runAutofillPipeline>>;
+  if (retry) {
+    try { result = await work(); }
+    catch (error) { await recordAiFailureUsage(actor, "listing_autofill", error, info, options.usageClient); throw error; }
+  } else {
+    result = await withAiCredits(actor, "listing_autofill", work, { isSuccess: (r) => r.ok, client: options.client, usage: info, usageClient: options.usageClient });
+  }
 
   if (options.recordUsage !== false) {
     if (!result.ok) {
@@ -109,15 +77,22 @@ export async function executeListingAutofill(
         const writer = options.usageClient ?? ((await import("@/integrations/supabase/client.server")).supabaseAdmin as never);
         const { writeAiUsage } = await import("@/lib/ai/usage/tracking.server");
         await writeAiUsage(writer as never, {
-          organization_id: actor.organizationId, user_id: actor.userId, provider: used.id, model: used.model,
-          capability: "listing_autofill", input_tokens: usage?.input ?? null, output_tokens: usage?.output ?? null,
-          latency_ms: Date.now() - started, success: true, tool_calls: 0, fallback_used: fallbackUsed,
-          extra_info: { attempts },
+          organization_id: actor.organizationId, user_id: actor.userId, provider: rt.last?.provider ?? provider.id, model: rt.last?.model ?? provider.model,
+          capability: "listing_autofill", input_tokens: rt.usage.reported ? rt.usage.input : null, output_tokens: rt.usage.reported ? rt.usage.output : null,
+          latency_ms: Date.now() - started, success: true, tool_calls: 0, fallback_used: rt.usage.fallback,
+          extra_info: { attempts: rt.attempts, calls: rt.usage.calls, steps: Object.fromEntries(result.steps.map((s) => [s.id, s.status])), ...(retry ? { retry_of: retry.nonce } : {}) },
         });
       } catch {
         /* best-effort */
       }
     }
   }
-  return result.ok ? { ok: true, proposal: result.proposal } : { ok: false, message: result.message };
+  if (!result.ok) return { ok: false, message: result.message };
+  const failed = result.steps.filter((s) => s.status === "failed").map((s) => s.id);
+  let resume: string | null = null;
+  if (failed.length && options.resumeSecret) {
+    const nonce = retry?.nonce ?? (options.newNonce ?? (() => crypto.randomUUID()))();
+    resume = await signAutofillResume(options.resumeSecret, { v: 1, user: actor.userId, nonce, exp: (options.now ?? Date.now)() + AUTOFILL_RESUME_TTL_MS, failed, done: result.outputs });
+  }
+  return { ok: true, proposal: { ...result.proposal, resume } };
 }

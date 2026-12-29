@@ -124,6 +124,7 @@ export function createGeminiProvider(
           temperature: 0.2,
           maxOutputTokens: request.maxOutputTokens ?? GEMINI_MAX_OUTPUT_TOKENS,
           thinkingConfig: request.thinkingLevel && !/^gemini-[12]\./.test(model) ? { thinkingLevel: request.thinkingLevel } : geminiThinkingConfig(model),
+          ...(request.mediaResolution ? { mediaResolution: `MEDIA_RESOLUTION_${request.mediaResolution.toUpperCase()}` } : {}),
         },
       };
 

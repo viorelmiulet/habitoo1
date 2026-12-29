@@ -2,6 +2,7 @@
 import type { TransactionValue } from "@/components/app/PropertyTransactionFields";
 import { syncFloor } from "@/lib/property-floor";
 import { onlyEmptyFields, splitAutofillValues, type AutofillProposal } from "@/lib/ai/listing-autofill/schema";
+import { isAutofillFieldEmpty } from "@/lib/ai/listing-autofill/empty";
 import type { AutofillCorrection } from "@/lib/ai/listing-autofill/review";
 
 export type AutofillSetters = {
@@ -61,7 +62,8 @@ export function clearAutofillField(key: string, setters: AutofillSetters): void 
 
 /** Explicit single-field approval, with a stale-draft guard. No save or bulk acceptance. */
 export function applyAutofillCorrection(correction: AutofillCorrection, setters: AutofillSetters, current: Record<string, unknown>): boolean {
-  if (JSON.stringify(current[correction.key]) !== JSON.stringify(correction.current)) return false;
+  // `current: null` = propunere oprită de o verificare de logică pe un câmp gol: se aplică numai dacă este încă gol.
+  if (correction.current === null ? !isAutofillFieldEmpty(current, correction.key) : JSON.stringify(current[correction.key]) !== JSON.stringify(correction.current)) return false;
   const { details, location, tx } = splitAutofillValues({ [correction.key]: correction.proposed });
   if (typeof details["floor_label"] === "string") {
     const synced = syncFloor(details["floor_label"], null);
@@ -71,4 +73,20 @@ export function applyAutofillCorrection(correction: AutofillCorrection, setters:
   if (Object.keys(location).length) setters.setText(location);
   if (Object.keys(tx).length) setters.setTx(t => applyAutofillTx(t, tx, false));
   return true;
+}
+
+/** Tranzacția aleasă în formular, trimisă modelului și verificărilor de logică. */
+export function knownTransaction(tx: TransactionValue): { transaction?: "sale" | "rent" } {
+  if (tx.for_sale === tx.for_rent) return {};
+  return { transaction: tx.for_rent ? "rent" : "sale" };
+}
+
+/** Propunerea unui pas reluat, adăugată peste cea deja arătată agentului. */
+export function mergeAutofillProposals(before: AutofillProposal, next: AutofillProposal): AutofillProposal {
+  const corrections = [...(before.corrections ?? []).filter((c) => !(next.corrections ?? []).some((n) => n.key === c.key)), ...(next.corrections ?? [])];
+  return {
+    ...next,
+    values: { ...before.values, ...next.values }, confidence: { ...before.confidence, ...next.confidence }, sources: { ...before.sources, ...next.sources },
+    title: next.title ?? before.title, description: next.description ?? before.description, corrections,
+  };
 }
