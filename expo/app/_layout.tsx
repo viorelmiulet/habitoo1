@@ -15,6 +15,7 @@ import { LovablePreviewTextSelection } from "../components/lovable-preview-text-
 import { LovableSimulatorGuard } from "../components/lovable-simulator-guard";
 import { platformStackOptions } from "../components/native/stackOptions";
 import { LovableApiGate } from "../components/lovable-api-gate";
+import { RoleGate } from "../components/app/RoleGate";
 import { ViewingReminders } from "../components/app/ViewingReminders";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
@@ -181,6 +182,9 @@ export default function RootLayout() {
                         <Stack.Screen name="tickets/new" options={{ title: "Tichet nou" }} />
                         <Stack.Screen name="tickets/[id]" options={{ title: "Tichet" }} />
                         <Stack.Screen name="goals/edit" options={{ title: "Obiectiv" }} />
+                        <Stack.Screen name="platform/registrations/index" options={{ title: "Cereri de înscriere" }} />
+                        <Stack.Screen name="platform/registrations/[id]" options={{ title: "Cerere de înscriere" }} />
+                        <Stack.Screen name="platform/subscriptions/index" options={{ title: "Cereri abonament" }} />
                         <Stack.Screen name="reports/index" options={{ title: "Rapoarte" }} />
                         <Stack.Screen name="developments/index" options={{ title: "Ansambluri" }} />
                         <Stack.Screen name="developments/[id]" options={{ title: "Ansamblu" }} />
@@ -218,6 +222,8 @@ export default function RootLayout() {
                       {/* Linkul „Înapoi în aplicație” de pe pagina Habitoo: schimbă codul pe sesiune și iese. */}
                       <Stack.Screen name="google-return" />
                     </Stack>
+                    {/* In front of every screen until the CRM has said whether this is an agency account or the platform administrator. */}
+                    <RoleGate signedIn={signedIn} />
                   </ExpandHost>
                   </LovableApiGate>
                 </StoreProvider>

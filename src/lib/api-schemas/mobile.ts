@@ -18,6 +18,10 @@ export const MobileProfile = z.object({
   email: z.string().nullable(),
   agencyName: z.string().nullable(),
   isAdmin: z.boolean(),
+  /** Administrator de platformă (rolul `superadmin` din baza de date). Lipsește la un server mai vechi: telefonul rămâne pe interfața de agenție. */
+  isPlatformAdmin: z.boolean().optional(),
+  /** Contul aparține unei agenții; un administrator de platformă cu agenție poate trece la ea din meniul contului. */
+  hasAgency: z.boolean().optional(),
 });
 
 export const PropertySummary = z.object({
@@ -424,6 +428,8 @@ export const Notification = z.object({
   display: z.object({ title: z.string(), detail: z.string().nullable(), tone: z.enum(NOTIFICATION_TONES) }).optional(),
   /** Notificare de suport: tichetul la care se referă (`null` când legătura nu îl numește). */
   ticket: z.object({ id: z.uuid().nullable() }).nullable().optional(),
+  /** Notificare de administrator de platformă: cererea la care duce (`id` lipsește când legătura numește doar lista). */
+  platform: z.object({ kind: z.enum(["registration", "subscription"]), id: z.uuid().nullable() }).nullable().optional(),
 });
 
 export const ListNotificationsInput = z.object({

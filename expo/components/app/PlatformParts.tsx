@@ -1,0 +1,145 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, View } from "react-native";
+
+import { CollabStatus } from "@/components/app/CollabParts";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Text } from "@/components/ui/Text";
+import { useToast } from "@/components/ui/Toast";
+import { PLATFORM_LINK_FAILED, type PlatformHome, type PlatformLink, reasonMissing } from "@/lib/platform";
+import { problemText, useStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
+
+/** The addresses of the site's SuperAdmin pages, as the CRM last gave them: kept while the app is open. */
+let lastLinks: PlatformHome["links"] | null = null;
+export function rememberPlatformLinks(links: PlatformHome["links"]): void {
+  lastLinks = links;
+}
+
+/** Opens a SuperAdmin page of the site in the browser. The address always comes from the CRM, never from the app. */
+export function useOpenPlatformLink(): (link: PlatformLink) => void {
+  const { fetchPlatformHome } = useStore();
+  const toast = useToast();
+  return useCallback(
+    (link: PlatformLink) => {
+      const failed = () => toast.show({ message: PLATFORM_LINK_FAILED });
+      if (lastLinks) {
+        Linking.openURL(lastLinks[link]).catch(failed);
+        return;
+      }
+      fetchPlatformHome()
+        .then((home) => {
+          rememberPlatformLinks(home.links);
+          return Linking.openURL(home.links[link]);
+        })
+        .catch((error: unknown) => toast.show({ message: problemText(error, PLATFORM_LINK_FAILED) }));
+    },
+    [fetchPlatformHome, toast],
+  );
+}
+
+const PILL: Record<string, string> = { waiting: "primary", good: "success", bad: "danger" };
+
+/** A request's state, in the colour the CRM names for it; a tone the app does not know stays neutral. */
+export function PlatformStatus({ label, tone }: { label: string; tone: string }) {
+  return <CollabStatus label={label} tone={PILL[tone] ?? "neutral"} />;
+}
+
+/** A label and its value on two lines, for a request's details. */
+export function PlatformLine({ label, value }: { label: string; value: string }) {
+  return (
+    <View className="gap-[1px]">
+      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{label}</Text>
+      <Text selectable className="font-ms text-[15px] leading-[21px] text-foreground">
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+/** What the CRM answered when a request had already been settled by someone else: said in place, not only in a toast. */
+export function PlatformNote({ children, tone = "neutral" }: { children: string; tone?: "neutral" | "warning" }) {
+  return (
+    <View accessibilityRole="alert" className={cn("rounded-[16px] p-[14px]", tone === "warning" ? "bg-[#f5ecd9] dark:bg-[#463b25]" : "bg-secondary")}>
+      <Text className={cn("font-ms text-[14px] leading-[20px]", tone === "warning" ? "text-[#7a5a12] dark:text-[#e3c888]" : "text-foreground")}>{children}</Text>
+    </View>
+  );
+}
+
+export interface DecideAsk {
+  question: string;
+  warning: string | null;
+  confirm: string;
+  busy: string;
+  reasonLabel?: string;
+  reasonRequired?: boolean;
+  reasonMax?: number;
+}
+
+/**
+ * The question before an approval or a rejection. Nothing is sent until the administrator confirms, „Renunță” changes
+ * nothing, and while the answer is on its way both buttons are off, so a second tap cannot send it again.
+ */
+export function DecideModal({ ask, busy, onConfirm, onCancel }: { ask: DecideAsk | null; busy: boolean; onConfirm: (reason: string) => void; onCancel: () => void }) {
+  // While the sheet fades out its words stay, so it never shows as an empty card.
+  const last = useRef<DecideAsk | null>(null);
+  if (ask) last.current = ask;
+  const shown = last.current;
+  const [reason, setReason] = useState("");
+  useEffect(() => {
+    if (ask) setReason("");
+  }, [ask]);
+  const withReason = shown?.reasonLabel !== undefined;
+  const blocked = busy || (withReason && reasonMissing({ reasonRequired: shown?.reasonRequired === true }, reason));
+  return (
+    <Modal visible={ask !== null} transparent animationType="fade" onRequestClose={busy ? undefined : onCancel}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <View className="flex-1 items-center justify-end p-[20px]">
+          <Pressable accessibilityRole="button" accessibilityLabel="Renunță" disabled={busy} className="absolute bottom-0 left-0 right-0 top-0 bg-black/50 dark:bg-black/60" onPress={onCancel} />
+          <View accessibilityViewIsModal className="mb-[12px] w-full gap-[12px] rounded-[22px] bg-card p-[18px]" style={{ maxWidth: 480 }}>
+            <Text accessibilityRole="header" className="font-mb text-[17px] leading-[24px] text-foreground">
+              {shown?.question ?? ""}
+            </Text>
+            {shown?.warning ? <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">{shown.warning}</Text> : null}
+            {withReason ? (
+              <View className="gap-[6px]">
+                <Text className="font-ms text-[13px] leading-[18px] text-muted-foreground">{shown?.reasonLabel}</Text>
+                <Input
+                  accessibilityLabel={shown?.reasonLabel}
+                  value={reason}
+                  onChangeText={setReason}
+                  editable={!busy}
+                  multiline
+                  maxLength={shown?.reasonMax ?? 1000}
+                  textAlignVertical="top"
+                  className="min-h-[88px] text-[16px] leading-[22px]"
+                />
+              </View>
+            ) : null}
+            <Button className="min-h-[52px]" disabled={blocked} accessibilityState={{ disabled: blocked }} style={blocked ? { opacity: 0.5 } : undefined} onPress={() => onConfirm(reason)}>
+              {busy ? (shown?.busy ?? "Se trimite…") : (shown?.confirm ?? "")}
+            </Button>
+            <Button variant="tinted" className="min-h-[48px]" disabled={busy} onPress={onCancel}>
+              Renunță
+            </Button>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+/** The shape of request cards that are on their way. */
+export function RequestsSkeleton({ label }: { label: string }) {
+  return (
+    <View accessibilityLabel={label} className="gap-[12px]">
+      {[0, 1, 2].map((i) => (
+        <View key={i} className="gap-[10px] rounded-[20px] bg-card p-[16px]">
+          <View className="h-[20px] w-3/5 rounded-full bg-muted" />
+          <View className="h-[14px] w-4/5 rounded-full bg-muted" />
+          <View className="h-[14px] w-2/5 rounded-full bg-muted" />
+        </View>
+      ))}
+    </View>
+  );
+}

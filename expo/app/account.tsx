@@ -18,6 +18,10 @@ import { REMINDERS_SECTION, remindersPlate, remindersView } from "@/lib/reminder
 import { useReminderPermission, useRemindersWanted } from "@/lib/reminders-store";
 import { useStore } from "@/lib/store";
 import { leaveThisPhone } from "@/lib/sign-in-gate";
+import { PLATFORM_NAME } from "@/lib/platform";
+import { useWorkspace } from "@/lib/use-workspace";
+import { canSwitchWorkspace, switchRow } from "@/lib/workspace";
+import { setWorkspaceChoice } from "@/lib/workspace-store";
 import { useThemeColors } from "@/lib/theme";
 
 /** A small name above a group, as the model writes them. */
@@ -36,6 +40,17 @@ export default function AccountScreen() {
   const [leaving, setLeaving] = useState(false);
   const appearance = useAppearance();
   const profile = store.profile;
+  // A platform administrator who also has an agency passes between the two here; the choice stays on the phone.
+  const workspace = useWorkspace();
+  const passing = canSwitchWorkspace(profile) ? switchRow(workspace, profile?.agencyName) : null;
+  const affiliation = workspace === "platform" ? PLATFORM_NAME : profile?.agencyName;
+  const pass = () => {
+    if (!profile) return;
+    setWorkspaceChoice(profile.userId, workspace === "platform" ? "agency" : "platform");
+    // The other interface reads its own data; Acasă is where both begin.
+    store.reload();
+    router.dismissTo("/");
+  };
   const native = Platform.OS === "ios" || Platform.OS === "android";
   const reminders = remindersPlate(remindersView({ wanted: useRemindersWanted(), native, permission: useReminderPermission() }), native);
 
@@ -66,9 +81,9 @@ export default function AccountScreen() {
               <Text className="font-mx text-[20px] leading-[26px] tracking-[-0.4px] text-on-plate" numberOfLines={2}>
                 {profile.name}
               </Text>
-              {profile.agencyName ? (
+              {affiliation ? (
                 <Text className="font-m text-[14px] leading-[20px] text-on-plate-muted" numberOfLines={1}>
-                  {profile.agencyName}
+                  {affiliation}
                 </Text>
               ) : null}
               {profile.email ? (
@@ -95,6 +110,12 @@ export default function AccountScreen() {
         <View className="gap-[8px]">
           <GroupLabel>Setări</GroupLabel>
           <View className="overflow-hidden rounded-[20px] bg-card pl-[14px] pr-[12px]">
+            {passing ? (
+              <>
+                <SettingRow icon="building" label={passing.label} said={passing.said} onPress={pass} />
+                <View className="ml-[48px] h-[1px] bg-border" />
+              </>
+            ) : null}
             <SettingRow icon="bell" label={REMINDERS_SECTION} value={reminders.active ? "Pornite" : "Oprite"} onPress={() => router.push("/notification-settings")} />
             <View className="ml-[48px] h-[1px] bg-border" />
             <SettingRow icon="globe" label="Deschide Habitoo în browser" link onPress={() => open("webAppUrl")} />
@@ -118,12 +139,12 @@ export default function AccountScreen() {
 }
 
 /** One row of the settings card: a round icon, the name, what it is set to, and a chevron. */
-function SettingRow({ icon, label, value, link, onPress }: { icon: IconName; label: string; value?: string; link?: boolean; onPress: () => void }) {
+function SettingRow({ icon, label, value, said, link, onPress }: { icon: IconName; label: string; value?: string; /** What a screen reader says, when it is more than the label. */ said?: string; link?: boolean; onPress: () => void }) {
   const colors = useThemeColors();
   return (
     <Pressable
       accessibilityRole={link ? "link" : "button"}
-      accessibilityLabel={value ? `${label}, ${value}` : label}
+      accessibilityLabel={said ?? (value ? `${label}, ${value}` : label)}
       onPress={onPress}
       className="min-h-[56px] flex-row items-center gap-[12px] active:opacity-70"
     >

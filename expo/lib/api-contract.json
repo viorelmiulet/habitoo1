@@ -6287,6 +6287,516 @@
       }
     },
     {
+      "name": "decideMobilePlatformRegistration",
+      "method": "POST",
+      "path": "/api/public/mobile/platform/registrations/$id",
+      "file": "src/routes/api/public/mobile/platform.registrations.$id.ts",
+      "summary": "Aprobă sau respinge o cerere de înscriere, cu aceleași efecte ca pe site. O cerere deja rezolvată nu se schimbă: răspunsul spune de cine. Doar superadmin.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "id",
+          "decision"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "request": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "agencyName": {
+                "type": "string"
+              },
+              "statusLabel": {
+                "type": "string"
+              },
+              "statusTone": {
+                "type": "string",
+                "enum": [
+                  "waiting",
+                  "good",
+                  "bad",
+                  "quiet"
+                ]
+              },
+              "resolved": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "anaf": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "detail": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": [
+                      "waiting",
+                      "good",
+                      "bad",
+                      "quiet"
+                    ]
+                  }
+                },
+                "required": [
+                  "label",
+                  "detail",
+                  "tone"
+                ],
+                "additionalProperties": false
+              },
+              "contact": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "phone",
+                  "email"
+                ],
+                "additionalProperties": false
+              },
+              "sections": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "lines"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "approve": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "question": {
+                        "type": "string"
+                      },
+                      "warning": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "confirm": {
+                        "type": "string"
+                      },
+                      "busy": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "question",
+                      "warning",
+                      "confirm",
+                      "busy"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reject": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "question": {
+                        "type": "string"
+                      },
+                      "warning": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "confirm": {
+                        "type": "string"
+                      },
+                      "busy": {
+                        "type": "string"
+                      },
+                      "reasonLabel": {
+                        "type": "string"
+                      },
+                      "reasonRequired": {
+                        "type": "boolean"
+                      },
+                      "reasonMax": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "question",
+                      "warning",
+                      "confirm",
+                      "busy",
+                      "reasonLabel",
+                      "reasonRequired",
+                      "reasonMax"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "agencyName",
+              "statusLabel",
+              "statusTone",
+              "resolved",
+              "anaf",
+              "contact",
+              "sections",
+              "approve",
+              "reject"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "done",
+          "message",
+          "request"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "decideMobilePlatformSubscription",
+      "method": "POST",
+      "path": "/api/public/mobile/platform/subscriptions/$id",
+      "file": "src/routes/api/public/mobile/platform.subscriptions.$id.ts",
+      "summary": "Activează sau respinge o cerere de abonament, cu aceleași efecte ca pe site (perioada propusă de site, de azi). O cerere deja rezolvată nu se schimbă. Doar superadmin.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "id",
+          "decision"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "request": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "agencyName": {
+                "type": "string"
+              },
+              "requestedPlan": {
+                "type": "string"
+              },
+              "price": {
+                "type": "string"
+              },
+              "currentPlan": {
+                "type": "string"
+              },
+              "requester": {
+                "type": "string"
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "pending": {
+                "type": "boolean"
+              },
+              "statusLabel": {
+                "type": "string"
+              },
+              "statusTone": {
+                "type": "string",
+                "enum": [
+                  "waiting",
+                  "good",
+                  "bad",
+                  "quiet"
+                ]
+              },
+              "resolved": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "approve": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "question": {
+                        "type": "string"
+                      },
+                      "warning": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "confirm": {
+                        "type": "string"
+                      },
+                      "busy": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "question",
+                      "warning",
+                      "confirm",
+                      "busy"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reject": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "question": {
+                        "type": "string"
+                      },
+                      "warning": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "confirm": {
+                        "type": "string"
+                      },
+                      "busy": {
+                        "type": "string"
+                      },
+                      "reasonLabel": {
+                        "type": "string"
+                      },
+                      "reasonRequired": {
+                        "type": "boolean"
+                      },
+                      "reasonMax": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "question",
+                      "warning",
+                      "confirm",
+                      "busy",
+                      "reasonLabel",
+                      "reasonRequired",
+                      "reasonMax"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "agencyName",
+              "requestedPlan",
+              "price",
+              "currentPlan",
+              "requester",
+              "note",
+              "pending",
+              "statusLabel",
+              "statusTone",
+              "resolved",
+              "approve",
+              "reject"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "done",
+          "message",
+          "request"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "deleteMobileContacts",
       "method": "POST",
       "path": "/api/public/mobile/contacts/deletion",
@@ -13943,6 +14453,359 @@
       }
     },
     {
+      "name": "getMobilePlatformHome",
+      "method": "GET",
+      "path": "/api/public/mobile/platform",
+      "file": "src/routes/api/public/mobile/platform.ts",
+      "summary": "Acasă pentru administratorul de platformă: cererile de înscriere și de abonament în așteptare, tichetele nerezolvate și adresele paginilor SuperAdmin. Doar superadmin.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "registrations": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subscriptions": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tickets": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "links": {
+            "type": "object",
+            "properties": {
+              "agencies": {
+                "type": "string"
+              },
+              "users": {
+                "type": "string"
+              },
+              "tickets": {
+                "type": "string"
+              },
+              "portals": {
+                "type": "string"
+              },
+              "stats": {
+                "type": "string"
+              },
+              "web": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "agencies",
+              "users",
+              "tickets",
+              "portals",
+              "stats",
+              "web"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "registrations",
+          "subscriptions",
+          "tickets",
+          "links"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobilePlatformRegistration",
+      "method": "GET",
+      "path": "/api/public/mobile/platform/registrations/$id",
+      "file": "src/routes/api/public/mobile/platform.registrations.$id.ts",
+      "summary": "Detaliile unei cereri de înscriere: solicitantul, firma, starea la ANAF și ce se poate hotărî. Doar superadmin.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "agencyName": {
+            "type": "string"
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "statusTone": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "good",
+              "bad",
+              "quiet"
+            ]
+          },
+          "resolved": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "anaf": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "detail": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "waiting",
+                  "good",
+                  "bad",
+                  "quiet"
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "detail",
+              "tone"
+            ],
+            "additionalProperties": false
+          },
+          "contact": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "phone": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "email": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "phone",
+              "email"
+            ],
+            "additionalProperties": false
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "title",
+                "lines"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "approve": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string"
+                  },
+                  "warning": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "confirm": {
+                    "type": "string"
+                  },
+                  "busy": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "question",
+                  "warning",
+                  "confirm",
+                  "busy"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reject": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string"
+                  },
+                  "warning": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "confirm": {
+                    "type": "string"
+                  },
+                  "busy": {
+                    "type": "string"
+                  },
+                  "reasonLabel": {
+                    "type": "string"
+                  },
+                  "reasonRequired": {
+                    "type": "boolean"
+                  },
+                  "reasonMax": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "question",
+                  "warning",
+                  "confirm",
+                  "busy",
+                  "reasonLabel",
+                  "reasonRequired",
+                  "reasonMax"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "agencyName",
+          "statusLabel",
+          "statusTone",
+          "resolved",
+          "anaf",
+          "contact",
+          "sections",
+          "approve",
+          "reject"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileProfile",
       "method": "GET",
       "path": "/api/public/mobile/me",
@@ -13983,6 +14846,12 @@
             ]
           },
           "isAdmin": {
+            "type": "boolean"
+          },
+          "isPlatformAdmin": {
+            "type": "boolean"
+          },
+          "hasAgency": {
             "type": "boolean"
           }
         },
@@ -20757,6 +21626,42 @@
                       "type": "null"
                     }
                   ]
+                },
+                "platform": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "registration",
+                            "subscription"
+                          ]
+                        },
+                        "id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -21320,6 +22225,318 @@
         },
         "required": [
           "places"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobilePlatformRegistrations",
+      "method": "GET",
+      "path": "/api/public/mobile/platform/registrations",
+      "file": "src/routes/api/public/mobile/platform.registrations.ts",
+      "summary": "Cererile de înscriere în așteptare, cele mai noi întâi, cu starea firmei la ANAF. Doar superadmin.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "agencyName": {
+                  "type": "string"
+                },
+                "company": {
+                  "type": "string"
+                },
+                "contact": {
+                  "type": "string"
+                },
+                "requested": {
+                  "type": "string"
+                },
+                "anaf": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "anafWarning": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "agencyName",
+                "company",
+                "contact",
+                "requested",
+                "anaf",
+                "anafWarning"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "empty": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "description"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "requests",
+          "empty"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobilePlatformSubscriptions",
+      "method": "GET",
+      "path": "/api/public/mobile/platform/subscriptions",
+      "file": "src/routes/api/public/mobile/platform.subscriptions.ts",
+      "summary": "Cererile de abonament: toate cele în așteptare și cele mai noi rezolvate, cu planul cerut și cel actual. Doar superadmin.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "agencyName": {
+                  "type": "string"
+                },
+                "requestedPlan": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "string"
+                },
+                "currentPlan": {
+                  "type": "string"
+                },
+                "requester": {
+                  "type": "string"
+                },
+                "note": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "pending": {
+                  "type": "boolean"
+                },
+                "statusLabel": {
+                  "type": "string"
+                },
+                "statusTone": {
+                  "type": "string",
+                  "enum": [
+                    "waiting",
+                    "good",
+                    "bad",
+                    "quiet"
+                  ]
+                },
+                "resolved": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "approve": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "question": {
+                          "type": "string"
+                        },
+                        "warning": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "confirm": {
+                          "type": "string"
+                        },
+                        "busy": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "question",
+                        "warning",
+                        "confirm",
+                        "busy"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reject": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "question": {
+                          "type": "string"
+                        },
+                        "warning": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "confirm": {
+                          "type": "string"
+                        },
+                        "busy": {
+                          "type": "string"
+                        },
+                        "reasonLabel": {
+                          "type": "string"
+                        },
+                        "reasonRequired": {
+                          "type": "boolean"
+                        },
+                        "reasonMax": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "question",
+                        "warning",
+                        "confirm",
+                        "busy",
+                        "reasonLabel",
+                        "reasonRequired",
+                        "reasonMax"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "agencyName",
+                "requestedPlan",
+                "price",
+                "currentPlan",
+                "requester",
+                "note",
+                "pending",
+                "statusLabel",
+                "statusTone",
+                "resolved",
+                "approve",
+                "reject"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "pending": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "empty": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "description"
+            ],
+            "additionalProperties": false
+          },
+          "emptyAll": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "description"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "requests",
+          "pending",
+          "empty",
+          "emptyAll"
         ],
         "additionalProperties": false
       }
@@ -29368,7 +30585,8 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:f4d5fdbd0dfe164c93ca195b394ae1b7c87a7efc7811f8822dd5be0c6b62e197",
-    "src/lib/api-schemas/mobile.ts": "sha256:aa601c5afab8173248b0567f8363c0de1fb1e8b7ded3290af7e0e86242361b99",
+    "src/lib/api-schemas/mobile-platform.ts": "sha256:0e78f995e4375c99ea878066e2e4dc5e2e796f5edea95fb6b51bc6e13c4c7caf",
+    "src/lib/api-schemas/mobile.ts": "sha256:793a4fa8a3d5d48e8d908ff37b0ac70046ed1cffa0bf103d2c0bcc2e40d178fc",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -29464,6 +30682,8 @@
     "src/lib/mobile-links.ts": "sha256:dde877db8331f2172c3c8a516675124d75cec6de42efe56e9f3422cc3362b562",
     "src/lib/mobile-media.server.ts": "sha256:a618acae9ca58b9b8b37a0ff1a0d188dfb8fdf3b0d4787bb3400aafc57025a82",
     "src/lib/mobile-owner-listings.server.ts": "sha256:def00446206f093281993bd02be07e5e4fab363593bf43d672a685b4608d4000",
+    "src/lib/mobile-platform.server.ts": "sha256:fd0fe2729f649e654463098c0502c3fb03ecc8d508f60fb3345c7ea3d28afd4c",
+    "src/lib/mobile-platform.ts": "sha256:9ba22d54580cf4a993270f78f0781636408f8e55ec1d5e0e4f2b672050e09304",
     "src/lib/mobile-portals.server.ts": "sha256:77acc94fd6857ab64a90904f7496cf7b4fa1a4bd12dc1d5594f6baad2313cdb7",
     "src/lib/mobile-portals.ts": "sha256:4a5670c46477c22ffccbc32e267c561b3cca540f1618db848f6120347e7192d7",
     "src/lib/mobile-property.ts": "sha256:f80c0ef63fa50f7cf3c1ad1122c2c67c2ca3fd150c18d0dda00d890900c868ec",
@@ -29605,6 +30825,7 @@
     "src/lib/property-status.server.ts": "sha256:97088e28fc5c0dfa33298869bdb1abb0343125adc9419ec76102cb1cf97ebed1",
     "src/lib/property-taxonomy.ts": "sha256:6bbedf856ed733b053e0c7166826231d35b3963603f0093ef3b511477c58b35e",
     "src/lib/property-transaction.ts": "sha256:40d375ccea409e8ccd814adb447aa00c3b7f3b01e2860d4e7eb951444e489b1a",
+    "src/lib/registration-request-anaf.ts": "sha256:73f47896b856f31677703e1e8397d1a163d333352b5371fe0ce94b7b88383a8b",
     "src/lib/ro-normalize.ts": "sha256:f5620fe5a3037151ac659947d3b05d32461ea3046bb6aaaccab8d112ef28f06d",
     "src/lib/site-feed/agency-site.ts": "sha256:461ca740b8fcfd946e48c413a7e86e827e5f453796e1a10397c472035f8d8992",
     "src/lib/site-feed/auth.server.ts": "sha256:179c3f0abd0dac56609d342599de36b97b1c3f773b94a91e5e8974afbc335210",
@@ -29629,6 +30850,8 @@
     "src/lib/storage.ts": "sha256:a7c69cdb5f339664930815507bd1a0b118c05861177f4b1a49d13f249d1bcad4",
     "src/lib/subscription-expiry.server.ts": "sha256:e2572a0c961dfdf26559aa708288b2aceed3dafb6b3a09293687546de38f258b",
     "src/lib/subscription-expiry.ts": "sha256:abfe5b69292a80a647faab7de4e8156a7890b404f18af952e89346be93f076fc",
+    "src/lib/subscription-requests.ts": "sha256:04e08f6e875df9ae76e6d8bfbe74f0ca5d77708fe2928cd2d59b1bb542ad9aea",
+    "src/lib/subscription.ts": "sha256:411e729417238dcacdddbb9eab3a012cda45714ae1a41fe581425b4f147661ed",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
     "src/lib/support.ts": "sha256:8ec3d8a92f5349d39fd258f3509cd3e8ce7fe8bbba43ab1faf76ef801d61228f",
     "src/lib/user-profile.ts": "sha256:99dc0bfb1a7767d501ec77642516b4b0bcabdf37ac1ee47f2684e1e891702265",
@@ -29811,14 +31034,19 @@
     "src/routes/api/public/mobile/match-alerts.$id.ts": "sha256:400b4a0da77ba42542b54750b1ed4055bacc03497e7b47eca57e7e95694e4382",
     "src/routes/api/public/mobile/match-alerts.ts": "sha256:2788019cb4ddb8696f10832a9935ac09f40792639d121b7b5588bddd6e6de4d6",
     "src/routes/api/public/mobile/matches.ts": "sha256:5cdbbd4b5bce598e4a506c63639806816f4e2f5747cb1335ea422abf447bef88",
-    "src/routes/api/public/mobile/me.ts": "sha256:6d0006b5909a84092418a58f1844cf8601add49ed39983684253312ffaeaf8f2",
-    "src/routes/api/public/mobile/notifications.ts": "sha256:42694a60fccb7f42861ef170006b3397fef852082cf1fb6a5dcdf018ec112c29",
+    "src/routes/api/public/mobile/me.ts": "sha256:50b67d7c1ec7cae6e4bfb214c3f2b1b24a5c52b6ce52311dda13c822a0d4c0cd",
+    "src/routes/api/public/mobile/notifications.ts": "sha256:85facb852d3003f31724c10bdc7003e959676338627e5292747c6ab68170a0a3",
     "src/routes/api/public/mobile/owner-listings.$id.approach.ts": "sha256:80557e95cefd46ffa6db2cd8b716badd92b63b784de3661db7c3db931c7c7351",
     "src/routes/api/public/mobile/owner-listings.$id.comments.ts": "sha256:8218a8f2fc04c8c911d5ad192444903801e5cc36f727523a4bcfc65a01f88fab",
     "src/routes/api/public/mobile/owner-listings.$id.import.ts": "sha256:4c51b17feacd914cd81774421e65723058db2d11896cc8a86fd1ecd135a631a0",
     "src/routes/api/public/mobile/owner-listings.$id.ts": "sha256:9fcb5f7f5ce6a0d088535d709efa524dfaeb1183d7ce525e5d505dab86cd6d51",
     "src/routes/api/public/mobile/owner-listings.ts": "sha256:d158ca309d3f1ec22c4fa0039d5ffba0c6f9faa92d1142476b78b187b5fa6cfd",
     "src/routes/api/public/mobile/owner-places.ts": "sha256:7aae74a809d9428006d2efd08681c919209003978f6adbc3212770c6934a711f",
+    "src/routes/api/public/mobile/platform.registrations.$id.ts": "sha256:0a1e820fbe70e0dac7e4c0784c478b79f63e094fc29cf8df7656814902580a4b",
+    "src/routes/api/public/mobile/platform.registrations.ts": "sha256:66baa86f471757d732d4e86c3c10ee2721c66ae4202fadd4d40f7ff4e69b852e",
+    "src/routes/api/public/mobile/platform.subscriptions.$id.ts": "sha256:8e5304b12d02ddeba8e14194816721cd2ed17f057a573ae4bb1ee7b83ac284b2",
+    "src/routes/api/public/mobile/platform.subscriptions.ts": "sha256:ab03f2d7df947ffc1061dc351e8f1992e2db8d78a31dc525690bde27573ceb8f",
+    "src/routes/api/public/mobile/platform.ts": "sha256:0e8eb6d63dab9375603113412fde2c32efeb41df6d73b18de406071f3e6a5aee",
     "src/routes/api/public/mobile/properties.$id.autofill.ts": "sha256:8f2973328d32409e37a15d78e37bb45ecb5d49f0b2b05dfcd47c5dc8fa508ebf",
     "src/routes/api/public/mobile/properties.$id.check.ts": "sha256:72d6e9085dbd413b1972cd75e77a2d8954b262de96e495c586c6b39eeed6ddc1",
     "src/routes/api/public/mobile/properties.$id.form.ts": "sha256:3854fcfb7cf84b77db4ea4fc2c0ad96cdfdc987dd358ffdd1667c2c8dfa5620e",

@@ -182,6 +182,39 @@ export const HOME_ICONS = {
       { motion: "pop", origin: [19.5, 4.5], shapes: [{ t: "circle", paint: "b", cx: 19.5, cy: 4.5, r: 3 }] },
     ],
   },
+  // The administrator's functions (the model's „Administrator platformă” account).
+  inb: {
+    c1: "#ff9f5a",
+    c2: "#dd5a12",
+    layers: [
+      { motion: "up", origin: [12, 7.75], shapes: [{ t: "path", paint: "b", d: "M10.500 2h3v6H17l-5 5.500L7 8h3.500z" }] },
+      { motion: null, shapes: [{ t: "path", paint: "a", d: "M2 13h5.500a4.500 4.500 0 0 0 9 0H22v6a2.500 2.500 0 0 1-2.500 2.500h-15A2.500 2.500 0 0 1 2 19z" }] },
+    ],
+  },
+  abo: {
+    c1: "#f2c464",
+    c2: "#a86f14",
+    layers: [
+      { motion: "up", origin: [12, 10], shapes: [{ t: "path", paint: "a", d: "m2 6 5.500 5L12 3l4.500 8L22 6l-2 11H4z" }] },
+      { motion: null, shapes: [{ t: "rect", paint: "b", x: 4, y: 18.5, width: 16, height: 3, rx: 1 }] },
+    ],
+  },
+  por: {
+    c1: "#4fd1a5",
+    c2: "#0d8a62",
+    layers: [
+      { motion: null, shapes: [{ t: "circle", paint: "b", cx: 12, cy: 12, r: 10 }] },
+      { motion: "draw", origin: [12, 12], dash: 64.1, shapes: [{ t: "path", paint: "sa", d: "M2.500 12h19M12 2c-6 6-6 14 0 20 6-6 6-14 0-20z" }] },
+    ],
+  },
+  web: {
+    c1: "#8fd0c4",
+    c2: "#2f7d72",
+    layers: [
+      { motion: null, shapes: [{ t: "rect", paint: "b", x: 2, y: 3, width: 20, height: 18, rx: 3 }, { t: "path", paint: "a", d: "M5 3h14a3 3 0 0 1 3 3v2H2V6a3 3 0 0 1 3-3z" }] },
+      { motion: "r", origin: [12.5, 15], shapes: [{ t: "path", paint: "sa", d: "m10 17.500 5-5m-4 0h4v4" }] },
+    ],
+  },
 } satisfies Record<string, HomeIconArt>;
 
 export type HomeIconId = keyof typeof HOME_ICONS;
@@ -205,6 +238,14 @@ export const HOME_ICON_OF: Record<string, HomeIconId> = {
   "team": "usr",
   "tickets": "tic",
   "notification-settings": "bel",
+  "platform-registrations": "inb",
+  "platform-subscriptions": "abo",
+  "platform-tickets": "tic",
+  "platform-portals": "por",
+  "platform-agencies": "age",
+  "platform-users": "usr",
+  "platform-stats": "rap",
+  "platform-web": "web",
 };
 
 /** The side of the tile, its corner, the size of the drawing inside it and the grid the drawing is made on. */

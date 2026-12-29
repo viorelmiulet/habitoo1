@@ -35,21 +35,10 @@ export const cancelSubscriptionRequest = createServerFn({ method: "POST" }).midd
   return { ok: true };
 });
 export const listSubscriptionRequests = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  const { data: allowed, error: roleError } = await context.supabase.rpc("is_superadmin");
-  if (roleError || !allowed) throw new Error("Acces rezervat superadminului.");
-  const { data, error } = await context.supabase.from("subscription_requests").select("*, organizations(name, legacy_price_plan)").order("requested_at", { ascending: false }).limit(500);
-  if (error) throw new Error(error.message);
-  const ids = [...new Set((data ?? []).map(r => r.requested_by))];
-  const profiles = ids.length ? await context.supabase.from("profiles").select("id, full_name").in("id", ids) : { data: [], error: null };
-  if (profiles.error) throw new Error(profiles.error.message);
-  const names = new Map((profiles.data ?? []).map(p => [p.id, p.full_name]));
-  const { subscriptionEmailEvidence } = await import("./subscription-request-email.server");
-  const emails = await subscriptionEmailEvidence((data ?? []).map(r => r.id));
-  return (data ?? []).map(r => ({ ...r, email: emails.get(r.id) ?? null, organizationName: r.organizations?.name ?? "Agenție", legacyPricePlan: r.organizations?.legacy_price_plan ?? null, requestedByName: names.get(r.requested_by) ?? "Administrator agenție" }));
+  const { listSubscriptionRequestsCore } = await import("./subscription-requests.server");
+  return listSubscriptionRequestsCore(context.supabase);
 });
 export const resolveSubscriptionRequest = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => subscriptionResolutionSchema.parse(input)).handler(async ({ data, context }) => {
-  await assertNoActiveImpersonation(context.userId);
-  const { error } = await context.supabase.rpc("resolve_subscription_request", { _request: data.requestId, _status: data.status, _starts: data.starts, _expires: data.expires, _reason: data.reason });
-  if (error) throw new Error(error.message);
-  return { ok: true };
+  const { resolveSubscriptionRequestCore } = await import("./subscription-requests.server");
+  return resolveSubscriptionRequestCore(context.supabase, context.userId, data);
 });

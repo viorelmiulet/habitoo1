@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 import { ListNotificationsInput, ListNotificationsOutput } from "@/lib/api-schemas/mobile";
 import { apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { phoneLinkBase } from "@/lib/mobile-links";
+import { notificationPlatform } from "@/lib/mobile-platform";
 import {
   NON_PORTAL_NOTIFICATION_FILTER,
   NOTIFICATION_TYPE_FILTER,
@@ -139,6 +140,7 @@ export const Route = createFileRoute("/api/public/mobile/notifications")({
                 collaboration: notificationCollaboration(row.link),
                 display: notificationDisplay(row),
                 ticket: notificationTicket(row.link),
+                platform: notificationPlatform(row.link),
               };
             }),
             hasMore: rows.length > NOTIFICATIONS_PAGE,

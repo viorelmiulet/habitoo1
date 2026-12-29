@@ -1094,3 +1094,8 @@ Ordinea aleasă (19 dec 2026): Clienți și potriviri → Calendar și activită
 - [x] Antet unic, filtre rapide, carduri de proprietate, tablă de lead-uri pe etape, forma comună a cardurilor și ferestrelor; capturi alăturate cu modelul; teste noi.
 - [ ] Verificarea în aplicația reală cu un cont: nefăcută, la cererea proprietarului (fără contul lui).
 - [x] Publicare cerută după WB3: cerută la 29 dec 2026, versiunea e4fc2939.
+
+## SA1 — Administratorul de platformă în aplicația de telefon
+- [x] Rolul vine de la server, ecran de verificare și „Reîncearcă”, Acasă de administrator după model, Cereri de înscriere și Cereri abonament cu confirmare, trecerea la agenția proprie din Cont, notificarea de abonament deschide cererea; teste noi.
+- [ ] Verificarea pe un telefon real și cu un cont real de superadmin: nefăcută (fără contul proprietarului).
+- [ ] SA2: Agenții, Utilizatori, Tichete, Activări portaluri și Statistici pe telefon (până atunci deschid site-ul).

@@ -25,16 +25,6 @@ export const getMenuCounts = createServerFn({ method: "POST" })
     }
     const support = await import("@/lib/support.server");
     if (!(await support.isSuperadmin(context as never))) return {};
-    const admin = await support.loadAdmin();
-    const { data: demo, error } = await admin.from("organizations").select("id").eq("is_demo", true);
-    if (error) return {};
-    const demoIds = (demo ?? []).map((row) => row.id);
-    // Rândurile fără agenție (cererile de înscriere noi) rămân incluse, ca pe „Acasă platformă”.
-    const real = <T extends { or: (filter: string) => T }>(query: T): T =>
-      demoIds.length ? query.or(`organization_id.is.null,organization_id.not.in.(${demoIds.join(",")})`) : query;
-    return collectCounts({
-      registrations: () => real(admin.from("agency_registration_requests").select("id", { count: "exact", head: true }).eq("status", "pending")),
-      subscriptions: () => real(admin.from("subscription_requests").select("id", { count: "exact", head: true }).eq("status", "pending")),
-      tickets: () => real(admin.from("support_tickets").select("id", { count: "exact", head: true }).in("status", ["open", "in_progress"])),
-    });
+    const { readPlatformCounts } = await import("@/lib/platform-counts.server");
+    return readPlatformCounts();
   });

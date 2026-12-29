@@ -1347,6 +1347,103 @@ export function decideMobileHabiAction(input: DecideMobileHabiActionInput): Prom
   return api.post<DecideMobileHabiActionOutput>(`/api/public/mobile/habi/decision`, input).then((data) => _knownEnums(data, {"props":{"approval":{"anyOf":{"object":{"props":{"source":{"enum":["crm","manager"]}}}}}}}) as DecideMobileHabiActionOutput);
 }
 
+export interface DecideMobilePlatformRegistrationInput {
+  id: string;
+  decision: "approve" | "reject";
+  reason?: string;
+}
+export interface DecideMobilePlatformRegistrationOutput {
+  done: boolean;
+  message: string;
+  request: {
+    id: string;
+    agencyName: string;
+    statusLabel: string;
+    statusTone: "waiting" | "good" | "bad" | "quiet" | "__unknown__";
+    resolved: string | null;
+    anaf: {
+      label: string;
+      detail: string | null;
+      tone: "waiting" | "good" | "bad" | "quiet" | "__unknown__";
+    };
+    contact: {
+      name: string;
+      phone: string | null;
+      email: string | null;
+    };
+    sections: {
+      title: string;
+      lines: {
+        label: string;
+        value: string;
+      }[];
+    }[];
+    approve: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+    } | null;
+    reject: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+      reasonLabel: string;
+      reasonRequired: boolean;
+      reasonMax: number;
+    } | null;
+  };
+}
+/** Aprobă sau respinge o cerere de înscriere, cu aceleași efecte ca pe site. O cerere deja rezolvată nu se schimbă: răspunsul spune de cine. Doar superadmin. */
+export function decideMobilePlatformRegistration(input: DecideMobilePlatformRegistrationInput): Promise<DecideMobilePlatformRegistrationOutput> {
+  const { id, ...rest } = input;
+  return api.post<DecideMobilePlatformRegistrationOutput>(`/api/public/mobile/platform/registrations/${encodeURIComponent(String(id))}`, rest).then((data) => _knownEnums(data, {"props":{"request":{"props":{"statusTone":{"enum":["waiting","good","bad","quiet"]},"anaf":{"props":{"tone":{"enum":["waiting","good","bad","quiet"]}}}}}}}) as DecideMobilePlatformRegistrationOutput);
+}
+
+export interface DecideMobilePlatformSubscriptionInput {
+  id: string;
+  decision: "approve" | "reject";
+  reason?: string;
+}
+export interface DecideMobilePlatformSubscriptionOutput {
+  done: boolean;
+  message: string;
+  request: {
+    id: string;
+    agencyName: string;
+    requestedPlan: string;
+    price: string;
+    currentPlan: string;
+    requester: string;
+    note: string | null;
+    pending: boolean;
+    statusLabel: string;
+    statusTone: "waiting" | "good" | "bad" | "quiet" | "__unknown__";
+    resolved: string | null;
+    approve: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+    } | null;
+    reject: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+      reasonLabel: string;
+      reasonRequired: boolean;
+      reasonMax: number;
+    } | null;
+  };
+}
+/** Activează sau respinge o cerere de abonament, cu aceleași efecte ca pe site (perioada propusă de site, de azi). O cerere deja rezolvată nu se schimbă. Doar superadmin. */
+export function decideMobilePlatformSubscription(input: DecideMobilePlatformSubscriptionInput): Promise<DecideMobilePlatformSubscriptionOutput> {
+  const { id, ...rest } = input;
+  return api.post<DecideMobilePlatformSubscriptionOutput>(`/api/public/mobile/platform/subscriptions/${encodeURIComponent(String(id))}`, rest).then((data) => _knownEnums(data, {"props":{"request":{"props":{"statusTone":{"enum":["waiting","good","bad","quiet"]}}}}}) as DecideMobilePlatformSubscriptionOutput);
+}
+
 export interface DeleteMobileContactsInput {
   /**
    * @minItems 1
@@ -2854,12 +2951,80 @@ export function getMobileOwnerListing(input: GetMobileOwnerListingInput): Promis
   return api.get<GetMobileOwnerListingOutput>(`/api/public/mobile/owner-listings/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
+export interface GetMobilePlatformHomeOutput {
+  registrations: number | null;
+  subscriptions: number | null;
+  tickets: number | null;
+  links: {
+    agencies: string;
+    users: string;
+    tickets: string;
+    portals: string;
+    stats: string;
+    web: string;
+  };
+}
+/** Acasă pentru administratorul de platformă: cererile de înscriere și de abonament în așteptare, tichetele nerezolvate și adresele paginilor SuperAdmin. Doar superadmin. */
+export function getMobilePlatformHome(): Promise<GetMobilePlatformHomeOutput> {
+  return api.get<GetMobilePlatformHomeOutput>(`/api/public/mobile/platform`);
+}
+
+export interface GetMobilePlatformRegistrationInput {
+  id: string;
+}
+export interface GetMobilePlatformRegistrationOutput {
+  id: string;
+  agencyName: string;
+  statusLabel: string;
+  statusTone: "waiting" | "good" | "bad" | "quiet" | "__unknown__";
+  resolved: string | null;
+  anaf: {
+    label: string;
+    detail: string | null;
+    tone: "waiting" | "good" | "bad" | "quiet" | "__unknown__";
+  };
+  contact: {
+    name: string;
+    phone: string | null;
+    email: string | null;
+  };
+  sections: {
+    title: string;
+    lines: {
+      label: string;
+      value: string;
+    }[];
+  }[];
+  approve: {
+    question: string;
+    warning: string | null;
+    confirm: string;
+    busy: string;
+  } | null;
+  reject: {
+    question: string;
+    warning: string | null;
+    confirm: string;
+    busy: string;
+    reasonLabel: string;
+    reasonRequired: boolean;
+    reasonMax: number;
+  } | null;
+}
+/** Detaliile unei cereri de înscriere: solicitantul, firma, starea la ANAF și ce se poate hotărî. Doar superadmin. */
+export function getMobilePlatformRegistration(input: GetMobilePlatformRegistrationInput): Promise<GetMobilePlatformRegistrationOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobilePlatformRegistrationOutput>(`/api/public/mobile/platform/registrations/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"statusTone":{"enum":["waiting","good","bad","quiet"]},"anaf":{"props":{"tone":{"enum":["waiting","good","bad","quiet"]}}}}}) as GetMobilePlatformRegistrationOutput);
+}
+
 export interface GetMobileProfileOutput {
   userId: string;
   name: string;
   email: string | null;
   agencyName: string | null;
   isAdmin: boolean;
+  isPlatformAdmin?: boolean;
+  hasAgency?: boolean;
 }
 /** Agentul autentificat și agenția lui. */
 export function getMobileProfile(): Promise<GetMobileProfileOutput> {
@@ -4194,6 +4359,10 @@ export interface ListMobileNotificationsOutput {
     ticket?: {
       id: string | null;
     } | null;
+    platform?: {
+      kind: "registration" | "subscription" | "__unknown__";
+      id: string | null;
+    } | null;
   }[];
   hasMore: boolean;
   unread: number;
@@ -4215,7 +4384,7 @@ export interface ListMobileNotificationsOutput {
 }
 /** Notificările agentului, aceleași ca pe site, cele mai noi întâi. */
 export function listMobileNotifications(input: ListMobileNotificationsInput = {}): Promise<ListMobileNotificationsOutput> {
-  return api.get<ListMobileNotificationsOutput>(`/api/public/mobile/notifications` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"notifications":{"items":{"props":{"kind":{"enum":["lead","match","activity","portal","other"]},"opens":{"anyOf":{"object":{"props":{"screen":{"enum":["property","portals","request","contact","lead","leads","matches"]}}}}},"display":{"props":{"tone":{"enum":["success","error","info","neutral"]}}}}}},"portalDays":{"anyOf":{"array":{"items":{"props":{"kind":{"enum":["failed","republished","published"]}}}}}}}}) as ListMobileNotificationsOutput);
+  return api.get<ListMobileNotificationsOutput>(`/api/public/mobile/notifications` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"notifications":{"items":{"props":{"kind":{"enum":["lead","match","activity","portal","other"]},"opens":{"anyOf":{"object":{"props":{"screen":{"enum":["property","portals","request","contact","lead","leads","matches"]}}}}},"display":{"props":{"tone":{"enum":["success","error","info","neutral"]}}},"platform":{"anyOf":{"object":{"props":{"kind":{"enum":["registration","subscription"]}}}}}}}},"portalDays":{"anyOf":{"array":{"items":{"props":{"kind":{"enum":["failed","republished","published"]}}}}}}}}) as ListMobileNotificationsOutput);
 }
 
 export interface ListMobileOwnerListingCommentsInput {
@@ -4314,6 +4483,70 @@ export interface ListMobileOwnerPlacesOutput {
 /** Un nivel din „Localități și zone” pentru Anunțuri particulari: județele, ce e sub un loc ales sau rezultatele unei căutări, cu numărul de anunțuri. */
 export function listMobileOwnerPlaces(input: ListMobileOwnerPlacesInput = {}): Promise<ListMobileOwnerPlacesOutput> {
   return api.get<ListMobileOwnerPlacesOutput>(`/api/public/mobile/owner-places` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface ListMobilePlatformRegistrationsOutput {
+  requests: {
+    id: string;
+    agencyName: string;
+    company: string;
+    contact: string;
+    requested: string;
+    anaf: string | null;
+    anafWarning: boolean;
+  }[];
+  empty: {
+    title: string;
+    description: string;
+  };
+}
+/** Cererile de înscriere în așteptare, cele mai noi întâi, cu starea firmei la ANAF. Doar superadmin. */
+export function listMobilePlatformRegistrations(): Promise<ListMobilePlatformRegistrationsOutput> {
+  return api.get<ListMobilePlatformRegistrationsOutput>(`/api/public/mobile/platform/registrations`);
+}
+
+export interface ListMobilePlatformSubscriptionsOutput {
+  requests: {
+    id: string;
+    agencyName: string;
+    requestedPlan: string;
+    price: string;
+    currentPlan: string;
+    requester: string;
+    note: string | null;
+    pending: boolean;
+    statusLabel: string;
+    statusTone: "waiting" | "good" | "bad" | "quiet" | "__unknown__";
+    resolved: string | null;
+    approve: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+    } | null;
+    reject: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+      reasonLabel: string;
+      reasonRequired: boolean;
+      reasonMax: number;
+    } | null;
+  }[];
+  pending: number;
+  empty: {
+    title: string;
+    description: string;
+  };
+  emptyAll: {
+    title: string;
+    description: string;
+  };
+}
+/** Cererile de abonament: toate cele în așteptare și cele mai noi rezolvate, cu planul cerut și cel actual. Doar superadmin. */
+export function listMobilePlatformSubscriptions(): Promise<ListMobilePlatformSubscriptionsOutput> {
+  return api.get<ListMobilePlatformSubscriptionsOutput>(`/api/public/mobile/platform/subscriptions`).then((data) => _knownEnums(data, {"props":{"requests":{"items":{"props":{"statusTone":{"enum":["waiting","good","bad","quiet"]}}}}}}) as ListMobilePlatformSubscriptionsOutput);
 }
 
 export interface ListMobilePropertiesInput {

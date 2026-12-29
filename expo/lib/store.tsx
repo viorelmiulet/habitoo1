@@ -56,6 +56,12 @@ import {
   getMobileContact,
   getMobileLead,
   getMobileProfile,
+  getMobilePlatformHome,
+  getMobilePlatformRegistration,
+  listMobilePlatformRegistrations,
+  listMobilePlatformSubscriptions,
+  decideMobilePlatformRegistration,
+  decideMobilePlatformSubscription,
   getMobileProperty,
   getMobileRequest,
   listMobileContacts,
@@ -198,7 +204,11 @@ import { type DevelopmentCandidate, type DevelopmentDetail, type DevelopmentFilt
 import { sampleCollabClients, sampleCollabImport, sampleCollabMessage, sampleCollabOffer, sampleCollabOffers, sampleCollabOverview, sampleCollabPropose, sampleCollabProposals, sampleCollabStatus, sampleCollabThread } from "./sample-data";
 import { type CollabClient, type CollabFilters, collabFilterInput, type CollabImportResult, type CollabOfferDetail, type CollabOfferPage, type CollabOverview, collabProblem, type CollabProposals, type CollabTab, type CollabThread, NO_COLLAB_FILTERS } from "./collaboration";
 import { sampleContractCancel, sampleContractDetail, sampleContractDocument, sampleContractList, sampleContractReview, sampleContractSend, sampleContractSignHere } from "./sample-data";
-import { isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleArgusContact, sampleArgusListing, sampleArgusPage, sampleArgusPlaces, sampleArgusStatus, sampleArgusTypes, sampleOwnerComments, sampleOwnerListing, sampleOwnerPage, sampleOwnerPlaces, sampleSuggestions, sampleSummary, sampleNotices, sampleNoticePage, sampleContactDetail,
+import type { PlatformDecision, PlatformHome, PlatformRegistration, PlatformRegistrationDecision, PlatformRegistrations, PlatformSubscriptionDecision, PlatformSubscriptions } from "./platform";
+import { samplePlatformHome, samplePlatformProfile, samplePlatformRegistration, samplePlatformRegistrationDecide, samplePlatformRegistrations, samplePlatformSubscriptionDecide, samplePlatformSubscriptions } from "./sample-platform";
+import { workspaceOf } from "./workspace";
+import { workspaceChoice, workspaceChoiceReady } from "./workspace-store";
+import { isSamplePlatform, isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleArgusContact, sampleArgusListing, sampleArgusPage, sampleArgusPlaces, sampleArgusStatus, sampleArgusTypes, sampleOwnerComments, sampleOwnerListing, sampleOwnerPage, sampleOwnerPlaces, sampleSuggestions, sampleSummary, sampleNotices, sampleNoticePage, sampleContactDetail,
   sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleStageCounts, sampleViewings } from "./sample-data";
 import { startOfDay, type Viewing } from "./schedule";
 
@@ -442,6 +452,13 @@ type Store = {
   /** Saves the changed fields and series; a newly chosen logo is uploaded first and saved with them. */
   saveAgencySettings: (input: Omit<SaveMobileAgencySettingsInput, "logoPath">, logo: PickedPhoto | null) => Promise<{ settings: AgencySettings; message: string }>;
   fetchTickets: () => Promise<Tickets>;
+  /** The platform administrator's Acasă and requests; the CRM refuses every one of them to an agency account. */
+  fetchPlatformHome: () => Promise<PlatformHome>;
+  fetchPlatformRegistrations: () => Promise<PlatformRegistrations>;
+  fetchPlatformRegistration: (id: string) => Promise<PlatformRegistration>;
+  decidePlatformRegistration: (id: string, decision: PlatformDecision, reason: string) => Promise<PlatformRegistrationDecision>;
+  fetchPlatformSubscriptions: () => Promise<PlatformSubscriptions>;
+  decidePlatformSubscription: (id: string, decision: PlatformDecision, reason: string) => Promise<PlatformSubscriptionDecision>;
   fetchTicket: (id: string) => Promise<Ticket>;
   /** Opens a ticket: the pictures are measured and uploaded first, then the ticket is sent under the same key. */
   createTicket: (input: CreateMobileTicketInput, images: TicketImage[], limits: TicketLimits, onStage?: (stage: "upload" | "send") => void) => Promise<{ id: string; message: string; repeated: boolean }>;
@@ -519,6 +536,15 @@ export function resultsLoadProblem(error: unknown, what: Parameters<typeof resul
 /** Why an Agenți, Setări agenție or Tichete screen could not load. */
 export function adminLoadProblem(error: unknown, what: Parameters<typeof adminProblem>[1]): OwnerProblem {
   return adminProblem(problemKind(error), what, serverSentence(error));
+}
+
+/** Why an administrator's screen could not load: the CRM's sentence when it wrote one (a refusal to an agency account), else a short text per situation. */
+export function platformLoadProblem(error: unknown, what: "requests" | "request"): OwnerProblem {
+  const found = problemKind(error);
+  const kind: OwnerProblem["kind"] = found === "offline" || found === "access" || found === "session" || found === "preview" ? found : found === "missing" ? "gone" : "server";
+  const title =
+    kind === "offline" ? "Fără internet" : kind === "access" ? "Fără acces" : kind === "session" ? "Sesiune expirată" : kind === "gone" ? "Cererea nu mai există" : kind === "preview" ? "Previzualizare fără date" : what === "request" ? "Cererea nu a putut fi încărcată" : "Cererile nu au putut fi încărcate";
+  return { kind, title, message: serverSentence(error) ?? problemText(error, "Verifică internetul și încearcă din nou."), retry: kind !== "access" && kind !== "gone" && kind !== "preview" };
 }
 
 /** What a failed send says: the phone's own sentence (a picture too large), else the CRM's, else the screen's. */
@@ -776,7 +802,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       if (isSampleData()) {
         // Store screenshots: made-up records in place of the CRM and the signed-in account.
         const sample = sampleProperties();
-        setProfile(sampleProfile);
+        setProfile(isSamplePlatform() ? samplePlatformProfile : sampleProfile);
         setProperties(sample);
         remember(sample);
         setLeads(sampleLeads());
@@ -793,9 +819,15 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       }
       if (!quiet) setState("loading");
       try {
-        const me = await getMobileProfile();
+        const [me] = await Promise.all([getMobileProfile(), workspaceChoiceReady()]);
         if (mine !== session.current) return;
         setProfile(me);
+        // The platform administrator's interface reads nothing of an agency: its screens ask the CRM themselves.
+        if (workspaceOf(me, workspaceChoice(me.userId)) === "platform") {
+          setProblem(null);
+          setState("ready");
+          return;
+        }
         await Promise.all([fetchViewings(), fetchLeads(0), fetchProperties(filterRef.current, 0)]);
         if (leadStageRef.current) void fetchStageLeads(leadStageRef.current, 0, true);
         if (clientsLoaded.current) void fetchClients(true);
@@ -1594,6 +1626,21 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     return saveMobileAgencySettings({ ...input, ...(logoPath ? { logoPath } : {}) });
   }, []);
   const fetchTickets = useCallback(async () => (isSampleData() ? sampleTickets() : getMobileTickets()), []);
+  const fetchPlatformHome = useCallback(async () => (isSampleData() ? samplePlatformHome() : getMobilePlatformHome()), []);
+  const fetchPlatformRegistrations = useCallback(async () => (isSampleData() ? samplePlatformRegistrations() : listMobilePlatformRegistrations()), []);
+  const fetchPlatformRegistration = useCallback(async (id: string) => (isSampleData() ? samplePlatformRegistration(id) : getMobilePlatformRegistration({ id })), []);
+  // A reason is sent only when one was written; the CRM decides again whether the request can still be answered.
+  const decidePlatformRegistration = useCallback(
+    async (id: string, decision: PlatformDecision, reason: string) =>
+      isSampleData() ? samplePlatformRegistrationDecide(id, decision, reason) : decideMobilePlatformRegistration({ id, decision, ...(reason.trim() ? { reason: reason.trim() } : {}) }),
+    [],
+  );
+  const fetchPlatformSubscriptions = useCallback(async () => (isSampleData() ? samplePlatformSubscriptions() : listMobilePlatformSubscriptions()), []);
+  const decidePlatformSubscription = useCallback(
+    async (id: string, decision: PlatformDecision, reason: string) =>
+      isSampleData() ? samplePlatformSubscriptionDecide(id, decision, reason) : decideMobilePlatformSubscription({ id, decision, ...(reason.trim() ? { reason: reason.trim() } : {}) }),
+    [],
+  );
   const fetchTicket = useCallback(async (id: string) => (isSampleData() ? sampleTicket(id) : getMobileTicket({ id })), []);
   // The pictures of a message: each is measured before anything is sent, then goes to the address the CRM prepared for it.
   const sendTicketImages = useCallback(async (ticketId: string, messageId: string, images: TicketImage[], limits: TicketLimits) => {
@@ -1898,6 +1945,12 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       fetchAgencySettings,
       saveAgencySettings,
       fetchTickets,
+      fetchPlatformHome,
+      fetchPlatformRegistrations,
+      fetchPlatformRegistration,
+      decidePlatformRegistration,
+      fetchPlatformSubscriptions,
+      decidePlatformSubscription,
       fetchTicket,
       createTicket,
       replyTicket,
@@ -1941,7 +1994,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       createContract,
       saveContractInventory,
     }),
-    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchCommissions, fetchCommission, fetchCommissionForm, saveCommission, setCommissionStatus, fetchCommissionReport, fetchGoals, saveGoal, fetchTeam, fetchTeamMember, setTeamMemberActive, inviteAgent, fetchAgencySettings, saveAgencySettings, fetchTickets, fetchTicket, createTicket, replyTicket, fetchReports, fetchStudio, startStudio, refreshStudioItem, deleteStudioItem, fetchFloorPlans, startFloorPlan, fetchFloorPlan, deleteFloorPlan, fetchClips, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, inboxReady, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchCommissions, fetchCommission, fetchCommissionForm, saveCommission, setCommissionStatus, fetchCommissionReport, fetchGoals, saveGoal, fetchTeam, fetchTeamMember, setTeamMemberActive, inviteAgent, fetchAgencySettings, saveAgencySettings, fetchTickets, fetchPlatformHome, fetchPlatformRegistrations, fetchPlatformRegistration, decidePlatformRegistration, fetchPlatformSubscriptions, decidePlatformSubscription, fetchTicket, createTicket, replyTicket, fetchReports, fetchStudio, startStudio, refreshStudioItem, deleteStudioItem, fetchFloorPlans, startFloorPlan, fetchFloorPlan, deleteFloorPlan, fetchClips, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, inboxReady, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

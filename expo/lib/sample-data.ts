@@ -20,10 +20,17 @@ import type { Development, DevelopmentCandidate, DevelopmentDetail, DevelopmentF
 import { type CollabClient, type CollabFilters, type CollabImportResult, type CollabOffer, type CollabOfferDetail, type CollabOfferPage, type CollabOverview, type CollabProposal, type CollabProposals, type CollabThread, collabNumber } from "./collaboration";
 
 let on = false;
+/** `lovable-sample-data=2`: the made-up records of a platform administrator (lib/sample-platform.ts). */
+let platform = false;
 const listeners = new Set<() => void>();
 
 export function isSampleData(): boolean {
   return on;
+}
+
+/** Whether the made-up account is a platform administrator. */
+export function isSamplePlatform(): boolean {
+  return on && platform;
 }
 
 export function subscribeSampleData(listener: () => void): () => void {
@@ -35,11 +42,13 @@ export function subscribeSampleData(listener: () => void): () => void {
 
 /** Reads the switch from a link; a link without it changes nothing. */
 export function applySampleDataLink(url: string | null | undefined): void {
-  const match = /[?&]lovable-sample-data=([01])\b/.exec(url ?? "");
+  const match = /[?&]lovable-sample-data=([012])\b/.exec(url ?? "");
   if (!match) return;
-  const next = match[1] === "1";
-  if (next === on) return;
+  const next = match[1] !== "0";
+  const nextPlatform = match[1] === "2";
+  if (next === on && nextPlatform === platform) return;
   on = next;
+  platform = nextPlatform;
   for (const listener of listeners) listener();
 }
 
