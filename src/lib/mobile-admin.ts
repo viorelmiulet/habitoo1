@@ -17,6 +17,7 @@ import {
   type SupportTicketRow,
 } from "@/lib/support";
 import { normalizeRoMobile } from "@/lib/user-profile";
+import { vatLines } from "@/lib/company-vat";
 
 /* ---------------------------------- Agenți ---------------------------------- */
 
@@ -160,7 +161,7 @@ export function changedColumns<T extends Record<string, unknown>>(before: T, aft
 export type SeriesRow = { kind: string; series: string | null; next_number: number | null };
 
 export function toMobileAgencySettings(input: {
-  org: (Partial<Record<keyof AgencyIdentityForm, string | null>> & { cui?: string | null; plan?: string | null }) | null;
+  org: (Partial<Record<keyof AgencyIdentityForm, string | null>> & { cui?: string | null; plan?: string | null; company_vat_payer?: boolean | null }) | null;
   series: SeriesRow[];
   logoUrl: string | null;
   canEdit: boolean;
@@ -174,7 +175,7 @@ export function toMobileAgencySettings(input: {
       {
         title: "Date firmă",
         description: "Datele oficiale ale firmei și reprezentantul legal.",
-        lines: input.org?.cui ? [{ label: "CUI", value: input.org.cui }] : [],
+        lines: input.org?.cui ? [{ label: "CUI", value: input.org.cui }, ...vatLines(input.org)] : [],
         fields: [FIELD("name", "Numele agenției", form), FIELD("legalRepresentative", "Reprezentant legal", form), FIELD("legalRepresentativeTitle", "Funcția reprezentantului", form)],
       },
       {

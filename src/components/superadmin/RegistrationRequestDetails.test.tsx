@@ -45,6 +45,8 @@ const base: Details = {
     companyStatus: "inactiva",
     companyStatusSince: "2021-12-07",
     companyVerifiedAt: "2026-10-04T08:00:00Z",
+    vatPayer: true,
+    fullSeat: "București, Sector 1, Str. Lămâiului, nr. 4",
   },
   organization: {
     id: "org-1",
@@ -73,6 +75,10 @@ describe("RegistrationRequestDetails", () => {
     expect(text).toContain("Firmă (ANAF și organizație)");
     expect(text).toContain("EXPERT REAL ESTATE SRL");
     expect(text).toContain("Inactivă");
+    // TV2: starea de TVA, codul de TVA și sediul complet.
+    expect(text).toContain("Plătitor de TVA");
+    expect(text).toContain("RO40930967");
+    expect(text).toContain("București, Sector 1, Str. Lămâiului, nr. 4");
     expect(text).toContain("Organizație creată");
     expect(text).toContain("Activată"); // colaborare
     expect(text).toContain("3"); // utilizatori

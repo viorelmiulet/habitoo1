@@ -8356,6 +8356,7 @@ export type Database = {
           company_inactive_since: string | null
           company_status: string | null
           company_sync_attempted_at: string | null
+          company_vat_payer: boolean | null
           company_verified_at: string | null
           contract_inventory_defaults: NonNullable<Json>
           county: string | null
@@ -8441,6 +8442,7 @@ export type Database = {
           company_inactive_since?: string | null
           company_status?: string | null
           company_sync_attempted_at?: string | null
+          company_vat_payer?: boolean | null
           company_verified_at?: string | null
           contract_inventory_defaults?: NonNullable<Json>
           county?: string | null
@@ -8521,6 +8523,7 @@ export type Database = {
           company_inactive_since?: string | null
           company_status?: string | null
           company_sync_attempted_at?: string | null
+          company_vat_payer?: boolean | null
           company_verified_at?: string | null
           contract_inventory_defaults?: NonNullable<Json>
           county?: string | null

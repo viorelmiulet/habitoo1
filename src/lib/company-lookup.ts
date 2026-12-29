@@ -245,8 +245,8 @@ const ORG_FIELD_FROM_COMPANY: Array<[keyof OrgCompanyRow, keyof CompanyInfo, str
 const empty = (v: unknown) => !String(v ?? "").trim();
 
 /** Doar câmpurile goale ale organizației; ce a editat utilizatorul nu se suprascrie. */
-export function buildOrgSyncPatch(org: OrgCompanyRow, c: CompanyInfo, now: Date): Record<string, string | null> {
-  const patch: Record<string, string | null> = {};
+export function buildOrgSyncPatch(org: OrgCompanyRow, c: CompanyInfo, now: Date): Record<string, string | boolean | null> {
+  const patch: Record<string, string | boolean | null> = {};
   for (const [col, key] of ORG_FIELD_FROM_COMPANY) {
     const v = c[key];
     if (empty(org[col]) && typeof v === "string" && v.trim()) patch[col] = v.trim();
@@ -311,6 +311,7 @@ export const COMPANY_NOTICES = {
     title: "Firma agenției apare inactivă fiscal la ANAF",
     body: "Poți lucra în continuare, dar verifică situația firmei. Detalii în Setări → Agenție.",
   },
+  vat: { body: "Detalii în Setări → Agenție." },
   radiata: {
     title: "Firma agenției apare radiată la ANAF",
     body: "Nu se mai pot crea contracte noi și ciornele nu se mai pot trimite la semnat. Detalii în Setări → Agenție.",
@@ -329,12 +330,16 @@ export function shouldSyncOrg(
   return now.getTime() - new Date(org.company_sync_attempted_at).getTime() >= CACHE_TTL_MS;
 }
 
-/** Starea fiscală: se actualizează la fiecare verificare ANAF (nu e editabilă de agenție). */
+/**
+ * Starea fiscală și cea de plătitor de TVA: se actualizează la fiecare răspuns ANAF (nu sunt editabile de agenție).
+ * Un răspuns păstrat fără informația de TVA nu schimbă valoarea salvată.
+ */
 export function companyStatePatch(c: CompanyInfo, now: Date) {
   return {
     company_status: c.status,
     company_inactive_since: c.status === "inactiva" ? (c.inactiveSince ?? null) : null,
     company_verified_at: now.toISOString(),
+    ...(typeof c.vatPayer === "boolean" ? { company_vat_payer: c.vatPayer } : {}),
   };
 }
 

@@ -15,9 +15,27 @@ import {
   type CompanyDiff,
   type LookupResult,
 } from "@/lib/company-lookup";
+import { vatChangeText } from "@/lib/company-vat";
 
 /** Ce vede adminul după „Reîncarcă”: diferențele, starea, amprenta răspunsului arătat și momentul verificării. */
-export type AnafReloadPreview = { diffs: CompanyDiff[]; status: string; version: string; verifiedAt: string };
+export type AnafReloadPreview = {
+  diffs: CompanyDiff[]; status: string; version: string; verifiedAt: string;
+  /** TV2: schimbări salvate deja la această reîncărcare, arătate lângă diferențe (starea de plătitor de TVA). */
+  notices: string[];
+};
+
+type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
+
+/** Schimbarea stării de TVA la o reîncărcare: textul arătat adminului și urma din jurnal. */
+async function vatNotices(db: Admin, orgId: string, actorId: string, before: boolean | null, after: boolean): Promise<string[]> {
+  const text = vatChangeText(before, after);
+  if (!text) return [];
+  await db.from("audit_logs").insert({
+    organization_id: orgId, actor_id: actorId, action: "organization.company_vat_changed", entity: "organizations", entity_id: orgId,
+    old_values: { company_vat_payer: before }, new_values: { company_vat_payer: after },
+  } as never);
+  return [text];
+}
 
 /** Public (folosit la înregistrare): limitat pe IP, cache 24h, doar date publice ale firmei. */
 export const lookupCompanyByCui = createServerFn({ method: "POST" })
@@ -30,7 +48,7 @@ export const lookupCompanyByCui = createServerFn({ method: "POST" })
   });
 
 const ORG_COLS =
-  "id,cui,legal_name,trade_registry_number,registered_address,material_address,postal_code,city,county,company_status,company_verified_at,company_sync_attempted_at";
+  "id,cui,legal_name,trade_registry_number,registered_address,material_address,postal_code,city,county,company_status,company_vat_payer,company_verified_at,company_sync_attempted_at";
 
 async function adminOrgContext(context: { supabase: any; userId: string }) {
   const { data: isAdmin } = await context.supabase.rpc("is_org_admin");
@@ -88,7 +106,8 @@ export const previewAnafReload = createServerFn({ method: "POST" })
       .from("organizations")
       .update({ ...companyStatePatch(r.company, new Date(r.fetchedAt)), company_change_notice: noticeFingerprint(diffs) } as never)
       .eq("id", orgId);
-    return { ok: true, diffs, status: r.company.status, version: companyFingerprint(r.company), verifiedAt: r.fetchedAt };
+    const notices = await vatNotices(supabaseAdmin, orgId, context.userId, org.company_vat_payer, r.company.vatPayer);
+    return { ok: true, diffs, status: r.company.status, version: companyFingerprint(r.company), verifiedAt: r.fetchedAt, notices };
   });
 
 /**
@@ -119,10 +138,11 @@ export const applyAnafReload = createServerFn({ method: "POST" })
         .from("organizations")
         .update({ ...companyStatePatch(r.company, new Date(r.fetchedAt)), company_change_notice: noticeFingerprint(all) } as never)
         .eq("id", orgId);
-      return { ok: false, stale: true, diffs: all, status: r.company.status, version, verifiedAt: r.fetchedAt };
+      const notices = await vatNotices(supabaseAdmin, orgId, context.userId, org.company_vat_payer, r.company.vatPayer);
+      return { ok: false, stale: true, diffs: all, status: r.company.status, version, verifiedAt: r.fetchedAt, notices };
     }
     const diffs = all.filter((d) => data.fields.includes(d.field));
-    const patch: Record<string, string | null> = {
+    const patch: Record<string, string | boolean | null> = {
       ...Object.fromEntries(diffs.map((d) => [d.field, d.next])),
       ...companyStatePatch(r.company, new Date(r.fetchedAt)),
       // Diferențele rămase au fost văzute de admin: nu mai dau o notificare la verificarea automată.

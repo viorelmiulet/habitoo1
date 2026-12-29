@@ -91,6 +91,8 @@ describe("companyDetailsValues", () => {
       companyStatus: "activa",
       companyStatusSince: null,
       companyVerifiedAt: "2026-11-01T08:00:00Z",
+      vatPayer: null,
+      fullSeat: "Bd. Organizației, nr. 2, Brașov, jud. Brașov",
     });
   });
 
@@ -117,6 +119,8 @@ describe("companyDetailsValues", () => {
       companyStatus: "inactiva",
       companyStatusSince: "2026-01-15",
       companyVerifiedAt: VERIFIED,
+      vatPayer: null,
+      fullSeat: "Str. Exemplu, nr. 1, Cluj-Napoca, jud. Cluj",
     });
   });
 
@@ -129,6 +133,8 @@ describe("companyDetailsValues", () => {
       companyStatus: "inactiva",
       companyStatusSince: "2026-01-15",
       companyVerifiedAt: VERIFIED,
+      vatPayer: null,
+      fullSeat: null,
     });
   });
 

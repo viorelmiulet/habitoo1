@@ -4,6 +4,7 @@ import { agencyFieldsPrinted } from './agency-readiness';
 import { commissionText } from './c5';
 import { compareContractValues,checkContractBody,type CheckValue,type ContractCheckIssue } from './check';
 import { fullPropertyAddress,printedCommission } from './printed';
+import { sameCui } from '@/lib/company-vat';
 import { templateVariables } from './templates';
 const object=(v:unknown):Record<string,unknown>=>v && typeof v==='object' && !Array.isArray(v)?v as Record<string,unknown>:{};
 const value=(v:unknown):string|number|null=>typeof v==='string' || typeof v==='number'?v:null;
@@ -77,7 +78,9 @@ export async function checkContractSources(db:SupabaseClient<Database>,c:Databas
     if(!identity?.extracted_at)issues.push({field:`scan:${party.id}`,source:'act scanat',kind:'unavailable',message:'Nu există un act scanat confirmat pentru această parte.'});
   }
   const {data:org}=await db.from('organizations').select('cui').eq('id',c.organization_id).maybeSingle();
-  values.push({field:'agencyCui',label:'CUI agenție',contract:value(object(d['agency'])['cui']),reference:org?.cui??null,source:'datele agenției'});
+  // TV2: „RO123” și „123” sunt același CUI; forma tipărită depinde de starea de TVA de la data contractului.
+  const agencyCui=value(object(d['agency'])['cui']);
+  values.push({field:'agencyCui',label:'CUI agenție',contract:agencyCui,reference:sameCui(agencyCui,org?.cui)?agencyCui:org?.cui??null,source:'datele agenției'});
   if(prints.agencyCui)bodyValues.push({field:'bodyAgencyCui',label:'CUI agenție',value:value(object(d['agency'])['cui'])});
   // Numărul tipărit se pune la generarea documentului; nu este un câmp necompletat.
   const placeholders=(c.body.match(/\{\{[^}]+\}\}/g)??[]).filter(found=>!/^\{\{\s*contract\.(serie|numar|serie_numar|numar_intern)\s*\}\}$/i.test(found));

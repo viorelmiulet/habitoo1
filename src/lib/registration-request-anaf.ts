@@ -6,6 +6,7 @@
 import { displayLocality } from "@/lib/locality-name";
 import { formatDate } from "@/lib/format";
 import { COMPANY_STATUS_LABEL, normalizeCui } from "@/lib/company-lookup";
+import { agencySeat } from "@/lib/contracts/printed";
 
 export const FISCALLY_INACTIVE_LABEL = "Inactivă fiscal";
 
@@ -45,6 +46,9 @@ export type CompanyDetailsValues = {
   companyStatus: string | null;
   companyStatusSince: string | null;
   companyVerifiedAt: string | null;
+  /** TV2: plătitor de TVA (da, nu, necunoscut) și sediul complet, cum îl scrie `agencySeat` în contracte. */
+  vatPayer: boolean | null;
+  fullSeat: string | null;
 };
 
 export type OrganizationCompanyFields = {
@@ -55,6 +59,7 @@ export type OrganizationCompanyFields = {
   company_status: string | null;
   company_inactive_since: string | null;
   company_verified_at: string | null;
+  company_vat_payer?: boolean | null;
 };
 
 export type CompanyCacheRow = { found: boolean; result: unknown };
@@ -83,6 +88,8 @@ export function companyDetailsValues(input: {
       companyStatus: org.company_status ?? null,
       companyStatusSince: org.company_inactive_since ?? null,
       companyVerifiedAt: org.company_verified_at ?? null,
+      vatPayer: org.company_vat_payer ?? null,
+      fullSeat: agencySeat({ registered_address: org.registered_address, city: org.city, county: org.county }),
     };
   }
   const found =
@@ -97,5 +104,7 @@ export function companyDetailsValues(input: {
     companyStatus: request.anaf_status ?? null,
     companyStatusSince: request.anaf_inactive_since ?? null,
     companyVerifiedAt: request.anaf_verified_at ?? null,
+    vatPayer: found && typeof found["vatPayer"] === "boolean" ? found["vatPayer"] : null,
+    fullSeat: found ? agencySeat({ registered_address: text(found, "address"), city: text(found, "city"), county: text(found, "county") }) : null,
   };
 }

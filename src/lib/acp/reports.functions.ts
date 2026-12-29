@@ -27,6 +27,7 @@ import {
 } from "./report/model";
 
 import type { AcpReportExtras } from "./engine";
+import { orgPrintedCui } from "@/lib/company-vat";
 import { marketListingPhotoUrls, reportDescriptionExcerpt } from "./report/photos";
 
 export const ACP_REPORTS_BUCKET = "acp-reports";
@@ -552,7 +553,7 @@ export async function generateAcpReportForVersion(
       const { data: org } = await admin
         .from("organizations")
         .select(
-          "name,legal_name,cui,trade_registry_number,material_address,material_phone,material_email,material_website,phone,email,logo_path",
+          "name,legal_name,cui,company_vat_payer,trade_registry_number,material_address,material_phone,material_email,material_website,phone,email,logo_path",
         )
         .eq("id", actor.organizationId)
         .maybeSingle();
@@ -594,7 +595,7 @@ export async function generateAcpReportForVersion(
           agency: {
             name: org?.name ?? "Agenție imobiliară",
             legalName: org?.legal_name ?? null,
-            cui: org?.cui ?? null,
+            cui: orgPrintedCui(org),
             registry: org?.trade_registry_number ?? null,
             address: org?.material_address ?? null,
             phone: org?.material_phone ?? org?.phone ?? null,

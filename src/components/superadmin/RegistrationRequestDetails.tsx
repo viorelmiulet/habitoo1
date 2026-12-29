@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/format";
 import { PLAN_LABELS, normalizePlan } from "@/lib/plans";
 import { SUBSCRIPTION_TERM_LABELS } from "@/lib/subscription";
 import { COMPANY_STATUS_LABEL } from "@/lib/company-lookup";
+import { vatLines } from "@/lib/company-vat";
 import type { RegistrationRequestDetails } from "@/lib/registration-request-details.functions";
 
 const DASH = "—";
@@ -84,8 +85,10 @@ export function RegistrationRequestDetails({ details }: { details: RegistrationR
       <Section title="Firmă (ANAF și organizație)">
         <Field label="Denumire legală" value={c.legalName} />
         <Field label="CUI" value={c.cui} />
+        {vatLines({ cui: c.cui, company_vat_payer: c.vatPayer }).map((line) => <Field key={line.label} label={line.label} value={line.value} />)}
         <Field label="Nr. Registrul Comerțului" value={c.tradeRegistryNumber} />
         <Field label="Adresa sediului social" value={c.registeredAddress} />
+        <Field label="Sediul social complet" value={c.fullSeat} />
         <Field label="Oraș" value={c.city} />
         <Field label="Județ" value={c.county} />
         <Field label="Cod poștal" value={c.postalCode} />

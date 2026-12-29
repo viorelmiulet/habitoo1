@@ -19,7 +19,7 @@ export const REAL_MIGRATIONS = [
   "0233_contracts_c3_standard_templates.sql", "0234_contracts_c3_combined_printed_number.sql", "0235_contracts_c7_gdpr_notice.sql",
   "0420_enr1_registration_requires_anaf_company.sql", "0435_bi2_contract_translations.sql", "0436_bi4_contract_create_request.sql",
   "0437_cr1_contract_number_per_kind_series.sql", "0438_cr5_company_change_notice.sql", "0439_cr6_contract_soft_delete.sql",
-  "0440_cr6_contract_soft_delete_rules.sql", "0441_cr6_sign_guard_no_direct_call.sql",
+  "0440_cr6_contract_soft_delete_rules.sql", "0441_cr6_sign_guard_no_direct_call.sql", "0449_tv2_company_vat_payer.sql",
 ] as const;
 
 const q = (name: string) => {

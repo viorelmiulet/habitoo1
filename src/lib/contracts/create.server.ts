@@ -11,6 +11,7 @@ import { newContractText, translationForSavedBody, type ContractBodySource } fro
 import { DUPLICATE_CNP, TOO_MANY_PERSONS, repeatedCnp, secondPerson, templateForSecondPersons, tooManyPersons } from "@/lib/contracts/co-parties";
 import type { CreateContractInput, UpdateContractInventoryInput } from "@/lib/contracts/create-input";
 import { agencySnapshot } from "@/lib/contracts/agency-snapshot";
+import { orgPrintedCui } from "@/lib/company-vat";
 import { agencySeat, commaDiacriticsDeep, commissionIsSum, fullPropertyAddress, printedCommission, roAmount, roDate } from "@/lib/contracts/printed";
 import { contractTemplateVars, mergeStoredIdentity } from "@/lib/contracts/template-vars";
 import { contractKindLabels } from "@/lib/contracts/templates";
@@ -170,7 +171,7 @@ export async function createContractCore(ctx: ContractCtx, input: CreateContract
           agencyLegalName: org?.legal_name,
           agencyAddress,
           tradeRegistryNumber: org?.trade_registry_number,
-          agencyCui: org?.cui,
+          agencyCui: orgPrintedCui(org) ?? undefined,
           legalRepresentative: org?.legal_representative,
           legalRepresentativeTitle: org?.legal_representative_title,
           beneficiary,

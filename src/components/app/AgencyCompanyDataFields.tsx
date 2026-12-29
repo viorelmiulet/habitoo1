@@ -10,10 +10,14 @@ import { toastError } from "@/lib/errors";
 import { completeAgencyCompanyData } from "@/lib/agency-public-data.functions";
 import { applyAnafReload, previewAnafReload } from "@/lib/company-lookup.functions";
 import type { CompanyDiff } from "@/lib/company-lookup";
-import { roDateTime } from "@/lib/contracts/printed";
+import { vatLines } from "@/lib/company-vat";
+import { agencySeat, roDateTime } from "@/lib/contracts/printed";
 import { currentUserQueryKey } from "@/hooks/use-session";
 
-type Org = { legal_name: string | null; cui: string | null; trade_registry_number: string | null; company_verified_at?: string | null };
+type Org = {
+  legal_name: string | null; cui: string | null; trade_registry_number: string | null; company_verified_at?: string | null;
+  company_vat_payer?: boolean | null; registered_address?: string | null; material_address?: string | null; city?: string | null; county?: string | null;
+};
 
 const FIELDS = [
   { key: "legal_name", label: "Denumire legală" },
@@ -41,6 +45,8 @@ export function AgencyCompanyDataFields({ org, canEdit }: { org: Org | null; can
   const [diffs, setDiffs] = useState<CompanyDiff[] | null>(null);
   const [version, setVersion] = useState<string | null>(null);
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
+  // TV2: schimbarea stării de TVA, salvată deja la reîncărcare, arătată lângă diferențe.
+  const [notices, setNotices] = useState<string[]>([]);
   const reload = useMutation({
     mutationFn: () => preview(),
     onSuccess: (r) => {
@@ -49,9 +55,10 @@ export function AgencyCompanyDataFields({ org, canEdit }: { org: Org | null; can
       setCheckedAt(r.verifiedAt);
       // Starea fiscală și data verificării s-au salvat deja, chiar fără diferențe.
       void queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
+      setNotices(r.notices ?? []);
       if (r.diffs.length === 0) {
         setDiffs(null);
-        toast.success("Datele sunt deja la zi cu ANAF.");
+        if (!r.notices?.length) toast.success("Datele sunt deja la zi cu ANAF.");
       } else setDiffs(r.diffs);
     },
     onError: (e: Error) => toastError(e),
@@ -64,16 +71,20 @@ export function AgencyCompanyDataFields({ org, canEdit }: { org: Org | null; can
         setVersion(r.version);
         setCheckedAt(r.verifiedAt);
         setDiffs(r.diffs.length ? r.diffs : null);
+        if (r.notices?.length) setNotices(r.notices);
         toast.info("Datele de la ANAF s-au schimbat între timp. Verifică din nou diferențele.");
         return;
       }
       setDiffs(null);
+      setNotices([]);
       toast.success("Datele firmei au fost actualizate din ANAF.");
     },
     onError: (e: Error) => toastError(e),
   });
   const verifiedAt = checkedAt ?? org?.company_verified_at ?? null;
   const empty = FIELDS.filter((f) => !String(org?.[f.key] ?? "").trim());
+  const seat = agencySeat(org);
+  const hasSeat = String(org?.registered_address ?? "").trim() !== "";
   return (
     <div id="company-data" className="space-y-3 rounded-md border p-3 text-sm">
       <div className="grid gap-3 sm:grid-cols-3">
@@ -83,7 +94,20 @@ export function AgencyCompanyDataFields({ org, canEdit }: { org: Org | null; can
             <div className="break-words">{org?.[f.key]}</div>
           </div>
         ))}
+        {org?.cui ? vatLines(org).map((line) => (
+          <div key={line.label} data-testid="company-vat">
+            <div className="text-muted-foreground">{line.label}</div>
+            <div className="break-words">{line.value}</div>
+          </div>
+        )) : null}
       </div>
+      {hasSeat && seat ? (
+        <div data-testid="company-seat">
+          <div className="text-muted-foreground">Sediul social</div>
+          <div className="break-words">{org?.registered_address}</div>
+          <div className="break-words text-xs text-muted-foreground">Sediul complet, cum apare în contracte: {seat}</div>
+        </div>
+      ) : null}
       {canEdit && org?.cui ? (
         <div className="space-y-2">
           <Button
@@ -100,22 +124,27 @@ export function AgencyCompanyDataFields({ org, canEdit }: { org: Org | null; can
               Verificat la ANAF: {roDateTime(new Date(verifiedAt)).slice(0, -3)}
             </p>
           ) : null}
-          {diffs ? (
+          {diffs || notices.length > 0 ? (
             <div data-testid="anaf-diff" className="space-y-2 rounded-md border border-border p-3">
               <p className="font-medium">Diferențe față de ANAF</p>
               <ul className="space-y-1 text-xs">
-                {diffs.map((d) => (
+                {notices.map((notice) => (
+                  <li key={notice} data-testid="anaf-notice" className="break-words">{notice}</li>
+                ))}
+                {(diffs ?? []).map((d) => (
                   <li key={d.field} className="break-words">
                     <span className="text-muted-foreground">{d.label}:</span> {d.current || "—"} → {d.next}
                   </li>
                 ))}
               </ul>
               <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" disabled={confirm.isPending} onClick={() => confirm.mutate()}>
-                  Aplică modificările
-                </Button>
-                <Button type="button" size="sm" variant="ghost" onClick={() => setDiffs(null)}>
-                  Renunță
+                {diffs ? (
+                  <Button type="button" size="sm" disabled={confirm.isPending} onClick={() => confirm.mutate()}>
+                    Aplică modificările
+                  </Button>
+                ) : null}
+                <Button type="button" size="sm" variant="ghost" onClick={() => { setDiffs(null); setNotices([]); }}>
+                  {diffs ? "Renunță" : "Închide"}
                 </Button>
               </div>
             </div>

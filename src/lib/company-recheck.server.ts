@@ -19,16 +19,17 @@ import {
   type LookupDeps,
 } from "./company-lookup";
 import { serverLookupDeps } from "./company-lookup.server";
+import { vatChangeText } from "./company-vat";
 
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
 
 const COLS =
-  "id,cui,legal_name,trade_registry_number,registered_address,material_address,postal_code,city,county,company_status,company_inactive_since,company_verified_at,company_sync_attempted_at,company_change_notice";
+  "id,cui,legal_name,trade_registry_number,registered_address,material_address,postal_code,city,county,company_status,company_vat_payer,company_inactive_since,company_verified_at,company_sync_attempted_at,company_change_notice";
 
 type OrgRow = {
   id: string; cui: string | null; legal_name: string | null; trade_registry_number: string | null;
   registered_address: string | null; material_address: string | null; postal_code: string | null; city: string | null;
-  county: string | null; company_status: string | null; company_inactive_since: string | null;
+  county: string | null; company_status: string | null; company_vat_payer: boolean | null; company_inactive_since: string | null;
   company_verified_at: string | null; company_sync_attempted_at: string | null; company_change_notice: string | null;
 };
 
@@ -96,7 +97,7 @@ export async function recheckCompanies(db: Admin, options: RecheckOptions = {}):
     const diffs = diffOrgWithCompany(org, company);
     const fingerprint = noticeFingerprint(diffs);
     // Prima verificare completează câmpurile goale, ca la prima deschidere a aplicației; apoi numai starea.
-    const patch: Record<string, string | null> = org.company_verified_at
+    const patch: Record<string, string | boolean | null> = org.company_verified_at
       ? { ...companyStatePatch(company, now), company_change_notice: fingerprint }
       : buildOrgSyncPatch(org, company, now);
     const { error: failed } = await db.from("organizations").update(patch as never).eq("id", org.id);
@@ -111,6 +112,15 @@ export async function recheckCompanies(db: Admin, options: RecheckOptions = {}):
         new_values: companyStatePatch(company, now),
       } as never);
       if (company.status !== "activa") await notifyAdmins(db, org.id, COMPANY_NOTICES[company.status]).catch(() => undefined);
+    }
+    // TV2: starea de TVA s-a salvat mai sus; schimbarea ei (nu prima completare) se anunță adminului și rămâne în jurnal.
+    const vatChange = vatChangeText(org.company_vat_payer, company.vatPayer);
+    if (vatChange) {
+      await db.from("audit_logs").insert({
+        organization_id: org.id, actor_id: null, action: "organization.company_vat_changed", entity: "organizations", entity_id: org.id,
+        old_values: { company_vat_payer: org.company_vat_payer }, new_values: { company_vat_payer: company.vatPayer },
+      } as never);
+      await notifyAdmins(db, org.id, { title: vatChange, body: COMPANY_NOTICES.vat.body }).catch(() => undefined);
     }
     if (org.company_verified_at && fingerprint && fingerprint !== org.company_change_notice) {
       summary.dataNotices += 1;

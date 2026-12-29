@@ -111,7 +111,7 @@ export async function mobileTeamInvite(db: Db, userId: string, input: { requestI
 
 /* ------------------------------- Setări agenție ------------------------------ */
 
-const ORG_COLUMNS = "id,name,city,postal_code,phone,email,legal_representative,legal_representative_title,public_description,cui,plan,logo_path" as const;
+const ORG_COLUMNS = "id,name,city,postal_code,phone,email,legal_representative,legal_representative_title,public_description,cui,company_vat_payer,plan,logo_path" as const;
 
 /** Agenția celui care cere și dreptul lui de administrator; un agent este refuzat înainte de orice citire. */
 async function settingsScope(db: Db, userId: string) {

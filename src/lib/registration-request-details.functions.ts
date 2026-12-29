@@ -50,6 +50,8 @@ export type RegistrationRequestDetails = {
     companyStatus: string | null;
     companyStatusSince: string | null;
     companyVerifiedAt: string | null;
+    vatPayer: boolean | null;
+    fullSeat: string | null;
   };
   organization: {
     id: string;
@@ -92,7 +94,7 @@ export const getRegistrationRequestDetails = createServerFn({ method: "POST" })
         ? admin
             .from("organizations")
             .select(
-              "id,name,status,plan,is_trial,subscription_started_at,subscription_expires_at,collaboration_enabled,legal_name,cui,trade_registry_number,registered_address,city,county,postal_code,company_status,company_inactive_since,company_verified_at",
+              "id,name,status,plan,is_trial,subscription_started_at,subscription_expires_at,collaboration_enabled,legal_name,cui,trade_registry_number,registered_address,city,county,postal_code,company_status,company_inactive_since,company_verified_at,company_vat_payer",
             )
             .eq("id", req.organization_id)
             .maybeSingle()
