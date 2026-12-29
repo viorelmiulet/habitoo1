@@ -79,7 +79,7 @@ describe("AB3: limita de agenți include administratorul în toate textele publi
     expect(PLAN_KEYS.map(publicPlanSeats)).toEqual(PLAN_KEYS.map((key) => planAgentLimitLabel(key)));
     expect(ADMIN_COUNTS_SENTENCE).toBe("Administratorul agenției se numără ca orice alt cont.");
     expect(agentLimitAnswer()).toContain(ADMIN_COUNTS_SENTENCE);
-    expect(planCostAnswer()).toContain("Planul Solo costă 60 € + TVA pe an și are un singur cont.");
+    expect(planCostAnswer()).toContain("Planul Solo costă 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an, și are un singur cont.");
   });
 });
 

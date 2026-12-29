@@ -53,7 +53,6 @@ export const LEGACY_PLAN_PRICES: Record<LegacyPlanKey, PlanPrice> = {
 };
 export const LEGACY_PRICE_NOTE = "Prețul tău actual, păstrat cât rămâi pe acest plan";
 export const SOLO_ANNUAL_ONLY_MESSAGE = "Planul Solo are numai plată anuală.";
-export const ANNUAL_ONLY_LABEL = "Numai plată anuală";
 export const SOLO_SINGLE_ACCOUNT_MESSAGE = "Planul Solo are un singur cont. Pentru mai mulți agenți, alege planul Basic.";
 export const SINGLE_ACCOUNT_LABEL = "un singur cont";
 
@@ -73,6 +72,17 @@ export function planTerms(plan?: string | null): PaidTerm[] {
 
 export function planAllowsTerm(plan: string | null | undefined, term: string | null | undefined): boolean {
   return (planTerms(plan) as string[]).includes(term ?? "");
+}
+
+/** Termenul unic al unui plan fără plată lunară (Solo: anual); `null` când planul are ambele termene. */
+export function planOnlyTerm(plan?: string | null): PaidTerm | null {
+  const terms = planTerms(plan);
+  return terms.length === 1 ? (terms[0] ?? null) : null;
+}
+
+/** Termenul cu care pleacă cererea: cel unic al planului, altfel cel ales la „Lunar”/„Anual”. */
+export function planRequestTerm(plan: string | null | undefined, chosen: PaidTerm): PaidTerm {
+  return planOnlyTerm(plan) ?? chosen;
 }
 
 /** Propoziția de refuz pentru un termen pe care planul nu îl are; `null` când termenul este în regulă. */
@@ -166,12 +176,22 @@ export function seatLimitLabel(maxUsers?: number | null): string {
 /** Mențiunea de TVA afișată lângă prețurile abonamentelor. */
 export const PLAN_VAT_NOTE = "+ TVA";
 
+/**
+ * Prețul unui plan numai cu plată anuală, scris într-un singur fel oriunde apare cardul lui, la „Lunar” și la
+ * „Anual”: „5 € + TVA /lună” și „Facturat anual, 60 €/an + TVA”. `null` la planurile care au și plată lunară.
+ */
+export function planFixedPrice(plan?: string | null): { amount: number; unit: string; note: string } | null {
+  if (planOnlyTerm(plan) !== "12m") return null;
+  const price = PLAN_PRICES[normalizePlan(plan)];
+  return { amount: price.annualMonthly, unit: `${PLAN_VAT_NOTE} /lună`, note: `Facturat anual, ${price.annualMonthly * 12} €/an ${PLAN_VAT_NOTE}` };
+}
+
 /** Tariful aplicat în funcție de termenul abonamentului (30 zile = lunar, 12 luni = anual). */
 export function planPriceLabel(plan?: string | null, term?: string | null, legacyPricePlan?: string | null): string {
   const price = planPrice(plan, legacyPricePlan);
   const annual = `${price.annualMonthly}€/lună · facturat anual, ${price.annualMonthly * 12}€/an`;
-  if (term === "12m") return annual;
-  if (price.monthly === null) return `${annual} · ${ANNUAL_ONLY_LABEL.toLowerCase()}`;
+  // Un plan fără plată lunară are același rând la orice termen.
+  if (term === "12m" || price.monthly === null) return annual;
   if (term === "30d") return `${price.monthly}€/lună`;
   return `${price.monthly}€/lună sau ${price.annualMonthly}€/lună anual`;
 }

@@ -22,7 +22,7 @@ import { FaqSection } from "@/components/marketing/FaqSection";
 import { SwapText } from "@/components/motion";
 import { PLAN_KEYS, PLAN_PRICES, PLAN_VAT_NOTE, planCardPrice } from "@/lib/marketing/plan-copy";
 
-/** Ce arată cardul fiecărui plan: Solo pe an la „Lunar”, restul pe lună. */
+/** Ce arată cardul fiecărui plan: Solo același preț în ambele poziții, restul după comutator. */
 const shownPrices = (cycle: "monthly" | "annual") => PLAN_KEYS.map((key) => `${planCardPrice(key, cycle).amount} €`);
 import { Route as Pricing } from "@/routes/preturi";
 
@@ -79,9 +79,12 @@ describe("/preturi — HTML de server", () => {
 
   it("are prețurile lunare cu „+ TVA”, ca text fix, fără numărătoare și fără clase de animație", () => {
     for (const key of PLAN_KEYS) expect(plain).toContain(`${planCardPrice(key, "monthly").amount} € ${planCardPrice(key, "monthly").unit}`);
-    expect(plain).toContain(`60 € ${PLAN_VAT_NOTE} /an`);
+    // AB5: Solo arată și la „Lunar” 5 € + TVA /lună, facturat anual.
+    expect(plain).toContain(`5 € ${PLAN_VAT_NOTE} /lună`);
+    expect(plain).toContain(`Facturat anual, 60 €/an ${PLAN_VAT_NOTE} `);
+    expect(plain).not.toContain(`${PLAN_VAT_NOTE} /an`);
     expect(plain.match(/Facturat lunar/g)).toHaveLength(PLAN_KEYS.length - 1);
-    expect(plain.match(/Numai plată anuală/g)).toHaveLength(1);
+    expect(plain).not.toContain("Numai plată anuală");
     expect(html).not.toContain("data-count-up");
     expect(html).not.toContain("swap-text__in");
     expect(html).not.toContain("data-prev");
@@ -111,9 +114,11 @@ describe("/preturi — comutatorul lunar/anual", () => {
     expect(button("Anual").getAttribute("aria-pressed")).toBe("true");
     expect(button("Lunar").getAttribute("aria-pressed")).toBe("false");
     expect(prices()).toEqual(shownPrices("annual"));
+    // AB5: cardul Solo nu se schimbă la comutare, deci numai celelalte trei prețuri trec prin cross-fade.
     const amounts = [...host.querySelectorAll<HTMLElement>(".font-display > [data-swap-text]")];
-    expect(amounts.map((el) => el.dataset["prev"])).toEqual(shownPrices("monthly"));
-    for (const el of amounts) expect(el.querySelector(".swap-text__in")).not.toBeNull();
+    expect(amounts[0]?.querySelector(".swap-text__in") ?? null).toBeNull();
+    expect(amounts.slice(1).map((el) => el.dataset["prev"])).toEqual(shownPrices("monthly").slice(1));
+    for (const el of amounts.slice(1)) expect(el.querySelector(".swap-text__in")).not.toBeNull();
     for (const key of PLAN_KEYS) expect(text(host.innerHTML)).toContain(`${PLAN_PRICES[key].annualMonthly} € ${PLAN_VAT_NOTE} /lună`);
     expect(text(host.innerHTML)).toContain(`Facturat anual, ${PLAN_PRICES.pro.annualMonthly * 12} €/an ${PLAN_VAT_NOTE}`);
     // AB2: la „Anual”, Solo arată 5 € + TVA/lună, facturat anual, fără reducere; reducerea apare la celelalte trei.
@@ -126,8 +131,9 @@ describe("/preturi — comutatorul lunar/anual", () => {
 
     act(() => button("Lunar").click());
     expect(prices()).toEqual(shownPrices("monthly"));
-    expect(text(host.innerHTML)).toContain(`60 € ${PLAN_VAT_NOTE} /an`);
-    expect(text(host.innerHTML).match(/Numai plată anuală/g)).toHaveLength(1);
+    expect(text(host.innerHTML)).toContain(`5 € ${PLAN_VAT_NOTE} /lună`);
+    expect(text(host.innerHTML)).toContain(`Facturat anual, 60 €/an ${PLAN_VAT_NOTE} `);
+    expect(text(host.innerHTML)).not.toContain("Numai plată anuală");
     expect(text(host.innerHTML)).not.toContain("cu 50% reducere (în loc de");
     expect(frame()).toBe(before);
   });

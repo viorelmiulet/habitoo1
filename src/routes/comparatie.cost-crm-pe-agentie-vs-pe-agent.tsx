@@ -10,7 +10,7 @@ import { OG_IMAGE_URL, SITE_URL, publicHead } from "@/components/marketing/publi
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ANNUAL_ONLY_LABEL } from "@/lib/marketing/plan-copy";
+import { annualBilledPrice } from "@/lib/marketing/plan-copy";
 import { CALCULATOR_EXAMPLE, COST_CALCULATOR as P, compareCost, exampleSentence, formatEur } from "@/lib/marketing/comparison-content";
 
 export const Route = createFileRoute("/comparatie/cost-crm-pe-agentie-vs-pe-agent")({
@@ -53,7 +53,7 @@ function CostCalculatorPage() {
             <div className="lift rounded-[14px] border border-primary p-5">
               <h2 className="text-lg font-semibold text-navy">Habitoo {r.planLabel}, preț pe agenție</h2>
               {r.habitooMonthly === null || r.habitooAnnualMonthlyBilling === null
-                ? <p className="mt-3 text-base">{ANNUAL_ONLY_LABEL}: <strong>{formatEur(r.habitooAnnual)} + TVA</strong> pe an</p>
+                ? <p className="mt-3 text-base"><strong>{annualBilledPrice(r.plan)}</strong></p>
                 : <>
                     <p className="mt-3 text-base">Plată lunară: <strong>{formatEur(r.habitooMonthly)} + TVA</strong> pe lună ({formatEur(r.habitooAnnualMonthlyBilling)} + TVA pe an)</p>
                     <p className="mt-1 text-base">Plată anuală{r.annualDiscount === null ? "" : `, −${r.annualDiscount}%`}: <strong>{formatEur(r.habitooAnnual)} + TVA</strong> pe an</p>

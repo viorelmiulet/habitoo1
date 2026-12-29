@@ -2,7 +2,7 @@ Prețuri
 
 # Un preț pe agenție. AI-ul e inclus.
 
-Alege plata lunară sau anuală. La plata anuală, tariful lunar scade cu 50% la Basic, Pro și Unlimited, iar factura se emite o singură dată pentru 12 luni. Solo are numai plată anuală. Toate planurile încep cu 90 de zile gratuite.
+Alege plata lunară sau anuală. La plata anuală, tariful lunar scade cu 50% la Basic, Pro și Unlimited, iar factura se emite o singură dată pentru 12 luni. Solo se plătește o dată pe an. Toate planurile încep cu 90 de zile gratuite.
 
 Profită de oferta de lansare
 
@@ -12,9 +12,9 @@ LunarAnual
 
 Pentru agentul imobiliar care lucrează singur și vrea ordine în portofoliu și în clienți.
 
-60 € + TVA /an
+5 € + TVA /lună
 
-Numai plată anuală
+Facturat anual, 60 €/an + TVA
 
 Un singur cont
 
@@ -115,7 +115,7 @@ Orice agenție nouă primește 90 de zile de acces gratuit, fără card bancar, 
 
 ### Cum funcționează reducerea la plata anuală?
 
-La plata anuală, tariful lunar este cu 50% mai mic la Basic, Pro și Unlimited, dar factura se emite o singură dată, pentru 12 luni: 180 €/an + TVA pentru Basic, 300 €/an + TVA pentru Pro și 1200 €/an + TVA pentru Unlimited. Solo are numai plată anuală, 60 €/an + TVA, fără reducere.
+La plata anuală, tariful lunar este cu 50% mai mic la Basic, Pro și Unlimited, dar factura se emite o singură dată, pentru 12 luni: 180 €/an + TVA pentru Basic, 300 €/an + TVA pentru Pro și 1200 €/an + TVA pentru Unlimited. Solo se plătește o dată pe an: 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an.
 
 ### Ce înseamnă limita de agenți?
 

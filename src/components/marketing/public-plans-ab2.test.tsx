@@ -63,8 +63,8 @@ const OLD: [string, RegExp][] = [
   ["trei planuri", /trei planuri/i],
   ["reducere anunțată pentru toate planurile", /Anual · -50%|toate planurile[^.]*(?:reducere|50 ?%)|(?:reducere|50 ?%)[^.]*toate planurile/i],
 ];
-/** Unde poate apărea „60 €”: numai ca preț anual al planului Solo. */
-const sixtyOutsideSolo = (text: string) => text.split(/\n|(?<=[.;])\s/).filter((line) => /(?<![\d.,])60 ?€/.test(line) && !/Solo/.test(line) && line.trim() !== "60 € + TVA /an");
+/** Unde poate apărea „60 €”: numai ca total anual al planului Solo (pe cardul lui: „Facturat anual, 60 €/an + TVA”). */
+const sixtyOutsideSolo = (text: string) => text.split(/\n|(?<=[.;])\s/).filter((line) => /(?<![\d.,])60 ?€/.test(line) && !/Solo/.test(line) && line.trim() !== "Facturat anual, 60 €/an + TVA");
 
 describe("AB2: niciun text public nu mai conține prețurile sau limitele vechi", () => {
   it("regulile prind valorile vechi și lasă valorile noi", () => {
@@ -134,12 +134,12 @@ describe("AB2: aceleași prețuri ca plans.ts", () => {
     expect(JSON.stringify(COMPARISON_HUB)).toContain("cu planurile Solo, Basic, Pro și Unlimited.");
   });
   it("textele exacte", () => {
-    expect(plansOverviewAnswer()).toBe("Habitoo are patru planuri: Solo la 60 € + TVA pe an, cu un singur cont; Basic la 30 € + TVA/lună, pentru până la 5 agenți, inclusiv administratorul; Pro la 50 € + TVA/lună, pentru până la 10 agenți, inclusiv administratorul; Unlimited la 200 € + TVA/lună, fără limită de agenți. La plata anuală, prețul lunar scade cu 50% la Basic, Pro și Unlimited; Solo are numai plată anuală. Toate planurile încep cu 90 de zile gratuite, fără card bancar.");
-    expect(planCostAnswer()).toBe("Planul Solo costă 60 € + TVA pe an și are un singur cont. Planul Basic costă 30 € + TVA pe lună, Pro 50 € + TVA pe lună, iar Unlimited 200 € + TVA pe lună. Basic include până la 5 agenți, inclusiv administratorul; Pro include până la 10 agenți, inclusiv administratorul; Unlimited nu are limită de agenți. Detaliile sunt pe pagina Prețuri.");
-    expect(annualDiscountAnswer()).toBe("La plata anuală, tariful lunar este cu 50% mai mic la Basic, Pro și Unlimited, dar factura se emite o singură dată, pentru 12 luni: 180 €/an + TVA pentru Basic, 300 €/an + TVA pentru Pro și 1200 €/an + TVA pentru Unlimited. Solo are numai plată anuală, 60 €/an + TVA, fără reducere.");
+    expect(plansOverviewAnswer()).toBe("Habitoo are patru planuri: Solo la 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an, cu un singur cont; Basic la 30 € + TVA/lună, pentru până la 5 agenți, inclusiv administratorul; Pro la 50 € + TVA/lună, pentru până la 10 agenți, inclusiv administratorul; Unlimited la 200 € + TVA/lună, fără limită de agenți. La plata anuală, prețul lunar scade cu 50% la Basic, Pro și Unlimited; Solo se plătește o dată pe an. Toate planurile încep cu 90 de zile gratuite, fără card bancar.");
+    expect(planCostAnswer()).toBe("Planul Solo costă 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an, și are un singur cont. Planul Basic costă 30 € + TVA pe lună, Pro 50 € + TVA pe lună, iar Unlimited 200 € + TVA pe lună. Basic include până la 5 agenți, inclusiv administratorul; Pro include până la 10 agenți, inclusiv administratorul; Unlimited nu are limită de agenți. Detaliile sunt pe pagina Prețuri.");
+    expect(annualDiscountAnswer()).toBe("La plata anuală, tariful lunar este cu 50% mai mic la Basic, Pro și Unlimited, dar factura se emite o singură dată, pentru 12 luni: 180 €/an + TVA pentru Basic, 300 €/an + TVA pentru Pro și 1200 €/an + TVA pentru Unlimited. Solo se plătește o dată pe an: 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an.");
     expect(agentLimitAnswer()).toBe("Limita este numărul total de conturi active ale agenției. Administratorul agenției se numără ca orice alt cont. Solo are un singur cont, al administratorului. Basic include până la 5 agenți, inclusiv administratorul; Pro include până la 10 agenți, inclusiv administratorul; Unlimited nu are limită de agenți. Poți schimba planul oricând, iar locurile se recalculează imediat.");
     expect(PLAN_KEYS.map(planLlmsLine)).toEqual([
-      "Solo: 60 €/an + TVA (5 € + TVA/lună echivalent), un singur cont; numai plată anuală.",
+      "Solo: 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an, un singur cont.",
       "Basic: 30 € + TVA/lună, până la 5 agenți, inclusiv administratorul; plata anuală: 180 €/an + TVA (15 € + TVA/lună echivalent), reducere 50%.",
       "Pro: 50 € + TVA/lună, până la 10 agenți, inclusiv administratorul; plata anuală: 300 €/an + TVA (25 € + TVA/lună echivalent), reducere 50%.",
       "Unlimited: 200 € + TVA/lună, agenți fără limită; plata anuală: 1200 €/an + TVA (100 € + TVA/lună echivalent), reducere 50%.",
@@ -148,9 +148,9 @@ describe("AB2: aceleași prețuri ca plans.ts", () => {
 });
 
 describe("AB2: comutatorul Lunar/Anual", () => {
-  it("la „Lunar”: Solo arată prețul anual și „Numai plată anuală”, celelalte prețul pe lună", () => {
+  it("la „Lunar”: Solo arată același preț ca la „Anual” (AB5), celelalte prețul pe lună", () => {
     expect(PLAN_KEYS.map((key) => planCardPrice(key, "monthly"))).toEqual([
-      { amount: 60, unit: "+ TVA /an", note: "Numai plată anuală", discount: null },
+      { amount: 5, unit: "+ TVA /lună", note: "Facturat anual, 60 €/an + TVA", discount: null },
       { amount: 30, unit: "+ TVA /lună", note: "Facturat lunar", discount: null },
       { amount: 50, unit: "+ TVA /lună", note: "Facturat lunar", discount: null },
       { amount: 200, unit: "+ TVA /lună", note: "Facturat lunar", discount: null },
@@ -174,8 +174,8 @@ describe("AB2: comutatorul Lunar/Anual", () => {
     const html = renderToStaticMarkup(<HomePricingSection />);
     expect([...html.matchAll(/<button[^>]*aria-pressed="(?:true|false)"[^>]*>([^<]+)<\/button>/g)].map((m) => m[1])).toEqual(["Lunar", "Anual"]);
     expect(readFileSync("src/routes/preturi.tsx", "utf8")).toContain('{c === "monthly" ? "Lunar" : "Anual"}');
-    expect(ANNUAL_DISCOUNT_SENTENCE).toBe("La plata anuală, prețul lunar scade cu 50% la Basic, Pro și Unlimited; Solo are numai plată anuală.");
-    expect(PRICING_INTRO).toBe("Alege plata lunară sau anuală. La plata anuală, tariful lunar scade cu 50% la Basic, Pro și Unlimited, iar factura se emite o singură dată pentru 12 luni. Solo are numai plată anuală. Toate planurile încep cu 90 de zile gratuite.");
+    expect(ANNUAL_DISCOUNT_SENTENCE).toBe("La plata anuală, prețul lunar scade cu 50% la Basic, Pro și Unlimited; Solo se plătește o dată pe an.");
+    expect(PRICING_INTRO).toBe("Alege plata lunară sau anuală. La plata anuală, tariful lunar scade cu 50% la Basic, Pro și Unlimited, iar factura se emite o singură dată pentru 12 luni. Solo se plătește o dată pe an. Toate planurile încep cu 90 de zile gratuite.");
   });
 });
 

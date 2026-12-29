@@ -27,10 +27,10 @@ import {
   PLAN_KEYS,
   PLAN_LABELS,
   PLAN_PRICES,
-  ANNUAL_ONLY_LABEL,
   normalizePlan,
   planAgentLimitLabel,
-  planAllowsTerm,
+  planFixedPrice,
+  planRequestTerm,
   planTermRefusal,
   type PlanKey,
 } from "@/lib/plans";
@@ -121,7 +121,9 @@ function OnboardingPage() {
       toast.error(SUBMIT_NEEDS_ANAF_HINT);
       return;
     }
-    const termRefusal = planTermRefusal(plan, term);
+    // Solo se plătește numai anual: cererea lui pleacă anuală din orice poziție a comutatorului.
+    const requestTerm = planRequestTerm(plan, term);
+    const termRefusal = planTermRefusal(plan, requestTerm);
     if (termRefusal) {
       toast.error(termRefusal);
       return;
@@ -138,7 +140,7 @@ function OnboardingPage() {
       _full_name: form.fullName,
       _phone: form.phone,
       _requested_plan: plan,
-      _requested_term: term,
+      _requested_term: requestTerm,
     });
     setLoading(false);
     if (error) {
@@ -373,11 +375,7 @@ function OnboardingPage() {
                 key={t}
                 type="button"
                 aria-pressed={term === t}
-                onClick={() => {
-                  setTerm(t);
-                  // Solo are numai plată anuală: la „Lunar” alegerea trece pe Basic.
-                  if (!planAllowsTerm(plan, t)) setPlan("basic");
-                }}
+                onClick={() => setTerm(t)}
                 className={cn(
                   "min-h-10 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
                   term === t
@@ -392,32 +390,37 @@ function OnboardingPage() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {PLAN_KEYS.map((k) => {
               const price = term === "12m" ? PLAN_PRICES[k].annualMonthly : PLAN_PRICES[k].monthly;
-              const offered = planAllowsTerm(k, term);
+              // Solo arată același preț la „Lunar” și la „Anual”.
+              const fixed = planFixedPrice(k);
               return (
                 <button
                   key={k}
                   type="button"
                   aria-pressed={plan === k}
-                  disabled={!offered}
                   onClick={() => setPlan(k)}
                   className={cn(
-                    "min-h-[52px] rounded-[14px] border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-70",
+                    "min-h-[52px] rounded-[14px] border p-4 text-left transition-colors",
                     plan === k
                       ? "border-2 border-gold bg-gold-tint"
                       : "border-border hover:border-gold/50",
                   )}
                 >
                   <p className="text-sm font-semibold">{PLAN_LABELS[k]}</p>
-                  {offered ? (
+                  {fixed ? (
+                    <p className="mt-1 text-lg font-semibold">
+                      {fixed.amount} €
+                      <span className="text-xs font-medium text-muted-foreground"> {fixed.unit}</span>
+                    </p>
+                  ) : (
                     <p className="mt-1 text-lg font-semibold">
                       {price}€
                       <span className="text-xs font-medium text-muted-foreground"> + TVA/lună</span>
                     </p>
-                  ) : (
-                    <p className="mt-1 text-sm font-semibold">{ANNUAL_ONLY_LABEL}</p>
                   )}
                   <p className="mt-1 text-xs text-muted-foreground">{planAgentLimitLabel(k)}</p>
-                  {term === "12m" ? (
+                  {fixed ? (
+                    <p className="mt-1 text-xs text-muted-foreground">{fixed.note}</p>
+                  ) : term === "12m" ? (
                     <p className="mt-1 text-xs text-muted-foreground">
                       facturat anual, {PLAN_PRICES[k].annualMonthly * 12}€/an + TVA{PLAN_PRICES[k].annualDiscount ? " · -50%" : ""}
                     </p>

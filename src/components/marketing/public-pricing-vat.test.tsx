@@ -34,7 +34,7 @@ describe("prețurile abonamentelor au „+ TVA” pe site-ul public", () => {
     expect(missingVat("Basic la 30 €/lună și 180 €/an")).toHaveLength(2);
     expect(missingVat("Basic la 30 € + TVA/lună și 180 €/an + TVA")).toHaveLength(0);
     expect(missingVat("Solo la 60 € pe an")).toHaveLength(1);
-    expect(missingVat("Solo la 60 € + TVA pe an")).toHaveLength(0);
+    expect(missingVat("Solo la 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an")).toHaveLength(0);
   });
 
   it("pagina /preturi: meta description, og:description și întrebări frecvente", () => {
@@ -45,7 +45,7 @@ describe("prețurile abonamentelor au „+ TVA” pe site-ul public", () => {
     expect(metaContent(h, "og:description")).toBe(description);
     const faq = h.scripts.map((s) => s.children).join("\n");
     expect(faq).toContain("180 €/an + TVA pentru Basic, 300 €/an + TVA pentru Pro și 1200 €/an + TVA pentru Unlimited");
-    expect(faq).toContain("Solo are numai plată anuală, 60 €/an + TVA, fără reducere.");
+    expect(faq).toContain("Solo se plătește o dată pe an: 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an.");
     expect(missingVat(faq)).toEqual([]);
   });
 
@@ -55,7 +55,7 @@ describe("prețurile abonamentelor au „+ TVA” pe site-ul public", () => {
     expect(missingVat(html.replace(/<[^>]+>/g, " "))).toEqual([]);
     const scripts = head(Home).scripts.map((s) => s.children).join("\n");
     expect(scripts).toContain("Pro la 50 € + TVA/lună");
-    expect(scripts).toContain("Solo la 60 € + TVA pe an");
+    expect(scripts).toContain("Solo la 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an");
     expect(missingVat(scripts)).toEqual([]);
   });
 
@@ -63,21 +63,22 @@ describe("prețurile abonamentelor au „+ TVA” pe site-ul public", () => {
     const text = JSON.stringify(PUBLIC_FAQ_GROUPS);
     expect(text).toContain("30 € + TVA pe lună");
     expect(text).toContain("180 € + TVA pentru Basic");
-    expect(text).toContain("Planul Solo costă 60 € + TVA pe an");
+    expect(text).toContain("Planul Solo costă 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an");
     expect(missingVat(text)).toEqual([]);
   });
 
   it.each(["src/lib/marketing/content/preturi.md", "src/lib/marketing/content/home.md"])("conținutul extras %s", (path) => {
     const text = read(path);
     expect(text).toContain("50 € + TVA /lună");
-    expect(text).toContain("60 € + TVA /an");
+    expect(text).toContain("5 € + TVA /lună\n\nFacturat anual, 60 €/an + TVA\n");
+    expect(text).not.toContain("+ TVA /an");
     expect(missingVat(text)).toEqual([]);
   });
 
   it("llms.txt și llms-full.txt", () => {
     const llms = buildLlmsTxt([], new Date("2026-12-04T12:00:00Z"), false, null);
     expect(llms).toContain("Basic: 30 € + TVA/lună");
-    expect(llms).toContain("Solo: 60 €/an + TVA (5 € + TVA/lună echivalent)");
+    expect(llms).toContain("Solo: 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an");
     expect(missingVat(llms)).toEqual([]);
     const full = buildLlmsFullTxt();
     expect(full).toContain("Basic: 30 € + TVA/lună, până la 5 agenți, inclusiv administratorul; plata anuală: 180 €/an + TVA");

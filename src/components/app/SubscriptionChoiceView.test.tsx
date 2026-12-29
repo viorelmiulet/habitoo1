@@ -34,12 +34,13 @@ describe("AB1: alegerea abonamentului", () => {
     expect(card(html, "Solo")).not.toContain("1 agent");
     expect(card(html, "Basic")).toContain("5 agenți");
   });
-  it("la „Lunar”, Solo arată „Numai plată anuală” și nu poate fi ales; celelalte au prețul lunar nou", () => {
+  it("la „Lunar”, Solo arată același preț ca la „Anual” și poate fi ales (AB5); celelalte au prețul lunar nou", () => {
     const html = render(base);
     const solo = card(html, "Solo");
-    expect(solo).toContain("Numai plată anuală");
-    expect(solo).toMatch(/<button[^>]*disabled=""[^>]*>Alege<\/button>/);
-    expect(solo).not.toContain("/ lună");
+    expect(solo).not.toContain("Numai plată anuală");
+    expect(solo).toContain(">5 €<");
+    expect(solo).toContain("Facturat anual, 60 €/an + TVA");
+    expect(solo).not.toMatch(/<button[^>]*disabled=""/);
     expect(card(html, "Basic")).toContain(">30 €<");
     expect(card(html, "Basic")).not.toMatch(/<button[^>]*disabled=""[^>]*>Alege/);
     expect(card(html, "Pro")).toContain(">50 €<");
@@ -48,7 +49,9 @@ describe("AB1: alegerea abonamentului", () => {
   it("la „Anual”, Solo poate fi ales la 60 € pe an, fără mențiune de reducere; celelalte au −50%", () => {
     const html = render({ ...base, requests: pendingAnnual } as unknown as Data);
     const solo = card(html, "Solo");
-    expect(solo).toContain("60 € + TVA total anual");
+    expect(solo).toContain(">5 €<");
+    expect(solo).toContain("Facturat anual, 60 €/an + TVA");
+    expect(solo).not.toContain("total anual");
     expect(solo).not.toContain("−50%");
     expect(solo).not.toMatch(/<button[^>]*disabled=""/);
     expect(card(html, "Basic")).toContain("180 € + TVA total anual · −50% față de plata lunară");

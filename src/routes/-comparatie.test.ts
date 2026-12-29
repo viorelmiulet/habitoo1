@@ -58,10 +58,10 @@ describe("calculul costului", () => {
     expect(compareCost(2, 15).habitooAnnual).toBe(180);
     expect(compareCost(25, 10).habitooAnnual).toBe(1200);
   });
-  it("Solo are numai plată anuală: fără preț lunar și fără reducere", () => {
+  it("Solo se plătește numai anual: același preț ca pe card, fără reducere", () => {
     const solo = compareCost(1, 20);
     expect(solo).toMatchObject({ plan: "solo", planLabel: "Solo", habitooMonthly: null, habitooAnnualMonthlyBilling: null, habitooAnnual: 60, annualDiscount: null, annualSavings: 180 });
-    expect(exampleSentence(solo)).toBe("Exemplu: 1 agent × 20 € pe agent pe lună = 20 € pe lună, adică 240 € pe an. Cu Habitoo Solo: 60 € + TVA pe an, numai cu plată anuală.");
+    expect(exampleSentence(solo)).toBe("Exemplu: 1 agent × 20 € pe agent pe lună = 20 € pe lună, adică 240 € pe an. Cu Habitoo Solo: 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an.");
     expect(exampleSentence(compareCost(8, 20))).toBe("Exemplu: 8 agenți × 20 € pe agent pe lună = 160 € pe lună, adică 1.920 € pe an. Cu Habitoo Pro: 50 € + TVA pe lună la plata lunară sau 300 € + TVA pe an la plata anuală, cu 50% reducere.");
   });
 });

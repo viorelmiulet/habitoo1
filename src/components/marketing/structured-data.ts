@@ -1,4 +1,4 @@
-import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, publicPlanSeats, type PlanKey } from "@/lib/marketing/plan-copy";
+import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, annualBilledPrice, publicPlanSeats, type PlanKey } from "@/lib/marketing/plan-copy";
 import { planAnnualTotal } from "@/lib/plans";
 import { SITE_NAME, SITE_URL, LEGAL_NAME, COMPANY_TAX_ID, COMPANY_REGISTER_ID, FACEBOOK_URL, GOOGLE_PROFILE_URL } from "./public-identity";
 import { CHROME_EXTENSION_URL } from "./chrome-extension-content";
@@ -113,6 +113,8 @@ export function planOfferPrice(key: PlanKey): { price: number; unitText: "MONTH"
 }
 
 function planDescription(key: PlanKey): string {
+  // Un plan numai anual spune aceleași cifre ca pe card: pe lună, facturat anual, totalul pe an.
+  if (planOfferPrice(key).unitText === "YEAR") return `Planul ${PLAN_LABELS[key]} Habitoo CRM, ${publicPlanSeats(key)}, ${annualBilledPrice(key)}.`;
   return `Planul ${PLAN_LABELS[key]} Habitoo CRM, ${publicPlanSeats(key)}, facturat ${planOfferPrice(key).unitText === "YEAR" ? "anual" : "lunar"}.`;
 }
 

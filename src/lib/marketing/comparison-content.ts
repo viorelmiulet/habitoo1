@@ -1,5 +1,5 @@
 import { PLAN_AGENT_LIMITS, PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, planAnnualTotal, type PlanKey } from "@/lib/plans";
-import { ANNUAL_DISCOUNT_PERCENT, ANNUAL_ONLY_PLAN_NAMES, DISCOUNT_PLAN_NAMES, PLAN_NAMES_LIST, annualDiscountPercent, planChoiceAnswer } from "./plan-copy";
+import { ANNUAL_DISCOUNT_PERCENT, ANNUAL_ONLY_PLAN_NAMES, DISCOUNT_PLAN_NAMES, PLAN_NAMES_LIST, annualBilledPrice, annualDiscountPercent, planChoiceAnswer } from "./plan-copy";
 
 export type ComparisonFaq = { q: string; a: string };
 
@@ -77,7 +77,7 @@ export const COST_CALCULATOR = {
   ],
   faq: [
     { q: "Cum aleg planul Habitoo potrivit?", a: planChoiceAnswer() },
-    { q: "Cât economisesc la plata anuală?", a: `La plata anuală, prețul lunar echivalent scade cu ${ANNUAL_DISCOUNT_PERCENT}% față de plata lunară la ${DISCOUNT_PLAN_NAMES}. ${ANNUAL_ONLY_PLAN_NAMES} are numai plată anuală, fără reducere.` },
+    { q: "Cât economisesc la plata anuală?", a: `La plata anuală, prețul lunar echivalent scade cu ${ANNUAL_DISCOUNT_PERCENT}% față de plata lunară la ${DISCOUNT_PLAN_NAMES}. ${ANNUAL_ONLY_PLAN_NAMES} se plătește o dată pe an.` },
     { q: "Prețurile includ toate funcțiile?", a: "Toate planurile includ modulele de bază ale CRM-ului. Diferențele țin de dimensiunea echipei, de nevoile de configurare și de suport." },
     { q: "Calculatorul ține cont de perioada de probă?", a: "Nu. Calculatorul compară abonamentele. Agențiile noi primesc în plus 90 de zile de acces gratuit, fără card bancar." },
     { q: "În ce monedă sunt prețurile?", a: "Prețurile Habitoo sunt în euro. Introdu și prețul actual în euro pe agent pe lună, ca rezultatul să fie comparabil." },
@@ -135,9 +135,9 @@ export function exampleSentence(c: CostComparison): string {
   return `Exemplu: ${team} Cu Habitoo ${c.planLabel}: ${habitooPriceSentence(c)}`;
 }
 
-/** Prețul Habitoo al planului potrivit, în cuvinte; un plan numai cu plată anuală nu are preț lunar și nici reducere. */
+/** Prețul Habitoo al planului potrivit, în cuvinte; un plan numai cu plată anuală are prețul lui scris ca pe card, fără reducere. */
 export function habitooPriceSentence(c: CostComparison): string {
   const annual = `${formatEur(c.habitooAnnual)} + TVA pe an`;
-  if (c.habitooMonthly === null) return `${annual}, numai cu plată anuală.`;
+  if (c.habitooMonthly === null) return `${annualBilledPrice(c.plan)}.`;
   return `${formatEur(c.habitooMonthly)} + TVA pe lună la plata lunară sau ${annual} la plata anuală${c.annualDiscount === null ? "" : `, cu ${c.annualDiscount}% reducere`}.`;
 }

@@ -131,13 +131,13 @@ describe("JSON-LD public", () => {
     const sw = requiredNode(ld(Pricing), "SoftwareApplication");
     expect(sw["@id"]).toBe(SOFTWARE_ID);
     const offers = sw.offers as Node[];
-    // Solo are numai plată anuală: prețul lui este cel pe an, cu perioada „YEAR”; celelalte sunt pe lună.
+    // Solo se plătește numai anual: suma facturată este cea pe an, cu perioada „YEAR”, iar descrierea spune și prețul pe lună; celelalte sunt pe lună.
     expect(offers.map((o) => o.name)).toEqual(["Solo", "Basic", "Pro", "Unlimited"]);
     expect(offers.map((o) => o.price)).toEqual(PLAN_KEYS.map((key) => PLAN_PRICES[key].monthly ?? planAnnualTotal(key)));
     expect(offers.map((o) => o.price)).toEqual([60, 30, 50, 200]);
     expect(offers.map((o) => (o.priceSpecification as Node).unitText)).toEqual(["YEAR", "MONTH", "MONTH", "MONTH"]);
     expect(offers.map((o) => o.description)).toEqual([
-      "Planul Solo Habitoo CRM, un singur cont, facturat anual.",
+      "Planul Solo Habitoo CRM, un singur cont, 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an.",
       "Planul Basic Habitoo CRM, până la 5 agenți, inclusiv administratorul, facturat lunar.",
       "Planul Pro Habitoo CRM, până la 10 agenți, inclusiv administratorul, facturat lunar.",
       "Planul Unlimited Habitoo CRM, agenți fără limită, facturat lunar.",

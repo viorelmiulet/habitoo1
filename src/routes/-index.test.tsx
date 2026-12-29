@@ -54,8 +54,8 @@ describe("pagina principală (SSR)", () => {
   });
 
   it("prețurile sunt cele din plans.ts și fiecare plan are Habi – asistentul AI inclus", () => {
-    expect(PLAN_KEYS.map((key) => planCardPrice(key, "monthly").amount)).toEqual([60, 30, 50, 200]);
-    for (const p of [60, 30, 50, 200]) expect(html).toContain(`${p}<!-- --> €`);
+    expect(PLAN_KEYS.map((key) => planCardPrice(key, "monthly").amount)).toEqual([5, 30, 50, 200]);
+    for (const p of [5, 30, 50, 200]) expect(html).toContain(`${p}<!-- --> €`);
     const pricing = html.slice(html.indexOf('id="preturi"'), html.indexOf("Ce poate face Habi – asistentul AI?"));
     expect(pricing.match(/Habi – asistentul AI inclus/g)?.length).toBe(4);
   });

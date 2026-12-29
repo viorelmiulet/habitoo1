@@ -1,9 +1,9 @@
 // AB1 — planurile de abonament: prețuri, limite, termene, prețul păstrat și mesajele. Sursa unică: `plans.ts`.
 import { describe, expect, it } from "vitest";
 import {
-  ANNUAL_ONLY_LABEL, LEGACY_PLAN_PRICES, LEGACY_PRICE_NOTE, PLAN_AGENT_LIMITS, PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, SOLO_ANNUAL_ONLY_MESSAGE,
+  LEGACY_PLAN_PRICES, LEGACY_PRICE_NOTE, PLAN_AGENT_LIMITS, PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, SOLO_ANNUAL_ONLY_MESSAGE,
   keepsLegacyPrice, nextPlan, normalizePlan, planAgentLimit, planAgentLimitLabel, planAllowsTerm, planAnnualTotal, planLabel, planPrice, planPriceLabel,
-  planSeatLimitMessage, planSwitchRefusal, planTermRefusal, planTerms, planHasSingleAccount, planSeatsUsed, planSeatsUsedLabel, teamSeatsLine, soloSwitchRefusal, SOLO_SINGLE_ACCOUNT_MESSAGE,
+  planSeatLimitMessage, planSwitchRefusal, planFixedPrice, planOnlyTerm, planRequestTerm, planTermRefusal, planTerms, planHasSingleAccount, planSeatsUsed, planSeatsUsedLabel, teamSeatsLine, soloSwitchRefusal, SOLO_SINGLE_ACCOUNT_MESSAGE,
 } from "./plans";
 import { createAgencySchema } from "./superadmin-create-agency";
 import { toMobileTeam } from "./mobile-admin";
@@ -38,13 +38,21 @@ describe("planurile noi", () => {
     expect(planTermRefusal("solo", "30d")).toBe(SOLO_ANNUAL_ONLY_MESSAGE);
     expect(SOLO_ANNUAL_ONLY_MESSAGE).toBe("Planul Solo are numai plată anuală.");
     expect([planTermRefusal("solo", "12m"), planTermRefusal("solo", "trial_90d"), planTermRefusal("basic", "30d"), planTermRefusal("solo", null)]).toEqual([null, null, null, null]);
-    expect(ANNUAL_ONLY_LABEL).toBe("Numai plată anuală");
+  });
+  it("AB5: Solo are un singur preț și un singur termen; celelalte planuri le păstrează pe ale lor", () => {
+    expect(planFixedPrice("solo")).toEqual({ amount: 5, unit: "+ TVA /lună", note: "Facturat anual, 60 €/an + TVA" });
+    expect([planFixedPrice("basic"), planFixedPrice("pro"), planFixedPrice("unlimited")]).toEqual([null, null, null]);
+    expect(PLAN_KEYS.map(planOnlyTerm)).toEqual(["12m", null, null, null]);
+    // Cererea Solo pleacă anuală din ambele poziții ale comutatorului; la celelalte pleacă termenul ales.
+    expect([planRequestTerm("solo", "30d"), planRequestTerm("solo", "12m")]).toEqual(["12m", "12m"]);
+    expect([planRequestTerm("basic", "30d"), planRequestTerm("basic", "12m"), planRequestTerm("unlimited", "30d")]).toEqual(["30d", "12m", "30d"]);
+    expect(planTermRefusal("solo", planRequestTerm("solo", "30d"))).toBeNull();
   });
   it("textul prețului pe termen", () => {
     expect(planPriceLabel("basic", "30d")).toBe("30€/lună");
     expect(planPriceLabel("basic", "12m")).toBe("15€/lună · facturat anual, 180€/an");
     expect(planPriceLabel("solo", "12m")).toBe("5€/lună · facturat anual, 60€/an");
-    expect(planPriceLabel("solo", null)).toBe("5€/lună · facturat anual, 60€/an · numai plată anuală");
+    expect([planPriceLabel("solo", null), planPriceLabel("solo", "30d")]).toEqual(["5€/lună · facturat anual, 60€/an", "5€/lună · facturat anual, 60€/an"]);
     expect(planPriceLabel("unlimited", null)).toBe("200€/lună sau 100€/lună anual");
   });
   it("AB3: mesajul de la limită spune planul, limita, câte conturi sunt folosite și planul următor", () => {
