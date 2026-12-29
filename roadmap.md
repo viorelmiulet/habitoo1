@@ -1093,4 +1093,4 @@ Ordinea aleasă (19 dec 2026): Clienți și potriviri → Calendar și activită
 ## WB3 — Proprietăți, Lead-uri și antetele paginilor după model
 - [x] Antet unic, filtre rapide, carduri de proprietate, tablă de lead-uri pe etape, forma comună a cardurilor și ferestrelor; capturi alăturate cu modelul; teste noi.
 - [ ] Verificarea în aplicația reală cu un cont: nefăcută, la cererea proprietarului (fără contul lui).
-- [ ] Publicare cerută de proprietar după WB3.
+- [x] Publicare cerută după WB3: cerută la 29 dec 2026, versiunea e4fc2939.
