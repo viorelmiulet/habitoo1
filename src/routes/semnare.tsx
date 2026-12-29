@@ -46,6 +46,10 @@ const stateMessages: Record<string, { title: string; text: string }> = {
     title: "Document anulat",
     text: "Documentul a fost anulat de agenție și nu mai poate fi semnat.",
   },
+  deleted: {
+    title: "Document indisponibil",
+    text: "Documentul nu mai este disponibil. Contactează agenția.",
+  },
 };
 
 function SignPage() {

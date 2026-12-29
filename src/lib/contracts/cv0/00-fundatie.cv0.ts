@@ -11,15 +11,16 @@ useWorld("00-fundatie");
 const md5 = (text: string) => createHash("md5").update(text).digest("hex");
 
 it("migrările reale se aplică și dau indexurile și declanșatoarele bazei de date a aplicației", async () => {
-  expect(REAL_MIGRATIONS).toHaveLength(16);
+  expect(REAL_MIGRATIONS).toHaveLength(19);
   const indexes = (await db().sql<{ indexname: string }>("select indexname from pg_indexes where schemaname = 'public' and tablename = 'contracts' order by 1")).map((r) => r.indexname);
   // Lista citită din catalogul bazei de date a aplicației la 28.12.2026 (doar structură), după CR1: fără indexul vechi pe agenție și număr.
+  // CR6 adaugă indexul contractelor șterse.
   expect(indexes).toEqual([
     "contracts_c1_number_uidx", "contracts_c2_document_number_uidx", "contracts_contact_idx", "contracts_create_request_uidx",
-    "contracts_org_idx", "contracts_pkey", "contracts_property_idx",
+    "contracts_deleted_idx", "contracts_org_idx", "contracts_pkey", "contracts_property_idx",
   ]);
   const triggers = (await db().sql<{ tgname: string }>("select tgname from pg_trigger t join pg_class c on c.oid = t.tgrelid where not tgisinternal and c.relname = 'contracts' order by 1")).map((r) => r.tgname);
-  expect(triggers).toEqual(["contracts_c1_guard", "contracts_c1_number", "contracts_c2_document_guard", "contracts_c2_document_number", "contracts_c3_combined_number", "contracts_touch"]);
+  expect(triggers).toEqual(["contracts_c1_guard", "contracts_c1_number", "contracts_c2_document_guard", "contracts_c2_document_number", "contracts_c3_combined_number", "contracts_cr6_deletion_guard", "contracts_touch"]);
 });
 
 it("șabloanele de platformă din migrări sunt cele din baza de date a aplicației și din cod", async () => {

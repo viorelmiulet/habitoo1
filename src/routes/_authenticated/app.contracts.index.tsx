@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { FileSignature, Plus, Search, X } from "lucide-react";
+import { FileSignature, Plus, Search, Trash2, X } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { ListSkeleton } from "@/components/app/LoadingState";
 import { EmptyState } from "@/components/app/EmptyState";
@@ -33,6 +33,8 @@ import {
 } from "@/lib/contracts/templates";
 import { formatDateTime } from "@/lib/format";
 import { printedContractNumber } from "@/lib/contracts/numbering";
+import { DeleteContractButton } from "@/components/app/contracts/ContractDeletion";
+import { DELETION_REQUESTED_LABEL } from "@/lib/contracts/deletion";
 
 export const Route = createFileRoute("/_authenticated/app/contracts/")({
   head: () => { const title = "Habitoo CRM — contracte și documente"; const description = "Contractele și documentele agenției, cu filtre și starea semnăturilor."; const head = appHead(title); return { ...head, meta: [...head.meta, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }; },
@@ -53,6 +55,8 @@ function ContractsPage() {
   const kind = persisted.state.kind;
   const search = persisted.state.search;
   const setSearch = (value: string) => persisted.set("search", value);
+  // CR6: administratorul agenției șterge direct din listă; serverul verifică dreptul.
+  const isAdmin = user?.role === "agency_admin" || user?.isSuperadmin === true;
   const [dialogOpen, setDialogOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
 
@@ -75,6 +79,7 @@ function ContractsPage() {
         description="Mandate, procese-verbale de vizionare și semnături electronice."
         actions={
           <div className="flex flex-wrap gap-2">
+          {isAdmin ? <Button variant="outline" asChild><Link to="/app/contracts/deleted"><Trash2 className="size-4" /> Contracte șterse</Link></Button> : null}
           {user?.role === "agency_admin" ? <Button variant="outline" onClick={() => setTemplatesOpen(true)}>Șabloane</Button> : null}
           <Button data-tour="contract-create-open" onClick={() => setDialogOpen(true)}>
             <Plus className="size-4" /> Document nou
@@ -133,11 +138,11 @@ function ContractsPage() {
         ) : (
           <ul className="divide-y divide-border">
             {(contracts.data ?? []).map((c) => (
-              <li key={c.id}>
+              <li key={c.id} className="flex items-center">
                 <Link
                   to="/app/contracts/$id"
                   params={{ id: c.id }}
-                  className="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-muted sm:flex-nowrap sm:px-5"
+                  className="flex min-h-[52px] min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-muted sm:flex-nowrap sm:px-5"
                 >
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                     <FileSignature className="size-4" />
@@ -155,10 +160,19 @@ function ContractsPage() {
                   <span className="text-[13px] text-muted-foreground max-sm:ml-12">
                     {c.partiesSigned}/{c.partiesTotal} semnături
                   </span>
+                  {c.deletionRequested ? <StatusBadge tone="warning">{DELETION_REQUESTED_LABEL}</StatusBadge> : null}
                   <StatusBadge dot tone={contractStatusTone[c.status] ?? "neutral"}>
                     {contractStatusLabels[c.status] ?? c.status}
                   </StatusBadge>
                 </Link>
+                {isAdmin ? (
+                  <span className="pr-2 sm:pr-3">
+                    <DeleteContractButton compact contractId={c.id} contract={{
+                      title: c.title, number: c.number, docSeries: c.docSeries, docNumber: c.docNumber, status: c.status,
+                      partiesSigned: c.partiesSigned, partiesTotal: c.partiesTotal,
+                    }} />
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>

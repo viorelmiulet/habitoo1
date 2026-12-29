@@ -63,6 +63,8 @@ export type ContractListRow = {
   clientName: string | null;
   partiesTotal: number;
   partiesSigned: number;
+  /** CR6: există o cerere de ștergere fără răspuns („Ștergere cerută”). */
+  deletionRequested: boolean;
 };
 
 export type ContractListFilters = {
@@ -111,6 +113,8 @@ export async function listContractsCore(ctx: ContractCtx, data: ContractListFilt
       ),
   ]);
 
+  const { openDeletionRequests } = await import("@/lib/contracts/deletion.server");
+  const asked = await openDeletionRequests(ctx, contracts.map((c) => c.id)).catch(() => new Set<string>());
   const propertyTitles = new Map((properties ?? []).map((p) => [p.id, p.title]));
   return contracts.map((c) => {
     const own = (parties ?? []).filter((p) => p.contract_id === c.id);
@@ -132,6 +136,7 @@ export async function listContractsCore(ctx: ContractCtx, data: ContractListFilt
       clientName: client ? joinedNames(own.filter((p) => p.role === client.role).map((p) => p.full_name)) : null,
       partiesTotal: own.length,
       partiesSigned: own.filter((p) => p.signed_at).length,
+      deletionRequested: asked.has(c.id),
     };
   });
 }
@@ -208,7 +213,12 @@ export async function getContractCore(ctx: ContractCtx, data: { id: string; reve
     };
   });
 
+  const { contractDeletionInfo } = await import("@/lib/contracts/deletion.server");
+  const deletion = await contractDeletionInfo(ctx, contract);
+
   return {
+    // CR6: cererea de ștergere și dreptul apelantului de a șterge.
+    deletion,
     contract: {
       id: contract.id,
       number: contract.number,

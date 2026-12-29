@@ -4,7 +4,7 @@
 /** Adresa fișierului cerută de pe pagina de semnare trăiește cel mult 5 minute. */
 export const SIGN_DOCUMENT_URL_SECONDS = 300;
 
-export type SignLinkState = "invalid" | "used" | "expired" | "cancelled" | "ready" | "signed";
+export type SignLinkState = "invalid" | "used" | "expired" | "cancelled" | "deleted" | "ready" | "signed";
 
 export type SignLinkAccess = { state: SignLinkState; canRead: boolean; canSign: boolean };
 
@@ -16,6 +16,8 @@ export type SignLinkContract = {
   status: string;
   document_path: string | null;
   signed_document_path: string | null;
+  /** CR6: contractul șters nu mai dă acces prin niciun link, nici de semnare, nici de citire. */
+  deleted_at?: string | null;
 };
 export type SignLinkParty = { id: string; contract_id: string; signed_at: string | null };
 
@@ -28,7 +30,7 @@ const none = (state: SignLinkState): SignLinkAccess => ({ state, canRead: false,
  */
 export function signLinkAccess(input: {
   token: SignLinkToken | null;
-  contract: Pick<SignLinkContract, "id" | "status"> | null;
+  contract: Pick<SignLinkContract, "id" | "status" | "deleted_at"> | null;
   party: SignLinkParty | null;
   now: Date;
 }): SignLinkAccess {
@@ -37,6 +39,7 @@ export function signLinkAccess(input: {
   if (contract.id !== token.contract_id || party.id !== token.party_id || party.contract_id !== contract.id) {
     return none("invalid");
   }
+  if (contract.deleted_at) return none("deleted");
   if (contract.status === "cancelled") return none("cancelled");
   if (token.used_at) {
     return party.signed_at ? { state: "signed", canRead: true, canSign: false } : none("used");
@@ -52,6 +55,7 @@ export const SIGN_REFUSALS: Record<Exclude<SignLinkState, "ready">, string> = {
   signed: "Linkul a fost deja folosit.",
   expired: "Linkul a expirat.",
   cancelled: "Documentul a fost anulat.",
+  deleted: "Documentul nu mai este disponibil. Contactează agenția.",
 };
 
 /**

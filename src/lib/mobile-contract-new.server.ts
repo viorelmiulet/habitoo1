@@ -8,7 +8,7 @@ import type { z } from "zod/v4";
 import type { Database } from "@/integrations/supabase/types";
 import { apiError } from "@/lib/api-route";
 import type { ContractDraft } from "@/lib/api-schemas/mobile";
-import { CONTRACT_NOT_FOUND, contractAdmin, contractOrgContext } from "@/lib/contracts/access";
+import { CONTRACT_DELETED, CONTRACT_NOT_FOUND, contractAdmin, contractOrgContext } from "@/lib/contracts/access";
 import { createContractInput, updateContractInventoryInput } from "@/lib/contracts/create-input";
 import { contractLanguage } from "@/lib/contracts/languages";
 import {
@@ -35,7 +35,7 @@ async function ruled<T>(run: () => Promise<T>): Promise<T> {
   } catch (problem) {
     if (problem instanceof Error && "status" in problem) throw problem;
     const message = problem instanceof Error ? problem.message : "";
-    if (message === CONTRACT_NOT_FOUND) throw apiError(404, message);
+    if (message === CONTRACT_NOT_FOUND || message === CONTRACT_DELETED) throw apiError(404, message);
     if (mobileContractRuleSentence(message)) throw apiError(409, message);
     // Doar tipul erorii: mesajul bazei de date poate cita valori din cerere.
     console.error("mobile contract operation failed", problem instanceof Error ? problem.name : "unknown");

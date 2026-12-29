@@ -1,0 +1,2 @@
+-- CR6: funcția de declanșator care refuză semnătura pe un contract șters nu se cheamă direct de nimeni.
+REVOKE ALL ON FUNCTION public.contract_parties_cr6_sign_guard() FROM PUBLIC, anon, authenticated;

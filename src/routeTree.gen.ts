@@ -120,6 +120,7 @@ import { Route as AuthenticatedAppContactsIndexRouteImport } from './routes/_aut
 import { Route as AuthenticatedAppContactsIdRouteImport } from './routes/_authenticated/app.contacts.$id'
 import { Route as AuthenticatedAppContractsIndexRouteImport } from './routes/_authenticated/app.contracts.index'
 import { Route as AuthenticatedAppContractsIdRouteImport } from './routes/_authenticated/app.contracts.$id'
+import { Route as AuthenticatedAppContractsDeletedRouteImport } from './routes/_authenticated/app.contracts.deleted'
 import { Route as AuthenticatedAppDevelopmentsIndexRouteImport } from './routes/_authenticated/app.developments.index'
 import { Route as AuthenticatedAppDevelopmentsIdRouteImport } from './routes/_authenticated/app.developments.$id'
 import { Route as AuthenticatedAppDevelopmentsNewRouteImport } from './routes/_authenticated/app.developments.new'
@@ -1009,6 +1010,12 @@ const AuthenticatedAppContractsIdRoute =
   AuthenticatedAppContractsIdRouteImport.update({
     id: '/contracts/$id',
     path: '/contracts/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppContractsDeletedRoute =
+  AuthenticatedAppContractsDeletedRouteImport.update({
+    id: '/contracts/deleted',
+    path: '/contracts/deleted',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppDevelopmentsIndexRoute =
@@ -2804,6 +2811,7 @@ export interface FileRoutesByFullPath {
   '/app/comunicari/$id': typeof AuthenticatedAppComunicariIdRoute
   '/app/contacts/$id': typeof AuthenticatedAppContactsIdRoute
   '/app/contracts/$id': typeof AuthenticatedAppContractsIdRoute
+  '/app/contracts/deleted': typeof AuthenticatedAppContractsDeletedRoute
   '/app/developments/$id': typeof AuthenticatedAppDevelopmentsIdRoute
   '/app/developments/new': typeof AuthenticatedAppDevelopmentsNewRoute
   '/app/extensie/conectare': typeof AuthenticatedAppExtensieConectareRoute
@@ -3202,6 +3210,7 @@ export interface FileRoutesByTo {
   '/app/comunicari/$id': typeof AuthenticatedAppComunicariIdRoute
   '/app/contacts/$id': typeof AuthenticatedAppContactsIdRoute
   '/app/contracts/$id': typeof AuthenticatedAppContractsIdRoute
+  '/app/contracts/deleted': typeof AuthenticatedAppContractsDeletedRoute
   '/app/developments/$id': typeof AuthenticatedAppDevelopmentsIdRoute
   '/app/developments/new': typeof AuthenticatedAppDevelopmentsNewRoute
   '/app/extensie/conectare': typeof AuthenticatedAppExtensieConectareRoute
@@ -3606,6 +3615,7 @@ export interface FileRoutesById {
   '/_authenticated/app/comunicari/$id': typeof AuthenticatedAppComunicariIdRoute
   '/_authenticated/app/contacts/$id': typeof AuthenticatedAppContactsIdRoute
   '/_authenticated/app/contracts/$id': typeof AuthenticatedAppContractsIdRoute
+  '/_authenticated/app/contracts/deleted': typeof AuthenticatedAppContractsDeletedRoute
   '/_authenticated/app/developments/$id': typeof AuthenticatedAppDevelopmentsIdRoute
   '/_authenticated/app/developments/new': typeof AuthenticatedAppDevelopmentsNewRoute
   '/_authenticated/app/extensie/conectare': typeof AuthenticatedAppExtensieConectareRoute
@@ -4010,6 +4020,7 @@ export interface FileRouteTypes {
     | '/app/comunicari/$id'
     | '/app/contacts/$id'
     | '/app/contracts/$id'
+    | '/app/contracts/deleted'
     | '/app/developments/$id'
     | '/app/developments/new'
     | '/app/extensie/conectare'
@@ -4408,6 +4419,7 @@ export interface FileRouteTypes {
     | '/app/comunicari/$id'
     | '/app/contacts/$id'
     | '/app/contracts/$id'
+    | '/app/contracts/deleted'
     | '/app/developments/$id'
     | '/app/developments/new'
     | '/app/extensie/conectare'
@@ -4811,6 +4823,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/comunicari/$id'
     | '/_authenticated/app/contacts/$id'
     | '/_authenticated/app/contracts/$id'
+    | '/_authenticated/app/contracts/deleted'
     | '/_authenticated/app/developments/$id'
     | '/_authenticated/app/developments/new'
     | '/_authenticated/app/extensie/conectare'
@@ -6104,6 +6117,13 @@ declare module '@tanstack/react-router' {
       path: '/contracts/$id'
       fullPath: '/app/contracts/$id'
       preLoaderRoute: typeof AuthenticatedAppContractsIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/contracts/deleted': {
+      id: '/_authenticated/app/contracts/deleted'
+      path: '/contracts/deleted'
+      fullPath: '/app/contracts/deleted'
+      preLoaderRoute: typeof AuthenticatedAppContractsDeletedRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/developments/': {
@@ -8197,6 +8217,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppComunicariIdRoute: typeof AuthenticatedAppComunicariIdRoute
   AuthenticatedAppContactsIdRoute: typeof AuthenticatedAppContactsIdRoute
   AuthenticatedAppContractsIdRoute: typeof AuthenticatedAppContractsIdRoute
+  AuthenticatedAppContractsDeletedRoute: typeof AuthenticatedAppContractsDeletedRoute
   AuthenticatedAppDevelopmentsIdRoute: typeof AuthenticatedAppDevelopmentsIdRoute
   AuthenticatedAppDevelopmentsNewRoute: typeof AuthenticatedAppDevelopmentsNewRoute
   AuthenticatedAppExtensieConectareRoute: typeof AuthenticatedAppExtensieConectareRoute
@@ -8246,6 +8267,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppComunicariIdRoute: AuthenticatedAppComunicariIdRoute,
   AuthenticatedAppContactsIdRoute: AuthenticatedAppContactsIdRoute,
   AuthenticatedAppContractsIdRoute: AuthenticatedAppContractsIdRoute,
+  AuthenticatedAppContractsDeletedRoute: AuthenticatedAppContractsDeletedRoute,
   AuthenticatedAppDevelopmentsIdRoute: AuthenticatedAppDevelopmentsIdRoute,
   AuthenticatedAppDevelopmentsNewRoute: AuthenticatedAppDevelopmentsNewRoute,
   AuthenticatedAppExtensieConectareRoute:

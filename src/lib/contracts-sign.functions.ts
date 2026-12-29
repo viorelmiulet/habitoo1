@@ -25,7 +25,7 @@ async function resumeForLink(link: { contract: { id: string; status: string; sig
 }
 
 export type SignatureRequestView =
-  | { state: "invalid" | "used" | "expired" | "cancelled" }
+  | { state: "invalid" | "used" | "expired" | "cancelled" | "deleted" }
   | {
       state: "ready" | "signed";
       contractTitle: string;
@@ -94,7 +94,9 @@ export const getSignatureDocumentUrl = createServerFn({ method: "POST" })
     return {
       url: null,
       error:
-        result.state === "missing"
+        result.state === "deleted"
+          ? SIGN_REFUSALS.deleted
+          : result.state === "missing"
           ? "Documentul nu este disponibil acum. Încearcă din nou mai târziu."
           : "Linkul nu mai dă acces la document.",
     };
@@ -144,7 +146,8 @@ export const submitSignature = createServerFn({ method: "POST" })
       .eq("id", row.party_id)
       .is("signed_at", null)
       .select("id");
-    if (signError) throw new Error(SIGNATURE_NOT_SAVED);
+    // CR6: baza de date refuză semnătura pe un contract șters chiar în acest timp.
+    if (signError) throw new Error(signError.message.includes(SIGN_REFUSALS.deleted) ? SIGN_REFUSALS.deleted : SIGNATURE_NOT_SAVED);
     if ((written ?? []).length === 0) throw new Error(SIGN_REFUSALS.used);
 
     // De aici semnătura este salvată: nimic din ce urmează nu mai oprește confirmarea către semnatar.

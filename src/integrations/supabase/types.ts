@@ -3186,6 +3186,61 @@ export type Database = {
           },
         ]
       }
+      contract_deletion_requests: {
+        Row: {
+          contract_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          organization_id: string
+          reason: string
+          requested_by: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          contract_id: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          organization_id: string
+          reason: string
+          requested_by: string
+          status?: string
+        }
+        Update: {
+          contract_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          organization_id?: string
+          reason?: string
+          requested_by?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_deletion_requests_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_deletion_requests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contract_documents: {
         Row: {
           contract_id: string
@@ -3265,6 +3320,7 @@ export type Database = {
           next_number: number
           organization_id: string
           series: string
+          start_number: number | null
           updated_at: string
           updated_by: string | null
         }
@@ -3274,6 +3330,7 @@ export type Database = {
           next_number?: number
           organization_id: string
           series?: string
+          start_number?: number | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -3282,6 +3339,7 @@ export type Database = {
           next_number?: number
           organization_id?: string
           series?: string
+          start_number?: number | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -3556,7 +3614,12 @@ export type Database = {
           created_by: string | null
           currency: string | null
           data: NonNullable<Json>
+          deleted_at: string | null
+          deleted_by: string | null
+          deletion_reason: string | null
+          deletion_requested_by: string | null
           doc_number: number | null
+          doc_number_released: boolean
           doc_series: string | null
           document_path: string | null
           duration_days: number | null
@@ -3585,7 +3648,12 @@ export type Database = {
           created_by?: string | null
           currency?: string | null
           data?: NonNullable<Json>
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deletion_reason?: string | null
+          deletion_requested_by?: string | null
           doc_number?: number | null
+          doc_number_released?: boolean
           doc_series?: string | null
           document_path?: string | null
           duration_days?: number | null
@@ -3613,7 +3681,12 @@ export type Database = {
           created_by?: string | null
           currency?: string | null
           data?: NonNullable<Json>
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deletion_reason?: string | null
+          deletion_requested_by?: string | null
           doc_number?: number | null
+          doc_number_released?: boolean
           doc_series?: string | null
           document_path?: string | null
           duration_days?: number | null
@@ -16512,6 +16585,21 @@ export type Database = {
         Returns: string
       }
       contact_source_label: { Args: { _source: string }; Returns: string }
+      contract_deletion_admin: { Args: { _org: string }; Returns: boolean }
+      contract_is_deleted: { Args: { _contract_id: string }; Returns: boolean }
+      contract_printed_number: {
+        Args: { _number: number; _series: string }
+        Returns: string
+      }
+      contract_soft_delete_apply: {
+        Args: {
+          _actor: string
+          _contract_id: string
+          _reason: string
+          _requested_by: string
+        }
+        Returns: undefined
+      }
       create_dynamic_feed_portal: {
         Args: {
           _key_hash: string
@@ -16535,6 +16623,14 @@ export type Database = {
       }
       cron_nonce_issue: { Args: { _purpose: string }; Returns: string }
       current_org: { Args: Record<PropertyKey, never>; Returns: string }
+      decide_contract_deletion_request: {
+        Args: { _approve: boolean; _note?: string; _request_id: string }
+        Returns: undefined
+      }
+      delete_contract: {
+        Args: { _contract_id: string; _reason?: string }
+        Returns: undefined
+      }
       delete_development: { Args: { _id: string }; Returns: undefined }
       delete_lead: { Args: { _id: string }; Returns: string }
       delete_partner_portal: {
@@ -17733,6 +17829,10 @@ export type Database = {
         Args: { _id: string; _images: string[] }
         Returns: undefined
       }
+      request_contract_deletion: {
+        Args: { _contract_id: string; _reason: string }
+        Returns: string
+      }
       request_mva_withdrawal: {
         Args: { _actor?: string; _org: string; _property: string }
         Returns: string
@@ -17768,6 +17868,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      restore_contract: { Args: { _contract_id: string }; Returns: undefined }
       restore_lead: { Args: { _id: string }; Returns: string }
       restore_property: { Args: { _id: string }; Returns: string }
       resume_development_portal_units: {
@@ -18425,6 +18526,10 @@ export type Database = {
       whatsapp_unread_conversations: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      withdraw_contract_deletion_request: {
+        Args: { _request_id: string }
+        Returns: undefined
       }
       zup_claim_status: {
         Args: { _organization: string; _property: string; _transaction: string }

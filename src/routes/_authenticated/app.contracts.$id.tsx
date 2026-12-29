@@ -1,5 +1,5 @@
 import { StatusButton } from "@/components/motion";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
@@ -43,6 +43,8 @@ import type { InventoryItem } from "@/lib/contracts/templates";
 import { inventoryHasLocations, withoutInventoryLocations } from "@/lib/contracts/inventory";
 import { printedContractNumber } from "@/lib/contracts/numbering";
 import { FINAL_PDF_PENDING } from "@/lib/contracts/sign-document";
+import { ContractDeletionPanel, DeleteContractButton, RequestContractDeletionButton } from "@/components/app/contracts/ContractDeletion";
+import { DELETED_CONTRACT_LABEL, DELETION_REQUESTED_LABEL } from "@/lib/contracts/deletion";
 import {
   cancelContract,
   contractDocumentUrl,
@@ -62,6 +64,7 @@ export const Route = createFileRoute("/_authenticated/app/contracts/$id")({
 
 function ContractDetailPage() {
   const { id } = Route.useParams();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const fetchContract = useServerFn(getContract);
   const runUpdate = useServerFn(updateContractBody);
@@ -203,10 +206,24 @@ function ContractDetailPage() {
   };
 
   if (detail.isLoading) return <ListSkeleton rows={6} />;
+  // CR6: contractul șters nu mai are fișă; administratorul îl găsește în „Contracte șterse”.
+  if (detail.isError && detail.error instanceof Error && detail.error.message === DELETED_CONTRACT_LABEL)
+    return (
+      <div className="space-y-3">
+        <p role="status" className="text-sm font-semibold">{DELETED_CONTRACT_LABEL}</p>
+        <p className="text-sm text-muted-foreground">Acest contract a fost șters și nu mai poate fi deschis de aici.</p>
+        <Button variant="outline" asChild><Link to="/app/contracts">Toate documentele</Link></Button>
+      </div>
+    );
   if (detail.isError || !detail.data)
     return <p className="text-sm text-destructive">Documentul nu a putut fi încărcat.</p>;
 
-  const { contract, parties, documents } = detail.data;
+  const { contract, parties, documents, deletion } = detail.data;
+  const deletionSubject = {
+    title: contract.title, number: contract.number, docSeries: contract.docSeries, docNumber: contract.docNumber, status: contract.status,
+    partiesSigned: parties.filter((p) => p.signedAt).length, partiesTotal: parties.length,
+  };
+  const afterDelete = () => { void navigate({ to: "/app/contracts", search: { status: "all", kind: "all", search: "" } }); };
   const contractData =
     contract.data && typeof contract.data === "object" && !Array.isArray(contract.data)
       ? (contract.data as Record<string, unknown>)
@@ -259,6 +276,7 @@ function ContractDetailPage() {
           {FINAL_PDF_PENDING}
         </p>
       ) : null}
+      <ContractDeletionPanel contractId={id} contract={deletionSubject} deletion={deletion} onDeleted={afterDelete} />
       <PageHeader
         backTo="/app/contracts"
         backLabel="Toate documentele"
@@ -273,6 +291,7 @@ function ContractDetailPage() {
             {bilingual ? (
               <StatusBadge tone="info">{languageLabel(translation?.language) ?? "Bilingv"}</StatusBadge>
             ) : null}
+            {deletion.open ? <StatusBadge tone="warning">{DELETION_REQUESTED_LABEL}</StatusBadge> : null}
           </>
         }
         actions={
@@ -307,6 +326,11 @@ function ContractDetailPage() {
               <Button variant="outline" onClick={() => setCancelOpen(true)}>
                 <Ban className="size-4" /> Anulează
               </Button>
+            ) : null}
+            {deletion.canDelete ? (
+              <DeleteContractButton contractId={id} contract={deletionSubject} onDeleted={afterDelete} />
+            ) : !deletion.open ? (
+              <RequestContractDeletionButton contractId={id} title={contract.title} />
             ) : null}
           </div>
         }

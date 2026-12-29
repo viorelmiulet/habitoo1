@@ -3074,6 +3074,27 @@
       "when": 1798500556786,
       "tag": "0438_cr5_company_change_notice",
       "breakpoints": true
+    },
+    {
+      "idx": 439,
+      "version": "7",
+      "when": 1798502381205,
+      "tag": "0439_cr6_contract_soft_delete",
+      "breakpoints": true
+    },
+    {
+      "idx": 440,
+      "version": "7",
+      "when": 1798502403957,
+      "tag": "0440_cr6_contract_soft_delete_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 441,
+      "version": "7",
+      "when": 1798503435670,
+      "tag": "0441_cr6_sign_guard_no_direct_call",
+      "breakpoints": true
     }
   ]
 }

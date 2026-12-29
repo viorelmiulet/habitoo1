@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
 import { apiError } from "@/lib/api-route";
-import { CONTRACT_NOT_FOUND } from "@/lib/contracts/access";
+import { CONTRACT_DELETED, CONTRACT_NOT_FOUND } from "@/lib/contracts/access";
 import { COMPANY_STRUCK_OFF_SEND } from "@/lib/contracts/agency-readiness";
 import { TRANSLATION_NOT_VERIFIED } from "@/lib/contracts/translation-edit";
 import { assertMobileOrgActive } from "@/lib/mobile-api.server";
@@ -25,7 +25,7 @@ async function ruled<T>(run: () => Promise<T>): Promise<T> {
     if (problem instanceof Error && "status" in problem) throw problem;
     const message = problem instanceof Error ? problem.message : "";
     const core = await import("@/lib/contracts/core.server");
-    if (message === CONTRACT_NOT_FOUND) throw apiError(404, message);
+    if (message === CONTRACT_NOT_FOUND || message === CONTRACT_DELETED) throw apiError(404, message);
     if (problem instanceof Error && problem.name === "ContractBilingualError") throw apiError(409, message);
     // CR4: refuzurile de stare (semnat de toți, deja anulat, stare schimbată, document final în pregătire).
     if ([core.CONTRACT_SIGNED_NOT_CANCELLABLE, core.CONTRACT_ALREADY_CANCELLED, core.CONTRACT_STATE_CHANGED, core.FINAL_PDF_PENDING].includes(message)) throw apiError(409, message);

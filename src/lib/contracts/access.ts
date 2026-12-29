@@ -13,6 +13,8 @@ export type ContractCtx = {
 };
 
 export const CONTRACT_NOT_FOUND = "Contractul nu există sau nu ai acces la el.";
+/** CR6: contractul a fost șters; fișa lui nu mai există decât pentru administrator, în „Contracte șterse”. */
+export const CONTRACT_DELETED = "Contract șters";
 
 export async function contractAdmin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -59,7 +61,12 @@ export async function loadContract(ctx: ContractCtx, contractId: string) {
     .select("*")
     .eq("id", contractId)
     .maybeSingle();
-  if (!contract) throw new Error(CONTRACT_NOT_FOUND);
+  if (!contract) {
+    // CR6: un contract șters al agenției apelantului se numește ca atare; restul rămân „negăsit”.
+    let gone = false;
+    try { gone = (await ctx.supabase.rpc("contract_is_deleted", { _contract_id: contractId })).data === true; } catch { gone = false; }
+    throw new Error(gone ? CONTRACT_DELETED : CONTRACT_NOT_FOUND);
+  }
   const db = await contractAdmin();
   const { data: isAdmin } = await ctx.supabase.rpc("is_org_admin");
   return { contract, orgId: contract.organization_id, isAdmin: isAdmin === true, db };

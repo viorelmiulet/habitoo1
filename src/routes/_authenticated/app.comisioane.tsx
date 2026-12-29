@@ -130,6 +130,10 @@ function CommissionsPage() {
             ? await supabase.from("properties").select(PROPERTY_FIELDS).eq("id", c.property_id).maybeSingle()
             : { data: null };
           next = prefillFromContract(next, c, p);
+        } else {
+          // CR6: contractul din link a fost șters între timp; comisionul se completează de mână.
+          const { data: gone } = await supabase.rpc("contract_is_deleted", { _contract_id: search.contract });
+          if (gone === true && !cancelled) toast.info("Contract șters. Completează comisionul de mână.");
         }
       } else if (search.proprietate) {
         const { data: p } = await supabase.from("properties").select(PROPERTY_FIELDS).eq("id", search.proprietate).maybeSingle();

@@ -130,7 +130,7 @@ export function toMobileContractDetail(detail: ContractDetail) {
       id: contract.id, number: contract.number, docSeries: contract.docSeries, docNumber: contract.docNumber, kind: contract.kind, title: contract.title,
       status: contract.status, createdAt: contract.createdAt, signedAt: contract.signedAt, propertyId: contract.propertyId, propertyTitle: contract.propertyTitle,
       contactId: contract.contactId, clientName: client ? joinedNames(parties.filter((party) => party.role === client.role).map((party) => party.fullName)) : null,
-      partiesTotal: parties.length, partiesSigned: parties.filter((party) => party.signedAt).length,
+      partiesTotal: parties.length, partiesSigned: parties.filter((party) => party.signedAt).length, deletionRequested: false,
     }),
     // CR4: cât documentul final lipsește, fișa o spune în locul stării (aplicația instalată arată textul primit).
     ...(contract.finalPending === true ? { statusLabel: FINAL_PDF_PENDING } : {}),

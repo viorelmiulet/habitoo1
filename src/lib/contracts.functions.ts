@@ -294,6 +294,65 @@ export const cancelContract = createServerFn({ method: "POST" })
     return cancelContractCore(context as unknown as Ctx, data.id);
   });
 
+/* ------------------------------------------------------------------ */
+/* CR6: ștergerea, cererile de ștergere și „Contracte șterse”          */
+/* ------------------------------------------------------------------ */
+
+export const deleteContract = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ id: uuid, reason: z.string().max(1000).optional() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { deleteContractCore } = await import("@/lib/contracts/deletion.server");
+    return deleteContractCore(context as unknown as Ctx, data);
+  });
+
+export const restoreContract = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ id: uuid }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { restoreContractCore } = await import("@/lib/contracts/deletion.server");
+    return restoreContractCore(context as unknown as Ctx, data.id);
+  });
+
+export const requestContractDeletion = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ id: uuid, reason: z.string().max(1000) }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { requestContractDeletionCore } = await import("@/lib/contracts/deletion.server");
+    return requestContractDeletionCore(context as unknown as Ctx, data);
+  });
+
+export const withdrawContractDeletion = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ requestId: uuid }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { withdrawContractDeletionCore } = await import("@/lib/contracts/deletion.server");
+    return withdrawContractDeletionCore(context as unknown as Ctx, data.requestId);
+  });
+
+export const decideContractDeletion = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ requestId: uuid, approve: z.boolean(), note: z.string().max(1000).optional() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { decideContractDeletionCore } = await import("@/lib/contracts/deletion.server");
+    return decideContractDeletionCore(context as unknown as Ctx, data);
+  });
+
+export const listDeletedContracts = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { listDeletedContractsCore } = await import("@/lib/contracts/deletion.server");
+    return listDeletedContractsCore(context as unknown as Ctx);
+  });
+
+export const deletedContractDocumentUrl = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ id: uuid }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { deletedContractDocumentUrlCore } = await import("@/lib/contracts/deletion.server");
+    return deletedContractDocumentUrlCore(context as unknown as Ctx, data.id);
+  });
+
 /** Detaliul contractului. Datele de act se decriptează doar la cerere explicită. */
 export const getContract = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
