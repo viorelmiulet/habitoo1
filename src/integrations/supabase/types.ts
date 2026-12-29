@@ -16845,7 +16845,44 @@ export type Database = {
         Args: { _fields: string[]; _insight: string }
         Returns: string
       }
+      contact_delete_links: {
+        Args: { _ids: string[]; _org: string }
+        Returns: {
+          activities: number
+          blocking_contract_id: string
+          blocking_contract_status: string
+          blocking_contract_title: string
+          commissions: number
+          contact_id: string
+          contracts: number
+          has_identity: boolean
+          leads: number
+          messages: number
+          offers: number
+          properties: number
+          requests: number
+        }[]
+      }
+      contact_delete_preview: {
+        Args: { _ids: string[] }
+        Returns: {
+          activities: number
+          blocking_contract_id: string
+          blocking_contract_status: string
+          blocking_contract_title: string
+          contact_id: string
+          contracts: number
+          leads: number
+          properties: number
+          requests: number
+        }[]
+      }
+      contact_delete_scope: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       contact_source_label: { Args: { _source: string }; Returns: string }
+      contact_was_deleted: { Args: { _id: string }; Returns: boolean }
       contract_deletion_admin: { Args: { _org: string }; Returns: boolean }
       contract_is_deleted: { Args: { _contract_id: string }; Returns: boolean }
       contract_printed_number: {
@@ -16887,6 +16924,10 @@ export type Database = {
       decide_contract_deletion_request: {
         Args: { _approve: boolean; _note?: string; _request_id: string }
         Returns: undefined
+      }
+      delete_contacts: {
+        Args: { _confirm_count?: number; _ids: string[] }
+        Returns: Json
       }
       delete_contract: {
         Args: { _contract_id: string; _reason?: string }

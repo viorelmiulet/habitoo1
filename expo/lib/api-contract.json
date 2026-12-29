@@ -6287,6 +6287,88 @@
       }
     },
     {
+      "name": "deleteMobileContacts",
+      "method": "POST",
+      "path": "/api/public/mobile/contacts/deletion",
+      "file": "src/routes/api/public/mobile/contacts.deletion.ts",
+      "summary": "Șterge definitiv contactele alese; numai administratorul agenției. Cele din contracte nefinalizate sunt sărite.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ids": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          },
+          "confirmCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "contactId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "contractId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "contactId",
+                "contractId",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deleted",
+          "skipped",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "deleteMobileFloorPlan",
       "method": "DELETE",
       "path": "/api/public/mobile/floor-plans/$id",
@@ -22341,6 +22423,128 @@
       }
     },
     {
+      "name": "previewMobileContactDeletion",
+      "method": "POST",
+      "path": "/api/public/mobile/contacts/deletion/preview",
+      "file": "src/routes/api/public/mobile/contacts.deletion.preview.ts",
+      "summary": "Ce este legat de contactele alese și care nu se pot șterge, înainte de ștergere; numai administratorul agenției.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ids": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "contacts": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "deletable": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "label",
+                "count"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "blocked": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "contactId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "contractId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "contactId",
+                "contractId",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "confirmCount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmPrompt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "contacts",
+          "deletable",
+          "links",
+          "blocked",
+          "confirmCount",
+          "confirmPrompt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "proposeMobileAutofill",
       "method": "POST",
       "path": "/api/public/mobile/properties/$id/autofill",
@@ -29085,7 +29289,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:f4d5fdbd0dfe164c93ca195b394ae1b7c87a7efc7811f8822dd5be0c6b62e197",
-    "src/lib/api-schemas/mobile.ts": "sha256:443060fc598b003c269b2e92b19e1acbddbeb477369a4ab7e0ec0e84450e459e",
+    "src/lib/api-schemas/mobile.ts": "sha256:b370e8afdfed7af89a4ac91800b267828b4b75e57163796ad6f63cd0774b4aa1",
     "src/lib/blog-share-image.ts": "sha256:3e30cf0f865714a83553b0530e1ca813323294f02a8e9758b01bba3bb3de3229",
     "src/lib/blog.ts": "sha256:8eaf1920a95080804cc91e5efdbdbd5546877d2362b5d23aa37ff4816c37d63e",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -29097,6 +29301,7 @@
     "src/lib/company-lookup.ts": "sha256:f9b1e1214dcb46dbc6c447f10226661124e831303eab46ce1d690bec4f5534c2",
     "src/lib/company-recheck.server.ts": "sha256:44ac329e5469bd110986b16e882c76c839a6f8ca0fea22aeebdc1152a0f4704a",
     "src/lib/company-vat.ts": "sha256:ee173a6848f4a9adf7e02fb3cbc3e07a2b464e700d806c038e1e97f6fcb85e45",
+    "src/lib/contact-delete.ts": "sha256:408e0e2150c00f62fe2be98bfa16a51fe55143e9189df6af66f4477a8e53e2a2",
     "src/lib/contracts/numbering.ts": "sha256:bd5308dbb8b519f4bc056199eb0c261608053925e4469a14b426b55b9823f360",
     "src/lib/contracts/printed.ts": "sha256:a4afc018364d44a94cc81b1876109ed35596862b1a6123cfd2c44c94e73cf462",
     "src/lib/db-deadlock.ts": "sha256:097850b20455adf13f081c736c4a3ae3cb8dcd6f22f249df653addabec96d245",
@@ -29107,6 +29312,7 @@
     "src/lib/developments/copy-image-sync.server.ts": "sha256:4a8489fddc41d52e9dd862ae51730594f70d9be6240df3d198a5bff6bf65bfb0",
     "src/lib/developments/portal-selections.server.ts": "sha256:9723982acaede0a4da527e143f7da15d4e21d8a359a63d09633b730aa1a3e1d6",
     "src/lib/developments/portal-selections.ts": "sha256:2f5a2bf8b95e0ad98f1e1b1289ebfa26f992bf9e5407da46753319131903b4c4",
+    "src/lib/developments/resync-view.ts": "sha256:fc94f6360ffe7b001a2c44b188b98022f699d85b9b9b7b0a92f981e563515981",
     "src/lib/dynamic-feed-portals.server.ts": "sha256:2d0fb957b931b9e35900dc6beae03ccee4eec4c2a3a7da31a4c5a3678fcfcc0c",
     "src/lib/email-templates/habitoo-email.tsx": "sha256:d2ad97270b99cc51dd04bacddc9fe95bc84098aeae92f17e079847e6e03d5023",
     "src/lib/email-templates/layout.tsx": "sha256:9a8bd81b03b20f842a7d6a75a393e81f757c46d2340dce8bf6c9a767f24fb978",
@@ -29166,6 +29372,7 @@
     "src/lib/mobile-argus.server.ts": "sha256:ddff192a5c09381c2f72c4126edcc18e1cc3cbb4055aad85305f6233ec4f7ebc",
     "src/lib/mobile-autofill.ts": "sha256:e5f775d14cf61c91320d445babc19baeb1a675e7dc446df0dfd8df10f2ef993a",
     "src/lib/mobile-collaboration.server.ts": "sha256:10686483ed92b4895e3fc12662463bfbd43bec358595a2772cf91810b9e19cd5",
+    "src/lib/mobile-contact-delete.server.ts": "sha256:6cc0c5da467204fb880ebaf3b2c6df5fa4f5fa6b239673f6695bb5ff7ecfcbaf",
     "src/lib/mobile-contract-new.server.ts": "sha256:4f7c09e08523f4168c04b2cb0384f379105fbb59795e623ab4ba2521d7bd9f66",
     "src/lib/mobile-contracts.server.ts": "sha256:3bb9bb7f107797f24ad8dacc7e7e2f1461e353c4da0cba45ec2f7dd0ed4e82b1",
     "src/lib/mobile-developments.server.ts": "sha256:dcdd10853bf5063923aa5219fd3c223b18527e27b13b61c23e6e40cbf6c2a098",
@@ -29473,6 +29680,8 @@
     "src/routes/api/public/mobile/commissions.ts": "sha256:8449da3185854d0d6c4a90a91fe988704746f6e2885aede289810a38b4020a4f",
     "src/routes/api/public/mobile/contacts.$id.summary.ts": "sha256:e37205c9468e2a3b2c01bd1894e8e3e90bcdabddb1ea461cd52f2bad15a5d1aa",
     "src/routes/api/public/mobile/contacts.$id.ts": "sha256:640283f270605a2cd01fd45772110035d3dd5244cd9a709f1b978192973b0ddc",
+    "src/routes/api/public/mobile/contacts.deletion.preview.ts": "sha256:ded4b3d59799c2dd6283077d243c9ae27e90a904362b9249f08f60677b121cd5",
+    "src/routes/api/public/mobile/contacts.deletion.ts": "sha256:4c227746d5bd42942b25bfd5886b7597a365659d1a7e60cfc35663f63c86c022",
     "src/routes/api/public/mobile/contacts.ts": "sha256:0b2f6e89fe2910c3261ef2230291cb995f24197cf6860149dd426308e65485a8",
     "src/routes/api/public/mobile/contract-form.check.ts": "sha256:47a620cd3f8a8335542a65d41eeee4943e70b69665cdf39ff26d7ece1babf157",
     "src/routes/api/public/mobile/contract-form.contact.ts": "sha256:1dfc31d00991ede030012a9b69a847957ae16ea93191151ebba08b552401abb8",

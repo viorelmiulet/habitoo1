@@ -1347,6 +1347,28 @@ export function decideMobileHabiAction(input: DecideMobileHabiActionInput): Prom
   return api.post<DecideMobileHabiActionOutput>(`/api/public/mobile/habi/decision`, input).then((data) => _knownEnums(data, {"props":{"approval":{"anyOf":{"object":{"props":{"source":{"enum":["crm","manager"]}}}}}}}) as DecideMobileHabiActionOutput);
 }
 
+export interface DeleteMobileContactsInput {
+  /**
+   * @minItems 1
+   * @maxItems 500
+   */
+  ids: string[];
+  confirmCount?: number;
+}
+export interface DeleteMobileContactsOutput {
+  deleted: string[];
+  skipped: {
+    contactId: string;
+    contractId: string;
+    reason: string;
+  }[];
+  message: string;
+}
+/** Șterge definitiv contactele alese; numai administratorul agenției. Cele din contracte nefinalizate sunt sărite. */
+export function deleteMobileContacts(input: DeleteMobileContactsInput): Promise<DeleteMobileContactsOutput> {
+  return api.post<DeleteMobileContactsOutput>(`/api/public/mobile/contacts/deletion`, input);
+}
+
 export interface DeleteMobileFloorPlanInput {
   id: string;
 }
@@ -4511,6 +4533,33 @@ export interface PrepareMobileMatchAlertDraftOutput {
 export function prepareMobileMatchAlertDraft(input: PrepareMobileMatchAlertDraftInput): Promise<PrepareMobileMatchAlertDraftOutput> {
   const { id, ...rest } = input;
   return api.post<PrepareMobileMatchAlertDraftOutput>(`/api/public/mobile/match-alerts/${encodeURIComponent(String(id))}/draft`, rest);
+}
+
+export interface PreviewMobileContactDeletionInput {
+  /**
+   * @minItems 1
+   * @maxItems 500
+   */
+  ids: string[];
+}
+export interface PreviewMobileContactDeletionOutput {
+  contacts: number;
+  deletable: number;
+  links: {
+    label: string;
+    count: number;
+  }[];
+  blocked: {
+    contactId: string;
+    contractId: string;
+    reason: string;
+  }[];
+  confirmCount: number | null;
+  confirmPrompt: string | null;
+}
+/** Ce este legat de contactele alese și care nu se pot șterge, înainte de ștergere; numai administratorul agenției. */
+export function previewMobileContactDeletion(input: PreviewMobileContactDeletionInput): Promise<PreviewMobileContactDeletionOutput> {
+  return api.post<PreviewMobileContactDeletionOutput>(`/api/public/mobile/contacts/deletion/preview`, input);
 }
 
 export interface ProposeMobileAutofillInput {

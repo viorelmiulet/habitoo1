@@ -18,6 +18,8 @@ import {
 import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
 import { PageHeader } from "@/components/app/PageHeader";
+import { ContactDeleteDialog } from "@/components/app/ContactDeleteDialog";
+import { CONTACT_DELETED_TITLE } from "@/lib/contact-delete";
 import { DetailSkeleton } from "@/components/app/LoadingState";
 import { StatusBadge } from "@/components/app/StatusBadge";
 import { UserAvatar } from "@/components/app/UserAvatar";
@@ -80,6 +82,9 @@ function ContactDetailPage() {
   const [ficheTab, setFicheTab] = useState("overview");
   const [activityDialog, setActivityDialog] = useState<ActivityDefaults | null>(null);
   const [requestDialogOpen, setRequestDialogOpen] = useState(false);
+  // CT1: ștergerea definitivă, numai pentru administratorul agenției (serverul refuză pe oricine altcineva).
+  const canDelete = Boolean(user?.roles.includes("agency_admin"));
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ["contact", id],
@@ -125,6 +130,16 @@ function ContactDetailPage() {
   });
 
   const contact = data?.contact;
+  // Fișa unui contact care nu mai există: a fost șters din agenție sau adresa este greșită?
+  const wasDeleted = useQuery({
+    queryKey: ["contact", id, "deleted"],
+    enabled: !isLoading && !contact,
+    queryFn: async () => {
+      const { data: deleted, error } = await supabase.rpc("contact_was_deleted", { _id: id });
+      if (error) return false;
+      return deleted === true;
+    },
+  });
   const agentName = (aid: string | null) =>
     data?.agents.find((a) => a.id === aid)?.full_name ?? "Neasignat";
 
@@ -249,12 +264,12 @@ function ContactDetailPage() {
     return items.sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime());
   }, [data]);
 
-  if (isLoading) return <DetailSkeleton />;
+  if (isLoading || (!contact && wasDeleted.isLoading)) return <DetailSkeleton />;
   if (!contact) {
     return (
       <EmptyState
         icon={UserRound}
-        title="Contactul nu a fost găsit"
+        title={wasDeleted.data ? CONTACT_DELETED_TITLE : "Contactul nu a fost găsit"}
         action={
           <Button asChild size="sm">
             <Link to="/app/contacts">Înapoi la contacte</Link>
@@ -273,6 +288,12 @@ function ContactDetailPage() {
         title={`${contact.first_name} ${contact.last_name}`}
         description={contact.company || contactTypeLabels[contact.type]}
         actions={
+          <>
+          {canDelete ? (
+            <Button size="sm" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setDeleteOpen(true)}>
+              Șterge
+            </Button>
+          ) : null}
           <Button
             size="sm"
             onClick={() => {
@@ -289,8 +310,17 @@ function ContactDetailPage() {
           >
             Editează
           </Button>
+          </>
         }
       />
+      {canDelete ? (
+        <ContactDeleteDialog
+          ids={[id]}
+          names={{ [id]: `${contact.first_name} ${contact.last_name}`.trim() }}
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+        />
+      ) : null}
 
       <div className="rounded-[14px] border border-border bg-card p-5">
         <div className="flex flex-wrap items-start gap-4">

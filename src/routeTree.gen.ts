@@ -271,6 +271,7 @@ import { Route as ApiPublicMobileCommissionsIdRouteImport } from './routes/api/p
 import { Route as ApiPublicMobileCommissionsFormRouteImport } from './routes/api/public/mobile/commissions.form'
 import { Route as ApiPublicMobileCommissionsReportRouteImport } from './routes/api/public/mobile/commissions.report'
 import { Route as ApiPublicMobileContactsIdRouteImport } from './routes/api/public/mobile/contacts.$id'
+import { Route as ApiPublicMobileContactsDeletionRouteImport } from './routes/api/public/mobile/contacts.deletion'
 import { Route as ApiPublicMobileContractFormCheckRouteImport } from './routes/api/public/mobile/contract-form.check'
 import { Route as ApiPublicMobileContractFormContactRouteImport } from './routes/api/public/mobile/contract-form.contact'
 import { Route as ApiPublicMobileContractFormCreateRouteImport } from './routes/api/public/mobile/contract-form.create'
@@ -341,6 +342,7 @@ import { Route as ApiPublicMobileArgusListingsIdRouteImport } from './routes/api
 import { Route as ApiPublicMobileCollaborationOffersIdRouteImport } from './routes/api/public/mobile/collaboration.offers.$id'
 import { Route as ApiPublicMobileCollaborationProposalsIdRouteImport } from './routes/api/public/mobile/collaboration.proposals.$id'
 import { Route as ApiPublicMobileContactsIdSummaryRouteImport } from './routes/api/public/mobile/contacts.$id.summary'
+import { Route as ApiPublicMobileContactsDeletionPreviewRouteImport } from './routes/api/public/mobile/contacts.deletion.preview'
 import { Route as ApiPublicMobileContractsIdCancelRouteImport } from './routes/api/public/mobile/contracts.$id.cancel'
 import { Route as ApiPublicMobileContractsIdDocumentRouteImport } from './routes/api/public/mobile/contracts.$id.document'
 import { Route as ApiPublicMobileContractsIdInventoryRouteImport } from './routes/api/public/mobile/contracts.$id.inventory'
@@ -1876,6 +1878,12 @@ const ApiPublicMobileContactsIdRoute =
     path: '/$id',
     getParentRoute: () => ApiPublicMobileContactsRoute,
   } as any)
+const ApiPublicMobileContactsDeletionRoute =
+  ApiPublicMobileContactsDeletionRouteImport.update({
+    id: '/deletion',
+    path: '/deletion',
+    getParentRoute: () => ApiPublicMobileContactsRoute,
+  } as any)
 const ApiPublicMobileContractFormCheckRoute =
   ApiPublicMobileContractFormCheckRouteImport.update({
     id: '/check',
@@ -2283,6 +2291,12 @@ const ApiPublicMobileContactsIdSummaryRoute =
     id: '/summary',
     path: '/summary',
     getParentRoute: () => ApiPublicMobileContactsIdRoute,
+  } as any)
+const ApiPublicMobileContactsDeletionPreviewRoute =
+  ApiPublicMobileContactsDeletionPreviewRouteImport.update({
+    id: '/preview',
+    path: '/preview',
+    getParentRoute: () => ApiPublicMobileContactsDeletionRoute,
   } as any)
 const ApiPublicMobileContractsIdCancelRoute =
   ApiPublicMobileContractsIdCancelRouteImport.update({
@@ -2971,6 +2985,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/commissions/form': typeof ApiPublicMobileCommissionsFormRoute
   '/api/public/mobile/commissions/report': typeof ApiPublicMobileCommissionsReportRoute
   '/api/public/mobile/contacts/$id': typeof ApiPublicMobileContactsIdRouteWithChildren
+  '/api/public/mobile/contacts/deletion': typeof ApiPublicMobileContactsDeletionRouteWithChildren
   '/api/public/mobile/contract-form/check': typeof ApiPublicMobileContractFormCheckRoute
   '/api/public/mobile/contract-form/contact': typeof ApiPublicMobileContractFormContactRoute
   '/api/public/mobile/contract-form/create': typeof ApiPublicMobileContractFormCreateRoute
@@ -3042,6 +3057,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/collaboration/offers/$id': typeof ApiPublicMobileCollaborationOffersIdRouteWithChildren
   '/api/public/mobile/collaboration/proposals/$id': typeof ApiPublicMobileCollaborationProposalsIdRouteWithChildren
   '/api/public/mobile/contacts/$id/summary': typeof ApiPublicMobileContactsIdSummaryRoute
+  '/api/public/mobile/contacts/deletion/preview': typeof ApiPublicMobileContactsDeletionPreviewRoute
   '/api/public/mobile/contracts/$id/cancel': typeof ApiPublicMobileContractsIdCancelRoute
   '/api/public/mobile/contracts/$id/document': typeof ApiPublicMobileContractsIdDocumentRoute
   '/api/public/mobile/contracts/$id/inventory': typeof ApiPublicMobileContractsIdInventoryRoute
@@ -3371,6 +3387,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/commissions/form': typeof ApiPublicMobileCommissionsFormRoute
   '/api/public/mobile/commissions/report': typeof ApiPublicMobileCommissionsReportRoute
   '/api/public/mobile/contacts/$id': typeof ApiPublicMobileContactsIdRouteWithChildren
+  '/api/public/mobile/contacts/deletion': typeof ApiPublicMobileContactsDeletionRouteWithChildren
   '/api/public/mobile/contract-form/check': typeof ApiPublicMobileContractFormCheckRoute
   '/api/public/mobile/contract-form/contact': typeof ApiPublicMobileContractFormContactRoute
   '/api/public/mobile/contract-form/create': typeof ApiPublicMobileContractFormCreateRoute
@@ -3442,6 +3459,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/collaboration/offers/$id': typeof ApiPublicMobileCollaborationOffersIdRouteWithChildren
   '/api/public/mobile/collaboration/proposals/$id': typeof ApiPublicMobileCollaborationProposalsIdRouteWithChildren
   '/api/public/mobile/contacts/$id/summary': typeof ApiPublicMobileContactsIdSummaryRoute
+  '/api/public/mobile/contacts/deletion/preview': typeof ApiPublicMobileContactsDeletionPreviewRoute
   '/api/public/mobile/contracts/$id/cancel': typeof ApiPublicMobileContractsIdCancelRoute
   '/api/public/mobile/contracts/$id/document': typeof ApiPublicMobileContractsIdDocumentRoute
   '/api/public/mobile/contracts/$id/inventory': typeof ApiPublicMobileContractsIdInventoryRoute
@@ -3777,6 +3795,7 @@ export interface FileRoutesById {
   '/api/public/mobile/commissions/form': typeof ApiPublicMobileCommissionsFormRoute
   '/api/public/mobile/commissions/report': typeof ApiPublicMobileCommissionsReportRoute
   '/api/public/mobile/contacts/$id': typeof ApiPublicMobileContactsIdRouteWithChildren
+  '/api/public/mobile/contacts/deletion': typeof ApiPublicMobileContactsDeletionRouteWithChildren
   '/api/public/mobile/contract-form/check': typeof ApiPublicMobileContractFormCheckRoute
   '/api/public/mobile/contract-form/contact': typeof ApiPublicMobileContractFormContactRoute
   '/api/public/mobile/contract-form/create': typeof ApiPublicMobileContractFormCreateRoute
@@ -3848,6 +3867,7 @@ export interface FileRoutesById {
   '/api/public/mobile/collaboration/offers/$id': typeof ApiPublicMobileCollaborationOffersIdRouteWithChildren
   '/api/public/mobile/collaboration/proposals/$id': typeof ApiPublicMobileCollaborationProposalsIdRouteWithChildren
   '/api/public/mobile/contacts/$id/summary': typeof ApiPublicMobileContactsIdSummaryRoute
+  '/api/public/mobile/contacts/deletion/preview': typeof ApiPublicMobileContactsDeletionPreviewRoute
   '/api/public/mobile/contracts/$id/cancel': typeof ApiPublicMobileContractsIdCancelRoute
   '/api/public/mobile/contracts/$id/document': typeof ApiPublicMobileContractsIdDocumentRoute
   '/api/public/mobile/contracts/$id/inventory': typeof ApiPublicMobileContractsIdInventoryRoute
@@ -4183,6 +4203,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/commissions/form'
     | '/api/public/mobile/commissions/report'
     | '/api/public/mobile/contacts/$id'
+    | '/api/public/mobile/contacts/deletion'
     | '/api/public/mobile/contract-form/check'
     | '/api/public/mobile/contract-form/contact'
     | '/api/public/mobile/contract-form/create'
@@ -4254,6 +4275,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/collaboration/offers/$id'
     | '/api/public/mobile/collaboration/proposals/$id'
     | '/api/public/mobile/contacts/$id/summary'
+    | '/api/public/mobile/contacts/deletion/preview'
     | '/api/public/mobile/contracts/$id/cancel'
     | '/api/public/mobile/contracts/$id/document'
     | '/api/public/mobile/contracts/$id/inventory'
@@ -4583,6 +4605,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/commissions/form'
     | '/api/public/mobile/commissions/report'
     | '/api/public/mobile/contacts/$id'
+    | '/api/public/mobile/contacts/deletion'
     | '/api/public/mobile/contract-form/check'
     | '/api/public/mobile/contract-form/contact'
     | '/api/public/mobile/contract-form/create'
@@ -4654,6 +4677,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/collaboration/offers/$id'
     | '/api/public/mobile/collaboration/proposals/$id'
     | '/api/public/mobile/contacts/$id/summary'
+    | '/api/public/mobile/contacts/deletion/preview'
     | '/api/public/mobile/contracts/$id/cancel'
     | '/api/public/mobile/contracts/$id/document'
     | '/api/public/mobile/contracts/$id/inventory'
@@ -4988,6 +5012,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/commissions/form'
     | '/api/public/mobile/commissions/report'
     | '/api/public/mobile/contacts/$id'
+    | '/api/public/mobile/contacts/deletion'
     | '/api/public/mobile/contract-form/check'
     | '/api/public/mobile/contract-form/contact'
     | '/api/public/mobile/contract-form/create'
@@ -5059,6 +5084,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/collaboration/offers/$id'
     | '/api/public/mobile/collaboration/proposals/$id'
     | '/api/public/mobile/contacts/$id/summary'
+    | '/api/public/mobile/contacts/deletion/preview'
     | '/api/public/mobile/contracts/$id/cancel'
     | '/api/public/mobile/contracts/$id/document'
     | '/api/public/mobile/contracts/$id/inventory'
@@ -7190,6 +7216,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileContactsIdRouteImport
       parentRoute: typeof ApiPublicMobileContactsRoute
     }
+    '/api/public/mobile/contacts/deletion': {
+      id: '/api/public/mobile/contacts/deletion'
+      path: '/deletion'
+      fullPath: '/api/public/mobile/contacts/deletion'
+      preLoaderRoute: typeof ApiPublicMobileContactsDeletionRouteImport
+      parentRoute: typeof ApiPublicMobileContactsRoute
+    }
     '/api/public/mobile/contract-form/check': {
       id: '/api/public/mobile/contract-form/check'
       path: '/check'
@@ -7679,6 +7712,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/mobile/contacts/$id/summary'
       preLoaderRoute: typeof ApiPublicMobileContactsIdSummaryRouteImport
       parentRoute: typeof ApiPublicMobileContactsIdRoute
+    }
+    '/api/public/mobile/contacts/deletion/preview': {
+      id: '/api/public/mobile/contacts/deletion/preview'
+      path: '/preview'
+      fullPath: '/api/public/mobile/contacts/deletion/preview'
+      preLoaderRoute: typeof ApiPublicMobileContactsDeletionPreviewRouteImport
+      parentRoute: typeof ApiPublicMobileContactsDeletionRoute
     }
     '/api/public/mobile/contracts/$id/cancel': {
       id: '/api/public/mobile/contracts/$id/cancel'
@@ -8665,13 +8705,31 @@ const ApiPublicMobileContactsIdRouteWithChildren =
     ApiPublicMobileContactsIdRouteChildren,
   )
 
+interface ApiPublicMobileContactsDeletionRouteChildren {
+  ApiPublicMobileContactsDeletionPreviewRoute: typeof ApiPublicMobileContactsDeletionPreviewRoute
+}
+
+const ApiPublicMobileContactsDeletionRouteChildren: ApiPublicMobileContactsDeletionRouteChildren =
+  {
+    ApiPublicMobileContactsDeletionPreviewRoute:
+      ApiPublicMobileContactsDeletionPreviewRoute,
+  }
+
+const ApiPublicMobileContactsDeletionRouteWithChildren =
+  ApiPublicMobileContactsDeletionRoute._addFileChildren(
+    ApiPublicMobileContactsDeletionRouteChildren,
+  )
+
 interface ApiPublicMobileContactsRouteChildren {
   ApiPublicMobileContactsIdRoute: typeof ApiPublicMobileContactsIdRouteWithChildren
+  ApiPublicMobileContactsDeletionRoute: typeof ApiPublicMobileContactsDeletionRouteWithChildren
 }
 
 const ApiPublicMobileContactsRouteChildren: ApiPublicMobileContactsRouteChildren =
   {
     ApiPublicMobileContactsIdRoute: ApiPublicMobileContactsIdRouteWithChildren,
+    ApiPublicMobileContactsDeletionRoute:
+      ApiPublicMobileContactsDeletionRouteWithChildren,
   }
 
 const ApiPublicMobileContactsRouteWithChildren =

@@ -3151,6 +3151,13 @@
       "when": 1798537276856,
       "tag": "0449_tv2_company_vat_payer",
       "breakpoints": true
+    },
+    {
+      "idx": 450,
+      "version": "7",
+      "when": 1798538086314,
+      "tag": "0450_ct1_contact_deletion",
+      "breakpoints": true
     }
   ]
 }

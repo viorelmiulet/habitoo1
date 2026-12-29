@@ -167,6 +167,19 @@ const shortText = z.string().trim().max(200);
 const amount = z.number().min(0).max(1_000_000_000_000).nullable();
 
 /** Câmpurile unui contact, la adăugare și la editare. Acordul se trimite doar când se schimbă. */
+/** CT1: ștergerea contactelor (numai administratorul agenției). */
+export const ContactDeletionIds = z.object({ ids: z.array(z.uuid()).min(1).max(500) });
+const ContactDeletionBlocked = z.object({ contactId: z.uuid(), contractId: z.uuid(), reason: z.string() });
+export const ContactDeletionPreview = z.object({
+  contacts: z.number().int(),
+  deletable: z.number().int(),
+  links: z.array(z.object({ label: z.string(), count: z.number().int() })),
+  blocked: z.array(ContactDeletionBlocked),
+  confirmCount: z.number().int().nullable(),
+  confirmPrompt: z.string().nullable(),
+});
+export const ContactDeletionResult = z.object({ deleted: z.array(z.uuid()), skipped: z.array(ContactDeletionBlocked), message: z.string() });
+
 export const ContactFields = z.object({
   firstName: shortText,
   lastName: shortText,

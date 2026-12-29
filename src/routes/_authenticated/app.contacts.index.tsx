@@ -20,6 +20,7 @@ import {
 import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
 import { PageHeader } from "@/components/app/PageHeader";
+import { ContactDeleteDialog } from "@/components/app/ContactDeleteDialog";
 import { ListSkeleton } from "@/components/app/LoadingState";
 import { StatusBadge } from "@/components/app/StatusBadge";
 import { EmptyState } from "@/components/app/EmptyState";
@@ -158,6 +159,9 @@ function ContactsPage() {
     return () => clearTimeout(timer);
   }, [dialogOpen]);
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
+  // CT1: ștergerea definitivă, numai pentru administratorul agenției (serverul refuză pe oricine altcineva).
+  const canDelete = Boolean(user?.roles.includes("agency_admin"));
+  const [deleteIds, setDeleteIds] = useState<string[] | null>(null);
   const [promptRequest, setPromptRequest] = useState<PromptRequest | null>(null);
 
   const { views, save, remove } = useSavedViews("contacts", user?.organization?.id, user?.userId);
@@ -550,6 +554,11 @@ function ContactsPage() {
             <Button variant="destructive" size="sm" onClick={() => setConfirmDeactivate(true)}>
               <Trash2 className="size-4" /> Dezactivează
             </Button>
+            {canDelete ? (
+              <Button variant="destructive" size="sm" onClick={() => setDeleteIds(selected)}>
+                <Trash2 className="size-4" /> Șterge selectate
+              </Button>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -650,6 +659,17 @@ function ContactsPage() {
                       >
                         <Mail className="size-4" aria-hidden />
                       </a>
+                    ) : null}
+                    {canDelete ? (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteIds([c.id])}
+                        aria-label={`Șterge ${fullName}`}
+                        title="Șterge"
+                        className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive sm:size-10"
+                      >
+                        <Trash2 className="size-4" aria-hidden />
+                      </button>
                     ) : null}
                   </div>
                   <span className="hidden w-16 shrink-0 justify-end sm:flex"><StatusBadge tone={c.status === "active" ? "success" : "neutral"}>
@@ -848,6 +868,16 @@ function ContactsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {canDelete ? (
+        <ContactDeleteDialog
+          ids={deleteIds ?? []}
+          names={Object.fromEntries(rows.map((r) => [r.id, `${r.first_name} ${r.last_name}`.trim()]))}
+          open={deleteIds !== null}
+          onOpenChange={(next) => { if (!next) setDeleteIds(null); }}
+          onDone={(result) => setSelected((current) => current.filter((id) => !result.deleted.includes(id)))}
+        />
+      ) : null}
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="bottom" className="max-h-[90dvh] overflow-y-auto [&_[role=combobox]]:h-10 [&_[role=combobox]]:w-full [&_[role=combobox]]:rounded-[10px]">
