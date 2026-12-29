@@ -41,3 +41,14 @@ export const getStoriaPromotionRequest = createServerFn({ method: "POST" }).midd
 export const listStoriaUnitPromotions = createServerFn({ method: "POST" }).middleware([requireActiveOrgAuth])
   .inputValidator((v: unknown) => z.object({ propertyIds: z.array(z.string().uuid()).max(500) }).parse(v))
   .handler(async ({ data, context }) => (await import("./promotions.server")).listStoriaUnitPromotionsCore(context, data));
+
+// PR2 — ecranele: anunțurile unui ansamblu cu promovările lor și pasul de verificare dinaintea pornirii.
+export const listStoriaPromotionUnits = createServerFn({ method: "POST" }).middleware([requireActiveOrgAuth])
+  .inputValidator((v: unknown) => z.object({ developmentId: z.string().uuid() }).parse(v))
+  .handler(async ({ data, context }) => (await import("./promotions.server")).listStoriaPromotionUnitsCore(context, data));
+
+export const previewStoriaPromotion = createServerFn({ method: "POST" }).middleware([requireActiveOrgAuth])
+  .inputValidator((v: unknown) => z.object({
+    organizationId: org, unitIds: z.array(z.string().uuid()).min(1).max(500), code, durationDays: z.number().int().min(1).max(365).nullish(),
+  }).parse(v))
+  .handler(async ({ data, context }) => (await import("./promotions.server")).previewStoriaPromotionCore(context, data));

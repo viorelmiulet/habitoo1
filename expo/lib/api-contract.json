@@ -29492,7 +29492,7 @@
     "src/lib/portals/storia/meta-sync.server.ts": "sha256:5d54e87f3e8d2f5efdaab2907af3ffae44988c14645ea0cd75bfc1dfc7ff6792",
     "src/lib/portals/storia/notifications.server.ts": "sha256:b8c280ae5a5020d93710138f8bd567cd9d8153b5c4e84ce8eeb644e7fff516b4",
     "src/lib/portals/storia/oauth.server.ts": "sha256:7b7623d4888a7cabfd9486333984012c150ee63df0330c12dbdb99f87c1a0021",
-    "src/lib/portals/storia/promotions.server.ts": "sha256:65bc805de7947d13847f0e0315c258e80458ac560fe5e247adcc672048a365e7",
+    "src/lib/portals/storia/promotions.server.ts": "sha256:2b51eb08cba543145dd563e123b33024941f9bf9cd8c9a1fd83fd2386492294b",
     "src/lib/portals/storia/webhook-retry.server.ts": "sha256:0def54ec4cefa0286ecf429755cf424c840bb012616ecaad1b7f94ffe670b6ea",
     "src/lib/portals/vdi/leads.server.ts": "sha256:066a7c66e1bc524f4b58e263d641b6ca723d37d8a392112d31051b60c57bea5e",
     "src/lib/portals/vdi/leads.ts": "sha256:f248b6dc2942de4cfd269a2ae8e841446d83244ad5a2efa6eb0ced1b60195686",

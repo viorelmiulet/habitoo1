@@ -18712,10 +18712,45 @@ export type Database = {
         }
       }
       storia_promo_finish: { Args: { _request: string }; Returns: undefined }
+      storia_promo_gate: {
+        Args: {
+          _actor: string
+          _code: string
+          _ids: string[]
+          _is_admin: boolean
+          _organization_id: string
+        }
+        Returns: {
+          id: string
+          ord: number
+          reason: string
+        }[]
+      }
       storia_promo_instant: { Args: { _code: string }; Returns: boolean }
+      storia_promo_limit: {
+        Args: {
+          _actor: string
+          _code: string
+          _is_admin: boolean
+          _label: string
+          _n: number
+          _organization_id: string
+        }
+        Returns: Json
+      }
       storia_promo_open: {
         Args: { _code: string; _unit: string }
         Returns: boolean
+      }
+      storia_promo_preview: {
+        Args: {
+          _actor: string
+          _code: string
+          _label: string
+          _organization_id: string
+          _unit_ids: string[]
+        }
+        Returns: Json
       }
       storia_promo_refund: { Args: { _id: string }; Returns: undefined }
       storia_promo_reset_usage: {

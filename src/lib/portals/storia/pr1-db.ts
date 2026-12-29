@@ -59,6 +59,9 @@ export async function openPr1Db(seed?: (pg: PGlite) => Promise<void>) {
   await pg.exec(sql("drizzle/migrations/0371_promotion_limits_usage.sql"));
   if (seed) await seed(pg);
   await pg.exec(sql(pr1MigrationFile()));
+  // PR2: poarta și limita comune pornirii și verificării (pornirea este rescrisă peste cea din PR1).
+  const pr2 = readdirSync("drizzle/migrations").find((name) => name.endsWith("_pr2_storia_promotion_preview.sql"));
+  await pg.exec(sql(pr2 ? `drizzle/migrations/${pr2}` : "supabase/pr2_storia_promotion_preview.sql"));
   /** Rulează ca utilizatorul dat, cu rolul `authenticated` (regulile de acces se aplică). */
   const as = <T = Record<string, unknown>>(uid: string, text: string, params: unknown[] = []) =>
     pg.transaction(async (tx) => {

@@ -13,6 +13,7 @@ import {
   storiaPromotionTypesFresh, storiaScopeAllowsPromotion, storiaUnitPromotionState, storiaVasEventKind,
   type StoriaPromotionType, type StoriaPromotionTypesCache,
 } from "./promotions";
+import { STORIA_PROMO_NOT_CONNECTED, STORIA_PROMO_NOT_RESPONSIBLE, storiaUnitBlockedReason, type StoriaPromotionUnitView } from "./promotions-view";
 import { runStoriaPromotionWorker, type StoriaPromotionEventInput, type StoriaPromotionQueue, type StoriaPromotionRow } from "./promotions-worker";
 import { readVasRecord } from "./vas";
 
@@ -169,7 +170,7 @@ export async function startStoriaPromotionCore(context: PromotionContext, input:
   const actor = await actorOrg(context, input.organizationId);
   const db = await adminDb();
   const connection = await developerConnection(db, actor.organizationId);
-  if (!connection.connected) throw new Error("Contul de dezvoltator Storia nu este conectat. Conectează-l din Integrări.");
+  if (!connection.connected) throw new Error(STORIA_PROMO_NOT_CONNECTED);
   if (!storiaScopeAllowsPromotion(connection.scope)) throw new Error(STORIA_PROMO_FORBIDDEN);
   const loaded = await loadStoriaPromotionTypes(typesStore(db), developerFetch(actor.organizationId), Date.now());
   if (loaded.stale) throw new Error(STORIA_PROMO_TYPES_UNAVAILABLE);
@@ -209,15 +210,25 @@ export async function getStoriaPromotionRequestCore(context: PromotionContext, i
   };
 }
 
+/** Ultima stare pe unitate și tip, citită cu drepturile celui care întreabă, în grupuri de câte 200 de proprietăți. */
+async function latestUnitPromotions(context: PromotionContext, propertyIds: string[]) {
+  type Row = Pick<Database["public"]["Tables"]["storia_unit_promotions"]["Row"],
+    "id" | "unit_id" | "property_id" | "promotion_code" | "duration_days" | "status" | "started_at" | "expires_at" | "olx_url" | "message" | "requested_by" | "created_at">;
+  const latest = new Map<string, Row>();
+  for (let at = 0; at < propertyIds.length; at += 200) {
+    const { data, error } = await context.supabase.from("storia_unit_promotions")
+      .select("id, unit_id, property_id, promotion_code, duration_days, status, started_at, expires_at, olx_url, message, requested_by, created_at")
+      .in("property_id", propertyIds.slice(at, at + 200)).neq("status", "cancelled").order("created_at", { ascending: false }).limit(5000);
+    if (error) throw new Error("Promovările nu au putut fi citite.");
+    for (const row of data ?? []) { const key = `${row.unit_id}:${row.promotion_code}`; if (!latest.has(key)) latest.set(key, row); }
+  }
+  return latest;
+}
+
 /** Promovările unităților date (cel mult 500 de proprietăți), cu drepturile celui care întreabă: ultima stare pe unitate și tip. */
 export async function listStoriaUnitPromotionsCore(context: PromotionContext, input: { propertyIds: string[] }) {
   if (!input.propertyIds.length) return { promotions: [] };
-  const { data, error } = await context.supabase.from("storia_unit_promotions")
-    .select("id, unit_id, property_id, promotion_code, duration_days, status, started_at, expires_at, olx_url, message, requested_by, created_at")
-    .in("property_id", input.propertyIds.slice(0, STORIA_PROMO_MAX_UNITS)).neq("status", "cancelled").order("created_at", { ascending: false }).limit(5000);
-  if (error) throw new Error("Promovările nu au putut fi citite.");
-  const latest = new Map<string, NonNullable<typeof data>[number]>();
-  for (const row of data ?? []) { const key = `${row.unit_id}:${row.promotion_code}`; if (!latest.has(key)) latest.set(key, row); }
+  const latest = await latestUnitPromotions(context, input.propertyIds.slice(0, STORIA_PROMO_MAX_UNITS));
   const people = [...new Set([...latest.values()].map((r) => r.requested_by).filter((v): v is string => Boolean(v)))];
   const names = new Map<string, string>();
   if (people.length) {
@@ -274,16 +285,19 @@ export async function getStoriaPromotionSettingsCore(context: PromotionContext, 
   const base = {
     organizationId: org, canManage, connected: connection.connected, hasPromotionRight: storiaScopeAllowsPromotion(connection.scope),
     agentsCanPromote: setting?.agents_can_promote === true, typesFetchedAt: loaded.fetchedAt, typesStale: loaded.stale,
-    types: canManage ? types : types.filter((t) => t.enabled),
+    /** Agentul vede numai tipurile permise în agenție și alocate lui (0 = nealocat). */
+    types: canManage ? types : types.filter((t) => t.enabled && (allocations ?? []).find((a) => a.service_key === t.code && a.user_id === context.userId)?.amount !== 0),
   };
-  if (!canManage) return { ...base, agents: [] };
   const [{ data: profiles }, { data: roles }] = await Promise.all([
     db.from("profiles").select("id, full_name, email").eq("organization_id", org).eq("is_active", true).order("full_name").limit(2000),
     db.from("user_roles").select("user_id").eq("organization_id", org).eq("role", "agency_admin"),
   ]);
   const admins = new Set((roles ?? []).map((r) => r.user_id));
+  /** Cui se adresează agentul: administratorii activi ai agenției, numai cu numele. */
+  const contacts = (profiles ?? []).filter((p) => admins.has(p.id)).map((p) => p.full_name || p.email || "").filter(Boolean);
+  if (!canManage) return { ...base, contacts, agents: [] };
   return {
-    ...base,
+    ...base, contacts,
     agents: (profiles ?? []).map((p) => ({
       userId: p.id, name: p.full_name || p.email || "", isAdmin: admins.has(p.id),
       cells: Object.fromEntries(codes.map((code) => {
@@ -351,4 +365,86 @@ export async function resetStoriaPromotionUsageCore(context: PromotionContext, i
   const { error } = await db.rpc("storia_promo_reset_usage", { _actor: context.userId, _organization_id: actor.organizationId, _user_id: input.userId, ...(input.code ? { _code: input.code } : {}) });
   if (error) throw new Error(error.message);
   return { ok: true as const };
+}
+
+// ---------------------------------------------------------------- PR2: ecranele
+
+/** Citește toate rândurile, în pagini de 1000, ordonate după o cheie unică; o citire eșuată oprește tot. */
+async function readEvery<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>, failure: string): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await page(from, from + 999);
+    if (error) throw new Error(failure);
+    out.push(...(data ?? []));
+    if ((data ?? []).length < 1000) return out;
+  }
+}
+
+/**
+ * Anunțurile Storia ale unui ansamblu (un rând pe anunț: un apartament de vânzare și de închiriat are două), cu
+ * promovările lor și cu motivul pentru care un anunț nu se poate promova. Citit cu drepturile celui care întreabă.
+ */
+export async function listStoriaPromotionUnitsCore(context: PromotionContext, input: { developmentId: string }): Promise<{ agentOnly: boolean; units: StoriaPromotionUnitView[] }> {
+  const { data: development } = await context.supabase.from("developments").select("id, organization_id").eq("id", input.developmentId).maybeSingle();
+  if (!development) throw new Error("Ansamblul nu a fost găsit.");
+  const actor = await actorOrg(context, development.organization_id);
+  if (actor.organizationId !== development.organization_id) throw new Error("Ansamblul nu a fost găsit.");
+  const [units, properties] = await Promise.all([
+    readEvery((from, to) => context.supabase.from("storia_development_units").select("id, property_id, transaction_kind, status, last_error, public_url")
+      .eq("development_id", development.id).order("id").range(from, to), "Anunțurile ansamblului nu au putut fi citite."),
+    readEvery((from, to) => context.supabase.from("properties").select("id, reference, title, assigned_to")
+      .eq("development_id", development.id).is("deleted_at", null).order("id").range(from, to), "Unitățile ansamblului nu au putut fi citite."),
+  ]);
+  const byProperty = new Map(properties.map((p) => [p.id, p]));
+  const visible = units.filter((u) => byProperty.has(u.property_id));
+  const latest = await latestUnitPromotions(context, [...new Set(visible.map((u) => u.property_id))]);
+  const now = Date.now();
+  const rows = visible.map((u): StoriaPromotionUnitView => {
+    const p = byProperty.get(u.property_id)!;
+    const promotions = [...latest.values()].filter((r) => r.unit_id === u.id).flatMap((r) => {
+      const state = storiaUnitPromotionState(r, now);
+      if (!state || state === "removed") return [];
+      return [{ code: r.promotion_code, label: storiaPromotionLabel(r.promotion_code), state, stateLabel: STORIA_PROMO_STATE_LABEL[state],
+        expiresAt: r.expires_at, olxUrl: r.olx_url, message: state === "error" ? r.message : null }];
+    });
+    return {
+      unitId: u.id, propertyId: u.property_id, reference: p.reference ?? "", title: p.title ?? "", transaction: u.transaction_kind === "rent" ? "rent" : "sale",
+      published: u.status === "published", publicUrl: u.public_url,
+      blockedReason: actor.agentOnly && p.assigned_to !== context.userId ? STORIA_PROMO_NOT_RESPONSIBLE : storiaUnitBlockedReason(u.status, u.last_error),
+      promotions, olxExpired: promotions.some((x) => x.code === "olx" && x.state === "expired"),
+    };
+  });
+  rows.sort((a, b) => a.reference.localeCompare(b.reference, "ro", { numeric: true }) || a.transaction.localeCompare(b.transaction) || a.unitId.localeCompare(b.unitId));
+  return { agentOnly: actor.agentOnly, units: rows };
+}
+
+const previewResult = z.object({
+  total: z.number().int().nonnegative(), skipped: z.array(z.object({ unitId: z.string(), reason: z.string() })), blocked: z.string().nullable(),
+  remainingBefore: z.number().int().nullable(), remainingAfter: z.number().int().nullable(),
+});
+
+/**
+ * Pasul de verificare: câte anunțuri s-ar promova, care se sar și de ce, câte promovări rămân după. Nu scrie nimic și
+ * nu trimite nimic la Storia; `blocked` este motivul cu care pornirea ar fi refuzată acum.
+ */
+export async function previewStoriaPromotionCore(context: PromotionContext, input: { organizationId?: string | undefined; unitIds: string[]; code: string; durationDays?: number | null | undefined }) {
+  if (input.unitIds.length > STORIA_PROMO_MAX_UNITS) throw new Error(`O cerere poate avea cel mult ${STORIA_PROMO_MAX_UNITS} de unități.`);
+  const actor = await actorOrg(context, input.organizationId);
+  const db = await adminDb();
+  const connection = await developerConnection(db, actor.organizationId);
+  let blocked: string | null = null, label = storiaPromotionLabel(input.code), durationDays: number | null = input.durationDays ?? null;
+  if (!connection.connected) blocked = STORIA_PROMO_NOT_CONNECTED;
+  else if (!storiaScopeAllowsPromotion(connection.scope)) blocked = STORIA_PROMO_FORBIDDEN;
+  else {
+    const loaded = await loadStoriaPromotionTypes(typesStore(db), developerFetch(actor.organizationId), Date.now());
+    if (loaded.stale) blocked = STORIA_PROMO_TYPES_UNAVAILABLE;
+    else {
+      const choice = checkStoriaPromotionChoice(loaded.types, input.code, input.durationDays);
+      if (choice.ok) { label = choice.type.label; durationDays = choice.durationDays; } else blocked = choice.message;
+    }
+  }
+  const { data, error } = await db.rpc("storia_promo_preview", { _actor: context.userId, _organization_id: actor.organizationId, _code: input.code, _unit_ids: input.unitIds, _label: label });
+  if (error) throw new Error(error.message);
+  const preview = previewResult.parse(data);
+  return { code: input.code, label, durationDays, ...preview, blocked: blocked ?? preview.blocked };
 }

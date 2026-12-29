@@ -31,6 +31,7 @@ vi.mock('@/components/app/ai/TextCorrectionControl', () => ({ TextCorrectionCont
 vi.mock('./DevelopmentDescriptionAiButton', () => ({ DevelopmentDescriptionAiButton: () => null }));
 vi.mock('./DevelopmentGallery', () => ({ DevelopmentGallery: () => null }));
 vi.mock('./DevelopmentUnits', () => ({ DevelopmentUnits: () => null }));
+vi.mock('./DevelopmentPromotions', () => ({ DevelopmentPromotions: () => null }));
 vi.mock('@/components/ui/sonner', () => ({ toast: { success: mocks.success, error: mocks.error, info: mocks.info } }));
 vi.mock('@/lib/portals/storia/development.functions', () => ({
   getDevelopmentPublishing: async () => ({ connected: true, publication: null, units: [], missingFields: [], contactAgent: null }),
