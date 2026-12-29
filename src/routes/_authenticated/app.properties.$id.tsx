@@ -2,6 +2,7 @@ import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { LoadingLines } from "@/components/app/LoadingState";
 import { withDeadlockRetry } from "@/lib/db-deadlock";
+import { UNSAVED_EDITS_QUESTION, editFormSnapshot, hasUnsavedEdits, publishAfterSavingEdits, writePropertyWithRetry } from "@/lib/property-save";
 import { PropertyCaptureSource } from "@/components/app/PropertyCaptureSource";
 import { usePreventFileNavigation } from "@/hooks/use-external-file-drop";
 import { PropertyFacebookPosts } from "@/components/app/PropertyFacebookPosts";
@@ -12,7 +13,7 @@ import { SendCollaboratorOfferDialog } from "@/components/app/SendCollaboratorOf
 import { neutralOfferReason } from "@/lib/neutral-offer";
 import { offerSendReason } from "@/lib/offer-client";
 import { formatFloorLabel } from "@/lib/property-floor";
-import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link, useBlocker, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -509,8 +510,9 @@ function PropertyDetailContent() {
       const assignmentWarnings = await savePropertyEdits({
         saveDetails: async () => {
           assertFormBelongsToProperty(formPropertyIdRef.current, id, property?.id);
-          const { error } = await supabase.from("properties")
-            .update({ ...patch, updated_by: user?.userId ?? null } as never).eq("id", id);
+          // SV1: la o blocare scurtă scrierea se reîncearcă singură o dată; apoi formularul rămâne deschis, cu datele lui.
+          const { error } = await writePropertyWithRetry(() => supabase.from("properties")
+            .update({ ...patch, updated_by: user?.userId ?? null } as never).eq("id", id));
           if (error) throw error;
           await auditCommissionChange(patch);
         },
@@ -588,6 +590,23 @@ function PropertyDetailContent() {
     const entry = commissionChangeAudit(property?.commission, patch["commission"] as string | null);
     if (entry) await logAudit({ organizationId: property?.organization_id, actorId: user?.userId, entity: "property", entityId: id, ...entry });
   };
+
+  // SV1: modificări nesalvate = formularul deschis nu mai arată ca la deschidere; părăsirea paginii întreabă înainte.
+  const editSnapshot = editing ? editFormSnapshot(buildEditPatch(), draftAgent) : null;
+  const [openedSnapshot, setOpenedSnapshot] = useState<string | null>(null);
+  useEffect(() => {
+    if (!editing) setOpenedSnapshot(null);
+    else setOpenedSnapshot((opened) => opened ?? editSnapshot);
+  }, [editing, editSnapshot]);
+  const unsavedEdits = hasUnsavedEdits(editing, openedSnapshot, editSnapshot);
+  useBlocker({
+    disabled: !unsavedEdits,
+    enableBeforeUnload: true,
+    shouldBlockFn: ({ current, next }) => {
+      if (current.pathname === next.pathname) return false;
+      return !window.confirm(UNSAVED_EDITS_QUESTION);
+    },
+  });
 
   // Același calcul pur ca verificarea de publicare de pe server.
   const completeness = property ? computeCompleteness(completenessInputFromRow(
@@ -673,42 +692,46 @@ function PropertyDetailContent() {
     mutationFn: async () => {
       const missing = completeness ? missingRequiredMessage(completeness) : null;
       if (missing) throw new Error(missing);
-      if (editing) {
-        assertFormBelongsToProperty(formPropertyIdRef.current, id, property?.id);
-        if (!hasTransactionSelection(tx)) {
-          throw new Error("Alege tipul tranzacției: de vânzare, de închiriere sau ambele.");
-        }
-        assertLandComplete(buildEditPatch());
-        const warnings = await savePropertyEdits({
-          saveDetails: async () => {
-            assertFormBelongsToProperty(formPropertyIdRef.current, id, property?.id);
-            const editPatch = buildEditPatch();
-            const { error: saveError } = await withDeadlockRetry(() => supabase.from("properties")
-              .update({ ...editPatch, updated_by: user?.userId ?? null } as never).eq("id", id));
-            if (saveError) throw saveError;
-            await auditCommissionChange(editPatch);
-          },
-          assignmentChanged: canReassign && Boolean(draftAgent) && draftAgent !== property?.assigned_to,
-          reassign: () => reassignFn({ data: { propertyIds: [id], toUserId: draftAgent } }),
-        });
-        if (warnings.length) toast.warning(warnings.join(" · "));
-      }
-
-      // O ofertă publicată nu poate rămâne „Ciornă”: statusul ciornă este exclus
-      // din feeduri și din portaluri, deci publicarea îl trece pe „Activ”.
-      // Verificarea câmpurilor obligatorii rulează și pe server.
-      // Catalogul Facebook și colaborarea se salvează aici (rapid); portalurile
-      // pleacă separat în fundal și NU se așteaptă.
-      const { portals, portalsError } = await publishPropertyWithPortals({
-        publishChecked: () => publishCheckedFn({ data: { propertyId: id } }),
-        audit: () => logAudit({
-          organizationId: orgId,
-          actorId: user?.userId,
-          action: "property_published",
-          entity: "property",
-          entityId: id,
+      // SV1: dacă salvarea câmpurilor eșuează, publicarea nu pornește (`publishAfterSavingEdits`).
+      const { result: { portals, portalsError } } = await publishAfterSavingEdits({
+        editing,
+        saveEdits: async () => {
+          assertFormBelongsToProperty(formPropertyIdRef.current, id, property?.id);
+          if (!hasTransactionSelection(tx)) {
+            throw new Error("Alege tipul tranzacției: de vânzare, de închiriere sau ambele.");
+          }
+          assertLandComplete(buildEditPatch());
+          const warnings = await savePropertyEdits({
+            saveDetails: async () => {
+              assertFormBelongsToProperty(formPropertyIdRef.current, id, property?.id);
+              const editPatch = buildEditPatch();
+              const { error: saveError } = await writePropertyWithRetry(() => withDeadlockRetry(() => supabase.from("properties")
+                .update({ ...editPatch, updated_by: user?.userId ?? null } as never).eq("id", id)));
+              if (saveError) throw saveError;
+              await auditCommissionChange(editPatch);
+            },
+            assignmentChanged: canReassign && Boolean(draftAgent) && draftAgent !== property?.assigned_to,
+            reassign: () => reassignFn({ data: { propertyIds: [id], toUserId: draftAgent } }),
+          });
+          if (warnings.length) toast.warning(warnings.join(" · "));
+          return warnings;
+        },
+        // O ofertă publicată nu poate rămâne „Ciornă”: statusul ciornă este exclus
+        // din feeduri și din portaluri, deci publicarea îl trece pe „Activ”.
+        // Verificarea câmpurilor obligatorii rulează și pe server.
+        // Catalogul Facebook și colaborarea se salvează aici (rapid); portalurile
+        // pleacă separat în fundal și NU se așteaptă.
+        publish: () => publishPropertyWithPortals({
+          publishChecked: () => publishCheckedFn({ data: { propertyId: id } }),
+          audit: () => logAudit({
+            organizationId: orgId,
+            actorId: user?.userId,
+            action: "property_published",
+            entity: "property",
+            entityId: id,
+          }),
+          applyPortals: () => portalsRef.current?.applyPending(),
         }),
-        applyPortals: () => portalsRef.current?.applyPending(),
       });
       return { saved: editing, portals, portalsError };
     },

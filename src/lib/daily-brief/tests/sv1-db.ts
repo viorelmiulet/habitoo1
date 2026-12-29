@@ -98,7 +98,7 @@ export const SV1_CASES: Case[] = [
 ];
 
 /** SQL-ul care scrie lumea: `healthy` adaugă publicări sănătoase în plus (volum), fără alerte. */
-export function sv1SeedSql(options: { healthy?: number } = {}): string {
+export function sv1SeedSql(options: { healthy?: number; failing?: number } = {}): string {
   const out: string[] = [
     "ALTER TABLE public.portal_publications DISABLE TRIGGER USER; ALTER TABLE public.notifications DISABLE TRIGGER USER; ALTER TABLE public.portal_operation_logs DISABLE TRIGGER USER; ALTER TABLE public.portal_listings DISABLE TRIGGER USER;",
     `INSERT INTO public.profiles VALUES('${AGENT}','${ORG}',true),('${ADMIN}','${ORG}',true);`,
@@ -120,6 +120,12 @@ export function sv1SeedSql(options: { healthy?: number } = {}): string {
     out.push(`INSERT INTO public.portal_publications(organization_id,property_id,portal_key,status,updated_at) SELECT '${ORG}',('00000000-0000-4000-9000-'||lpad(g::text,12,'0'))::uuid,'portal_v'||k,CASE WHEN k%2=0 THEN 'published' ELSE 'in_feed' END,now()-interval '2 days' FROM generate_series(1,${Math.ceil(healthy / 10)}) g, generate_series(1,10) k;`);
     out.push(`INSERT INTO public.portal_operation_logs(organization_id,property_id,portal,operation,success,created_at) SELECT '${ORG}',('00000000-0000-4000-9000-'||lpad(g::text,12,'0'))::uuid,'portal_v'||k,'publish',true,now()-make_interval(hours=>k) FROM generate_series(1,${Math.ceil(healthy / 10)}) g, generate_series(1,10) k;`);
   }
+  const failing = options.failing ?? 0;
+  if (failing > 0) {
+    // Erori restante, fără alertă înregistrată: fiecare cere o scriere și notificări.
+    out.push(`INSERT INTO public.properties(id,organization_id,assigned_to,reference,title) SELECT ('00000000-0000-4000-a000-'||lpad(g::text,12,'0'))::uuid,'${ORG}','${AGENT}','HB-E'||g,'Restant '||g FROM generate_series(1,${failing}) g;`);
+    out.push(`INSERT INTO public.portal_publications(id,organization_id,property_id,portal_key,status,last_error,updated_at) SELECT ('00000000-0000-4000-b000-'||lpad(g::text,12,'0'))::uuid,'${ORG}',('00000000-0000-4000-a000-'||lpad(g::text,12,'0'))::uuid,'${PORTAL}','error','Câmp obligatoriu lipsă',now()-interval '2 days' FROM generate_series(1,${failing}) g;`);
+  }
   out.push("ALTER TABLE public.portal_publications ENABLE TRIGGER USER; ALTER TABLE public.notifications ENABLE TRIGGER USER; ALTER TABLE public.portal_operation_logs ENABLE TRIGGER USER; ALTER TABLE public.portal_listings ENABLE TRIGGER USER;");
   out.push("TRUNCATE public.sv1_writes, public.partner_api_sync_queue;");
   return out.join("\n");
@@ -129,6 +135,6 @@ export function sv1SeedSql(options: { healthy?: number } = {}): string {
 export const SV1_SNAPSHOT_PUBLICATIONS = `SELECT p.title AS anunt, pub.portal_key, pub.enabled, pub.status, pub.alert_error_key, pub.alert_operation, pub.alert_temporary, pub.alert_message,
   pub.alert_since IS NOT NULL AS has_since, coalesce(pub.alert_since<now()-interval '30 minutes',false) AS since_kept,
   pub.alert_last_at IS NOT NULL AS has_last, coalesce(pub.alert_last_at<now()-interval '30 minutes',false) AS last_kept
-  FROM public.portal_publications pub JOIN public.properties p ON p.id=pub.property_id WHERE p.reference NOT LIKE 'HB-V%' ORDER BY p.reference, pub.portal_key`;
+  FROM public.portal_publications pub JOIN public.properties p ON p.id=pub.property_id WHERE p.reference NOT LIKE 'HB-V%' AND p.reference NOT LIKE 'HB-E%' ORDER BY p.reference, pub.portal_key`;
 export const SV1_SNAPSHOT_NOTIFICATIONS = `SELECT p.title AS anunt, n.user_id, n.type, n.title, n.body, n.link, n.portal_key, n.portal_error_key, n.resolved_at IS NULL AS open, n.read_at IS NULL AS unread
   FROM public.notifications n JOIN public.properties p ON p.id=n.portal_property_id ORDER BY p.reference, n.portal_key, n.user_id, n.portal_error_key, n.title`;

@@ -3130,6 +3130,13 @@
       "when": 1798530776149,
       "tag": "0446_pr1_storia_developer_promotions",
       "breakpoints": true
+    },
+    {
+      "idx": 447,
+      "version": "7",
+      "when": 1798533353842,
+      "tag": "0447_sv1_portal_alerts_batches",
+      "breakpoints": true
     }
   ]
 }

@@ -71,17 +71,19 @@ END $$;
 REVOKE ALL ON FUNCTION public.record_portal_alert(uuid,uuid,text,text,boolean,text,text,integer,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.record_portal_alert(uuid,uuid,text,text,boolean,text,text,integer,text) TO service_role;
 
--- Un lot: cel mult `_limit` publicări care pot avea nevoie de o schimbare, în ordinea id-ului, de la cursorul salvat.
--- O publicare fără stare de alertă, fără notificare deschisă și fără motiv de alertă nu este citită: pentru ea vechea
--- verificare nu schimba nimic. Ramurile de mai jos sunt cele din 0356, în aceeași ordine.
--- Întoarce numărul de publicări prelucrate; mai puține decât `_limit` = trecerea s-a încheiat; -1 = rulează deja altcineva.
-CREATE OR REPLACE FUNCTION public.reconcile_portal_alerts_batch(_limit integer DEFAULT 200) RETURNS integer
-LANGUAGE plpgsql SECURITY DEFINER SET search_path=public SET lock_timeout='1500ms' AS $$
-DECLARE st public.portal_alert_reconcile_state; p record; latest_success boolean; latest_at timestamptz; n integer:=0; last_id uuid;
- lim CONSTANT integer:=greatest(1,least(coalesce(_limit,200),1000));
+-- Un lot: cel mult `_limit` publicări care pot avea nevoie de o schimbare, în ordinea id-ului, de la cursorul salvat,
+-- și cel mult o secundă de lucru: lotul se confirmă repede, deci rândul agenției din `partner_api_sync_queue` (atins de
+-- triggerul publicărilor la orice rând schimbat) nu rămâne blocat peste 2 secunde. O publicare fără stare de alertă, fără
+-- notificare deschisă și fără motiv de alertă nu este citită: pentru ea vechea verificare nu schimba nimic.
+-- Ramurile de mai jos sunt cele din 0356, în aceeași ordine. `processed` = -1: rulează deja altcineva.
+CREATE OR REPLACE FUNCTION public.reconcile_portal_alerts_batch(_limit integer DEFAULT 200, OUT processed integer, OUT finished boolean)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=public SET lock_timeout='800ms' AS $$
+DECLARE st public.portal_alert_reconcile_state; p record; latest_success boolean; latest_at timestamptz; last_id uuid;
+ lim CONSTANT integer:=greatest(1,least(coalesce(_limit,200),1000)); batch_started CONSTANT timestamptz:=clock_timestamp();
 BEGIN
+processed:=0; finished:=true;
 SELECT * INTO st FROM public.portal_alert_reconcile_state WHERE id FOR UPDATE SKIP LOCKED;
-IF NOT FOUND THEN RETURN -1; END IF;
+IF NOT FOUND THEN processed:=-1; RETURN; END IF;
 FOR p IN
  SELECT pub.id,pub.organization_id,pub.property_id,pub.portal_key,pub.enabled,pub.status,pub.last_error,prop.status AS property_status,prop.deleted_at,prop.publish_status,i.status AS connection_status,pub.alert_temporary,pub.alert_since,pub.alert_operation,pub.alert_message,
  EXISTS(SELECT 1 FROM public.portal_listings l WHERE l.organization_id=pub.organization_id AND l.property_id=pub.property_id AND l.portal=pub.portal_key AND l.status='error' AND l.last_error IS NOT NULL) AS listing_error
@@ -92,9 +94,10 @@ FOR p IN
   AND (pub.alert_error_key IS NOT NULL OR pub.alert_since IS NOT NULL OR pub.alert_operation IS NOT NULL OR pub.alert_temporary OR pub.alert_message IS NOT NULL OR pub.alert_last_at IS NOT NULL
    OR (pub.enabled AND (coalesce(i.status IN ('disconnected','error'),false) OR coalesce(prop.publish_status<>'published',false) OR (pub.status='error' AND pub.last_error IS NOT NULL)))
    OR EXISTS(SELECT 1 FROM public.notifications nt WHERE nt.portal_property_id=pub.property_id AND nt.portal_key=pub.portal_key AND nt.organization_id=pub.organization_id AND nt.type IN ('portal_failure','portal_publish_error') AND nt.resolved_at IS NULL))
- ORDER BY pub.id LIMIT lim FOR UPDATE OF pub SKIP LOCKED
+ ORDER BY pub.id LIMIT lim+1 FOR UPDATE OF pub SKIP LOCKED
 LOOP
- n:=n+1; last_id:=p.id;
+ IF processed>=lim OR (processed>0 AND clock_timestamp()>=batch_started+interval '1 second') THEN finished:=false; EXIT; END IF;
+ processed:=processed+1; last_id:=p.id;
  BEGIN
  latest_success:=NULL; latest_at:=NULL;
  IF p.alert_since IS NOT NULL THEN
@@ -121,12 +124,11 @@ LOOP
  END;
 END LOOP;
 UPDATE public.portal_alert_reconcile_state SET
- cursor_id=CASE WHEN n<lim THEN NULL ELSE last_id END,
+ cursor_id=CASE WHEN finished THEN NULL ELSE coalesce(last_id,cursor_id) END,
  pass_started_at=CASE WHEN st.cursor_id IS NULL THEN clock_timestamp() ELSE pass_started_at END,
- pass_rows=CASE WHEN st.cursor_id IS NULL THEN n ELSE pass_rows+n END,
- pass_finished_at=CASE WHEN n<lim THEN clock_timestamp() ELSE pass_finished_at END
+ pass_rows=CASE WHEN st.cursor_id IS NULL THEN processed ELSE pass_rows+processed END,
+ pass_finished_at=CASE WHEN finished THEN clock_timestamp() ELSE pass_finished_at END
  WHERE id;
-RETURN n;
 END $$;
 REVOKE ALL ON FUNCTION public.reconcile_portal_alerts_batch(integer) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.reconcile_portal_alerts_batch(integer) TO service_role;
@@ -142,17 +144,17 @@ GRANT EXECUTE ON FUNCTION public.reconcile_portal_alerts_note(timestamptz,intege
 -- Fără SECURITY DEFINER și fără SET: altfel procedura nu ar putea confirma fiecare lot.
 CREATE OR REPLACE PROCEDURE public.reconcile_portal_alerts_run(_budget_ms integer DEFAULT 20000,_batch integer DEFAULT 200)
 LANGUAGE plpgsql AS $$
-DECLARE started CONSTANT timestamptz:=clock_timestamp(); lim CONSTANT integer:=greatest(1,least(coalesce(_batch,200),1000)); n integer; total integer:=0; finished boolean:=false;
+DECLARE started CONSTANT timestamptz:=clock_timestamp(); b record; total integer:=0; done boolean:=false;
 BEGIN
 LOOP
- n:=public.reconcile_portal_alerts_batch(lim);
+ SELECT * INTO b FROM public.reconcile_portal_alerts_batch(_batch);
  COMMIT;
- IF n<0 THEN RETURN; END IF;
- total:=total+n;
- IF n<lim THEN finished:=true; EXIT; END IF;
+ IF b.processed<0 THEN RETURN; END IF;
+ total:=total+b.processed;
+ IF b.finished THEN done:=true; EXIT; END IF;
  EXIT WHEN clock_timestamp()>=started+make_interval(secs=>coalesce(_budget_ms,20000)/1000.0);
 END LOOP;
-PERFORM public.reconcile_portal_alerts_note(started,total,finished);
+PERFORM public.reconcile_portal_alerts_note(started,total,done);
 COMMIT;
 END $$;
 REVOKE ALL ON PROCEDURE public.reconcile_portal_alerts_run(integer,integer) FROM PUBLIC,anon,authenticated;
@@ -160,11 +162,11 @@ GRANT EXECUTE ON PROCEDURE public.reconcile_portal_alerts_run(integer,integer) T
 
 -- Numele vechi rămâne pentru apelurile dintr-o tranzacție: aceleași loturi, fără confirmare între ele, cel mult 10 s.
 CREATE OR REPLACE FUNCTION public.reconcile_portal_alerts() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
-DECLARE started CONSTANT timestamptz:=clock_timestamp(); n integer;
+DECLARE started CONSTANT timestamptz:=clock_timestamp(); b record;
 BEGIN
 LOOP
- n:=public.reconcile_portal_alerts_batch(200);
- EXIT WHEN n<200 OR clock_timestamp()>=started+interval '10 seconds';
+ SELECT * INTO b FROM public.reconcile_portal_alerts_batch(200);
+ EXIT WHEN b.processed<0 OR b.finished OR clock_timestamp()>=started+interval '10 seconds';
 END LOOP;
 END $$;
 REVOKE ALL ON FUNCTION public.reconcile_portal_alerts() FROM PUBLIC,anon,authenticated;

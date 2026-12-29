@@ -9866,6 +9866,43 @@ export type Database = {
           },
         ]
       }
+      portal_alert_reconcile_state: {
+        Row: {
+          cursor_id: string | null
+          id: boolean
+          last_run_at: string | null
+          last_run_finished: boolean | null
+          last_run_ms: number | null
+          last_run_rows: number | null
+          pass_finished_at: string | null
+          pass_rows: number
+          pass_started_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cursor_id?: string | null
+          id?: boolean
+          last_run_at?: string | null
+          last_run_finished?: boolean | null
+          last_run_ms?: number | null
+          last_run_rows?: number | null
+          pass_finished_at?: string | null
+          pass_rows?: number
+          pass_started_at?: string | null
+        }
+        Update: {
+          cursor_id?: string | null
+          id?: boolean
+          last_run_at?: string | null
+          last_run_finished?: boolean | null
+          last_run_ms?: number | null
+          last_run_rows?: number | null
+          pass_finished_at?: string | null
+          pass_rows?: number
+          pass_started_at?: string | null
+        }
+        Relationships: []
+      }
       portal_api_keys: {
         Row: {
           created_at: string
@@ -17994,6 +18031,14 @@ export type Database = {
       }
       reconcile_portal_alerts: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      reconcile_portal_alerts_batch: {
+        Args: { _limit?: number }
+        Returns: Record<string, unknown>
+      }
+      reconcile_portal_alerts_note: {
+        Args: { _finished: boolean; _rows: number; _started: string }
         Returns: undefined
       }
       record_portal_alert: {

@@ -81,9 +81,14 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id")({
           if (problem) throw apiError(400, problem);
           const patch = propertyColumns(fields, before.street_arrangement);
           const { withDeadlockRetry } = await import("@/lib/db-deadlock");
-          const { data: saved, error } = await withDeadlockRetry(() =>
+          // SV1: la o blocare scurtă scrierea se reîncearcă singură o dată; apoi telefonul primește mesajul fix.
+          const { writePropertyWithRetry, PROPERTY_NOT_SAVED_MESSAGE } = await import("@/lib/property-save");
+          const { data: saved, error } = await writePropertyWithRetry(() => withDeadlockRetry(() =>
             supabase.from("properties").update({ ...patch, updated_by: userId } as never).eq("id", id).select("id"),
-          );
+          )).catch((e: unknown) => {
+            if (e instanceof Error && e.message === PROPERTY_NOT_SAVED_MESSAGE) throw apiError(503, PROPERTY_NOT_SAVED_MESSAGE);
+            throw e;
+          });
           if (error) throw error;
           // RLS: fără rând întors, agentul nu are voie să modifice anunțul.
           if (!saved || saved.length === 0) throw apiError(403, "Nu poți modifica această proprietate.");
