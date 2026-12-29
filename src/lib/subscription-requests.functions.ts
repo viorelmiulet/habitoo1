@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertNoActiveImpersonation } from "@/lib/impersonation.functions";
 import { subscriptionChoiceSchema, subscriptionResolutionSchema } from "@/lib/subscription-requests";
-const summarySchema = z.object({ organizationId: z.string(), organizationName: z.string(), plan: z.string(), activeAgents: z.number(), status: z.string() });
+const summarySchema = z.object({ organizationId: z.string(), organizationName: z.string(), plan: z.string(), activeAgents: z.number(), status: z.string(), legacyPricePlan: z.string().nullable().optional() });
 export const getSubscriptionChoices = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { data, error } = await context.supabase.rpc("subscription_request_summary");
   if (error) throw new Error(error.message);
@@ -37,7 +37,7 @@ export const cancelSubscriptionRequest = createServerFn({ method: "POST" }).midd
 export const listSubscriptionRequests = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { data: allowed, error: roleError } = await context.supabase.rpc("is_superadmin");
   if (roleError || !allowed) throw new Error("Acces rezervat superadminului.");
-  const { data, error } = await context.supabase.from("subscription_requests").select("*, organizations(name)").order("requested_at", { ascending: false }).limit(500);
+  const { data, error } = await context.supabase.from("subscription_requests").select("*, organizations(name, legacy_price_plan)").order("requested_at", { ascending: false }).limit(500);
   if (error) throw new Error(error.message);
   const ids = [...new Set((data ?? []).map(r => r.requested_by))];
   const profiles = ids.length ? await context.supabase.from("profiles").select("id, full_name").in("id", ids) : { data: [], error: null };
@@ -45,7 +45,7 @@ export const listSubscriptionRequests = createServerFn({ method: "POST" }).middl
   const names = new Map((profiles.data ?? []).map(p => [p.id, p.full_name]));
   const { subscriptionEmailEvidence } = await import("./subscription-request-email.server");
   const emails = await subscriptionEmailEvidence((data ?? []).map(r => r.id));
-  return (data ?? []).map(r => ({ ...r, email: emails.get(r.id) ?? null, organizationName: r.organizations?.name ?? "Agenție", requestedByName: names.get(r.requested_by) ?? "Administrator agenție" }));
+  return (data ?? []).map(r => ({ ...r, email: emails.get(r.id) ?? null, organizationName: r.organizations?.name ?? "Agenție", legacyPricePlan: r.organizations?.legacy_price_plan ?? null, requestedByName: names.get(r.requested_by) ?? "Administrator agenție" }));
 });
 export const resolveSubscriptionRequest = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => subscriptionResolutionSchema.parse(input)).handler(async ({ data, context }) => {
   await assertNoActiveImpersonation(context.userId);

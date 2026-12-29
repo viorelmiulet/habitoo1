@@ -5,10 +5,10 @@ import { z } from "zod";
 export async function notifySubscriptionRequest(requestId: string, actorId: string) {
   // Called only after the authenticated RPC has created this user's request.
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-  const { data: request, error } = await db.from("subscription_requests").select("*, organizations(name)").eq("id", requestId).eq("requested_by", actorId).single();
+  const { data: request, error } = await db.from("subscription_requests").select("*, organizations(name, legacy_price_plan)").eq("id", requestId).eq("requested_by", actorId).single();
   if (error || !request) throw new Error("Cererea nu poate fi citită.");
   const { data: profile } = await db.from("profiles").select("full_name").eq("id", actorId).maybeSingle();
-  const emailData = { requestId, agency: request.organizations?.name ?? "Agenție", plan: request.plan, term: request.term, requester: profile?.full_name ?? "Administrator agenție", note: request.note ?? "" };
+  const emailData = { requestId, agency: request.organizations?.name ?? "Agenție", plan: request.plan, term: request.term, requester: profile?.full_name ?? "Administrator agenție", note: request.note ?? "", legacyPricePlan: request.organizations?.legacy_price_plan ?? null };
   const to = process.env["CONTACT_INBOX"] ?? "contact@habitoo.ro";
   return sendSubscriptionEmail(emailData, to, {
     now: () => new Date().toISOString(),

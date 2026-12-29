@@ -1,4 +1,4 @@
-import { PLAN_AGENT_LIMITS, PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, type PlanKey } from "@/lib/plans";
+import { PLAN_AGENT_LIMITS, PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, type PlanKey } from "@/lib/marketing/public-plans";
 
 export type ComparisonFaq = { q: string; a: string };
 

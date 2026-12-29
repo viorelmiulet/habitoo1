@@ -1,7 +1,7 @@
 // Nucleele paginii „Agenți”: aceleași verificări și aceleași scrieri pentru site și pentru aplicația de telefon.
 // Fiecare nucleu re-verifică rolul de administrator de agenție pe server (prin RPC-ul acoperit de RLS) înainte de a
 // folosi clientul service-role, iar limita planului este aplicată aici, nu doar în interfață.
-import { planAgentLimit, planLabel, normalizePlan, nextPlan } from "@/lib/plans";
+import { planAgentLimit, planLabel, normalizePlan, planSeatLimitMessage } from "@/lib/plans";
 import { getCrmUrl } from "@/lib/host";
 import { saidRefusal } from "@/lib/said-refusal";
 import type { TeamMember, TeamOverview } from "@/lib/agency-team";
@@ -89,7 +89,6 @@ export async function buildOverview(admin: Admin, organizationId: string): Promi
   const plan = normalizePlan(org.data.plan);
   const seatLimit = planAgentLimit(plan);
   const seatsUsed = members.filter((m) => m.roles.includes("agent") && m.is_active).length;
-  const upgrade = nextPlan(plan);
   // Planul Unlimited nu are limită: nicio comparație numerică nu se aplică.
   const canInvite = seatLimit === null || seatsUsed < seatLimit;
 
@@ -101,15 +100,16 @@ export async function buildOverview(admin: Admin, organizationId: string): Promi
     seatLimit,
     seatsUsed,
     canInvite,
-    upgradeHint: canInvite
-      ? null
-      : upgrade
-        ? `Ai atins limita planului ${planLabel(plan)} de ${seatLimit} agenți — treci la ${planLabel(upgrade)} pentru mai mulți.`
-        : `Ai atins limita planului ${planLabel(plan)} de ${seatLimit} agenți. Contactează-ne pentru un plan personalizat.`,
+    upgradeHint: canInvite ? null : planSeatLimitMessage(plan),
     members,
   };
 }
 
+
+/** Refuzul bazei de date la limita de conturi a planului, cu propoziția ei (planul și planul propus). */
+function seatRefusal(error: { message?: string; hint?: string | null }) {
+  return error.hint === "seat_limit" && error.message ? saidRefusal(error.message) : null;
+}
 
 async function writeAudit(
   admin: Admin,
@@ -257,23 +257,16 @@ export async function inviteAgentCore(
 
     await sendPasswordSetupEmail(email, agencyName);
 
-    const profile = await admin.from("profiles").upsert({
-      id: newUserId,
-      organization_id: organizationId,
-      full_name: data.full_name,
-      email,
-      phone: data.phone,
-      is_active: true,
+    // Profilul și rolul se scriu împreună, după verificarea limitei cu rândul agenției blocat:
+    // două invitații pornite în același timp nu trec amândouă de limita planului.
+    const attached = await admin.rpc("team_attach_agent", {
+      _org: organizationId,
+      _user: newUserId,
+      _full_name: data.full_name,
+      _email: email,
+      _phone: data.phone,
     });
-    if (profile.error) throw profile.error;
-
-    const role = await admin
-      .from("user_roles")
-      .upsert(
-        { user_id: newUserId, organization_id: organizationId, role: "agent" },
-        { onConflict: "user_id,role" },
-      );
-    if (role.error) throw role.error;
+    if (attached.error) throw seatRefusal(attached.error) ?? attached.error;
 
     await writeAudit(admin, {
       organizationId,
@@ -314,11 +307,11 @@ export async function setAgentActiveCore(context: TeamContext, data: { userId: s
       }
     }
 
-    const update = await admin
-      .from("profiles")
-      .update({ is_active: data.isActive })
-      .eq("id", data.userId);
-    if (update.error) throw update.error;
+    // Reactivarea ocupă din nou un loc: limita se verifică în aceeași tranzacție cu activarea.
+    const update = data.isActive
+      ? await admin.rpc("team_activate_agent", { _org: organizationId, _user: data.userId })
+      : await admin.from("profiles").update({ is_active: false }).eq("id", data.userId);
+    if (update.error) throw seatRefusal(update.error) ?? update.error;
 
     await writeAudit(admin, {
       organizationId,

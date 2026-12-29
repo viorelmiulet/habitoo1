@@ -10,7 +10,7 @@ describe("subscription request emails", () => {
     expect(send).toHaveBeenCalledExactlyOnceWith(data, "contact@habitoo.ro", "subscription-request-request-123");
     expect(result.status).toBe("sent");
     expect(result.sentAt).toBe("2026-10-18T04:46:00Z");
-    expect(result.text).toContain("240€/an");
+    expect(result.text).toContain("300€/an");
     expect(result.text).toContain("Activare anuală");
     expect(save).toHaveBeenCalledExactlyOnceWith(result);
   });

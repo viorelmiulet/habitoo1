@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { buildLlmsTxt } from "@/lib/blog-discovery";
 import { buildLlmsFullTxt } from "@/lib/marketing/llms-full";
 import { PUBLIC_FAQ_GROUPS } from "@/lib/marketing/public-faq";
-import { PLAN_KEYS, PLAN_PRICES } from "@/lib/plans";
+import { PLAN_KEYS, PLAN_PRICES } from "@/lib/marketing/public-plans";
 import { Route as Home } from "@/routes/index";
 import { Route as Pricing } from "@/routes/preturi";
 import { HomePricingSection } from "./HomePricingSection";

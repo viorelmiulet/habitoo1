@@ -16,7 +16,7 @@ import { getSubscriptionChoices, submitSubscriptionRequest, cancelSubscriptionRe
 import { ArrowLeft } from "lucide-react";
 const choicesOptions = () => queryOptions({ queryKey: ["subscription-choices"], queryFn: () => getSubscriptionChoices(), staleTime: 15_000 });
 export const Route = createFileRoute("/_authenticated/abonament")({
-  head: () => subscriptionRequestHead("Alege abonamentul — Habitoo CRM", "Alegerea planului Basic, Pro sau Unlimited și cererea de activare a abonamentului agenției."),
+  head: () => subscriptionRequestHead("Alege abonamentul — Habitoo CRM", "Alegerea planului Solo, Basic, Pro sau Unlimited și cererea de activare a abonamentului agenției."),
   component: SubscriptionPage,
 });
 function SubscriptionPage() {

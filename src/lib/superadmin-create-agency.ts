@@ -2,7 +2,7 @@
 // organizație marcată `created_by_superadmin`, profil și rol `agency_admin`.
 // Logica e pură (dependențe injectate) pentru a putea fi testată fără apeluri reale.
 import { z } from "zod";
-import { PLAN_KEYS } from "@/lib/plans";
+import { PLAN_KEYS, planTermRefusal } from "@/lib/plans";
 import { SUBSCRIPTION_TERMS } from "@/lib/subscription";
 
 const opt = z.string().trim().max(200).optional();
@@ -19,6 +19,9 @@ export const createAgencySchema = z.object({
   full_name: opt,
   plan: z.enum(PLAN_KEYS).optional(),
   term: z.enum(SUBSCRIPTION_TERMS).optional(),
+}).superRefine((v, ctx) => {
+  const refusal = planTermRefusal(v.plan, v.term);
+  if (refusal) ctx.addIssue({ code: "custom", message: refusal, path: ["term"] });
 });
 export type CreateAgencyInput = z.input<typeof createAgencySchema>;
 

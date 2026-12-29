@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLAN_PRICES } from "@/lib/plans";
+import { PLAN_PRICES } from "@/lib/marketing/public-plans";
 import { Route as Home } from "@/routes/index";
 import { Route as Features } from "@/routes/functionalitati";
 import { Route as Pricing } from "@/routes/preturi";

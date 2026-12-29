@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BLOG_SITE_URL, buildLlmsTxt, buildSitemapXml, type DiscoverableBlogPost } from "@/lib/blog-discovery";
 import { contentModified } from "@/lib/marketing/content-revisions";
-import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, planAgentLimitLabel } from "@/lib/plans";
+import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, planAgentLimitLabel } from "@/lib/marketing/public-plans";
 import { INTEGRATION_PAGES } from "@/lib/portals/integration-pages";
 
 const base = { title: "Articol", excerpt: "Rezumat", updated_at: "2026-10-04T12:00:00.000Z" };

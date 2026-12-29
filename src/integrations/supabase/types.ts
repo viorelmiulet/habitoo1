@@ -8372,6 +8372,7 @@ export type Database = {
           id: string
           is_demo: boolean
           is_trial: boolean
+          legacy_price_plan: string | null
           legal_name: string | null
           legal_representative: string | null
           legal_representative_title: string | null
@@ -8453,6 +8454,7 @@ export type Database = {
           id?: string
           is_demo?: boolean
           is_trial?: boolean
+          legacy_price_plan?: string | null
           legal_name?: string | null
           legal_representative?: string | null
           legal_representative_title?: string | null
@@ -8529,6 +8531,7 @@ export type Database = {
           id?: string
           is_demo?: boolean
           is_trial?: boolean
+          legacy_price_plan?: string | null
           legal_name?: string | null
           legal_representative?: string | null
           legal_representative_title?: string | null
@@ -17408,6 +17411,8 @@ export type Database = {
         Returns: undefined
       }
       plan_agent_limit: { Args: { _plan: string }; Returns: number }
+      plan_label: { Args: { _plan: string }; Returns: string }
+      plan_seat_limit_message: { Args: { _plan: string }; Returns: string }
       portal_alert_class: {
         Args: { _code?: string; _http?: number; _message: string }
         Returns: string
@@ -18384,11 +18389,26 @@ export type Database = {
         Args: { _actor?: string; _user: string }
         Returns: Json
       }
+      team_activate_agent: {
+        Args: { _org: string; _user: string }
+        Returns: undefined
+      }
+      team_attach_agent: {
+        Args: {
+          _email: string
+          _full_name: string
+          _org: string
+          _phone?: string
+          _user: string
+        }
+        Returns: undefined
+      }
       team_invite_agent: {
         Args: { _email: string; _full_name: string; _user_id?: string }
         Returns: Json
       }
       team_remove_agent: { Args: { _user_id: string }; Returns: Json }
+      team_seat_guard: { Args: { _org: string }; Returns: undefined }
       vdi_leads_arm: { Args: Record<PropertyKey, never>; Returns: undefined }
       vdi_leads_tick: { Args: Record<PropertyKey, never>; Returns: undefined }
       watermark_prepare_enqueue: {

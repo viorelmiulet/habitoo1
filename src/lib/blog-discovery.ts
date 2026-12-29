@@ -1,7 +1,7 @@
 import { featurePaths } from "@/lib/marketing/feature-pages";
 import { DYNAMIC_INTEGRATION_PAGES, INTEGRATION_PAGES, joinNames, publicNonPortalNames, publicPortalListText, type IntegrationPage } from "@/lib/portals/integration-pages";
 import type { BlogStatus } from "@/lib/blog";
-import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, planAgentLimitLabel } from "@/lib/plans";
+import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, planAgentLimitLabel } from "@/lib/marketing/public-plans";
 import { marketSourceName } from "@/lib/market/sources";
 import { SITE_NAME, LEGAL_NAME, COMPANY_TAX_ID, COMPANY_REGISTER_ID, FACEBOOK_URL, GOOGLE_PROFILE_URL } from "@/components/marketing/public-identity";
 import { ANDROID_APP_URL } from "@/components/marketing/mobile-app-content";

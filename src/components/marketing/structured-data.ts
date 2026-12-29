@@ -1,4 +1,4 @@
-import { PLAN_AGENT_LIMITS, PLAN_LABELS, PLAN_PRICES, type PlanKey } from "@/lib/plans";
+import { PLAN_AGENT_LIMITS, PLAN_LABELS, PLAN_PRICES, type PlanKey } from "@/lib/marketing/public-plans";
 import { SITE_NAME, SITE_URL, LEGAL_NAME, COMPANY_TAX_ID, COMPANY_REGISTER_ID, FACEBOOK_URL, GOOGLE_PROFILE_URL } from "./public-identity";
 import { CHROME_EXTENSION_URL } from "./chrome-extension-content";
 import { ANDROID_APP_URL } from "./mobile-app-content";

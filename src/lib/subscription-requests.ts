@@ -1,8 +1,12 @@
 import { z } from "zod";
-import { planAgentLimit, type PlanKey } from "@/lib/plans";
-export const paidTermSchema = z.enum(["30d", "12m"]);
-export type PaidTerm = z.infer<typeof paidTermSchema>;
-export const subscriptionChoiceSchema = z.object({ plan: z.enum(["basic", "pro", "unlimited"]), term: paidTermSchema, note: z.string().trim().max(1000).optional(), replace: z.string().uuid().nullable().optional() });
+import { PAID_TERMS, PLAN_KEYS, planAgentLimit, planTermRefusal, type PaidTerm, type PlanKey } from "@/lib/plans";
+export const paidTermSchema = z.enum(PAID_TERMS);
+export type { PaidTerm };
+/** Alegerea agenției: un plan fără plată lunară (Solo) nu poate fi cerut lunar. */
+export const subscriptionChoiceSchema = z.object({ plan: z.enum(PLAN_KEYS), term: paidTermSchema, note: z.string().trim().max(1000).optional(), replace: z.string().uuid().nullable().optional() }).superRefine((v, ctx) => {
+  const refusal = planTermRefusal(v.plan, v.term);
+  if (refusal) ctx.addIssue({ code: "custom", message: refusal, path: ["term"] });
+});
 export const subscriptionResolutionSchema = z.object({ requestId: z.string().uuid(), status: z.enum(["approved", "rejected"]), starts: z.string().datetime().optional(), expires: z.string().datetime().optional(), reason: z.string().trim().max(1000).optional() }).superRefine((v, ctx) => {
   if (v.status === "approved" && (!v.starts || !v.expires || Date.parse(v.expires) <= Date.parse(v.starts))) ctx.addIssue({ code: "custom", message: "Data expirării trebuie să fie după data de început." });
   if (v.status === "rejected" && !v.reason) ctx.addIssue({ code: "custom", message: "Completează motivul respingerii." });

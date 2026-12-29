@@ -20,7 +20,7 @@ vi.mock("@/components/marketing/CookieConsent", () => ({ CookieConsent: () => nu
 
 import { FaqSection } from "@/components/marketing/FaqSection";
 import { SwapText } from "@/components/motion";
-import { PLAN_KEYS, PLAN_PRICES, PLAN_VAT_NOTE } from "@/lib/plans";
+import { PLAN_KEYS, PLAN_PRICES, PLAN_VAT_NOTE } from "@/lib/marketing/public-plans";
 import { Route as Pricing } from "@/routes/preturi";
 
 const css = readFileSync("src/styles.css", "utf8");

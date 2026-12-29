@@ -15,7 +15,7 @@ import { HomeContent } from "@/components/marketing/home/HomeContent";
 import { HOME_DESCRIPTION, HOME_FAQ, HOME_TITLE } from "@/components/marketing/home/home-content";
 import { faqPageJsonLd } from "@/components/marketing/FaqSection";
 import { portalsLabel, publicPortalCount } from "@/lib/portals/integration-pages";
-import { PLAN_PRICES } from "@/lib/plans";
+import { PLAN_PRICES } from "@/lib/marketing/public-plans";
 
 const html = renderToString(<HomeContent dynamic={[]} />);
 

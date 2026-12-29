@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { superadminCreateAgency } from "@/lib/superadmin-create-agency.functions";
-import { PLAN_KEYS, PLAN_LABELS } from "@/lib/plans";
+import { PLAN_KEYS, PLAN_LABELS, planTermRefusal } from "@/lib/plans";
 import { SUBSCRIPTION_TERMS, SUBSCRIPTION_TERM_LABELS } from "@/lib/subscription";
 
 const EMPTY = { name: "", email: "", password: "", legal_name: "", cui: "", trade_registry_number: "", phone: "", city: "", full_name: "", plan: "basic", term: "trial_90d" };
@@ -70,14 +70,14 @@ export function CreateAgencyDialog() {
             <div className="grid grid-cols-2 gap-3">{field("phone", "Telefon")}{field("city", "Oraș")}</div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1"><Label>Plan</Label>
-                <Select value={form.plan} onValueChange={(v) => setForm((f) => ({ ...f, plan: v }))}>
+                <Select value={form.plan} onValueChange={(v) => setForm((f) => ({ ...f, plan: v, term: planTermRefusal(v, f.term) ? "12m" : f.term }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>{PLAN_KEYS.map((p) => <SelectItem key={p} value={p}>{PLAN_LABELS[p]}</SelectItem>)}</SelectContent>
                 </Select></div>
               <div className="space-y-1"><Label>Termen</Label>
                 <Select value={form.term} onValueChange={(v) => setForm((f) => ({ ...f, term: v }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{SUBSCRIPTION_TERMS.map((t) => <SelectItem key={t} value={t}>{SUBSCRIPTION_TERM_LABELS[t]}</SelectItem>)}</SelectContent>
+                  <SelectContent>{SUBSCRIPTION_TERMS.filter((t) => !planTermRefusal(form.plan, t)).map((t) => <SelectItem key={t} value={t}>{SUBSCRIPTION_TERM_LABELS[t]}</SelectItem>)}</SelectContent>
                 </Select></div>
             </div>
             {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}

@@ -21,7 +21,7 @@ import {
   isFiscallyInactive,
   registrationAnafLine,
 } from "@/lib/registration-request-anaf";
-import { PLAN_LABELS, normalizePlan } from "@/lib/plans";
+import { PLAN_LABELS, keepsLegacyPrice, normalizePlan } from "@/lib/plans";
 import { isOperationalAgency, orgStatusBadge } from "@/lib/superadmin-status";
 import { isPartnerApiSandboxAgency } from "@/lib/partner-api/sandbox-identity";
 import { appHead } from "@/components/app/app-head";
@@ -282,9 +282,9 @@ function AgenciesPage() {
                     <span className="min-w-0">
                       <span className="flex min-w-0 items-center gap-1.5"><span className="truncate font-semibold text-foreground">{o.name}</span>{o.ai_enabled ? <StatusBadge tone="info">AI</StatusBadge> : null}</span>
                       <span className="block truncate text-xs text-muted-foreground">{o.city ?? "—"} · CUI {o.cui ?? "—"}</span>
-                      <span className="mt-1 flex flex-wrap gap-1 md:hidden"><StatusBadge tone={badge.tone}>{badge.label}</StatusBadge><span className="text-xs text-muted-foreground">{PLAN_LABELS[normalizePlan(o.plan)]} · {memberCount(o.id)} agenți</span></span>
+                      <span className="mt-1 flex flex-wrap gap-1 md:hidden"><StatusBadge tone={badge.tone}>{badge.label}</StatusBadge><span className="text-xs text-muted-foreground">{PLAN_LABELS[normalizePlan(o.plan)]}{keepsLegacyPrice(o.plan, o.legacy_price_plan) ? " · preț păstrat" : ""} · {memberCount(o.id)} agenți</span></span>
                     </span>
-                    <span className="hidden text-sm md:block">{PLAN_LABELS[normalizePlan(o.plan)]}</span>
+                    <span className="hidden text-sm md:block">{PLAN_LABELS[normalizePlan(o.plan)]}{keepsLegacyPrice(o.plan, o.legacy_price_plan) ? <span className="block text-xs text-muted-foreground">preț păstrat</span> : null}</span>
                     <span className="hidden text-sm tabular-nums text-muted-foreground md:block">{memberCount(o.id)} agenți</span>
                     <span className="hidden md:block"><StatusBadge tone={badge.tone}>{badge.label}</StatusBadge></span>
                     <span className="hidden text-xs text-muted-foreground md:block">Actualizată {formatDate(o.updated_at)}</span>

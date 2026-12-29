@@ -16,7 +16,7 @@ import { BackLink, DetailCard, DetailNotFound, DetailRow } from "@/components/su
 import { listPlatformUsers } from "@/lib/superadmin-users.functions";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { roleLabels } from "@/lib/labels";
-import { PLAN_LABELS, normalizePlan, planAgentLimit, planPriceLabel, seatLimitLabel } from "@/lib/plans";
+import { PLAN_LABELS, PLAN_VAT_NOTE, keepsLegacyPrice, normalizePlan, planAgentLimit, planPriceLabel, seatLimitLabel } from "@/lib/plans";
 import { subscriptionSummary, subscriptionTermLabel } from "@/lib/subscription";
 import { PORTAL_CONNECTION_LABEL, portalDisplayName, portalDisplayStatus, type PortalId } from "@/lib/portals/registry";
 import { orgStatusBadge, userStatusBadge } from "@/lib/superadmin-status";
@@ -79,6 +79,7 @@ function AgencyDetail({ org }: { org: Tables<"organizations"> }) {
               <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
               {org.company_status === "inactiva" ? <StatusBadge tone="danger">Firmă inactivă (ANAF)</StatusBadge> : null}
               {org.is_demo ? <StatusBadge tone="warning">DEMO / QA</StatusBadge> : null}
+              {keepsLegacyPrice(org.plan, org.legacy_price_plan) ? <StatusBadge tone="neutral">Preț păstrat</StatusBadge> : null}
               {org.ai_enabled ? <StatusBadge tone="info">AI</StatusBadge> : null}
             </div>
           </div>
@@ -101,7 +102,8 @@ function AgencyDetail({ org }: { org: Tables<"organizations"> }) {
 
         <DetailCard title="Abonament și plan">
           <dl className="mb-4 divide-y divide-border">
-            <DetailRow label="Plan">{PLAN_LABELS[normalizePlan(org.plan)]} · {planPriceLabel(org.plan, org.subscription_term)}</DetailRow>
+            <DetailRow label="Plan">{PLAN_LABELS[normalizePlan(org.plan)]} · {planPriceLabel(org.plan, org.subscription_term, org.legacy_price_plan)} {PLAN_VAT_NOTE}</DetailRow>
+            <DetailRow label="Preț">{keepsLegacyPrice(org.plan, org.legacy_price_plan) ? "Preț vechi, păstrat cât rămâne pe acest plan" : "Prețurile noi"}</DetailRow>
             <DetailRow label="Perioadă">{subscriptionTermLabel(org.subscription_term)} · {summary.label}</DetailRow>
             {summary.detail ? <DetailRow label="Detalii">{summary.detail}</DetailRow> : null}
             <DetailRow label="Locuri folosite">{limit === null ? `${seatsUsed} · fără limită` : `${seatsUsed} din ${seatLimitLabel(limit)}`}</DetailRow>

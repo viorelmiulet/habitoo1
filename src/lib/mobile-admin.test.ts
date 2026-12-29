@@ -166,6 +166,25 @@ vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
     from: (table: string) => engine(null)(table),
     storage: storage(null),
+    // AB1: atașarea și reactivarea unui agent trec prin operațiile bazei de date care verifică limita planului.
+    rpc: async (fn: string, args: Row) => {
+      const profiles = (world.tables["profiles"] ??= []);
+      if (fn === "team_attach_agent") {
+        world.writes.push("upsert:profiles", "upsert:user_roles");
+        const row = { id: args["_user"], organization_id: args["_org"], full_name: args["_full_name"], email: args["_email"], phone: args["_phone"], is_active: true, job_title: null, avatar_url: null, created_at: "2026-12-28T10:00:00.000Z" };
+        const twin = profiles.find((p) => p["id"] === row.id);
+        if (twin) Object.assign(twin, row);
+        else profiles.push(row);
+        (world.tables["user_roles"] ??= []).push({ user_id: args["_user"], organization_id: args["_org"], role: "agent" });
+        return { data: null, error: null };
+      }
+      if (fn === "team_activate_agent") {
+        world.writes.push("update:profiles");
+        profiles.filter((p) => p["id"] === args["_user"] && p["organization_id"] === args["_org"]).forEach((p) => (p["is_active"] = true));
+        return { data: null, error: null };
+      }
+      return { data: null, error: { code: "42883", message: `function ${fn} does not exist` } };
+    },
     auth: {
       admin: {
         getUserById: async (userId: string) => ({ data: { user: world.users.find((u) => u.id === userId) ?? null } }),

@@ -24,7 +24,7 @@ import { HomeHeader } from "@/components/marketing/HomeHeader";
 import { IntegratedPortalsSection } from "@/components/marketing/IntegratedPortalsSection";
 import { PublicHeader } from "@/components/marketing/PublicHeader";
 import { homepagePortals, publicPortalCount } from "@/lib/portals/integration-pages";
-import { PLAN_KEYS, PLAN_PRICES } from "@/lib/plans";
+import { PLAN_KEYS, PLAN_PRICES } from "@/lib/marketing/public-plans";
 import { Route as Pricing } from "@/routes/preturi";
 
 const css = readFileSync("src/styles.css", "utf8");

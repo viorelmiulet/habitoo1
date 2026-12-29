@@ -1,4 +1,4 @@
-import { planLabel, planPriceLabel } from "./plans";
+import { keepsLegacyPrice, planLabel, planPriceLabel } from "./plans";
 import { paidTermLabel } from "./subscription-requests";
 
 export interface SubscriptionEmailData {
@@ -8,6 +8,12 @@ export interface SubscriptionEmailData {
   term: string;
   requester: string;
   note: string;
+  /** Planul pe care agenția își păstrează prețul vechi (`organizations.legacy_price_plan`). */
+  legacyPricePlan?: string | null;
+}
+/** Prețul cererii: cel păstrat de agenție pe planul ei, altfel cel nou. */
+export function subscriptionEmailPrice(data: Pick<SubscriptionEmailData, "plan" | "term" | "legacyPricePlan">) {
+  return `${planPriceLabel(data.plan, data.term, data.legacyPricePlan)}${keepsLegacyPrice(data.plan, data.legacyPricePlan) ? " (preț păstrat)" : ""}`;
 }
 export interface SubscriptionEmailEvidence {
   status: "sent" | "failed" | "suppressed";
@@ -19,7 +25,7 @@ export interface SubscriptionEmailEvidence {
 export function subscriptionEmailContent(data: SubscriptionEmailData) {
   const subject = `Cerere abonament: ${data.agency} – ${planLabel(data.plan)} ${paidTermLabel(data.term)}`;
   const url = `https://crm.habitoo.ro/superadmin/cereri-abonament?request=${encodeURIComponent(data.requestId)}`;
-  const text = `${subject}\n\nSolicitant: ${data.requester}\nPreț: ${planPriceLabel(data.plan, data.term)}\n${data.note ? `Notă: ${data.note}\n` : ""}\nVezi cererea: ${url}`;
+  const text = `${subject}\n\nSolicitant: ${data.requester}\nPreț: ${subscriptionEmailPrice(data)}\n${data.note ? `Notă: ${data.note}\n` : ""}\nVezi cererea: ${url}`;
   return { subject, url, text };
 }
 export async function sendSubscriptionEmail(data: SubscriptionEmailData, to: string, deps: {

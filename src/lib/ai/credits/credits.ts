@@ -53,10 +53,10 @@ export const DEFAULT_AI_CREDIT_COSTS: Record<AiCreditAction, number> = {
   floor_plan_3d: 20,
 };
 
-export const AI_CREDIT_PLANS = ["basic", "pro", "unlimited"] as const;
+export const AI_CREDIT_PLANS = ["solo", "basic", "pro", "unlimited"] as const;
 export type AiCreditPlan = (typeof AI_CREDIT_PLANS)[number];
-export const AI_CREDIT_PLAN_LABELS: Record<AiCreditPlan, string> = { basic: "Basic", pro: "Pro", unlimited: "Unlimited" };
-export const DEFAULT_AI_PLAN_CREDITS: Record<AiCreditPlan, number> = { basic: 300, pro: 1500, unlimited: 6000 };
+export const AI_CREDIT_PLAN_LABELS: Record<AiCreditPlan, string> = { solo: "Solo", basic: "Basic", pro: "Pro", unlimited: "Unlimited" };
+export const DEFAULT_AI_PLAN_CREDITS: Record<AiCreditPlan, number> = { solo: 50, basic: 300, pro: 1500, unlimited: 6000 };
 
 export const AI_CREDITS_WARNING_RATIO = 0.8;
 

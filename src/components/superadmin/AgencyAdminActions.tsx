@@ -21,7 +21,7 @@ import { organizationDeletionBlock } from "@/lib/user-deletion";
 import { isPartnerApiSandboxAgency } from "@/lib/partner-api/sandbox-identity";
 import { approveRegistrationRequest } from "@/lib/registration-approval.functions";
 import { setOrganizationAiEnabled } from "@/lib/ai/features/features.functions";
-import { PLAN_AGENT_LIMITS, PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, normalizePlan, planAgentLimitLabel, planPriceLabel, type PlanKey } from "@/lib/plans";
+import { PLAN_AGENT_LIMITS, PLAN_KEYS, PLAN_LABELS, keepsLegacyPrice, normalizePlan, planAgentLimitLabel, planPriceLabel, planTermRefusal, type PlanKey } from "@/lib/plans";
 import { SUBSCRIPTION_TERM_LABELS, type SubscriptionTerm } from "@/lib/subscription";
 import { ORG_STATUS_LABELS } from "@/lib/superadmin-status";
 import type { Tables } from "@/integrations/supabase/types";
@@ -30,9 +30,10 @@ type Org = Tables<"organizations">;
 const selectableStatuses = ["active", "suspended"] as const;
 
 /** Selector de plan cu salvare explicită și tariful aplicat, în funcție de termen. */
-function PlanPicker({ plan, term, onSave, saving }: { plan: string; term: string | null; onSave: (plan: PlanKey) => void; saving: boolean }) {
+function PlanPicker({ plan, term, legacy, onSave, saving }: { plan: string; term: string | null; legacy: string | null; onSave: (plan: PlanKey) => void; saving: boolean }) {
   const [value, setValue] = useState<PlanKey>(normalizePlan(plan));
   const dirty = value !== normalizePlan(plan);
+  const refusal = planTermRefusal(value, term);
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select value={value} onValueChange={(v) => setValue(v as PlanKey)}>
@@ -40,13 +41,15 @@ function PlanPicker({ plan, term, onSave, saving }: { plan: string; term: string
         <SelectContent>
           {PLAN_KEYS.map((k) => (
             <SelectItem key={k} value={k}>
-              {PLAN_LABELS[k]} · {planAgentLimitLabel(k)} · {term === "12m" ? PLAN_PRICES[k].annualMonthly : PLAN_PRICES[k].monthly}€/lună
+              {PLAN_LABELS[k]} · {planAgentLimitLabel(k)} · {planPriceLabel(k, term, legacy)}{keepsLegacyPrice(k, legacy) ? " · preț păstrat" : ""}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
-      <span className="text-xs text-muted-foreground">{planPriceLabel(value, term)}</span>
-      <Button size="sm" variant="outline" className="h-11" disabled={!dirty || saving} onClick={() => onSave(value)}>Salvează planul</Button>
+      <span className="text-xs text-muted-foreground">{planPriceLabel(value, term, legacy)}</span>
+      <Button size="sm" variant="outline" className="h-11" disabled={!dirty || saving || refusal !== null} onClick={() => onSave(value)}>Salvează planul</Button>
+      {dirty && refusal ? <p className="w-full text-xs text-destructive">{refusal} Schimbă întâi termenul.</p> : null}
+      {dirty && !refusal && keepsLegacyPrice(plan, legacy) ? <p className="w-full text-xs text-muted-foreground">Agenția are preț păstrat pe planul {PLAN_LABELS[normalizePlan(plan)]}. La schimbarea planului trece definitiv pe prețurile noi, chiar dacă revine.</p> : null}
     </div>
   );
 }
@@ -106,7 +109,7 @@ export function AgencySubscriptionControls({ org }: { org: Org }) {
   const isSandbox = isPartnerApiSandboxAgency(org.id);
   return (
     <div className="space-y-4">
-      <PlanPicker plan={org.plan} term={org.subscription_term} onSave={(plan) => savePlan.mutate({ id: org.id, plan, previous: org.plan })} saving={savePlan.isPending} />
+      <PlanPicker plan={org.plan} term={org.subscription_term} legacy={org.legacy_price_plan} onSave={(plan) => savePlan.mutate({ id: org.id, plan, previous: org.plan })} saving={savePlan.isPending} />
       <SubscriptionPicker key={`${org.id}-${org.subscription_term ?? "none"}-${org.subscription_expires_at ?? ""}`} term={org.subscription_term} onSave={(term) => saveSubscription.mutate({ id: org.id, term })} saving={saveSubscription.isPending} />
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-muted-foreground">Stare</span>

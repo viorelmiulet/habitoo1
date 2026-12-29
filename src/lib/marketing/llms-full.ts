@@ -1,7 +1,7 @@
 import { FEATURE_PAGES } from "./feature-pages";
 import { INTEGRATION_PAGES, DYNAMIC_INTEGRATION_PAGES, dynamicIntegrationPages, portalsLabel, publicPortalCount, withPublicPortalCount } from "@/lib/portals/integration-pages";
 import type { PortalDefinition } from "@/lib/portals/registry";
-import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, planAgentLimitLabel } from "@/lib/plans";
+import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, planAgentLimitLabel } from "@/lib/marketing/public-plans";
 import { contentModified } from "./content-revisions";
 import type { LlmsStatistics } from "@/lib/blog-discovery";
 import { ownerStatisticsText } from "@/components/marketing/owner-listings-content";
