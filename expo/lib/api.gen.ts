@@ -537,6 +537,15 @@ export function checkMobileContractDraft(input: CheckMobileContractDraftInput): 
   return api.post<CheckMobileContractDraftOutput>(`/api/public/mobile/contract-form/check`, input);
 }
 
+export interface CheckMobileSignInOutput {
+  allowed: boolean;
+  message: string | null;
+}
+/** După autentificarea cu Google: contul are o agenție activă în Habitoo? Nu creează și nu schimbă nimic. */
+export function checkMobileSignIn(): Promise<CheckMobileSignInOutput> {
+  return api.get<CheckMobileSignInOutput>(`/api/public/mobile/sign-in-check`);
+}
+
 export interface ConfirmMobileCallRequestInput {
   kind: "contact" | "lead";
   id: string;

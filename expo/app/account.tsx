@@ -17,7 +17,7 @@ import { readable } from "@/lib/layout";
 import { REMINDERS_SECTION, remindersPlate, remindersView } from "@/lib/reminders";
 import { useReminderPermission, useRemindersWanted } from "@/lib/reminders-store";
 import { useStore } from "@/lib/store";
-import { signOut } from "@/lib/supabase-auth";
+import { leaveThisPhone } from "@/lib/sign-in-gate";
 import { useThemeColors } from "@/lib/theme";
 
 /** A small name above a group, as the model writes them. */
@@ -47,7 +47,7 @@ export default function AccountScreen() {
 
   const leave = () => {
     setLeaving(true);
-    signOut().catch(() => {
+    leaveThisPhone().catch(() => {
       setLeaving(false);
       toast.show({ message: "Nu am putut ieși din cont" });
     });

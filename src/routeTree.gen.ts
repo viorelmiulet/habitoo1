@@ -222,6 +222,7 @@ import { Route as ApiPublicMobileOwnerPlacesRouteImport } from './routes/api/pub
 import { Route as ApiPublicMobilePropertiesRouteImport } from './routes/api/public/mobile/properties'
 import { Route as ApiPublicMobileReportsRouteImport } from './routes/api/public/mobile/reports'
 import { Route as ApiPublicMobileRequestsRouteImport } from './routes/api/public/mobile/requests'
+import { Route as ApiPublicMobileSignInCheckRouteImport } from './routes/api/public/mobile/sign-in-check'
 import { Route as ApiPublicMobileStudioRouteImport } from './routes/api/public/mobile/studio'
 import { Route as ApiPublicMobileTeamRouteImport } from './routes/api/public/mobile/team'
 import { Route as ApiPublicMobileTicketsRouteImport } from './routes/api/public/mobile/tickets'
@@ -1595,6 +1596,12 @@ const ApiPublicMobileRequestsRoute = ApiPublicMobileRequestsRouteImport.update({
   path: '/api/public/mobile/requests',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileSignInCheckRoute =
+  ApiPublicMobileSignInCheckRouteImport.update({
+    id: '/api/public/mobile/sign-in-check',
+    path: '/api/public/mobile/sign-in-check',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileStudioRoute = ApiPublicMobileStudioRouteImport.update({
   id: '/api/public/mobile/studio',
   path: '/api/public/mobile/studio',
@@ -2905,6 +2912,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/properties': typeof ApiPublicMobilePropertiesRouteWithChildren
   '/api/public/mobile/reports': typeof ApiPublicMobileReportsRoute
   '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
+  '/api/public/mobile/sign-in-check': typeof ApiPublicMobileSignInCheckRoute
   '/api/public/mobile/studio': typeof ApiPublicMobileStudioRouteWithChildren
   '/api/public/mobile/team': typeof ApiPublicMobileTeamRouteWithChildren
   '/api/public/mobile/tickets': typeof ApiPublicMobileTicketsRouteWithChildren
@@ -3304,6 +3312,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/properties': typeof ApiPublicMobilePropertiesRouteWithChildren
   '/api/public/mobile/reports': typeof ApiPublicMobileReportsRoute
   '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
+  '/api/public/mobile/sign-in-check': typeof ApiPublicMobileSignInCheckRoute
   '/api/public/mobile/studio': typeof ApiPublicMobileStudioRouteWithChildren
   '/api/public/mobile/team': typeof ApiPublicMobileTeamRouteWithChildren
   '/api/public/mobile/tickets': typeof ApiPublicMobileTicketsRouteWithChildren
@@ -3709,6 +3718,7 @@ export interface FileRoutesById {
   '/api/public/mobile/properties': typeof ApiPublicMobilePropertiesRouteWithChildren
   '/api/public/mobile/reports': typeof ApiPublicMobileReportsRoute
   '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
+  '/api/public/mobile/sign-in-check': typeof ApiPublicMobileSignInCheckRoute
   '/api/public/mobile/studio': typeof ApiPublicMobileStudioRouteWithChildren
   '/api/public/mobile/team': typeof ApiPublicMobileTeamRouteWithChildren
   '/api/public/mobile/tickets': typeof ApiPublicMobileTicketsRouteWithChildren
@@ -4114,6 +4124,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties'
     | '/api/public/mobile/reports'
     | '/api/public/mobile/requests'
+    | '/api/public/mobile/sign-in-check'
     | '/api/public/mobile/studio'
     | '/api/public/mobile/team'
     | '/api/public/mobile/tickets'
@@ -4513,6 +4524,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties'
     | '/api/public/mobile/reports'
     | '/api/public/mobile/requests'
+    | '/api/public/mobile/sign-in-check'
     | '/api/public/mobile/studio'
     | '/api/public/mobile/team'
     | '/api/public/mobile/tickets'
@@ -4917,6 +4929,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties'
     | '/api/public/mobile/reports'
     | '/api/public/mobile/requests'
+    | '/api/public/mobile/sign-in-check'
     | '/api/public/mobile/studio'
     | '/api/public/mobile/team'
     | '/api/public/mobile/tickets'
@@ -5251,6 +5264,7 @@ export interface RootRouteChildren {
   ApiPublicMobilePropertiesRoute: typeof ApiPublicMobilePropertiesRouteWithChildren
   ApiPublicMobileReportsRoute: typeof ApiPublicMobileReportsRoute
   ApiPublicMobileRequestsRoute: typeof ApiPublicMobileRequestsRouteWithChildren
+  ApiPublicMobileSignInCheckRoute: typeof ApiPublicMobileSignInCheckRoute
   ApiPublicMobileStudioRoute: typeof ApiPublicMobileStudioRouteWithChildren
   ApiPublicMobileTeamRoute: typeof ApiPublicMobileTeamRouteWithChildren
   ApiPublicMobileTicketsRoute: typeof ApiPublicMobileTicketsRouteWithChildren
@@ -6831,6 +6845,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/mobile/requests'
       fullPath: '/api/public/mobile/requests'
       preLoaderRoute: typeof ApiPublicMobileRequestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/sign-in-check': {
+      id: '/api/public/mobile/sign-in-check'
+      path: '/api/public/mobile/sign-in-check'
+      fullPath: '/api/public/mobile/sign-in-check'
+      preLoaderRoute: typeof ApiPublicMobileSignInCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/mobile/studio': {
@@ -9416,6 +9437,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobilePropertiesRoute: ApiPublicMobilePropertiesRouteWithChildren,
   ApiPublicMobileReportsRoute: ApiPublicMobileReportsRoute,
   ApiPublicMobileRequestsRoute: ApiPublicMobileRequestsRouteWithChildren,
+  ApiPublicMobileSignInCheckRoute: ApiPublicMobileSignInCheckRoute,
   ApiPublicMobileStudioRoute: ApiPublicMobileStudioRouteWithChildren,
   ApiPublicMobileTeamRoute: ApiPublicMobileTeamRouteWithChildren,
   ApiPublicMobileTicketsRoute: ApiPublicMobileTicketsRouteWithChildren,

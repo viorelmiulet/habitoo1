@@ -20,6 +20,7 @@ import { ExpandHost } from "../components/ui/ExpandCard";
 import { useAppearanceReady } from "../lib/appearance-store";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { applySampleDataLink, isSampleData, SAMPLE_USER_ID, subscribeSampleData } from "../lib/sample-data";
+import { useSignInGate } from "../lib/sign-in-gate";
 import { StoreProvider } from "../lib/store";
 import { useSession } from "../lib/supabase-auth";
 import { font, navigationThemes, useAppColorScheme, useThemeColors } from "../lib/theme";
@@ -64,7 +65,10 @@ export default function RootLayout() {
   const { session, loading: sessionLoading } = useSession();
   // Store screenshots open the app with made-up records, without an account (lib/sample-data.ts).
   const sample = useSyncExternalStore(subscribeSampleData, isSampleData, isSampleData);
-  const signedIn = Boolean(session) || sample;
+  // A session just received from Google stays on the sign-in screen until the CRM confirms its agency.
+  const signInGate = useSignInGate();
+  const account = signInGate.held ? null : session;
+  const signedIn = Boolean(account) || sample;
 
   useEffect(() => {
     Linking.getInitialURL().then(applySampleDataLink).catch(() => undefined);
@@ -84,7 +88,7 @@ export default function RootLayout() {
   }, [scheme]);
 
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
-  if (!entranceReady || !appearanceReady || !fontsReady || sessionLoading) return null;
+  if (!entranceReady || !appearanceReady || !fontsReady || sessionLoading || !signInGate.ready) return null;
 
   return (
     // Native gesture components need this root, and Expo Router does not provide it.
@@ -98,9 +102,9 @@ export default function RootLayout() {
                 <ReduceMotionSync />
                 <OSBridge />
                 <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-                <StoreProvider userId={sample ? SAMPLE_USER_ID : (session?.user.id ?? null)}>
+                <StoreProvider userId={sample ? SAMPLE_USER_ID : (account?.user.id ?? null)}>
                   {/* Real viewings only: the made-up records of the store screenshots never schedule anything. */}
-                  <ViewingReminders signedIn={Boolean(session) && !sample} />
+                  <ViewingReminders signedIn={Boolean(account) && !sample} />
                   <LovableApiGate>
                   <ExpandHost>
                     <Stack
@@ -201,6 +205,8 @@ export default function RootLayout() {
                       <Stack.Protected guard={!signedIn}>
                         <Stack.Screen name="sign-in" />
                       </Stack.Protected>
+                      {/* Android also opens the Google return link as a route; it only steps back (generated). */}
+                      <Stack.Screen name="oauth-callback" />
                     </Stack>
                   </ExpandHost>
                   </LovableApiGate>
