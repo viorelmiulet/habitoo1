@@ -207,6 +207,8 @@ export default function RootLayout() {
                       </Stack.Protected>
                       {/* Android also opens the Google return link as a route; it only steps back (generated). */}
                       <Stack.Screen name="oauth-callback" />
+                      {/* Linkul „Înapoi în aplicație” de pe pagina Habitoo: schimbă codul pe sesiune și iese. */}
+                      <Stack.Screen name="google-return" />
                     </Stack>
                   </ExpandHost>
                   </LovableApiGate>

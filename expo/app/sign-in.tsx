@@ -7,11 +7,10 @@ import { GoogleButton, OrSeparator } from "@/components/app/GoogleButton";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { lovable } from "@/integrations/lovable";
-import { checkMobileSignIn, getMobileLinks } from "@/lib/api.gen";
-import { createGoogleSignIn, GOOGLE_OTHER_ACCOUNT, googleButtonShown } from "@/lib/google-sign-in";
+import { getMobileLinks } from "@/lib/api.gen";
+import { GOOGLE_CODE_BUTTON, GOOGLE_CODE_BUSY, GOOGLE_CODE_HINT, GOOGLE_CODE_LABEL, GOOGLE_OTHER_ACCOUNT, googleButtonShown } from "@/lib/google-sign-in";
+import { continueWithGoogle as runGoogle, enterGoogleCode, useGoogleNote, useGooglePending } from "@/lib/google-sign-in-phone";
 import { readable } from "@/lib/layout";
-import { holdSignIn, leaveThisPhone } from "@/lib/sign-in-gate";
 import { signIn } from "@/lib/supabase-auth";
 import { radius, space } from "@/lib/theme";
 
@@ -22,15 +21,6 @@ function signInProblem(error: unknown): string {
   return "Nu am putut face autentificarea. Verifică internetul și încearcă din nou.";
 }
 
-// One attempt for the whole app: a second tap while the Google window is open joins the first.
-const google = createGoogleSignIn({
-  reach: getMobileLinks,
-  open: () => lovable.auth.signInWithOAuth("google"),
-  check: checkMobileSignIn,
-  leave: leaveThisPhone,
-  hold: holdSignIn,
-});
-
 export default function SignInScreen() {
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState("");
@@ -38,33 +28,44 @@ export default function SignInScreen() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [googleBusy, setGoogleBusy] = useState(false);
-  const [googleNote, setGoogleNote] = useState<{ text: string; otherAccount: boolean } | null>(null);
+  const [code, setCode] = useState("");
+  const [codeBusy, setCodeBusy] = useState(false);
+  const googleNote = useGoogleNote();
+  // Câmpul pentru cod stă pe ecran cât așteaptă o intrare pornită de pe acest telefon.
+  const codeShown = useGooglePending() && Platform.OS !== "web";
   const passwordRef = useRef<TextInputInstance>(null);
   // After a good sign-in the screen is replaced by the app, so nothing may be set on it any more.
   const mounted = useRef(true);
   useEffect(() => () => void (mounted.current = false), []);
 
   const continueWithGoogle = () => {
-    if (busy || googleBusy) return;
+    if (busy || googleBusy || codeBusy) return;
     setGoogleBusy(true);
-    setGoogleNote(null);
     setProblem(null);
-    void google.run().then((outcome) => {
+    void runGoogle().then((outcome) => {
       if (!mounted.current || outcome.entered) return;
       setGoogleBusy(false);
-      setGoogleNote(outcome.message ? { text: outcome.message, otherAccount: outcome.otherAccount === true } : null);
+    });
+  };
+
+  const submitCode = () => {
+    if (busy || googleBusy || codeBusy || !code.trim()) return;
+    setCodeBusy(true);
+    setProblem(null);
+    void enterGoogleCode(code.trim()).then((outcome) => {
+      if (!mounted.current || outcome.entered) return;
+      setCodeBusy(false);
     });
   };
 
   const submit = async () => {
-    if (busy || googleBusy) return;
+    if (busy || googleBusy || codeBusy) return;
     if (!email.trim() || !password) {
       setProblem("Scrie emailul și parola contului tău Habitoo.");
       return;
     }
     setBusy(true);
     setProblem(null);
-    setGoogleNote(null);
     try {
       await signIn(email.trim(), password);
     } catch (error) {
@@ -139,7 +140,7 @@ export default function SignInScreen() {
               {problem}
             </Text>
           ) : null}
-          <Button className="mt-stack min-h-[52px]" onPress={submit} disabled={busy || googleBusy}>
+          <Button className="mt-stack min-h-[52px]" onPress={submit} disabled={busy || googleBusy || codeBusy}>
             {busy ? "Se verifică…" : "Intră în cont"}
           </Button>
           <Pressable accessibilityRole="link" onPress={forgot} className="min-h-[44px] items-center justify-center active:opacity-60">
@@ -148,11 +149,34 @@ export default function SignInScreen() {
           {googleButtonShown(Platform.OS) ? (
             <View className="gap-item">
               <OrSeparator />
-              <GoogleButton busy={googleBusy} disabled={busy || googleBusy} onPress={continueWithGoogle} />
+              <GoogleButton busy={googleBusy} disabled={busy || googleBusy || codeBusy} onPress={continueWithGoogle} />
               {googleNote ? (
                 <View accessibilityLiveRegion="polite" className="gap-inline">
                   <Text className="font-m text-[15px] leading-[20px] text-destructive">{googleNote.text}</Text>
                   {googleNote.otherAccount ? <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">{GOOGLE_OTHER_ACCOUNT}</Text> : null}
+                </View>
+              ) : null}
+              {codeShown ? (
+                <View className="gap-inline">
+                  <Text variant="caption" className="font-ms">
+                    {GOOGLE_CODE_LABEL}
+                  </Text>
+                  <Input
+                    value={code}
+                    onChangeText={setCode}
+                    placeholder="ABCD-EFGH"
+                    accessibilityLabel={GOOGLE_CODE_LABEL}
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    autoComplete="off"
+                    maxLength={12}
+                    returnKeyType="go"
+                    onSubmitEditing={submitCode}
+                  />
+                  <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">{GOOGLE_CODE_HINT}</Text>
+                  <Button variant="tinted" className="min-h-[52px]" onPress={submitCode} disabled={busy || googleBusy || codeBusy || !code.trim()}>
+                    {codeBusy ? GOOGLE_CODE_BUSY : GOOGLE_CODE_BUTTON}
+                  </Button>
                 </View>
               ) : null}
             </View>

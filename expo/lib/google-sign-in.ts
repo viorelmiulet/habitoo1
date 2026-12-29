@@ -17,6 +17,10 @@ export const GOOGLE_NO_AGENCY =
 export const GOOGLE_OTHER_ACCOUNT = "Poți alege alt cont Google apăsând din nou butonul.";
 export const GOOGLE_CANCELLED = "Ai închis fereastra Google. Apasă din nou ca să continui.";
 export const GOOGLE_OFFLINE = "Fără internet. Verifică conexiunea și încearcă din nou.";
+export const GOOGLE_CODE_LABEL = "Cod de pe pagina Habitoo";
+export const GOOGLE_CODE_HINT = "Aplicația nu s-a deschis singură? Scrie codul de 8 caractere arătat de pagină.";
+export const GOOGLE_CODE_BUTTON = "Intră cu codul";
+export const GOOGLE_CODE_BUSY = "Se verifică codul…";
 export const GOOGLE_FAILED = "Autentificarea cu Google nu a reușit. Încearcă din nou.";
 
 function errorName(error: unknown): string | null {
@@ -30,6 +34,11 @@ function isOffline(error: unknown): boolean {
 
 /** Ce spune ecranul când fereastra Google s-a închis fără sesiune. Niciodată textul erorii. */
 export function googleProblem(error: unknown): string {
+  if (errorName(error) === "GoogleHandoffError") {
+    const handoff = error as { code?: unknown; sentence?: unknown };
+    if (handoff.code === "cancelled") return GOOGLE_CANCELLED;
+    return typeof handoff.sentence === "string" && handoff.sentence ? handoff.sentence : GOOGLE_FAILED;
+  }
   if (errorName(error) === "NativeSignInError" && (error as { code?: unknown }).code === "cancelled") return GOOGLE_CANCELLED;
   if (isOffline(error)) return GOOGLE_OFFLINE;
   return GOOGLE_FAILED;
@@ -46,26 +55,44 @@ export type GoogleDeps = {
   leave(): Promise<void>;
   /** Cât timp e `true`, aplicația rămâne pe ecranul de intrare chiar dacă există o sesiune. */
   hold(on: boolean): void;
+  /** Ridică sesiunea cu un cod: cel din linkul „Înapoi în aplicație” sau cel scurt, scris de agent. */
+  finish?(link: GoogleReturn): Promise<{ error: unknown }>;
+  /** Dă linkul sosit ferestrei încă deschise a încercării în curs. */
+  deliver?(link: GoogleReturn): void;
+  /** Linkul dat ferestrei a rămas nefolosit (a sosit după ce fereastra s-a socotit închisă)? Îl ia înapoi. */
+  reclaim?(link: GoogleReturn): boolean;
 };
+
+export type GoogleReturn = { code: string; ref: string | null };
 
 /** `message` e `null` când agentul a intrat sau când pagina pleacă spre Google (numai în Quick view). */
 export type GoogleOutcome = { entered: boolean; message: string | null; otherAccount?: boolean };
 
-export function createGoogleSignIn(deps: GoogleDeps): { run(): Promise<GoogleOutcome> } {
+export type GoogleSignIn = {
+  run(): Promise<GoogleOutcome>;
+  /** Linkul „Înapoi în aplicație” a deschis aplicația. */
+  arrive(link: GoogleReturn): Promise<GoogleOutcome>;
+  /** Agentul a scris codul scurt arătat de pagină. */
+  typed(code: string): Promise<GoogleOutcome>;
+};
+
+export function createGoogleSignIn(deps: GoogleDeps): GoogleSignIn {
   let flight: Promise<GoogleOutcome> | null = null;
 
-  const attempt = async (): Promise<GoogleOutcome> => {
-    try {
-      await deps.reach();
-    } catch (error) {
-      // Fără internet nu se deschide nicio fereastră. Orice alt răspuns înseamnă că rețeaua merge.
-      if (isOffline(error)) return { entered: false, message: GOOGLE_OFFLINE };
+  const attempt = async (step: () => Promise<{ error: unknown; redirected?: boolean }>, reachFirst: boolean): Promise<GoogleOutcome> => {
+    if (reachFirst) {
+      try {
+        await deps.reach();
+      } catch (error) {
+        // Fără internet nu se deschide nicio fereastră. Orice alt răspuns înseamnă că rețeaua merge.
+        if (isOffline(error)) return { entered: false, message: GOOGLE_OFFLINE };
+      }
     }
     deps.hold(true);
     try {
       let result: { error: unknown; redirected?: boolean };
       try {
-        result = await deps.open();
+        result = await step();
       } catch (error) {
         result = { error };
       }
@@ -87,13 +114,29 @@ export function createGoogleSignIn(deps: GoogleDeps): { run(): Promise<GoogleOut
     }
   };
 
+  const fly = (step: () => Promise<{ error: unknown; redirected?: boolean }>, reachFirst: boolean) => {
+    flight ??= attempt(step, reachFirst).finally(() => {
+      flight = null;
+    });
+    return flight;
+  };
+  const finish = (link: GoogleReturn) => (deps.finish ? deps.finish(link) : Promise.resolve({ error: new Error("unavailable") }));
+
   return {
     // Două apăsări la rând primesc aceeași încercare: o singură fereastră.
     run() {
-      flight ??= attempt().finally(() => {
-        flight = null;
-      });
-      return flight;
+      return fly(() => deps.open(), true);
+    },
+    arrive(link) {
+      if (flight) {
+        // Fereastra acestei încercări termină ea cu linkul primit: codul se ridică o singură dată.
+        deps.deliver?.(link);
+        return flight.then((outcome) => (!outcome.entered && deps.reclaim?.(link) ? fly(() => finish(link), false) : outcome));
+      }
+      return fly(() => finish(link), false);
+    },
+    typed(code) {
+      return fly(() => finish({ code, ref: null }), false);
     },
   };
 }

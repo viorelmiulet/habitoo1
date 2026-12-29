@@ -29,6 +29,7 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as FunctionalitatiRouteImport } from './routes/functionalitati'
 import { Route as ImportProprietatiRouteImport } from './routes/import-proprietati'
 import { Route as IntegrariRouteImport } from './routes/integrari'
+import { Route as IntrareAplicatieRouteImport } from './routes/intrare-aplicatie'
 import { Route as IntrebariFrecventeRouteImport } from './routes/intrebari-frecvente'
 import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
@@ -53,6 +54,7 @@ import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authentic
 import { Route as AuthenticatedSuperadminRouteImport } from './routes/_authenticated/superadmin'
 import { Route as AgentiiIndexRouteImport } from './routes/agentii.index'
 import { Route as AgentiiSlugRouteImport } from './routes/agentii.$slug'
+import { Route as ApiMobileGoogleHandoffRouteImport } from './routes/api/mobile-google-handoff'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
@@ -208,6 +210,7 @@ import { Route as ApiPublicMobileContractsRouteImport } from './routes/api/publi
 import { Route as ApiPublicMobileDevelopmentsRouteImport } from './routes/api/public/mobile/developments'
 import { Route as ApiPublicMobileFloorPlansRouteImport } from './routes/api/public/mobile/floor-plans'
 import { Route as ApiPublicMobileGoalsRouteImport } from './routes/api/public/mobile/goals'
+import { Route as ApiPublicMobileGoogleSignInRouteImport } from './routes/api/public/mobile/google-sign-in'
 import { Route as ApiPublicMobileHabiRouteImport } from './routes/api/public/mobile/habi'
 import { Route as ApiPublicMobileInboxCountsRouteImport } from './routes/api/public/mobile/inbox-counts'
 import { Route as ApiPublicMobileLeadsRouteImport } from './routes/api/public/mobile/leads'
@@ -516,6 +519,11 @@ const IntegrariRoute = IntegrariRouteImport.update({
   path: '/integrari',
   getParentRoute: () => rootRouteImport,
 } as any)
+const IntrareAplicatieRoute = IntrareAplicatieRouteImport.update({
+  id: '/intrare-aplicatie',
+  path: '/intrare-aplicatie',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IntrebariFrecventeRoute = IntrebariFrecventeRouteImport.update({
   id: '/intrebari-frecvente',
   path: '/intrebari-frecvente',
@@ -636,6 +644,11 @@ const AgentiiSlugRoute = AgentiiSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
   getParentRoute: () => AgentiiRoute,
+} as any)
+const ApiMobileGoogleHandoffRoute = ApiMobileGoogleHandoffRouteImport.update({
+  id: '/api/mobile-google-handoff',
+  path: '/api/mobile-google-handoff',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth/callback',
@@ -1521,6 +1534,12 @@ const ApiPublicMobileGoalsRoute = ApiPublicMobileGoalsRouteImport.update({
   path: '/api/public/mobile/goals',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileGoogleSignInRoute =
+  ApiPublicMobileGoogleSignInRouteImport.update({
+    id: '/api/public/mobile/google-sign-in',
+    path: '/api/public/mobile/google-sign-in',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileHabiRoute = ApiPublicMobileHabiRouteImport.update({
   id: '/api/public/mobile/habi',
   path: '/api/public/mobile/habi',
@@ -2744,6 +2763,7 @@ export interface FileRoutesByFullPath {
   '/functionalitati': typeof FunctionalitatiRoute
   '/import-proprietati': typeof ImportProprietatiRoute
   '/integrari': typeof IntegrariRoute
+  '/intrare-aplicatie': typeof IntrareAplicatieRoute
   '/intrebari-frecvente': typeof IntrebariFrecventeRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -2767,6 +2787,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/superadmin': typeof AuthenticatedSuperadminRouteWithChildren
   '/agentii/$slug': typeof AgentiiSlugRoute
+  '/api/mobile-google-handoff': typeof ApiMobileGoogleHandoffRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/rss.xml': typeof BlogRssDotxmlRoute
@@ -2912,6 +2933,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/developments': typeof ApiPublicMobileDevelopmentsRouteWithChildren
   '/api/public/mobile/floor-plans': typeof ApiPublicMobileFloorPlansRouteWithChildren
   '/api/public/mobile/goals': typeof ApiPublicMobileGoalsRoute
+  '/api/public/mobile/google-sign-in': typeof ApiPublicMobileGoogleSignInRoute
   '/api/public/mobile/habi': typeof ApiPublicMobileHabiRouteWithChildren
   '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
   '/api/public/mobile/leads': typeof ApiPublicMobileLeadsRouteWithChildren
@@ -3149,6 +3171,7 @@ export interface FileRoutesByTo {
   '/functionalitati': typeof FunctionalitatiRoute
   '/import-proprietati': typeof ImportProprietatiRoute
   '/integrari': typeof IntegrariRoute
+  '/intrare-aplicatie': typeof IntrareAplicatieRoute
   '/intrebari-frecvente': typeof IntrebariFrecventeRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -3170,6 +3193,7 @@ export interface FileRoutesByTo {
   '/abonament': typeof AuthenticatedAbonamentRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/agentii/$slug': typeof AgentiiSlugRoute
+  '/api/mobile-google-handoff': typeof ApiMobileGoogleHandoffRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/rss.xml': typeof BlogRssDotxmlRoute
@@ -3314,6 +3338,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/developments': typeof ApiPublicMobileDevelopmentsRouteWithChildren
   '/api/public/mobile/floor-plans': typeof ApiPublicMobileFloorPlansRouteWithChildren
   '/api/public/mobile/goals': typeof ApiPublicMobileGoalsRoute
+  '/api/public/mobile/google-sign-in': typeof ApiPublicMobileGoogleSignInRoute
   '/api/public/mobile/habi': typeof ApiPublicMobileHabiRouteWithChildren
   '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
   '/api/public/mobile/leads': typeof ApiPublicMobileLeadsRouteWithChildren
@@ -3554,6 +3579,7 @@ export interface FileRoutesById {
   '/functionalitati': typeof FunctionalitatiRoute
   '/import-proprietati': typeof ImportProprietatiRoute
   '/integrari': typeof IntegrariRoute
+  '/intrare-aplicatie': typeof IntrareAplicatieRoute
   '/intrebari-frecvente': typeof IntrebariFrecventeRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -3577,6 +3603,7 @@ export interface FileRoutesById {
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/superadmin': typeof AuthenticatedSuperadminRouteWithChildren
   '/agentii/$slug': typeof AgentiiSlugRoute
+  '/api/mobile-google-handoff': typeof ApiMobileGoogleHandoffRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/rss.xml': typeof BlogRssDotxmlRoute
@@ -3722,6 +3749,7 @@ export interface FileRoutesById {
   '/api/public/mobile/developments': typeof ApiPublicMobileDevelopmentsRouteWithChildren
   '/api/public/mobile/floor-plans': typeof ApiPublicMobileFloorPlansRouteWithChildren
   '/api/public/mobile/goals': typeof ApiPublicMobileGoalsRoute
+  '/api/public/mobile/google-sign-in': typeof ApiPublicMobileGoogleSignInRoute
   '/api/public/mobile/habi': typeof ApiPublicMobileHabiRouteWithChildren
   '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
   '/api/public/mobile/leads': typeof ApiPublicMobileLeadsRouteWithChildren
@@ -3962,6 +3990,7 @@ export interface FileRouteTypes {
     | '/functionalitati'
     | '/import-proprietati'
     | '/integrari'
+    | '/intrare-aplicatie'
     | '/intrebari-frecvente'
     | '/llms-full.txt'
     | '/llms.txt'
@@ -3985,6 +4014,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/superadmin'
     | '/agentii/$slug'
+    | '/api/mobile-google-handoff'
     | '/auth/callback'
     | '/blog/$slug'
     | '/blog/rss.xml'
@@ -4130,6 +4160,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/developments'
     | '/api/public/mobile/floor-plans'
     | '/api/public/mobile/goals'
+    | '/api/public/mobile/google-sign-in'
     | '/api/public/mobile/habi'
     | '/api/public/mobile/inbox-counts'
     | '/api/public/mobile/leads'
@@ -4367,6 +4398,7 @@ export interface FileRouteTypes {
     | '/functionalitati'
     | '/import-proprietati'
     | '/integrari'
+    | '/intrare-aplicatie'
     | '/intrebari-frecvente'
     | '/llms-full.txt'
     | '/llms.txt'
@@ -4388,6 +4420,7 @@ export interface FileRouteTypes {
     | '/abonament'
     | '/onboarding'
     | '/agentii/$slug'
+    | '/api/mobile-google-handoff'
     | '/auth/callback'
     | '/blog/$slug'
     | '/blog/rss.xml'
@@ -4532,6 +4565,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/developments'
     | '/api/public/mobile/floor-plans'
     | '/api/public/mobile/goals'
+    | '/api/public/mobile/google-sign-in'
     | '/api/public/mobile/habi'
     | '/api/public/mobile/inbox-counts'
     | '/api/public/mobile/leads'
@@ -4771,6 +4805,7 @@ export interface FileRouteTypes {
     | '/functionalitati'
     | '/import-proprietati'
     | '/integrari'
+    | '/intrare-aplicatie'
     | '/intrebari-frecvente'
     | '/llms-full.txt'
     | '/llms.txt'
@@ -4794,6 +4829,7 @@ export interface FileRouteTypes {
     | '/_authenticated/onboarding'
     | '/_authenticated/superadmin'
     | '/agentii/$slug'
+    | '/api/mobile-google-handoff'
     | '/auth/callback'
     | '/blog/$slug'
     | '/blog/rss.xml'
@@ -4939,6 +4975,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/developments'
     | '/api/public/mobile/floor-plans'
     | '/api/public/mobile/goals'
+    | '/api/public/mobile/google-sign-in'
     | '/api/public/mobile/habi'
     | '/api/public/mobile/inbox-counts'
     | '/api/public/mobile/leads'
@@ -5179,6 +5216,7 @@ export interface RootRouteChildren {
   FunctionalitatiRoute: typeof FunctionalitatiRoute
   ImportProprietatiRoute: typeof ImportProprietatiRoute
   IntegrariRoute: typeof IntegrariRoute
+  IntrareAplicatieRoute: typeof IntrareAplicatieRoute
   IntrebariFrecventeRoute: typeof IntrebariFrecventeRoute
   LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
@@ -5197,6 +5235,7 @@ export interface RootRouteChildren {
   StergereDateRoute: typeof StergereDateRoute
   TermeniRoute: typeof TermeniRoute
   TermeniSiConditiiRoute: typeof TermeniSiConditiiRoute
+  ApiMobileGoogleHandoffRoute: typeof ApiMobileGoogleHandoffRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   BlogSlugRoute: typeof BlogSlugRoute
   BlogRssDotxmlRoute: typeof BlogRssDotxmlRoute
@@ -5276,6 +5315,7 @@ export interface RootRouteChildren {
   ApiPublicMobileDevelopmentsRoute: typeof ApiPublicMobileDevelopmentsRouteWithChildren
   ApiPublicMobileFloorPlansRoute: typeof ApiPublicMobileFloorPlansRouteWithChildren
   ApiPublicMobileGoalsRoute: typeof ApiPublicMobileGoalsRoute
+  ApiPublicMobileGoogleSignInRoute: typeof ApiPublicMobileGoogleSignInRoute
   ApiPublicMobileHabiRoute: typeof ApiPublicMobileHabiRouteWithChildren
   ApiPublicMobileInboxCountsRoute: typeof ApiPublicMobileInboxCountsRoute
   ApiPublicMobileLeadsRoute: typeof ApiPublicMobileLeadsRouteWithChildren
@@ -5522,6 +5562,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IntegrariRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/intrare-aplicatie': {
+      id: '/intrare-aplicatie'
+      path: '/intrare-aplicatie'
+      fullPath: '/intrare-aplicatie'
+      preLoaderRoute: typeof IntrareAplicatieRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/intrebari-frecvente': {
       id: '/intrebari-frecvente'
       path: '/intrebari-frecvente'
@@ -5689,6 +5736,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/agentii/$slug'
       preLoaderRoute: typeof AgentiiSlugRouteImport
       parentRoute: typeof AgentiiRoute
+    }
+    '/api/mobile-google-handoff': {
+      id: '/api/mobile-google-handoff'
+      path: '/api/mobile-google-handoff'
+      fullPath: '/api/mobile-google-handoff'
+      preLoaderRoute: typeof ApiMobileGoogleHandoffRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/auth/callback': {
       id: '/auth/callback'
@@ -6773,6 +6827,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/mobile/goals'
       fullPath: '/api/public/mobile/goals'
       preLoaderRoute: typeof ApiPublicMobileGoalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/google-sign-in': {
+      id: '/api/public/mobile/google-sign-in'
+      path: '/api/public/mobile/google-sign-in'
+      fullPath: '/api/public/mobile/google-sign-in'
+      preLoaderRoute: typeof ApiPublicMobileGoogleSignInRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/mobile/habi': {
@@ -9375,6 +9436,7 @@ const rootRouteChildren: RootRouteChildren = {
   FunctionalitatiRoute: FunctionalitatiRoute,
   ImportProprietatiRoute: ImportProprietatiRoute,
   IntegrariRoute: IntegrariRoute,
+  IntrareAplicatieRoute: IntrareAplicatieRoute,
   IntrebariFrecventeRoute: IntrebariFrecventeRoute,
   LlmsFullDottxtRoute: LlmsFullDottxtRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
@@ -9393,6 +9455,7 @@ const rootRouteChildren: RootRouteChildren = {
   StergereDateRoute: StergereDateRoute,
   TermeniRoute: TermeniRoute,
   TermeniSiConditiiRoute: TermeniSiConditiiRoute,
+  ApiMobileGoogleHandoffRoute: ApiMobileGoogleHandoffRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   BlogSlugRoute: BlogSlugRoute,
   BlogRssDotxmlRoute: BlogRssDotxmlRoute,
@@ -9480,6 +9543,7 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicMobileDevelopmentsRouteWithChildren,
   ApiPublicMobileFloorPlansRoute: ApiPublicMobileFloorPlansRouteWithChildren,
   ApiPublicMobileGoalsRoute: ApiPublicMobileGoalsRoute,
+  ApiPublicMobileGoogleSignInRoute: ApiPublicMobileGoogleSignInRoute,
   ApiPublicMobileHabiRoute: ApiPublicMobileHabiRouteWithChildren,
   ApiPublicMobileInboxCountsRoute: ApiPublicMobileInboxCountsRoute,
   ApiPublicMobileLeadsRoute: ApiPublicMobileLeadsRouteWithChildren,

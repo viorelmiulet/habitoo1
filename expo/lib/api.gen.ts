@@ -2791,6 +2791,7 @@ export interface GetMobileLinksOutput {
   forgotPasswordUrl: string;
   webAppUrl: string;
   privacyUrl: string;
+  googleSignInUrl: string;
 }
 /** Adresele paginilor web deschise din aplicație. Fără date private. */
 export function getMobileLinks(): Promise<GetMobileLinksOutput> {
@@ -4651,6 +4652,21 @@ export interface PublishMobilePropertyOutput {
 export function publishMobileProperty(input: PublishMobilePropertyInput): Promise<PublishMobilePropertyOutput> {
   const { id, ...rest } = input;
   return api.post<PublishMobilePropertyOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/portals`, rest);
+}
+
+export interface RedeemMobileGoogleSignInInput {
+  secret: string;
+  code: string;
+}
+export interface RedeemMobileGoogleSignInOutput {
+  accessToken: string | null;
+  refreshToken: string | null;
+  message: string | null;
+  canRetry: boolean;
+}
+/** Intrarea cu Google prin pagina Habitoo: telefonul care a pornit cererea ridică o singură dată sesiunea, cu secretul lui și cu codul din link sau cu cel scurt. Fără cont încă, deci fără token; cel mult 5 încercări greșite pe cerere. */
+export function redeemMobileGoogleSignIn(input: RedeemMobileGoogleSignInInput): Promise<RedeemMobileGoogleSignInOutput> {
+  return api.post<RedeemMobileGoogleSignInOutput>(`/api/public/mobile/google-sign-in`, input);
 }
 
 export interface RefreshMobileStudioItemInput {

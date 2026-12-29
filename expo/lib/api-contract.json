@@ -13615,12 +13615,16 @@
           },
           "privacyUrl": {
             "type": "string"
+          },
+          "googleSignInUrl": {
+            "type": "string"
           }
         },
         "required": [
           "forgotPasswordUrl",
           "webAppUrl",
-          "privacyUrl"
+          "privacyUrl",
+          "googleSignInUrl"
         ],
         "additionalProperties": false
       }
@@ -22933,6 +22937,80 @@
       }
     },
     {
+      "name": "redeemMobileGoogleSignIn",
+      "method": "POST",
+      "path": "/api/public/mobile/google-sign-in",
+      "file": "src/routes/api/public/mobile/google-sign-in.ts",
+      "summary": "Intrarea cu Google prin pagina Habitoo: telefonul care a pornit cererea ridică o singură dată sesiunea, cu secretul lui și cu codul din link sau cu cel scurt. Fără cont încă, deci fără token; cel mult 5 încercări greșite pe cerere.",
+      "public": true,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "secret",
+          "code"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refreshToken": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "canRetry": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "message",
+          "canRetry"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "refreshMobileStudioItem",
       "method": "POST",
       "path": "/api/public/mobile/studio/$id",
@@ -29375,6 +29453,8 @@
     "src/lib/mobile-contract-new.server.ts": "sha256:4f7c09e08523f4168c04b2cb0384f379105fbb59795e623ab4ba2521d7bd9f66",
     "src/lib/mobile-contracts.server.ts": "sha256:3bb9bb7f107797f24ad8dacc7e7e2f1461e353c4da0cba45ec2f7dd0ed4e82b1",
     "src/lib/mobile-developments.server.ts": "sha256:dcdd10853bf5063923aa5219fd3c223b18527e27b13b61c23e6e40cbf6c2a098",
+    "src/lib/mobile-google-handoff.server.ts": "sha256:a7addd042e73d7ef698ef8c6d8728406c5a34ae04c2be4536367c8bd152a76d1",
+    "src/lib/mobile-google-handoff.ts": "sha256:a0da264af49b7d79e73fec67729b50604dca555baa82becbd18c83e828775c9d",
     "src/lib/mobile-habi.server.ts": "sha256:79238a43cfb83e812480bd0398926ca5f7798893ee2ef02e28edc088861a03d0",
     "src/lib/mobile-habi.ts": "sha256:65a6d81f616ab6b16e142633e906486e10c39d34f3411eced6d52c7b325bb467",
     "src/lib/mobile-inbox.ts": "sha256:4bd876e44d9ca856b65ea90a2d2e2268e7fd9e50eff49da9599156798a7a02b3",
@@ -29710,6 +29790,7 @@
     "src/routes/api/public/mobile/floor-plans.ts": "sha256:e23cefc7ed56c7a39291a471bf278fc56cf8e74d9dd3eeaf80d27b7a6cbc5fa2",
     "src/routes/api/public/mobile/floor-plans.upload.ts": "sha256:f5537ba59f23b161b99d01b5c0d563072d141eb3aba99370f9350bc1df600fea",
     "src/routes/api/public/mobile/goals.ts": "sha256:5175cd88918641c0e8a183a2acbd055419d1d59a8e13b9734b04883f5426d038",
+    "src/routes/api/public/mobile/google-sign-in.ts": "sha256:2ad8d02a4a2c1a5e7222ad8147da0cd036ce5be7bb0b4e432a61845bde807e3a",
     "src/routes/api/public/mobile/habi.conversation.ts": "sha256:267c4d402c8c614826bcb7fa8ead138095f3632b66d0df3e593a151226a11aaf",
     "src/routes/api/public/mobile/habi.decision.ts": "sha256:fa3c7e4b56b56b410613e87bb9d68fd6934cbd13b1430f8ca6f4438d72caa925",
     "src/routes/api/public/mobile/habi.history.ts": "sha256:78c56f957701c4fde1866f843d6e05695e9937a06f442a76ac82546e774abc22",
@@ -29721,7 +29802,7 @@
     "src/routes/api/public/mobile/leads.$id.stage.ts": "sha256:b36dffaaf673e3bd7dcba672077ab02d8cd19b5a68827d616459d9886bb340ac",
     "src/routes/api/public/mobile/leads.$id.ts": "sha256:aa21348bfedbc83460389ad1b077dded18c952ba220d2400f7b68228a4418ce5",
     "src/routes/api/public/mobile/leads.ts": "sha256:48e154aba12f59f7f82a94a2680e1fb35de57ba572741442352746879ec10ced",
-    "src/routes/api/public/mobile/links.ts": "sha256:bed3805a25fbeba423816fccca090a275057f3dcf062636886ef0d5247b01f9f",
+    "src/routes/api/public/mobile/links.ts": "sha256:1a927a52ff90bfefb76ed8d2512bf302188c668b384389a112f999c8dfd85b7e",
     "src/routes/api/public/mobile/localities.ts": "sha256:7cea34d84bf7a1531993b0b4890783e00917c54b9142031c6df0849b06431c47",
     "src/routes/api/public/mobile/match-alerts.$id.draft.ts": "sha256:f2db96408e93c3ca032c83e0cb0a2392f9874e96336e33557f4b53306785f237",
     "src/routes/api/public/mobile/match-alerts.$id.ts": "sha256:400b4a0da77ba42542b54750b1ed4055bacc03497e7b47eca57e7e95694e4382",

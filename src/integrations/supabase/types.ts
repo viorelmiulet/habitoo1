@@ -7637,6 +7637,43 @@ export type Database = {
           },
         ]
       }
+      mobile_sign_in_handoffs: {
+        Row: {
+          attempts: number
+          challenge: string
+          created_at: string
+          expires_at: string
+          id: string
+          link_hash: string
+          session_cipher: string
+          short_hash: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          challenge: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          link_hash: string
+          session_cipher: string
+          short_hash: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          challenge?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          link_hash?: string
+          session_cipher?: string
+          short_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       mva_initial_syncs: {
         Row: {
           attempts: number
@@ -17384,6 +17421,25 @@ export type Database = {
           _run_id?: string
           _source: string
         }
+        Returns: undefined
+      }
+      mobile_handoff_deposit: {
+        Args: {
+          p_challenge: string
+          p_cipher: string
+          p_link_hash: string
+          p_short_hash: string
+          p_ttl_seconds?: number
+          p_user_id: string
+        }
+        Returns: string
+      }
+      mobile_handoff_redeem: {
+        Args: { p_challenge: string; p_code_hash: string; p_short: boolean }
+        Returns: Json
+      }
+      mobile_handoff_sweep: {
+        Args: Record<PropertyKey, never>
         Returns: undefined
       }
       neutral_offer_media: {
