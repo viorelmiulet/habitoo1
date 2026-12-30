@@ -57,8 +57,10 @@ export function mergePriceActions(actions: HomeAction[], prices: HomeAction[]): 
 export function applyAiOrder(actions: HomeAction[], raw: unknown): { actions: HomeAction[]; recommendation: string | null } {
  if (!raw || typeof raw !== 'object') return { actions,recommendation:null };
  const r = raw as { ids?: unknown; recommendation?: unknown };
- if (!Array.isArray(r.ids) || !r.ids.every(id => typeof id==='string') || typeof r.recommendation!=='string' || r.recommendation.length>300) return { actions,recommendation:null };
- const ids = r.ids as string[];
+ // MU2: un model poate scrie ID-urile ca numere întregi (0, 1, 2) în loc de text ("0", "1", "2"); înseamnă același lucru.
+ const isId = (id: unknown) => typeof id==='string' || (typeof id==='number' && Number.isInteger(id) && id>=0);
+ if (!Array.isArray(r.ids) || !r.ids.every(isId) || typeof r.recommendation!=='string' || r.recommendation.length>300) return { actions,recommendation:null };
+ const ids = (r.ids as (string|number)[]).map(String);
  const allowed = new Map(actions.map(a => [a.id,a]));
  if (ids.length!==actions.length || new Set(ids).size!==ids.length || ids.some(id => !allowed.has(id))) return { actions,recommendation:null };
  const ordered=ids.flatMap(id => {const a=allowed.get(id);return a?[a]:[];});

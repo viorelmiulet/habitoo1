@@ -7,6 +7,7 @@
     "eval:habi": "HABI_EVAL=1 vitest run -c vitest.habi-eval.config.ts",
     "eval:leads": "LEAD_EVAL=1 vitest run -c vitest.lead-eval.config.ts",
     "eval:autofill": "AUTOFILL_EVAL=1 vitest run -c vitest.autofill-eval.config.ts",
+    "eval:mu2": "MU2_EVAL=1 vitest run -c vitest.mu2-eval.config.ts",
     "dev": "vite dev",
     "build": "vite build",
     "build:dev": "vite build --mode development",

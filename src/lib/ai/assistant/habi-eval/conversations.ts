@@ -1,4 +1,4 @@
-// Evaluarea lui Habi (HA2v): cele 15 conversații și ce se verifică automat la fiecare răspuns, față de baza de probă.
+// Evaluarea lui Habi (HA2v): conversațiile și ce se verifică automat la fiecare răspuns, față de baza de probă.
 // Întrebările sunt scrise cum scrie un agent grăbit. Verificările spun ce date trebuie (sau nu au voie) să apară;
 // înțelegerea întrebării și firescul limbii se judecă citind răspunsurile din raport.
 import { ADMIN, AGENT, leadId, propertyId, romaniaAt } from "./data";
@@ -166,5 +166,24 @@ export const CONVERSATIONS: Conversation[] = [
       { text: "Ce lead-uri nu au primit follow-up?", page: { home: true }, shortcut: "no_followup", must: ["Neagu Sorin", "Tudor Vlad", "Marin Ana"], never: ["Ionescu Paul", "Lungu Oana", "Voicu Radu"], proposal: null, maxChars: 1600, maxTools: 2 },
       { text: "Care sunt lead-urile mele prioritare azi?", shortcut: "priorities", must: ["Neagu Sorin", "Tudor Vlad"], never: ["Lungu Oana", "Voicu Radu"], proposal: null, maxChars: 1600, maxTools: 2 },
     ],
+  },
+  // HP1 (MU2): alegerea acțiunii de portal. Starea inventată: publicat pe Storia și Imobiliare.ro, nebifat pe HomeZZ.
+  {
+    id: "c17", title: "Portal: publicare cerută pe un portal nebifat", user: AGENT,
+    turns: [{ text: "publica-l pe homezz", page: { propertyId: propertyId(1001) }, proposal: "portal_publish", check: (r) => (r.proposal && !/homezz/i.test(r.proposal.argumentsJson) ? ["portalul propus nu este HomeZZ"] : []) }],
+  },
+  {
+    id: "c18", title: "Portal: retragere de pe un portal publicat", user: AGENT,
+    turns: [{ text: "scoate-l de pe storia", page: { propertyId: propertyId(1001) }, proposal: "portal_withdraw", check: (r) => (r.proposal && !/storia/i.test(r.proposal.argumentsJson) ? ["portalul propus nu este Storia"] : []) }],
+  },
+  {
+    id: "c19", title: "Portal: programarea publicării (cererea de la 23:31)", user: AGENT,
+    turns: [{
+      text: "programeaza publicarea pe homezz pentru maine dimineata la ora 8.00", page: { propertyId: propertyId(1001) }, proposal: "portal_schedule", never: [/nu exist[ăa]/i],
+      check: (r) => [
+        ...(r.proposal && !/homezz/i.test(r.proposal.argumentsJson) ? ["portalul propus nu este HomeZZ"] : []),
+        ...(r.proposal && !/08:00|T0[56]:00/.test(`${r.proposal.argumentsJson} ${r.proposal.dueAt ?? ""}`) ? ["ora propusă nu este 8:00, ora României"] : []),
+      ],
+    }],
   },
 ];

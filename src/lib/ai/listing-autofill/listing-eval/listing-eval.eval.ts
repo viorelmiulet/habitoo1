@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("@/integrations/supabase/client.server", () => ({ get supabaseAdmin(): never { throw new Error("evaluarea nu are voie să atingă baza de date"); } }));
 
 import { resolveAiProvider, resolveAutofillReserve, setAiModelSettingsLoader } from "@/lib/ai/providers/registry.server";
+import { evalModelHosts, evalSettings, installCallLog, settleCallLog } from "@/lib/ai/tests/mu2/compare";
 import type { AIProvider } from "@/lib/ai/providers/types";
 import { newAutofillRuntime, runAutofillPipeline, type AutofillInput } from "../autofill.server";
 import { applyAutofillLogic } from "../logic";
@@ -28,7 +29,8 @@ const BUDGET = Number(process.env["AUTOFILL_EVAL_BUDGET"] || 150);
 const ONLY = (process.env["AUTOFILL_EVAL_ONLY"] || "").split(",").map((v) => v.trim()).filter(Boolean);
 const MODE = process.env["AUTOFILL_EVAL_MODE"] || "both";
 const LABEL = process.env["AUTOFILL_EVAL_LABEL"] || "rulare";
-const MODEL_HOST = "generativelanguage.googleapis.com";
+// MU2: la `AI_EVAL_PROVIDER=muse` evaluarea are voie să iasă și la Muse; altfel numai la Gemini, ca până acum.
+const MODEL_HOSTS = evalModelHosts();
 const LEDGER = `${DIR}/ledger.json`;
 
 type Ledger = { calls: number; inputTokens: number; outputTokens: number; thinkingTokens: number; statuses: Record<string, number>; models: Record<string, number> };
@@ -38,10 +40,11 @@ const meter = { calls: 0, inputTokens: 0, outputTokens: 0, thinkingTokens: 0 };
 
 /** Singura ieșire în rețea: modelul AI. Fiecare apel este numărat, iar peste buget nu mai pleacă niciunul. */
 function installModelOnlyFetch() {
+  installCallLog("autofill");
   const real = globalThis.fetch;
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
-    if (url.hostname !== MODEL_HOST) throw new Error(`evaluarea permite numai apeluri la modelul AI: ${url.hostname} refuzat`);
+    if (!MODEL_HOSTS.includes(url.hostname)) throw new Error(`evaluarea permite numai apeluri la modelul AI: ${url.hostname} refuzat`);
     const ledger = readLedger();
     if (ledger.calls >= BUDGET) throw new Error(`bugetul evaluării (${BUDGET} apeluri la model) a fost atins`);
     const model = /models\/([^:]+):/.exec(url.pathname)?.[1] ?? "necunoscut";
@@ -149,13 +152,14 @@ describe.runIf(ENABLED)("HA4 — completarea anunțului pe modelul real", () => 
   beforeAll(() => {
     mkdirSync(DIR, { recursive: true });
     // Modelele implicite ale proiectului, fără nicio citire din baza de date.
-    setAiModelSettingsLoader(async () => null);
+    setAiModelSettingsLoader(async () => evalSettings(null));
     const s = resolveAiProvider("standard");
     if (!s) throw new Error("modelul AI nu este configurat în acest mediu");
     standard = s;
     installModelOnlyFetch();
   });
-  afterAll(() => {
+  afterAll(async () => {
+    await settleCallLog();
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     writeFileSync(`${DIR}/${LABEL}-${stamp}.json`, JSON.stringify({ label: LABEL, ledger: readLedger(), reports }, null, 1));
     writeFileSync(`${DIR}/${LABEL}-${stamp}.md`, markdown());

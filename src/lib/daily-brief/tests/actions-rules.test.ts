@@ -44,6 +44,13 @@ describe('Home action rules', () => {
     for(const ids of [['invented',actions[0]?.id],[actions[0]?.id,actions[0]?.id],[]]) expect(applyAiOrder(actions,{ids,recommendation:'Prioritize'})).toEqual({actions,recommendation:null});
     expect(applyAiOrder(actions,{ids:actions.map(a=>a.id).reverse(),recommendation:'Contactează lead-urile.'}).actions).toEqual([...actions].reverse());
   });
+  it('MU2: ordinal IDs written as numbers are the same order; decimals, negatives and repeats are still refused', () => {
+    const real=build({leads:[lead('one'),lead('two')]});
+    const ordinal=real.map((a,i)=>({...a,id:String(i)}));
+    expect(applyAiOrder(ordinal,{ids:[1,0],recommendation:'Contactează lead-urile.'})).toEqual({actions:[...ordinal].reverse(),recommendation:'Contactează lead-urile.'});
+    expect(applyAiOrder(ordinal,{ids:['1',0],recommendation:'Contactează lead-urile.'}).actions).toEqual([...ordinal].reverse());
+    for(const ids of [[1,1],[0,2],[0.5,1],[-1,0],[0,null],[1]]) expect(applyAiOrder(ordinal,{ids,recommendation:'Prioritize'})).toEqual({actions:ordinal,recommendation:null});
+  });
   it('AI receives only opaque IDs and factual metadata, never client information', () => {
     const row = {...build({leads:[lead()]})[0],title:'Client Secret',reason:'0722222222 secret note',propertyTitle:'Apartament',source:'Storia'} as HomeAction;
     expect(aiActionFacts([row])).toEqual([{id:'0',type:'new_lead',ageHours:3,source:'Storia',propertyTitle:'Apartament'}]);

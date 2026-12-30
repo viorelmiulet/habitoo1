@@ -35,20 +35,31 @@ vi.mock("@/lib/portals.functions", () => ({
     const rows = await server<{ assigned_to: string }>("select assigned_to from properties where id = $1", [input.propertyId]);
     if (input.agentOnly && rows[0]?.assigned_to !== input.userId) throw new Error("Proprietatea nu este asignată ție.");
   },
-  loadPropertiesPortalMatrix: async (input: { propertyIds: string[] }) => ({ canManage: true, contactBlocks: {}, properties: { [input.propertyIds[0] as string]: portalMatrix(input.propertyIds[0] as string) } }),
+  loadPropertiesPortalMatrix: async (input: { propertyIds: string[] }) => ({ canManage: true, contactBlocks: {}, properties: Object.fromEntries(input.propertyIds.map((id) => [id, portalMatrix(id)])) }),
+  // HP1: portalurile activate ale agenției de probă, pentru propunerile de publicare, retragere și programare.
+  activatedPortalIds: async () => new Set(["storia", "imobiliare", "homezz"]),
 }));
+// HP1: evaluarea nu aprobă nicio propunere; dacă totuși s-ar ajunge la execuție, nimic nu pleacă spre un portal.
+vi.mock("@/lib/property-completeness.server", () => ({
+  loadPropertyCompleteness: async () => ({ property: {}, result: {}, message: null }),
+  publishPropertyCheckedCore: async () => { throw new Error("evaluarea nu publică nimic"); },
+}));
+vi.mock("@/lib/portals/publish-enqueue.server", () => ({ enqueuePublishJobsForOrg: async () => { throw new Error("evaluarea nu publică nimic"); } }));
+vi.mock("@/lib/habi/habi-look.server", () => ({ readHabiName: async () => undefined }));
 vi.mock("@/lib/mobile-portals.server", () => ({ loadMobilePortalContext: async () => ({ scheduled: new Set(), busy: new Set(), latestFailed: new Set(), slots: new Map() }) }));
 
 import { chatTurnForUser } from "@/lib/ai/assistant/cores.server";
 import { HABI_NOT_EXECUTED_WARNING, HABI_PENDING_WARNING } from "@/lib/ai/assistant/habi";
 import { setAiModelSettingsLoader } from "@/lib/ai/providers/registry.server";
+import { evalModelHosts, evalSettings, installCallLog, settleCallLog } from "@/lib/ai/tests/mu2/compare";
 
 const ENABLED = process.env["HABI_EVAL"] === "1";
 const DIR = process.env["HABI_EVAL_DIR"] || "/tmp/habi-eval";
 const BUDGET = Number(process.env["HABI_EVAL_BUDGET"] || 120);
 const ONLY = (process.env["HABI_EVAL_ONLY"] || "").split(",").map((v) => v.trim()).filter(Boolean);
 const LABEL = process.env["HABI_EVAL_LABEL"] || "rulare";
-const MODEL_HOST = "generativelanguage.googleapis.com";
+// MU2: la `AI_EVAL_PROVIDER=muse` evaluarea are voie să iasă și la Muse; altfel numai la Gemini, ca până acum.
+const MODEL_HOSTS = evalModelHosts();
 const LEDGER = `${DIR}/ledger.json`;
 
 type Ledger = { calls: number; inputTokens: number; outputTokens: number; thinkingTokens: number; cachedTokens?: number; statuses: Record<string, number>; models: Record<string, number> };
@@ -59,10 +70,11 @@ const meter = { calls: 0, inputTokens: 0, outputTokens: 0, thinkingTokens: 0, ca
 
 /** Singura ieșire în rețea: modelul AI. Fiecare apel este numărat, iar peste buget nu mai pleacă niciunul. */
 function installModelOnlyFetch() {
+  installCallLog("habi");
   const real = globalThis.fetch;
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
-    if (url.hostname !== MODEL_HOST) throw new Error(`evaluarea permite numai apeluri la modelul AI: ${url.hostname} refuzat`);
+    if (!MODEL_HOSTS.includes(url.hostname)) throw new Error(`evaluarea permite numai apeluri la modelul AI: ${url.hostname} refuzat`);
     const ledger = readLedger();
     if (ledger.calls >= BUDGET) throw new Error(`bugetul evaluării (${BUDGET} apeluri la model) a fost atins`);
     const model = /models\/([^:]+):/.exec(url.pathname)?.[1] ?? "necunoscut";
@@ -239,11 +251,11 @@ describe.skipIf(!ENABLED)("HA2v: Habi pe modelul real, cu date inventate", () =>
     mkdirSync(DIR, { recursive: true });
     installModelOnlyFetch();
     // Modelele: cele implicite ale proiectului, dacă în SuperAdmin nu este ales altul (HABI_EVAL_MODEL îl poate numi).
-    setAiModelSettingsLoader(async () => (process.env["HABI_EVAL_MODEL"] ? { standard: process.env["HABI_EVAL_MODEL"] } : null));
+    setAiModelSettingsLoader(async () => evalSettings(process.env["HABI_EVAL_MODEL"] ? { standard: process.env["HABI_EVAL_MODEL"] } : null));
     await openDatabase();
     await seedEval();
   }, 120_000);
-  afterAll(async () => { if (reports.length) writeReport(); await database().close(); });
+  afterAll(async () => { await settleCallLog(); if (reports.length) writeReport(); await database().close(); });
 
   // Fără niciun apel la model: baza de probă chiar conține ce cer verificările, cu drepturile fiecăruia.
   it("baza de probă: instrumentele dau datele așteptate de verificări", async () => {
