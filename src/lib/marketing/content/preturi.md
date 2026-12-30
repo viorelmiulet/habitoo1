@@ -6,7 +6,7 @@ Alegi planul după numărul de conturi, cu administratorul inclus. La plata anua
 
 [Începe gratuit 90 de zile](/register) [Solicită o demonstrație](/contact?interes=demo)
 
-Plata se face pe factură. Actualizat: 29 decembrie 2026 [Habi – asistentul AI, inclus în fiecare plan](/#habi)
+Plata se face pe factură. Actualizat: 30 decembrie 2026 [Habi – asistentul AI, inclus în fiecare plan](/#habi)
 
 Alege plata lunară sau anuală. La plata anuală, tariful lunar scade cu 50% la Basic, Pro și Unlimited, iar factura se emite o singură dată pentru 12 luni. Solo se plătește o dată pe an. Toate planurile încep cu 90 de zile gratuite.
 
@@ -25,7 +25,7 @@ Pentru agentul imobiliar care lucrează singur și vrea ordine în portofoliu ș
 * Suport prin tichete în aplicație
 * Habi – asistentul AI inclus
 
-[Cere un cont](/register) 90 de zile gratuit, fără card bancar [Vorbește cu noi](/contact?interes=preturi)
+[Testează gratuit 90 de zile](/register) [Vorbește cu noi](/contact?interes=preturi)
 
 ## Basic
 
@@ -42,7 +42,7 @@ Pentru agenții mici care vor ordine în portofoliu și în clienți.
 * Suport prin tichete în aplicație
 * Habi – asistentul AI inclus
 
-[Cere un cont](/register) 90 de zile gratuit, fără card bancar [Vorbește cu noi](/contact?interes=preturi)
+[Testează gratuit 90 de zile](/register) [Vorbește cu noi](/contact?interes=preturi)
 
 ## Pro
 
@@ -61,7 +61,7 @@ Pentru echipe care lucrează zilnic în CRM și au nevoie de pipeline, obiective
 * Suport prioritar
 * Habi – asistentul AI inclus
 
-[Cere un cont](/register) 90 de zile gratuit, fără card bancar [Vorbește cu noi](/contact?interes=preturi)
+[Testează gratuit 90 de zile](/register) [Vorbește cu noi](/contact?interes=preturi)
 
 ## Unlimited
 
@@ -78,7 +78,7 @@ Pentru agenții cu mai multe birouri și echipe care cresc fără plafon de locu
 * Suport dedicat la implementare
 * Habi – asistentul AI inclus
 
-[Cere un cont](/register) 90 de zile gratuit, fără card bancar [Vorbește cu noi](/contact?interes=preturi)
+[Testează gratuit 90 de zile](/register) [Vorbește cu noi](/contact?interes=preturi)
 
 Plătești acum pe agent? [Calculează diferența față de prețul pe agenție](/comparatie/cost-crm-pe-agentie-vs-pe-agent).
 

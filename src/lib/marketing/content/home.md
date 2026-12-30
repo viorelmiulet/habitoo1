@@ -105,33 +105,71 @@ Plătești pe agenție, nu pe agent. Toate planurile încep cu 90 de zile gratui
 
 5 € + TVA pe lună
 
-un singur cont
+Un singur cont
 
 Facturat anual: 60 € + TVA pe an
+
+Pentru agentul imobiliar care lucrează singur și vrea ordine în portofoliu și în clienți.
+
+* Publicare pe portalurile imobiliare
+* Colaborare între agenții
+* Suport prin tichete în aplicație
+* Habi – asistentul AI inclus
+
+[Testează gratuit 90 de zile](/register) [Vorbește cu noi](/contact?interes=preturi)
 
 ### Basic
 
 30 € + TVA pe lună
 
-până la 5 agenți, inclusiv administratorul
+Până la 5 agenți, inclusiv administratorul
 
 Facturat lunar
+
+Pentru agenții mici care vor ordine în portofoliu și în clienți.
+
+* Publicare pe portalurile imobiliare
+* Colaborare între agenții
+* Suport prin tichete în aplicație
+* Habi – asistentul AI inclus
+
+[Testează gratuit 90 de zile](/register) [Vorbește cu noi](/contact?interes=preturi)
 
 ### Pro
 
+Recomandat
+
 50 € + TVA pe lună
 
-până la 10 agenți, inclusiv administratorul
+Până la 10 agenți, inclusiv administratorul
 
 Facturat lunar
+
+Pentru echipe care lucrează zilnic în CRM și au nevoie de pipeline, obiective și rapoarte.
+
+* Toate portalurile activate pentru agenție
+* Colaborare și comisioane partajate
+* Suport prioritar
+* Habi – asistentul AI inclus
+
+[Testează gratuit 90 de zile](/register) [Vorbește cu noi](/contact?interes=preturi)
 
 ### Unlimited
 
 200 € + TVA pe lună
 
-agenți fără limită
+Agenți fără limită
 
 Facturat lunar
+
+Pentru agenții cu mai multe birouri și echipe care cresc fără plafon de locuri.
+
+* Portaluri și feeduri fără restricții
+* Colaborare la nivel de rețea
+* Suport dedicat la implementare
+* Habi – asistentul AI inclus
+
+[Testează gratuit 90 de zile](/register) [Vorbește cu noi](/contact?interes=preturi)
 
 [Vezi toate detaliile](/preturi)
 

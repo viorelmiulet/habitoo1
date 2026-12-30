@@ -107,20 +107,25 @@ describe("pagina principală (SSR)", () => {
   it("prețurile vin din aceeași sursă ca pagina Prețuri, ca text fix, cu „+ TVA”", () => {
     expect(PLAN_KEYS.map((key) => planCardPrice(key, "monthly").amount)).toEqual([5, 30, 50, 200]);
     const pricing = between('id="preturi"', "</section>");
-    const cards = [...pricing.matchAll(/<div[^>]*data-plan="(\w+)"[^>]*>([\s\S]*?)<\/div>/g)];
+    // PR1: cardul este cel de pe Prețuri; începe cu numele, prețul, locurile și facturarea, apoi descrierea, bifele și butonul.
+    const cards = pricing.split(/<div[^>]*data-plan="/).slice(1).map((part) => ["", part.slice(0, part.indexOf('"')), part.slice(part.indexOf(">") + 1)] as const);
     expect(cards.map((card) => card[1])).toEqual([...PLAN_KEYS]);
     for (const [, key = "", body = ""] of cards) {
       const plan = key as (typeof PLAN_KEYS)[number];
       const shown = planCardPrice(plan, "monthly");
-      expect(plain(body).replace(/\s+/g, " ").trim()).toBe(`${PLAN_LABELS[plan]} ${shown.amount} € ${shown.unit} ${publicPlanSeats(plan)} ${shown.note}`);
+      const seats = publicPlanSeats(plan);
+      const start = `${PLAN_LABELS[plan]} ${plan === "pro" ? "Recomandat " : ""}${shown.amount} € ${shown.unit} ${seats.charAt(0).toUpperCase()}${seats.slice(1)} ${shown.note} `;
+      expect(plain(body).replace(/<!-- -->/g, "").replace(/\s+/g, " ").trim().slice(0, start.length), plan).toBe(start);
+      expect(plain(body), plan).toContain("Testează gratuit 90 de zile");
       expect(shown.unit).toContain("TVA");
     }
     expect(pricing).not.toContain("data-count-up");
     expect(pricing.match(/aria-pressed="(true|false)"/g)).toEqual(['aria-pressed="true"', 'aria-pressed="false"']);
     expect(plain(pricing)).toContain("Lunar Anual");
-    expect(hrefs(pricing)).toEqual(["/preturi"]);
-    // Pagina Prețuri citește aceleași funcții.
-    const pricingPage = readFileSync("src/routes/preturi.tsx", "utf8");
+    // PR1: fiecare card are butonul spre înscriere și „Vorbește cu noi”; la final, „Vezi toate detaliile”.
+    expect(hrefs(pricing)).toEqual([...PLAN_KEYS.flatMap(() => ["/register", "/contact"]), "/preturi"]);
+    // Pagina Prețuri arată același card (PR1), cu aceleași funcții.
+    const pricingPage = readFileSync("src/components/marketing/PlanCards.tsx", "utf8");
     for (const name of ["planCardPrice", "publicPlanSeats"]) expect(pricingPage, name).toContain(name);
   });
 

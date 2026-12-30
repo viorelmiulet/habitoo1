@@ -195,8 +195,10 @@ describe("SP2 — paginile cu adresă proprie, prețurile și paginile principal
     }
     const pricing = readFileSync("src/routes/preturi.tsx", "utf8");
     expect(pricing).toContain("/comparatie/cost-crm-pe-agentie-vs-pe-agent");
-    expect(pricing).toContain("Recomandat");
-    expect(pricing).toContain("p.highlights");
+    // PR1: cardul de plan este comun cu prima pagină.
+    const planCards = readFileSync("src/components/marketing/PlanCards.tsx", "utf8");
+    expect(planCards).toContain("Recomandat");
+    expect(planCards).toContain("p.highlights");
     const integrations = readFileSync("src/routes/integrari.tsx", "utf8");
     expect(integrations).toContain("matchesPortalSearch(item.name, query)");
     expect(integrations).toContain("Ce face fiecare integrare");

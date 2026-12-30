@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { PLAN_KEYS, PLAN_LABELS, planCardAmount, planCardPrice, publicPlanSeats, type Cycle } from "@/lib/marketing/plan-copy";
+import type { Cycle } from "@/lib/marketing/plan-copy";
 import { LAUNCH_OFFER } from "./LaunchOfferBadge";
+import { CycleToggle, PlanCards } from "./PlanCards";
 
 /**
- * Prețurile de pe prima pagină, ca `price` din `docs/model-site.html`: un singur panou cu cele patru planuri,
- * citite din aceeași sursă ca pagina Prețuri, plus comutatorul Lunar/Anual. Prețurile sunt text fix, niciodată animate.
+ * Prețurile de pe prima pagină (PR1): aceleași carduri și același comutator Lunar/Anual ca pe pagina Prețuri
+ * (`PlanCards`), sub titlul „Prețuri simple”. Pentru această secțiune, cardurile înlocuiesc panoul din model.
  */
 export function HomePricingSection() {
   const [cycle, setCycle] = useState<Cycle>("monthly");
@@ -19,29 +20,9 @@ export function HomePricingSection() {
             <h2>Prețuri simple</h2>
             <p>Plătești pe agenție, nu pe agent. Toate planurile încep cu 90 de zile gratuite.</p>
           </div>
-          <div role="group" aria-label="Perioada de plată" className="sp-seg">
-            {(["monthly", "annual"] as const).map((value) => (
-              <button key={value} type="button" aria-pressed={cycle === value} onClick={() => setCycle(value)}>
-                {value === "monthly" ? "Lunar" : "Anual"}
-              </button>
-            ))}
-          </div>
+          <CycleToggle cycle={cycle} onChange={setCycle} />
         </div>
-        <div className="sp-pr">
-          {PLAN_KEYS.map((key) => {
-            const shown = planCardPrice(key, cycle);
-            return (
-              <div key={key} className={key === "pro" ? "sp-on" : undefined} data-plan={key}>
-                <h3>{PLAN_LABELS[key]}</h3>
-                <p className="sp-price">
-                  <strong>{planCardAmount(shown.amount)}</strong> <span>{shown.unit}</span>
-                </p>
-                <p>{publicPlanSeats(key)}</p>
-                <p>{shown.note}</p>
-              </div>
-            );
-          })}
-        </div>
+        <PlanCards cycle={cycle} heading="h3" />
         <Link to="/preturi" className="sp-more">Vezi toate detaliile</Link>
       </div>
     </section>

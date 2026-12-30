@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check } from "lucide-react";
 import { useState } from "react";
 import { PageCover } from "@/components/marketing/Cover";
 import { LAUNCH_OFFER } from "@/components/marketing/LaunchOfferBadge";
@@ -9,10 +8,8 @@ import { pageJsonLd, planOffersJsonLd } from "@/components/marketing/structured-
 import { publicHead } from "@/components/marketing/public-head";
 import { heroParts } from "@/lib/marketing/answer-content";
 import { PAGE_COVERS } from "@/lib/marketing/page-covers";
-import { PLAN_LABELS, PRICING_INTRO, agentLimitAnswer, annualDiscountAnswer, capitalized, planCardAmount, planCardPrice, publicPlanSeats, type Cycle, type PlanKey } from "@/lib/marketing/plan-copy";
-import { cn } from "@/lib/utils";
-import { Stagger, SwapText } from "@/components/motion";
-import { useInViewOnce } from "@/components/motion/use-in-view-once";
+import { CycleToggle, PlanCards } from "@/components/marketing/PlanCards";
+import { PRICING_INTRO, agentLimitAnswer, annualDiscountAnswer, type Cycle } from "@/lib/marketing/plan-copy";
 
 const TITLE = "Prețuri CRM imobiliar: Solo, Basic, Pro, Unlimited";
 const DESCRIPTION =
@@ -33,52 +30,6 @@ export const Route = createFileRoute("/preturi")({
     }),
   component: PricingPage,
 });
-
-const plans = [
-  {
-    key: "solo" as PlanKey,
-    audience: "Pentru agentul imobiliar care lucrează singur și vrea ordine în portofoliu și în clienți.",
-    highlights: [
-      "Publicare pe portalurile imobiliare",
-      "Colaborare între agenții",
-      "Suport prin tichete în aplicație",
-    ],
-    featured: false,
-  },
-  {
-    key: "basic" as PlanKey,
-    audience:
-      "Pentru agenții mici care vor ordine în portofoliu și în clienți.",
-    highlights: [
-      "Publicare pe portalurile imobiliare",
-      "Colaborare între agenții",
-      "Suport prin tichete în aplicație",
-    ],
-    featured: false,
-  },
-  {
-    key: "pro" as PlanKey,
-    audience:
-      "Pentru echipe care lucrează zilnic în CRM și au nevoie de pipeline, obiective și rapoarte.",
-    highlights: [
-      "Toate portalurile activate pentru agenție",
-      "Colaborare și comisioane partajate",
-      "Suport prioritar",
-    ],
-    featured: true,
-  },
-  {
-    key: "unlimited" as PlanKey,
-    audience: "Pentru agenții cu mai multe birouri și echipe care cresc fără plafon de locuri.",
-    highlights: [
-      "Portaluri și feeduri fără restricții",
-      "Colaborare la nivel de rețea",
-      "Suport dedicat la implementare",
-    ],
-    featured: false,
-  },
-];
-
 
 const included = [
   "Proprietăți cu media manager, statusuri, filtre și vederi salvate",
@@ -127,46 +78,6 @@ const includedAi = [
   "AI Marketing, Studio AI și Habi – asistentul AI",
 ];
 
-/** O coloană de plan din panoul de prețuri (`.pr` din model); perioada vine din comutatorul comun al paginii. */
-function PlanCard({ plan: p, cycle }: { plan: (typeof plans)[number]; cycle: Cycle }) {
-  const shown = planCardPrice(p.key, cycle);
-  // Bifele apar pe rând o singură dată, când lista ajunge pe ecran; textul lor e mereu vizibil.
-  const ticks = useInViewOnce<HTMLDivElement>({ includeVisible: true });
-
-  return (
-    <div className={cn("sp-plan", p.featured && "sp-on plan-glow")} data-plan={p.key}>
-      <div className="sp-plan__top">
-        <h2>{PLAN_LABELS[p.key]}</h2>
-        {p.featured ? <span className="sp-rec">Recomandat</span> : null}
-      </div>
-      <p className="sp-price">
-        <strong className="font-display"><SwapText value={planCardAmount(shown.amount)} /></strong>{" "}
-        <span><SwapText cross={false} value={shown.unit} /></span>
-      </p>
-      <p>{capitalized(publicPlanSeats(p.key))}</p>
-      <p className="sp-plan__note">
-        <SwapText cross={false} value={shown.note} />
-      </p>
-      <p>{p.audience}</p>
-      <div ref={ticks.ref} className={ticks.phase === "in" ? "ticks-in" : undefined}>
-        <Stagger as="ul" start={200} className="sp-ticks">
-          {[...p.highlights, "Habi – asistentul AI inclus"].map((h) => (
-            <li key={h}>
-              <span className="tick mt-0.5 shrink-0"><Check className="size-4" aria-hidden /></span>
-              {h}
-            </li>
-          ))}
-        </Stagger>
-      </div>
-      <div className="sp-plan__end">
-        <Link to="/register" className={p.featured ? "sp-gb" : "sp-gh"}>Cere un cont</Link>
-        <small>90 de zile gratuit, fără card bancar</small>
-        <Link to="/contact" search={{ interes: "preturi" }} className="sp-link">Vorbește cu noi</Link>
-      </div>
-    </div>
-  );
-}
-
 /** Pagina Prețuri, după vederea `pr` din `docs/model-site.html`. */
 function PricingPage() {
   const [cycle, setCycle] = useState<Cycle>("monthly");
@@ -184,18 +95,9 @@ function PricingPage() {
         <div className="sp-w">
           <div className="sp-prh">
             <p className="sp-prh__text">{PRICING_INTRO}</p>
-            <div role="group" aria-label="Perioada de plată" data-cycle={cycle} className="cycle-toggle sp-cycle">
-              <span aria-hidden className="cycle-toggle__thumb" />
-              {(["monthly", "annual"] as const).map((c) => (
-                <button key={c} type="button" aria-pressed={cycle === c} onClick={() => setCycle(c)}>
-                  {c === "monthly" ? "Lunar" : "Anual"}
-                </button>
-              ))}
-            </div>
+            <CycleToggle cycle={cycle} onChange={setCycle} />
           </div>
-          <div className="sp-pr sp-pr-full">
-            {plans.map((p) => <PlanCard key={p.key} plan={p} cycle={cycle} />)}
-          </div>
+          <PlanCards cycle={cycle} heading="h2" />
           <p className="sp-calc">
             Plătești acum pe agent?{" "}
             <Link to="/comparatie/cost-crm-pe-agentie-vs-pe-agent" className="sp-link">Calculează diferența față de prețul pe agenție</Link>.

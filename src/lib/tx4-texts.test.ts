@@ -76,7 +76,8 @@ describe("o singură funcție pentru sumele planurilor", () => {
     expect(text).toContain("Facturat anual: 60 € + TVA pe an");
     expect(oldForms(text)).toEqual([]);
     expect(text).not.toMatch(STRICT);
-    for (const page of ["src/routes/preturi.tsx", "src/components/marketing/HomePricingSection.tsx"]) {
+    // PR1: ambele pagini arată cardul comun.
+    for (const page of ["src/components/marketing/PlanCards.tsx"]) {
       expect(source(page), page).toContain("planCardAmount(shown.amount)");
       expect(source(page), page).toContain("shown.unit");
     }

@@ -1858,6 +1858,11 @@ html:has(.sp-head) { scroll-padding-top: var(--sp-head-h); }
 .sp-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 48px; }
 .sp-end .sp-sh { margin-bottom: 0; }
 .sp-band .sp-gh { background: #273d4f; color: #e6eaee; }
+@media (max-width: 1100px) {
+  .sp-pr-full { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sp-pr-full > div:nth-child(3) { border-left: 0; }
+  .sp-pr-full > div:nth-child(n + 3) { border-top: 1px solid var(--sp-bl); }
+}
 @media (max-width: 980px) {
   .sp-hero { grid-template-columns: minmax(0, 1fr); gap: 34px; padding-top: 36px; }
   .sp-fg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1934,21 +1939,23 @@ html:has(.sp-head) { scroll-padding-top: var(--sp-head-h); }
 .sp-cycle .cycle-toggle__thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 12px; background: var(--sp-b1); }
 .sp-cycle button { position: relative; min-height: 44px; padding: 0 18px; border-radius: 12px; color: var(--sp-m); font-size: 15px; font-weight: var(--fw-ui); }
 .sp-cycle button[aria-pressed="true"] { color: var(--sp-t); }
-.sp-pr-full > .sp-plan { position: relative; display: flex; flex-direction: column; }
+/* PR1: fiecare card ocupă aceleași șapte rânduri (titlu, preț, locuri, facturare, descriere, bife, buton), deci în același rând de carduri toate încep la aceeași înălțime. */
+.sp-pr-full > .sp-plan { position: relative; display: grid; grid-row: span 7; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
+.sp-pr-full > .sp-plan > * { min-width: 0; }
 .sp-plan__top { display: flex; min-height: 26px; align-items: center; justify-content: space-between; gap: 10px; }
-.mk-root .sp-page .sp-pr h2 { font-size: 20px; letter-spacing: -0.025em; }
-.sp-page .sp-pr .sp-on h2 { color: #e6eaee; }
+.mk-root .sp-page .sp-pr :is(h2, h3) { font-size: 20px; letter-spacing: -0.025em; }
+.sp-page .sp-pr .sp-on :is(h2, h3) { color: #e6eaee; }
 .sp-rec { padding: 3px 10px; border-radius: 9px; background: var(--sp-gold); color: #0e1e2b; font-size: 12px; font-weight: var(--fw-ui); line-height: 1.5; }
 .sp-pr-full .sp-price { margin-top: 0; }
 .sp-pr strong.font-display { color: inherit; font-family: inherit; letter-spacing: -0.025em; }
-.sp-pr-full .sp-plan__note { min-height: 3em; }
 .sp-ticks { display: grid; gap: 9px; margin: 18px 0 0; padding: 0; list-style: none; font-size: 15px; }
 .sp-ticks li { display: flex; align-items: flex-start; gap: 9px; }
 .sp-ticks .tick { color: var(--sp-gt); }
 .sp-on .sp-ticks .tick { color: #e2bc7a; }
-.sp-plan__end { display: grid; flex: 1; align-content: end; justify-items: stretch; gap: 8px; margin-top: 24px; text-align: center; }
-.sp-plan__end small { color: var(--sp-m); font-size: 13px; }
-.sp-on .sp-plan__end small { color: #b4c0ca; }
+/* Containerul de măsură este rândul butonului, nu cardul: un card măsurat astfel nu ar mai putea împărți rândurile cu vecinii. */
+.sp-plan__end { display: grid; align-content: end; justify-items: stretch; gap: 8px; margin-top: 24px; text-align: center; container-type: inline-size; }
+/* Textul butonului stă pe un rând la orice lățime de card: litera scade odată cu cardul, fără să fie tăiată. */
+.sp-plan__end .sp-plan__cta { padding-inline: 8px; font-size: clamp(11px, 6.6cqi, 16px); }
 .sp-on .sp-link { color: #e2bc7a; }
 .sp-on .sp-gh { background: #273d4f; color: #e6eaee; }
 .sp-plan__end .sp-link { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; font-size: 15px; }

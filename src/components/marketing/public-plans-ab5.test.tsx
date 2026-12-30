@@ -60,7 +60,7 @@ describe("AB5: cardul Solo, același la „Lunar” și la „Anual”", () => {
 
   it("prima pagină: cardul Solo nu se schimbă la comutare, iar celelalte da", () => {
     act(() => root!.render(<HomePricingSection />));
-    const card = (plan: string) => [...host.querySelectorAll("h3")].find((h) => h.textContent === plan)!.parentElement!;
+    const card = (plan: string) => [...host.querySelectorAll("h3")].find((h) => h.textContent === plan)!.closest<HTMLElement>("[data-plan]")!;
     const button = (label: string) => [...host.querySelectorAll("button")].find((b) => b.textContent === label)!;
     // SP1: cardul are prețul, câte conturi și apoi nota de facturare; aici contează prețul și nota.
     const lines = (plan: string) => [...card(plan).querySelectorAll("p")].filter((_, index) => index !== 1).slice(0, 2).map(text);
@@ -76,7 +76,7 @@ describe("AB5: cardul Solo, același la „Lunar” și la „Anual”", () => {
   });
 
   it("pagina Prețuri și înscrierea folosesc aceeași sursă, fără eticheta veche", () => {
-    expect(read("src/routes/preturi.tsx")).toContain("planCardPrice(p.key, cycle)");
+    expect(read("src/components/marketing/PlanCards.tsx")).toContain("planCardPrice(p.key, cycle)");
     const onboarding = read("src/routes/_authenticated/onboarding.tsx");
     expect(onboarding).toContain("const fixed = planFixedPrice(k);");
     expect(onboarding).toContain("_requested_term: requestTerm,");

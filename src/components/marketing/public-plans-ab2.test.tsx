@@ -96,7 +96,8 @@ describe("AB2: aceleași prețuri ca plans.ts", () => {
     const card = planCardPrice(key, "monthly");
     const cardText = `${card.amount} € ${card.unit}`;
     // SP1: ordinea din modelul aprobat — prețul, câte conturi, apoi cum se facturează.
-    expect(homeCards).toContain(`${cardText} ${publicPlanSeats(key)} ${card.note}`);
+    // PR1: cardul comun scrie locurile cu majusculă, ca pe Prețuri.
+    expect(homeCards.toLowerCase()).toContain(`${cardText} ${publicPlanSeats(key)} ${card.note}`.toLowerCase());
     for (const file of ["preturi.md", "home.md"]) {
       const text = markdown[file] ?? "";
       const section = text.slice(text.search(new RegExp(`^#{2,3} ${PLAN_LABELS[key]}$`, "m")));
@@ -115,7 +116,7 @@ describe("AB2: aceleași prețuri ca plans.ts", () => {
     expect([...(markdown["preturi.md"] ?? "").matchAll(/^## (Solo|Basic|Pro|Unlimited)$/gm)].map((m) => m[1])).toEqual(names);
     expect([...(markdown["home.md"] ?? "").matchAll(/^### (Solo|Basic|Pro|Unlimited)$/gm)].map((m) => m[1])).toEqual(names);
     expect((planOffersJsonLd()["offers"] as { name: string }[]).map((o) => o.name)).toEqual(names);
-    expect(readFileSync("src/routes/preturi.tsx", "utf8").match(/key: "(\w+)" as PlanKey/g)).toEqual(PLAN_KEYS.map((key) => `key: "${key}" as PlanKey`));
+    expect(readFileSync("src/lib/marketing/plan-cards.ts", "utf8").match(/key: "(\w+)" as PlanKey/g)).toEqual(PLAN_KEYS.map((key) => `key: "${key}" as PlanKey`));
   });
   it("întrebările, răspunsurile și titlurile folosesc propozițiile calculate din plans.ts", () => {
     expect(JSON.stringify(HOME_FAQ)).toContain(plansOverviewAnswer());
@@ -174,7 +175,7 @@ describe("AB2: comutatorul Lunar/Anual", () => {
     }
     const html = renderToStaticMarkup(<HomePricingSection />);
     expect([...html.matchAll(/<button[^>]*aria-pressed="(?:true|false)"[^>]*>([^<]+)<\/button>/g)].map((m) => m[1])).toEqual(["Lunar", "Anual"]);
-    expect(readFileSync("src/routes/preturi.tsx", "utf8")).toContain('{c === "monthly" ? "Lunar" : "Anual"}');
+    expect(readFileSync("src/components/marketing/PlanCards.tsx", "utf8")).toContain('{c === "monthly" ? "Lunar" : "Anual"}');
     expect(ANNUAL_DISCOUNT_SENTENCE).toBe("La plata anuală, prețul lunar scade cu 50% la Basic, Pro și Unlimited; Solo se plătește o dată pe an.");
     expect(PRICING_INTRO).toBe("Alege plata lunară sau anuală. La plata anuală, tariful lunar scade cu 50% la Basic, Pro și Unlimited, iar factura se emite o singură dată pentru 12 luni. Solo se plătește o dată pe an. Toate planurile încep cu 90 de zile gratuite.");
   });

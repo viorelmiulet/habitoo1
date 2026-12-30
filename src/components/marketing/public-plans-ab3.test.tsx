@@ -87,19 +87,19 @@ describe("AB3: prețuri, prima pagină, markdown, llms și date structurate spun
   it.each(["basic", "pro"] as const)("%s", (key) => {
     const seats = publicPlanSeats(key);
     expect(seats).toMatch(/, inclusiv administratorul$/);
-    expect(homeCards).toContain(seats);
+    expect(homeCards.toLowerCase()).toContain(seats);
     for (const file of ["preturi.md", "home.md"]) expect((markdown[file] ?? "").toLowerCase(), file).toContain(`\n${seats}\n`);
     expect(llms).toContain(planLlmsLine(key));
     expect(llmsFull).toContain(planLlmsLine(key));
     expect(planLlmsLine(key)).toContain(seats);
     const offer = (planOffersJsonLd()["offers"] as { name: string; description: string }[]).find((o) => o.name === PLAN_LABELS[key]);
     expect(offer?.description).toContain(seats);
-    expect(readFileSync("src/routes/preturi.tsx", "utf8")).toContain("publicPlanSeats(p.key)");
+    expect(readFileSync("src/components/marketing/PlanCards.tsx", "utf8")).toContain("publicPlanSeats(p.key)");
   });
   it("Solo rămâne „un singur cont” peste tot", () => {
-    expect(homeCards).toContain("un singur cont");
+    expect(homeCards).toContain("Un singur cont");
     expect(markdown["preturi.md"]).toContain("\nUn singur cont\n");
-    expect(markdown["home.md"]).toContain("\nun singur cont\n");
+    expect(markdown["home.md"]).toContain("\nUn singur cont\n");
     expect(llms).toContain(planLlmsLine("solo"));
     for (const [name, text] of Object.entries(PUBLIC_TEXTS)) expect(text, name).not.toMatch(/până la 1 agen|\b1 agent\b(?! ×)/);
   });
