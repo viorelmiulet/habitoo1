@@ -1,0 +1,186 @@
+{
+  "acp-d": {
+    "print": "7f626964a4060ae0",
+    "bytes": 50136
+  },
+  "acp-l": {
+    "print": "7f626964a4060ae0",
+    "bytes": 51032
+  },
+  "act-d": {
+    "print": "8328f8bf7f807d95",
+    "bytes": 69516
+  },
+  "act-l": {
+    "print": "8328f8bf7f807d95",
+    "bytes": 70678
+  },
+  "ans-d": {
+    "print": "2bb68061c7981eee",
+    "bytes": 57086
+  },
+  "ans-l": {
+    "print": "2bb68061c7981eee",
+    "bytes": 56048
+  },
+  "cal-d": {
+    "print": "75c5db11a6264909",
+    "bytes": 52046
+  },
+  "cal-l": {
+    "print": "75c5db11a6264909",
+    "bytes": 52402
+  },
+  "cer-d": {
+    "print": "8324c836a8f01f0c",
+    "bytes": 74086
+  },
+  "cer-l": {
+    "print": "8324c836a8f01f0c",
+    "bytes": 76082
+  },
+  "cli-d": {
+    "print": "fad7750ea053658f",
+    "bytes": 63218
+  },
+  "cli-l": {
+    "print": "fad7750ea053658f",
+    "bytes": 66322
+  },
+  "col-d": {
+    "print": "68dca0f22a22c19d",
+    "bytes": 62858
+  },
+  "col-l": {
+    "print": "68dca0f22a22c19d",
+    "bytes": 60842
+  },
+  "com-d": {
+    "print": "f5ba4008052a5e7b",
+    "bytes": 45160
+  },
+  "com-l": {
+    "print": "f5ba4008052a5e7b",
+    "bytes": 46742
+  },
+  "con-d": {
+    "print": "5689fba8858abbe8",
+    "bytes": 69840
+  },
+  "con-l": {
+    "print": "5689fba8858abbe8",
+    "bytes": 70706
+  },
+  "ext-d": {
+    "print": "944ff1d2c0d60165",
+    "bytes": 33438
+  },
+  "ext-l": {
+    "print": "944ff1d2c0d60165",
+    "bytes": 33346
+  },
+  "hom-d": {
+    "print": "dfad1866b250b8fa",
+    "bytes": 68332
+  },
+  "hom-l": {
+    "print": "dfad1866b250b8fa",
+    "bytes": 68784
+  },
+  "lea-d": {
+    "print": "c2d62be368a687b7",
+    "bytes": 67250
+  },
+  "lea-l": {
+    "print": "c2d62be368a687b7",
+    "bytes": 68602
+  },
+  "mat-d": {
+    "print": "f0ae25527b9ffbb9",
+    "bytes": 62636
+  },
+  "mat-l": {
+    "print": "f0ae25527b9ffbb9",
+    "bytes": 62812
+  },
+  "obi-d": {
+    "print": "df7f78b9e4ba093e",
+    "bytes": 53842
+  },
+  "obi-l": {
+    "print": "df7f78b9e4ba093e",
+    "bytes": 54902
+  },
+  "own-d": {
+    "print": "f0185007ae6e270a",
+    "bytes": 72150
+  },
+  "own-l": {
+    "print": "f0185007ae6e270a",
+    "bytes": 72338
+  },
+  "pro-d": {
+    "print": "a0b7b28e778d63e6",
+    "bytes": 69150
+  },
+  "pro-l": {
+    "print": "a0b7b28e778d63e6",
+    "bytes": 67882
+  },
+  "rap-d": {
+    "print": "cd90e31407721a01",
+    "bytes": 47266
+  },
+  "rap-l": {
+    "print": "cd90e31407721a01",
+    "bytes": 47576
+  },
+  "tel-azi-d": {
+    "print": "fcd9fbbca97bd2f6",
+    "bytes": 24614
+  },
+  "tel-azi-l": {
+    "print": "fcd9fbbca97bd2f6",
+    "bytes": 26376
+  },
+  "tel-cli-d": {
+    "print": "270512a230a3abb0",
+    "bytes": 28664
+  },
+  "tel-cli-l": {
+    "print": "270512a230a3abb0",
+    "bytes": 30540
+  },
+  "tel-d": {
+    "print": "97dc5c236fc8fc94",
+    "bytes": 26924
+  },
+  "tel-l": {
+    "print": "97dc5c236fc8fc94",
+    "bytes": 27894
+  },
+  "tel-lea-d": {
+    "print": "b87c8979d777d3ff",
+    "bytes": 34692
+  },
+  "tel-lea-l": {
+    "print": "b87c8979d777d3ff",
+    "bytes": 36430
+  },
+  "usr-d": {
+    "print": "4d23a509e90530ea",
+    "bytes": 52268
+  },
+  "usr-l": {
+    "print": "4d23a509e90530ea",
+    "bytes": 52056
+  },
+  "web-d": {
+    "print": "a0b7b28e778d63e6",
+    "bytes": 68072
+  },
+  "web-l": {
+    "print": "a0b7b28e778d63e6",
+    "bytes": 69666
+  }
+}

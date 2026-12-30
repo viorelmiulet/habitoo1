@@ -66,9 +66,9 @@ export const MOBILE_APP_SHOTS_TITLE = "Cum arată aplicația";
 export const MOBILE_APP_SHOTS_NOTE = "Capturi din aplicație, cu date demonstrative.";
 /** Textele alternative ale capturilor, în ordinea afișării. */
 export const mobileAppShotAlts = [
-  "Ecranul „Azi” din aplicația Habitoo: următoarea vizionare și programul zilei",
-  "Lista de lead-uri din aplicația Habitoo, grupată pe etape",
-  "Fișa unui client în aplicația Habitoo, cu butoane de apel și WhatsApp",
+  "Ecranul „Astăzi” din aplicația Habitoo: următoarea vizionare cu butoanele „Traseu” și „Sună”, ce te așteaptă și programul de azi",
+  "Lista de lead-uri din aplicația Habitoo, grupată pe etape, cu butoanele „Sună” și „WhatsApp” la lead-urile noi",
+  "Fișa unui client în aplicația Habitoo, cu butoanele „Sună” și „WhatsApp”, detaliile, notițele și rezumatul făcut cu AI",
 ] as const;
 
 export const MOBILE_APP_SITE_TITLE = "Ce faci în continuare pe site";

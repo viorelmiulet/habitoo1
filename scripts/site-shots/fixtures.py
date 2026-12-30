@@ -74,9 +74,11 @@ RPC = {"development_summaries": {gen.uid(f"developments{i}"): {"active": [17, 9,
 FN = {
     "getDynamicFeedRegistry": [], "listMyImpersonationAccess": [], "getWhatsappUnread": {"count": 2, "active": True},
     "getMenuCounts": {"leads": 4, "contracts": 1, "registrations": 0, "subscriptions": 0, "tickets": 0},
-    "getGuideProgress": {"autoStart": False, "progress": []},
+    # TR1/TR2: utilizatorul din capturi a văzut turul cu Habi și a închis rândul de pe Acasă, iar ghidurile automate sunt oprite,
+    # deci în capturi nu apar turul, „Vrei un tur?” sau „Prima dată aici? Îți arăt.”.
+    "getGuideProgress": {"autoStart": False, "progress": [{"guide_id": "tur-web", "status": "completed"}, {"guide_id": "tur-web:rand", "status": "completed"}]},
     "listMyAiFeatures": {k: True for k in ["ai_manager", "ai_crm", "ai_marketing", "ai_assistant", "ai_media", "ai_video_voice", "ai_floor_planner", "acp_ai", "ai_listing_autofill", "ai_description", "ai_lead_assist", "ai_active_matching", "ai_owner_report", "ai_daily_brief"]},
-    "getPortalFilterOptions": [], "getPromotionFilterOptions": {"groups": []}, "getPropertyPromotionBadges": {}, "listExtensionTokens": [], "getWhatsappPrompt": None, "ensureCommissionRates": None,
+    "getPortalFilterOptions": [], "getPromotionFilterOptions": {"groups": []}, "getPropertyPromotionBadges": {}, "listExtensionTokens": [], "getWhatsappPrompt": None, "ensureCommissionRates": [],
     "getWhatsappContactState": None,
     "listContracts": [{"id": gen.uid(f"contracts{i}"), "number": f"{12 - i}", "docSeries": "HB", "docNumber": 12 - i, "kind": k, "title": t, "status": st, "createdAt": day(-i, 10), "signedAt": day(-i, 15) if st == "signed" else None, "propertyId": pid(i), "propertyTitle": PROPS[i][0], "contactId": cid(i), "clientName": CONTACTS[i][0] + " Exemplu", "partiesTotal": 2, "partiesSigned": n, "deletionRequested": False}
                       for i, (k, t, st, n) in enumerate([("rent_agreement", "Contract de închiriere", "pending_signature", 0), ("exclusive_representation", "Contract de reprezentare exclusivă", "partially_signed", 1), ("viewing", "Contract de vizionare", "signed", 2), ("commission", "Contract de comision", "signed", 2), ("viewing", "Contract de vizionare", "signed", 2), ("rent_agreement", "Contract de închiriere", "draft", 0), ("commission", "Contract de comision", "signed", 2)])],

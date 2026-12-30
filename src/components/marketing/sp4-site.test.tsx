@@ -90,11 +90,14 @@ describe("SP4: capturile din interfața nouă", () => {
         expect(statSync(path).size, path).toBeLessThan(120_000);
       }
     }
+    // CP1: și telefonul are câte o captură pe temă.
     for (const shot of PHONE_SHOTS) {
-      const path = fileOf(phoneShotUrl(shot));
-      expect(existsSync(path), path).toBe(true);
-      expect(webpSize(path), path).toEqual(PHONE_SHOT_SIZE);
-      expect(statSync(path).size, path).toBeLessThan(80_000);
+      for (const theme of ["light", "dark"] as const) {
+        const path = fileOf(phoneShotUrl(shot, theme));
+        expect(existsSync(path), path).toBe(true);
+        expect(webpSize(path), path).toEqual(PHONE_SHOT_SIZE);
+        expect(statSync(path).size, path).toBeLessThan(80_000);
+      }
     }
   });
 
@@ -109,12 +112,14 @@ describe("SP4: capturile din interfața nouă", () => {
     expect(css).toMatch(/html\.public-dark \.mk-root \.sp-shot \{ background-image: var\(--shot-d\); \}/);
   });
 
-  it("telefonul din copertă are mărimile scrise și se încarcă imediat doar sus", () => {
+  it("telefonul din copertă este tot un fundal ales după temă, cu locul ținut de raportul laturilor (CP1)", () => {
     const top = renderToString(<ShotCover glyph="tel" shot={{ phone: "tel", screen: "Acasă" }} label="Captură de exemplu" />);
-    expect(top).toContain(`width="${PHONE_SHOT_SIZE.width}"`);
-    expect(top).toContain(`height="${PHONE_SHOT_SIZE.height}"`);
-    expect(top).toContain('loading="eager"');
-    expect(renderToString(<ShotCover glyph="tel" shot={{ phone: "tel", screen: "Acasă" }} label="Captură de exemplu" lazy />)).toContain('loading="lazy"');
+    expect(top).not.toContain("<img");
+    expect(top).toContain("tel-l.webp");
+    expect(top).toContain("tel-d.webp");
+    expect(top).toMatch(/<span class="sp-phshot sp-ph"[^>]*aria-hidden="true"/);
+    expect(css).toMatch(new RegExp(`\\.sp-phshot \\{[^}]*aspect-ratio: ${PHONE_SHOT_SIZE.width} / ${PHONE_SHOT_SIZE.height};[^}]*background: var\\(--shot-l\\)`));
+    expect(css).toMatch(/html\.public-dark \.mk-root \.sp-phshot \{ background-image: var\(--shot-d\); \}/);
   });
 
   it("datele din capturi sunt inventate, iar scriptul nu scrie nimic și nu deschide niciun cont", () => {
@@ -130,12 +135,13 @@ describe("SP4: capturile din interfața nouă", () => {
   it("capturile vechi au dispărut de pe pagina aplicației de telefon", () => {
     expect(readFileSync("src/components/marketing/MobileAppPage.tsx", "utf8")).not.toContain("assets/mobile-app");
     const page = mount(<MobileAppPage />);
-    const shots = [...page.querySelectorAll<HTMLImageElement>(".sp-shots img")];
-    expect(shots.map((img) => img.getAttribute("src")?.split("?")[0])).toEqual(["/assets/site-shots/tel-azi.webp", "/assets/site-shots/tel-lea.webp", "/assets/site-shots/tel-cli.webp"]);
-    for (const img of shots) {
-      expect(img.getAttribute("loading")).toBe("lazy");
-      expect(img.getAttribute("width")).toBe(String(PHONE_SHOT_SIZE.width));
-      expect(img.alt.length).toBeGreaterThan(10);
+    expect(page.querySelector(".sp-shots img")).toBeNull();
+    const shots = [...page.querySelectorAll<HTMLElement>(".sp-shots .sp-phshot")];
+    expect(shots.map((shot) => /tel-[a-z]+-l\.webp/.exec(shot.getAttribute("style") ?? "")?.[0])).toEqual(["tel-azi-l.webp", "tel-lea-l.webp", "tel-cli-l.webp"]);
+    for (const shot of shots) {
+      expect(shot.getAttribute("style")).toMatch(/tel-[a-z]+-d\.webp/);
+      expect(shot.getAttribute("role")).toBe("img");
+      expect(shot.getAttribute("aria-label")!.length).toBeGreaterThan(10);
     }
   });
 
@@ -161,7 +167,7 @@ describe("SP4: Habi la vedere", () => {
     expect(cover.classList.contains("sp-cv--duo")).toBe(true);
     expect(cover.getAttribute("aria-label")).toBe(HOME_COVER.label);
     expect(cover.querySelector(".sp-win")).not.toBeNull();
-    expect(cover.querySelector("img.sp-ph")).not.toBeNull();
+    expect(cover.querySelector(".sp-ph.sp-phshot")).not.toBeNull();
     // Robotul este în coloana copertei, nu în cea cu titlul și butoanele.
     expect(page.querySelector(".sp-hero > div:first-child")?.querySelector('[data-testid="habi"]')).toBeNull();
   });
@@ -202,7 +208,9 @@ describe("SP4: Habi la vedere", () => {
     expect(shot.getAttribute("style")).toContain("lea-l.webp");
     expect(shot.getAttribute("style")).toContain("lea-d.webp");
     expect(shot.getAttribute("aria-label")).toContain(HOME_SCREENS.tabs[2].alt);
-    expect(section.querySelector(".sp-show__t img")?.getAttribute("loading")).toBe("lazy");
+    // CP1: telefonul de lângă este un fundal ales după temă, cu numele lui pentru cititorul de ecran.
+    expect(section.querySelector(".sp-show__t img")).toBeNull();
+    expect(section.querySelector(".sp-show__t .sp-phshot")?.getAttribute("aria-label")).toBe(`${HOME_SCREENS.phoneAlt} Datele sunt exemple.`);
   });
 
   it("pe celelalte pagini despre AI apare o singură dată, mic; pe paginile de funcții deloc", () => {

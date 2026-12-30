@@ -2236,8 +2236,17 @@ table, time, a[href^="tel:"], input:is([type="number"], [type="tel"], [type="tim
 .mk-root { --fw-text: 430; }
 .sp-shot { display: block; aspect-ratio: 1.6; background: var(--shot-l) top left / cover no-repeat; }
 html.public-dark .mk-root .sp-shot { background-image: var(--shot-d); }
+/* CP1: captura de telefon, ca fundal ales după temă (o singură variantă descărcată); 614×1264 îi ține locul. */
+.sp-phshot { display: block; aspect-ratio: 614 / 1264; background: var(--shot-l) center / contain no-repeat; }
+html.public-dark .mk-root .sp-phshot { background-image: var(--shot-d); }
+.sp-shots .sp-phshot, .sp-show__t .sp-phshot { width: 100%; }
+/* Galeria de mai jos nu se desenează (și nu își descarcă fundalurile) până nu se apropie de ecran, ca imaginile „lazy” dinainte. */
+.sp-shots { content-visibility: auto; contain-intrinsic-size: auto 572px; }
+@media (max-width: 640px) { .sp-shots { contain-intrinsic-size: auto 1716px; } }
 .sp-win { position: absolute; top: 13%; left: 8%; width: 118%; border-radius: 18px; box-shadow: 0 30px 60px -24px #000c; animation: sp-rise .8s cubic-bezier(.2, 1.05, .4, 1) both; }
-.sp-ph { position: absolute; bottom: -13%; left: 5%; width: 34%; height: auto; filter: drop-shadow(0 26px 30px #0009); animation: sp-rise .8s .18s cubic-bezier(.2, 1.05, .4, 1) both; }
+/* CP1: telefonul urcă fără să se estompeze — e opac din primul cadru (și fără JavaScript), ca fereastra din spate să nu se vadă prin el. */
+@keyframes sp-rise-solid { from { transform: translateY(34px); } }
+.sp-ph { position: absolute; bottom: -13%; left: 5%; width: 34%; height: auto; filter: drop-shadow(0 26px 30px #0009); animation: sp-rise-solid .8s .18s cubic-bezier(.2, 1.05, .4, 1) both; }
 .sp-cv--duo .sp-win { top: 9%; left: 22%; }
 .sp-cv--duo .sp-ph { top: 30%; bottom: auto; }
 .sp-cv--solo .sp-ph { top: 8%; bottom: auto; left: 24%; width: 52%; }
@@ -2283,7 +2292,7 @@ html.public-dark .mk-root .sp-shot { background-image: var(--shot-d); }
   .sp-show, .sp-hbi { grid-template-columns: minmax(0, 1fr); }
   .sp-hbi { gap: 34px; }
   .sp-hero .sp-hc { margin-top: 52px; }
-  .sp-show .sp-show__t { max-width: 270px; margin: auto; }
+  .sp-show .sp-show__t { width: 100%; max-width: 270px; margin: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sp-win, .sp-ph, .sp-rb, .sp-rb * { animation: none !important; }

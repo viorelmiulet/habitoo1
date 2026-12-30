@@ -104,13 +104,13 @@ describe("pagina publică /aplicatie-mobila", () => {
     expect(store[0]?.getAttribute("target")).toBe("_blank");
     expect(store[0]?.getAttribute("rel")).toBe("noopener noreferrer");
     // Coperta are propria captură, decorativă; cele trei de mai jos sunt capturile din interfața nouă (SP4).
-    const images = [...host.querySelectorAll(".sp-shots img")];
-    expect(images.map((img) => img.getAttribute("alt"))).toEqual([...mobileAppShotAlts]);
+    // CP1: fiecare este un fundal ales după tema site-ului, cu numele ei pentru cititorul de ecran.
+    const images = [...host.querySelectorAll(".sp-shots .sp-phshot")];
+    expect(images.map((img) => img.getAttribute("aria-label"))).toEqual([...mobileAppShotAlts]);
     for (const img of images) {
-      expect(img.getAttribute("width")).toBe("614");
-      expect(img.getAttribute("height")).toBe("1264");
-      expect(img.getAttribute("loading")).toBe("lazy");
-      expect(img.getAttribute("src")).toMatch(/^\/assets\/site-shots\/tel-[a-z]+\.webp\?v=\d+$/);
+      expect(img.getAttribute("role")).toBe("img");
+      expect(img.getAttribute("style")).toMatch(/\/assets\/site-shots\/tel-[a-z]+-l\.webp\?v=\d+/);
+      expect(img.getAttribute("style")).toMatch(/\/assets\/site-shots\/tel-[a-z]+-d\.webp\?v=\d+/);
     }
     expect(host.textContent).toContain("Pentru telefoane cu Android 8.0 sau mai nou. Versiunea pentru iPhone este în pregătire.");
     expect(host.textContent).toContain("Capturi din aplicație, cu date demonstrative.");

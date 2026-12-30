@@ -112,11 +112,11 @@ export const HOME_SCREENS = {
   title: "Aceleași ecrane, la birou și pe teren",
   text: "Platforma web și aplicația de telefon au aceleași iconițe și aceleași date.",
   tabs: [
-    { shot: "hom", label: "Acasă", alt: "Acasă în platforma web Habitoo: lead-uri noi, vizionările de azi și ce te așteaptă." },
-    { shot: "pro", label: "Proprietăți", alt: "Proprietățile agenției în platforma web Habitoo, afișate pe carduri." },
-    { shot: "lea", label: "Lead-uri", alt: "Lead-urile în platforma web Habitoo, pe coloane după etapă." },
+    { shot: "hom", label: "Acasă", alt: "Acasă în platforma web Habitoo: Habi lângă salut, cifrele zilei, următoarea vizionare, ce te așteaptă și toate funcțiile ca iconițe." },
+    { shot: "pro", label: "Proprietăți", alt: "Proprietățile agenției în platforma web Habitoo, afișate pe carduri cu imagine, preț și stare." },
+    { shot: "lea", label: "Lead-uri", alt: "Lead-urile în platforma web Habitoo, pe coloane după etapă, fiecare cu numărul și valoarea ei." },
   ],
-  phoneAlt: "Acasă în aplicația de telefon Habitoo.",
+  phoneAlt: "Acasă în aplicația de telefon Habitoo: cifrele zilei, Habi, funcțiile ca iconițe și bara de jos cu butonul auriu de adăugare.",
 } as const;
 
 /**

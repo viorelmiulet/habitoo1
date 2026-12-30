@@ -2,13 +2,14 @@
 Imaginile de distribuire (1200×630) ale paginilor publice și ale articolelor de blog, făcute din coperta fiecăreia.
 
 Rulare, cu serverul de dezvoltare pornit:  bun scripts/share-images/paths.ts | python3 scripts/share-images/shoot.py [adresa-serverului]
+Cu `SHARE_ONLY=capturi` în față reface numai imaginile ale căror coperte arată o captură a interfeței (după `scripts/site-shots`).
 Deschide fiecare pagină, fotografiază coperta ei (`.sp-cv`), citește titlul (`h1`) și compune imaginea după modelul
 `SHARE_MODEL`: fundal bleumarin, sigla reală, titlul în Onest, Habi standard auriu lângă adresa site-ului și coperta în dreapta
 (cu captura ei, unde pagina are una). Paginile fără copertă primesc doar titlul.
 Scrie în public/assets/page-og/ și public/assets/blog-og/ și notează în src/lib/marketing/share-images.manifest.json
 titlul și amprenta fiecărei imagini (model + titlu + copertă); amprenta intră și în fișierul JPEG și în adresa imaginii.
 """
-import asyncio, base64, io, json, pathlib, re, sys, urllib.request
+import asyncio, base64, io, json, os, pathlib, re, sys, urllib.request
 from playwright.async_api import async_playwright, expect
 from PIL import Image
 
@@ -58,6 +59,10 @@ def esc(text):
 async def main():
     job = json.loads(sys.stdin.read())
     paths, model, manifest = job["items"], job["model"], {}
+    # CP1: `SHARE_ONLY=capturi` reface numai imaginile ale căror coperte arată o captură a interfeței; restul rămân cum sunt.
+    if os.environ.get("SHARE_ONLY") == "capturi":
+        paths = [item for item in paths if "|capturi " in item["cover"]]
+        manifest = json.loads((ROOT / "src/lib/marketing/share-images.manifest.json").read_text())
     async with async_playwright() as p:
         browser = await p.chromium.launch()
         logo_ctx = await browser.new_context()
@@ -75,7 +80,7 @@ async def main():
             await page.wait_for_function("document.fonts.status==='loaded'")
             title = item.get("title") or re.sub(r"\s+", " ", await page.locator("h1").inner_text()).strip()
             # Captura din copertă este un fundal: se așteaptă încărcarea lui, ca imaginea să nu iasă goală.
-            await page.evaluate("""async()=>{const e=document.querySelector('.sp-cv .sp-shot');if(e){const u=getComputedStyle(e).backgroundImage.match(/url\\("?([^")]+)"?\\)/);if(u){const i=new Image();i.src=u[1];await i.decode()}}await Promise.all([...document.querySelectorAll('.sp-cv img')].map(i=>i.decode().catch(()=>{})))}""")
+            await page.evaluate("""async()=>{for(const e of document.querySelectorAll('.sp-cv .sp-shot, .sp-cv .sp-phshot')){const u=getComputedStyle(e).backgroundImage.match(/url\\("?([^")]+)"?\\)/);if(u){const i=new Image();i.src=u[1];await i.decode()}}await Promise.all([...document.querySelectorAll('.sp-cv img')].map(i=>i.decode().catch(()=>{})))}""")
             cover = page.locator(".sp-cv").first
             cover_png = await cover.screenshot(omit_background=True) if await cover.count() and not item.get("plain") else None
             # Imaginea blogului ia coperta articolului cel mai nou: se notează care, ca amprenta să țină de coperta lui.

@@ -64,13 +64,15 @@ describe("pagina principală la SSR", () => {
     const cover = html.slice(html.indexOf('class="sp-cv '), html.indexOf('id="functionalitati"'));
     expect(cover).toContain('role="img"');
     expect(cover).toMatch(/aria-label="Exemplu de ecran Habitoo[^"]+"/);
-    // SP4: în locul cardurilor albe, coperta arată platforma web (fundal ales după temă) și telefonul (o singură imagine).
-    expect(cover.match(/<img/g)).toHaveLength(1);
+    // SP4, CP1: în locul cardurilor albe, coperta arată platforma web și telefonul, amândouă ca fundaluri alese după temă.
+    expect(cover).not.toContain("<img");
     expect(cover).toContain('class="sp-win sp-shot"');
-    expect(cover).toContain('class="sp-ph"');
+    expect(cover).toContain('class="sp-phshot sp-ph"');
     expect(text(cover)).toContain("Exemplu");
     expect(css).toMatch(/\.sp-win \{[^}]*animation: sp-rise \.8s cubic-bezier\(\.2, 1\.05, \.4, 1\) both/);
-    expect(css).toMatch(/\.sp-ph \{[^}]*animation: sp-rise \.8s \.18s cubic-bezier\(\.2, 1\.05, \.4, 1\) both/);
+    // CP1: telefonul urcă fără estompare, deci e opac din primul cadru.
+    expect(css).toMatch(/\.sp-ph \{[^}]*animation: sp-rise-solid \.8s \.18s cubic-bezier\(\.2, 1\.05, \.4, 1\) both/);
+    expect(css).toContain("@keyframes sp-rise-solid { from { transform: translateY(34px); } }");
     expect(css).toContain("@keyframes sp-rise { from { opacity: 0; transform: translateY(34px); } }");
   });
 

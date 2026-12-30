@@ -4,7 +4,7 @@ import { Benefits, Block, EndBand, PageHero, Prose, PublicPage, Questions, Steps
 import { heroParts } from "@/lib/marketing/answer-content";
 import { splitSentences } from "@/lib/marketing/sentences";
 import { PAGE_COVERS } from "@/lib/marketing/page-covers";
-import { PHONE_SHOT_SIZE, phoneShotUrl } from "@/lib/marketing/site-shots";
+import { PhoneShotImage } from "@/components/marketing/Cover";
 import {
   ANDROID_APP_URL, IOS_APP_SOON_LABEL, MOBILE_APP_BROWSER_LINK, MOBILE_APP_CTA, MOBILE_APP_DESCRIPTION, MOBILE_APP_FEATURES_TITLE, MOBILE_APP_HERO_NOTE, MOBILE_APP_PATH,
   MOBILE_APP_SHOTS_NOTE, MOBILE_APP_SHOTS_TITLE, MOBILE_APP_SITE_TEXT, MOBILE_APP_SITE_TITLE, MOBILE_APP_STEPS_TITLE, MOBILE_APP_TITLE, MOBILE_BROWSER_SLUG,
@@ -12,7 +12,7 @@ import {
 } from "@/components/marketing/mobile-app-content";
 
 /** Capturile din aplicație, făcute din interfața nouă cu date inventate (`scripts/site-shots`), în ordinea textelor alternative. */
-const SHOTS = (["tel-azi", "tel-lea", "tel-cli"] as const).map((shot, index) => ({ src: phoneShotUrl(shot), alt: mobileAppShotAlts[index] ?? "" }));
+const SHOTS = (["tel-azi", "tel-lea", "tel-cli"] as const).map((shot, index) => ({ shot, alt: mobileAppShotAlts[index] ?? "" }));
 
 const GLYPHS = ["cal", "lea", "cli", "pro", "cam", "por", "blo", "habi", "bel"] as const;
 
@@ -49,8 +49,8 @@ export function MobileAppPage() {
       <Block title={MOBILE_APP_SHOTS_TITLE} text={MOBILE_APP_SHOTS_NOTE}>
         <ul className="sp-shots">
           {SHOTS.map((shot) => (
-            <li key={shot.src}>
-              <img src={shot.src} alt={shot.alt} {...PHONE_SHOT_SIZE} loading="lazy" decoding="async" />
+            <li key={shot.shot}>
+              <PhoneShotImage shot={shot.shot} alt={shot.alt} />
             </li>
           ))}
         </ul>

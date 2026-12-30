@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import { HbIcon } from "@/components/icons/HbIcon";
-import { PHONE_SHOT_SIZE, phoneShotUrl, webShotVars } from "@/lib/marketing/site-shots";
+import { PhoneShotImage } from "@/components/marketing/Cover";
+import { webShotVars } from "@/lib/marketing/site-shots";
 import { HOME_SCREENS } from "./home-content";
 
 /**
@@ -30,7 +31,7 @@ export function HomeScreens() {
             <span key={screen.shot} className="sp-shot sp-big" role="img" aria-label={`${screen.alt} Datele sunt exemple.`} style={webShotVars(screen.shot) as CSSProperties} />
           </figure>
           <figure className="sp-show__t">
-            <img src={phoneShotUrl("tel")} alt={`${HOME_SCREENS.phoneAlt} Datele sunt exemple.`} {...PHONE_SHOT_SIZE} loading="lazy" decoding="async" />
+            <PhoneShotImage shot="tel" alt={`${HOME_SCREENS.phoneAlt} Datele sunt exemple.`} />
           </figure>
         </div>
       </div>
