@@ -65,6 +65,11 @@ def inline(node) -> str:
         parts.append(inline(child))
         before_tag = is_tag
     text = "".join(parts)
+    if node.name == "a" and node.get("href") and not text.strip():
+        # Un link care ține doar o imagine (insigna unui magazin) se citește cu textul ei alternativ.
+        images = node.find_all("img")
+        if len(images) == 1 and images[0].get("alt"):
+            text = images[0]["alt"]
     if node.name == "a" and node.get("href") and text.strip():
         return f"[{clean(text)}]({node['href']})"
     if node.name == "br":

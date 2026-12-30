@@ -17,6 +17,7 @@ vi.mock("@/lib/public-partners.functions", () => ({ getHasPublicPartners: () => 
 
 import { HomeContent } from "@/components/marketing/home/HomeContent";
 import { homePortalPlates } from "@/components/marketing/home/HomePortalBands";
+import { STORE_BADGES } from "@/components/marketing/store-badges";
 import { HOME_DESCRIPTION, HOME_FAQ, HOME_FUNCTIONS, HOME_STEPS, HOME_TITLE, homeFaq } from "@/components/marketing/home/home-content";
 import { faqPageJsonLd } from "@/components/marketing/FaqSection";
 import { footerColumns, publicNav } from "@/components/marketing/public-nav";
@@ -53,7 +54,7 @@ describe("pagina principală (SSR)", () => {
       `O fișă, ${portalsLabel(publicPortalCount([]))}`,
       "De la anunț la semnare",
       "Prețuri simple",
-      "Aplicația Habitoo pentru Android",
+      "Habitoo este disponibil și pe mobil",
       "Ce ne întreabă de obicei agențiile",
       "Gata să-ți organizezi agenția?",
     ]);
@@ -135,11 +136,13 @@ describe("pagina principală (SSR)", () => {
     for (const name of ["planCardPrice", "publicPlanSeats"]) expect(pricingPage, name).toContain(name);
   });
 
-  it("aplicația Android are linkul Google Play ca text, fără siglă", () => {
+  it("aplicația Android are linkul Google Play ca insignă oficială (MB1), iar App Store nu are nici link, nici siglă", () => {
     const app = between('id="aplicatie-android"', "</section>");
     expect(hrefs(app)).toEqual([ANDROID_APP_URL, "/aplicatie-mobila"]);
-    expect(app).not.toContain("<img");
-    expect(plain(app)).toContain("Descarcă din Google Play");
+    expect([...app.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map((match) => match[1])).toEqual([STORE_BADGES.googlePlay.src]);
+    expect(app).toContain('alt="Descarcă Habitoo din Google Play"');
+    expect(plain(app)).toContain("App Store · în curând");
+    expect(app).not.toContain("apple.com");
   });
 
   it("întrebările frecvente sunt o listă care se deschide, cu toate răspunsurile în HTML și în datele structurate", () => {
@@ -156,10 +159,10 @@ describe("pagina principală (SSR)", () => {
     expect(JSON.stringify(structured)).toContain("Ce poate face Habi – asistentul AI?");
   });
 
-  it("nu are nume de persoane, recenzii, note sau logouri de magazine", () => {
+  it("nu are nume de persoane, recenzii sau note, iar singura siglă de magazin este insigna Google Play", () => {
     const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
-    // Singurele imagini sunt capturile aplicației de telefon, făcute din interfață cu date de exemplu (SP4), și logo-urile portalurilor din carusel (PO1).
-    const portalLogos = new Set(homePortalPlates([]).flatMap((entry) => (entry.logo ? [entry.logo] : [])));
+    // Singurele imagini sunt capturile aplicației de telefon, făcute din interfață cu date de exemplu (SP4), logo-urile portalurilor din carusel (PO1) și insigna oficială Google Play (MB1).
+    const portalLogos = new Set([...homePortalPlates([]).flatMap((entry) => (entry.logo ? [entry.logo] : [])), STORE_BADGES.googlePlay.src]);
     expect(portalLogos.size).toBeGreaterThan(20);
     for (const [, src] of main.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)) {
       if (!portalLogos.has(src ?? "")) expect(src).toMatch(/^\/assets\/site-shots\/tel[a-z-]*\.webp\?v=\d+$/);

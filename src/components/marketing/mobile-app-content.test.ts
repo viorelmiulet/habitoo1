@@ -30,7 +30,7 @@ describe("aplicația de Android pe site-ul public", () => {
 
   it("conținutul extras al primei pagini are secțiunea, linkul și răspunsul nou", () => {
     expect(homeMd).toContain(ANDROID_APP_URL);
-    expect(homeMd).toContain(`[Descarcă din Google Play](${ANDROID_APP_URL})`);
+    expect(homeMd).toContain(`[Descarcă Habitoo din Google Play](${ANDROID_APP_URL})`);
     expect(homeMd).not.toContain("va fi disponibilă în curând");
     expect(homeMd).toContain(`## ${HOME_MOBILE_APP.title}`);
     expect(homeMd).toContain(HOME_MOBILE_APP.description);

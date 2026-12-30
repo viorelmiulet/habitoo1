@@ -2,53 +2,132 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
-import { ANDROID_APP_URL, HOME_MOBILE_APP, IOS_APP_SOON_LABEL } from "@/components/marketing/mobile-app-content";
+import pointer from "@/assets/store-badges/google-play-ro.svg.asset.json";
+import { ANDROID_APP_URL, ANDROID_BADGE_ALT, HOME_MOBILE_APP, IOS_APP_SOON_LABEL, IOS_APP_URL } from "@/components/marketing/mobile-app-content";
+import { STORE_BADGE_HEIGHT, STORE_BADGES } from "@/components/marketing/store-badges";
 import { HomeMobileApp } from "./HomeMobileApp";
 
-describe("secțiunea „Aplicația Habitoo pentru Android” de pe prima pagină", () => {
+const css = readFileSync("src/styles.css", "utf8");
+
+describe("MB1 — secțiunea aplicației de pe prima pagină", () => {
   const host = document.createElement("div");
   host.innerHTML = renderToString(<HomeMobileApp />);
+  const stores = host.querySelector(".sp-stores")!;
 
-  it("are două butoane: „Descarcă din Google Play”, în filă nouă, și „Află mai multe”, spre pagina aplicației", () => {
-    const links = [...host.querySelectorAll("a")];
-    expect(links.map((link) => link.textContent?.trim())).toEqual(["Descarcă din Google Play", "Află mai multe"]);
-    const [store, more] = links;
+  it("are titlul nou, cu textul și cele trei rânduri de dinainte, fiecare cu desenul lui", () => {
+    expect(host.querySelector("section")?.id).toBe("aplicatie-android");
+    expect(host.querySelector("h2")?.textContent).toBe("Habitoo este disponibil și pe mobil");
+    expect(host.querySelectorAll("h2")).toHaveLength(1);
+    expect(host.textContent).toContain(HOME_MOBILE_APP.description);
+    expect(HOME_MOBILE_APP.description).toContain("Versiunea pentru iPhone este în pregătire.");
+    expect([...host.querySelectorAll("li")].map((li) => li.textContent?.trim())).toEqual([
+      "Programul zilei și următoarea vizionare", "Suni sau scrii pe WhatsApp din fișa clientului", "Poze și publicare pe portaluri, direct din telefon",
+    ]);
+    expect(host.querySelectorAll("li .hb-ic.hb-ic-m svg")).toHaveLength(3);
+  });
+
+  it("insigna Google Play este fișierul oficial salvat în proiect, legat la aplicația din Google Play, cu textul alternativ cerut", () => {
+    const links = [...stores.querySelectorAll("a")];
+    expect(links).toHaveLength(1);
+    const [store] = links;
     expect(store?.getAttribute("href")).toBe(ANDROID_APP_URL);
     expect(store?.getAttribute("target")).toBe("_blank");
     expect(store?.getAttribute("rel")).toContain("noopener");
-    expect(more?.getAttribute("href")).toBe("/aplicatie-mobila");
-    expect(more?.hasAttribute("target")).toBe(false);
+    expect(store?.textContent).toBe("");
+    const images = [...host.querySelectorAll("img")];
+    expect(images).toHaveLength(1);
+    const [img] = images;
+    expect(img?.parentElement).toBe(store);
+    expect(ANDROID_BADGE_ALT).toBe("Descarcă Habitoo din Google Play");
+    expect(img?.getAttribute("alt")).toBe("Descarcă Habitoo din Google Play");
+    expect(img?.getAttribute("src")).toBe(pointer.url);
+    expect(STORE_BADGES.googlePlay.src).toBe(pointer.url);
+    // Fișierul este cel descărcat de pe pagina oficială: același nume, tip, mărime; nimic desenat în cod.
+    expect(pointer.original_filename).toBe("google-play-ro.svg");
+    expect(pointer.content_type).toBe("image/svg+xml");
+    expect(pointer.size).toBe(7805);
+    expect(host.querySelector("a svg, .sp-stores svg")).toBeNull();
+    expect(host.innerHTML).not.toContain("Descarcă din Google Play");
   });
 
-  it("„App Store · în curând” este un buton inactiv, fără link, între cele două linkuri", () => {
+  it("insigna își păstrează proporția și are înălțimea comună, peste minimul Google de 28 px", () => {
+    const img = host.querySelector("img")!;
+    expect(STORE_BADGE_HEIGHT).toBeGreaterThanOrEqual(28);
+    expect(img.getAttribute("height")).toBe(String(STORE_BADGE_HEIGHT));
+    const { width, height } = STORE_BADGES.googlePlay;
+    expect([width, height]).toEqual([238.96, 70.87]);
+    expect(Number(img.getAttribute("width"))).toBe(Math.round((width / height) * STORE_BADGE_HEIGHT));
+    expect(css).toContain(`.sp-store img { display: block; width: auto; height: ${STORE_BADGE_HEIGHT}px; max-width: none; }`);
+  });
+
+  it("insigna nu este recolorată, decupată, umbrită, rotunjită sau animată, iar spațiul liber este cel puțin un sfert din înălțime", () => {
+    const rules = [...css.matchAll(/^[^\n{}]*\.sp-store\b(?!-)[^\n{]*\{([^}]*)\}/gm)].map((match) => match[0]);
+    expect(rules.length).toBeGreaterThanOrEqual(2);
+    for (const rule of rules) expect(rule).not.toMatch(/filter|opacity|box-shadow|border-radius|transform|transition|animation|object-fit|clip|mask|background/);
+    const gap = Number(css.match(/\.sp-stores \{[^}]*gap: (\d+)px/)?.[1]);
+    const pad = Number(css.match(/\.sp-stores \{[^}]*padding: (\d+)px 0/)?.[1]);
+    expect(gap).toBeGreaterThanOrEqual(STORE_BADGE_HEIGHT / 4);
+    expect(pad).toBeGreaterThanOrEqual(STORE_BADGE_HEIGHT / 4);
+    const link = host.querySelector(".sp-store")!;
+    expect(link.className).toBe("sp-store");
+    expect(host.querySelector("img")!.hasAttribute("class")).toBe(false);
+    expect(host.querySelector("img")!.hasAttribute("style")).toBe(false);
+  });
+
+  it("„App Store · în curând” este text inactiv, fără link și fără siglă, la înălțimea insignei, după ea", () => {
     const soon = [...host.querySelectorAll("button")].filter((b) => b.textContent?.trim() === IOS_APP_SOON_LABEL);
     expect(IOS_APP_SOON_LABEL).toBe("App Store · în curând");
     expect(soon).toHaveLength(1);
     expect(soon[0]!.disabled).toBe(true);
     expect(soon[0]!.getAttribute("aria-disabled")).toBe("true");
     expect(soon[0]!.closest("a")).toBeNull();
-    expect([...soon[0]!.parentElement!.children].map((el) => el.tagName)).toEqual(["A", "BUTTON", "A"]);
-    expect(host.innerHTML).not.toContain("apps.apple.com");
-    expect([...host.querySelectorAll("a")].some((a) => /apple\.com/.test(a.getAttribute("href") ?? ""))).toBe(false);
+    expect(soon[0]!.querySelector("img, svg")).toBeNull();
+    expect([...stores.children].map((el) => el.tagName)).toEqual(["A", "BUTTON"]);
+    expect(css).toMatch(new RegExp(`\\.sp-store-soon \\{[^}]*height: ${STORE_BADGE_HEIGHT}px;`));
+    expect(css).toMatch(/\.sp-stores \{[^}]*align-items: center;/);
   });
 
-  it("home.md are textul „App Store · în curând” după linkul Google Play, fără link", () => {
+  it("nu spune nicăieri că aplicația pentru iPhone este disponibilă și nu are link către App Store", () => {
+    expect(IOS_APP_URL).toBeNull();
+    expect(STORE_BADGES.appStore).toBeNull();
+    expect(host.innerHTML).not.toContain("apple.com");
+    expect(host.textContent).not.toMatch(/Download on the|Descarcă din App Store|disponibil[ăa]? (și )?(pe|pentru|în) (iPhone|App Store|iOS)/i);
+    expect(host.textContent).not.toMatch(/recenzi|stele|★|descărcări/i);
+  });
+
+  it("„Află mai multe” este link sub insigne, spre pagina aplicației", () => {
+    const more = host.querySelector(".sp-store-more a")!;
+    expect(more.textContent).toBe("Află mai multe");
+    expect(more.getAttribute("href")).toBe("/aplicatie-mobila");
+    expect(more.hasAttribute("target")).toBe(false);
+    expect(more.className).toBe("sp-link");
+    expect(stores.contains(more)).toBe(false);
+    expect(stores.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("home.md are titlul nou, linkul Google Play cu textul insignei și „App Store · în curând” fără link", () => {
     const md = readFileSync("src/lib/marketing/content/home.md", "utf8");
-    expect(md).toContain(`[Descarcă din Google Play](${ANDROID_APP_URL}) App Store · în curând`);
+    expect(md).toContain("## Habitoo este disponibil și pe mobil");
+    expect(md).not.toContain("## Aplicația Habitoo pentru Android");
+    expect(md).toContain(`[Descarcă Habitoo din Google Play](${ANDROID_APP_URL}) App Store · în curând`);
+    expect(md).toContain("[Află mai multe](/aplicatie-mobila)");
     expect(md).not.toContain("[App Store");
     expect(md).not.toContain("apps.apple.com");
-  });
-
-  it("afișează titlul, textul și cele trei puncte, fiecare cu desenul lui", () => {
-    expect(host.querySelector("section")?.id).toBe("aplicatie-android");
-    expect(host.querySelector("h2")?.textContent).toBe("Aplicația Habitoo pentru Android");
-    expect(host.querySelectorAll("li .hb-ic.hb-ic-m svg")).toHaveLength(3);
-    expect(host.textContent).toContain(HOME_MOBILE_APP.description);
-    expect([...host.querySelectorAll("li")].map((li) => li.textContent?.trim())).toEqual([...HOME_MOBILE_APP.bullets]);
   });
 
   it("stă după prețuri și înaintea întrebărilor frecvente", () => {
     const source = readFileSync("src/components/marketing/home/HomeContent.tsx", "utf8");
     expect(source).toMatch(/<HomePricingSection \/>\s+<HomeMobileApp \/>\s+<section id="intrebari-frecvente"/);
+  });
+});
+
+describe("MB1 — pregătirea pentru App Store", () => {
+  it("codul afișează insigna App Store prima și scoate textul „în curând” numai când există și adresa, și fișierul", () => {
+    const source = readFileSync("src/components/marketing/home/HomeMobileApp.tsx", "utf8");
+    expect(source).toContain("const appStore = IOS_APP_URL && STORE_BADGES.appStore ?");
+    expect(source.indexOf("alt={IOS_BADGE_ALT}")).toBeLessThan(source.indexOf("alt={ANDROID_BADGE_ALT}"));
+    expect(source).toContain("{appStore ? null : <button");
+    // Aceeași componentă și aceeași înălțime pentru amândouă.
+    expect(source.match(/<StoreBadgeLink /g)).toHaveLength(2);
   });
 });
