@@ -229,6 +229,20 @@ describe("ieșirea nouă, pe stiva reală", () => {
   });
 });
 
+describe("celelalte schimbări de sesiune se bazează numai pe gardă", () => {
+  test("ieșirea din cont, din „Cont” sau de pe ecranul de rol: rămâne numai ecranul de intrare", () => {
+    const stack = new AppStack(true, "(tabs)");
+    stack.replace("(tabs)");
+    // „Cont” deschis peste Acasă.
+    (stack as unknown as { send(action: object): boolean }).send(routers.StackActions.push("account"));
+    expect(stack.shown).toEqual(["(tabs)", "account"]);
+    stack.guard(false);
+    expect(stack.shown).toEqual(["sign-in"]);
+    expect(stack.canGoBack()).toBe(false);
+    for (const file of ["app/account.tsx", "components/app/RoleGate.tsx", "app/sign-in.tsx"]) expect(read(file)).not.toMatch(/router\.(back|replace|dismiss)/);
+  });
+});
+
 describe("ecranul și stiva din cod", () => {
   const screen = read("app/google-return.tsx");
 
