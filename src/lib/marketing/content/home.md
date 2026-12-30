@@ -103,15 +103,15 @@ Plătești pe agenție, nu pe agent. Toate planurile încep cu 90 de zile gratui
 
 ### Solo
 
-5 € + TVA/lună
+5 € + TVA pe lună
 
 un singur cont
 
-Facturat anual, 60 €/an + TVA
+Facturat anual: 60 € + TVA pe an
 
 ### Basic
 
-30 € + TVA/lună
+30 € + TVA pe lună
 
 până la 5 agenți, inclusiv administratorul
 
@@ -119,7 +119,7 @@ Facturat lunar
 
 ### Pro
 
-50 € + TVA/lună
+50 € + TVA pe lună
 
 până la 10 agenți, inclusiv administratorul
 
@@ -127,7 +127,7 @@ Facturat lunar
 
 ### Unlimited
 
-200 € + TVA/lună
+200 € + TVA pe lună
 
 agenți fără limită
 
@@ -169,7 +169,7 @@ Da, din IMMOFLUX: proprietățile se importă cu fotografii, caracteristici și 
 
 ### Cât costă Habitoo CRM?
 
-Habitoo are patru planuri: Solo la 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an, cu un singur cont; Basic la 30 € + TVA/lună, pentru până la 5 agenți, inclusiv administratorul; Pro la 50 € + TVA/lună, pentru până la 10 agenți, inclusiv administratorul; Unlimited la 200 € + TVA/lună, fără limită de agenți. La plata anuală, prețul lunar scade cu 50% la Basic, Pro și Unlimited; Solo se plătește o dată pe an. Toate planurile încep cu 90 de zile gratuite, fără card bancar.
+Habitoo are patru planuri: Solo la 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an, cu un singur cont; Basic la 30 € + TVA pe lună, pentru până la 5 agenți, inclusiv administratorul; Pro la 50 € + TVA pe lună, pentru până la 10 agenți, inclusiv administratorul; Unlimited la 200 € + TVA pe lună, fără limită de agenți. La plata anuală, prețul lunar scade cu 50% la Basic, Pro și Unlimited; Solo se plătește o dată pe an. Toate planurile încep cu 90 de zile gratuite, fără card bancar.
 
 ### Pot testa Habitoo gratuit?
 

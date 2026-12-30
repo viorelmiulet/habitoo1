@@ -1,16 +1,18 @@
 /** Corectura textelor site-ului (TX1) și corecturile rămase după ea (TX3). */
 export const TX1_REVISION = "2026-12-29";
 export const TX3_REVISION = "2026-12-30";
+/** Sumele planurilor scrise ca la Abonament (TX4): prima pagină, Prețuri, întrebările frecvente și calculatorul de cost. */
+export const TX4_REVISION = "2026-12-30";
 
 /** Editorial dates: change only when the corresponding page content changes. */
 export const CONTENT_MODIFIED: Record<string, string> = {
-  "/": TX1_REVISION, "/functionalitati": TX1_REVISION, "/functionalitati/aplicatie-mobil": TX1_REVISION,
+  "/": TX4_REVISION, "/functionalitati": TX1_REVISION, "/functionalitati/aplicatie-mobil": TX1_REVISION,
   "/anunturi-proprietari": TX1_REVISION, "/analiza-comparativa-de-piata": TX1_REVISION,
   "/colaborare-intre-agentii": "2026-11-17", "/comisioane-agenti-imobiliari": "2026-11-17",
-  "/import-proprietati": "2026-11-17", "/preturi": TX1_REVISION, "/despre": "2026-09-27",
+  "/import-proprietati": "2026-11-17", "/preturi": TX4_REVISION, "/despre": "2026-09-27",
   "/contact": "2026-11-17", "/integrari": TX1_REVISION, "/dezvoltatori": TX1_REVISION,
-  "/extensie-chrome": "2026-11-17", "/aplicatie-mobila": TX1_REVISION, "/intrebari-frecvente": TX1_REVISION, "/dictionar-imobiliar": "2026-12-26",
-  "/agentii": TX3_REVISION, "/comparatie": TX1_REVISION, "/comparatie/cost-crm-pe-agentie-vs-pe-agent": "2026-11-21", "/alternative": TX1_REVISION, "/termeni": TX1_REVISION, "/politica-de-confidentialitate": "2026-11-08",
+  "/extensie-chrome": "2026-11-17", "/aplicatie-mobila": TX1_REVISION, "/intrebari-frecvente": TX4_REVISION, "/dictionar-imobiliar": "2026-12-26",
+  "/agentii": TX3_REVISION, "/comparatie": TX1_REVISION, "/comparatie/cost-crm-pe-agentie-vs-pe-agent": TX4_REVISION, "/alternative": TX1_REVISION, "/termeni": TX1_REVISION, "/politica-de-confidentialitate": "2026-11-08",
 };
 
 /**

@@ -51,7 +51,7 @@ describe("SEO1 public delivery", () => {
     const response=llmsFullResponse();expect(response.status).toBe(200);
     const body=await response.text();
     for(const section of ["## Prețuri și planuri","## Funcționalități","## Integrări","întrebări fréquente".replace("fréquente","frecvente")]) expect(body.toLowerCase()).toContain(section.toLowerCase());
-    expect(body).toContain("/functionalitati/proprietati");expect(body).toContain("Basic: 30 € + TVA/lună, până la 5 agenți, inclusiv administratorul; plata anuală: 180 €/an + TVA");
+    expect(body).toContain("/functionalitati/proprietati");expect(body).toContain("Basic: 30 € + TVA pe lună, până la 5 agenți, inclusiv administratorul; plata anuală: 180 € + TVA pe an");
   });
   it("sitemap uses editorial revision not generation time; includes images, agency profiles stay in their own sitemap", () => {
     const xml=buildSitemapXml([{slug:"exemplu",title:"Articol",excerpt:"Test",status:"published",published_at:"2026-10-01T00:00:00Z",updated_at:"2026-11-02T12:00:00Z",cover_image_url:"/assets/blog/example.jpg"}],new Date("2027-01-01"),true,[{name:"Demo",slug:"demo",logoUrl:null},{name:"Private",slug:null,logoUrl:null}]);

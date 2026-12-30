@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { PLAN_KEYS, PLAN_LABELS, planCardPrice, publicPlanSeats, type Cycle } from "@/lib/marketing/plan-copy";
+import { PLAN_KEYS, PLAN_LABELS, planCardAmount, planCardPrice, publicPlanSeats, type Cycle } from "@/lib/marketing/plan-copy";
 import { LAUNCH_OFFER } from "./LaunchOfferBadge";
 
 /**
@@ -34,7 +34,7 @@ export function HomePricingSection() {
               <div key={key} className={key === "pro" ? "sp-on" : undefined} data-plan={key}>
                 <h3>{PLAN_LABELS[key]}</h3>
                 <p className="sp-price">
-                  <strong>{`${shown.amount} €`}</strong> <span>{shown.unit}</span>
+                  <strong>{planCardAmount(shown.amount)}</strong> <span>{shown.unit}</span>
                 </p>
                 <p>{publicPlanSeats(key)}</p>
                 <p>{shown.note}</p>

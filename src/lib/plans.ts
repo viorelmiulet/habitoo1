@@ -180,20 +180,31 @@ export const PLAN_VAT_NOTE = "+ TVA";
 
 /**
  * Prețul unui plan numai cu plată anuală, scris într-un singur fel oriunde apare cardul lui, la „Lunar” și la
- * „Anual”: „5 € + TVA /lună” și „Facturat anual, 60 €/an + TVA”. `null` la planurile care au și plată lunară.
+ * „Anual”: „5 €”, „+ TVA pe lună” și „Facturat anual: 60 € + TVA pe an”. `null` la planurile care au și plată lunară.
  */
 export function planFixedPrice(plan?: string | null): { amount: number; unit: string; note: string } | null {
   if (planOnlyTerm(plan) !== "12m") return null;
   const price = PLAN_PRICES[normalizePlan(plan)];
-  return { amount: price.annualMonthly, unit: `${PLAN_VAT_NOTE} /lună`, note: `Facturat anual, ${price.annualMonthly * 12} €/an ${PLAN_VAT_NOTE}` };
+  return { amount: price.annualMonthly, unit: planAmountParts(price.annualMonthly, "lună").unit, note: planAnnualBilledLabel(price.annualMonthly) };
+}
+
+export type PlanPeriod = "lună" | "an";
+
+/**
+ * Cele două bucăți ale unei sume, pentru cardurile care scriu cifra mare și restul mic: „30 €” și „+ TVA pe lună”.
+ * Orice sumă a unui plan, în platformă, pe site, la înscriere și în emailuri, trece pe aici (TX4).
+ */
+export function planAmountParts(amount: number, period: PlanPeriod): { value: string; unit: string } {
+  return { value: `${thousands(amount)} €`, unit: `${PLAN_VAT_NOTE} pe ${period}` };
 }
 
 /**
- * O sumă a unui plan, scrisă la fel în toată platforma: „30 € + TVA pe lună”, „1.200 € + TVA pe an”.
+ * O sumă a unui plan, scrisă la fel peste tot: „30 € + TVA pe lună”, „1.200 € + TVA pe an”.
  * Sumele din `PLAN_PRICES` și `LEGACY_PLAN_PRICES` nu includ TVA, de aceea mențiunea stă la fiecare sumă.
  */
-export function planAmountLabel(amount: number, period: "lună" | "an"): string {
-  return `${thousands(amount)} € ${PLAN_VAT_NOTE} pe ${period}`;
+export function planAmountLabel(amount: number, period: PlanPeriod): string {
+  const parts = planAmountParts(amount, period);
+  return `${parts.value} ${parts.unit}`;
 }
 
 /** „Facturat anual: 180 € + TVA pe an”. */

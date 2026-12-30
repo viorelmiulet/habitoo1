@@ -12,11 +12,11 @@ Alege plata lunară sau anuală. La plata anuală, tariful lunar scade cu 50% la
 
 ## Solo
 
-5 € + TVA/lună
+5 € + TVA pe lună
 
 Un singur cont
 
-Facturat anual, 60 €/an + TVA
+Facturat anual: 60 € + TVA pe an
 
 Pentru agentul imobiliar care lucrează singur și vrea ordine în portofoliu și în clienți.
 
@@ -29,7 +29,7 @@ Pentru agentul imobiliar care lucrează singur și vrea ordine în portofoliu ș
 
 ## Basic
 
-30 € + TVA/lună
+30 € + TVA pe lună
 
 Până la 5 agenți, inclusiv administratorul
 
@@ -48,7 +48,7 @@ Pentru agenții mici care vor ordine în portofoliu și în clienți.
 
 Recomandat
 
-50 € + TVA/lună
+50 € + TVA pe lună
 
 Până la 10 agenți, inclusiv administratorul
 
@@ -65,7 +65,7 @@ Pentru echipe care lucrează zilnic în CRM și au nevoie de pipeline, obiective
 
 ## Unlimited
 
-200 € + TVA/lună
+200 € + TVA pe lună
 
 Agenți fără limită
 
@@ -111,7 +111,7 @@ După aprobarea cererii de înscriere, orice agenție nouă primește 90 de zile
 
 ### Cum funcționează reducerea la plata anuală?
 
-La plata anuală, tariful lunar este cu 50% mai mic la Basic, Pro și Unlimited, dar factura se emite o singură dată, pentru 12 luni: 180 €/an + TVA pentru Basic, 300 €/an + TVA pentru Pro și 1.200 €/an + TVA pentru Unlimited. Solo se plătește o dată pe an: 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an.
+La plata anuală, tariful lunar este cu 50% mai mic la Basic, Pro și Unlimited, dar factura se emite o singură dată, pentru 12 luni: 180 € + TVA pe an pentru Basic, 300 € + TVA pe an pentru Pro și 1.200 € + TVA pe an pentru Unlimited. Solo se plătește o dată pe an: 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an.
 
 ### Ce înseamnă limita de agenți?
 

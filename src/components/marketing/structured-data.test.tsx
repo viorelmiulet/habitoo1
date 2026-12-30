@@ -155,10 +155,10 @@ describe("JSON-LD public", () => {
     const homeFaq = ld(Home).find((x) => x["@type"] === "FAQPage");
     const pricingFaq = ld(Pricing).find((x) => x["@type"] === "FAQPage");
     const text = JSON.stringify([homeFaq, pricingFaq]);
-    expect(text).toContain("Pro la 50 € + TVA/lună");
+    expect(text).toContain("Pro la 50 € + TVA pe lună");
     expect(text).toContain(JSON.stringify(plansOverviewAnswer()).slice(1, -1));
     expect(text).toContain(JSON.stringify(annualDiscountAnswer()).slice(1, -1));
-    expect(text).toContain("180 €/an + TVA pentru Basic, 300 €/an + TVA pentru Pro și 1.200 €/an + TVA pentru Unlimited");
+    expect(text).toContain("180 € + TVA pe an pentru Basic, 300 € + TVA pe an pentru Pro și 1.200 € + TVA pe an pentru Unlimited");
     expect(text).not.toMatch(/Pro la 40 €|240\s*€\/an|600\s*€\/an|3 agenți/);
   });
 

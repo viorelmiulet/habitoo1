@@ -40,7 +40,7 @@ describe("planurile noi", () => {
     expect([planTermRefusal("solo", "12m"), planTermRefusal("solo", "trial_90d"), planTermRefusal("basic", "30d"), planTermRefusal("solo", null)]).toEqual([null, null, null, null]);
   });
   it("AB5: Solo are un singur preț și un singur termen; celelalte planuri le păstrează pe ale lor", () => {
-    expect(planFixedPrice("solo")).toEqual({ amount: 5, unit: "+ TVA /lună", note: "Facturat anual, 60 €/an + TVA" });
+    expect(planFixedPrice("solo")).toEqual({ amount: 5, unit: "+ TVA pe lună", note: "Facturat anual: 60 € + TVA pe an" });
     expect([planFixedPrice("basic"), planFixedPrice("pro"), planFixedPrice("unlimited")]).toEqual([null, null, null]);
     expect(PLAN_KEYS.map(planOnlyTerm)).toEqual(["12m", null, null, null]);
     // Cererea Solo pleacă anuală din ambele poziții ale comutatorului; la celelalte pleacă termenul ales.

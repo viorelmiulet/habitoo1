@@ -1,4 +1,4 @@
-import { PLAN_AGENT_LIMITS, PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, planAnnualTotal, type PlanKey } from "@/lib/plans";
+import { PLAN_AGENT_LIMITS, PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, planAmountLabel, planAnnualTotal, type PlanKey } from "@/lib/plans";
 import { ANNUAL_DISCOUNT_PERCENT, ANNUAL_ONLY_PLAN_NAMES, DISCOUNT_PLAN_NAMES, PLAN_NAMES_LIST, annualBilledPrice, annualDiscountPercent, planChoiceAnswer } from "./plan-copy";
 
 export type ComparisonFaq = { q: string; a: string };
@@ -137,7 +137,7 @@ export function exampleSentence(c: CostComparison): string {
 
 /** Prețul Habitoo al planului potrivit, în cuvinte; un plan numai cu plată anuală are prețul lui scris ca pe card, fără reducere. */
 export function habitooPriceSentence(c: CostComparison): string {
-  const annual = `${formatEur(c.habitooAnnual)} + TVA pe an`;
+  const annual = planAmountLabel(c.habitooAnnual, "an");
   if (c.habitooMonthly === null) return `${annualBilledPrice(c.plan)}.`;
-  return `${formatEur(c.habitooMonthly)} + TVA pe lună la plata lunară sau ${annual} la plata anuală${c.annualDiscount === null ? "" : `, cu ${c.annualDiscount}% reducere`}.`;
+  return `${planAmountLabel(c.habitooMonthly, "lună")} la plata lunară sau ${annual} la plata anuală${c.annualDiscount === null ? "" : `, cu ${c.annualDiscount}% reducere`}.`;
 }

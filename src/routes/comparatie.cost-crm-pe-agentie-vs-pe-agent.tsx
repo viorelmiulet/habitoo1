@@ -7,6 +7,7 @@ import { useState } from "react";
 import { pageJsonLd } from "@/components/marketing/structured-data";
 import { SITE_URL, publicHead } from "@/components/marketing/public-head";
 import { annualBilledPrice } from "@/lib/marketing/plan-copy";
+import { planAmountLabel, type PlanPeriod } from "@/lib/plans";
 import { CALCULATOR_EXAMPLE, COST_CALCULATOR as P, compareCost, exampleSentence, formatEur } from "@/lib/marketing/comparison-content";
 
 export const Route = createFileRoute("/comparatie/cost-crm-pe-agentie-vs-pe-agent")({
@@ -22,6 +23,13 @@ export const Route = createFileRoute("/comparatie/cost-crm-pe-agentie-vs-pe-agen
 });
 
 const example = compareCost(CALCULATOR_EXAMPLE.agents, CALCULATOR_EXAMPLE.pricePerAgent);
+
+/** Suma unui plan, scrisă de aceeași funcție ca la Abonament; ca până acum, „pe lună”/„pe an” rămâne în afara aldinelor. */
+function PlanSum({ amount, period }: { amount: number; period: PlanPeriod }) {
+  const label = planAmountLabel(amount, period);
+  const cut = label.lastIndexOf(" pe ");
+  return <><strong>{label.slice(0, cut)}</strong>{label.slice(cut)}</>;
+}
 
 function CostCalculatorPage() {
   const [agents, setAgents] = useState<string>(String(CALCULATOR_EXAMPLE.agents));
@@ -48,8 +56,8 @@ function CostCalculatorPage() {
                 {r.habitooMonthly === null || r.habitooAnnualMonthlyBilling === null
                   ? <p><strong>{annualBilledPrice(r.plan)}</strong></p>
                   : <>
-                      <p>Plată lunară: <strong>{formatEur(r.habitooMonthly)} + TVA</strong> pe lună ({formatEur(r.habitooAnnualMonthlyBilling)} + TVA pe an)</p>
-                      <p>Plată anuală{r.annualDiscount === null ? "" : `, −${r.annualDiscount}%`}: <strong>{formatEur(r.habitooAnnual)} + TVA</strong> pe an</p>
+                      <p>Plată lunară: <PlanSum amount={r.habitooMonthly} period="lună" /> ({planAmountLabel(r.habitooAnnualMonthlyBilling, "an")})</p>
+                      <p>Plată anuală{r.annualDiscount === null ? "" : `, −${r.annualDiscount}%`}: <PlanSum amount={r.habitooAnnual} period="an" /></p>
                     </>}
               </div>
             </div>

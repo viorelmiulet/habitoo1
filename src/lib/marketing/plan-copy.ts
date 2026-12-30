@@ -5,15 +5,13 @@
  * care o au (`annualDiscount`), niciodată despre „toate planurile”. Limita de agenți numără și administratorul (AB3):
  * orice limită scrisă aici spune „inclusiv administratorul”.
  */
-import { thousands } from "@/lib/ro-numbers";
 import {
   ADMIN_INCLUDED, PLAN_AGENT_LIMITS, PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, SINGLE_ACCOUNT_LABEL,
-  planAgentLimitLabel, planAnnualTotal, planFixedPrice, planHasSingleAccount, type PlanKey,
+  planAgentLimitLabel, planAmountLabel, planAmountParts, planAnnualBilledLabel, planAnnualTotal, planFixedPrice, planHasSingleAccount, type PlanKey,
 } from "@/lib/plans";
 
 export { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, PLAN_VAT_NOTE, type PlanKey };
 
-const VAT = PLAN_VAT_NOTE;
 const COUNT_WORDS = ["zero", "un", "două", "trei", "patru", "cinci", "șase"];
 
 /** „A, B și C”. */
@@ -61,40 +59,43 @@ export type Cycle = "monthly" | "annual";
  */
 export function planCardPrice(key: PlanKey, cycle: Cycle): { amount: number; unit: string; note: string; discount: number | null } {
   const price = PLAN_PRICES[key];
-  const total = planAnnualTotal(key);
   const fixed = planFixedPrice(key);
-  // Pe site-ul public prețul se scrie „5 € + TVA/lună”, la fel ca la celelalte planuri.
-  if (fixed) return { ...fixed, unit: `${VAT}/lună`, discount: null };
+  if (fixed) return { ...fixed, discount: null };
   if (cycle === "annual") {
     const discount = annualDiscountPercent(key);
+    const billed = planAnnualBilledLabel(price.annualMonthly);
     return {
-      amount: price.annualMonthly, unit: `${VAT}/lună`, discount,
-      note: discount === null || price.monthly === null
-        ? `Facturat anual, ${thousands(total)} €/an ${VAT}`
-        : `Facturat anual, ${thousands(total)} €/an ${VAT}, cu ${discount}% reducere (în loc de ${price.monthly} € ${VAT}/lună)`,
+      amount: price.annualMonthly, unit: planAmountParts(price.annualMonthly, "lună").unit, discount,
+      note: discount === null || price.monthly === null ? billed : `${billed}, cu ${discount}% reducere (în loc de ${planAmountLabel(price.monthly, "lună")})`,
     };
   }
-  return { amount: price.monthly ?? price.annualMonthly, unit: `${VAT}/lună`, note: "Facturat lunar", discount: null };
+  const amount = price.monthly ?? price.annualMonthly;
+  return { amount, unit: planAmountParts(amount, "lună").unit, note: "Facturat lunar", discount: null };
+}
+
+/** Cifra mare a cardului: „30 €”, „1.200 €”. */
+export function planCardAmount(amount: number): string {
+  return planAmountParts(amount, "lună").value;
 }
 
 /** Rândul unui plan în llms.txt și llms-full. */
 export function planLlmsLine(key: PlanKey): string {
   const price = PLAN_PRICES[key];
-  const annual = `${thousands(planAnnualTotal(key))} €/an ${VAT} (${price.annualMonthly} € ${VAT}/lună echivalent)`;
+  const annual = `${planAmountLabel(planAnnualTotal(key), "an")} (${planAmountLabel(price.annualMonthly, "lună")} echivalent)`;
   if (price.monthly === null) return `${PLAN_LABELS[key]}: ${annualBilledPrice(key)}, ${publicPlanSeats(key)}.`;
   const discount = annualDiscountPercent(key);
-  return `${PLAN_LABELS[key]}: ${price.monthly} € ${VAT}/lună, ${publicPlanSeats(key)}; plata anuală: ${annual}${discount === null ? "" : `, reducere ${discount}%`}.`;
+  return `${PLAN_LABELS[key]}: ${planAmountLabel(price.monthly, "lună")}, ${publicPlanSeats(key)}; plata anuală: ${annual}${discount === null ? "" : `, reducere ${discount}%`}.`;
 }
 
 /** Prețul unui plan numai anual, cu aceleași cifre ca pe card: „5 € + TVA pe lună, facturat anual, 60 € + TVA pe an”. */
 export function annualBilledPrice(key: PlanKey): string {
-  return `${PLAN_PRICES[key].annualMonthly} € ${VAT} pe lună, facturat anual, ${thousands(planAnnualTotal(key))} € ${VAT} pe an`;
+  return `${planAmountLabel(PLAN_PRICES[key].annualMonthly, "lună")}, facturat anual, ${planAmountLabel(planAnnualTotal(key), "an")}`;
 }
 
-/** „la 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an” pentru un plan numai anual, „la 30 € + TVA/lună” pentru celelalte. */
+/** „5 € + TVA pe lună, facturat anual, 60 € + TVA pe an” pentru un plan numai anual, „30 € + TVA pe lună” pentru celelalte. */
 function headlinePrice(key: PlanKey): string {
   const price = PLAN_PRICES[key];
-  return price.monthly === null ? annualBilledPrice(key) : `${price.monthly} € ${VAT}/lună`;
+  return price.monthly === null ? annualBilledPrice(key) : planAmountLabel(price.monthly, "lună");
 }
 
 /** „Solo se plătește o dată pe an”. */
@@ -114,7 +115,7 @@ export function plansOverviewAnswer(): string {
 export function planCostAnswer(): string {
   const annualOnly = ANNUAL_ONLY_PLAN_KEYS.map((key) => `Planul ${PLAN_LABELS[key]} costă ${annualBilledPrice(key)}, și are ${publicPlanSeats(key)}.`);
   const monthly = PLAN_KEYS.filter((key) => PLAN_PRICES[key].monthly !== null);
-  const prices = monthly.map((key, i) => `${i === 0 ? `Planul ${PLAN_LABELS[key]} costă` : i === monthly.length - 1 ? `iar ${PLAN_LABELS[key]}` : PLAN_LABELS[key]} ${PLAN_PRICES[key].monthly} € ${VAT} pe lună`).join(", ");
+  const prices = monthly.map((key, i) => `${i === 0 ? `Planul ${PLAN_LABELS[key]} costă` : i === monthly.length - 1 ? `iar ${PLAN_LABELS[key]}` : PLAN_LABELS[key]} ${planAmountLabel(PLAN_PRICES[key].monthly ?? 0, "lună")}`).join(", ");
   return [...annualOnly, `${prices}.`, `${agentLimitsSentence()}`, "Detaliile sunt pe pagina Prețuri."].join(" ");
 }
 
@@ -127,19 +128,19 @@ function agentLimitsSentence(): string {
   }).join("; ")}.`;
 }
 
-/** Totalurile anuale ale planurilor cu reducere: „180 €/an + TVA pentru Basic, … și 1.200 €/an + TVA pentru Unlimited”. */
-const discountTotals = (unit: string) => roList(DISCOUNT_PLAN_KEYS.map((key) => `${thousands(planAnnualTotal(key))} ${unit} pentru ${PLAN_LABELS[key]}`));
+/** Totalurile anuale ale planurilor cu reducere: „180 € + TVA pe an pentru Basic, … și 1.200 € + TVA pe an pentru Unlimited”. */
+const discountTotals = () => roList(DISCOUNT_PLAN_KEYS.map((key) => `${planAmountLabel(planAnnualTotal(key), "an")} pentru ${PLAN_LABELS[key]}`));
 
 /** „Cum funcționează reducerea la plata anuală?” (pagina Prețuri). */
 export function annualDiscountAnswer(): string {
   const solo = ANNUAL_ONLY_PLAN_KEYS.map((key) => `${PLAN_LABELS[key]} se plătește o dată pe an: ${annualBilledPrice(key)}.`).join(" ");
-  return `La plata anuală, tariful lunar este cu ${ANNUAL_DISCOUNT_PERCENT}% mai mic la ${DISCOUNT_PLAN_NAMES}, dar factura se emite o singură dată, pentru 12 luni: ${discountTotals(`€/an ${VAT}`)}. ${solo}`;
+  return `La plata anuală, tariful lunar este cu ${ANNUAL_DISCOUNT_PERCENT}% mai mic la ${DISCOUNT_PLAN_NAMES}, dar factura se emite o singură dată, pentru 12 luni: ${discountTotals()}. ${solo}`;
 }
 
 /** „Am reducere dacă plătesc anual?” (întrebările frecvente comune). */
 export function annualDiscountFaqAnswer(): string {
   const solo = ANNUAL_ONLY_PLAN_KEYS.map((key) => `${PLAN_LABELS[key]} se plătește o dată pe an: ${annualBilledPrice(key)}.`).join(" ");
-  return `Da, la ${DISCOUNT_PLAN_NAMES}: la plata anuală tariful lunar este cu ${ANNUAL_DISCOUNT_PERCENT}% mai mic. Factura se emite o singură dată pentru 12 luni: ${discountTotals(`€ ${VAT}`)}. ${solo}`;
+  return `Da, la ${DISCOUNT_PLAN_NAMES}: la plata anuală tariful lunar este cu ${ANNUAL_DISCOUNT_PERCENT}% mai mic. Factura se emite o singură dată pentru 12 luni: ${discountTotals()}. ${solo}`;
 }
 
 /** „Ce înseamnă limita de agenți?” (pagina Prețuri). */

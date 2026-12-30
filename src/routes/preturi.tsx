@@ -9,7 +9,7 @@ import { pageJsonLd, planOffersJsonLd } from "@/components/marketing/structured-
 import { publicHead } from "@/components/marketing/public-head";
 import { heroParts } from "@/lib/marketing/answer-content";
 import { PAGE_COVERS } from "@/lib/marketing/page-covers";
-import { PLAN_LABELS, PRICING_INTRO, agentLimitAnswer, annualDiscountAnswer, capitalized, planCardPrice, publicPlanSeats, type Cycle, type PlanKey } from "@/lib/marketing/plan-copy";
+import { PLAN_LABELS, PRICING_INTRO, agentLimitAnswer, annualDiscountAnswer, capitalized, planCardAmount, planCardPrice, publicPlanSeats, type Cycle, type PlanKey } from "@/lib/marketing/plan-copy";
 import { cn } from "@/lib/utils";
 import { Stagger, SwapText } from "@/components/motion";
 import { useInViewOnce } from "@/components/motion/use-in-view-once";
@@ -140,7 +140,7 @@ function PlanCard({ plan: p, cycle }: { plan: (typeof plans)[number]; cycle: Cyc
         {p.featured ? <span className="sp-rec">Recomandat</span> : null}
       </div>
       <p className="sp-price">
-        <strong className="font-display"><SwapText value={`${shown.amount} €`} /></strong>{" "}
+        <strong className="font-display"><SwapText value={planCardAmount(shown.amount)} /></strong>{" "}
         <span><SwapText cross={false} value={shown.unit} /></span>
       </p>
       <p>{capitalized(publicPlanSeats(p.key))}</p>

@@ -29,6 +29,8 @@ import {
   PLAN_PRICES,
   normalizePlan,
   planAgentLimitLabel,
+  planAmountParts,
+  planAnnualBilledLabel,
   planFixedPrice,
   planRequestTerm,
   planTermRefusal,
@@ -392,6 +394,7 @@ function OnboardingPage() {
               const price = term === "12m" ? PLAN_PRICES[k].annualMonthly : PLAN_PRICES[k].monthly;
               // Solo arată același preț la „Lunar” și la „Anual”.
               const fixed = planFixedPrice(k);
+              const shown = planAmountParts(fixed?.amount ?? price ?? PLAN_PRICES[k].annualMonthly, "lună");
               return (
                 <button
                   key={k}
@@ -406,23 +409,16 @@ function OnboardingPage() {
                   )}
                 >
                   <p className="text-sm font-semibold">{PLAN_LABELS[k]}</p>
-                  {fixed ? (
-                    <p className="mt-1 text-lg font-semibold">
-                      {fixed.amount} €
-                      <span className="text-xs font-medium text-muted-foreground"> {fixed.unit}</span>
-                    </p>
-                  ) : (
-                    <p className="mt-1 text-lg font-semibold">
-                      {price}€
-                      <span className="text-xs font-medium text-muted-foreground"> + TVA/lună</span>
-                    </p>
-                  )}
+                  <p className="mt-1 text-lg font-semibold">
+                    {shown.value}
+                    <span className="text-xs font-medium text-muted-foreground"> {shown.unit}</span>
+                  </p>
                   <p className="mt-1 text-xs text-muted-foreground">{planAgentLimitLabel(k)}</p>
                   {fixed ? (
                     <p className="mt-1 text-xs text-muted-foreground">{fixed.note}</p>
                   ) : term === "12m" ? (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      facturat anual, {PLAN_PRICES[k].annualMonthly * 12}€/an + TVA{PLAN_PRICES[k].annualDiscount ? " · -50%" : ""}
+                      {planAnnualBilledLabel(PLAN_PRICES[k].annualMonthly)}{PLAN_PRICES[k].annualDiscount ? " · -50%" : ""}
                     </p>
                   ) : null}
                 </button>

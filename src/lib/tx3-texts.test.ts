@@ -123,9 +123,9 @@ describe("Agenții partenere: profilul public", () => {
 describe("data „Actualizat”", () => {
   it("se schimbă numai pe paginile cu text schimbat la TX1 și acum", () => {
     expect([TX1_REVISION, TX3_REVISION]).toEqual(["2026-12-29", "2026-12-30"]);
-    for (const path of ["/", "/functionalitati", "/preturi", "/integrari", "/dezvoltatori", "/aplicatie-mobila", "/intrebari-frecvente", "/comparatie", "/alternative", "/termeni", "/anunturi-proprietari", "/analiza-comparativa-de-piata", "/functionalitati/proprietati", "/integrari/storia"]) expect(contentModified(path), path).toBe(TX1_REVISION);
+    for (const path of ["/functionalitati", "/integrari", "/dezvoltatori", "/aplicatie-mobila", "/comparatie", "/alternative", "/termeni", "/anunturi-proprietari", "/analiza-comparativa-de-piata", "/functionalitati/proprietati", "/integrari/storia"]) expect(contentModified(path), path).toBe(TX1_REVISION);
     for (const path of ["/agentii", "/integrari/imobiliare-ro"]) expect(contentModified(path), path).toBe(TX3_REVISION);
-    expect(Object.entries({ ...CONTENT_MODIFIED, ...SLUG_PAGE_MODIFIED }).filter(([, date]) => date === TX3_REVISION).map(([path]) => path).sort()).toEqual(["/agentii", "/integrari/imobiliare-ro"]);
+    expect(Object.entries({ ...CONTENT_MODIFIED, ...SLUG_PAGE_MODIFIED }).filter(([, date]) => date === TX3_REVISION).map(([path]) => path).sort()).toEqual(["/", "/agentii", "/comparatie/cost-crm-pe-agentie-vs-pe-agent", "/integrari/imobiliare-ro", "/intrebari-frecvente", "/preturi"]); // cu paginile de la TX4
   });
   it("paginile neatinse își păstrează data", () => {
     expect(contentModified("/despre")).toBe("2026-09-27");

@@ -32,7 +32,7 @@ const metaContent = (h: Head, key: string) => h.meta.find((m) => m["name"] === k
 describe("prețurile abonamentelor au „+ TVA” pe site-ul public", () => {
   it("regula de verificare prinde un preț fără TVA", () => {
     expect(missingVat("Basic la 30 €/lună și 180 €/an")).toHaveLength(2);
-    expect(missingVat("Basic la 30 € + TVA/lună și 180 €/an + TVA")).toHaveLength(0);
+    expect(missingVat("Basic la 30 € + TVA pe lună și 180 € + TVA pe an")).toHaveLength(0);
     expect(missingVat("Solo la 60 € pe an")).toHaveLength(1);
     expect(missingVat("Solo la 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an")).toHaveLength(0);
   });
@@ -44,7 +44,7 @@ describe("prețurile abonamentelor au „+ TVA” pe site-ul public", () => {
     expect(missingVat(description)).toEqual([]);
     expect(metaContent(h, "og:description")).toBe(description);
     const faq = h.scripts.map((s) => s.children).join("\n");
-    expect(faq).toContain("180 €/an + TVA pentru Basic, 300 €/an + TVA pentru Pro și 1.200 €/an + TVA pentru Unlimited");
+    expect(faq).toContain("180 € + TVA pe an pentru Basic, 300 € + TVA pe an pentru Pro și 1.200 € + TVA pe an pentru Unlimited");
     expect(faq).toContain("Solo se plătește o dată pe an: 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an.");
     expect(missingVat(faq)).toEqual([]);
   });
@@ -54,7 +54,7 @@ describe("prețurile abonamentelor au „+ TVA” pe site-ul public", () => {
     for (const key of PLAN_KEYS) expect(html.replace(/<[^>]+>/g, "")).toContain(`${planCardPrice(key, "monthly").amount} € ${planCardPrice(key, "monthly").unit}`);
     expect(missingVat(html.replace(/<[^>]+>/g, " "))).toEqual([]);
     const scripts = head(Home).scripts.map((s) => s.children).join("\n");
-    expect(scripts).toContain("Pro la 50 € + TVA/lună");
+    expect(scripts).toContain("Pro la 50 € + TVA pe lună");
     expect(scripts).toContain("Solo la 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an");
     expect(missingVat(scripts)).toEqual([]);
   });
@@ -62,27 +62,27 @@ describe("prețurile abonamentelor au „+ TVA” pe site-ul public", () => {
   it("întrebările frecvente comune", () => {
     const text = JSON.stringify(PUBLIC_FAQ_GROUPS);
     expect(text).toContain("30 € + TVA pe lună");
-    expect(text).toContain("180 € + TVA pentru Basic");
+    expect(text).toContain("180 € + TVA pe an pentru Basic");
     expect(text).toContain("Planul Solo costă 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an");
     expect(missingVat(text)).toEqual([]);
   });
 
   it.each(["src/lib/marketing/content/preturi.md", "src/lib/marketing/content/home.md"])("conținutul extras %s", (path) => {
     const text = read(path);
-    expect(text).toContain("50 € + TVA/lună");
-    expect(text).toMatch(/5 € \+ TVA\/lună\n\n[Uu]n singur cont\n\nFacturat anual, 60 €\/an \+ TVA\n/); // SP5: ordinea paginii
+    expect(text).toContain("50 € + TVA pe lună");
+    expect(text).toMatch(/5 € \+ TVA pe lună\n\n[Uu]n singur cont\n\nFacturat anual: 60 € \+ TVA pe an\n/); // SP5: ordinea paginii
     expect(text).not.toContain("+ TVA /an");
     expect(missingVat(text)).toEqual([]);
   });
 
   it("llms.txt și llms-full.txt", () => {
     const llms = buildLlmsTxt([], new Date("2026-12-04T12:00:00Z"), false, null);
-    expect(llms).toContain("Basic: 30 € + TVA/lună");
+    expect(llms).toContain("Basic: 30 € + TVA pe lună");
     expect(llms).toContain("Solo: 5 € + TVA pe lună, facturat anual, 60 € + TVA pe an");
     expect(missingVat(llms)).toEqual([]);
     const full = buildLlmsFullTxt();
-    expect(full).toContain("Basic: 30 € + TVA/lună, până la 5 agenți, inclusiv administratorul; plata anuală: 180 €/an + TVA");
-    expect(full).toContain("Unlimited: 200 € + TVA/lună, agenți fără limită; plata anuală: 1.200 €/an + TVA");
+    expect(full).toContain("Basic: 30 € + TVA pe lună, până la 5 agenți, inclusiv administratorul; plata anuală: 180 € + TVA pe an");
+    expect(full).toContain("Unlimited: 200 € + TVA pe lună, agenți fără limită; plata anuală: 1.200 € + TVA pe an");
     expect(full).toMatch(/Cu Habitoo \w+: [\d.]+ € \+ TVA pe lună la plata lunară sau [\d.]+ € \+ TVA pe an/);
     // Exemplul calculatorului conține și prețul pe agent al altui CRM, care nu este un preț Habitoo.
     const habitooOnly = full.replace(/Exemplu: .*?(?=Cu Habitoo)/g, "");

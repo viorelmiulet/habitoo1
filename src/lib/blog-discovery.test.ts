@@ -71,8 +71,8 @@ describe("llms public", () => {
   it.each(PLAN_KEYS)("keeps %s prices and seats synchronized with the price page", (key) => {
     const price = PLAN_PRICES[key];
     expect(build()).toContain(`- ${planLlmsLine(key)}`);
-    expect(build()).toContain(price.monthly === null ? `${PLAN_LABELS[key]}: ${price.annualMonthly} € + TVA pe lună, facturat anual, ${price.annualMonthly * 12} € + TVA pe an, ${publicPlanSeats(key)}.` : `${PLAN_LABELS[key]}: ${price.monthly} € + TVA/lună, ${publicPlanSeats(key)}`);
-    if (price.monthly !== null) expect(build()).toContain(`${thousands(price.annualMonthly * 12)} €/an + TVA (${price.annualMonthly} € + TVA/lună echivalent)`);
+    expect(build()).toContain(price.monthly === null ? `${PLAN_LABELS[key]}: ${price.annualMonthly} € + TVA pe lună, facturat anual, ${price.annualMonthly * 12} € + TVA pe an, ${publicPlanSeats(key)}.` : `${PLAN_LABELS[key]}: ${price.monthly} € + TVA pe lună, ${publicPlanSeats(key)}`);
+    if (price.monthly !== null) expect(build()).toContain(`${thousands(price.annualMonthly * 12)} € + TVA pe an (${price.annualMonthly} € + TVA pe lună echivalent)`);
     // Reducerea de 50% există numai la planurile cu plată lunară; Solo nu are reducere.
     expect(annualDiscountPercent(key)).toBe(key === "solo" ? null : 50);
   });
