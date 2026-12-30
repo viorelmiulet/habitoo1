@@ -106,7 +106,7 @@ export default function AcpVersionsScreen() {
                 >
                   <View className="flex-row items-center justify-between gap-[8px]">
                     <Text className="flex-1 font-mb text-[16px] leading-[22px] text-foreground">{version.title}</Text>
-                    {version.current ? null : <Text className="font-mb text-[14px] leading-[19px] text-primary">{ACP_OPEN}</Text>}
+                    {version.current ? null : <Text className="font-mb text-[14px] leading-[19px] text-brass-text">{ACP_OPEN}</Text>}
                   </View>
                   <AcpBadges badges={version.badges} />
                   <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{version.line}</Text>

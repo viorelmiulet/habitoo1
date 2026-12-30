@@ -20,7 +20,7 @@ import { agoLabel } from "@/lib/schedule";
 import { call, useTabPadding, whatsapp } from "@/lib/screen";
 import { useStore } from "@/lib/store";
 import { tabAction } from "@/lib/tabs";
-import { brand, useAppColorScheme, useThemeColors } from "@/lib/theme";
+import { useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { whatsappNumber } from "@/lib/whatsapp";
 
@@ -226,7 +226,6 @@ export default function LeadsScreen() {
 }
 
 function FilterChip({ filter, selected, onPress }: { filter: LeadFilter; selected: boolean; onPress: () => void }) {
-  const dark = useAppColorScheme() === "dark";
   const colors = useThemeColors();
   return (
     <Pressable
@@ -240,7 +239,7 @@ function FilterChip({ filter, selected, onPress }: { filter: LeadFilter; selecte
       {filter.count === null ? null : (
         <Text
           className={cn("text-[14px] leading-[19px]", selected ? "font-mb" : "font-ms")}
-          style={{ color: selected ? (dark ? colors.primaryForeground : brand.brass) : colors.mutedForeground }}
+          style={{ color: selected ? colors.primaryForeground : colors.mutedForeground }}
         >
           {filter.count}
         </Text>

@@ -96,7 +96,7 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
   const percent = Math.round(value * 100);
   return (
     <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: percent }} className="h-[6px] overflow-hidden rounded-full bg-muted">
-      <View className="h-[6px] rounded-full bg-primary" style={{ width: `${percent}%` }} />
+      <View className="h-[6px] rounded-full bg-brass-text" style={{ width: `${percent}%` }} />
     </View>
   );
 }

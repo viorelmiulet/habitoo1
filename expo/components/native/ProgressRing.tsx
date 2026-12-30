@@ -41,7 +41,7 @@ export function ProgressRing({
   const theme = useThemeColors();
   const dark = useAppColorScheme() === "dark";
   const reduce = useReduceMotion();
-  const tone = color ?? theme.primary;
+  const tone = color ?? theme.brassText;
   const r = (size - stroke) / 2;
   const mid = size / 2;
   const around = 2 * Math.PI * r;

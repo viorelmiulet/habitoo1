@@ -41,7 +41,7 @@ export function StepHeader({ steps, index }: { steps: readonly StepKey[]; index:
     <View className="gap-[8px]" accessibilityRole="header" accessibilityLabel={`${stepLabel(steps, index)}: ${STEP_TITLES[steps[index]!]}`}>
       <View className="flex-row gap-[4px]">
         {steps.map((step, i) => (
-          <View key={step} className={cn("h-[4px] flex-1 rounded-full", i <= index ? "bg-primary" : "bg-secondary")} />
+          <View key={step} className={cn("h-[4px] flex-1 rounded-full", i <= index ? "bg-brass-text" : "bg-secondary")} />
         ))}
       </View>
       <Text className="font-ms text-[13px] leading-[18px] text-muted-foreground">{stepLabel(steps, index)}</Text>

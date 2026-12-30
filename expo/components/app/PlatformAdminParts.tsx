@@ -124,7 +124,7 @@ export function ChoiceSheet({ title, choices, onPick, onCancel }: { title: strin
                 >
                   <View className="flex-row items-center gap-[8px]">
                     <Text className={cn("flex-1 font-mb text-[15px] leading-[21px]", choice.refusal ? "text-muted-foreground" : "text-foreground")}>{choice.label}</Text>
-                    {choice.current ? <Text className="font-mb text-[12px] leading-[16px] text-primary">Acum</Text> : null}
+                    {choice.current ? <Text className="font-mb text-[12px] leading-[16px] text-foreground dark:text-brass-text">Acum</Text> : null}
                   </View>
                   {choice.detail ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{choice.detail}</Text> : null}
                   {choice.refusal ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{choice.refusal}</Text> : null}

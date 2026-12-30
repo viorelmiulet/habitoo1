@@ -10,7 +10,7 @@ import type { ToggleProps } from "./types";
 /** A Material 3 switch row: the whole row toggles, with a ripple, and TalkBack reads it as one switch. */
 export function Toggle({ label, detail, value, onChange, disabled, tint }: ToggleProps) {
   const c = useThemeColors();
-  const tone = tint ?? c.primary;
+  const tone = tint ?? c.brassText;
   const flip = () => {
     if (disabled) return;
     const next = !value;

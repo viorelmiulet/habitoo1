@@ -24,7 +24,7 @@ export function SwipeList<T>({ data, keyExtractor, renderRow, rowLabel, onDelete
           </Text>
           {screenAction ? (
             <Pressable accessibilityRole="button" onPress={screenAction.onPress} style={{ minHeight: 44, justifyContent: "center" }} className="active:opacity-60">
-              <Text style={{ fontSize: 17, color: c.primary }}>{screenAction.label}</Text>
+              <Text style={{ fontSize: 17, color: c.brassText }}>{screenAction.label}</Text>
             </Pressable>
           ) : null}
         </View>

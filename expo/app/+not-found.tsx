@@ -13,7 +13,7 @@ export default function NotFoundScreen() {
         </Text>
         <Link href="/" asChild>
           <Pressable className="min-h-[44px] min-w-[44px] items-center justify-center px-4">
-            <Text className="text-primary underline">Go to home screen</Text>
+            <Text className="text-brass-text underline">Go to home screen</Text>
           </Pressable>
         </Link>
       </View>

@@ -114,7 +114,7 @@ export function SignHere({ party, stage, problem, onOpen, onCancel, onBack }: { 
       <View accessibilityViewIsModal className="flex-1 bg-background" style={{ paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20 }}>
         <View className="flex-1 justify-center gap-[12px] px-[20px]" style={readable}>
           <View className="h-[56px] w-[56px] items-center justify-center rounded-full bg-primary/15">
-            <Icon name={back ? "check" : "doc"} size={26} color={colors.primary} weight={2} />
+            <Icon name={back ? "check" : "doc"} size={26} color={colors.brassText} weight={2} />
           </View>
           <Text accessibilityRole="header" className="font-mx tracking-[-0.7px] text-[28px] leading-[34px] text-foreground">
             {back ? HANDBACK_TITLE : handoverTitle(party)}

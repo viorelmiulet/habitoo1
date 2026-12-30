@@ -16,7 +16,7 @@ function clock(ms: number) {
 export function Meter({ value = 0, min = 0, max = 1, label, valueText, kind = "bar", ringText, color, timer, bare }: MeterProps) {
   const c = useThemeColors();
   const dark = useAppColorScheme() === "dark";
-  const tone = color ?? c.primary;
+  const tone = color ?? c.brassText;
   const span = timer ? Math.max(1, timer.to.getTime() - timer.from.getTime()) : 0;
   const now = useNow(timer ? Math.min(1000, Math.max(100, Math.round(span / 400))) : "hour");
   const left = timer ? Math.min(Math.max(timer.to.getTime() - now.getTime(), 0), span) : 0;

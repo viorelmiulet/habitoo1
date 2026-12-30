@@ -2,15 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
-/* RGB channels so tailwind.config.ts can add alpha; lib/theme.ts mirrors them as hex. Habitoo: navy enamel, brass and cool window grey. */
+/* GB1: `primary` is the brass of the main buttons in both appearances, with navy lettering; brass is never lettering,
+   a symbol or an outline on a light ground: `brass-text` is. `bubble` is the sender's side of a conversation.
+   RGB channels so tailwind.config.ts can add alpha; lib/theme.ts mirrors them as hex. Habitoo: navy enamel, brass and cool window grey. */
 @layer base {
   :root {
     --background: 242 244 246;
     --foreground: 14 30 43;
     --card: 255 255 255;
     --card-foreground: 14 30 43;
-    --primary: 14 30 43;
-    --primary-foreground: 255 255 255;
+    --primary: 214 168 90;
+    --primary-foreground: 14 30 43;
     --secondary: 228 232 236;
     --secondary-foreground: 14 30 43;
     --muted: 228 232 236;
@@ -20,6 +22,8 @@
     --border: 221 226 231;
     --input: 228 232 236;
     --plate: 14 30 43;
+    --bubble: 14 30 43;
+    --bubble-foreground: 255 255 255;
     --brass-text: 138 99 36;
   }
 
@@ -39,6 +43,8 @@
     --border: 49 74 94;
     --input: 39 61 79;
     --plate: 30 49 65;
+    --bubble: 214 168 90;
+    --bubble-foreground: 14 30 43;
     --brass-text: 214 168 90;
   }
 }

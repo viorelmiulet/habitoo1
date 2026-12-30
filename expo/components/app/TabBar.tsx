@@ -96,7 +96,7 @@ function PlatformTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const item = (spec: (typeof PLATFORM_BAR)[number]) => {
     const screen = spec.screen;
     const selected = screen === null && onHome;
-    const tint = selected ? colors.primary : chrome.quiet;
+    const tint = selected ? chrome.tab : chrome.quiet;
     return (
       <Pressable
         key={spec.key}
@@ -157,7 +157,7 @@ function AgencyTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabB
     if (!route || !spec) return <View key={name} className="flex-1" />;
     const focused = state.routes[state.index]?.key === route.key;
     const { options } = descriptors[route.key];
-    const tint = focused ? colors.primary : chrome.quiet;
+    const tint = focused ? chrome.tab : chrome.quiet;
     const badge = name === "leads" ? newLeads : null;
     const onPress = () => {
       const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });

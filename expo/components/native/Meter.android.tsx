@@ -75,7 +75,7 @@ export function Meter({
   const m = useMaterial();
   const dark = useAppColorScheme() === "dark";
   const reduce = useReduceMotion();
-  const tone = color ?? c.primary;
+  const tone = color ?? c.brassText;
   const track = /^#[0-9a-f]{6}$/i.test(tone) ? tone + (dark ? "47" : "2e") : m?.secondaryContainer;
 
   const span = timer ? Math.max(1, timer.to.getTime() - timer.from.getTime()) : 0;

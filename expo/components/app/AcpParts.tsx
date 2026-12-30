@@ -51,7 +51,7 @@ export function AcpResult({ result }: { result: AcpDetail["result"] }) {
       {result.map((item) => (
         <View key={item.label} accessible accessibilityLabel={[item.label, item.value, item.hint].filter(Boolean).join(", ")} className="gap-[2px] rounded-[18px] bg-card p-[14px]">
           <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{item.label}</Text>
-          <Text className={item.strong ? "font-mx tracking-[-0.75px] text-[30px] leading-[36px] text-primary" : "font-mx tracking-[-0.5px] text-[20px] leading-[26px] text-foreground"} adjustsFontSizeToFit={item.strong} numberOfLines={item.strong ? 1 : 2}>
+          <Text className={item.strong ? "font-mx tracking-[-0.75px] text-[30px] leading-[36px] text-brass-text" : "font-mx tracking-[-0.5px] text-[20px] leading-[26px] text-foreground"} adjustsFontSizeToFit={item.strong} numberOfLines={item.strong ? 1 : 2}>
             {item.value}
           </Text>
           {item.hint ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{item.hint}</Text> : null}
@@ -97,7 +97,7 @@ export function AcpChart({ chart }: { chart: AcpDetail["chart"] }) {
             <Text className="font-ms text-[13px] leading-[18px] text-foreground">{row.value}</Text>
           </View>
           <View className="h-[8px] overflow-hidden rounded-full bg-muted">
-            <View className="h-[8px] rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, row.share))}%` }} />
+            <View className="h-[8px] rounded-full bg-brass-text" style={{ width: `${Math.max(0, Math.min(100, row.share))}%` }} />
           </View>
         </View>
       ))}
@@ -116,7 +116,7 @@ function SmallButton({ label, onPress, disabled, strong }: { label: string; onPr
       className={cn("min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-[14px] active:opacity-70", strong ? "bg-primary/15" : "bg-secondary")}
       style={disabled ? { opacity: 0.5 } : undefined}
     >
-      <Text className={cn("font-mb text-[14px] leading-[19px]", strong ? "text-primary" : "text-foreground")}>{label}</Text>
+      <Text className={cn("font-mb text-[14px] leading-[19px]", strong ? "text-foreground dark:text-brass-text" : "text-foreground")}>{label}</Text>
     </Pressable>
   );
 }
@@ -248,7 +248,7 @@ export function AcpChoice({ label, detail, on, onPress }: { label: string; detai
       }}
       className="min-h-[56px] flex-row items-center gap-[12px] rounded-[14px] bg-card px-[14px] py-[10px] active:opacity-70"
     >
-      <View className={cn("h-[22px] w-[22px] items-center justify-center rounded-full border-[1.5px]", on ? "border-primary" : "border-border")}>{on ? <View className="h-[12px] w-[12px] rounded-full bg-primary" /> : null}</View>
+      <View className={cn("h-[22px] w-[22px] items-center justify-center rounded-full border-[1.5px]", on ? "border-brass-text" : "border-border")}>{on ? <View className="h-[12px] w-[12px] rounded-full bg-brass-text" /> : null}</View>
       <View className="min-w-0 flex-1">
         <Text className="font-ms text-[15px] leading-[20px] text-foreground" numberOfLines={2}>
           {label}

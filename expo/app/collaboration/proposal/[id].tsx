@@ -157,8 +157,8 @@ export default function CollaborationProposalScreen() {
                 <Text className="font-m dark:font-ms text-[12px] leading-[16px] text-muted-foreground">
                   {item.mine ? "Tu" : (item.senderName ?? "Utilizator")} · {item.agencyName} · {collabTime(item.createdAt, now)}
                 </Text>
-                <View className={cn("mt-[4px] max-w-[85%] rounded-[16px] px-[14px] py-[10px]", item.mine ? "bg-primary" : "bg-card")}>
-                  <Text selectable className={cn("font-m text-[15px] leading-[21px]", item.mine ? "text-primary-foreground" : "text-foreground")}>
+                <View className={cn("mt-[4px] max-w-[85%] rounded-[16px] px-[14px] py-[10px]", item.mine ? "bg-bubble" : "bg-card")}>
+                  <Text selectable className={cn("font-m text-[15px] leading-[21px]", item.mine ? "text-bubble-foreground" : "text-foreground")}>
                     {item.body}
                   </Text>
                 </View>

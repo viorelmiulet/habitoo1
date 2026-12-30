@@ -93,7 +93,7 @@ export function OwnerPlacePicker({ value, onChange, onDone }: { value: PickedPla
                     onPress={() => onChange(togglePlace(value, item))}
                     className="min-h-[56px] flex-1 flex-row items-center gap-[12px] py-[6px] active:opacity-70"
                   >
-                    <View className={cn("h-[28px] w-[28px] items-center justify-center rounded-full border", on ? "border-primary bg-primary" : "border-border bg-card")}>
+                    <View className={cn("h-[28px] w-[28px] items-center justify-center rounded-full border", on ? "border-brass-text bg-primary" : "border-border bg-card")}>
                       {on ? <Icon name="check" size={16} color={colors.primaryForeground} weight={2.6} /> : null}
                     </View>
                     <View className="min-w-0 flex-1">

@@ -27,7 +27,7 @@ export function NotificationPrimer({ when, symbol, title, body, onAnswer }: Noti
     <Host style={styles.host}>
       <BottomSheet isPresented={primer.open} onIsPresentedChange={primer.setOpen} onDismiss={primer.onDismissed} fitToContents>
         <VStack spacing={14} modifiers={[padding({ horizontal: 28, top: 40, bottom: 12 }), presentationDragIndicator("visible")]}>
-          <Image systemName={symbol} size={46} color={c.primary} />
+          <Image systemName={symbol} size={46} color={c.brassText} />
           <Text modifiers={[font({ textStyle: "title2", weight: "bold" }), multilineTextAlignment("center")]}>{title}</Text>
           <Text
             modifiers={[
@@ -39,7 +39,7 @@ export function NotificationPrimer({ when, symbol, title, body, onAnswer }: Noti
           >
             {body}
           </Text>
-          <Button onPress={primer.onContinue} modifiers={[buttonStyle("borderedProminent"), controlSize("large"), tint(c.primary)]}>
+          <Button onPress={primer.onContinue} modifiers={[buttonStyle("borderedProminent"), controlSize("large"), tint(c.brassText)]}>
             <Text modifiers={[font({ textStyle: "headline" }), frame({ maxWidth: 10_000 })]}>Continue</Text>
           </Button>
         </VStack>

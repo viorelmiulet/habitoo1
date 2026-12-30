@@ -132,7 +132,7 @@ export default function DevelopmentsScreen() {
                   </Text>
                   {loaded.canResync ? (
                     <Pressable accessibilityRole="button" onPress={() => router.push("/developments/resync")} className="min-h-[44px] justify-center rounded-full bg-primary/15 px-[14px] active:opacity-70">
-                      <Text className="font-mb text-[14px] leading-[19px] text-primary">{DEVELOPMENT_RESYNC_TITLE}</Text>
+                      <Text className="font-mb text-[14px] leading-[19px] text-foreground dark:text-brass-text">{DEVELOPMENT_RESYNC_TITLE}</Text>
                     </Pressable>
                   ) : null}
                 </View>

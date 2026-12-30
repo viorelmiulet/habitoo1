@@ -125,7 +125,7 @@ function ScreenBar({ title, action, offset, titleHeight }: ScreenBarProps) {
   const m = useMaterial();
   const titleStyle = useBarTitleStyle(offset, titleHeight);
   const ink = m?.onSurface ?? c.foreground;
-  const primary = m?.primary ?? c.primary;
+  const primary = m?.primary ?? c.brassText;
   return (
     <View style={{ paddingTop: insets.top, backgroundColor: c.background, zIndex: 1 }}>
       <ScrollFill offset={offset} from={titleHeight} color={inkTint(ink)} />

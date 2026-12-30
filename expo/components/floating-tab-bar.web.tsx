@@ -108,7 +108,7 @@ export function FloatingTabBar({
               const { options } = descriptors[route.key];
               const focused = state.routes[state.index]?.key === route.key;
               const tint = focused
-                ? (options.tabBarActiveTintColor ?? colors.primary)
+                ? (options.tabBarActiveTintColor ?? colors.brassText)
                 : colors.foreground;
               const label =
                 typeof options.tabBarLabel === "string"
@@ -202,7 +202,7 @@ export function FloatingTabBar({
             >
               <SymbolView
                 name={{ web: action.web } as never}
-                tintColor={colors.primary}
+                tintColor={colors.brassText}
                 size={26}
               />
             </Pressable>

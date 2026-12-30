@@ -142,7 +142,7 @@ export default function SubscriptionsScreen() {
 
 function SubscriptionCard({ request, marked, note, busy, onDecide }: { request: PlatformSubscriptionRow; marked: boolean; note: string | null; busy: boolean; onDecide: (decision: PlatformDecision) => void }) {
   return (
-    <View className={cn("gap-[12px] rounded-[20px] border bg-card p-[16px]", marked ? "border-primary" : "border-card")}>
+    <View className={cn("gap-[12px] rounded-[20px] border bg-card p-[16px]", marked ? "border-brass-text" : "border-card")}>
       <View className="gap-[6px]">
         <Text accessibilityRole="header" className="font-mx text-[17px] leading-[23px] text-foreground">
           {request.agencyName}

@@ -37,7 +37,7 @@ export function Meter({
   bare,
 }: MeterProps) {
   const c = useThemeColors();
-  const tone = color ?? c.primary;
+  const tone = color ?? c.brassText;
   const clamped = Math.min(Math.max(value, min), max);
   const share = max > min ? (clamped - min) / (max - min) : 0;
   const shown = valueText ?? `${Math.round(share * 100)}%`;

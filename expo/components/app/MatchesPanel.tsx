@@ -153,7 +153,7 @@ function Gap() {
 function Score({ score, note }: { score: number; note?: string }) {
   return (
     <View className="rounded-full bg-primary/15 px-3 py-1">
-      <Text className="font-mb text-[13px] leading-[18px] text-primary">{note ? `${score}%, ${note}` : `Potrivire ${score}%`}</Text>
+      <Text className="font-mb text-[13px] leading-[18px] text-foreground dark:text-brass-text">{note ? `${score}%, ${note}` : `Potrivire ${score}%`}</Text>
     </View>
   );
 }
@@ -185,7 +185,7 @@ function AlertCard({ alert, onIgnore, onRestore }: { alert: MatchAlert; onIgnore
         onPress={() => router.push(`/request/${alert.requestId}`)}
         className="min-h-[44px] justify-center active:opacity-70"
       >
-        <Text className="font-ms text-[15px] leading-[20px] text-primary">pentru {alert.clientName}</Text>
+        <Text className="font-ms text-[15px] leading-[20px] text-brass-text">pentru {alert.clientName}</Text>
       </Pressable>
       {summary ? (
         <Text variant="caption" className="text-[15px] leading-[20px]">
@@ -238,7 +238,7 @@ function PairCard({ pair, onSave }: { pair: MatchPair; onSave: () => void }) {
         onPress={() => router.push(`/request/${pair.request.id}`)}
         className="min-h-[44px] justify-center active:opacity-70"
       >
-        <Text className="font-ms text-[15px] leading-[20px] text-primary">pentru {who}</Text>
+        <Text className="font-ms text-[15px] leading-[20px] text-brass-text">pentru {who}</Text>
       </Pressable>
       {summary ? (
         <Text variant="caption" className="text-[15px] leading-[20px]">

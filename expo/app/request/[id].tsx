@@ -188,7 +188,7 @@ export default function RequestScreen() {
                   <Text className="flex-1 font-mb text-[17px] leading-[22px]" numberOfLines={1}>
                     {match.property.title}
                   </Text>
-                  <Text className="font-mb text-[15px] leading-[20px] text-primary">{match.score}%</Text>
+                  <Text className="font-mb text-[15px] leading-[20px] text-brass-text">{match.score}%</Text>
                 </View>
                 <Text variant="caption" className="text-[15px] leading-[20px]" numberOfLines={2}>
                   {[price(match.property.price, match.property.deal, match.property.currency), matchSummary(match.reasons, match.misses)].filter(Boolean).join(". ")}

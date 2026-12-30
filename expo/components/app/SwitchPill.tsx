@@ -17,7 +17,7 @@ export function SwitchPill({ value, onChange, label, disabled }: { value: boolea
       className="h-[44px] w-[52px] justify-center"
       style={disabled ? { opacity: 0.5 } : undefined}
     >
-      <View className="h-[32px] w-[52px] rounded-full" style={{ backgroundColor: value ? colors.primary : chrome.ring }}>
+      <View className="h-[32px] w-[52px] rounded-full" style={{ backgroundColor: value ? colors.brassText : chrome.ring }}>
         <View
           className="absolute top-[3px] h-[26px] w-[26px] rounded-full bg-white"
           style={{ left: value ? 23 : 3, shadowColor: brand.navy, shadowOpacity: 0.3, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 }}

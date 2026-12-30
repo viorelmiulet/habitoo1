@@ -229,7 +229,7 @@ function Arrow({ symbol, label, disabled, onPress }: { symbol: "chevron.left" | 
       style={[styles.arrow, { opacity: disabled ? 0.3 : 1 }]}
       className="active:opacity-50"
     >
-      <SymbolView {...symbolProps(symbol, { weight: "semibold" })} size={18} tintColor={c.primary} />
+      <SymbolView {...symbolProps(symbol, { weight: "semibold" })} size={18} tintColor={c.brassText} />
     </Pressable>
   );
 }

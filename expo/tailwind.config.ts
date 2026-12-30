@@ -25,6 +25,7 @@ export default {
         border: semantic("border"),
         input: semantic("input"),
         plate: semantic("plate"),
+        bubble: { DEFAULT: semantic("bubble"), foreground: semantic("bubble-foreground") },
         "brass-text": semantic("brass-text"),
         brass: "#d6a85a",
         "on-plate": "#f2f4f6",

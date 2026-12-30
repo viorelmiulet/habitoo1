@@ -162,7 +162,7 @@ export default function DevelopmentPortalsScreen() {
             </Text>
           ))}
           {why ? <Text className={cn("font-ms text-[14px] leading-[19px]", portal.working ? "text-brass-text" : "text-muted-foreground")}>{why}</Text> : null}
-          {changed ? <Text className="font-ms text-[14px] leading-[19px] text-primary">{ticked ? "Se publică la salvare." : "Se retrage la salvare."}</Text> : null}
+          {changed ? <Text className="font-ms text-[14px] leading-[19px] text-brass-text">{ticked ? "Se publică la salvare." : "Se retrage la salvare."}</Text> : null}
           {portal.error ? (
             <Text selectable className="font-m text-[14px] leading-[19px] text-destructive">
               {portal.error}
@@ -179,12 +179,12 @@ export default function DevelopmentPortalsScreen() {
               if (resume) setAsk({ question: resume.question, run: async () => run(() => store.resumeDevelopmentPortal(id, portal.id), "Reluarea nu a putut fi pornită.") });
             }}
           >
-            <Text className="text-center font-mb text-[14px] leading-[19px] text-primary">{portal.resume.label}</Text>
+            <Text className="text-center font-mb text-[14px] leading-[19px] text-foreground dark:text-brass-text">{portal.resume.label}</Text>
           </Pressable>
         ) : null}
         {portal.link ? (
           <Pressable accessibilityRole="link" className="min-h-[44px] justify-center self-start active:opacity-60" onPress={() => void Linking.openURL(portal.link?.url ?? "").catch(() => undefined)}>
-            <Text className="font-ms text-[15px] leading-[20px] text-primary">{portal.link.label}</Text>
+            <Text className="font-ms text-[15px] leading-[20px] text-brass-text">{portal.link.label}</Text>
           </Pressable>
         ) : null}
       </View>

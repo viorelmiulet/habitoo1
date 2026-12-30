@@ -13,6 +13,8 @@ export const space = { inline: 4, stack: 8, item: 12, inset: 16, margin: 20, gro
 export const hairline = StyleSheet.hairlineWidth;
 
 // Hex mirror of the RGB channels in global.css — change a token in both places.
+// GB1: `primary` is a ground (main buttons, selected filters), brass with navy lettering in both appearances. For lettering,
+// symbols and outlines on a light ground use `brassText` or `foreground`; `bubble` is the sender's side of a conversation.
 // Idea: the agency's brass door plate. Navy enamel carries the next viewing; brass marks the time. Motion verb: slide.
 export const palette = {
   light: {
@@ -20,8 +22,8 @@ export const palette = {
     foreground: "#0e1e2b",
     card: "#ffffff",
     cardForeground: "#0e1e2b",
-    primary: "#0e1e2b",
-    primaryForeground: "#ffffff",
+    primary: "#d6a85a",
+    primaryForeground: "#0e1e2b",
     secondary: "#e4e8ec",
     secondaryForeground: "#0e1e2b",
     muted: "#e4e8ec",
@@ -31,6 +33,8 @@ export const palette = {
     border: "#dde2e7",
     input: "#e4e8ec",
     plate: "#0e1e2b",
+    bubble: "#0e1e2b",
+    bubbleForeground: "#ffffff",
     brassText: "#8a6324",
   },
   dark: {
@@ -49,6 +53,8 @@ export const palette = {
     border: "#314a5e",
     input: "#273d4f",
     plate: "#1e3141",
+    bubble: "#d6a85a",
+    bubbleForeground: "#0e1e2b",
     brassText: "#d6a85a",
   },
 } as const;
@@ -80,12 +86,12 @@ export const tagTones: Record<keyof typeof palette, Record<TagTone, { background
 };
 
 // Values of the approved model that no token carries: the bottom bar's ground, the pill under the selected tab, and
-// the navy-and-brass pair of the „+” and of the account circle, which swaps in the dark appearance. `line`, `quiet` and
+// the brass-and-navy pair of the „+” and of the account circle (GB1: the same in both appearances), `tab` the selected tab's lettering. `line`, `quiet` and
 // `back` are the dividers, the quiet lettering and the „Înapoi” of Acasă, the bottom bar and a function's header: the
 // approved model's in the dark appearance, the tokens' in the light one. Defined only here.
 export const chrome = {
-  light: { bar: "#ffffff", tabPill: "#f6ecd9", accent: "#0e1e2b", onAccent: "#d6a85a", ring: "#8b95a0", grabber: "#c3cbd3", danger: "#f7e1de", raised: "#ffffff", placeholder: "#757575", line: "#dde2e7", quiet: "#56616d", back: "#8a6324" },
-  dark: { bar: "#1a2b3a", tabPill: "#463b25", accent: "#d6a85a", onAccent: "#0e1e2b", ring: "#8b95a0", grabber: "#4a6074", danger: "#4a2a28", raised: "#3a5165", placeholder: "#9aa7b4", line: "#38526a", quiet: "#aebac5", back: "#d6a85a" },
+  light: { bar: "#ffffff", tabPill: "#f6ecd9", accent: "#d6a85a", onAccent: "#0e1e2b", tab: "#0e1e2b", ring: "#8b95a0", grabber: "#c3cbd3", danger: "#f7e1de", raised: "#ffffff", placeholder: "#757575", line: "#dde2e7", quiet: "#56616d", back: "#8a6324" },
+  dark: { bar: "#1a2b3a", tabPill: "#463b25", accent: "#d6a85a", onAccent: "#0e1e2b", tab: "#d6a85a", ring: "#8b95a0", grabber: "#4a6074", danger: "#4a2a28", raised: "#3a5165", placeholder: "#9aa7b4", line: "#38526a", quiet: "#aebac5", back: "#d6a85a" },
 } as const;
 
 // Onest (FN1), one family name per weight (React Native picks a font file by name); the files are in assets/fonts.

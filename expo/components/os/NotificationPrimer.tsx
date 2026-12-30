@@ -18,7 +18,7 @@ export function NotificationPrimer({ when, symbol, title, body, onAnswer }: Noti
     <Modal visible={primer.open} transparent animationType="slide" onRequestClose={close}>
       <Pressable style={styles.scrim} onPress={close} accessibilityLabel="Close" />
       <View style={[styles.sheet, { backgroundColor: c.card }]}>
-        <SymbolView {...symbolProps(symbol)} size={46} tintColor={c.primary} />
+        <SymbolView {...symbolProps(symbol)} size={46} tintColor={c.brassText} />
         <Text style={[styles.title, { color: c.foreground }]}>{title}</Text>
         <Text style={[styles.body, { color: c.mutedForeground }]}>{body}</Text>
         <Pressable accessibilityRole="button" onPress={primer.onContinue} style={[styles.button, { backgroundColor: c.primary }]}>

@@ -47,7 +47,7 @@ export function KpiGrid({ children }: { children: React.ReactNode }) {
 function Track({ share, muted }: { share: number; muted?: boolean }) {
   return (
     <View className="h-[8px] overflow-hidden rounded-full bg-muted">
-      <View className={cn("h-[8px] rounded-full", muted ? "bg-muted-foreground/60" : "bg-primary")} style={{ width: `${barWidth(share)}%` }} />
+      <View className={cn("h-[8px] rounded-full", muted ? "bg-muted-foreground/60" : "bg-brass-text")} style={{ width: `${barWidth(share)}%` }} />
     </View>
   );
 }
@@ -209,7 +209,7 @@ export function GoalCard({ goal, onPress }: { goal: Goal; onPress?: (() => void)
         <ResultStatus label={goal.percent} tone={goal.tone} />
       </View>
       <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: barWidth(goal.pct) }} className="h-[8px] overflow-hidden rounded-full bg-muted">
-        <View className={cn("h-[8px] rounded-full", tone === "success" ? "bg-[#2f8f57] dark:bg-[#5fc08a]" : "bg-primary")} style={{ width: `${barWidth(goal.pct)}%` }} />
+        <View className={cn("h-[8px] rounded-full", tone === "success" ? "bg-[#2f8f57] dark:bg-[#5fc08a]" : "bg-brass-text")} style={{ width: `${barWidth(goal.pct)}%` }} />
       </View>
       <View className="flex-row items-baseline justify-between gap-[8px]">
         <Text className="font-mb text-[14px] leading-[19px] text-foreground">{goal.realized}</Text>
@@ -248,7 +248,7 @@ export function DayInput({ label, value, onChange }: { label: string; value: str
 export function SmallButton({ label, onPress, strong, accessibilityLabel }: { label: string; onPress: () => void; strong?: boolean; accessibilityLabel?: string }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} onPress={onPress} className={cn("min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-[14px] active:opacity-70", strong ? "bg-primary/15" : "bg-secondary")}>
-      <Text className={cn("font-mb text-[14px] leading-[19px]", strong ? "text-primary" : "text-foreground")}>{label}</Text>
+      <Text className={cn("font-mb text-[14px] leading-[19px]", strong ? "text-foreground dark:text-brass-text" : "text-foreground")}>{label}</Text>
     </Pressable>
   );
 }

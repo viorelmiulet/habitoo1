@@ -14,7 +14,7 @@ export function Toggle({ label, detail, value, onChange, disabled, tint }: Toggl
       <NativeToggle
         isOn={value}
         onIsOnChange={onChange}
-        modifiers={[tintModifier(tint ?? c.primary), ...(disabled ? [disabledModifier()] : [])]}
+        modifiers={[tintModifier(tint ?? c.brassText), ...(disabled ? [disabledModifier()] : [])]}
       >
         <VStack alignment="leading" spacing={2}>
           <Text modifiers={[font({ size: 17 }), foregroundStyle(c.foreground)]}>{label}</Text>

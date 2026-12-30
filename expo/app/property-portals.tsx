@@ -18,7 +18,7 @@ import { problemText, useStore } from "@/lib/store";
 import { brand, space, useThemeColors, useWaitingTones } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
-const TONE_CLASS = { good: "text-primary", waiting: "text-foreground", bad: "text-destructive", quiet: "text-muted-foreground" } as const;
+const TONE_CLASS = { good: "text-brass-text", waiting: "text-foreground", bad: "text-destructive", quiet: "text-muted-foreground" } as const;
 
 /** The site's Publicare tab: tick the portals, then "Publică" sends the listing to them in the background. */
 export default function PropertyPortalsScreen() {
@@ -152,7 +152,7 @@ export default function PropertyPortalsScreen() {
             className="min-h-[44px] min-w-[44px] justify-center self-start active:opacity-60"
             onPress={() => setDetails({ name: portal.name, text: note, bad: portal.error !== null })}
           >
-            <Text className="font-ms text-[15px] leading-[20px] text-primary">Detalii</Text>
+            <Text className="font-ms text-[15px] leading-[20px] text-brass-text">Detalii</Text>
           </Pressable>
         ) : null}
         {portal.publicUrl ? (
@@ -162,7 +162,7 @@ export default function PropertyPortalsScreen() {
             className="min-h-[44px] min-w-[44px] justify-center self-start active:opacity-60"
             onPress={() => void Linking.openURL(portal.publicUrl ?? "").catch(() => undefined)}
           >
-            <Text className="font-ms text-[15px] leading-[20px] text-primary">Vezi anunțul</Text>
+            <Text className="font-ms text-[15px] leading-[20px] text-brass-text">Vezi anunțul</Text>
           </Pressable>
         ) : null}
       </View>

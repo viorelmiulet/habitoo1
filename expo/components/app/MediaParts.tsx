@@ -230,7 +230,7 @@ export function PlanRow({ plan, selected, onPress }: { plan: FloorPlan; selected
       accessibilityState={{ selected }}
       accessibilityLabel={`Plan din ${plan.date}, ${plan.statusLabel}`}
       onPress={onPress}
-      className={cn("min-h-[72px] flex-row items-center gap-[12px] rounded-[18px] border bg-card p-[10px] active:opacity-70", selected ? "border-primary" : "border-transparent")}
+      className={cn("min-h-[72px] flex-row items-center gap-[12px] rounded-[18px] border bg-card p-[10px] active:opacity-70", selected ? "border-brass-text" : "border-transparent")}
     >
       <View className="h-[54px] w-[72px] items-center justify-center overflow-hidden rounded-[10px] bg-muted">
         {thumb ? <Image source={{ uri: thumb }} contentFit="cover" style={{ width: "100%", height: "100%" }} /> : null}

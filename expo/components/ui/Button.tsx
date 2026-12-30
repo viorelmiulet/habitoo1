@@ -12,17 +12,18 @@ interface ButtonProps extends PressableProps {
 
 const baseStyles = "min-h-[44px] items-center justify-center rounded-control px-4 py-3";
 
+// GB1: on the brass tint the label is the text color in the light appearance (brass lettering falls under 4.5:1 there).
 // Tinted pressed state stops at 18% in dark mode: the label falls under 4.5:1 on a card beyond that.
 const variantStyles = {
-  default: "bg-primary active:bg-primary/90",
+  default: "bg-primary active:bg-primary/80 dark:active:bg-primary/90",
   tinted: "bg-primary/15 active:bg-primary/20 dark:active:bg-primary/[0.18]",
   ghost: "active:bg-secondary",
 };
 
 const textVariantStyles = {
   default: "font-mb text-primary-foreground",
-  tinted: "font-mb text-primary",
-  ghost: "font-ms text-primary",
+  tinted: "font-mb text-foreground dark:text-brass-text",
+  ghost: "font-ms text-brass-text",
 };
 
 export function Button({ variant = "default", children, className, ...props }: ButtonProps) {

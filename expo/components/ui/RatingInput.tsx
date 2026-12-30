@@ -65,7 +65,7 @@ export function RatingInput({
   describe,
 }: RatingInputProps) {
   const c = useThemeColors();
-  const color = tint ?? c.primary;
+  const color = tint ?? c.brassText;
   const reduceMotion = useReduceMotion();
   const step = half ? 0.5 : 1;
   const pitch = size + gap;

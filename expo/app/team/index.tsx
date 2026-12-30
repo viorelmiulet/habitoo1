@@ -96,7 +96,7 @@ export default function TeamScreen() {
                     </View>
                     {team.seatShare !== null ? (
                       <View accessible={false} className="h-[8px] overflow-hidden rounded-full bg-muted">
-                        <View className="h-[8px] rounded-full bg-primary" style={{ width: `${barWidth(team.seatShare * 100)}%` }} />
+                        <View className="h-[8px] rounded-full bg-brass-text" style={{ width: `${barWidth(team.seatShare * 100)}%` }} />
                       </View>
                     ) : null}
                     {team.upgradeHint ? <Text className="font-m text-[14px] leading-[20px] text-foreground">{team.upgradeHint}</Text> : null}

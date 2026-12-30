@@ -17,7 +17,7 @@ export function Toggle({ label, detail, value, onChange, disabled, tint }: Toggl
         value={value}
         onValueChange={onChange}
         disabled={disabled}
-        trackColor={{ true: tint ?? c.primary }}
+        trackColor={{ true: tint ?? c.brassText }}
       />
     </View>
   );

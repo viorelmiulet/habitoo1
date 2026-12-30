@@ -99,7 +99,7 @@ export function ArgusPlacePicker({ kind, countyId, cityId, value, onChange, onDo
               }}
               className="min-h-[52px] flex-row items-center gap-[12px] border-b border-border active:opacity-70"
             >
-              <View className={cn("h-[28px] w-[28px] items-center justify-center rounded-full border", value.length === 0 ? "border-primary bg-primary" : "border-border bg-card")}>
+              <View className={cn("h-[28px] w-[28px] items-center justify-center rounded-full border", value.length === 0 ? "border-brass-text bg-primary" : "border-border bg-card")}>
                 {value.length === 0 ? <Icon name="check" size={16} color={colors.primaryForeground} weight={2.6} /> : null}
               </View>
               <Text className="flex-1 font-ms text-[16px] leading-[22px] text-foreground">{names.all}</Text>
@@ -119,7 +119,7 @@ export function ArgusPlacePicker({ kind, countyId, cityId, value, onChange, onDo
                   onPress={() => choose(item)}
                   className="min-h-[52px] flex-row items-center gap-[12px] py-[6px] active:opacity-70"
                 >
-                  <View className={cn("h-[28px] w-[28px] items-center justify-center rounded-full border", on ? "border-primary bg-primary" : "border-border bg-card")}>
+                  <View className={cn("h-[28px] w-[28px] items-center justify-center rounded-full border", on ? "border-brass-text bg-primary" : "border-border bg-card")}>
                     {on ? <Icon name="check" size={16} color={colors.primaryForeground} weight={2.6} /> : null}
                   </View>
                   <Text className={cn("flex-1 text-[16px] leading-[22px] text-foreground", on ? "font-mb" : "font-ms")} numberOfLines={2}>

@@ -106,8 +106,8 @@ export function TicketBubble({ message, onOpenImage }: { message: TicketMessage;
       <Text className="font-m dark:font-ms text-[12px] leading-[16px] text-muted-foreground">
         {message.sender} · {ticketTime(message.at, new Date())}
       </Text>
-      <View className={cn("max-w-[88%] rounded-[16px] px-[12px] py-[9px]", own ? "bg-primary" : "bg-card")}>
-        <Text className={cn("font-m text-[15px] leading-[21px]", own ? "text-primary-foreground" : "text-foreground")}>{message.body}</Text>
+      <View className={cn("max-w-[88%] rounded-[16px] px-[12px] py-[9px]", own ? "bg-bubble" : "bg-card")}>
+        <Text className={cn("font-m text-[15px] leading-[21px]", own ? "text-bubble-foreground" : "text-foreground")}>{message.body}</Text>
       </View>
       {message.images.length > 0 ? (
         <View className={cn("max-w-[88%] flex-row flex-wrap gap-[6px]", own ? "justify-end" : undefined)}>
