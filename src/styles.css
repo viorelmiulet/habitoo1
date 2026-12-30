@@ -1056,25 +1056,31 @@ html:not(.public-dark) .mk-logo-dark, html.public-dark .mk-logo-light { display:
 
 /* CR4 — fișa: câmpurile goale din caracteristici au bordură punctată (tema închisă). */
 
-/* CR7: bula Agentului AI. */
-.ai-agent-bubble { position: fixed; right: 12px; bottom: max(calc(env(safe-area-inset-bottom) + 4.5rem), var(--habi-lift, 0px)); z-index: 40; gap: 11px; padding: 0; border: 0; border-radius: 30px; background: var(--habi-b2); color: var(--foreground); font-weight: var(--fw-ui); box-shadow: 0 16px 30px -14px #000b; transition: bottom var(--dur-fast) var(--ease-out); }
-.ai-agent-bubble:hover { background: var(--habi-b2); color: var(--foreground); filter: brightness(1.04); }
-@media (min-width: 768px) { .ai-agent-bubble { padding: 0 22px 0 10px; } }
-/* Butonul comun micșorează orice desen la 16 px; Habi își păstrează mărimea din model. */
-.ai-agent-bubble .habi-seat { height: 48px; }
-.ai-agent-bubble .habi-svg { width: auto; height: 48px; }
-.ai-agent-bubble:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-@media (min-width: 768px) { .ai-agent-bubble { right: 16px; bottom: max(20px, var(--habi-lift, 0px)); } }
-@media (prefers-reduced-motion: reduce) { .ai-agent-bubble { transition: none; } }
-.ai-agent-bubble .habi-breath { border-color: var(--gold); }
-.ai-agent-bubble-dot { background: var(--habi-a); }
+/* RB1 — robotul din colț: Habi ales de utilizator, întreg, fără pastilă, inel sau cerc (modelul „Turul cu Habi”, `.bub`).
+   Mărimea și locul stau în variabile, ca pagina să lase sub ultimul rând exact locul robotului. */
+:root { --habi-w: 92px; --habi-right: 26px; --habi-bottom: 14px; --habi-shade: #0e1e2b47; }
+.dark { --habi-shade: #0007; }
+@media (max-width: 767.98px) { :root { --habi-bottom: calc(env(safe-area-inset-bottom) + 4.5rem); } }
+@media (max-width: 759.98px) { :root { --habi-w: 70px; --habi-right: 12px; } }
+.habi-bub { position: fixed; right: var(--habi-right); bottom: max(var(--habi-bottom), var(--habi-lift, 0px)); z-index: 40; width: var(--habi-w); min-height: 48px; margin: 0; padding: 0; border: 0; border-radius: 22px; background: none; color: var(--foreground); cursor: pointer; filter: drop-shadow(0 12px 14px var(--habi-shade)); transition: transform .2s, bottom var(--dur-fast) var(--ease-out); -webkit-tap-highlight-color: transparent; }
+.habi-bub .habi-svg { width: 100%; height: auto; }
+.habi-bub:active { transform: scale(.95); }
+.habi-bub:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.habi-bub[data-open="true"] { visibility: hidden; }
+.habi-bub-rest { position: fixed; margin: 0; right: 0; bottom: var(--habi-bottom); width: 0; height: 0; visibility: hidden; pointer-events: none; }
+.habi-bub-say { position: absolute; right: calc(100% + 6px); top: 16px; white-space: nowrap; background: var(--habi-b2); border-radius: 16px 16px 4px 16px; padding: 9px 14px; font-weight: var(--fw-ui); font-size: 16px; line-height: 1.3; opacity: 0; transform: translateX(8px); transition: opacity .2s, transform .2s; pointer-events: none; }
+@media (hover: hover) { .habi-bub:hover .habi-bub-say { opacity: 1; transform: none; } }
+.habi-bub:focus-visible .habi-bub-say { opacity: 1; transform: none; }
+/* Ridicarea de 5 px este mișcare: lipsește la „reducere mișcare”. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .habi-bub:hover:not(:active) { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: no-preference) { .habi-bub:focus-visible:not(:active) { transform: translateY(-5px); } }
+/* Pe telefon replica nu apare. */
+@media (max-width: 759.98px), (hover: none) { .habi-bub-say { display: none; } }
+@media (prefers-reduced-motion: reduce) { .habi-bub, .habi-bub-say { transition: none; } .habi-bub:active, .habi-bub-say { transform: none; } }
+/* Ultimul rând al paginii poate fi derulat deasupra robotului (înălțimea desenului = lățimea × 160/130). */
+html[data-habi-corner] .hb-view { padding-bottom: calc(var(--habi-bottom) + var(--habi-w) * 1.2308 + 18px); }
 /* HB1 — locul robotului: violetul iconiței „Habi” din model, la fel în ambele teme. */
 :root { --habi-a: #a78bfa; --habi-b: #6d3fe0; }
-.ai-agent-bubble-dot { position: relative; animation: ai-bubble-pulse calc(var(--dur-base) * 3 + var(--dur-fast)) var(--ease-out) infinite; }
-.ai-agent-bubble-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; pointer-events: none; animation: ds-pulse calc(var(--dur-base) * 3 + var(--dur-fast)) var(--ease-out) infinite; }
-@keyframes ai-bubble-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
-@media (prefers-reduced-motion: reduce) { .ai-agent-bubble-dot, .ai-agent-bubble-dot::after { animation: none; } .ai-agent-bubble-dot::after { opacity: 0; } }
-/* Bara de salvare lipită jos (`data-bottom-save-bar`): bula urcă deasupra ei prin `--habi-lift`, măsurat în AiAgentBubble. */
 
 
 
@@ -1167,7 +1173,6 @@ html:not(.public-dark) .mk-logo-dark, html.public-dark .mk-logo-light { display:
 /* Habi mai viu: bula respiră, inel și puncte cât lucrează, unde la dictare, clipit rar pornit din script. */
 .habi-breath { position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--color-ai); pointer-events: none; opacity: .15; animation: habi-breath calc(var(--dur-slow) * 4) var(--ease-out) infinite alternate; }
 @keyframes habi-breath { from { opacity: .15; transform: none; } to { opacity: .7; transform: scale(1.07); } }
-.ai-agent-bubble[data-busy="true"] .habi-breath { animation: none; }
 .habi-ring { position: absolute; inset: -4px; border-radius: 9999px; border: 2px solid color-mix(in oklab, var(--color-ai) 25%, transparent); border-top-color: var(--color-ai); pointer-events: none; }
 .habi-dots { display: inline-flex; gap: 3px; margin-left: 3px; }
 .habi-dots > span { width: 4px; height: 4px; border-radius: 9999px; background-color: currentColor; animation: habi-dot calc(var(--dur-slow) * 1.5) var(--ease-out) infinite; }

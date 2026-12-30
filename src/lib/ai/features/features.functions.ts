@@ -15,13 +15,15 @@ export const listMyAiFeatures = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<AiFeatureMap> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: profile } = await supabaseAdmin
+    const { data: profile, error } = await supabaseAdmin
       .from("profiles")
       .select("organization_id")
       .eq("id", context.userId)
       .maybeSingle();
-    const { loadAiFeatures } = await import("./features.server");
-    return loadAiFeatures(profile?.organization_id ?? null);
+    const { AiFeaturesReadError, readAiFeatures } = await import("./features.server");
+    // O citire eșuată nu este „totul oprit”: browserul păstrează ultimul răspuns și reîncearcă.
+    if (error) throw new AiFeaturesReadError();
+    return readAiFeatures(profile?.organization_id ?? null);
   });
 
 export type OrganizationAiFeatures = {

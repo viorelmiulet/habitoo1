@@ -15,6 +15,8 @@ export function useAiFeatures() {
   return {
     features,
     isLoading: query.isLoading,
+    /** A sosit cel puțin un răspuns; fără el, „oprit” înseamnă doar „încă nu știm”. */
+    hasAnswer: query.data !== undefined,
     isEnabled: (key: AiFeatureKey) => features[key] === true,
   };
 }

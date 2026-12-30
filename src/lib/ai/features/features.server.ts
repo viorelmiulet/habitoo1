@@ -7,6 +7,45 @@
  */
 import { defaultAiFeatureMap, emptyAiFeatureMap, isAiFeatureKey, type AiFeatureKey, type AiFeatureMap } from "./keys";
 
+/** O citire eșuată a funcțiilor AI; nu spune nimic despre agenție. */
+export class AiFeaturesReadError extends Error {
+  constructor() {
+    super("Funcțiile AI nu au putut fi citite.");
+    this.name = "AiFeaturesReadError";
+  }
+}
+
+/**
+ * Harta funcțiilor așa cum este în baza de date; o citire eșuată aruncă `AiFeaturesReadError`.
+ * Folosită de afișare (meniu, robotul din colț), care trebuie să deosebească „oprit” de „nu am putut citi”.
+ */
+export async function readAiFeatures(organizationId: string | null): Promise<AiFeatureMap> {
+  const map = emptyAiFeatureMap();
+  if (!organizationId) return map;
+
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const org = await supabaseAdmin
+    .from("organizations")
+    .select("ai_enabled,status")
+    .eq("id", organizationId)
+    .maybeSingle();
+  if (org.error) throw new AiFeaturesReadError();
+  const status = (org.data as { status?: string | null } | null)?.status;
+  if (!org.data || status === "suspended" || status === "cancelled" || org.data.ai_enabled !== true) return map;
+
+  const { data, error } = await supabaseAdmin
+    .from("organization_ai_features")
+    .select("feature_key,enabled")
+    .eq("organization_id", organizationId);
+  if (error || !data) throw new AiFeaturesReadError();
+
+  const effective = defaultAiFeatureMap();
+  for (const row of data) {
+    if (isAiFeatureKey(row.feature_key)) effective[row.feature_key] = row.enabled !== false;
+  }
+  return effective;
+}
+
 /** Harta completă a funcțiilor pentru o agenție. */
 export async function loadAiFeatures(organizationId: string | null): Promise<AiFeatureMap> {
   const map = emptyAiFeatureMap();

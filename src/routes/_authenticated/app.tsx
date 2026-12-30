@@ -114,7 +114,7 @@ function AppLayout() {
       {user.role === "agency_admin" && !user.impersonation && user.organization?.ai_enabled ? <AiCreditsBanner /> : null}
       <PageTransition pageKey={pathname}><Outlet /></PageTransition>
       <PortalBulkWatcher />
-      <AiAgentBubble />
+      <AiAgentBubble owner={user.userId} />
       <WhatsappPanelHost />
       {user.role === "agency_admin" && !user.impersonation ? <CompanyAnafSync org={user.organization} /> : null}
     </AppShell>

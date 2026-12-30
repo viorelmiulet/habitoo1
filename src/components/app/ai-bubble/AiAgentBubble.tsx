@@ -1,22 +1,27 @@
 /**
- * Bula asistentului AI: un singur buton, pe orice pagină din /app, care deschide
- * panoul de chat fără să părăsească pagina. Fără asistentul activ pe agenție,
- * bula nu apare.
+ * Robotul din colț (RB1): Habi ales de utilizator, întreg, pe orice pagină din /app; apăsat, deschide
+ * panoul de chat fără să părăsească pagina. Fără asistentul activ pe agenție nu apare.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
 import { useAiFeatures } from "@/hooks/use-ai-features";
 import { assistantPageContext, isLegacyAssistantPath } from "@/lib/ai/assistant/assistant";
 import { AiAssistantPanel } from "./AiAssistantPanel";
 import { MyHabi } from "@/components/habi/habi-look-context";
 import { bubbleLift, measureBars } from "./bubble-lift";
-import { HabiRing, HabiTyping } from "./HabiMotion";
+import { assistantShown, readAssistantSeen, rememberAssistantSeen } from "./assistant-shown";
 import { rememberAssistantPage, setAssistantAvailable, setAssistantOpen, useAssistantBusy, useAssistantOpen } from "./assistant-store";
 
-export function AiAgentBubble() {
+/** Habi salută o singură dată la intrarea în platformă, nu la fiecare pagină sau remontare. */
+let greeted = false;
+/** Doar pentru teste. */
+export function resetHabiGreeting() {
+  greeted = false;
+}
+
+export function AiAgentBubble({ owner }: { /** Utilizatorul conectat; ține minte ultimul răspuns al agenției. */ owner?: string | null }) {
   const location = useLocation();
-  const { isEnabled } = useAiFeatures();
+  const ai = useAiFeatures();
   const open = useAssistantOpen();
   const busy = useAssistantBusy();
   const { pathname, href } = location;
@@ -25,23 +30,47 @@ export function AiAgentBubble() {
     if (!isLegacyAssistantPath(pathname)) rememberAssistantPage(href);
   }, [pathname, href]);
 
-  const enabled = isEnabled("ai_assistant");
+  // Cât răspunsul agenției nu a sosit (încărcare lentă, cerere eșuată), robotul rămâne cum a fost ultima dată.
+  const answered = ai.hasAnswer ?? !ai.isLoading;
+  const answer = ai.isEnabled("ai_assistant");
+  const enabled = assistantShown({ answered, enabled: answer, remembered: readAssistantSeen(owner) });
+  useEffect(() => {
+    if (answered) rememberAssistantSeen(owner, answer);
+  }, [answered, answer, owner]);
   useEffect(() => {
     setAssistantAvailable(enabled);
     return () => setAssistantAvailable(false);
   }, [enabled]);
+  // Paginile lasă loc sub ultimul rând numai cât robotul e pe ecran.
+  useEffect(() => {
+    if (!enabled) return;
+    document.documentElement.setAttribute("data-habi-corner", "");
+    return () => document.documentElement.removeAttribute("data-habi-corner");
+  }, [enabled]);
 
-  // Bula urcă deasupra unei bare de salvare lipite jos; barele apar și dispar odată cu pagina.
+  const [wave, setWave] = useState(() => !greeted);
+  useEffect(() => {
+    if (enabled) greeted = true;
+  }, [enabled]);
+  useEffect(() => {
+    if (busy) setWave(false);
+  }, [busy]);
+
+  // Robotul urcă deasupra unei bare de salvare lipite jos; barele apar și dispar odată cu pagina.
   const ref = useRef<HTMLButtonElement>(null);
+  const restRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!enabled) return;
     let frame = 0;
     const measure = () => {
       frame = 0;
       const el = ref.current;
-      if (!el) return;
+      const mark = restRef.current;
+      if (!el || !mark) return;
       const rect = el.getBoundingClientRect();
-      const lift = bubbleLift(rect, measureBars());
+      // Semnul invizibil stă mereu la locul de odihnă al robotului, oricât ar fi el ridicat acum.
+      const bottom = mark.getBoundingClientRect().top;
+      const lift = bubbleLift({ left: rect.left, right: rect.right, top: bottom - rect.height, bottom }, measureBars(), window.innerHeight);
       const next = lift > 0 ? `${lift}px` : "";
       if (el.style.getPropertyValue("--habi-lift") !== next) {
         if (next) el.style.setProperty("--habi-lift", next);
@@ -55,9 +84,12 @@ export function AiAgentBubble() {
     const observer = new MutationObserver(schedule);
     observer.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", schedule);
+    // La capătul paginii bara își părăsește locul lipit; robotul coboară la loc.
+    window.addEventListener("scroll", schedule, { passive: true, capture: true });
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", schedule);
+      window.removeEventListener("scroll", schedule, { capture: true });
       if (frame) cancelAnimationFrame(frame);
     };
   }, [enabled, pathname]);
@@ -66,26 +98,23 @@ export function AiAgentBubble() {
   const page = assistantPageContext(pathname, location.search as Record<string, unknown>);
   return (
     <>
-      <Button
-        variant="ghost"
+      <button
+        type="button"
         data-testid="ai-agent-bubble"
         aria-label="Deschide Habi – asistentul AI"
-        title="Deschide Habi – asistentul AI"
+        aria-haspopup="dialog"
         aria-expanded={open}
+        data-open={open ? "true" : "false"}
         data-busy={busy ? "true" : "false"}
         onClick={() => setAssistantOpen(true)}
         ref={ref}
-        className="ai-agent-bubble lift flex size-[60px] items-center justify-center text-base md:size-auto md:h-[60px]"
+        className="habi-bub"
       >
-        {/* Salută o singură dată, la încărcare: animația CSS are un număr fix de repetări. */}
-        {/* În așteptare bula „respiră”; cât lucrează Habi, un inel se rotește în jurul robotului. */}
-        <span aria-hidden className="habi-breath" />
-        <span className="habi-seat relative grid shrink-0 place-items-center">
-          {busy ? <HabiRing /> : null}
-          <MyHabi full={false} state={busy ? "think" : "idle"} />
-        </span>
-        {busy ? <HabiTyping className="hidden md:inline" /> : <span className="hidden md:inline">Întreabă-l pe Habi</span>}
-      </Button>
+        {/* Salutul e o animație CSS cu număr fix de repetări; apoi robotul doar clipește și plutește. */}
+        <MyHabi state={busy ? "think" : wave ? "hi" : "idle"} />
+        <span aria-hidden className="habi-bub-say">Cu ce te ajut?</span>
+      </button>
+      <i ref={restRef} aria-hidden data-habi-rest className="habi-bub-rest" />
       <AiAssistantPanel open={open} onOpenChange={setAssistantOpen} page={page} />
     </>
   );

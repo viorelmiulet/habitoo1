@@ -186,52 +186,59 @@ describe("HB1 — Habi lângă salut", () => {
 });
 
 describe("HB1 — bula nu stă peste bara de salvare sau peste „+”", () => {
-  const bubbleBox = { left: 322, right: 378 };
-  const bar = (over: Partial<StuckBar> = {}): StuckBar => ({ left: 0, right: 390, height: 120, bottomOffset: 64, stuck: true, ...over });
+  // RB1: regula compară locul barei de pe ecran cu locul de odihnă al robotului (telefon de 390 × 844, bara aplicației de 72 px).
+  const VIEW = 844;
+  const bubbleBox = { left: 308, right: 378, top: 686, bottom: 772 };
+  const bar = (over: Partial<StuckBar> = {}): StuckBar => ({ left: 0, right: 390, top: VIEW - 72 - 120, height: 120, stuck: true, ...over });
 
   it("urcă deasupra unei bare lipite jos, oricât de înaltă", () => {
-    expect(bubbleLift(bubbleBox, [])).toBe(0);
-    expect(bubbleLift(bubbleBox, [bar()])).toBe(64 + 120 + BUBBLE_GAP);
-    expect(bubbleLift(bubbleBox, [bar({ height: 68 }), bar({ height: 180 })])).toBe(64 + 180 + BUBBLE_GAP);
+    expect(bubbleLift(bubbleBox, [], VIEW)).toBe(0);
+    expect(bubbleLift(bubbleBox, [bar()], VIEW)).toBe(72 + 120 + BUBBLE_GAP);
+    expect(bubbleLift(bubbleBox, [bar({ top: VIEW - 72 - 68, height: 68 }), bar({ top: VIEW - 72 - 180, height: 180 })], VIEW)).toBe(72 + 180 + BUBBLE_GAP);
   });
 
-  it("nu se mișcă pentru o bară din fluxul paginii sau una care nu ajunge sub ea", () => {
-    expect(bubbleLift(bubbleBox, [bar({ stuck: false })])).toBe(0);
-    expect(bubbleLift(bubbleBox, [bar({ right: 300 })])).toBe(0);
-    expect(bubbleLift(bubbleBox, [bar({ height: 0 })])).toBe(0);
+  it("nu se mișcă pentru o bară din fluxul paginii, una care nu ajunge sub ea sau una rămasă mai sus", () => {
+    expect(bubbleLift(bubbleBox, [bar({ stuck: false })], VIEW)).toBe(0);
+    expect(bubbleLift(bubbleBox, [bar({ right: 300 })], VIEW)).toBe(0);
+    expect(bubbleLift(bubbleBox, [bar({ height: 0 })], VIEW)).toBe(0);
+    expect(bubbleLift(bubbleBox, [bar({ top: 540 })], VIEW)).toBe(0);
   });
 
   it("pune distanța măsurată pe bulă și o scoate când bara dispare", async () => {
     const frames: FrameRequestCallback[] = [];
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
     vi.stubGlobal("cancelAnimationFrame", () => undefined);
+    vi.stubGlobal("innerHeight", VIEW);
     const flush = async () => { await act(async () => { await Promise.resolve(); for (const cb of frames.splice(0)) cb(0); }); };
+    const box = (top: number, height: number, left = 0, width = 390) => ({ left, right: left + width, top, bottom: top + height, width, height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
     const saveBar = document.createElement("div");
     saveBar.setAttribute("data-bottom-save-bar", "");
     saveBar.style.position = "sticky";
-    saveBar.style.bottom = "64px";
-    saveBar.getBoundingClientRect = () => ({ left: 0, right: 390, top: 660, bottom: 780, width: 390, height: 120, x: 0, y: 660, toJSON: () => ({}) }) as DOMRect;
+    saveBar.getBoundingClientRect = () => box(VIEW - 72 - 120, 120);
     document.body.appendChild(saveBar);
     await mount(<AiAgentBubble />);
     const el = bubble();
     if (!el) throw new Error("lipsește bula");
-    el.getBoundingClientRect = () => ({ left: 322, right: 378, top: 716, bottom: 772, width: 56, height: 56, x: 322, y: 716, toJSON: () => ({}) }) as DOMRect;
+    el.getBoundingClientRect = () => box(686, 86, 308, 70);
+    document.querySelector<HTMLElement>("[data-habi-rest]")!.getBoundingClientRect = () => box(772, 0, 390, 0);
     await flush();
-    expect(el.style.getPropertyValue("--habi-lift")).toBe(`${64 + 120 + BUBBLE_GAP}px`);
+    expect(el.style.getPropertyValue("--habi-lift")).toBe(`${72 + 120 + BUBBLE_GAP}px`);
     saveBar.remove();
     await flush();
     expect(el.style.getPropertyValue("--habi-lift")).toBe("");
     vi.unstubAllGlobals();
   });
 
-  it("stilul ține bula deasupra barei de jos de pe telefon și folosește culorile temei", () => {
+  it("stilul ține robotul din colț deasupra barei de jos de pe telefon și folosește culorile temei", () => {
     const css = readFileSync("src/styles.css", "utf8");
-    const rule = css.match(/\n\.ai-agent-bubble \{[^}]*\}/)?.[0] ?? "";
-    expect(rule).toContain("bottom: max(calc(env(safe-area-inset-bottom) + 4.5rem), var(--habi-lift, 0px))");
-    expect(rule).toContain("background: var(--habi-b2)");
+    // RB1: robotul a luat locul bulei; regula pentru bare a rămas aceeași.
+    const rule = css.match(/\n\.habi-bub \{[^}]*\}/)?.[0] ?? "";
+    expect(rule).toContain("bottom: max(var(--habi-bottom), var(--habi-lift, 0px))");
+    expect(css).toContain("@media (max-width: 767.98px) { :root { --habi-bottom: calc(env(safe-area-inset-bottom) + 4.5rem); } }");
+    expect(css).toMatch(/\.habi-bub-say \{[^}]*background: var\(--habi-b2\)/);
     expect(rule).toContain("color: var(--foreground)");
     expect(rule).not.toMatch(/#0B1220|#EAF0FF|rgba\(91, 228, 255/);
-    expect(css).not.toContain("body:has([data-bottom-save-bar]) .ai-agent-bubble");
+    expect(css).not.toContain("body:has([data-bottom-save-bar])");
     for (const file of ["src/routes/_authenticated/app.properties.new.tsx", "src/routes/_authenticated/app.properties.$id.tsx", "src/routes/_authenticated/app.acp.new.tsx", "src/routes/_authenticated/app.collaboration.tsx", "src/routes/_authenticated/app.settings.tsx", "src/components/app/SupportThread.tsx"]) {
       expect(readFileSync(file, "utf8"), file).toContain("data-bottom-save-bar");
     }

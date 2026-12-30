@@ -138,8 +138,8 @@ describe("bula asistentului AI", () => {
   it("bula și panoul afișează „Habi – asistentul AI” și mesajul de întâmpinare", async () => {
     await mount(<AiAgentBubble />);
     expect(bubble()?.getAttribute("aria-label")).toBe("Deschide Habi – asistentul AI");
-    expect(bubble()?.getAttribute("title")).toBe("Deschide Habi – asistentul AI");
-    expect(bubble()?.textContent).toContain("Întreabă-l pe Habi");
+    // RB1: robotul întreg, fără text; replica „Cu ce te ajut?” e decorativă.
+    expect(bubble()?.textContent).toBe("Cu ce te ajut?");
     await act(async () => {
       bubble()?.click();
     });
@@ -352,6 +352,6 @@ describe("layoutul aplicației", () => {
   it("montează bula AI pe toate paginile din /app", () => {
     const app = readFileSync("src/routes/_authenticated/app.tsx", "utf8");
     expect(app).not.toMatch(/Messenger/);
-    expect(app).toMatch(/<AiAgentBubble \/>/);
+    expect(app).toMatch(/<AiAgentBubble owner=\{user\.userId\} \/>/);
   });
 });
