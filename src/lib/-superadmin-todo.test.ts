@@ -23,10 +23,10 @@ describe("De rezolvat", () => {
   });
 
   it("durata termenului: 30 sau 90 de zile", () => {
-    expect(termLabel("trial_30d", true)).toBe("Trial 30 zile");
+    expect(termLabel("trial_30d", true)).toBe("30 de zile de probă");
     expect(termLabel("trial_90d", false)).toContain("90");
     expect(termLabel("30d", false)).toBe("30 de zile");
-    expect(termLabel("30d", true)).toBe("Trial 30 de zile");
+    expect(termLabel("30d", true)).toBe("30 de zile de probă");
   });
 
   it("separă „Oferta nu este publicabilă” de alte erori, pe agenție", () => {

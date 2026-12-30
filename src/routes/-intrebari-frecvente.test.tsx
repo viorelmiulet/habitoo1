@@ -65,7 +65,7 @@ describe("/intrebari-frecvente (SSR)", () => {
     expect(html.match(/class="sp-cv"/g)).toHaveLength(1);
   });
 
-  it("are data de modificare 2026-12-25", () => {
-    expect(contentModified("/intrebari-frecvente")).toBe("2026-12-25");
+  it("are data de modificare 2026-12-29", () => {
+    expect(contentModified("/intrebari-frecvente")).toBe("2026-12-29");
   });
 });

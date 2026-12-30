@@ -97,9 +97,11 @@ describe("public integrations overview", () => {
 
   });
   it("sitemap dates only the updated overview", () => {
-    expect(buildStaticSitemapXml()).toContain("<loc>https://www.habitoo.ro/integrari</loc>\n    <lastmod>2026-11-07</lastmod>");
-    // Toate paginile de integrare poartă data reîmprospătării editoriale SEO1
-    // (contentModified: implicit 2026-11-17 pentru /integrari/*), nu o dată per pagină.
-    expect(buildStaticSitemapXml()).toContain("<loc>https://www.habitoo.ro/integrari/storia</loc>\n    <lastmod>2026-11-17</lastmod>");
+    expect(buildStaticSitemapXml()).toContain("<loc>https://www.habitoo.ro/integrari</loc>\n    <lastmod>2026-12-29</lastmod>");
+    // Paginile de integrare au data ultimei schimbări de text: corectura TX1 (2026-12-29) pentru cele atinse atunci,
+    // TX3 (2026-12-30) pentru Imobiliare.ro și data comună SEO1 (2026-11-17) pentru cele neatinse.
+    expect(buildStaticSitemapXml()).toContain("<loc>https://www.habitoo.ro/integrari/storia</loc>\n    <lastmod>2026-12-29</lastmod>");
+    expect(buildStaticSitemapXml()).toContain("/integrari/imobiliare-ro</loc>\n    <lastmod>2026-12-30</lastmod>");
+    expect(buildStaticSitemapXml()).toContain("/integrari/imove</loc>\n    <lastmod>2026-11-17</lastmod>");
   });
 });

@@ -107,7 +107,7 @@ export const roleLabels: Record<string, string> = {
 
 export const organizationStatusLabels: Record<string, string> = {
   active: "Activă",
-  trial: "Trial",
+  trial: "În probă",
   suspended: "Suspendată",
   cancelled: "Anulată",
 };

@@ -2,7 +2,7 @@
  * Blocul „De rezolvat” din Superadmin → Dashboard: reguli pure, fără acces la
  * date, ca serverul și interfața să le folosească identic și să fie testate.
  */
-import { subscriptionTermLabel } from "@/lib/subscription";
+import { TRIAL_LABEL, subscriptionTermLabel } from "@/lib/subscription";
 
 const DAY = 24 * 60 * 60 * 1000;
 export const EXPIRY_WARNING_DAYS = 7;
@@ -54,11 +54,11 @@ export function isNotPublishableError(message: string | null | undefined): boole
   return /oferta nu este publicabil/i.test(message ?? "");
 }
 
-/** Durata termenului, ca text: „Trial 30 zile”, „30 de zile” etc. */
+/** Durata termenului, ca text: „30 de zile de probă”, „30 de zile”, „12 luni” etc. */
 export function termLabel(term: string | null | undefined, isTrial: boolean): string {
   const label = subscriptionTermLabel(term);
-  if (label !== "Fără termen") return isTrial && !term?.startsWith("trial_") ? `Trial ${label}` : label;
-  return isTrial ? "Trial" : "Abonament";
+  if (label !== "Fără termen") return isTrial && !term?.startsWith("trial_") ? `${label} de probă` : label;
+  return isTrial ? TRIAL_LABEL : "Abonament";
 }
 
 /** Clasifică o agenție: expiră în ≤7 zile, deja expirată sau nimic. */

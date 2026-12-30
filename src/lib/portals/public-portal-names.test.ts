@@ -84,7 +84,8 @@ describe("lista publică a portalurilor", () => {
     expect(JSON.stringify(faqPageJsonLd(homeFaq(dynamic)))).toContain("PortalDeTest.ro");
   });
 
-  it("are data de modificare 2026-12-25 pe paginile schimbate", () => {
-    for (const path of ["/", "/agentii", "/intrebari-frecvente"]) expect(contentModified(path)).toBe("2026-12-25");
+  it("are data ultimei schimbări de text pe paginile schimbate", () => {
+    for (const path of ["/", "/intrebari-frecvente"]) expect(contentModified(path)).toBe("2026-12-29");
+    expect(contentModified("/agentii")).toBe("2026-12-30");
   });
 });

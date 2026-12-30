@@ -34,7 +34,7 @@ interface SampleAgency { id: string; name: string; place: string; kind: Kind; pl
 const NAMES = ["Agenția Exemplu", "Sud Demo Imobiliare", "Vest Test Residence", "Est Model Estate", "Nord Proba Estate", "Casa Exemplu Imobiliare", "Atelier Test Homes", "Centru Probă Imobiliare", "Lac Demo Properties", "Parc Model Homes"];
 const KINDS: Kind[] = ["active", "trial", "active", "expired", "blocked", "active", "trial", "active", "expired", "active"];
 const PLANS = ["Pro", "Basic", "Unlimited", "Basic", "Solo", "Pro", "Basic", "Pro", "Basic", "Solo"];
-const VALIDITY: Record<Kind, string> = { active: "Abonament până la 14 iun. 2027 · 167 zile rămase", trial: "Trial până la 20 ian. 2027 · 22 zile rămase", expired: "Expirat la 12 dec. 2026", blocked: "Abonament până la 3 mar. 2027 · 64 zile rămase" };
+const VALIDITY: Record<Kind, string> = { active: "Abonament până la 14 iun. 2027 · 167 zile rămase", trial: "Perioadă de probă până la 20 ian. 2027 · 22 zile rămase", expired: "Expirat la 12 dec. 2026", blocked: "Abonament până la 3 mar. 2027 · 64 zile rămase" };
 let agencies: SampleAgency[] = Array.from({ length: 38 }, (_, i) => {
   const kind = KINDS[i % KINDS.length] ?? "active";
   return { id: id(1000 + i), name: i < NAMES.length ? (NAMES[i] ?? "") : `${NAMES[i % NAMES.length]} ${Math.floor(i / NAMES.length) + 1}`, place: ["București", "Cluj-Napoca", "Iași", "Timișoara", "Brașov"][i % 5] ?? "București", kind, plan: PLANS[i % PLANS.length] ?? "Basic", validity: VALIDITY[kind], agents: 1 + (i % 7), listings: 12 + i * 9 };
@@ -51,7 +51,7 @@ export function samplePlatformAgencies(input: { search?: string; filter?: Agency
 function agencyDetail(a: SampleAgency): PlatformAgency {
   const named = `agenției „${a.name}”`;
   const plans = [["solo", "Solo", "un singur cont"], ["basic", "Basic", "până la 5 conturi"], ["pro", "Pro", "până la 10 conturi"], ["unlimited", "Unlimited", "conturi nelimitate"]] as const;
-  const terms = [["trial_14d", "Trial 14 zile"], ["trial_30d", "Trial 30 zile"], ["trial_90d", "Perioadă de probă (90 de zile)"], ["30d", "30 de zile"], ["12m", "12 luni"]] as const;
+  const terms = [["trial_14d", "14 zile de probă"], ["trial_30d", "30 de zile de probă"], ["trial_90d", "Perioadă de probă (90 de zile)"], ["30d", "30 de zile"], ["12m", "12 luni"]] as const;
   const slug = a.name.split(" ")[0]?.toLowerCase() ?? "agentie";
   return {
     id: a.id,
@@ -264,7 +264,7 @@ export function samplePlatformPortalDecide(requestId: string, decision: "approve
 export const samplePlatformStats = (): PlatformStats => ({
   sections: [
     { title: "Stare agenții", figures: [{ label: "Active", value: "24", hint: null }, { label: "În probă", value: "8", hint: null }, { label: "Expiră curând / în grație", value: "2", hint: null }, { label: "Suspendate sau expirate", value: "6", hint: null }] },
-    { title: "Ultimele 7 zile", figures: [{ label: "Agenții active", value: "19", hint: "14 plătite · 5 în trial" }, { label: "Utilizatori activi", value: "41 din 96", hint: "autentificați în ultimele 7 zile" }, { label: "Proprietăți noi", value: "212", hint: "+18 față de săpt. trecută" }] },
+    { title: "Ultimele 7 zile", figures: [{ label: "Agenții active", value: "19", hint: "14 plătite · 5 în probă" }, { label: "Utilizatori activi", value: "41 din 96", hint: "autentificați în ultimele 7 zile" }, { label: "Proprietăți noi", value: "212", hint: "+18 față de săpt. trecută" }] },
     { title: "De rezolvat", figures: [{ label: "Cereri de înscriere", value: "3", hint: null }, { label: "Cereri de abonament", value: "2", hint: null }, { label: "Activări portal", value: "3", hint: null }, { label: "Tichete de suport", value: "6", hint: null }, { label: "Conexiuni de portal", value: "–", hint: null }] },
   ],
   partial: "O parte din cifre nu a putut fi citită. Trage în jos ca să reîncerci.",

@@ -43,7 +43,7 @@ const requestStatusLabels: Record<string, string> = {
 
 const orgStatusLabels: Record<string, string> = {
   active: "Activă",
-  trial: "Trial",
+  trial: "În probă",
   suspended: "Suspendată",
   pending_approval: "În așteptare",
   cancelled: "Anulată",

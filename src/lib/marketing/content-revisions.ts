@@ -1,15 +1,34 @@
+/** Corectura textelor site-ului (TX1) și corecturile rămase după ea (TX3). */
+export const TX1_REVISION = "2026-12-29";
+export const TX3_REVISION = "2026-12-30";
+
 /** Editorial dates: change only when the corresponding page content changes. */
 export const CONTENT_MODIFIED: Record<string, string> = {
-  "/": "2026-12-25", "/functionalitati": "2026-12-23", "/functionalitati/aplicatie-mobil": "2026-12-23",
-  "/anunturi-proprietari": "2026-11-17", "/analiza-comparativa-de-piata": "2026-11-17",
+  "/": TX1_REVISION, "/functionalitati": TX1_REVISION, "/functionalitati/aplicatie-mobil": TX1_REVISION,
+  "/anunturi-proprietari": TX1_REVISION, "/analiza-comparativa-de-piata": TX1_REVISION,
   "/colaborare-intre-agentii": "2026-11-17", "/comisioane-agenti-imobiliari": "2026-11-17",
-  "/import-proprietati": "2026-11-17", "/preturi": "2026-11-17", "/despre": "2026-09-27",
-  "/contact": "2026-11-17", "/integrari": "2026-11-07", "/dezvoltatori": "2026-11-17",
-  "/extensie-chrome": "2026-11-17", "/aplicatie-mobila": "2026-12-23", "/intrebari-frecvente": "2026-12-25", "/dictionar-imobiliar": "2026-12-26",
-  "/agentii": "2026-12-25", "/comparatie": "2026-12-23", "/comparatie/cost-crm-pe-agentie-vs-pe-agent": "2026-11-21", "/alternative": "2026-11-21", "/termeni": "2026-10-05", "/politica-de-confidentialitate": "2026-11-08",
+  "/import-proprietati": "2026-11-17", "/preturi": TX1_REVISION, "/despre": "2026-09-27",
+  "/contact": "2026-11-17", "/integrari": TX1_REVISION, "/dezvoltatori": TX1_REVISION,
+  "/extensie-chrome": "2026-11-17", "/aplicatie-mobila": TX1_REVISION, "/intrebari-frecvente": TX1_REVISION, "/dictionar-imobiliar": "2026-12-26",
+  "/agentii": TX3_REVISION, "/comparatie": TX1_REVISION, "/comparatie/cost-crm-pe-agentie-vs-pe-agent": "2026-11-21", "/alternative": TX1_REVISION, "/termeni": TX1_REVISION, "/politica-de-confidentialitate": "2026-11-08",
+};
+
+/**
+ * Paginile de funcții și de integrări al căror text s-a schimbat la TX1 (comparate pagină cu pagină, înainte și
+ * după) sau la TX3. Celelalte, inclusiv portalurile adăugate din SuperAdmin, își păstrează data comună.
+ */
+const TX1_FEATURE_SLUGS = ["proprietati", "contacte", "cereri", "lead-uri", "potriviri-automate", "activitati", "calendar", "obiective", "dashboard", "rapoarte", "contracte"];
+const TX1_INTEGRATION_SLUGS = [
+  "clickimob", "imobli", "imobiliaremilitari", "locuit", "bazaruldecase", "imobiliareplus", "properstar", "la-cheie", "imospot", "imo24", "homezz", "zonata",
+  "homedirect", "vumsi", "ofera", "storia", "zup", "housera", "olx", "publi24-romimo", "imopedia", "primulanunt", "vdi",
+];
+export const SLUG_PAGE_MODIFIED: Record<string, string> = {
+  ...Object.fromEntries(TX1_FEATURE_SLUGS.map((slug) => [`/functionalitati/${slug}`, TX1_REVISION])),
+  ...Object.fromEntries(TX1_INTEGRATION_SLUGS.map((slug) => [`/integrari/${slug}`, TX1_REVISION])),
+  "/integrari/imobiliare-ro": TX3_REVISION,
 };
 
 // These pages all receive new editorial summaries and related links in SEO1.
 export function contentModified(path: string): string | undefined {
-  return CONTENT_MODIFIED[path] ?? (/^\/(functionalitati|integrari)\/[^/]+$/.test(path) ? "2026-11-17" : undefined);
+  return CONTENT_MODIFIED[path] ?? SLUG_PAGE_MODIFIED[path] ?? (/^\/(functionalitati|integrari)\/[^/]+$/.test(path) ? "2026-11-17" : undefined);
 }

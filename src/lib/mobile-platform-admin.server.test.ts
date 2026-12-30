@@ -188,7 +188,7 @@ describe("agenții", () => {
     expect(sheet.sections[0]?.lines.find((l) => l.label === "Perioadă")?.value).toBe("Fără termen · Fără termen");
     expect(sheet.sections[0]?.lines.some((l) => l.label === "Valabilitate")).toBe(false);
     expect(sheet.note).toBeNull();
-    expect(sheet.terms.map((t) => t.label)).toEqual(["Trial 14 zile", "Trial 30 zile", "Perioadă de probă (90 de zile)", "30 de zile", "12 luni"]);
+    expect(sheet.terms.map((t) => t.label)).toEqual(["14 zile de probă", "30 de zile de probă", "Perioadă de probă (90 de zile)", "30 de zile", "12 luni"]);
     expect(sheet.block?.question).toBe("Blochezi agenția „Agenția Probă”?");
     const list = await mobilePlatformAgencies(db, {});
     expect(list.agencies[0]?.validity).toBe("Fără termen");
@@ -408,7 +408,7 @@ describe("statistici", () => {
       ["Ultimele 7 zile", ["Agenții active=4", "Utilizatori activi=9 din 20", "Proprietăți noi=12"]],
       ["De rezolvat", ["Cereri de înscriere=1", "Cereri de abonament=2", "Activări portal=3", "Tichete de suport=4", "Conexiuni de portal=0"]],
     ]);
-    expect(stats.sections[1]?.figures.map((f) => f.hint)).toEqual(["3 plătite · 1 în trial", "autentificați în ultimele 7 zile", "+2 față de săpt. trecută"]);
+    expect(stats.sections[1]?.figures.map((f) => f.hint)).toEqual(["3 plătite · 1 în probă", "autentificați în ultimele 7 zile", "+2 față de săpt. trecută"]);
     expect(() => schemas.PlatformStats.parse(stats)).not.toThrow();
   });
 

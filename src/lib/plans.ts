@@ -7,6 +7,8 @@
  * nu are limită de conturi (`null`), nu un număr foarte mare.
  * Un plan fără plată lunară are `monthly: null`, nu 0.
  */
+import { thousands } from "@/lib/ro-numbers";
+
 export const PLAN_KEYS = ["solo", "basic", "pro", "unlimited"] as const;
 export type PlanKey = (typeof PLAN_KEYS)[number];
 
@@ -186,14 +188,27 @@ export function planFixedPrice(plan?: string | null): { amount: number; unit: st
   return { amount: price.annualMonthly, unit: `${PLAN_VAT_NOTE} /lună`, note: `Facturat anual, ${price.annualMonthly * 12} €/an ${PLAN_VAT_NOTE}` };
 }
 
+/**
+ * O sumă a unui plan, scrisă la fel în toată platforma: „30 € + TVA pe lună”, „1.200 € + TVA pe an”.
+ * Sumele din `PLAN_PRICES` și `LEGACY_PLAN_PRICES` nu includ TVA, de aceea mențiunea stă la fiecare sumă.
+ */
+export function planAmountLabel(amount: number, period: "lună" | "an"): string {
+  return `${thousands(amount)} € ${PLAN_VAT_NOTE} pe ${period}`;
+}
+
+/** „Facturat anual: 180 € + TVA pe an”. */
+export function planAnnualBilledLabel(annualMonthly: number): string {
+  return `Facturat anual: ${planAmountLabel(annualMonthly * 12, "an")}`;
+}
+
 /** Tariful aplicat în funcție de termenul abonamentului (30 zile = lunar, 12 luni = anual). */
 export function planPriceLabel(plan?: string | null, term?: string | null, legacyPricePlan?: string | null): string {
   const price = planPrice(plan, legacyPricePlan);
-  const annual = `${price.annualMonthly}€/lună · facturat anual, ${price.annualMonthly * 12}€/an`;
+  const annual = `${planAmountLabel(price.annualMonthly, "lună")}, facturat anual: ${planAmountLabel(price.annualMonthly * 12, "an")}`;
   // Un plan fără plată lunară are același rând la orice termen.
   if (term === "12m" || price.monthly === null) return annual;
-  if (term === "30d") return `${price.monthly}€/lună`;
-  return `${price.monthly}€/lună sau ${price.annualMonthly}€/lună anual`;
+  if (term === "30d") return planAmountLabel(price.monthly, "lună");
+  return `${planAmountLabel(price.monthly, "lună")} sau ${planAmountLabel(price.annualMonthly * 12, "an")}`;
 }
 
 /** Următorul plan superior, pentru mesajul de upgrade (fără flux de plată): Solo → Basic → Pro → Unlimited. */

@@ -38,7 +38,7 @@ const price = (plan: string) => [...card(plan).querySelectorAll("p")].slice(1, 3
 describe("AB5: cardul Solo pe pagina „Abonament”", () => {
   it("arată același preț la „Lunar” și la „Anual”, fără „Numai plată anuală”, reducere sau preț tăiat", () => {
     const monthly = price("Solo");
-    expect(monthly).toEqual(["5 € + TVA /lună", "Facturat anual, 60 €/an + TVA"]);
+    expect(monthly).toEqual(["5 € + TVA pe lună", "Facturat anual: 60 € + TVA pe an"]);
     expect(button("Alege", card("Solo")).disabled).toBe(false);
     click(button("Anual"));
     expect(price("Solo")).toEqual(monthly);
@@ -50,16 +50,16 @@ describe("AB5: cardul Solo pe pagina „Abonament”", () => {
   });
 
   it("celelalte planuri se schimbă cu comutatorul, ca până acum", () => {
-    expect(price("Basic")).toEqual(["30 € + TVA / lună", "30 € + TVA pentru 30 de zile"]);
+    expect(price("Basic")).toEqual(["30 € + TVA pe lună", "Facturat la fiecare 30 de zile"]);
     click(button("Anual"));
-    expect(price("Basic")).toEqual(["15 € + TVA / lună", "180 € + TVA total anual · −50% față de plata lunară"]);
-    expect(price("Unlimited")).toEqual(["100 € + TVA / lună", "1200 € + TVA total anual · −50% față de plata lunară"]);
+    expect(price("Basic")).toEqual(["15 € + TVA pe lună", "Facturat anual: 180 € + TVA pe an · −50% față de plata lunară"]);
+    expect(price("Unlimited")).toEqual(["100 € + TVA pe lună", "Facturat anual: 1.200 € + TVA pe an · −50% față de plata lunară"]);
   });
 
   it.each(["Lunar", "Anual"])("cu comutatorul pe „%s”, cererea Solo pleacă anuală", (position) => {
     click(button(position));
     click(button("Alege", card("Solo")));
-    expect(text(document.body)).toContain("Solo · anual · 5€/lună · facturat anual, 60€/an + TVA");
+    expect(text(document.body)).toContain("Solo · anual · 5 € + TVA pe lună, facturat anual: 60 € + TVA pe an");
     click(button("Trimite cererea"));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ plan: "solo", term: "12m" });

@@ -24,7 +24,7 @@ const STATUS: Record<string, string> = {
   rented: "închiriat", expired: "expirat", archived: "arhivat",
 };
 const ORG_STATUS: Record<string, string> = {
-  active: "Activă", trial: "Trial", suspended: "Suspendată", pending_approval: "În așteptare", cancelled: "Anulată",
+  active: "Activă", trial: "În probă", suspended: "Suspendată", pending_approval: "În așteptare", cancelled: "Anulată",
 };
 const portalName = (k: string) => getPortalDefinition(k)?.display_name ?? k;
 
@@ -51,7 +51,7 @@ const COLS: Col[] = [
   { key: "ct", label: "Contacte", num: (r) => r.contacts, cell: (r) => r.contacts, csv: (r) => r.contacts },
   { key: "por", label: "Portaluri", num: (r) => r.portals.length, cell: (r) => <span title={r.portals.map(portalName).join("\n") || "niciunul"}>{r.portals.length}</span>, csv: (r) => r.portals.map(portalName).join("; ") },
   { key: "last", label: "Ultima activitate", num: (r) => (r.last_activity_at ? Date.parse(r.last_activity_at) : 0), cell: (r) => (r.last_activity_at ? formatDateTime(r.last_activity_at) : "—"), csv: (r) => r.last_activity_at ?? "" },
-  { key: "plan", label: "Plan · stare", cell: (r) => <span>{planLabel(r.plan)} · {r.is_trial && r.status === "active" ? "Trial" : ORG_STATUS[r.status] ?? r.status}{r.subscription_expires_at ? ` · exp. ${formatDate(r.subscription_expires_at)}` : ""}</span>, csv: (r) => `${planLabel(r.plan)} ${ORG_STATUS[r.status] ?? r.status} ${r.subscription_expires_at ?? ""}` },
+  { key: "plan", label: "Plan · stare", cell: (r) => <span>{planLabel(r.plan)} · {r.is_trial && r.status === "active" ? "În probă" : ORG_STATUS[r.status] ?? r.status}{r.subscription_expires_at ? ` · exp. ${formatDate(r.subscription_expires_at)}` : ""}</span>, csv: (r) => `${planLabel(r.plan)} ${ORG_STATUS[r.status] ?? r.status} ${r.subscription_expires_at ?? ""}` },
   { key: "catch", label: "Habitoo Catch (30z)", num: (r) => r.catch_imports_30d, cell: (r) => `${r.catch_enabled ? "da" : "nu"} · ${catchImportsLabel(r.catch_imports_30d)}`, csv: (r) => `${r.catch_enabled ? "da" : "nu"} ${r.catch_imports_30d}` },
   { key: "ai", label: "AI · credite lună", num: (r) => r.ai_credits_month, cell: (r) => `${r.ai_enabled === false ? "oprit" : "pornit"} · ${r.ai_credits_month}`, csv: (r) => `${r.ai_enabled === false ? "oprit" : "pornit"} ${r.ai_credits_month}` },
 ];
@@ -116,7 +116,7 @@ export function AgencyStatsTable() {
     <div className="space-y-5">
       {t && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-          <SummaryCard label="Agenții active / trial" value={`${t.agencies_active} / ${t.agencies_trial}`} />
+          <SummaryCard label="Agenții active / în probă" value={`${t.agencies_active} / ${t.agencies_trial}`} />
           <SummaryCard label="Utilizatori activi" value={t.users_active} />
           <SummaryCard label="Anunțuri active" value={t.listings_active} />
           <SummaryCard label="Anunțuri publicate" value={t.listings_published} tone="success" />

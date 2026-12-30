@@ -42,7 +42,7 @@ describe("SEO1 public delivery", () => {
   it("developers graph has WebPage, breadcrumb and factual FAQ; entity identifies Chrome Store", () => {
     const head = publicHead({path:"/dezvoltatori",title:"Documentație Habitoo",description:"API și feed",jsonLd:[...pageJsonLd({path:"/dezvoltatori",name:"Dezvoltatori",description:"API și feed"}),{"@type":"FAQPage",mainEntity:developerFaq.map(f=>({"@type":"Question",name:f.q,acceptedAnswer:{"@type":"Answer",text:f.a}}))}]});
     const graph=JSON.parse(head.scripts[0].children)["@graph"];
-    expect(graph.find((n:Record<string,unknown>)=>n["@type"]==="WebPage").dateModified).toBe("2026-11-17");
+    expect(graph.find((n:Record<string,unknown>)=>n["@type"]==="WebPage").dateModified).toBe("2026-12-29");
     expect(graph.some((n:Record<string,unknown>)=>n["@type"]==="BreadcrumbList")).toBe(true);
     expect(graph.find((n:Record<string,unknown>)=>n["@type"]==="FAQPage").mainEntity).toHaveLength(4);
     expect(graph.find((n:Record<string,unknown>)=>n["@type"]==="Organization").sameAs).toContain(CHROME_EXTENSION_URL);

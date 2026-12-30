@@ -39,7 +39,7 @@ describe("AB1: alegerea abonamentului", () => {
     const solo = card(html, "Solo");
     expect(solo).not.toContain("Numai plată anuală");
     expect(solo).toContain(">5 €<");
-    expect(solo).toContain("Facturat anual, 60 €/an + TVA");
+    expect(solo).toContain("Facturat anual: 60 € + TVA pe an");
     expect(solo).not.toMatch(/<button[^>]*disabled=""/);
     expect(card(html, "Basic")).toContain(">30 €<");
     expect(card(html, "Basic")).not.toMatch(/<button[^>]*disabled=""[^>]*>Alege/);
@@ -50,13 +50,13 @@ describe("AB1: alegerea abonamentului", () => {
     const html = render({ ...base, requests: pendingAnnual } as unknown as Data);
     const solo = card(html, "Solo");
     expect(solo).toContain(">5 €<");
-    expect(solo).toContain("Facturat anual, 60 €/an + TVA");
+    expect(solo).toContain("Facturat anual: 60 € + TVA pe an");
     expect(solo).not.toContain("total anual");
     expect(solo).not.toContain("−50%");
     expect(solo).not.toMatch(/<button[^>]*disabled=""/);
-    expect(card(html, "Basic")).toContain("180 € + TVA total anual · −50% față de plata lunară");
-    expect(card(html, "Pro")).toContain("300 € + TVA total anual");
-    expect(card(html, "Unlimited")).toContain("1200 € + TVA total anual");
+    expect(card(html, "Basic")).toContain("Facturat anual: 180 € + TVA pe an · −50% față de plata lunară");
+    expect(card(html, "Pro")).toContain("Facturat anual: 300 € + TVA pe an");
+    expect(card(html, "Unlimited")).toContain("Facturat anual: 1.200 € + TVA pe an");
   });
   it("agenția cu preț păstrat îl vede la planul ei, cu mențiunea, iar la celelalte planuri prețurile noi", () => {
     const html = render({ ...base, legacyPricePlan: "basic" } as unknown as Data);
@@ -67,7 +67,7 @@ describe("AB1: alegerea abonamentului", () => {
     expect(card(html, "Pro")).toContain(">50 €<");
     expect(card(html, "Pro")).toContain("prețul tău actual nu se mai păstrează");
     const annual = render({ ...base, legacyPricePlan: "basic", requests: pendingAnnual } as unknown as Data);
-    expect(card(annual, "Basic")).toContain("60 € + TVA total anual");
+    expect(card(annual, "Basic")).toContain("Facturat anual: 60 € + TVA pe an");
   });
   it("agenția fără preț păstrat nu vede mențiunea nicăieri", () => {
     const html = render(base);

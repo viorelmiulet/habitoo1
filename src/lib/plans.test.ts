@@ -49,11 +49,12 @@ describe("planurile noi", () => {
     expect(planTermRefusal("solo", planRequestTerm("solo", "30d"))).toBeNull();
   });
   it("textul prețului pe termen", () => {
-    expect(planPriceLabel("basic", "30d")).toBe("30€/lună");
-    expect(planPriceLabel("basic", "12m")).toBe("15€/lună · facturat anual, 180€/an");
-    expect(planPriceLabel("solo", "12m")).toBe("5€/lună · facturat anual, 60€/an");
-    expect([planPriceLabel("solo", null), planPriceLabel("solo", "30d")]).toEqual(["5€/lună · facturat anual, 60€/an", "5€/lună · facturat anual, 60€/an"]);
-    expect(planPriceLabel("unlimited", null)).toBe("200€/lună sau 100€/lună anual");
+    expect(planPriceLabel("basic", "30d")).toBe("30 € + TVA pe lună");
+    expect(planPriceLabel("basic", "12m")).toBe("15 € + TVA pe lună, facturat anual: 180 € + TVA pe an");
+    expect(planPriceLabel("solo", "12m")).toBe("5 € + TVA pe lună, facturat anual: 60 € + TVA pe an");
+    expect([planPriceLabel("solo", null), planPriceLabel("solo", "30d")]).toEqual(["5 € + TVA pe lună, facturat anual: 60 € + TVA pe an", "5 € + TVA pe lună, facturat anual: 60 € + TVA pe an"]);
+    expect(planPriceLabel("unlimited", null)).toBe("200 € + TVA pe lună sau 1.200 € + TVA pe an");
+    expect(planPriceLabel("unlimited", "12m")).toBe("100 € + TVA pe lună, facturat anual: 1.200 € + TVA pe an");
   });
   it("AB3: mesajul de la limită spune planul, limita, câte conturi sunt folosite și planul următor", () => {
     expect(planSeatLimitMessage("solo")).toBe("Planul Solo are un singur cont. Pentru mai mulți agenți, alege planul Basic.");
@@ -108,8 +109,8 @@ describe("prețul păstrat de agențiile existente", () => {
   });
   it("agenția cu marcaj vede prețul vechi la planul ei, lunar și anual, și prețurile noi la celelalte", () => {
     expect(planPrice("basic", "basic")).toMatchObject({ monthly: 10, annualMonthly: 5, legacy: true });
-    expect(planPriceLabel("basic", "30d", "basic")).toBe("10€/lună");
-    expect(planPriceLabel("basic", "12m", "basic")).toBe("5€/lună · facturat anual, 60€/an");
+    expect(planPriceLabel("basic", "30d", "basic")).toBe("10 € + TVA pe lună");
+    expect(planPriceLabel("basic", "12m", "basic")).toBe("5 € + TVA pe lună, facturat anual: 60 € + TVA pe an");
     expect(planAnnualTotal("unlimited", "unlimited")).toBe(600);
     expect(planPrice("pro", "basic")).toMatchObject({ monthly: 50, annualMonthly: 25, legacy: false });
     expect(planPrice("solo", "basic")).toMatchObject({ monthly: null, annualMonthly: 5, legacy: false });
@@ -125,8 +126,8 @@ describe("prețul păstrat de agențiile existente", () => {
   });
   it("emailul despre cererea de abonament arată prețul agenției", () => {
     const data = { requestId: "r", agency: "Agenția Inventată", term: "12m", requester: "Ana Inventată", note: "" };
-    expect(subscriptionEmailContent({ ...data, plan: "basic", legacyPricePlan: "basic" }).text).toContain("Preț: 5€/lună · facturat anual, 60€/an (preț păstrat)");
-    expect(subscriptionEmailContent({ ...data, plan: "basic", legacyPricePlan: null }).text).toContain("Preț: 15€/lună · facturat anual, 180€/an\n");
+    expect(subscriptionEmailContent({ ...data, plan: "basic", legacyPricePlan: "basic" }).text).toContain("Preț: 5 € + TVA pe lună, facturat anual: 60 € + TVA pe an (preț păstrat)");
+    expect(subscriptionEmailContent({ ...data, plan: "basic", legacyPricePlan: null }).text).toContain("Preț: 15 € + TVA pe lună, facturat anual: 180 € + TVA pe an\n");
     expect(subscriptionEmailContent({ ...data, plan: "solo" }).subject).toBe("Cerere abonament: Agenția Inventată – Solo anual");
   });
 });

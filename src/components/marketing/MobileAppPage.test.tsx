@@ -50,7 +50,7 @@ describe("pagina publică /aplicatie-mobila", () => {
   });
 
   it("apare în sitemap, în llms.txt și printre paginile publice", () => {
-    expect(buildSitemapXml([], new Date("2026-12-23T00:00:00Z"))).toContain(`<loc>${SITE}/aplicatie-mobila</loc>\n    <lastmod>2026-12-23</lastmod>`);
+    expect(buildSitemapXml([], new Date("2026-12-23T00:00:00Z"))).toContain(`<loc>${SITE}/aplicatie-mobila</loc>\n    <lastmod>2026-12-29</lastmod>`);
     expect(buildLlmsTxt([], new Date("2026-12-23T00:00:00Z"), false, null)).toContain(
       `- [Aplicația Habitoo pentru Android](${SITE}/aplicatie-mobila): Programul zilei, lead-uri, clienți și proprietăți pe telefon, cu același cont ca pe site; se descarcă din Google Play.`,
     );
@@ -59,7 +59,7 @@ describe("pagina publică /aplicatie-mobila", () => {
 
   it("are răspunsul scurt și data de modificare", () => {
     expect(MAIN_ANSWERS["/aplicatie-mobila"]).toContain("disponibilă în Google Play");
-    expect(contentModified("/aplicatie-mobila")).toBe("2026-12-23");
+    expect(contentModified("/aplicatie-mobila")).toBe("2026-12-29");
   });
 
   it("apare în subsol, după „Extensia Chrome”, dar nu în meniul de sus", () => {
@@ -89,7 +89,7 @@ describe("pagina publică /aplicatie-mobila", () => {
     expect(app).not.toHaveProperty("review");
     const faq = graph.find((node) => node["@type"] === "FAQPage");
     expect(faq?.["mainEntity"]).toHaveLength(7);
-    expect(graph.some((node) => node["@type"] === "WebPage" && node["dateModified"] === "2026-12-23")).toBe(true);
+    expect(graph.some((node) => node["@type"] === "WebPage" && node["dateModified"] === "2026-12-29")).toBe(true);
   });
 
   it("pagina redată are un singur h1, butonul spre Google Play și trei capturi cu alt și dimensiuni", () => {
@@ -149,7 +149,7 @@ describe("paginile existente despre telefon anunță aplicația de Android", () 
     const answer = page?.faq.find((item) => item.q === "Trebuie să instalez o aplicație?")?.a;
     expect(answer).toBe("Pe Android instalezi aplicația Habitoo din Google Play și intri cu același cont ca pe calculator. Pe iPhone nu instalezi nimic: Habitoo funcționează în browserul telefonului, iar versiunea pentru iPhone este în pregătire.");
     expect(answer).not.toContain("magazinele de aplicații");
-    expect(contentModified("/functionalitati/aplicatie-mobil")).toBe("2026-12-23");
+    expect(contentModified("/functionalitati/aplicatie-mobil")).toBe("2026-12-29");
   });
 
   it("cuprinsul are „Aplicația pentru Android”, prima la „Vezi și”", () => {
@@ -157,13 +157,13 @@ describe("paginile existente despre telefon anunță aplicația de Android", () 
     expect(page?.related[0]).toBe("aplicatie-mobila");
     const list = readFileSync("src/lib/marketing/content/functionalitati.md", "utf8");
     expect(list).toContain("* ### Aplicația pentru Android\n\n  Instalezi aplicația Habitoo din Google Play și ai pe telefon programul zilei, lead-urile, clienții și proprietățile, cu același cont ca pe site.\n\n  [Află mai multe](/aplicatie-mobila)");
-    expect(contentModified("/functionalitati")).toBe("2026-12-23");
+    expect(contentModified("/functionalitati")).toBe("2026-12-29");
   });
 
   it("comparația trimite la pagina aplicației", () => {
     const item = COMPARISON_HUB.checklist.find((entry) => entry.title === "Aplicația pe telefon");
     expect(item).toMatchObject({ to: "/aplicatie-mobila", linkLabel: "Aplicația pentru Android", habitoo: "ai aplicație pentru Android în Google Play, iar în browser Habitoo funcționează pe orice telefon." });
     expect(COMPARISON_HUB.faq.find((entry) => entry.q === "Habitoo funcționează pe telefon?")?.a).toBe("Da. Habitoo funcționează în browserul telefonului, iar pentru Android există și aplicația din Google Play.");
-    expect(contentModified("/comparatie")).toBe("2026-12-23");
+    expect(contentModified("/comparatie")).toBe("2026-12-29");
   });
 });

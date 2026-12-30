@@ -388,7 +388,8 @@ const CONTENT: Record<string, Content> = {
     notes: [
       "Locația anunțului trebuie aleasă până la nivel de zonă, din lista portalului.",
       "Retragerea trece anunțul în ciornă pe portal, deci îl poți republica oricând.",
-      "Promovările plătite și open house-ul se gestionează din contul de pe portal.",
+      "Din Habitoo, pe cardul Imobiliare.ro al proprietății, bifezi promovările pe care abonamentul agenției de pe portal le are disponibile: Promovat, Top Listing, Top Listing S, Bonus, Pole Position, promovarea pe imoradar24 și punctele Energy. Pe un anunț deja publicat, bifele se aplică imediat; punctele Energy și promovările alese înainte de publicare pleacă odată cu Publică.",
+      "Habitoo nu cumpără nimic: abonamentul și locurile de promovare se cumpără din contul de pe portal, unde rămân și open house-ul și celelalte servicii ale portalului.",
     ],
     faq: [
       { q: "Trebuie să-mi dau parola de fiecare dată?", a: "Nu. Parola se folosește o singură dată, la conectare; conexiunea se reînnoiește apoi singură." },

@@ -87,7 +87,7 @@ const REQUEST_STATUS: Record<string, { label: string; tone: Tone }> = {
   approved: { label: "Aprobată", tone: "good" },
   rejected: { label: "Respinsă", tone: "bad" },
 };
-const ORG_STATUS: Record<string, string> = { active: "Activă", trial: "Trial", suspended: "Suspendată", pending_approval: "În așteptare", cancelled: "Anulată" };
+const ORG_STATUS: Record<string, string> = { active: "Activă", trial: "În probă", suspended: "Suspendată", pending_approval: "În așteptare", cancelled: "Anulată" };
 
 /** Starea firmei la ANAF, spusă o dată, sus: ce a găsit ultima verificare salvată. */
 export function registrationAnaf(company: RegistrationRequestDetails["company"]): { label: string; detail: string | null; tone: Tone } {

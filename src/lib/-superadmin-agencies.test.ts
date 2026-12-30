@@ -14,9 +14,9 @@ describe("Cardul Agenții", () => {
   });
 
   it("abonament din termLabel", () => {
-    expect(subscriptionCell("basic", "trial_30d", true)).toBe("Trial · 30 zile");
-    expect(subscriptionCell("basic", "trial_90d", false)).toBe("Trial · 90 zile");
-    expect(subscriptionCell("basic", "30d", false)).toBe("Basic · 30 zile");
+    expect(subscriptionCell("basic", "trial_30d", true)).toBe("Probă · 30 de zile");
+    expect(subscriptionCell("basic", "trial_90d", false)).toBe("Probă · 90 de zile");
+    expect(subscriptionCell("basic", "30d", false)).toBe("Basic · 30 de zile");
     expect(subscriptionCell("basic", null, false)).toBe("Basic · fără termen");
   });
 

@@ -1,5 +1,7 @@
 /** Cardul „Agenții” din Superadmin → Dashboard: reguli pure. */
 import { termLabel } from "@/lib/superadmin-todo";
+import { isTrialTerm } from "@/lib/subscription";
+import { countPhrase } from "@/lib/ro-numbers";
 
 const DAY = 86_400_000;
 export const AGENCY_ROW_LIMIT = 20;
@@ -34,12 +36,12 @@ export function agencyDot(lastLoginAt: string | null, activeProperties: number, 
 
 const PLAN_NAMES: Record<string, string> = { basic: "Basic", pro: "Pro", unlimited: "Unlimited" };
 
-/** „Trial · 30 zile”, „Basic · 30 zile”, „Basic · fără termen”. Durata vine din `termLabel`. */
+/** „Probă · 30 de zile”, „Basic · 30 de zile”, „Basic · fără termen”. Durata vine din `termLabel`. */
 export function subscriptionCell(plan: string | null, term: string | null, isTrial: boolean): string {
   const label = termLabel(term, isTrial);
   const days = label.match(/(\d+)\s*(?:de\s*)?(zile|luni)/);
-  const duration = days ? `${days[1]} ${days[2]}` : "fără termen";
-  const kind = isTrial || label.startsWith("Trial") || label.startsWith("Perioadă") ? "Trial" : (PLAN_NAMES[plan ?? ""] ?? "Abonament");
+  const duration = days ? (days[2] === "zile" ? countPhrase(Number(days[1]), "zi", "zile") : `${days[1]} ${days[2]}`) : "fără termen";
+  const kind = isTrial || isTrialTerm(term) ? "Probă" : (PLAN_NAMES[plan ?? ""] ?? "Abonament");
   return `${kind} · ${duration}`;
 }
 

@@ -29,8 +29,9 @@ describe("pagina publică a agențiilor partenere", () => {
   it("spune explicit cum apare o agenție în listă", () => {
     expect(content).toContain("Agențiile reale rămân în listă");
     expect(content).toContain("Fără cerere de înscriere și fără taxă");
-    expect(content).toContain("Pagină proprie de profil, opțională");
-    expect(content).toContain("Datele de contact nu se publică");
+    expect(content).toContain("Pagină proprie de profil");
+    expect(content).not.toContain("opțională");
+    expect(content).toContain("Ce date de contact apar");
     expect(content).toContain("Agenția poate cere scoaterea din listă");
   });
 

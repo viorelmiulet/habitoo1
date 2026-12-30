@@ -9,7 +9,7 @@ import { displayLocality } from "@/lib/locality-name";
 import { toMobileTicket, toTicketRow } from "@/lib/mobile-admin";
 import { phonePageUrl } from "@/lib/mobile-links";
 import { isPartnerApiSandboxAgency } from "@/lib/partner-api/sandbox-identity";
-import { PLAN_KEYS, PLAN_LABELS, PLAN_VAT_NOTE, keepsLegacyPrice, normalizePlan, planAgentLimit, planAgentLimitLabel, planPriceLabel, planSeatsUsedLabel, planTermRefusal, type PlanKey } from "@/lib/plans";
+import { PLAN_KEYS, PLAN_LABELS, keepsLegacyPrice, normalizePlan, planAgentLimit, planAgentLimitLabel, planPriceLabel, planSeatsUsedLabel, planTermRefusal, type PlanKey } from "@/lib/plans";
 import type { PortalActivationRequestRow } from "@/lib/portal-activation-requests.server";
 import { isKeyRequestPortal } from "@/lib/portals/imospot-key-request";
 import { getPortalDefinition } from "@/lib/portals/registry";
@@ -158,7 +158,7 @@ export function toMobileAgency(org: Tables<"organizations">, counts: AgencyCount
       {
         title: "Abonament",
         lines: [
-          { label: "Plan", value: `${PLAN_LABELS[plan]} · ${planPriceLabel(org.plan, org.subscription_term, org.legacy_price_plan)} ${PLAN_VAT_NOTE}` },
+          { label: "Plan", value: `${PLAN_LABELS[plan]} · ${planPriceLabel(org.plan, org.subscription_term, org.legacy_price_plan)}` },
           { label: "Perioadă", value: `${subscriptionTermLabel(org.subscription_term)} · ${summary.label}` },
           ...line("Valabilitate", summary.detail),
           ...(counts.agents === null ? [] : [{ label: "Locuri folosite", value: planSeatsUsedLabel(org.plan, counts.agents, planAgentLimit(org.plan)) }]),
@@ -405,7 +405,7 @@ export function toMobileStats(parts: { agencies: readonly OverviewRow[] | null; 
       {
         title: "Ultimele 7 zile",
         figures: [
-          { label: "Agenții active", value: week ? number(week.activeAgencies) : "–", hint: week ? `${number(week.paidAgencies)} plătite · ${number(week.trialAgencies)} în trial` : null },
+          { label: "Agenții active", value: week ? number(week.activeAgencies) : "–", hint: week ? `${number(week.paidAgencies)} plătite · ${number(week.trialAgencies)} în probă` : null },
           { label: "Utilizatori activi", value: week ? `${number(week.activeUsers)} din ${number(week.totalUsers)}` : "–", hint: week ? "autentificați în ultimele 7 zile" : null },
           { label: "Proprietăți noi", value: week ? number(week.newProperties) : "–", hint: week ? weekDelta(week.newProperties, week.newPropertiesPrev).label : null },
         ],

@@ -51,7 +51,7 @@ export const Route = createFileRoute("/_authenticated/superadmin/stare-agentii")
 
 const statusLabels: Record<string, string> = {
   active: "Activă",
-  trial: "Trial",
+  trial: "În probă",
   suspended: "Suspendată",
   pending_approval: "În așteptare",
   cancelled: "Anulată",

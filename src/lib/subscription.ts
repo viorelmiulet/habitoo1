@@ -1,4 +1,5 @@
 import { formatDate } from "@/lib/format";
+import { countPhrase } from "@/lib/ro-numbers";
 
 /**
  * Abonamentul agenției: termen fix (30 de zile / 12 luni). Accesul se oprește la expirare (AB4); nu mai există
@@ -10,9 +11,24 @@ import { expiryDate } from "@/lib/subscription-expiry";
 export const SUBSCRIPTION_TERMS = ["trial_14d", "trial_30d", "trial_90d", "30d", "12m"] as const;
 export type SubscriptionTerm = (typeof SUBSCRIPTION_TERMS)[number];
 
+/** Zilele unei perioade de probă, citite din termenul ei: `trial_30d` → 30; `null` la celelalte termene. */
+export function trialTermDays(term?: string | null): number | null {
+  const match = /^trial_(\d+)d$/.exec(term ?? "");
+  return match ? Number(match[1]) : null;
+}
+
+/** „1 zi de probă”, „14 zile de probă”, „30 de zile de probă”. */
+export function trialDaysLabel(days: number): string {
+  return `${countPhrase(days, "zi", "zile")} de probă`;
+}
+
+/** Cuvintele folosite în platformă pentru perioada gratuită; nicăieri nu se scrie „trial”. */
+export const TRIAL_LABEL = "Perioadă de probă";
+export const IN_TRIAL_LABEL = "În probă";
+
 export const SUBSCRIPTION_TERM_LABELS: Record<SubscriptionTerm, string> = {
-  trial_14d: "Trial 14 zile",
-  trial_30d: "Trial 30 zile",
+  trial_14d: trialDaysLabel(trialTermDays("trial_14d") ?? 14),
+  trial_30d: trialDaysLabel(trialTermDays("trial_30d") ?? 30),
   trial_90d: "Perioadă de probă (90 de zile)",
   "30d": "30 de zile",
   "12m": "12 luni",
@@ -114,7 +130,7 @@ export type SubscriptionSummary = {
 };
 
 /**
- * Textele afișate în Superadmin pentru perioada de acces a agenției: trial,
+ * Textele afișate în Superadmin pentru perioada de acces a agenției: perioadă de probă,
  * abonament, fără termen sau expirat. O singură sursă pentru ambele pagini.
  */
 export function subscriptionSummary(
@@ -134,7 +150,7 @@ export function subscriptionSummary(
   if (state.kind === "expired") {
     return {
       status: "expired",
-      label: `${trial ? "Trial expirat" : "Expirat"} la ${until}`,
+      label: `${trial ? `${TRIAL_LABEL} expirată` : "Expirat"} la ${until}`,
       detail: null,
       tone: "danger",
     };
@@ -142,14 +158,14 @@ export function subscriptionSummary(
   if (state.kind === "grace") {
     return {
       status: "expired",
-      label: `${trial ? "Trial expirat" : "Expirat"} la ${until}`,
+      label: `${trial ? `${TRIAL_LABEL} expirată` : "Expirat"} la ${until}`,
       detail: `în perioada de grație, ${state.daysLeft} ${state.daysLeft === 1 ? "zi" : "zile"} rămase`,
       tone: "warning",
     };
   }
   return {
     status: trial ? "trial" : "active",
-    label: `${trial ? "Trial" : "Abonament"} până la ${until}`,
+    label: `${trial ? TRIAL_LABEL : "Abonament"} până la ${until}`,
     detail: `${state.daysLeft} ${state.daysLeft === 1 ? "zi" : "zile"} rămase`,
     tone: trial ? "info" : "success",
   };

@@ -79,12 +79,12 @@ export const partnerListingRules: { title: string; text: string }[] = [
     text: "Numele și logo-ul agenției (sau inițialele, dacă nu a încărcat încă un logo) apar automat, fără dosar de parteneriat și fără cost de listare.",
   },
   {
-    title: "Pagină proprie de profil, opțională",
-    text: "Cu opțiunea „Profil public pe site” activată în Setări → Agenție, agenția primește o pagină proprie cu descrierea ei și lista agenților publici. Fără această bifă rămâne doar cartea de vizită din listă.",
+    title: "Pagină proprie de profil",
+    text: "Fiecare agenție din listă are o pagină proprie, cu numele, logo-ul, localitatea, descrierea și ofertele ei publice. Descrierea o poți scrie tu, în Setări → Agenție. Pagina nu are o listă de agenți.",
   },
   {
-    title: "Datele de contact nu se publică",
-    text: "Pe site-ul public nu afișăm telefonul, emailul sau adresa agenției. Numele unui agent și telefonul lui apar pe pagina de profil doar dacă agentul a ales să le facă publice.",
+    title: "Ce date de contact apar",
+    text: "Pe pagina agenției apar telefonul, emailul și site-ul agenției, dacă sunt completate, cât timp contul este activ; după încheierea perioadei de utilizare nu mai sunt afișate. Adresa agenției nu se publică. Numele agentului responsabil apare numai pe pagina ofertei lui, iar telefonul lui doar dacă agentul a ales să îl facă public.",
   },
   {
     title: "Agenția poate cere scoaterea din listă",
@@ -99,7 +99,7 @@ export const partnerAgenciesFaq: { q: string; a: string }[] = [
   },
   {
     q: "Ce vede un vizitator despre agenția mea?",
-    a: "Numele și logo-ul (sau inițialele). Dacă ai activat „Profil public pe site” în Setări → Agenție, vizitatorul mai vede o pagină proprie cu descrierea agenției și agenții publici. Datele de contact ale agenției nu se publică.",
+    a: "În listă, numele și logo-ul (sau inițialele). Pe pagina agenției vede localitatea, descrierea și ofertele publice, iar cât timp contul este activ, și telefonul, emailul și site-ul agenției, dacă sunt completate. Pagina nu are o listă de agenți: numele agentului responsabil apare pe pagina fiecărei oferte.",
   },
   {
     q: "Pot scoate agenția din listă?",
