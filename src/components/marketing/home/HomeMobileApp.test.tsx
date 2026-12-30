@@ -39,16 +39,16 @@ describe("secțiunea „Aplicația Habitoo pentru Android” de pe prima pagină
     expect(md).not.toContain("apps.apple.com");
   });
 
-  it("afișează eticheta, titlul, textul și cele trei puncte", () => {
+  it("afișează titlul, textul și cele trei puncte, fiecare cu desenul lui", () => {
     expect(host.querySelector("section")?.id).toBe("aplicatie-android");
     expect(host.querySelector("h2")?.textContent).toBe("Aplicația Habitoo pentru Android");
-    expect(host.textContent).toContain("Aplicație Android");
+    expect(host.querySelectorAll("li .hb-ic.hb-ic-m svg")).toHaveLength(3);
     expect(host.textContent).toContain(HOME_MOBILE_APP.description);
     expect([...host.querySelectorAll("li")].map((li) => li.textContent?.trim())).toEqual([...HOME_MOBILE_APP.bullets]);
   });
 
-  it("stă imediat înaintea secțiunii Habitoo Catch", () => {
+  it("stă după prețuri și înaintea întrebărilor frecvente", () => {
     const source = readFileSync("src/components/marketing/home/HomeContent.tsx", "utf8");
-    expect(source).toMatch(/<HomeMobileApp \/>\s+<section id="habitoo-catch"/);
+    expect(source).toMatch(/<HomePricingSection \/>\s+<HomeMobileApp \/>\s+<section id="intrebari-frecvente"/);
   });
 });

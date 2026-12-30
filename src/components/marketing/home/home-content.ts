@@ -1,7 +1,4 @@
-import type { LucideIcon } from "lucide-react";
-import {
-  BarChart3, Bot, ImageIcon, ListChecks, PenLine, Building2, FileSignature, Handshake, Home, IdCard, Kanban, LineChart, Link2, Megaphone, Mic, Puzzle, Sparkles, Users, Wand2,
-} from "lucide-react";
+import type { HbGlyph } from "@/components/icons/hb-glyphs";
 import type { FaqItem } from "@/components/marketing/FaqSection";
 import { plansOverviewAnswer } from "@/lib/marketing/plan-copy";
 import { MOBILE_APP_FAQ_ANSWER } from "@/components/marketing/mobile-app-content";
@@ -71,47 +68,41 @@ export function homeFaq(dynamic?: PortalDefinition[]): FaqItem[] {
 
 export const HOME_FAQ: FaqItem[] = homeFaq();
 
-export type HomeCard = { icon: LucideIcon; title: string; text: string; wide?: boolean; to?: string };
+/** O funcție din grila „Tot ce folosește agenția”: desenul ei, numele, o linie scurtă și pagina reală la care duce. */
+export type HomeFunction = { glyph: HbGlyph; title: string; text: string; to: string };
 
-/** Doar funcții AI care există în aplicație. */
-export const AI_CARDS: HomeCard[] = [
-  { icon: ListChecks, title: "Completare automată a fișei", text: "Camere, dormitoare, etaj, lift, utilități și dotări, deduse din titlu, descriere, poze și istoricul proprietăților din cont." },
-  { icon: PenLine, title: "Corectarea textului", text: "Titluri scrise doar cu majuscule și descrieri fără punctuație devin anunțuri curate, fără să schimbe sensul." },
-  { icon: ImageIcon, title: "Cea mai bună copertă", text: "Pozele sunt reordonate, iar prima imagine este cea care vinde. Coperta aleasă de tine rămâne neatinsă." },
-  { icon: Megaphone, title: "AI Marketing", text: "Titluri, descrieri și postări pentru anunțuri, pe tonul ales de tine." },
-  { icon: Wand2, title: "Studio AI", text: "Îmbunătățirea pozelor, video din poză și imagini de marketing." },
-  { icon: Bot, title: "Habi – asistentul AI", text: "Răspunde la întrebări despre clienți, cereri, lead-uri și priorități, din datele agenției tale." },
-  { icon: Mic, title: "Voce AI în română", text: "Narațiune pentru videoclipurile proprietăților." },
-  { icon: LineChart, title: "Comentariu AI în ACP", text: "Explicații AI pe analiza comparativă de preț, peste calculul ofertelor reale." },
-  { icon: IdCard, title: "Acte de identitate în contracte", text: "Datele din actul de identitate se citesc automat și le verifici înainte de salvare." },
+/**
+ * Grila de pe prima pagină, în ordinea din modelul aprobat (`docs/model-site.html`, `FN`).
+ * Fiecare intrare duce la pagina ei publică; Studio AI și Floor Planner nu au încă pagină proprie
+ * și duc la lista de funcționalități.
+ */
+export const HOME_FUNCTIONS: HomeFunction[] = [
+  { glyph: "pro", title: "Proprietăți", text: "Fișă, poze, stare", to: "/functionalitati/proprietati" },
+  { glyph: "ans", title: "Ansambluri", text: "Unități și investiții", to: "/functionalitati/ansambluri-rezidentiale" },
+  { glyph: "cli", title: "Contacte", text: "Istoricul clientului", to: "/functionalitati/contacte" },
+  { glyph: "cer", title: "Cereri", text: "Ce caută clientul", to: "/functionalitati/cereri" },
+  { glyph: "lea", title: "Lead-uri", text: "Nouă etape", to: "/functionalitati/lead-uri" },
+  { glyph: "mat", title: "Potriviri automate", text: "Cu scor și motive", to: "/functionalitati/potriviri-automate" },
+  { glyph: "act", title: "Activități", text: "Apeluri și reveniri", to: "/functionalitati/activitati" },
+  { glyph: "cal", title: "Calendar", text: "Vizionările echipei", to: "/functionalitati/calendar" },
+  { glyph: "con", title: "Contracte", text: "Semnate pe ecran", to: "/functionalitati/contracte" },
+  { glyph: "col", title: "Colaborare", text: "Între agenții", to: "/colaborare-intre-agentii" },
+  { glyph: "own", title: "Anunțuri de la proprietari", text: "Pe zone și cartiere", to: "/anunturi-proprietari" },
+  { glyph: "acp", title: "Analiză de piață", text: "Prețul, explicat", to: "/analiza-comparativa-de-piata" },
+  { glyph: "com", title: "Comisioane", text: "Pe agent și tranzacție", to: "/comisioane-agenti-imobiliari" },
+  { glyph: "obi", title: "Obiective", text: "Pe lună, pe agent", to: "/functionalitati/obiective" },
+  { glyph: "rap", title: "Rapoarte", text: "Cifrele agenției", to: "/functionalitati/rapoarte" },
+  { glyph: "usr", title: "Echipă și roluri", text: "Drepturi clare", to: "/functionalitati/echipa-si-roluri" },
+  { glyph: "stu", title: "Studio AI", text: "Poze și video", to: "/functionalitati" },
+  { glyph: "pln", title: "Floor Planner", text: "Planuri de locuințe", to: "/functionalitati" },
+  { glyph: "tel", title: "Aplicația de telefon", text: "Pentru Android", to: "/aplicatie-mobila" },
+  { glyph: "ext", title: "Extensia Chrome", text: "Preluare cu un clic", to: "/extensie-chrome" },
 ];
 
-export const HOME_FEATURES: HomeCard[] = [
-  { icon: Building2, title: "Proprietăți", text: "Portofoliul complet, cu fișă, galerie foto, statusuri și vizionări.", wide: true },
-  { icon: Users, title: "Clienți și cereri", text: "Contactele și criteriile lor, în același loc." },
-  { icon: Sparkles, title: "Potrivire automată", text: "Scor și motive pentru fiecare cerere și proprietate." },
-  { icon: Kanban, title: "Lead-uri și pipeline", text: "Fiecare oportunitate urmărită până la tranzacția închisă." },
-  { icon: Link2, title: "Publicare pe portaluri", text: "Alegi unde apare fiecare anunț, direct din fișa lui.", wide: true },
-  { icon: Building2, title: "Ansambluri rezidențiale", text: "Unități, investiții pe Storia și portaluri alese pe ansamblu.", to: "/functionalitati/ansambluri-rezidentiale" },
-  { icon: Handshake, title: "Colaborare între agenții (MLS)", text: "Proprietăți oferite partenerilor, cu comision stabilit." },
-  { icon: Home, title: "Anunțuri de la proprietari", text: "Adunate din mai multe portaluri, cu filtre pe zone." },
-  { icon: FileSignature, title: "Contracte", text: "Contracte generate din datele proprietății și ale clientului." },
-  { icon: Puzzle, title: "Extensia Chrome", text: "Preiei anunțuri în portofoliu direct din browser." },
-  { icon: BarChart3, title: "Rapoarte", text: "Portofoliul, activitatea și rezultatele agenției, la zi." },
-];
-
-/** Secțiunea „Habitoo Catch” de pe pagina principală. */
-export const HOME_EXTENSION = {
-  title: "Habitoo Catch: anunțuri preluate dintr-un clic",
-  description:
-    "Habitoo Catch este extensia Chrome gratuită pentru agențiile Habitoo. Deschizi anunțul pe un portal imobiliar și îl preiei direct în CRM, cu datele, pozele și prețul completate. Proprietarul se salvează automat ca contact al proprietății, iar dublurile sunt evitate.",
-  bullets: ["Preluare într-un clic", "Proprietar salvat automat ca contact", "Conectare sigură cu contul Habitoo"],
-} as const;
-
+/** „De la anunț la semnare”, cu textele din modelul aprobat. */
 export const HOME_STEPS = [
-  ["Preiei", "Din Chrome cu Habitoo Catch, din alt CRM prin import sau manual."],
-  ["AI-ul completează", "Fișa, textul și pozele, cu fiecare câmp marcat ca „Completat de AI”."],
-  ["Publici", "Pe portalurile alese, cu actualizare și retragere automată."],
-  ["Închizi", "Potrivire automată cerere–proprietate, lead-uri și pipeline până la tranzacție."],
+  ["Preiei", "Din Chrome, din alt CRM sau manual."],
+  ["Habi completează", "Fișa, textul și ordinea pozelor. Vezi ce a completat."],
+  ["Publici", "Pe portalurile alese, dintr-un singur loc."],
+  ["Semnezi", "Contractul se completează din fișe și se semnează pe ecran."],
 ] as const;
-

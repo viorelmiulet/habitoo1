@@ -1,8 +1,6 @@
 import { useEffect } from "react";
 import { APP_FONT_HREF, needsAppFont } from "@/lib/app-font";
 
-const EVENTS = ["pointerover", "pointerdown", "touchstart", "keydown"] as const;
-
 function addAppFont() {
   if (document.querySelector(`link[href="${APP_FONT_HREF}"]`)) return;
   const link = document.createElement("link");
@@ -21,10 +19,8 @@ function addAppFont() {
 export function useAppFontOnDemand(pathname: string) {
   useEffect(() => {
     if (needsAppFont(pathname)) return;
-    if (!document.querySelector(".mk-root")) { addAppFont(); return; }
-    const load = () => { stop(); addAppFont(); };
-    const stop = () => { for (const name of EVENTS) window.removeEventListener(name, load); };
-    for (const name of EVENTS) window.addEventListener(name, load, { passive: true, once: true });
-    return stop;
+    // SP1: pe site-ul public Manrope vine din proiect (`@font-face` din `src/styles.css`), și pentru ferestrele
+    // deschise peste pagină; foaia de pe alt server se mai adaugă doar dacă pagina s-a afișat fără tema publică.
+    if (!document.querySelector(".mk-root")) addAppFont();
   }, [pathname]);
 }

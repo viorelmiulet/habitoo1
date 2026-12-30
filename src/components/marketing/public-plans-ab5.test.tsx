@@ -62,7 +62,8 @@ describe("AB5: cardul Solo, același la „Lunar” și la „Anual”", () => {
     act(() => root!.render(<HomePricingSection />));
     const card = (plan: string) => [...host.querySelectorAll("h3")].find((h) => h.textContent === plan)!.parentElement!;
     const button = (label: string) => [...host.querySelectorAll("button")].find((b) => b.textContent === label)!;
-    const lines = (plan: string) => [...card(plan).querySelectorAll("p")].slice(0, 2).map(text);
+    // SP1: cardul are prețul, câte conturi și apoi nota de facturare; aici contează prețul și nota.
+    const lines = (plan: string) => [...card(plan).querySelectorAll("p")].filter((_, index) => index !== 1).slice(0, 2).map(text);
     const monthly = lines("Solo");
     // Suma și unitatea sunt două elemente alăturate, despărțite pe ecran printr-un spațiu de așezare.
     expect(monthly).toEqual(["5 € + TVA/lună", "Facturat anual, 60 €/an + TVA"]);

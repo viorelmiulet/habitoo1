@@ -1,5 +1,6 @@
-import lightLogo from "@/assets/habitoo-logo.webp.asset.json";
-import darkLogo from "@/assets/brand/habitoo-logo-dark.png.asset.json";
+// Sigla reală, la mărimea la care este afișată (SP1): aceeași imagine, de zece ori mai ușoară decât originalul.
+import lightLogo from "@/assets/brand/habitoo-logo-340.webp.asset.json";
+import darkLogo from "@/assets/brand/habitoo-logo-dark-480.webp.asset.json";
 import { cn } from "@/lib/utils";
 
 /** Logo public: bleumarin pe tema deschisă, alb pe tema închisă (comutat din CSS, fără flash). */

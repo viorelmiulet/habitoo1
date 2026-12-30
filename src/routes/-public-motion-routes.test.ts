@@ -13,6 +13,7 @@ const EXCEPTIONS: Record<string, string> = {
   "auth.callback.tsx": "ecran tehnic de întoarcere din autentificare",
   "semnare.tsx": "semnătura contractului rămâne fără animații de intrare",
   "o.$code.tsx": "oferta neutră pentru colaborator nu poartă identitatea și meniul Habitoo",
+  "index.tsx": "prima pagină urmează modelul aprobat docs/model-site.html: meniul vine din HomeHeader, fără apariție la derulare",
   "dezabonare.$token.tsx": "un singur card de confirmare, fără secțiuni sub primul ecran",
   "dezabonare-noutati.$token.tsx": "dezabonare de la noutăți: un singur card de confirmare, fără meniul public și fără secțiuni sub primul ecran",
 };
@@ -45,14 +46,14 @@ describe("rutele publice folosesc formatul comun de animații", () => {
     }
   });
 
-  it("meniul public devine pastilă la scroll și vine din PublicLayout", () => {
+  it("meniul public este bara simplă din model (fără pastilă) și vine din PublicLayout", () => {
     const layout = read("src/components/marketing/PublicLayout.tsx");
     expect(layout).toMatch(/homeHeader \? <HomeHeader \/> : <PublicHeader \/>/);
-    for (const header of ["PublicHeader", "HomeHeader"]) {
-      const source = read(`src/components/marketing/${header}.tsx`);
-      expect(source, header).toContain("useHeaderPill");
-      expect(source, header).toContain("mk-header--pill");
-    }
+    const header = read("src/components/marketing/PublicHeader.tsx");
+    expect(header).toContain('<header className="sp-head">');
+    expect(header).not.toMatch(/useHeaderPill|mk-header/);
+    // Un singur antet: cel vechi de pe prima pagină este același component.
+    expect(read("src/components/marketing/HomeHeader.tsx")).toContain('export { PublicHeader as HomeHeader } from "./PublicHeader";');
     expect(read("src/components/marketing/Section.tsx")).toMatch(/<Reveal>\{children\}<\/Reveal>/);
   });
 
@@ -74,6 +75,5 @@ describe("rutele publice folosesc formatul comun de animații", () => {
     expect(read("src/components/marketing/FaqSection.tsx")).toContain('className="lift rounded-[20px]"');
     expect(read("src/components/marketing/OfferAgentCard.tsx")).toContain('className="lift rounded-xl');
     expect(read(`${ROUTES}/oferta.$id.tsx`)).toContain('<dl className="lift grid');
-    expect(read("src/components/marketing/home/HomeContent.tsx")).toContain('className="lift border-b border-border p-6');
   });
 });

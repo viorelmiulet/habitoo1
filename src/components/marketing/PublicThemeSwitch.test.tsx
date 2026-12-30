@@ -72,14 +72,11 @@ describe("comutatorul de temă de pe paginile publice", () => {
     expect(root().contains(PUBLIC_DARK_CLASS)).toBe(true);
   });
 
-  it("apare în ambele antete publice, iar aspectul public aplică tema", () => {
-    for (const file of ["HomeHeader.tsx", "PublicHeader.tsx"]) {
-      const source = readFileSync(`src/components/marketing/${file}`, "utf8");
-      // O dată pentru ecrane mari, o dată lângă meniul de pe telefon.
-      expect(source.match(/<PublicThemeSwitch \/>/g)?.length).toBe(2);
-      // Și ca rând în meniul de pe telefon.
-      expect(source.match(/<PublicThemeSwitch withLabel \/>/g)?.length).toBe(1);
-    }
+  it("apare în antetul public, iar aspectul public aplică tema", () => {
+    const source = readFileSync("src/components/marketing/PublicHeader.tsx", "utf8");
+    // Un singur buton în bară, la orice lățime (SP1), și un rând în butonul „Meniu”.
+    expect(source.match(/<PublicThemeSwitch \/>/g)?.length).toBe(1);
+    expect(source.match(/<PublicThemeSwitch withLabel \/>/g)?.length).toBe(1);
     for (const file of ["src/components/marketing/PublicLayout.tsx", "src/components/marketing/home/HomeContent.tsx", "src/components/auth/AuthShell.tsx", "src/routes/login.tsx"]) {
       expect(readFileSync(file, "utf8")).toContain("useApplyPublicTheme();");
     }

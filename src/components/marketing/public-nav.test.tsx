@@ -10,7 +10,6 @@ vi.mock("./CrmLink", () => ({
   CrmLink: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
 }));
 vi.mock("./PublicThemeSwitch", () => ({ PublicThemeSwitch: () => null }));
-vi.mock("./use-header-pill", () => ({ useHeaderPill: () => false }));
 
 import { HomeHeader } from "./HomeHeader";
 import { PublicHeader } from "./PublicHeader";

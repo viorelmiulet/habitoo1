@@ -18,12 +18,8 @@ vi.mock("@/components/marketing/PublicFooter", () => ({ PublicFooter: () => null
 vi.mock("@/components/marketing/CookieConsent", () => ({ CookieConsent: () => null }));
 
 import { HomeContent } from "@/components/marketing/home/HomeContent";
-import { DEMO_COMMAND, DEMO_FINAL, DEMO_LOOP_MS, HeroDemo, demoFrame } from "@/components/marketing/home/HeroDemo";
-import { HERO_ACTIVITY } from "@/components/marketing/home/HomeHero";
 import { HomeHeader } from "@/components/marketing/HomeHeader";
-import { IntegratedPortalsSection } from "@/components/marketing/IntegratedPortalsSection";
 import { PublicHeader } from "@/components/marketing/PublicHeader";
-import { homepagePortals, publicPortalCount } from "@/lib/portals/integration-pages";
 import { PLAN_KEYS, planCardPrice } from "@/lib/marketing/plan-copy";
 import { Route as Pricing } from "@/routes/preturi";
 
@@ -57,110 +53,54 @@ describe("pagina principală la SSR", () => {
   const html = renderToString(<HomeContent dynamic={[]} />);
   const plain = text(html);
 
-  it("conține toate textele hero, vizibile de la început", () => {
+  it("conține toate textele de sus, vizibile de la început", () => {
     const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "";
-    expect(text(h1).trim()).toBe("CRM-ul imobiliar full AI. Tu decizi. AI-ul execută.");
-    for (const part of ["Habi – asistentul AI lucrează acum", "Introduci proprietatea o dată.", "Tu doar aprobi.", "Începe gratuit 90 de zile", "Vezi AI-ul în acțiune", "Fără card bancar · Habi – asistentul AI inclus în toate planurile · Date separate pentru fiecare agenție"]) {
-      expect(plain).toContain(part);
-    }
+    expect(text(h1).trim()).toBe("CRM-ul imobiliar cu AI. Tu decizi, AI-ul execută.");
+    for (const part of ["Introduci proprietatea o singură dată.", "Tu aprobi.", "Începe gratuit 90 de zile", "Vezi funcționalitățile", "Fără card bancar."]) expect(plain).toContain(part);
     expect(html).not.toContain("anim-wait");
   });
 
-  it("demo-ul are tot textul în HTML și este doar decor", () => {
-    expect(html).toContain(DEMO_COMMAND);
-    expect(html).toContain('data-demo="static"');
-    for (const part of ["Câmpuri completate din text și poze", "Poze reordonate, coperta aleasă", "Aprobă și publică", "AI-ul propune, tu aprobi. Nimic nu se trimite fără acordul tău."]) expect(plain).toContain(part);
-    expect(html).toMatch(/<span class="ds-btn ds-btn-ai">Aprobă și publică<\/span>/);
-    expect(html).toContain('data-testid="ai-robot"');
+  it("coperta este desenată în cod, cu descriere, iar cardurile ei urcă pe rând numai prin CSS", () => {
+    const cover = html.slice(html.indexOf('class="sp-cv"'), html.indexOf('id="functionalitati"'));
+    expect(cover).toContain('role="img"');
+    expect(cover).toMatch(/aria-label="Exemplu de ecran Habitoo[^"]+"/);
+    expect(cover).not.toContain("<img");
+    expect(cover.match(/class="sp-fr sp-f[12]"/g)).toEqual(['class="sp-fr sp-f1"', 'class="sp-fr sp-f2"']);
+    expect(cover).toContain("--i:1");
+    expect(text(cover)).toContain("Exemplu");
+    expect(css).toContain("animation: sp-rise .7s cubic-bezier(.2, 1.15, .4, 1) both; animation-delay: calc(var(--i, 0) * 130ms + .1s);");
+    expect(css).toContain("@keyframes sp-rise { from { opacity: 0; transform: translateY(34px); } }");
   });
 
-  it("fluxul de activitate are 4–5 exemple generice și aria-live=off", () => {
-    expect(HERO_ACTIVITY.length).toBeGreaterThanOrEqual(4);
-    expect(HERO_ACTIVITY.length).toBeLessThanOrEqual(5);
-    expect(html).toMatch(/class="hero-ticker__window[^"]*" aria-live="off"/);
-    for (const item of HERO_ACTIVITY) expect(plain).toContain(item);
-  });
-
-  it("cifrele finale sunt în HTML, primul card este cel bleumarin", () => {
-    const facts = html.slice(html.indexOf('aria-label="Pe scurt"'), html.indexOf('id="pe-telefon"'));
-    const values = [...facts.matchAll(/<span data-count-up[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
-    expect(values).toEqual([String(publicPortalCount([])), "90 de zile", "1 clic", "100%"]);
-    expect(facts.match(/ds-fact-navy/g)).toHaveLength(1);
-    expect(facts.indexOf("ds-fact-navy")).toBeLessThan(facts.indexOf("90 de zile"));
-    expect(facts.match(/class="lift /g)).toHaveLength(4);
-  });
-
-  it("numele tuturor portalurilor sunt în HTML, în două benzi în sensuri opuse", () => {
-    const section = html.slice(html.indexOf('id="portaluri"'), html.indexOf('id="habitoo-catch"'));
-    for (const { portal, label } of homepagePortals()) {
-      expect(section, portal.id).toContain(`>${label}</span>`);
-    }
-    expect(section.match(/class="marquee(?: marquee--reverse)?"/g)).toEqual(['class="marquee"', 'class="marquee marquee--reverse"']);
-    expect(section).not.toMatch(/<button/);
-    expect(section).not.toMatch(/Pauză|Pornește|data-paused/);
+  it("nu mai are demonstrațiile lungi, grila din fundal, fluxul de activitate sau cifrele care numără", () => {
+    for (const gone of ["hero-grid", "hero-ticker", "data-demo", "data-count-up", 'id="pe-telefon"', "marquee", 'data-testid="ai-robot"', "font-mono", "ds-eyebrow"]) expect(html, gone).not.toContain(gone);
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
   });
 });
 
 describe("meniul public", () => {
-  it.each([["PublicHeader", PublicHeader], ["HomeHeader", HomeHeader]] as const)("%s primește clasa de pastilă după scroll și o pierde sus", (_name, Header) => {
+  it.each([["PublicHeader", PublicHeader], ["HomeHeader", HomeHeader]] as const)("%s este bara simplă din model și nu se schimbă la scroll", (_name, Header) => {
     act(() => root!.render(<Header />));
     const header = host.querySelector("header")!;
-    expect(header.className).toContain("mk-header");
-    expect(header.className).not.toContain("mk-header--pill");
-
+    expect(header.className).toBe("sp-head");
     Object.defineProperty(window, "scrollY", { value: 300, configurable: true });
     act(() => { window.dispatchEvent(new Event("scroll")); });
-    expect(header.className).toContain("mk-header--pill");
-
+    expect(header.className).toBe("sp-head");
     Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
-    act(() => { window.dispatchEvent(new Event("scroll")); });
-    expect(header.className).not.toContain("mk-header--pill");
   });
 
-  it("pastila există doar pe desktop și este translucidă, rotunjită, cu umbră", () => {
-    const desktop = publicCss.slice(publicCss.indexOf("@media (min-width: 1024px)"));
-    expect(desktop).toContain(".mk-header--pill .mk-header__pill { opacity: 1; }");
-    expect(publicCss).toMatch(/\.mk-header__pill \{ display: none; top: 14px;[^}]*border-radius: 999px;[^}]*backdrop-filter: blur\(16px\);[^}]*box-shadow:/);
-    expect(publicCss).toContain("html:not(.public-dark) .mk-root { --ds-pill-bg: rgba(255, 255, 255, 0.78);");
+  it("sub lățimea la care nu mai încap, paginile trec în butonul „Meniu”, nu într-o bandă tăiată", () => {
+    expect(css).toMatch(/\.sp-nav \{ display: none;/);
+    expect(css).toMatch(/@media \(min-width: 1280px\) \{\n  \.sp-nav \{ display: flex; \}\n  \.sp-head__gap, \.sp-head__menu \{ display: none; \}/);
+    expect(css).not.toMatch(/\.sp-nav \{[^}]*overflow-x/);
   });
 });
 
-describe("demo-ul și benzile sub mișcare redusă", () => {
-  it("demo-ul rămâne în starea completă, fără buclă", () => {
-    vi.useFakeTimers();
-    reduced = true;
-    act(() => root!.render(<HeroDemo />));
-    act(() => { vi.advanceTimersByTime(DEMO_LOOP_MS); });
-    expect(host.querySelector("[data-demo]")!.getAttribute("data-demo")).toBe("static");
-    expect(host.querySelector("[data-demo-typed]")!.textContent).toBe(DEMO_COMMAND);
-    expect(host.querySelectorAll('.hero-demo__step[data-done="true"]')).toHaveLength(5);
-    expect(host.querySelector(".hero-demo__pulse")).toBeNull();
-  });
-
-  it("cu mișcarea permisă, demo-ul tastează, bifează și pulsează în buclă de 8s", () => {
-    vi.useFakeTimers();
-    act(() => root!.render(<HeroDemo />));
-    act(() => { vi.advanceTimersByTime(1500); });
-    const typed = host.querySelector("[data-demo-typed]")!.textContent!;
-    expect(host.querySelector("[data-demo]")!.getAttribute("data-demo")).toBe("loop");
-    expect(typed.length).toBeGreaterThan(0);
-    expect(typed.length).toBeLessThan(DEMO_COMMAND.length);
-    expect(DEMO_COMMAND.startsWith(typed)).toBe(true);
-    expect(host.textContent).toContain(DEMO_COMMAND);
-
-    expect(DEMO_LOOP_MS).toBe(8000);
-    expect(demoFrame(0)).toEqual({ chars: 0, done: 0, waiting: false, pulse: false });
-    expect([3000, 3600, 4200, 4800].map((t) => demoFrame(t).done)).toEqual([1, 2, 3, 4]);
-    expect(demoFrame(6000)).toEqual({ ...DEMO_FINAL, pulse: true });
-    expect(demoFrame(7500)).toEqual(DEMO_FINAL);
-  });
-
-  it("benzile nu au buton de pauză și se opresc la hover și la focus de tastatură", () => {
-    act(() => root!.render(<IntegratedPortalsSection />));
-    expect(host.querySelector("button")).toBeNull();
-    expect(host.querySelector(".portal-bands")!.hasAttribute("data-paused")).toBe(false);
-    expect(css).toContain(".marquee:hover .marquee__track, .marquee:focus-within .marquee__track { animation-play-state: paused; }");
-    expect(publicCss).not.toContain("data-paused");
+describe("mișcarea redusă pe site-ul public", () => {
+  it("cardurile copertei, butonul auriu și grila de funcții stau pe loc la „reducere mișcare”", () => {
+    const reduced = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{\n([\s\S]*?)\n\}/g)].map((m) => m[1] ?? "").join("\n");
+    expect(reduced).toContain(".sp-fr, .sp-gb, .sp-fg a { animation: none !important; transition: none !important; }");
+    expect(reduced).toMatch(/\.hb-ic, \.hb-ic \*,[^{]*\{ animation: none !important; transition: none !important; \}/);
   });
 
   it("regulile CSS opresc animațiile demo-ului, ale hero-ului și ale benzilor", () => {

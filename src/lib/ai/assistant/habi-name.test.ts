@@ -4,7 +4,7 @@ import { buildAiSystemPrompt } from "@/lib/ai/prompts/system";
 import { buildCrmSystemPrompt } from "@/lib/ai/agents/crm/instructions";
 import { AI_FEATURES, AI_FEATURE_LABELS } from "@/lib/ai/features/keys";
 import { agencyNav } from "@/components/app/AppSidebar";
-import { AI_CARDS, HOME_FAQ } from "@/components/marketing/home/home-content";
+import { HOME_FAQ, HOME_FUNCTIONS } from "@/components/marketing/home/home-content";
 import { PUBLIC_FAQ_GROUPS } from "@/lib/marketing/public-faq";
 import { buildLlmsTxt } from "@/lib/blog-discovery";
 
@@ -30,11 +30,11 @@ describe("Habi – numele asistentului AI", () => {
       read("src/components/marketing/home/HomeContent.tsx"),
       read("src/lib/marketing/content/home.md"),
       JSON.stringify(HOME_FAQ),
-      AI_CARDS.map((card) => card.title).join("\n"),
+      HOME_FUNCTIONS.map((item) => `${item.title} ${item.text}`).join("\n"),
     ];
     for (const text of home) expect(text).not.toMatch(OLD_NAME);
     expect(JSON.stringify(PUBLIC_FAQ_GROUPS)).not.toMatch(OLD_NAME);
-    expect(AI_CARDS.map((card) => card.title)).toContain("Habi – asistentul AI");
+    expect(read("src/components/marketing/home/HomeContent.tsx")).toContain("Habi – asistentul AI inclus");
     expect(JSON.stringify(HOME_FAQ)).toContain("Habi – asistentul AI te ajută în munca de zi cu zi: răspunde");
     expect(read("src/routes/preturi.tsx")).toContain("Studio AI și Habi – asistentul AI");
   });
@@ -43,7 +43,6 @@ describe("Habi – numele asistentului AI", () => {
     const files = [
       "src/components/marketing/home/HomeContent.tsx",
       "src/components/marketing/home/home-content.ts",
-      "src/components/marketing/home/AiTypingPanel.tsx",
       "src/components/marketing/HomeHeader.tsx",
       "src/components/marketing/PublicHeader.tsx",
       "src/components/marketing/HomePricingSection.tsx",
@@ -59,7 +58,6 @@ describe("Habi – numele asistentului AI", () => {
         .join("\n");
       expect(visible, path).not.toMatch(/Habitoo AI|AI CRM/);
     }
-    expect(read("src/components/marketing/HomePricingSection.tsx")).toContain("Habi – asistentul AI inclus");
     expect(read("src/components/app/ai/AiSettingsCard.tsx")).toContain("<CardTitle>Habi – asistentul AI</CardTitle>");
   });
 
@@ -73,7 +71,7 @@ describe("Habi – numele asistentului AI", () => {
     const labels = agencyNav.flatMap((group) => [group.title, ...group.items.map((item) => item.label)]);
     expect(labels).toContain("Studio AI");
     expect(labels.join(" ")).not.toContain("Habi");
-    expect(AI_CARDS.map((card) => card.title)).toContain("Studio AI");
+    expect(HOME_FUNCTIONS.map((item) => item.title)).toContain("Studio AI");
     expect(read("src/lib/marketing/content/home.md")).toContain("### Studio AI");
   });
 });

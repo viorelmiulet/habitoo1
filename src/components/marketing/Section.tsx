@@ -25,7 +25,6 @@ export function Eyebrow({
   };
   return (
     <span className={cn("ds-eyebrow inline-flex items-center gap-2 [&_svg]:hidden", tones[tone], className)}>
-      <span aria-hidden>//</span>
       {children}
     </span>
   );

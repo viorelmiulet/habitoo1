@@ -18,19 +18,19 @@ describe("fonturile paginilor", () => {
     expect(JSON.stringify(head)).not.toContain("fonts.gstatic.com");
   });
 
-  it.each(["/", "/functionalitati", "/functionalitati/ansambluri-rezidentiale", "/integrari/storia", "/blog", "/blog/articol", "/agentii/agentie", "/oferta/apartament-hb-1", "/contact", "/termeni", "/acces-cont", "/stergere-date"])(
-    "%s: fără foaie Google, cu cele două fonturi preîncărcate", (path) => {
+  it.each(["/", "/functionalitati", "/functionalitati/ansambluri-rezidentiale", "/integrari/storia", "/blog", "/blog/articol", "/agentii/agentie", "/oferta/apartament-hb-1", "/contact", "/termeni", "/acces-cont", "/stergere-date", "/preturi"])(
+    "SP1 — %s: fără foaie Google, cu Manrope din proiect preîncărcat", (path) => {
       expect(needsAppFont(path)).toBe(false);
       const links = rootLinks(path);
       expect(google(links)).toEqual([]);
       const preloads = links.filter((link) => link.rel === "preload" && link.as === "font");
-      expect(preloads).toHaveLength(2);
-      expect(preloads[0]?.href).toMatch(/space-grotesk-latin-700-normal.*\.woff2/);
-      expect(preloads[1]?.href).toMatch(/inter-latin-400-normal.*\.woff2/);
+      expect(preloads).toHaveLength(1);
+      expect(preloads[0]?.href).toMatch(/manrope-latin.*\.woff2/);
+      expect(preloads[0]?.href).not.toMatch(/^https?:/);
       expect(preloads.every((link) => link.crossOrigin === "anonymous")).toBe(true);
     });
 
-  it.each(["/login", "/register", "/forgot-password", "/reset-password", "/onboarding", "/preturi", "/semnare", "/o/abc", "/dezabonare/x", "/pagina-inexistenta"])(
+  it.each(["/login", "/register", "/forgot-password", "/reset-password", "/onboarding", "/semnare", "/o/abc", "/dezabonare/x", "/pagina-inexistenta"])(
     "%s: păstrează foaia Manrope, cu toate greutățile", (path) => {
       expect(needsAppFont(path)).toBe(true);
       expect(usesProjectFont(path)).toBe(false);

@@ -95,7 +95,8 @@ describe("AB2: aceleași prețuri ca plans.ts", () => {
   it.each(PLAN_KEYS)("%s: carduri, markdown, llms.txt, llms-full și date structurate", (key) => {
     const card = planCardPrice(key, "monthly");
     const cardText = `${card.amount} € ${card.unit}`;
-    expect(homeCards).toContain(`${cardText} ${card.note} ${publicPlanSeats(key)}`);
+    // SP1: ordinea din modelul aprobat — prețul, câte conturi, apoi cum se facturează.
+    expect(homeCards).toContain(`${cardText} ${publicPlanSeats(key)} ${card.note}`);
     for (const file of ["preturi.md", "home.md"]) {
       const text = markdown[file] ?? "";
       const section = text.slice(text.search(new RegExp(`^#{2,3} ${PLAN_LABELS[key]}$`, "m")));

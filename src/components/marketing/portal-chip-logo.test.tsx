@@ -40,24 +40,13 @@ describe("logo-ul portalurilor pe /integrari", () => {
   });
 });
 
-import { IntegratedPortalsSection } from "@/components/marketing/IntegratedPortalsSection";
-import { homepagePortals, integrationSlugFor } from "@/lib/portals/integration-pages";
-import { vi } from "vitest";
-
-vi.mock("@tanstack/react-router", async (original) => ({
-  ...(await original<typeof import("@tanstack/react-router")>()),
-  Link: ({ children, to, params }: { children: React.ReactNode; to: string; params?: { slug?: string } }) => (
-    <a href={to.replace("$slug", params?.slug ?? "")}>{children}</a>
-  ),
-}));
+import { homepagePortals, integrationSlugFor, publicPortalEntries } from "@/lib/portals/integration-pages";
 
 describe("mvaimobiliare.ro pe pagina principală", () => {
-  it("apare în lista de portaluri, cu logo și link către pagina lui", () => {
+  it("apare în lista de portaluri, cu link către pagina lui", () => {
     expect(integrationSlugFor("mvaimobiliare")).toBe("mvaimobiliare");
     expect(homepagePortals().some(({ portal }) => portal.id === "mvaimobiliare")).toBe(true);
-    const html = renderToStaticMarkup(<IntegratedPortalsSection />);
-    expect(html).toContain(`src="${MVA_LOGO}"`);
-    expect(html).toContain('alt="Logo mvaimobiliare.ro"');
-    expect(html).toContain('href="/integrari/mvaimobiliare"');
+    // SP1: prima pagină arată numele portalurilor ca text, fiecare cu link spre pagina lui de integrare.
+    expect(publicPortalEntries([]).find((entry) => entry.id === "mvaimobiliare")).toEqual({ id: "mvaimobiliare", name: "mvaimobiliare.ro", slug: "mvaimobiliare" });
   });
 });

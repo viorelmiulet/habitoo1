@@ -16,7 +16,7 @@ export function PublicLayout({ children, footerDescription, homeHeader = false }
         Sari la conținut
       </a>
       {homeHeader ? <HomeHeader /> : <PublicHeader />}
-      <main id="continut" className={homeHeader ? "flex-1 pt-16 lg:pt-[72px]" : "flex-1"}>
+      <main id="continut" className="flex-1">
         {children}
       </main>
       <PublicFooter description={footerDescription} />

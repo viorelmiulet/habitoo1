@@ -21,8 +21,6 @@ import {
 
 import appCss from "../styles.css?url";
 import manropeLatin from "@/assets/fonts/manrope-latin.woff2?url";
-import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
-import spaceGrotesk700 from "@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url";
 import { APP_FONT_HREF, needsAppFont, usesProjectFont } from "@/lib/app-font";
 import { useAppFontOnDemand } from "@/hooks/use-app-font-on-demand";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -220,8 +218,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             { rel: "stylesheet", href: APP_FONT_HREF },
           ]
         : [
-            { rel: "preload", as: "font", type: "font/woff2", href: spaceGrotesk700, crossOrigin: "anonymous" as const },
-            { rel: "preload", as: "font", type: "font/woff2", href: inter400, crossOrigin: "anonymous" as const },
+            // Site-ul public folosește Manrope servit din proiect (SP1).
+            { rel: "preload", as: "font", type: "font/woff2", href: manropeLatin, crossOrigin: "anonymous" as const },
           ]),
       {
         rel: "stylesheet",

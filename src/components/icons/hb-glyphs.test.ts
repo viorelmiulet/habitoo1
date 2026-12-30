@@ -22,7 +22,12 @@ const squeeze = (text: string) => text.replace(/\s+/g, "").replace(/;\}/g, "}").
 describe("WB1 — desenele iconițelor", () => {
   it("toate desenele din model există, cu aceleași culori și aceleași trasee", () => {
     expect(Object.keys(modelGlyphs)).toHaveLength(43);
-    expect(Object.keys(HB_GLYPHS)).toEqual(Object.keys(modelGlyphs));
+    // SP1: modelul site-ului public adaugă patru desene, după cele ale platformei.
+    expect(Object.keys(HB_GLYPHS)).toEqual([...Object.keys(modelGlyphs), "cer", "act", "tel", "ext"]);
+    const site = readFileSync(resolve(process.cwd(), "docs/model-site.html"), "utf8");
+    const siteLines = (/const G=\{([\s\S]*?)\n?\};/.exec(site)?.[1] ?? "").split("\n").map((line) => /^(\w+):\['(#\w+)','(#\w+)','(.*)'\],?$/.exec(line)).filter((match): match is RegExpExecArray => match !== null);
+    expect(siteLines).toHaveLength(47);
+    for (const [, key, top, bottom, paths] of siteLines) expect(HB_GLYPHS[key as keyof typeof HB_GLYPHS], key).toEqual([top, bottom, paths]);
     for (const [key, [top, bottom, paths]] of Object.entries(modelGlyphs)) {
       const ours = HB_GLYPHS[key as keyof typeof HB_GLYPHS];
       expect([key, ours[0], ours[1]]).toEqual([key, top, bottom]);

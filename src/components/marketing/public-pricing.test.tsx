@@ -28,7 +28,7 @@ describe("prețurile publice", () => {
 
   it("arată patru planuri, un singur comutator comun și oferta de lansare pe homepage", () => {
     const html = renderToStaticMarkup(<HomePricingSection />);
-    expect(html).toContain("Prețuri simple, fără surprize");
+    expect(html).toContain("<h2>Prețuri simple</h2>");
     expect(html.match(/aria-label="Perioada de plată"/g)).toHaveLength(1);
     expect(html).toContain("aria-pressed=\"true\">Lunar");
     // Comutatorul nu spune că toate planurile au reducere: Solo nu are.

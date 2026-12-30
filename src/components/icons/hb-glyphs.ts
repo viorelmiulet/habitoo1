@@ -46,6 +46,11 @@ export const HB_GLYPHS = {
   eps: ["#9be36f", "#4c9120", "<path class=\"b\" d=\"M8.500 2h7v2.500h-7z\"/><path class=\"a\" d=\"M9.500 4.500h5V10l6 9a2 2 0 0 1-1.700 3H5.200a2 2 0 0 1-1.700-3l6-9z\"/><path class=\"k m-up\" d=\"m7 16 1.500-2.500h7L17 16l2 3.500H5z\"/>"],
   sca: ["#7db9d8", "#2c6485", "<path class=\"a\" d=\"M12 1.500 21 5v6c0 6-4 9.500-9 11.500C7 20.500 3 17 3 11V5z\"/><path class=\"m-draw\" d=\"m8 12 3 3 5.500-6\" style=\"fill:none;stroke:var(--c2);stroke-width:2.300;stroke-linecap:round\"/>"],
   cos: ["#c0a7a0", "#76564d", "<path class=\"b m-ring\" d=\"M8.500 2h7v2.500H21V7H3V4.500h5.500z\"/><path class=\"a\" d=\"M4.500 8.500h15L18 22H6z\"/><path class=\"k\" d=\"M9 11.500h1.700V19H9zm4.300 0H15V19h-1.700z\"/>"],
+  // Desenele adăugate de modelul site-ului public (`docs/model-site.html`).
+  cer: ["#5fd0e8", "#1577a8", "<circle class=\"b\" cx=\"10\" cy=\"10\" r=\"8.500\"/><circle class=\"k\" cx=\"10\" cy=\"10\" r=\"5.500\"/><path class=\"sa m-r\" style=\"stroke-width:3.400\" d=\"m16.500 16.500 5 5\"/><path class=\"a\" d=\"M10 6.500 6.300 10h1.200v3.300h5V10h1.200z\"/>"],
+  act: ["#ffb27a", "#c9571f", "<rect class=\"a\" x=\"3\" y=\"2\" width=\"18\" height=\"20\" rx=\"3\"/><path class=\"m-draw\" d=\"m6.500 8 1.700 1.700L11 6.500m-4.500 9 1.700 1.700L11 14\" style=\"fill:none;stroke:var(--c2);stroke-width:2;stroke-linecap:round\"/><path class=\"k\" d=\"M13 7.500h5v1.700h-5zm0 7.500h5v1.700h-5z\"/>"],
+  tel: ["#8ea2ff", "#3a45b5", "<rect class=\"a\" x=\"6\" y=\"1.500\" width=\"12\" height=\"21\" rx=\"3\"/><path class=\"k\" d=\"M8 5h8v11.500H8z\"/><circle class=\"k\" cx=\"12\" cy=\"19.500\" r=\"1.300\"/><path class=\"b m-pop\" d=\"M9.500 7h5v3h-5z\"/>"],
+  ext: ["#ff9fb0", "#c03358", "<path class=\"a m-spin\" d=\"M9 4a2.800 2.800 0 1 1 5.500 0H19v5.500a2.800 2.800 0 1 1 0 5.500v6h-5.500a2.800 2.800 0 1 0-5.500 0H3v-5.500a2.800 2.800 0 1 0 0-5.500V4z\"/>"],
 } as const satisfies Record<string, readonly [string, string, string]>;
 
 export type HbGlyph = keyof typeof HB_GLYPHS;

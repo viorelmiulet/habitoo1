@@ -32,21 +32,17 @@ export function PublicThemeSwitch({ className, withLabel = false }: { className?
     );
   }
 
+  // Antet: butonul din modelul site-ului (44 px, cercul pe jumătate plin), fără contur.
   return (
     <TooltipProvider delayDuration={200}>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            data-public-theme-switch
-            onClick={() => setPreference(next.value)}
-            aria-label={label}
-            className={cn("size-11 shrink-0 rounded-full border-[color:var(--ds-line-strong)] bg-transparent text-navy-foreground hover:bg-accent hover:text-foreground", className)}
-          >
-            <Icon className="size-4" aria-hidden />
-          </Button>
+          <button type="button" data-public-theme-switch onClick={() => setPreference(next.value)} aria-label={label} className={cn("sp-th", className)}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
+              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
+            </svg>
+          </button>
         </TooltipTrigger>
         <TooltipContent side="bottom">Treci la tema {next.label.toLowerCase()}</TooltipContent>
       </Tooltip>

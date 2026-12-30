@@ -973,12 +973,19 @@ export function publicPortalCount(dynamic?: PortalDefinition[]): number {
   return publicPortalIds(dynamic).length;
 }
 
-/** Numele portalurilor publice, câte unul pentru fiecare portal numărat de `publicPortalCount`; Imobiliare.ro și Storia primele. */
-export function publicPortalNames(dynamic?: PortalDefinition[]): string[] {
+/** Portalurile publice, câte unul pentru fiecare portal numărat de `publicPortalCount`, cu pagina lor de integrare (dacă au); Imobiliare.ro și Storia primele. */
+export function publicPortalEntries(dynamic?: PortalDefinition[]): { id: string; name: string; slug: string | null }[] {
   const ids = publicPortalIds(dynamic);
   const lead = LEADING_PORTAL_IDS.filter((id) => ids.includes(id));
   const dynamicNames = new Map((dynamic ?? PORTALS.filter((p) => p.dynamic_feed)).map((p) => [p.id, p.display_name]));
-  return [...lead, ...ids.filter((id) => !lead.includes(id))].map((id) => getPortalDefinition(id)?.display_name ?? dynamicNames.get(id) ?? id);
+  return [...lead, ...ids.filter((id) => !lead.includes(id))].map((id) => ({
+    id, name: getPortalDefinition(id)?.display_name ?? dynamicNames.get(id) ?? id, slug: integrationSlugFor(id),
+  }));
+}
+
+/** Numele portalurilor publice, în aceeași ordine și din aceeași listă. */
+export function publicPortalNames(dynamic?: PortalDefinition[]): string[] {
+  return publicPortalEntries(dynamic).map((entry) => entry.name);
 }
 
 /** Paginile de integrare care nu sunt portaluri imobiliare (aceeași regulă ca la numărare), de menționat separat. */
