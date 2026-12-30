@@ -6,6 +6,7 @@
  */
 import {
   AiProviderError,
+  AiStoppedError,
   type AIProvider,
   type AiGenerateRequest,
   type AiGenerateResult,
@@ -13,6 +14,7 @@ import {
   type AiToolDeclaration,
 } from "./types";
 import { parseGeminiResponse } from "./gemini.parse";
+import { createGeminiStream } from "./gemini.stream";
 
 /** Model implicit; modelele active se aleg din SuperAdmin → AI. */
 export const GEMINI_DEFAULT_MODEL = "gemini-3.5-flash";
@@ -128,14 +130,20 @@ export function createGeminiProvider(
         },
       };
 
+      // Oprirea cerută de utilizator și limita de timp întrerup amândouă apelul; numai prima nu este o eroare de provider.
+      const stop = request.signal;
+      const timeout = AbortSignal.timeout(request.timeoutMs ?? GEMINI_TIMEOUT_MS);
+      const signal = stop ? AbortSignal.any([stop, timeout]) : timeout;
+      const streamed = typeof request.onText === "function";
+      if (stop?.aborted) throw new AiStoppedError();
       let response: Response | undefined;
       // Un model care nu cunoaște nivelul de gândire cerut refuză cererea (400): se reia o dată cu nivelul obișnuit.
       let downgraded = false;
       for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        response = await fetch(`${API_BASE}/${model}:generateContent`, {
+        response = await fetch(`${API_BASE}/${model}:${streamed ? "streamGenerateContent?alt=sse" : "generateContent"}`, {
           method: "POST",
-          signal: request.signal ?? AbortSignal.timeout(request.timeoutMs ?? GEMINI_TIMEOUT_MS),
+          signal,
           headers: {
             "Content-Type": "application/json",
             // Cheia merge în header, nu în URL: nu apare în loguri de request.
@@ -144,6 +152,7 @@ export function createGeminiProvider(
           body: JSON.stringify(body),
         });
       } catch (error) {
+        if (stop?.aborted) throw new AiStoppedError();
         const name = (error as { name?: string } | null)?.name;
         if (name === "TimeoutError" || name === "AbortError") {
           throw new AiProviderError("Serviciul AI nu a răspuns în timp util.", 504, true);
@@ -178,9 +187,30 @@ export function createGeminiProvider(
       }
 
       let payload: unknown;
+      if (streamed && response.body) {
+        // Răspunsul vine pe bucăți: textul pleacă mai departe pe măsură ce sosește, iar la final se citește întreg,
+        // cu aceleași verificări ca un răspuns primit dintr-o dată.
+        const stream = createGeminiStream((delta) => request.onText?.(delta));
+        const reader = response.body.getReader();
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value) stream.push(value);
+          }
+        } catch (error) {
+          if (stop?.aborted) throw new AiStoppedError();
+          const name = (error as { name?: string } | null)?.name;
+          if (name === "TimeoutError" || name === "AbortError") throw new AiProviderError("Serviciul AI nu a răspuns în timp util.", 504, true);
+          throw new AiProviderError("Serviciul AI nu a putut fi contactat.", undefined, true);
+        }
+        payload = stream.finish();
+        return parseGeminiResponse(payload);
+      }
       try {
         payload = await response.json();
       } catch {
+        if (stop?.aborted) throw new AiStoppedError();
         throw new AiProviderError("Răspuns AI invalid.");
       }
       return parseGeminiResponse(payload);

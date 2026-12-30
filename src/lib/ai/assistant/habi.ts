@@ -95,6 +95,25 @@ const HABI_TOOL_SOURCE: Record<string, string> = {
   list_prospecting_sources: "oportunitati", get_prospecting_run: "oportunitati", get_help: "ghiduri",
 };
 
+/** Ce spune Habi că face cât rulează un instrument (HR2): texte scrise de noi, fără nume tehnice, date sau argumente. */
+const HABI_SOURCE_STATUS: Record<string, string> = {
+  anunturi: "Mă uit la anunțuri…", portaluri: "Verific portalurile…", leaduri: "Mă uit la lead-uri…", contacte: "Caut în contacte…",
+  cereri: "Mă uit la cereri…", potriviri: "Caut potriviri…", activitati: "Verific activitățile…", contracte: "Mă uit la contracte…",
+  rapoarte: "Citesc rapoartele…", acp: "Verific analiza de preț…", marketing: "Mă uit la textele anunțului…",
+  oportunitati: "Mă uit la oportunități…", ghiduri: "Caut în ghiduri…",
+};
+export const HABI_STATUS_ACTION = "Pregătesc propunerea…";
+export const HABI_STATUS_OTHER = "Caut în datele agenției…";
+/** Starea afișată pentru instrumentul care rulează. Un nume necunoscut primește textul general, niciodată numele lui. */
+export function habiToolStatus(tool: string): string {
+  if ((HABI_ACTION_TOOLS as readonly string[]).includes(tool)) return HABI_STATUS_ACTION;
+  return HABI_SOURCE_STATUS[HABI_TOOL_SOURCE[tool] ?? ""] ?? HABI_STATUS_OTHER;
+}
+
+/** Cât se așteaptă răspunsul unei întrebări identice, trimise cât prima este încă în lucru (două file, legătură căzută). */
+export const HABI_IN_FLIGHT_WAIT_MS = 20_000;
+export const HABI_IN_FLIGHT_POLL_MS = 1_500;
+
 export type HabiThinkingLevel = typeof HABI_THINKING_LEVEL | typeof HABI_THINKING_LIGHT;
 
 /**

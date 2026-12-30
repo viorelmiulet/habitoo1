@@ -15,6 +15,7 @@ const ai = vi.hoisted(() => ({
   script: [] as ((request: unknown) => unknown)[],
   seen: [] as unknown[],
   credits: 0,
+  refunds: 0,
   cores: [] as { name: string; userId: string }[],
   blocked: null as string | null,
   usage: [] as Record<string, unknown>[],
@@ -64,7 +65,18 @@ vi.mock("@/lib/ai/features/features.server", async () => {
 });
 vi.mock("@/lib/ai/credits/credits.server", () => ({
   aiCreditsBlockedMessage: async () => ai.blocked,
-  withAiCredits: async (_actor: unknown, _action: unknown, run: () => Promise<unknown>) => { ai.credits += 1; return run(); },
+  // Ca regula adevărată: o rezervare pe mesaj, restituită când răspunsul nu se termină (eroare sau oprire).
+  withAiCredits: async (_actor: unknown, _action: unknown, run: () => Promise<unknown>, options: { isSuccess?: (result: unknown) => boolean } = {}) => {
+    ai.credits += 1;
+    try {
+      const result = await run();
+      if (options.isSuccess && !options.isSuccess(result)) ai.refunds += 1;
+      return result;
+    } catch (error) {
+      ai.refunds += 1;
+      throw error;
+    }
+  },
 }));
 vi.mock("@/lib/ai/usage/tracking.server", () => ({ writeAiUsage: async (_client: unknown, row: Record<string, unknown>) => { ai.usage.push(row); return true; } }));
 vi.mock("@/lib/ai/tracing/trace.server", () => ({ writeTraceEvents: async (events: never[]) => { ai.traces.push(...events); } }));
@@ -107,6 +119,8 @@ vi.mock("@/lib/mobile-portals.server", () => ({
 }));
 
 import { chatConversationForUser, chatTurnForUser, crmDecisionForUser } from "@/lib/ai/assistant/cores.server";
+import { HABI_STOPPED_EMPTY, HABI_STOPPED_NOTE, savedHabiAnswer, type HabiStreamEvent } from "@/lib/ai/assistant/habi-stream";
+import { AiStoppedError } from "@/lib/ai/providers/types";
 import { HABI_INTERRUPTED_MESSAGE, HABI_MAX_OUTPUT_TOKENS, HABI_PENDING_WARNING, HABI_THINKING_LEVEL, HABI_THINKING_LIGHT } from "@/lib/ai/assistant/habi";
 import { executeAiTool } from "@/lib/ai/tools/executors.server";
 import { decideMobileHabi, runMobileHabiTurn } from "@/lib/mobile-habi.server";
@@ -128,7 +142,7 @@ const runs = () => server<{ id: string; status: string; state: Row }>("select id
 beforeAll(async () => { await openDatabase(); }, 120_000);
 afterAll(async () => { await database().close(); });
 beforeEach(async () => {
-  ai.script.length = 0; ai.seen.length = 0; ai.credits = 0; ai.cores.length = 0; ai.blocked = null; ai.usage.length = 0; ai.traces.length = 0; ai.atCall.length = 0;
+  ai.script.length = 0; ai.seen.length = 0; ai.credits = 0; ai.refunds = 0; ai.cores.length = 0; ai.blocked = null; ai.usage.length = 0; ai.traces.length = 0; ai.atCall.length = 0;
   await seed();
 });
 
@@ -573,5 +587,158 @@ describe("HR1: mai puțină așteptare, aceleași reguli", () => {
     const next = await ask(AGENT, "Câte anunțuri am?", { conversationId });
     expect(next.status).toBe("ok");
     expect(JSON.stringify(seen().at(-1)?.messages)).not.toContain(HABI_INTERRUPTED_MESSAGE);
+  });
+});
+
+describe("HR2: răspunsul scris pe măsură ce vine", () => {
+  const messagesOf = (conversationId: string) => server<{ role: string; content: string; context_used: unknown }>("select role, content, context_used from ai_messages where conversation_id = $1 order by created_at", [conversationId]);
+  /** Un pas al modelului simulat care își trimite textul pe bucăți, ca un furnizor care transmite. */
+  const writes = (pieces: string[], extra: Partial<AiGenerateResult> = {}) => (request: unknown): AiGenerateResult => {
+    for (const piece of pieces) (request as AiGenerateRequest).onText?.(piece);
+    return { text: pieces.join("").trim(), toolCalls: [], inputTokens: 100, outputTokens: 20, ...extra };
+  };
+  const listen = () => {
+    const events: HabiStreamEvent[] = [];
+    return { events, onEvent: (event: HabiStreamEvent) => { events.push(event); } };
+  };
+  const NEW_ID = "77777777-7777-4777-8777-777777777777";
+
+  it("starea instrumentului care rulează, apoi textul pe bucăți; răspunsul salvat o dată și timpul până la prima literă în trasare", async () => {
+    ai.script.push(calls("search_crm_leads", {}), writes(["Ai un lead: ", "Client Inventat."]));
+    const screen = listen();
+    const response = await chatTurnForUser(db(AGENT), AGENT, { message: "Ce lead-uri am?", newConversationId: NEW_ID }, { onEvent: screen.onEvent });
+    expect(response).toMatchObject({ status: "ok", answer: "Ai un lead: Client Inventat.", conversationId: NEW_ID });
+    expect(screen.events).toEqual([{ t: "status", text: "Mă uit la lead-uri…" }, { t: "text", d: "Ai un lead: " }, { t: "text", d: "Client Inventat." }]);
+    // Nimic tehnic pe flux: nici numele instrumentului, nici argumente, nici date.
+    expect(JSON.stringify(screen.events)).not.toMatch(/search_crm_leads|arguments|organization/);
+    expect((await messagesOf(NEW_ID)).map((row) => [row.role, row.content])).toEqual([["user", "Ce lead-uri am?"], ["assistant", "Ai un lead: Client Inventat."]]);
+    const first = ai.traces.find((event) => event.name === "habi.first_text") as { latencyMs?: number } | undefined;
+    expect(first?.latencyMs).toBeGreaterThanOrEqual(0);
+    const done = ai.traces.find((event) => event.name === "habitooCoordinator.done") as { latencyMs?: number; details: Record<string, unknown> } | undefined;
+    expect(done?.details).toMatchObject({ streamed: true });
+    expect(done?.latencyMs).toBeGreaterThanOrEqual(first?.latencyMs ?? 0);
+    expect(ai.credits).toBe(1);
+    expect(ai.refunds).toBe(0);
+  });
+
+  it("propunerea de acțiune vine la finalul textului, cu verificarea făcută pe textul întreg", async () => {
+    ai.script.push(calls("create_task", { leadId: LEAD, title: "Sună clientul inventat", dueAt: "2026-12-31T08:00:00.000Z" }), writes(["Am creat ", "sarcina pentru mâine."]));
+    const screen = listen();
+    const response = await chatTurnForUser(db(AGENT), AGENT, { message: "Fă-mi o sarcină să-l sun mâine", leadId: LEAD }, { onEvent: screen.onEvent });
+    expect(response.status).toBe("ok");
+    // Pe flux au ajuns numai starea și textul; propunerea și avertismentul sunt în răspunsul întreg.
+    expect(screen.events.map((event) => event.t)).toEqual(["status", "text", "text"]);
+    expect(screen.events[0]).toEqual({ t: "status", text: "Pregătesc propunerea…" });
+    expect(response.run?.status).toBe("suspended");
+    expect(response.warnings).toContain(HABI_PENDING_WARNING);
+    expect(await activities("Sună clientul inventat")).toEqual([]);
+  });
+
+  it("„Oprește” la mijlocul textului: ce s-a scris rămâne în conversație, marcat ca oprit, creditul se restituie și nicio propunere nu așteaptă", async () => {
+    const stop = new AbortController();
+    ai.script.push(
+      calls("create_task", { leadId: LEAD, title: "Sarcină oprită inventată", dueAt: "2026-12-31T08:00:00.000Z" }),
+      (request: unknown) => {
+        (request as AiGenerateRequest).onText?.("Am pregătit o sarcină ");
+        stop.abort();
+        throw new AiStoppedError();
+      },
+    );
+    const screen = listen();
+    const response = await chatTurnForUser(db(AGENT), AGENT, { message: "Fă-mi o sarcină", leadId: LEAD, newConversationId: NEW_ID }, { onEvent: screen.onEvent, signal: stop.signal });
+    expect(response).toMatchObject({ status: "ok", stopped: true, answer: "Am pregătit o sarcină", conversationId: NEW_ID, warnings: [HABI_STOPPED_NOTE] });
+    expect(response.run).toBeUndefined();
+    const rows = await messagesOf(NEW_ID);
+    expect(rows.map((row) => row.role)).toEqual(["user", "assistant"]);
+    expect(rows[1]).toMatchObject({ content: "Am pregătit o sarcină", context_used: ["stopped"] });
+    // O rezervare, restituită: oprirea nu costă nimic în plus. Modelul nu a mai fost chemat după oprire.
+    expect(ai.credits).toBe(1);
+    expect(ai.refunds).toBe(1);
+    expect(seen()).toHaveLength(2);
+    expect(await runs()).toEqual([]);
+    expect(await activities("Sarcină oprită inventată")).toEqual([]);
+    // La redeschidere, pe site și pe telefon, textul apare marcat ca oprit.
+    const shown = await chatConversationForUser(AGENT, NEW_ID);
+    expect(shown.at(-1)).toMatchObject({ role: "assistant", content: "Am pregătit o sarcină", stopped: true });
+    expect(savedHabiAnswer(shown.map((row) => ({ id: row.id, mine: row.role === "user", content: row.content, failed: row.failed, stopped: row.stopped })), "Fă-mi o sarcină")).toMatchObject({ stopped: true });
+
+    // Aceeași întrebare, trimisă din nou: un răspuns nou, nu textul oprit reafișat ca „răspuns anterior”.
+    direct(says("Spune-mi pentru ce lead."));
+    const again = await chatTurnForUser(db(AGENT), AGENT, { message: "Fă-mi o sarcină", conversationId: NEW_ID });
+    expect(again).toMatchObject({ status: "ok", answer: "Spune-mi pentru ce lead." });
+    expect(again.warnings).not.toContain("Cerere duplicată: am reafișat răspunsul anterior.");
+  });
+
+  it("oprit înainte de prima literă: în conversație rămâne nota opririi, nu o întrebare fără nimic după ea", async () => {
+    const stop = new AbortController();
+    ai.script.push(() => { stop.abort(); throw new AiStoppedError(); });
+    const response = await chatTurnForUser(db(AGENT), AGENT, { message: "Ce contracte am?", newConversationId: NEW_ID }, { onEvent: () => undefined, signal: stop.signal });
+    expect(response).toMatchObject({ status: "failed", stopped: true, message: HABI_STOPPED_EMPTY });
+    const rows = await messagesOf(NEW_ID);
+    expect(rows.map((row) => [row.role, row.content])).toEqual([["user", "Ce contracte am?"], ["assistant", HABI_STOPPED_EMPTY]]);
+    expect(rows[1]?.context_used).toEqual(["error"]);
+    expect(ai.refunds).toBe(1);
+  });
+
+  it("furnizor ocupat: eroarea rămâne în conversație, fără text pe ecran, cu creditul restituit; „Încearcă din nou” nu dublează întrebarea", async () => {
+    const { AiProviderError } = await import("@/lib/ai/providers/types");
+    const busy = () => { throw new AiProviderError("Providerul AI a răspuns cu 429.", 429, false); };
+    // Apelul se reîncearcă de trei ori înainte ca eroarea să ajungă la utilizator.
+    ai.script.push(busy, busy, busy);
+    const screen = listen();
+    const failed = await chatTurnForUser(db(AGENT), AGENT, { message: "Ce vizionări am mâine?", newConversationId: NEW_ID }, { onEvent: screen.onEvent });
+    expect(failed).toMatchObject({ status: "failed", message: "Serviciul AI este momentan aglomerat. Încearcă din nou în câteva minute." });
+    expect(screen.events.filter((event) => event.t === "text")).toEqual([]);
+    expect(ai.refunds).toBe(1);
+    // Reluată cu același identificator de conversație nouă: aceeași conversație, o singură întrebare.
+    direct(says("Mâine ai o vizionare."));
+    const again = await chatTurnForUser(db(AGENT), AGENT, { message: "Ce vizionări am mâine?", newConversationId: NEW_ID }, { onEvent: () => undefined });
+    expect(again).toMatchObject({ status: "ok", conversationId: NEW_ID });
+    expect((await messagesOf(NEW_ID)).map((row) => row.role)).toEqual(["user", "assistant", "assistant"]);
+    expect(ai.credits).toBe(2);
+  });
+
+  it("două file deschise (sau legătură căzută și retrimitere): aceeași întrebare cât prima e în lucru așteaptă răspunsul ei, fără al doilea apel plătit", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    ai.atCall.push(() => gate);
+    direct(says("Ai două anunțuri."));
+    const tabA = chatTurnForUser(db(AGENT), AGENT, { message: "Câte anunțuri am?", newConversationId: NEW_ID }, { onEvent: () => undefined });
+    // Prima filă a ajuns la model: întrebarea ei este salvată.
+    while (ai.seen.length === 0) await new Promise((resolve) => setTimeout(resolve, 10));
+    const tabB = chatTurnForUser(db(AGENT), AGENT, { message: "Câte anunțuri am?", newConversationId: NEW_ID });
+    setTimeout(release, 200);
+    const [a, b] = await Promise.all([tabA, tabB]);
+    expect(a).toMatchObject({ status: "ok", answer: "Ai două anunțuri." });
+    expect(b).toMatchObject({ status: "ok", answer: "Ai două anunțuri.", conversationId: NEW_ID });
+    // O singură întrebare, un singur răspuns, o singură rezervare; modelul a fost chemat numai pentru prima filă.
+    expect((await messagesOf(NEW_ID)).map((row) => row.role)).toEqual(["user", "assistant"]);
+    expect(ai.credits).toBe(1);
+    expect(seen()).toHaveLength(2);
+  }, 30_000);
+
+  it("identificatorul de conversație nouă al altcuiva nu deschide conversația lui și nu scrie nimic în ea", async () => {
+    direct(says("Salut."));
+    const mine = await chatTurnForUser(db(AGENT), AGENT, { message: "Salut", newConversationId: NEW_ID });
+    expect(mine.conversationId).toBe(NEW_ID);
+    const before = seen().length;
+    const other = await chatTurnForUser(db(COLLEAGUE), COLLEAGUE, { message: "Ce a întrebat colegul?", newConversationId: NEW_ID });
+    expect(other).toMatchObject({ status: "failed", conversationId: null });
+    expect(seen()).toHaveLength(before);
+    expect((await messagesOf(NEW_ID)).map((row) => row.content)).toEqual(["Salut", "Salut."]);
+  });
+
+  it("aplicația de telefon deja instalată: aceeași operație, fără ecran care ascultă, cu același răspuns", async () => {
+    ai.script.push(calls("search_crm_leads", {}), writes(["Ai un lead: ", "**Client Inventat**."]));
+    const turn = await runMobileHabiTurn(db(AGENT), AGENT, { message: "Ce lead-uri am?" });
+    expect(turn).toMatchObject({ error: null, approvalTouched: true, approval: null });
+    expect(turn.entries.map((entry) => entry.content)).toEqual(["Ai un lead: Client Inventat."]);
+    expect(ai.traces.some((event) => event.name === "habi.first_text")).toBe(false);
+    // Aplicația nouă, pe flux: aceleași intrări la final, plus textul pe bucăți; un răspuns oprit nu atinge aprobările.
+    ai.script.push(calls("search_crm_leads", {}), writes(["Ai un lead: ", "**Client Inventat**."]));
+    const screen = listen();
+    const streamed = await runMobileHabiTurn(db(AGENT), AGENT, { message: "Și azi?", conversationId: turn.conversationId }, { onEvent: screen.onEvent });
+    expect(streamed.entries.map((entry) => entry.content)).toEqual(["Ai un lead: Client Inventat."]);
+    expect(screen.events.filter((event) => event.t === "text").map((event) => (event.t === "text" ? event.d : "")).join("")).toBe("Ai un lead: **Client Inventat**.");
   });
 });

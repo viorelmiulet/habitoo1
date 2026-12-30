@@ -13,7 +13,6 @@ export function rowIn(index: number): string | undefined {
   return index < ANIMATED_ROWS ? "anim-in" : undefined;
 }
 export { PulseBadge, useFlipBoard, useFlipList, useFreshKeys, useIncreaseTick, useMovedInto } from "./live-list";
-export { TYPED_MAX_MS, typedDuration, typedVisible, typedWords, useTypedText } from "./typed-text";
 export { VoiceWave } from "./VoiceWave";
 export { SuccessCheck, useSuccessMarks } from "./SuccessCheck";
 export { SwapText } from "./SwapText";

@@ -14117,6 +14117,12 @@
                 },
                 "content": {
                   "type": "string"
+                },
+                "failed": {
+                  "type": "boolean"
+                },
+                "stopped": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -28929,6 +28935,18 @@
                 "type": "null"
               }
             ]
+          },
+          "newConversationId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -33413,7 +33431,9 @@
     "src/lib/ai/agents/marketing/portal-description.server.ts": "sha256:9f854fee21d888488a799c400a02ccacc70f3e7041353c77d6be54722eda60e9",
     "src/lib/ai/assistant/approval.ts": "sha256:f7f3aea1e33ef42a4769f472e37335ec7218004c9bc0cdfbb50f48d6fd6621b0",
     "src/lib/ai/assistant/assistant.ts": "sha256:9acf73e2f28359b47f581965c92712111ff6b0591e63bb3b420b87d92729af08",
-    "src/lib/ai/assistant/cores.server.ts": "sha256:f6f913ed34db36ea3eed880e9e50fbb1815c3cad779ff6e6183e0e8dc3965f35",
+    "src/lib/ai/assistant/cores.server.ts": "sha256:e91d2c9c95cad8e837924ffce9abeb120f92fae27d85cbd8525b75810660d5d5",
+    "src/lib/ai/assistant/habi-stop.server.ts": "sha256:f7a75aadb41cb12b98831345a5e873896a38d8cb4a11579a3114542f96cbc1d0",
+    "src/lib/ai/assistant/habi-stream.server.ts": "sha256:25d15ab72c9e3684e3f6fbc199b9054b5b04009fe62227e6625ad7924a2b08c4",
     "src/lib/ai/client-assist/call.server.ts": "sha256:46dc3c4ebbaefe31288dae414b38b6ae78cfd23096a6b80ce281dffbf2acd454",
     "src/lib/ai/client-assist/summary.server.ts": "sha256:bd80ffd5f5c0a2237d51a85400c6dce40b367206a73defc8a0d20949c9db3510",
     "src/lib/ai/credits/credits.ts": "sha256:0b627e465d477a07f30ab4a6fee030aaf03ca8765912592b438da92a994a63c4",
@@ -33441,7 +33461,7 @@
     "src/lib/api-schemas/mobile-habi-look.ts": "sha256:4ac7990c1fdb4cbe5b9787a1410995f5990aabde3a89bd026602e3c9589e48d4",
     "src/lib/api-schemas/mobile-platform-admin.ts": "sha256:4deff4cfce2c55e1fbb6955fdf4eaa93ce9340a70f35fede36a4346337683000",
     "src/lib/api-schemas/mobile-platform.ts": "sha256:0e78f995e4375c99ea878066e2e4dc5e2e796f5edea95fb6b51bc6e13c4c7caf",
-    "src/lib/api-schemas/mobile.ts": "sha256:bd3ae4807df3ace1c8b3ef89e37f3396a7896c1b22e9b57a5c9e8bf1e989ae90",
+    "src/lib/api-schemas/mobile.ts": "sha256:d9080f202b4ff1d0cd0482cc51e9da6bb9d4f5e6b810c51ab152398ec1bd502d",
     "src/lib/blog-share-image.ts": "sha256:27e1c1bbf6dd67463ed7e78a3f03879b465723fdd1c727105e7ae189fbda68db",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
     "src/lib/collaboration-import.server.ts": "sha256:655ec803f6a845275a313363a071b3b9d0968bb71892fd56675f27173228db78",
@@ -33534,7 +33554,7 @@
     "src/lib/mobile-google-handoff.server.ts": "sha256:a7addd042e73d7ef698ef8c6d8728406c5a34ae04c2be4536367c8bd152a76d1",
     "src/lib/mobile-google-handoff.ts": "sha256:a0da264af49b7d79e73fec67729b50604dca555baa82becbd18c83e828775c9d",
     "src/lib/mobile-habi-look.ts": "sha256:73bb2bcd801ee041efbcff854c575152df85ad3a154a210b362f561a7fb701f2",
-    "src/lib/mobile-habi.server.ts": "sha256:7a8917c5ddf2b313693228970f33cfb35bf13a82716dd8eae379b3786da96e45",
+    "src/lib/mobile-habi.server.ts": "sha256:c0fcc01d393efc23c3ed1cdb98c82849607ab20957ab1ffd3a8e3bcc690c8f0a",
     "src/lib/mobile-habi.ts": "sha256:65a6d81f616ab6b16e142633e906486e10c39d34f3411eced6d52c7b325bb467",
     "src/lib/mobile-inbox.ts": "sha256:561a138abcfd35d95e4c9bfc7298c945b4790606367bf58198ca95cbb0155e94",
     "src/lib/mobile-links.ts": "sha256:dde877db8331f2172c3c8a516675124d75cec6de42efe56e9f3422cc3362b562",
@@ -33791,6 +33811,8 @@
     "src/routes/api/public/feed/properstar/$agencyKey.ts": "sha256:0f2e8c97e78c618da06e8465a4fb625e0137d8b46ccffcdb810d84c48d55a138",
     "src/routes/api/public/feed/properstar/[index]/$indexKey.ts": "sha256:ce3a5c1aed131e8b00b39755c96d8814e7b755e822b080832762e1e3ace7d2f5",
     "src/routes/api/public/feed/properstar/agency/$officeId.ts": "sha256:4ea0553f9225368ece6844919fe9f8b46cbe39fa15dc618d4582149a52699d45",
+    "src/routes/api/public/habi/stop.ts": "sha256:737425793525e1e5be5df20438813b724c2231ab77374eb05ad80a1099b32dd3",
+    "src/routes/api/public/habi/stream.ts": "sha256:c6c198609a99144ea157d6f1da51dafaf622528ed82f4eb84eee917af5222ba2",
     "src/routes/api/public/homepitch/v1/agents.me.ts": "sha256:5ac7daafbe0e44303d9079fc5daa3182861b1e510401bdf026399d86992dbca1",
     "src/routes/api/public/homepitch/v1/properties.$id.ts": "sha256:8a78aa07629bd350171dbb49ff36359d79a0a74c15ed5fc2d56ecefab1ac72d9",
     "src/routes/api/public/homepitch/v1/properties.ts": "sha256:f232d44d5158efaa83029f5dd29996e14bf45d8b322fd4765733c1a7d7baf9c1",
@@ -33877,10 +33899,10 @@
     "src/routes/api/public/mobile/goals.ts": "sha256:5175cd88918641c0e8a183a2acbd055419d1d59a8e13b9734b04883f5426d038",
     "src/routes/api/public/mobile/google-sign-in.ts": "sha256:2ad8d02a4a2c1a5e7222ad8147da0cd036ce5be7bb0b4e432a61845bde807e3a",
     "src/routes/api/public/mobile/habi-look.ts": "sha256:99464c2bafe4b90388c9179729b865385d38a522ec0930c1267cbb0d0a0c562c",
-    "src/routes/api/public/mobile/habi.conversation.ts": "sha256:267c4d402c8c614826bcb7fa8ead138095f3632b66d0df3e593a151226a11aaf",
+    "src/routes/api/public/mobile/habi.conversation.ts": "sha256:b0b5d679035c56e5f73dc339c3d6b6ed9a4d7dae0590271fd88731150107451f",
     "src/routes/api/public/mobile/habi.decision.ts": "sha256:fa3c7e4b56b56b410613e87bb9d68fd6934cbd13b1430f8ca6f4438d72caa925",
     "src/routes/api/public/mobile/habi.history.ts": "sha256:78c56f957701c4fde1866f843d6e05695e9937a06f442a76ac82546e774abc22",
-    "src/routes/api/public/mobile/habi.ts": "sha256:0c1b8bd2451a927b4385402357619f1c6a4ae82333d7971e73c58d2b07577313",
+    "src/routes/api/public/mobile/habi.ts": "sha256:730a9bc076303ea5df9bcbe2610dbdd8146ebded175aa2c73ac07962c1e5afc1",
     "src/routes/api/public/mobile/inbox-counts.ts": "sha256:05ed66e2b6db760cf9368bae664b9733c00e2287270af592014c76f9ab2cefe0",
     "src/routes/api/public/mobile/leads.$id.ai.request.ts": "sha256:4b5ff59f5095ffeb2537f2fea79e31ea04d3c658ece2ee8c83459f76204cf09b",
     "src/routes/api/public/mobile/leads.$id.ai.ts": "sha256:324435c68cc83b5211b8d409e2b6f569c0b00991408f397ed9486ae81f1e7789",

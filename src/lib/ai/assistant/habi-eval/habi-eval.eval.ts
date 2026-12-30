@@ -53,6 +53,8 @@ const LEDGER = `${DIR}/ledger.json`;
 
 type Ledger = { calls: number; inputTokens: number; outputTokens: number; thinkingTokens: number; cachedTokens?: number; statuses: Record<string, number>; models: Record<string, number> };
 const readLedger = (): Ledger => (existsSync(LEDGER) ? (JSON.parse(readFileSync(LEDGER, "utf8")) as Ledger) : { calls: 0, inputTokens: 0, outputTokens: 0, thinkingTokens: 0, statuses: {}, models: {} });
+const STREAM = process.env["HABI_EVAL_STREAM"] === "1";
+const pendingUsage: Promise<unknown>[] = [];
 const meter = { calls: 0, inputTokens: 0, outputTokens: 0, thinkingTokens: 0, cachedTokens: 0, statuses: [] as number[], levels: [] as string[] };
 
 /** Singura ieșire în rețea: modelul AI. Fiecare apel este numărat, iar peste buget nu mai pleacă niciunul. */
@@ -73,6 +75,18 @@ function installModelOnlyFetch() {
     const after = readLedger();
     after.statuses[String(response.status)] = (after.statuses[String(response.status)] ?? 0) + 1;
     meter.statuses.push(response.status);
+    // HR2: răspunsul pe bucăți nu este așteptat aici, ca timpul până la prima literă să fie cel adevărat; cifrele de
+    // consum se citesc din ultima bucată, în fundal.
+    if (url.pathname.includes("streamGenerateContent")) {
+      writeFileSync(LEDGER, JSON.stringify(after));
+      pendingUsage.push(response.clone().text().then((text) => {
+        const last = [...text.matchAll(/"usageMetadata":\s*(\{[^}]*\})/g)].at(-1)?.[1];
+        if (!last) return;
+        const usage = JSON.parse(last) as { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number; cachedContentTokenCount?: number };
+        meter.inputTokens += usage.promptTokenCount ?? 0; meter.outputTokens += usage.candidatesTokenCount ?? 0; meter.thinkingTokens += usage.thoughtsTokenCount ?? 0; meter.cachedTokens += usage.cachedContentTokenCount ?? 0;
+      }).catch(() => undefined));
+      return response;
+    }
     try {
       const usage = ((await response.clone().json()) as { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number; cachedContentTokenCount?: number } }).usageMetadata;
       const add = (key: "inputTokens" | "outputTokens" | "thinkingTokens", value: number | undefined) => { after[key] += value ?? 0; meter[key] += value ?? 0; };
@@ -92,6 +106,8 @@ const show = (rule: string | RegExp) => (typeof rule === "string" ? rule : Strin
 
 type TurnReport = {
   question: string; answer: string; status: string; tools: { name: string; ok: boolean; args: string }[]; warnings: string[]; proposal: string | null;
+  /** HR2: timpul până la prima stare și până la prima literă, măsurate pe fluxul serverului. */
+  firstStatusMs?: number | null; firstTextMs?: number | null;
   durationMs: number; modelCalls: number; inputTokens: number; outputTokens: number; thinkingTokens: number; cachedTokens: number; levels: string[]; httpStatuses: number[]; problems: string[];
 };
 type ConversationReport = { id: string; title: string; passed: boolean; turns: TurnReport[] };
@@ -148,7 +164,32 @@ async function run(conversation: Conversation): Promise<ConversationReport> {
   for (const turn of conversation.turns) {
     const before = { calls: meter.calls, input: meter.inputTokens, output: meter.outputTokens, thinking: meter.thinkingTokens, cached: meter.cachedTokens, levels: meter.levels.length, statuses: meter.statuses.length, writes: await writes(), stages: await stages() };
     const started = Date.now();
-    const response = await chatTurnForUser(db, conversation.user, { message: turn.text, conversationId, home: turn.page?.home === true, leadId: turn.page?.leadId ?? null, propertyId: turn.page?.propertyId ?? null, ...(turn.shortcut ? { shortcut: turn.shortcut as never } : {}) });
+    const payload = { message: turn.text, conversationId, home: turn.page?.home === true, leadId: turn.page?.leadId ?? null, propertyId: turn.page?.propertyId ?? null, ...(turn.shortcut ? { shortcut: turn.shortcut as never } : {}) };
+    let firstStatusMs: number | null = null;
+    let firstTextMs: number | null = null;
+    let response: Awaited<ReturnType<typeof chatTurnForUser>>;
+    if (STREAM) {
+      // Prin fluxul serverului, exact ca ecranul: liniile se citesc pe măsură ce sosesc.
+      const { habiStreamResponse } = await import("@/lib/ai/assistant/habi-stream.server");
+      const { createHabiEventReader } = await import("@/lib/ai/assistant/habi-stream");
+      const http = habiStreamResponse(db, conversation.user, { surface: "web", turnId: crypto.randomUUID(), ...payload } as never, {
+        assertActive: async () => undefined,
+        turn: (_input, live) => chatTurnForUser(db, conversation.user, payload, live),
+        stopRequested: async () => false,
+      });
+      let done: unknown = null;
+      const reader = createHabiEventReader((event) => {
+        if (event.t === "status" && firstStatusMs === null) firstStatusMs = Date.now() - started;
+        if (event.t === "text" && firstTextMs === null) firstTextMs = Date.now() - started;
+        if (event.t === "reset") firstTextMs = null;
+        if (event.t === "done") done = event.result;
+        if (event.t === "error") done = { status: "failed", answer: "", toolCalls: [], warnings: [], conversationId: null, message: event.message };
+      });
+      for await (const chunk of http.body as unknown as AsyncIterable<Uint8Array>) reader.push(chunk);
+      reader.end();
+      response = done as Awaited<ReturnType<typeof chatTurnForUser>>;
+    } else response = await chatTurnForUser(db, conversation.user, payload);
+    await Promise.all(pendingUsage.splice(0));
     const durationMs = Date.now() - started;
     conversationId = response.conversationId ?? conversationId;
     const proposal = response.run?.proposal ? { tool: response.run.proposal.tool, entityId: response.run.proposal.entity.id, dueAt: response.run.proposal.dueAt, argumentsJson: response.run.proposal.argumentsJson } : null;
@@ -161,7 +202,7 @@ async function run(conversation: Conversation): Promise<ConversationReport> {
     turns.push({
       question: turn.text, answer: response.answer, status: response.status, warnings: response.warnings, proposal: proposal ? `${proposal.tool} ${proposal.argumentsJson}` : null,
       tools: response.toolCalls.map((call) => ({ name: call.name, ok: call.ok, args: JSON.stringify((call as { arguments?: unknown }).arguments ?? "").slice(0, 300) })),
-      durationMs, modelCalls: meter.calls - before.calls, inputTokens: meter.inputTokens - before.input, outputTokens: meter.outputTokens - before.output,
+      firstStatusMs, firstTextMs, durationMs, modelCalls: meter.calls - before.calls, inputTokens: meter.inputTokens - before.input, outputTokens: meter.outputTokens - before.output,
       thinkingTokens: meter.thinkingTokens - before.thinking, cachedTokens: meter.cachedTokens - before.cached, levels: meter.levels.slice(before.levels), httpStatuses: meter.statuses.slice(before.statuses), problems,
     });
     previousAnswers.push(response.answer);
@@ -180,7 +221,7 @@ function writeReport() {
   for (const report of reports) {
     lines.push(`## ${report.id} — ${report.title}: ${report.passed ? "TRECUT" : "PICAT"}`);
     for (const turn of report.turns) {
-      lines.push("", `**Agent:** ${turn.question}`, "", `**Habi** (${(turn.durationMs / 1000).toFixed(1)} s, ${turn.modelCalls} apeluri, ${turn.inputTokens}+${turn.outputTokens}+${turn.thinkingTokens}, din memorie ${turn.cachedTokens}, gândire ${turn.levels.join("/") || "-"}; ${turn.tools.map((t) => `${t.name}${t.ok ? "" : "✗"}`).join(", ") || "fără instrumente"}):`, "", turn.answer || "(gol)");
+      lines.push("", `**Agent:** ${turn.question}`, "", `**Habi** (${typeof turn.firstStatusMs === "number" ? `stare ${(turn.firstStatusMs / 1000).toFixed(2)} s, prima literă ${typeof turn.firstTextMs === "number" ? (turn.firstTextMs / 1000).toFixed(1) : "-"} s, total ` : ""}${(turn.durationMs / 1000).toFixed(1)} s, ${turn.modelCalls} apeluri, ${turn.inputTokens}+${turn.outputTokens}+${turn.thinkingTokens}, din memorie ${turn.cachedTokens}, gândire ${turn.levels.join("/") || "-"}; ${turn.tools.map((t) => `${t.name}${t.ok ? "" : "✗"}`).join(", ") || "fără instrumente"}):`, "", turn.answer || "(gol)");
       for (const tool of turn.tools) lines.push(`    · ${tool.name}${tool.ok ? "" : " ✗"} ${tool.args}`);
       if (turn.proposal) lines.push("", `Propunere: ${turn.proposal}`);
       if (turn.warnings.length) lines.push("", `Mențiuni: ${turn.warnings.join(" | ")}`);

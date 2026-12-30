@@ -19,6 +19,7 @@ import type { CrmRunView, CrmTurnResult } from "@/lib/ai/agents/crm/runtime.serv
 import type { ManagerDecision, ManagerRunView, ManagerTurnResult } from "@/lib/ai/agents/manager/runtime.server";
 import type { MarketingTurnResult } from "@/lib/ai/agents/marketing/runtime.server";
 import { HABI_INTERRUPTED_AFTER_MS, HABI_INTERRUPTED_MESSAGE, type HabiPresetKey } from "@/lib/ai/assistant/habi";
+import { AI_MESSAGE_FAILED, AI_MESSAGE_STOPPED } from "@/lib/ai/memory/conversation.server";
 import type { MarketingChannel, MarketingContentType, MarketingLength, MarketingTone } from "@/lib/ai/agents/marketing/channels";
 
 type Db = SupabaseClient<Database>;
@@ -106,7 +107,11 @@ export async function chatTurnForUser(
     contactId?: string | null | undefined;
     home?: boolean | undefined;
     shortcut?: "daily" | HabiPresetKey | null | undefined;
+    /** Identificatorul ales de ecran pentru o conversație nouă (HR2). */
+    newConversationId?: string | null | undefined;
   },
+  /** Răspunsul pe măsură ce este scris și oprirea cerută de utilizator. Fără ele, calea este cea de până acum. */
+  live: { onEvent?: NonNullable<import("@/lib/ai/gateway/gateway.server").AiChatRequest["onEvent"]>; signal?: AbortSignal } = {},
 ): Promise<AIResponse> {
   // Același rol ca la agentul CRM: administratorul agenției poate propune acțiuni pe lead-urile colegilor.
   const actor = await resolveActor(userId, true);
@@ -140,6 +145,9 @@ export async function chatTurnForUser(
     // Numai butonul alege citirea directă; un mesaj scris liber nu are niciodată `shortcut`.
     preset: data.shortcut ?? null,
     db,
+    ...(data.conversationId ? {} : { newConversationId: data.newConversationId ?? null }),
+    ...(live.onEvent ? { onEvent: live.onEvent } : {}),
+    ...(live.signal ? { signal: live.signal } : {}),
   });
   // Dacă utilizatorul închide fereastra sau pierde conexiunea, întrebarea își continuă drumul și răspunsul se salvează.
   keepAliveUntilSettled(turn);
@@ -170,6 +178,10 @@ export type ChatConversationMessage = {
   content: string;
   createdAt: string;
   sources: { type: string; id: string; label: string }[];
+  /** Eroarea afișată în locul unui răspuns. */
+  failed?: boolean;
+  /** Răspuns oprit de utilizator: textul scris până la oprire. */
+  stopped?: boolean;
 };
 
 /** Mesajele unei conversații proprii. Un ID din altă agenție nu returnează nimic. */
@@ -190,7 +202,7 @@ export async function chatConversationForUser(userId: string, conversationId: st
   // Cele mai noi mesaje, afișate în ordinea în care au fost scrise.
   const { data: rows, error } = await admin
     .from("ai_messages")
-    .select("id,role,content,created_at,sources")
+    .select("id,role,content,created_at,sources,context_used")
     .eq("conversation_id", conversation.id)
     .eq("organization_id", actor.organizationId)
     .order("created_at", { ascending: false })
@@ -203,6 +215,8 @@ export async function chatConversationForUser(userId: string, conversationId: st
     content: row.content,
     createdAt: row.created_at,
     sources: Array.isArray(row.sources) ? (row.sources as { type: string; id: string; label: string }[]) : [],
+    ...(Array.isArray(row.context_used) && row.context_used.includes(AI_MESSAGE_FAILED) ? { failed: true } : {}),
+    ...(Array.isArray(row.context_used) && row.context_used.includes(AI_MESSAGE_STOPPED) ? { stopped: true } : {}),
   }));
   return withInterruptedNotice(messages);
 }
@@ -216,7 +230,7 @@ export function withInterruptedNotice(messages: ChatConversationMessage[], now: 
   if (!last || last.role !== "user") return messages;
   const asked = Date.parse(last.createdAt);
   if (!Number.isFinite(asked) || now.getTime() - asked < HABI_INTERRUPTED_AFTER_MS) return messages;
-  return [...messages, { id: `intrerupt-${last.id}`, role: "assistant", content: HABI_INTERRUPTED_MESSAGE, createdAt: new Date(asked + HABI_INTERRUPTED_AFTER_MS).toISOString(), sources: [] }];
+  return [...messages, { id: `intrerupt-${last.id}`, role: "assistant", failed: true, content: HABI_INTERRUPTED_MESSAGE, createdAt: new Date(asked + HABI_INTERRUPTED_AFTER_MS).toISOString(), sources: [] }];
 }
 
 /** Șterge o conversație proprie, cu mesajele ei. O conversație a altcuiva rămâne neatinsă. */

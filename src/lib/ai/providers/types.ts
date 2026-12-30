@@ -64,6 +64,11 @@ export type AiGenerateRequest = {
   mediaResolution?: "low" | "medium" | "high";
   /** `none` = modelul răspunde în text, fără să mai ceară instrumente (răspunsul de final). */
   toolChoice?: "none";
+  /**
+   * Textul răspunsului, pe măsură ce vine de la provider. Un provider care nu poate transmite pe bucăți îl ignoră:
+   * rezultatul întors rămâne același, cu textul întreg.
+   */
+  onText?: (delta: string) => void;
 };
 
 export type AiGenerateResult = {
@@ -109,6 +114,14 @@ export class AiProviderError extends Error {
   ) {
     super(message);
     this.name = "AiProviderError";
+  }
+}
+
+/** Utilizatorul a oprit răspunsul. Nu este o eroare de provider: nu se reîncearcă și nu trece la modelul de rezervă. */
+export class AiStoppedError extends Error {
+  constructor() {
+    super("Răspunsul a fost oprit de utilizator.");
+    this.name = "AiStoppedError";
   }
 }
 

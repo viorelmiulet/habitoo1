@@ -11,7 +11,7 @@
  * Gemini poate fi înlocuit cu OpenAI sau Anthropic fără modificări aici.
  */
 import type { AIProvider, AiGenerateRequest, AiGenerateResult, AiProviderMessage, AiToolDeclaration } from "../providers/types";
-import { safeAiProviderMessage } from "../providers/types";
+import { AiStoppedError, safeAiProviderMessage } from "../providers/types";
 import {
   truncateAiToolCall,
   type AiActor,
@@ -58,7 +58,17 @@ export type CoordinatorRun = {
   finalizeOnLimit?: boolean;
   /** De câte ori se continuă un răspuns tăiat la limita de lungime. */
   maxContinuations?: number;
+  /** Oprirea cerută de utilizator: apelul la model în curs se întrerupe și nu mai pornește niciun pas. */
+  signal?: AbortSignal;
+  /** Ce se întâmplă chiar acum, pentru ecran: instrumentul care rulează și textul răspunsului, pe măsură ce vine. */
+  onEvent?: (event: CoordinatorEvent) => void;
 };
+
+/**
+ * `tool` = instrumentul care tocmai a pornit (numai numele). `text` = următoarea bucată a răspunsului. `reset` = textul
+ * trimis până acum nu este răspunsul (modelul a cerut instrumente după el, sau apelul se reia).
+ */
+export type CoordinatorEvent = { type: "tool"; name: string } | { type: "text"; delta: string } | { type: "reset" };
 
 /** Un instrument chemat în această întrebare, cu rezultatul lui (numai în memorie), pentru alegerea nivelului de gândire. */
 export type CoordinatorToolSeen = { name: string; ok: boolean; arguments: string; data?: unknown };
@@ -143,23 +153,60 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
   const startedAt = Date.now();
   const remainingMs = () => (run.deadlineMs === undefined ? null : run.deadlineMs - (Date.now() - startedAt));
 
-  /** Un apel la model, cu opțiunile cererii și timpul rămas. */
-  const callModel = async (step: number, extra: Partial<AiGenerateRequest> = {}): Promise<AiGenerateResult> => {
+  const emit = (event: CoordinatorEvent) => {
+    try {
+      run.onEvent?.(event);
+    } catch {
+      /* Ecranul care nu mai ascultă nu oprește răspunsul. */
+    }
+  };
+  // Textul trimis ecranului de apelul în curs; dacă se dovedește că nu este răspunsul, ecranul îl șterge.
+  let shown = false;
+  const unshow = () => {
+    if (!shown) return;
+    shown = false;
+    emit({ type: "reset" });
+  };
+
+  /**
+   * Un apel la model, cu opțiunile cererii și timpul rămas. `live` = textul lui pleacă spre ecran pe măsură ce vine;
+   * `lead` = ce se pune înaintea primei bucăți (spațiul dintre un răspuns tăiat și continuarea lui).
+   */
+  const callModel = async (step: number, extra: Partial<AiGenerateRequest> = {}, live = false, lead: (delta: string) => string = () => ""): Promise<AiGenerateResult> => {
     const modelStart = Date.now();
     const left = remainingMs();
     const level = extra.thinkingLevel ?? (run.thinkingFor ? run.thinkingFor(toolsSeen) : run.thinkingLevel);
+    if (run.signal?.aborted) throw new AiStoppedError();
+    const streaming = live && run.onEvent !== undefined;
+    let first = true;
     // Reîncercare doar pentru erori tranzitorii de provider (fără efecte secundare).
     const result = await withRetry(
-      () =>
-        provider.generate({
+      () => {
+        // O reîncercare scrie răspunsul de la capăt: ce a apucat să apară din încercarea eșuată se șterge.
+        if (streaming && !first) unshow();
+        let start = true;
+        first = false;
+        return provider.generate({
           system,
           messages,
           tools: declarations,
           ...(run.maxOutputTokens ? { maxOutputTokens: run.maxOutputTokens } : {}),
           ...(level ? { thinkingLevel: level } : {}),
           ...(left === null ? {} : { timeoutMs: Math.max(MIN_CALL_MS, Math.min(MAX_CALL_MS, left)) }),
+          ...(run.signal ? { signal: run.signal } : {}),
+          ...(streaming
+            ? {
+                onText: (delta: string) => {
+                  const text = start ? `${lead(delta)}${delta}` : delta;
+                  start = false;
+                  shown = true;
+                  emit({ type: "text", delta: text });
+                },
+              }
+            : {}),
           ...extra,
-        }),
+        });
+      },
       {
         onRetry: (attempt) =>
           tracer.record("model", `${provider.id}.retry`, {
@@ -194,7 +241,9 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
     for (let round = 0; last.truncated === true && round < (run.maxContinuations ?? 0); round += 1) {
       messages.push({ role: "assistant", content: last.text });
       messages.push({ role: "user", content: AI_CONTINUE_PROMPT });
-      last = await callModel(step, { toolChoice: "none" });
+      // Continuarea curge după ce s-a scris deja, cu același spațiu pe care îl pune și textul final.
+      const before = text;
+      last = await callModel(step, { toolChoice: "none" }, true, (delta) => (/\s$/.test(before) || /^\s/.test(delta) ? "" : " "));
       text = joinContinuation(text, last.text);
     }
     if (last.truncated === true && (run.maxContinuations ?? 0) > 0) warnings.push(AI_TRUNCATED_WARNING);
@@ -203,18 +252,22 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
 
   try {
     for (let step = 0; step < maxSteps; step += 1) {
+      if (run.signal?.aborted) throw new AiStoppedError();
       const left = remainingMs();
       if (left !== null && left <= 0) {
         limit = "time";
         break;
       }
-      let result = await callModel(step, run.answerOnly ? { toolChoice: "none" } : {});
-      // Un răspuns scris fără nicio citire vine numai din ce știe modelul și din conversație: se cere din nou, cu
-      // nivelul de gândire al pasului final, înainte să ajungă la utilizator.
       const used = run.thinkingFor ? run.thinkingFor(toolsSeen) : run.thinkingLevel;
-      if (run.toollessLevel && !run.answerOnly && result.toolCalls.length === 0 && toolsSeen.length === 0 && used && LEVEL_ORDER[used] < LEVEL_ORDER[run.toollessLevel]) {
-        result = await callModel(step, { thinkingLevel: run.toollessLevel });
+      // Un răspuns scris fără nicio citire vine numai din ce știe modelul și din conversație: se cere din nou, cu
+      // nivelul de gândire al pasului final, înainte să ajungă la utilizator. Textul primei încercări nu apare pe ecran.
+      const reask = Boolean(run.toollessLevel && !run.answerOnly && toolsSeen.length === 0 && used && LEVEL_ORDER[used] < LEVEL_ORDER[run.toollessLevel]);
+      let result = await callModel(step, run.answerOnly ? { toolChoice: "none" } : {}, !reask);
+      if (reask && run.toollessLevel && result.toolCalls.length === 0) {
+        result = await callModel(step, { thinkingLevel: run.toollessLevel }, true);
       }
+      // Text urmat de o cerere de instrumente: nu este răspunsul, ci un gând scris cu voce tare.
+      if (result.toolCalls.length > 0 && !run.answerOnly) unshow();
 
       if (result.toolCalls.length === 0 || run.answerOnly) {
         answer = await completeText(result, step);
@@ -245,6 +298,7 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
         if (!call) return;
         const toolStart = Date.now();
         const runner = tools[call.name];
+        if (runner) emit({ type: "tool", name: call.name });
         const execution = runner ? await runner.execute(call.arguments) : ({ ok: false, error: "Instrumentul cerut nu există.", code: "denied" } as const);
         ran.set(index, { execution, durationMs: Date.now() - toolStart });
       };
@@ -382,9 +436,11 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
     if (answer.trim() === "" && limit !== null && run.finalizeOnLimit) {
       messages.push({ role: "user", content: FINAL_PROMPT[limit] });
       try {
-        const final = await callModel(maxSteps, { toolChoice: "none" });
+        const final = await callModel(maxSteps, { toolChoice: "none" }, true);
         answer = final.text.trim() === "" ? "" : await completeText(final, maxSteps);
-      } catch {
+      } catch (error) {
+        if (error instanceof AiStoppedError) throw error;
+        unshow();
         answer = "";
       }
       if (answer.trim() === "") answer = limitFallbackAnswer(limit, toolCalls);
@@ -392,7 +448,7 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
     }
   } catch (error) {
     await Promise.all(audits);
-    if (run.throwProviderErrors) throw error;
+    if (run.throwProviderErrors || error instanceof AiStoppedError) throw error;
     tracer.record("error", HABITOO_COORDINATOR, {
       status: "failed",
       details: { stage: "model" },

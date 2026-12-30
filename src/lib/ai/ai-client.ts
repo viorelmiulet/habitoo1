@@ -27,4 +27,6 @@ export type AIResponseLike = {
   message?: string;
   /** Acțiunea propusă în acest răspuns, care așteaptă aprobarea. */
   run?: import("./agents/crm/runtime.server").CrmRunView;
+  /** Răspuns oprit de utilizator: `answer` este ce s-a scris până atunci. */
+  stopped?: boolean;
 };

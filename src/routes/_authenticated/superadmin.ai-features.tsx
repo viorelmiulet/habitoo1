@@ -24,6 +24,7 @@ import { AI_FEATURES, type AiFeatureKey } from "@/lib/ai/features/keys";
 import { AiModelSettingsCard } from "@/components/app/ai/AiModelSettingsCard";
 import { AiCreditSettingsCard } from "@/components/app/ai/AiCreditSettingsCard";
 import { AiBonusCreditsEditor } from "@/components/app/ai/AiBonusCreditsEditor";
+import { HabiSpeedCard } from "@/components/app/ai/HabiSpeedCard";
 import {
   listOrganizationAiFeatures,
   setOrganizationAiFeature,
@@ -72,6 +73,8 @@ function SuperadminAiFeaturesPage() {
       <AiModelSettingsCard />
 
       <AiCreditSettingsCard />
+
+      <HabiSpeedCard />
 
       <div className="max-w-sm space-y-2">
         <Label htmlFor="ai-features-search">Caută agenție</Label>

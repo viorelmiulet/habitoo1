@@ -32,7 +32,10 @@ async function loadAdmin(): Promise<Admin> {
  */
 export const AI_MESSAGE_FAILED = "error";
 
-export type StoredAiMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: string; sources: AiSource[]; failed?: boolean };
+/** Marcajul unui răspuns oprit de utilizator: textul scris până la oprire. Rămâne în istoric, dar nu ține loc de răspuns întreg. */
+export const AI_MESSAGE_STOPPED = "stopped";
+
+export type StoredAiMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: string; sources: AiSource[]; failed?: boolean; stopped?: boolean };
 
 const scopeOf = (actor: AiActor, conversationId: string | null) => ({ organizationId: actor.organizationId, userId: actor.userId, conversationId });
 
@@ -61,6 +64,7 @@ export async function loadConversationRows(
     createdAt: row.created_at,
     sources: parseAiSources(row.sources),
     ...(Array.isArray(row.context_used) && row.context_used.includes(AI_MESSAGE_FAILED) ? { failed: true } : {}),
+    ...(Array.isArray(row.context_used) && row.context_used.includes(AI_MESSAGE_STOPPED) ? { stopped: true } : {}),
   }));
 }
 
@@ -81,10 +85,14 @@ export async function findOwnConversation(admin: Admin, actor: AiActor, conversa
   return data?.id ?? null;
 }
 
-export async function createConversation(admin: Admin, actor: AiActor, title: string): Promise<string | null> {
+/**
+ * `id` = identificatorul ales de ecran pentru o conversație nouă: ecranul îl știe dinainte, deci poate cere răspunsul
+ * salvat și dacă legătura cade înainte să primească ceva.
+ */
+export async function createConversation(admin: Admin, actor: AiActor, title: string, id?: string | null): Promise<string | null> {
   const { data, error } = await admin
     .from("ai_conversations")
-    .insert({ organization_id: actor.organizationId, user_id: actor.userId, title: title.trim().slice(0, 120) || "Conversație cu Habi" })
+    .insert({ ...(id ? { id } : {}), organization_id: actor.organizationId, user_id: actor.userId, title: title.trim().slice(0, 120) || "Conversație cu Habi" })
     .select("id")
     .single();
   if (error || !data) {

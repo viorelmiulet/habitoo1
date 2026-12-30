@@ -22,7 +22,9 @@ const entry = (content: string, extra: Partial<Entry> = {}): Entry => ({ content
 export async function runMobileHabiTurn(
   db: SupabaseClient<Database>,
   userId: string,
-  input: HabiContext & { message: string; conversationId?: string | null | undefined },
+  input: HabiContext & { message: string; conversationId?: string | null | undefined; newConversationId?: string | null | undefined },
+  /** Răspunsul pe măsură ce este scris și oprirea cerută de utilizator (HR2). Fără ele, calea este cea de până acum. */
+  live: Parameters<typeof import("@/lib/ai/assistant/cores.server").chatTurnForUser>[3] = {},
 ): Promise<MobileHabiTurn> {
   const page = habiPage(input);
   const text = input.message.trim();
@@ -58,11 +60,13 @@ export async function runMobileHabiTurn(
     contactId: page.contactId,
     home: page.kind === "home",
     shortcut: route.kind === "daily" ? "daily" : route.kind === "chat" ? (route.preset ?? null) : null,
-  });
+    newConversationId: input.newConversationId ?? null,
+  }, live);
   const conversationId = response.conversationId ?? base.conversationId;
   if (response.status !== "ok") return { ...base, conversationId, error: response.message ?? CHAT_ERROR };
   // O acțiune propusă apare cu aceleași butoane ca până acum; se execută doar după aprobare.
-  return { ...base, conversationId, entries: [entry(response.answer, { warnings: response.warnings })], approval: response.run ? crmApproval(response.run) : null, approvalTouched: true };
+  // Un răspuns oprit nu atinge aprobările: propunerea neterminată nu a ajuns la aprobare.
+  return { ...base, conversationId, entries: [entry(response.answer, { warnings: response.warnings })], approval: response.run ? crmApproval(response.run) : null, approvalTouched: response.stopped !== true };
 }
 
 /** Aprobă sau respinge acțiunea propusă. Execuția are loc doar la aprobare, în nucleul site-ului. */

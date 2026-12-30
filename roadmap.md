@@ -1110,3 +1110,7 @@ Ordinea aleasă (19 dec 2026): Clienți și potriviri → Calendar și activită
 - [x] Făcut la 29 dec 2026: caseta „Pe scurt” nu mai taie numele portalurilor și nu mai repetă primul paragraf; corecturile de scriere, descrierile de pe cardurile de funcționalități, informațiile contradictorii și articolele de blog (migrările 0456 și 0457). Raportul este în Files: `tx1-raport-corecturi.md`.
 - [ ] Nepublicat: site-ul public arată textele noi după publicare. Articolele de blog sunt deja corectate, pentru că stau în baza de date.
 - [ ] De hotărât de proprietar: data „Actualizat” a paginilor (rămasă neschimbată), „Trial 30 zile” și „textele per portal” din platformă, pagina de profil a agențiilor din „Agenții partenere”.
+
+- [x] HR2 (30 dec 2026): răspunsul lui Habi pe măsură ce este scris, pe site și pe telefon, cu „Oprește”, reluare după legătură căzută și timpii în SuperAdmin → Funcții AI.
+- [ ] HR2 neverificat: fereastra lui Habi de pe site într-un cont real, un telefon real, fluxul pe serverul publicat (dacă bucățile ajung nebufferate).
+- [ ] Publish the project (owner asked 30 Dec 06:28 UTC; previous publish was stopped by the installed-phone-app protection): compare phone operations, then publish.

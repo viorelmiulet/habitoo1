@@ -138,3 +138,12 @@ export const setOrganizationAiEnabled = createServerFn({ method: "POST" })
     } as never), {});
     return { ok: true };
   });
+
+/** Cât de repede răspunde Habi pe ultimele 7 zile: timpul până la prima literă și timpul total. Doar superadmin. */
+export const getHabiSpeed = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<import("../assistant/habi-speed").HabiSpeed> => {
+    await assertSuperadmin(context);
+    const { loadHabiSpeed } = await import("../assistant/habi-speed.server");
+    return loadHabiSpeed();
+  });

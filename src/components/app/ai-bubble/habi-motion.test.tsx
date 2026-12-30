@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { readFileSync } from "node:fs";
-import { TYPED_MAX_MS, typedDuration, typedVisible, typedWords, VoiceWave } from "@/components/motion";
-import { TypedAnswer } from "./HabiMotion";
+import * as motion from "@/components/motion";
+import { VoiceWave } from "@/components/motion";
+import { HabiStatus } from "./HabiMotion";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let reduced = false;
@@ -19,7 +20,6 @@ const mount = (node: React.ReactNode) => {
   act(() => root!.render(node));
 };
 const advance = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
-const showAll = () => Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Afișează tot");
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance", "setTimeout", "clearTimeout", "Date"] });
@@ -33,47 +33,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const SHORT = "Ai trei lead-uri fără follow-up.\nSună-le astăzi, înainte de prânz.";
-const LONG = Array.from({ length: 400 }, (_, i) => `cuvânt${i}`).join(" ");
-
-describe("răspunsurile lui Habi, cuvânt cu cuvânt", () => {
-  it("la mișcare redusă textul apare întreg imediat, fără „Afișează tot”", () => {
-    reduced = true;
-    mount(<TypedAnswer content={LONG} animate />);
-    expect(host.textContent).toBe(LONG);
-    expect(showAll()).toBeUndefined();
+describe("starea lui Habi cât lucrează (HR2)", () => {
+  it("arată textul stării cu punctele animate, fără punctele scrise, și nu este citită de două ori", () => {
+    mount(<HabiStatus text="Mă uit la lead-uri…" />);
+    const status = host.querySelector<HTMLElement>('[data-testid="habi-status"]')!;
+    expect(status.textContent).toBe("Mă uit la lead-uri");
+    expect(status.querySelectorAll(".habi-dots > span")).toHaveLength(3);
+    // Cititorul de ecran aude starea din regiunea de anunț a panoului.
+    expect(status.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("răspunsurile din istoric (fără animație) apar întregi", () => {
-    mount(<TypedAnswer content={SHORT} animate={false} />);
-    expect(host.querySelectorAll("p")).toHaveLength(2);
-    expect(host.textContent).toContain("înainte de prânz.");
-    expect(showAll()).toBeUndefined();
-  });
-
-  it("„Afișează tot” afișează tot textul și dispare", () => {
-    mount(<TypedAnswer content={LONG} animate />);
-    advance(300);
-    expect(host.textContent).toContain("cuvânt0");
-    expect(host.textContent).not.toContain("cuvânt399");
-    act(() => showAll()!.click());
-    expect(host.textContent).toBe(LONG);
-    expect(showAll()).toBeUndefined();
-  });
-
-  it("animația nu depășește 1,5 s, oricât de lung e răspunsul", () => {
-    expect(TYPED_MAX_MS).toBe(1500);
-    expect(typedDuration(100_000)).toBe(1500);
-    expect(typedDuration(10)).toBeLessThan(1500);
-    expect(typedVisible(1500, 100_000)).toBe(100_000);
-    expect(typedWords(SHORT).join("")).toBe(SHORT);
-
-    mount(<TypedAnswer content={LONG} animate />);
-    advance(1400);
-    expect(host.textContent).not.toContain("cuvânt399");
-    advance(150); // 1,5 s plus un cadru
-    expect(host.textContent).toBe(LONG);
-    expect(showAll()).toBeUndefined();
+  it("scrierea simulată cuvânt cu cuvânt nu mai există", () => {
+    expect(Object.keys(motion).filter((name) => /typed/i.test(name))).toEqual([]);
+    expect(readFileSync("src/components/app/ai-bubble/AiAssistantPanel.tsx", "utf8")).not.toMatch(/useTypedText|TypedAnswer|Afișează tot/);
   });
 });
 

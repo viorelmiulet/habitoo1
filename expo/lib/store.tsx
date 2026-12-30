@@ -225,6 +225,7 @@ import { samplePlatformAgencies, samplePlatformAgency, samplePlatformAgencyChang
 import { samplePlatformHome, samplePlatformProfile, samplePlatformRegistration, samplePlatformRegistrationDecide, samplePlatformRegistrations, samplePlatformSubscriptionDecide, samplePlatformSubscriptions } from "./sample-platform";
 import { workspaceOf } from "./workspace";
 import { workspaceChoice, workspaceChoiceReady } from "./workspace-store";
+import { habiEventBytes, HABI_STOPPED_NOTE, runHabiStream, savedHabiAnswer, type HabiStreamEvent, type HabiStreamOutcome } from "./habi-stream";
 import { isSamplePlatform, isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleArgusContact, sampleArgusListing, sampleArgusPage, sampleArgusPlaces, sampleArgusStatus, sampleArgusTypes, sampleOwnerComments, sampleOwnerListing, sampleOwnerPage, sampleOwnerPlaces, sampleSuggestions, sampleSummary, sampleNotices, sampleNoticePage, sampleContactDetail,
   sampleContacts, sampleLeads, sampleProfile, sampleProperties, sampleRequests, sampleStageCounts, sampleViewings } from "./sample-data";
 import { startOfDay, type Viewing } from "./schedule";
@@ -367,6 +368,18 @@ type Store = {
   fetchHabi: (context: HabiContext) => Promise<HabiStart>;
   /** One message to Habi. A proposed action runs only after `decideHabi` approves it. */
   sendHabi: (context: HabiContext, message: string, conversationId: string | null) => Promise<HabiTurn>;
+  /**
+   * The same message, with the answer shown as it is written: `live` gets the state and the text, `stopped` says the
+   * agent pressed „Oprește”. Falls back to `sendHabi`'s path on an older server; after a dropped connection it asks
+   * for the saved answer instead of sending the question again.
+   */
+  streamHabi: (
+    context: HabiContext,
+    message: string,
+    ids: { turnId: string; conversationId: string | null; newConversationId: string | null },
+    live: { onEvent: (event: HabiStreamEvent) => void; stopped: () => boolean; signal: AbortSignal },
+  ) => Promise<HabiStreamOutcome<HabiTurn>>;
+  stopHabi: (turnId: string) => Promise<void>;
   decideHabi: (approval: Pick<HabiApproval, "source" | "runId">, approved: boolean) => Promise<HabiDecision>;
   fetchHabiHistory: () => Promise<HabiHistory>;
   fetchHabiConversation: (id: string) => Promise<{ id: string; mine: boolean; content: string }[]>;
@@ -1516,6 +1529,59 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
 
   const fetchHabi = useCallback(async (context: HabiContext) => (isSampleData() ? sampleHabiStart : getMobileHabi(context)), []);
   const sendHabi = useCallback(async (context: HabiContext, message: string, conversationId: string | null) => (isSampleData() ? sampleHabiTurn : sendMobileHabiMessage({ ...context, message, conversationId })), []);
+  const streamHabi = useCallback<Store["streamHabi"]>(async (context, message, ids, live) => {
+    const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+    const target = ids.conversationId ?? ids.newConversationId;
+    if (isSampleData()) {
+      // Invented data: the same screen states, with a short pause between pieces.
+      const answer = sampleHabiTurn.entries[0]?.content ?? "";
+      const pieces = answer.match(/\S+\s*/g) ?? [];
+      const lines: HabiStreamEvent[] = [{ t: "status", text: "Mă uit la activități…" }, ...pieces.map((d): HabiStreamEvent => ({ t: "text", d })), { t: "done", result: sampleHabiTurn }];
+      return runHabiStream<HabiTurn>({
+        open: async () => ({
+          status: 200,
+          chunks: (async function* () {
+            for (const [index, line] of lines.entries()) {
+              await wait(index < 2 ? 900 : 90);
+              if (live.stopped()) return;
+              yield habiEventBytes(line);
+            }
+          })(),
+        }),
+        legacy: async () => sampleHabiTurn,
+        saved: async () => null,
+        wait,
+        stopped: live.stopped,
+        onEvent: live.onEvent,
+      });
+    }
+    const { openHabiStream } = await import("./habi-stream-phone");
+    return runHabiStream<HabiTurn>({
+      open: () => openHabiStream({ surface: "mobile", turnId: ids.turnId, ...context, message, conversationId: ids.conversationId, newConversationId: ids.newConversationId }, live.signal),
+      legacy: () => sendMobileHabiMessage({ ...context, message, conversationId: ids.conversationId, newConversationId: ids.newConversationId }),
+      saved: async () => {
+        if (!target) return null;
+        const answer = savedHabiAnswer((await getMobileHabiConversation({ id: target })).messages, message);
+        if (!answer) return null;
+        return {
+          entries: answer.failed ? [] : [{ content: answer.content, warnings: answer.stopped ? [HABI_STOPPED_NOTE] : [], note: null, copyable: false }],
+          conversationId: target,
+          approval: null,
+          approvalTouched: false,
+          error: answer.failed ? answer.content : null,
+          opens: null,
+        };
+      },
+      wait,
+      stopped: live.stopped,
+      onEvent: live.onEvent,
+    });
+  }, []);
+  const stopHabi = useCallback(async (turnId: string) => {
+    if (isSampleData()) return;
+    const { stopHabiStream } = await import("./habi-stream-phone");
+    await stopHabiStream(turnId);
+  }, []);
   const decideHabi = useCallback(
     async (approval: Pick<HabiApproval, "source" | "runId">, approved: boolean): Promise<HabiDecision> => {
       if (isSampleData()) return { entries: [], approval: null, error: null };
@@ -1981,6 +2047,8 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       summarizeContact,
       fetchHabi,
       sendHabi,
+      streamHabi,
+      stopHabi,
       decideHabi,
       fetchHabiHistory,
       fetchHabiConversation,
@@ -2114,7 +2182,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       createContract,
       saveContractInventory,
     }),
-    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchCommissions, fetchCommission, fetchCommissionForm, saveCommission, setCommissionStatus, fetchCommissionReport, fetchGoals, saveGoal, fetchTeam, fetchTeamMember, setTeamMemberActive, inviteAgent, fetchAgencySettings, saveAgencySettings, fetchTickets, fetchPlatformHome, fetchPlatformRegistrations, fetchPlatformRegistration, decidePlatformRegistration, fetchPlatformSubscriptions, decidePlatformSubscription, fetchTicket, createTicket, replyTicket, fetchReports, fetchStudio, startStudio, refreshStudioItem, deleteStudioItem, fetchFloorPlans, startFloorPlan, fetchFloorPlan, deleteFloorPlan, fetchClips, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, inboxReady, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, saveHabi, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchCommissions, fetchCommission, fetchCommissionForm, saveCommission, setCommissionStatus, fetchCommissionReport, fetchGoals, saveGoal, fetchTeam, fetchTeamMember, setTeamMemberActive, inviteAgent, fetchAgencySettings, saveAgencySettings, fetchTickets, fetchPlatformHome, fetchPlatformRegistrations, fetchPlatformRegistration, decidePlatformRegistration, fetchPlatformSubscriptions, decidePlatformSubscription, fetchTicket, createTicket, replyTicket, fetchReports, fetchStudio, startStudio, refreshStudioItem, deleteStudioItem, fetchFloorPlans, startFloorPlan, fetchFloorPlan, deleteFloorPlan, fetchClips, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, streamHabi, stopHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, inboxReady, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, saveHabi, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

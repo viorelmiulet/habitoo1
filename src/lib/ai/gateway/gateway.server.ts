@@ -22,6 +22,8 @@ import { buildAiSystemPrompt, buildAiUserPrompt, type AiPageContext, type AiPres
 import {
   actionClaimWarning,
   HABI_DEADLINE_MS,
+  HABI_IN_FLIGHT_POLL_MS,
+  HABI_IN_FLIGHT_WAIT_MS,
   HABI_MAX_CONTINUATIONS,
   HABI_MAX_OUTPUT_TOKENS,
   HABI_MAX_STEPS,
@@ -32,8 +34,10 @@ import {
   HABI_THINKING_LEVEL,
   HABI_THINKING_LIGHT,
   habiThinkingLevel,
+  habiToolStatus,
   type HabiPresetKey,
 } from "../assistant/habi";
+import { HABI_STOPPED_EMPTY, HABI_STOPPED_NOTE, type HabiStreamEvent } from "../assistant/habi-stream";
 import { keepAliveUntilSettled, runAfterResponse } from "@/lib/after-response";
 import { authorizeAiTool } from "../security/permissions";
 import { aiToolCapability } from "../tools/registry";
@@ -50,6 +54,7 @@ import {
 
 import {
   AI_MEMORY_SAVE_WARNING,
+  AI_MESSAGE_STOPPED,
   createConversation,
   findOwnConversation,
   loadConversationRows,
@@ -62,8 +67,11 @@ import { AiTracer, newTraceId } from "../tracing/trace";
 import { writeTraceEvents } from "../tracing/trace.server";
 import { runCoordinator, HABITOO_COORDINATOR } from "../agent/coordinator.server";
 import type { AiProviderMessage } from "../providers/types";
-import { safeAiProviderMessage } from "../providers/types";
+import { AiStoppedError, safeAiProviderMessage } from "../providers/types";
 import { withAiProviderFallback } from "../providers/fallback.server";
+
+/** Numele pasului de trasare care ține timpul până la prima literă a răspunsului (HR2). */
+export const HABI_FIRST_TEXT_TRACE = "habi.first_text";
 
 /** Clasa de model AI pentru această sarcină. */
 export const GATEWAY_AI_MODEL_CLASS = "standard" as const;
@@ -81,6 +89,17 @@ export type AiChatRequest = {
   preset?: HabiPresetKey | null;
   /** Clientul utilizatorului: instrumentele citesc cu drepturile lui, ca ecranele. */
   db?: unknown;
+  /**
+   * Identificatorul ales de ecran pentru o conversație nouă (HR2). Ecranul îl știe dinainte, deci poate cere răspunsul
+   * salvat după o legătură căzută; o a doua cerere cu același identificator continuă aceeași conversație.
+   */
+  newConversationId?: string | null;
+  /** Răspunsul pe măsură ce este scris: starea, textul și ștergerea textului care nu era răspunsul. */
+  onEvent?: (event: Extract<HabiStreamEvent, { t: "status" | "text" | "reset" }>) => void;
+  /** Oprirea cerută de utilizator. */
+  signal?: AbortSignal;
+  /** Pauza dintre două căutări ale răspunsului unei întrebări identice aflate încă în lucru (înlocuită în teste). */
+  sleep?: (ms: number) => Promise<void>;
 };
 
 async function loadAdmin() {
@@ -289,7 +308,28 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
     organizationId: actor.organizationId,
     userId: actor.userId,
   });
-  tracer.record("agent", HABITOO_COORDINATOR, { details: { capability: "chat", ...(request.preset ? { preset: request.preset } : {}) } });
+  tracer.record("agent", HABITOO_COORDINATOR, { details: { capability: "chat", ...(request.preset ? { preset: request.preset } : {}), ...(request.onEvent ? { streamed: true } : {}) } });
+
+  // Ce a ajuns pe ecran din răspuns: la o oprire, acesta este textul care rămâne în conversație.
+  let written = "";
+  let firstTextMs: number | null = null;
+  let lastStatus: string | null = null;
+  const show = (event: Extract<HabiStreamEvent, { t: "status" | "text" | "reset" }>) => {
+    if (event.t === "text") {
+      if (firstTextMs === null) firstTextMs = Date.now() - started;
+      written += event.d;
+      lastStatus = null;
+    } else if (event.t === "reset") written = "";
+    else {
+      if (event.text === lastStatus) return;
+      lastStatus = event.text;
+    }
+    try {
+      request.onEvent?.(event);
+    } catch {
+      /* Ecranul care nu mai ascultă nu oprește răspunsul. */
+    }
+  };
 
   const { resolveAiProvider } = await import("../providers/registry.server");
   let provider = resolveAiProvider(GATEWAY_AI_MODEL_CLASS);
@@ -319,10 +359,13 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
   // Pregătirea: citirile care nu depind una de alta rulează deodată. Limitele de consum sunt printre ele și se
   // verifică toate înainte de primul apel la model; orice refuz sau eroare a lor oprește cererea aici.
   const prepared = Date.now();
+  if (request.preset) show({ t: "status", text: habiToolStatus(HABI_PRESETS[request.preset].tool) });
+  // O conversație nouă cu identificator ales de ecran poate exista deja: aceeași cerere, trimisă a doua oară.
+  const lookupId = request.conversationId ?? request.newConversationId ?? null;
   const [quota, owned, context, helpTopicLines, presetRead] = await Promise.all([
     checkAiQuota(admin as never, actor, "chat"),
-    request.conversationId
-      ? Promise.all([findOwnConversation(admin, actor, request.conversationId), loadConversationRows(admin, actor, request.conversationId)])
+    lookupId
+      ? Promise.all([findOwnConversation(admin, actor, lookupId), loadConversationRows(admin, actor, lookupId)])
       : null,
     tracer
       .span("step", "build_context", () => buildRequestContext(admin, actor, request.propertyId, { leadId: request.leadId, contactId: request.contactId, db: request.db }))
@@ -337,11 +380,11 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
   }
 
   // Conversația cerută trebuie să fie a utilizatorului; mesajele ei contează numai atunci.
-  const conversationId = request.conversationId ? (owned?.[0] ?? null) : await createConversation(admin, actor, message);
+  const conversationId = owned?.[0] ?? (request.conversationId ? null : await createConversation(admin, actor, message, request.newConversationId ?? null));
   if (!conversationId) {
     return emptyAiResponse("failed", "Conversația nu a fost găsită. Începe o conversație nouă.");
   }
-  const stored = owned?.[0] ? owned[1] : [];
+  let stored = owned?.[0] ? owned[1] : [];
 
   // Anti dublu-click: același mesaj în fereastra scurtă → răspunsul deja dat.
   let lastUserIndex = -1;
@@ -351,9 +394,22 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
   const lastUser = stored[lastUserIndex] ?? null;
   // Același mesaj, rămas fără răspuns (apelul anterior a eșuat sau s-a întrerupt): se reia, fără un al doilea rând.
   let retried = false;
-  if (isDuplicateAiRequest(lastUser, message)) {
-    const after = stored.slice(lastUserIndex + 1);
-    const lastAssistant = after.find((row) => row.role === "assistant" && !row.failed);
+  if (lastUser && isDuplicateAiRequest(lastUser, message)) {
+    let after = stored.slice(lastUserIndex + 1);
+    // Aceeași întrebare, fără nimic după ea și trimisă chiar acum: prima cerere este încă în lucru (altă filă, sau
+    // legătura a căzut și ecranul a retrimis). Se așteaptă răspunsul ei, în loc de un al doilea apel plătit.
+    const askedAt = Date.parse(lastUser.createdAt);
+    const sleep = request.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    while (after.length === 0 && Number.isFinite(askedAt) && Date.now() - askedAt < HABI_IN_FLIGHT_WAIT_MS && !request.signal?.aborted) {
+      await sleep(HABI_IN_FLIGHT_POLL_MS);
+      const rows = await loadConversationRows(admin, actor, conversationId);
+      const at = rows.findIndex((row) => row.id === lastUser.id);
+      if (at < 0) break;
+      stored = rows;
+      lastUserIndex = at;
+      after = rows.slice(at + 1);
+    }
+    const lastAssistant = after.find((row) => row.role === "assistant" && !row.failed && !row.stopped);
     if (lastAssistant) {
       return {
         ...emptyAiResponse("ok"),
@@ -404,6 +460,7 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
     let fallbackUsed = false;
     let outcome: import("../agent/coordinator.server").CoordinatorResult;
     let proposal: import("../agents/crm/actions").CrmActionProposal | null = null;
+    let stopped = false;
     try {
       const { withAiCredits } = await import("../credits/credits.server");
       const { textCreditAction } = await import("../credits/credits");
@@ -417,6 +474,8 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
           withAiProviderFallback(primary, async (selected) => {
             // Rezerva reia întrebarea de la capăt, cu un set nou: o propunere a încercării eșuate nu rămâne.
             const toolset = firstRun ? firstToolset : buildHabiToolset(actor, request.db, message);
+            // Ce a apucat să scrie modelul principal nu este răspunsul rezervei.
+            if (!firstRun) show({ t: "reset" });
             firstRun = false;
             const result = await runCoordinator({
               actor,
@@ -439,6 +498,13 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
               ...(presetRead ? { answerOnly: true } : {}),
               finalizeOnLimit: true,
               maxContinuations: HABI_MAX_CONTINUATIONS,
+              ...(request.signal ? { signal: request.signal } : {}),
+              ...(request.onEvent
+                ? {
+                    onEvent: (event: import("../agent/coordinator.server").CoordinatorEvent) =>
+                      show(event.type === "tool" ? { t: "status", text: habiToolStatus(event.name) } : event.type === "text" ? { t: "text", d: event.delta } : { t: "reset" }),
+                  }
+                : {}),
             });
             return { ...result, proposal: toolset.proposal() };
           }),
@@ -449,6 +515,7 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
       provider = completed.provider;
       fallbackUsed = completed.fallbackUsed;
     } catch (error) {
+      stopped = error instanceof AiStoppedError;
       outcome = {
         answer: "",
         toolCalls: [],
@@ -468,10 +535,13 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
     const success = outcome.failure === null && answer.trim() !== "";
     const answeredBy = provider;
 
+    // Timpul până la prima literă a răspunsului, pe coloana de durată, ca SuperAdmin să-l poată citi direct.
+    if (firstTextMs !== null) tracer.record("step", HABI_FIRST_TEXT_TRACE, { latencyMs: firstTextMs, details: { conversationId } });
     tracer.record("agent", `${HABITOO_COORDINATOR}.done`, {
       status: success ? "ok" : "failed",
       latencyMs,
       details: {
+        ...(request.onEvent ? { streamed: true, firstTextMs } : {}), ...(stopped ? { stopped: true } : {}),
         tools: toolCalls.length, modelCalls: outcome.modelCalls ?? null, unitsIn: inputTokens, unitsOut: outputTokens,
         unitsThinking: outcome.thinkingTokens ?? null, unitsCached: outcome.cachedTokens ?? null, conversationId,
       },
@@ -512,6 +582,21 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
       }),
       writeTraceEvents(tracer.list().slice(opening.length)),
     ];
+
+    if (stopped) {
+      // Oprit de utilizator: ce s-a scris rămâne în conversație, marcat ca oprit. Creditul rezervat a fost restituit
+      // de regula de acum (răspuns neterminat), iar propunerea neterminată nu ajunge la aprobare.
+      const partial = written.trim();
+      if (partial !== "") {
+        await saveConversationMessage(admin, actor, conversationId, {
+          role: "assistant", content: partial, provider: answeredBy.id, model: answeredBy.model, toolCalls, contextUsed: [AI_MESSAGE_STOPPED], latencyMs,
+        });
+      } else await saveConversationFailure(admin, actor, conversationId, HABI_STOPPED_EMPTY);
+      await inBackground([...bookkeeping, touchConversation(admin, actor, conversationId)]);
+      return partial !== ""
+        ? { ...emptyAiResponse("ok"), answer: partial, stopped: true, conversationId, provider: answeredBy.id, model: answeredBy.model, toolCalls, warnings: [HABI_STOPPED_NOTE] }
+        : { ...emptyAiResponse("failed", HABI_STOPPED_EMPTY), stopped: true, conversationId, provider: answeredBy.id, model: answeredBy.model };
+    }
 
     if (!success) {
       const safeMessage =

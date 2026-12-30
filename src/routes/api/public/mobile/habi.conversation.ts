@@ -16,7 +16,7 @@ export const Route = createFileRoute("/api/public/mobile/habi/conversation")({
         handler: async ({ input, userId }) => {
           const { chatConversationForUser } = await import("@/lib/ai/assistant/cores.server");
           const rows = await chatConversationForUser(userId, input.id);
-          return { messages: rows.map((row) => ({ id: row.id, mine: row.role === "user", content: row.role === "user" ? row.content : plainAnswer(row.content) })) };
+          return { messages: rows.map((row) => ({ id: row.id, mine: row.role === "user", content: row.role === "user" ? row.content : plainAnswer(row.content), ...(row.failed ? { failed: true } : {}), ...(row.stopped ? { stopped: true } : {}) })) };
         },
       }),
     ),

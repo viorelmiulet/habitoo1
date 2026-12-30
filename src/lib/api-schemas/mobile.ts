@@ -667,7 +667,8 @@ export const HabiHistory = z.object({
   waiting: z.array(HabiApproval),
 });
 
-export const HabiConversation = z.object({ messages: z.array(z.object({ id: z.string(), mine: z.boolean(), content: z.string() })) });
+/** `failed` = eroarea afișată în locul unui răspuns; `stopped` = răspuns oprit de utilizator. Lipsesc pe un server mai vechi. */
+export const HabiConversation = z.object({ messages: z.array(z.object({ id: z.string(), mine: z.boolean(), content: z.string(), failed: z.boolean().optional(), stopped: z.boolean().optional() })) });
 
 /** O valoare propusă de AI pentru un câmp al anunțului sau al unei cereri. */
 export const AiValue = z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]);

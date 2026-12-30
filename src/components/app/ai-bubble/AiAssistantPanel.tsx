@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Copy, History, Plus, Trash2 } from "lucide-react";
+import { Copy, History, Plus, Square, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -32,7 +32,22 @@ import {
 import { LISTING_CHECK_EVENT } from "@/components/app/listing-check-event";
 import { MyHabi } from "@/components/habi/habi-look-context";
 import type { HabiState } from "@/lib/habi/habi-look";
-import { HabiRing, HabiTyping, TypedAnswer } from "./HabiMotion";
+import { AgencyAnswerContent } from "@/components/app/ai/AgencyAnswerContent";
+import { HabiRing, HabiStatus, HabiTyping } from "./HabiMotion";
+import {
+  HABI_LIVE_START,
+  HABI_RETRY_LABEL,
+  HABI_STOP_LABEL,
+  HABI_STOPPED_EMPTY,
+  HABI_STOPPED_NOTE,
+  habiFollows,
+  habiLiveAfter,
+  runHabiStream,
+  savedHabiAnswer,
+  stableStreamText,
+  type HabiLive,
+} from "@/lib/ai/assistant/habi-stream";
+import { openHabiStream, stopHabiStream } from "@/lib/ai/assistant/habi-stream-client";
 import { setAssistantBusy, takeAssistantDraft, useAssistantDraft } from "./assistant-store";
 import {
   deleteAiConversation,
@@ -69,8 +84,6 @@ type Entry = {
   note?: string;
   /** Textul pus în clipboard de butonul „Copiază”. */
   copy?: string;
-  /** Răspuns primit acum (nu din istoric): apare cuvânt cu cuvânt, o singură dată. */
-  fresh?: boolean;
 };
 
 type Pending = { source: "crm"; run: CrmAgentRun } | { source: "manager"; run: ManagerRun };
@@ -79,7 +92,11 @@ type Outcome = {
   entries: Entry[];
   pending?: Pending | null;
   error?: string;
+  /** Eroarea se poate relua cu „Încearcă din nou”, fără o a doua întrebare în conversație. */
+  retry?: boolean;
 };
+
+type TurnInput = { text: string; route: AssistantRoute; typed: boolean };
 
 /** Conversația deschisă ultima dată pe acest dispozitiv; serverul o arată numai celui care o deține. */
 const CURRENT_CONVERSATION_KEY = "habi:conversation";
@@ -101,13 +118,9 @@ function rememberedConversation(): string | null {
   }
 }
 
-/** Un răspuns nou se scrie o singură dată; la reafișare (panou redeschis) apare întreg. */
-function AssistantAnswer({ entry, seen, onStep }: { entry: Entry; seen: WeakSet<Entry>; onStep: () => void }) {
-  const [animate] = useState(() => entry.fresh === true && !seen.has(entry));
-  useEffect(() => {
-    seen.add(entry);
-  }, [entry, seen]);
-  return <TypedAnswer content={entry.content} animate={animate} onStep={onStep} />;
+/** Un identificator nou, pentru răspunsul în lucru și pentru conversația care nu există încă pe server. */
+function newId(): string {
+  return crypto.randomUUID();
 }
 
 export function AiAssistantPanel({
@@ -138,6 +151,23 @@ export function AiAssistantPanel({
   const [showHistory, setShowHistory] = useState(false);
   const [toDelete, setToDelete] = useState<{ id: string; title: string } | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  // Răspunsul pe măsură ce este scris: starea („Mă uit la lead-uri…”) și textul venit până acum.
+  const [live, setLive] = useState<HabiLive | null>(null);
+  const liveRef = useRef<HabiLive | null>(null);
+  const showLive = (next: HabiLive | null) => {
+    liveRef.current = next;
+    setLive(next);
+  };
+  // Răspunsul în lucru: identificatorul cu care se cere oprirea și legătura care se închide.
+  const running = useRef<{ turnId: string; abort: AbortController; stopped: boolean } | null>(null);
+  // Identificatorul conversației noi, ales aici: aceeași întrebare retrimisă ajunge în aceeași conversație.
+  const draftConversation = useRef<string | null>(null);
+  const [retry, setRetry] = useState<TurnInput | null>(null);
+  // Ce aude cititorul de ecran: starea, apoi răspunsul întreg, o singură dată.
+  const [spoken, setSpoken] = useState("");
+  // Ecranul coboară singur numai cât utilizatorul este deja jos.
+  const follows = useRef(true);
 
   // Text pregătit din căutarea din bara de sus: ajunge în câmp, fără să fie trimis.
   const draft = useAssistantDraft();
@@ -196,38 +226,88 @@ export function AiAssistantPanel({
       };
     }
     // Un singur asistent: mesajul pleacă împreună cu pagina deschisă; calea nu se alege după cuvinte.
-    const response = (await send({
-      data: {
-        message: text,
-        conversationId,
-        propertyId: page.propertyId,
-        leadId: page.leadId,
-        contactId: page.contactId,
-        home: page.kind === "home",
-        shortcut: route.kind === "daily" ? "daily" : route.kind === "chat" ? (route.preset ?? null) : null,
+    if (!conversationId && !draftConversation.current) draftConversation.current = newId();
+    const target = conversationId ?? draftConversation.current;
+    const data = {
+      message: text,
+      conversationId,
+      newConversationId: conversationId ? null : draftConversation.current,
+      propertyId: page.propertyId,
+      leadId: page.leadId,
+      contactId: page.contactId,
+      home: page.kind === "home",
+      shortcut: route.kind === "daily" ? ("daily" as const) : route.kind === "chat" ? (route.preset ?? null) : null,
+    };
+    const current = { turnId: newId(), abort: new AbortController(), stopped: false };
+    running.current = current;
+    showLive(HABI_LIVE_START);
+    // Răspunsul vine pe bucăți; dacă fluxul lipsește se folosește calea obișnuită, iar după o legătură căzută se
+    // cere răspunsul salvat, fără o a doua întrebare.
+    const outcome = await runHabiStream<AIResponseLike>({
+      open: () => openHabiStream({ surface: "web", turnId: current.turnId, ...data }, current.abort.signal),
+      legacy: async () => (await send({ data })) as AIResponseLike,
+      saved: async () => {
+        if (!target) return null;
+        const rows = await fetchConversation({ data: { conversationId: target } });
+        const answer = savedHabiAnswer(rows.map((row) => ({ id: row.id, mine: row.role === "user", content: row.content, failed: row.failed, stopped: row.stopped })), text);
+        if (!answer) return null;
+        return answer.failed
+          ? { status: "failed", answer: "", warnings: [], conversationId: target, message: answer.content }
+          : { status: "ok", answer: answer.content, warnings: answer.stopped ? [HABI_STOPPED_NOTE] : [], conversationId: target, ...(answer.stopped ? { stopped: true } : {}) };
       },
-    })) as AIResponseLike;
+      wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      stopped: () => current.stopped,
+      onEvent: (event) => {
+        if (running.current === current) showLive(habiLiveAfter(liveRef.current ?? HABI_LIVE_START, event));
+      },
+    });
+    if (outcome.kind === "stopped") {
+      // Ce s-a scris rămâne în conversație, marcat ca oprit; serverul a păstrat același text.
+      const written = stableStreamText(liveRef.current?.text ?? "").trim();
+      return { entries: [{ role: "assistant", content: written === "" ? HABI_STOPPED_EMPTY : written, ...(written === "" ? {} : { warnings: [HABI_STOPPED_NOTE] }) }] };
+    }
+    // Conversația nouă rămâne cu identificatorul ales aici până o confirmă serverul: reluarea ajunge în aceeași.
+    if (outcome.kind === "failed") {
+      return { entries: [], error: outcome.message, retry: true };
+    }
+    const response = outcome.result;
     if (response.conversationId) setConversationId(response.conversationId);
-    if (response.status !== "ok") return { entries: [], error: response.message ?? CHAT_ERROR };
+    if (response.status !== "ok") return { entries: [], error: response.message ?? CHAT_ERROR, retry: response.stopped !== true };
     return {
       entries: [{ role: "assistant", content: response.answer, warnings: response.warnings }],
-      pending: response.run?.status === "suspended" ? { source: "crm", run: response.run } : null,
+      ...(response.stopped ? {} : { pending: response.run?.status === "suspended" ? { source: "crm" as const, run: response.run } : null }),
     };
   }
 
+  /** „Oprește”: serverul află întâi că este o oprire, nu o legătură căzută, apoi fluxul se închide. */
+  function stop() {
+    const current = running.current;
+    if (!current || current.stopped) return;
+    current.stopped = true;
+    void stopHabiStream(current.turnId).finally(() => current.abort.abort());
+  }
+
   const turn = useMutation({
-    mutationFn: (input: { text: string; route: AssistantRoute; typed: boolean }) =>
-      runTurn(input.text, input.route, input.typed),
-    onSuccess: (outcome) => {
-      setEntries((prev) => [...prev, ...outcome.entries.map((entry) => ({ ...entry, fresh: true }))]);
+    mutationFn: (input: TurnInput) => runTurn(input.text, input.route, input.typed),
+    onSettled: () => {
+      running.current = null;
+      showLive(null);
+    },
+    onSuccess: (outcome, input) => {
+      setEntries((prev) => [...prev, ...outcome.entries]);
       if (outcome.pending !== undefined) setPending(outcome.pending);
       setError(outcome.error ?? null);
+      setRetry(outcome.error && outcome.retry ? input : null);
+      // Răspunsul întreg se anunță o singură dată, după ce s-a terminat.
+      setSpoken(outcome.error ?? outcome.entries.map((entry) => entry.content).join("\n"));
       void queryClient.invalidateQueries({ queryKey: ["ai", "conversations"] });
       void queryClient.invalidateQueries({ queryKey: ["ai-crm", "runs"] });
       void queryClient.invalidateQueries({ queryKey: ["manager", "plans"] });
     },
-    onError: () =>
-      setError("Serviciul AI nu a putut finaliza cererea. Datele CRM nu au fost modificate."),
+    onError: (_error, input) => {
+      setError("Serviciul AI nu a putut finaliza cererea. Datele CRM nu au fost modificate.");
+      setRetry(input);
+    },
   });
 
   const [hello, setHello] = useState(true);
@@ -252,7 +332,7 @@ export function AiAssistantPanel({
     },
     onSuccess: (outcome, input) => {
       setJoy(input.approved && !outcome.error);
-      setEntries((prev) => [...prev, ...outcome.entries.map((entry) => ({ ...entry, fresh: true }))]);
+      setEntries((prev) => [...prev, ...outcome.entries]);
       setPending(outcome.pending ?? null);
       setError(outcome.error ?? null);
       void queryClient.invalidateQueries({ queryKey: ["ai-crm", "runs"] });
@@ -319,16 +399,16 @@ export function AiAssistantPanel({
   const habiState: HabiState = busy ? "think" : joy ? "ok" : hello ? "hi" : "idle";
 
   useEffect(() => {
-    endRef.current?.scrollIntoView?.({ block: "end" });
-  }, [entries, pending, busy]);
+    if (follows.current) endRef.current?.scrollIntoView?.({ block: "end" });
+  }, [entries, pending, busy, live, error]);
 
   // Doar prezentare: bula din colț află că Habi lucrează; răspunsurile deja afișate nu se mai animă.
   useEffect(() => {
     setAssistantBusy(busy);
     return () => setAssistantBusy(false);
   }, [busy]);
-  const typed = useRef(new WeakSet<Entry>());
-  const scrollToEnd = () => endRef.current?.scrollIntoView?.({ block: "end" });
+  const streaming = turn.isPending && live !== null;
+  const liveText = streaming ? stableStreamText(live.text) : "";
 
   function submit(message: string, forced?: AssistantRoute) {
     const text = message.trim();
@@ -344,15 +424,31 @@ export function AiAssistantPanel({
     setEntries((prev) => [...prev, { role: "user", content: text }]);
     setInput("");
     setError(null);
+    setRetry(null);
+    setSpoken("");
+    // O întrebare nouă aduce ecranul jos, oriunde ar fi fost.
+    follows.current = true;
     turn.mutate({ text, route, typed: !forced });
+  }
+
+  /** „Încearcă din nou”: aceeași întrebare, fără un al doilea rând în conversație. */
+  function tryAgain() {
+    if (!retry || busy) return;
+    const again = retry;
+    setError(null);
+    setRetry(null);
+    follows.current = true;
+    turn.mutate(again);
   }
 
   function newConversation() {
     rememberConversation(null);
+    draftConversation.current = null;
     setConversationId(null);
     setEntries([]);
     setPending(null);
     setError(null);
+    setRetry(null);
     setShowHistory(false);
   }
 
@@ -400,7 +496,14 @@ export function AiAssistantPanel({
           </div>
         </SheetHeader>
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
+        <div
+          ref={listRef}
+          className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3"
+          onScroll={(event) => {
+            const box = event.currentTarget;
+            follows.current = habiFollows(box.scrollHeight - box.scrollTop - box.clientHeight);
+          }}
+        >
           {showHistory ? (
             <div data-testid="assistant-history" className="space-y-4">
               {waitingCrm.length + waitingPlans.length > 0 ? (
@@ -493,7 +596,7 @@ export function AiAssistantPanel({
                   }
                 >
                   {entry.role === "assistant" ? (
-                    <AssistantAnswer entry={entry} seen={typed.current} onStep={scrollToEnd} />
+                    <AgencyAnswerContent content={entry.content} />
                   ) : (
                     <p className="whitespace-pre-wrap break-words">{entry.content}</p>
                   )}
@@ -531,14 +634,30 @@ export function AiAssistantPanel({
                   onDecision={(approved) => decision.mutate({ pending, approved })}
                 />
               ) : null}
-              {busy ? (
+              {streaming && liveText !== "" ? (
+                // Textul crește fără să fie anunțat bucată cu bucată: cititorul de ecran primește răspunsul întreg la final.
+                <div data-testid="habi-live" aria-hidden className="habi-msg max-w-[92%] bg-muted p-3 text-[15px]">
+                  <AgencyAnswerContent content={liveText} />
+                </div>
+              ) : null}
+              {streaming ? (
+                live.status ? <p className="text-sm text-muted-foreground"><HabiStatus text={live.status} /></p> : null
+              ) : busy ? (
                 <p className="text-sm text-muted-foreground"><HabiTyping /></p>
               ) : null}
               {error ? (
-                <p role="alert" className="rounded-[12px] bg-danger-tint p-3 text-sm text-destructive">
-                  {error}
-                </p>
+                <div role="alert" className="space-y-2 rounded-[12px] bg-danger-tint p-3 text-sm text-destructive">
+                  <p>{error}</p>
+                  {retry ? (
+                    <Button variant="outline" size="sm" disabled={busy} onClick={tryAgain}>
+                      {HABI_RETRY_LABEL}
+                    </Button>
+                  ) : null}
+                </div>
               ) : null}
+              <p role="status" aria-live="polite" className="sr-only" data-testid="habi-spoken">
+                {streaming ? (live.status ?? "Habi scrie răspunsul.") : spoken}
+              </p>
               <div ref={endRef} />
             </>
           )}
@@ -578,13 +697,20 @@ export function AiAssistantPanel({
             }}
           />
           <div className="flex justify-end">
-            <Button
-              className="h-11 w-full sm:h-10 sm:w-auto"
-              onClick={() => submit(input)}
-              disabled={busy || input.trim() === ""}
-            >
-              {busy ? "Se trimite…" : "Trimite"}
-            </Button>
+            {streaming ? (
+              <Button variant="outline" className="h-11 w-full sm:h-10 sm:w-auto" onClick={stop}>
+                <Square className="size-4" />
+                {HABI_STOP_LABEL}
+              </Button>
+            ) : (
+              <Button
+                className="h-11 w-full sm:h-10 sm:w-auto"
+                onClick={() => submit(input)}
+                disabled={busy || input.trim() === ""}
+              >
+                {busy ? "Se trimite…" : "Trimite"}
+              </Button>
+            )}
           </div>
         </div>
       </SheetContent>

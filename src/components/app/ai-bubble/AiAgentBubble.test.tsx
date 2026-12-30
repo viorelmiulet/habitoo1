@@ -46,6 +46,8 @@ vi.mock("@/lib/ai/agents/manager/manager-client", () => ({
   listManagerPlans: vi.fn(async () => []),
 }));
 vi.mock("@/lib/ai/agents/marketing/marketing-client", () => ({ generateMarketing: m.generate }));
+// Fără flux (ca pe un server mai vechi): panoul folosește singur calea obișnuită, cea verificată aici.
+vi.mock("@/lib/ai/assistant/habi-stream-client", () => ({ openHabiStream: vi.fn(async () => ({ status: 404, chunks: null })), stopHabiStream: vi.fn(async () => undefined) }));
 
 import { AiAgentBubble } from "./AiAgentBubble";
 import { LegacyAssistantRedirect } from "./LegacyAssistantRedirect";
@@ -160,12 +162,15 @@ describe("bula asistentului AI", () => {
     expect(document.querySelectorAll("button[disabled]").length).toBe(0);
   });
 
-  it("cât lucrează, panoul arată „Habi scrie…”", async () => {
+  it("cât lucrează, panoul arată ce face Habi și butonul „Oprește”, nu o bulă goală", async () => {
     m.send.mockReturnValue(new Promise(() => {}));
     m.ask.mockReturnValue(new Promise(() => {}));
     await openOn("/app");
     await click("Ce am de făcut azi?");
-    expect(panel()?.querySelector('[data-testid="habi-typing"]')?.textContent).toBe("Habi scrie…");
+    expect(panel()?.querySelector('[data-testid="habi-status"]')?.textContent).toBe("Mă gândesc");
+    expect(panel()?.querySelector('[data-testid="habi-spoken"]')?.textContent).toBe("Mă gândesc…");
+    expect(panel()?.querySelector('[data-testid="habi-live"]')).toBeNull();
+    expect([...document.querySelectorAll("button")].some((button) => button.textContent?.trim() === "Oprește")).toBe(true);
   });
 
   it("agenție fără asistent → fără bulă", async () => {
@@ -206,15 +211,13 @@ describe("bula asistentului AI", () => {
     await openOn("/app");
     await click("Lead-uri fără follow-up");
     expect(m.send).toHaveBeenCalledTimes(1);
-    expect(m.send).toHaveBeenCalledWith({ data: expect.objectContaining({ message: "Ce lead-uri nu au primit follow-up?", home: true, shortcut: null }) });
+    expect(m.send).toHaveBeenCalledWith({ data: expect.objectContaining({ message: "Ce lead-uri nu au primit follow-up?", home: true, shortcut: "no_followup" }) });
     expect(m.ask).not.toHaveBeenCalled();
     expect(document.querySelector('[data-testid="assistant-approval"]')).not.toBeNull();
     expect(document.body.textContent).toContain("Așteaptă aprobarea ta");
     expect(m.decide).not.toHaveBeenCalled();
     await click("Aprobă");
     expect(m.decide).toHaveBeenCalledWith({ data: { runId: "run-1", approved: true } });
-    await click("Afișează tot"); // răspunsul la întrebare, încă în curs de scriere
-    await click("Afișează tot"); // rezultatul aprobării
     expect(document.body.textContent).toContain("Acțiune aprobată: Follow-up creat.");
     expect(document.querySelector('[data-testid="assistant-approval"]')).toBeNull();
   });
@@ -229,7 +232,6 @@ describe("bula asistentului AI", () => {
     expect(m.generate).toHaveBeenCalledWith({
       data: expect.objectContaining({ propertyIds: [PROPERTY], contentType: "listing" }),
     });
-    await click("Afișează tot"); // răspunsul nou se scrie cuvânt cu cuvânt
     expect(document.body.textContent).toContain("Apartament luminos");
     expect(document.body.textContent).toContain("Nu a fost salvată pe proprietate.");
   });
@@ -265,7 +267,7 @@ describe("HA1: conversația ținută minte", () => {
     m.send.mockResolvedValue({ status: "ok", answer: "Trei sarcini.", warnings: [], conversationId: CONVERSATION });
     await openOn("/app");
     await click("Lead-uri fără follow-up");
-    expect(m.send).toHaveBeenCalledWith({ data: expect.objectContaining({ conversationId: null, shortcut: null }) });
+    expect(m.send).toHaveBeenCalledWith({ data: expect.objectContaining({ conversationId: null, shortcut: "no_followup" }) });
     expect(window.localStorage.getItem("habi:conversation")).toBe(CONVERSATION);
     await click("Ce am de făcut azi?");
     expect(m.send).toHaveBeenLastCalledWith({ data: expect.objectContaining({ conversationId: CONVERSATION, shortcut: "daily" }) });

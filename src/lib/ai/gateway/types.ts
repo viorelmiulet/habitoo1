@@ -75,6 +75,8 @@ export type AIResponse = {
   message?: string;
   /** Acțiunea propusă în acest răspuns, care așteaptă „Aprobă” sau „Respinge”. */
   run?: import("../agents/crm/runtime.server").CrmRunView;
+  /** Utilizatorul a oprit răspunsul: `answer` este ce s-a scris până atunci. */
+  stopped?: boolean;
 };
 
 /** Cod stabil pentru lipsa configurării providerului AI. */

@@ -23,7 +23,7 @@ export const Route = createFileRoute("/api/public/mobile/habi")({
       apiPost({
         name: "sendMobileHabiMessage",
         summary: "Un mesaj către Habi, rutat ca pe site (conversație, agent CRM, plan sau text de marketing). O acțiune propusă se execută doar după aprobare.",
-        input: HabiContext.extend({ message: z.string().trim().min(1).max(HABI_MAX_CHARS), conversationId: z.uuid().nullable().optional() }),
+        input: HabiContext.extend({ message: z.string().trim().min(1).max(HABI_MAX_CHARS), conversationId: z.uuid().nullable().optional(), newConversationId: z.uuid().nullable().optional() }),
         output: HabiTurn,
         handler: async ({ input, supabase, userId }) => {
           await assertMobileOrgActive(userId);

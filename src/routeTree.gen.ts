@@ -185,6 +185,8 @@ import { Route as ApiPublicCronVrexaStatusRouteImport } from './routes/api/publi
 import { Route as ApiPublicCronVumsiStatusRouteImport } from './routes/api/public/cron/vumsi-status'
 import { Route as ApiPublicCronWatermarkPrepareRouteImport } from './routes/api/public/cron/watermark-prepare'
 import { Route as ApiPublicCronZonataStatusRouteImport } from './routes/api/public/cron/zonata-status'
+import { Route as ApiPublicHabiStopRouteImport } from './routes/api/public/habi/stop'
+import { Route as ApiPublicHabiStreamRouteImport } from './routes/api/public/habi/stream'
 import { Route as ApiPublicJobsIndexnowOffersRouteImport } from './routes/api/public/jobs/indexnow-offers'
 import { Route as ApiPublicJobsPartnerApiSyncRouteImport } from './routes/api/public/jobs/partner-api-sync'
 import { Route as ApiPublicJobsPartnerWebhooksRouteImport } from './routes/api/public/jobs/partner-webhooks'
@@ -1411,6 +1413,16 @@ const ApiPublicCronZonataStatusRoute =
     path: '/api/public/cron/zonata-status',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHabiStopRoute = ApiPublicHabiStopRouteImport.update({
+  id: '/api/public/habi/stop',
+  path: '/api/public/habi/stop',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicHabiStreamRoute = ApiPublicHabiStreamRouteImport.update({
+  id: '/api/public/habi/stream',
+  path: '/api/public/habi/stream',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsIndexnowOffersRoute =
   ApiPublicJobsIndexnowOffersRouteImport.update({
     id: '/api/public/jobs/indexnow-offers',
@@ -3018,6 +3030,8 @@ export interface FileRoutesByFullPath {
   '/api/public/cron/vumsi-status': typeof ApiPublicCronVumsiStatusRoute
   '/api/public/cron/watermark-prepare': typeof ApiPublicCronWatermarkPrepareRoute
   '/api/public/cron/zonata-status': typeof ApiPublicCronZonataStatusRoute
+  '/api/public/habi/stop': typeof ApiPublicHabiStopRoute
+  '/api/public/habi/stream': typeof ApiPublicHabiStreamRoute
   '/api/public/jobs/indexnow-offers': typeof ApiPublicJobsIndexnowOffersRoute
   '/api/public/jobs/partner-api-sync': typeof ApiPublicJobsPartnerApiSyncRoute
   '/api/public/jobs/partner-webhooks': typeof ApiPublicJobsPartnerWebhooksRoute
@@ -3439,6 +3453,8 @@ export interface FileRoutesByTo {
   '/api/public/cron/vumsi-status': typeof ApiPublicCronVumsiStatusRoute
   '/api/public/cron/watermark-prepare': typeof ApiPublicCronWatermarkPrepareRoute
   '/api/public/cron/zonata-status': typeof ApiPublicCronZonataStatusRoute
+  '/api/public/habi/stop': typeof ApiPublicHabiStopRoute
+  '/api/public/habi/stream': typeof ApiPublicHabiStreamRoute
   '/api/public/jobs/indexnow-offers': typeof ApiPublicJobsIndexnowOffersRoute
   '/api/public/jobs/partner-api-sync': typeof ApiPublicJobsPartnerApiSyncRoute
   '/api/public/jobs/partner-webhooks': typeof ApiPublicJobsPartnerWebhooksRoute
@@ -3866,6 +3882,8 @@ export interface FileRoutesById {
   '/api/public/cron/vumsi-status': typeof ApiPublicCronVumsiStatusRoute
   '/api/public/cron/watermark-prepare': typeof ApiPublicCronWatermarkPrepareRoute
   '/api/public/cron/zonata-status': typeof ApiPublicCronZonataStatusRoute
+  '/api/public/habi/stop': typeof ApiPublicHabiStopRoute
+  '/api/public/habi/stream': typeof ApiPublicHabiStreamRoute
   '/api/public/jobs/indexnow-offers': typeof ApiPublicJobsIndexnowOffersRoute
   '/api/public/jobs/partner-api-sync': typeof ApiPublicJobsPartnerApiSyncRoute
   '/api/public/jobs/partner-webhooks': typeof ApiPublicJobsPartnerWebhooksRoute
@@ -4293,6 +4311,8 @@ export interface FileRouteTypes {
     | '/api/public/cron/vumsi-status'
     | '/api/public/cron/watermark-prepare'
     | '/api/public/cron/zonata-status'
+    | '/api/public/habi/stop'
+    | '/api/public/habi/stream'
     | '/api/public/jobs/indexnow-offers'
     | '/api/public/jobs/partner-api-sync'
     | '/api/public/jobs/partner-webhooks'
@@ -4714,6 +4734,8 @@ export interface FileRouteTypes {
     | '/api/public/cron/vumsi-status'
     | '/api/public/cron/watermark-prepare'
     | '/api/public/cron/zonata-status'
+    | '/api/public/habi/stop'
+    | '/api/public/habi/stream'
     | '/api/public/jobs/indexnow-offers'
     | '/api/public/jobs/partner-api-sync'
     | '/api/public/jobs/partner-webhooks'
@@ -5140,6 +5162,8 @@ export interface FileRouteTypes {
     | '/api/public/cron/vumsi-status'
     | '/api/public/cron/watermark-prepare'
     | '/api/public/cron/zonata-status'
+    | '/api/public/habi/stop'
+    | '/api/public/habi/stream'
     | '/api/public/jobs/indexnow-offers'
     | '/api/public/jobs/partner-api-sync'
     | '/api/public/jobs/partner-webhooks'
@@ -5496,6 +5520,8 @@ export interface RootRouteChildren {
   ApiPublicCronVumsiStatusRoute: typeof ApiPublicCronVumsiStatusRoute
   ApiPublicCronWatermarkPrepareRoute: typeof ApiPublicCronWatermarkPrepareRoute
   ApiPublicCronZonataStatusRoute: typeof ApiPublicCronZonataStatusRoute
+  ApiPublicHabiStopRoute: typeof ApiPublicHabiStopRoute
+  ApiPublicHabiStreamRoute: typeof ApiPublicHabiStreamRoute
   ApiPublicJobsIndexnowOffersRoute: typeof ApiPublicJobsIndexnowOffersRoute
   ApiPublicJobsPartnerApiSyncRoute: typeof ApiPublicJobsPartnerApiSyncRoute
   ApiPublicJobsPartnerWebhooksRoute: typeof ApiPublicJobsPartnerWebhooksRoute
@@ -6860,6 +6886,20 @@ declare module '@tanstack/react-router' {
       path: '/api/public/cron/zonata-status'
       fullPath: '/api/public/cron/zonata-status'
       preLoaderRoute: typeof ApiPublicCronZonataStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/habi/stop': {
+      id: '/api/public/habi/stop'
+      path: '/api/public/habi/stop'
+      fullPath: '/api/public/habi/stop'
+      preLoaderRoute: typeof ApiPublicHabiStopRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/habi/stream': {
+      id: '/api/public/habi/stream'
+      path: '/api/public/habi/stream'
+      fullPath: '/api/public/habi/stream'
+      preLoaderRoute: typeof ApiPublicHabiStreamRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/jobs/indexnow-offers': {
@@ -9970,6 +10010,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCronVumsiStatusRoute: ApiPublicCronVumsiStatusRoute,
   ApiPublicCronWatermarkPrepareRoute: ApiPublicCronWatermarkPrepareRoute,
   ApiPublicCronZonataStatusRoute: ApiPublicCronZonataStatusRoute,
+  ApiPublicHabiStopRoute: ApiPublicHabiStopRoute,
+  ApiPublicHabiStreamRoute: ApiPublicHabiStreamRoute,
   ApiPublicJobsIndexnowOffersRoute: ApiPublicJobsIndexnowOffersRoute,
   ApiPublicJobsPartnerApiSyncRoute: ApiPublicJobsPartnerApiSyncRoute,
   ApiPublicJobsPartnerWebhooksRoute: ApiPublicJobsPartnerWebhooksRoute,

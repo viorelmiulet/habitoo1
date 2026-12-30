@@ -171,6 +171,8 @@ const sendSchema = z.object({
   home: z.boolean().optional(),
   /** Butonul de sugestii apăsat: „Ce am de făcut azi?” (lista de pe Acasă, fără apel la AI) sau unul cu date citite direct. */
   shortcut: z.enum(["daily", ...HABI_PRESET_KEYS]).nullable().optional(),
+  /** Identificatorul ales de ecran pentru o conversație nouă: aceeași cerere retrimisă continuă aceeași conversație. */
+  newConversationId: z.string().uuid().nullable().optional(),
 });
 
 /** Trimite un mesaj către Habi – un singur asistent pentru orice mesaj scris liber. */
@@ -204,6 +206,10 @@ export type AiConversationMessage = {
   content: string;
   createdAt: string;
   sources: { type: string; id: string; label: string }[];
+  /** Eroarea afișată în locul unui răspuns. */
+  failed?: boolean;
+  /** Răspuns oprit de utilizator. */
+  stopped?: boolean;
 };
 
 /** Mesajele unei conversații proprii. Un ID din altă agenție nu returnează nimic. */

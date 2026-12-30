@@ -2882,6 +2882,8 @@ export interface GetMobileHabiConversationOutput {
     id: string;
     mine: boolean;
     content: string;
+    failed?: boolean;
+    stopped?: boolean;
   }[];
 }
 /** Mesajele unei conversații proprii cu Habi. O conversație a altcuiva nu întoarce nimic. */
@@ -5911,6 +5913,7 @@ export interface SendMobileHabiMessageInput {
   home?: boolean;
   message: string;
   conversationId?: string | null;
+  newConversationId?: string | null;
 }
 export interface SendMobileHabiMessageOutput {
   entries: {
