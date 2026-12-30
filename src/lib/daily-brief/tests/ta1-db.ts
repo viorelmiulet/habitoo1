@@ -36,10 +36,10 @@ export function ta1PgBin(): string | null {
   return found.find((bin) => /postgresql-17\./.test(bin)) ?? found[0] ?? null;
 }
 
-/** Migrările TA1, în ordine; una încă neaplicată se citește din `supabase/`. */
+/** Migrările TA1, TA2 și TA4, în ordine; una încă neaplicată se citește din `supabase/`. */
 export function ta1MigrationSql(): string {
-  const applied = readdirSync("drizzle/migrations").filter((name) => /^\d+_ta[12]_.*\.sql$/.test(name)).sort().map((name) => `drizzle/migrations/${name}`);
-  const waiting = readdirSync("supabase").filter((name) => /^ta1_.*\.sql$/.test(name)).sort().map((name) => `supabase/${name}`);
+  const applied = readdirSync("drizzle/migrations").filter((name) => /^\d+_ta[124]_.*\.sql$/.test(name)).sort().map((name) => `drizzle/migrations/${name}`);
+  const waiting = readdirSync("supabase").filter((name) => /^ta[14]_.*\.sql$/.test(name)).sort().map((name) => `supabase/${name}`);
   return [...applied, ...waiting].map((file) => readFileSync(file, "utf8").replaceAll("--> statement-breakpoint", "")).join("\n");
 }
 

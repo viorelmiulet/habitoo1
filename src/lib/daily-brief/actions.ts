@@ -5,8 +5,8 @@ export const ACTION_ORDER = ['qualified_lead','new_lead','overdue','viewing','ma
 export type ActionKind = typeof ACTION_ORDER[number];
 export type HomeAction = { id: string; kind: ActionKind; entityKey: string; title: string; reason: string; to: string; search?: Record<string,string>; button: string; at: string; source: string | null; propertyTitle: string | null; ageHours: number; agentId: string | null };
 export type Preference = { action_key: string; ignored: boolean; snoozed_until: string | null };
-/** `partial`: o parte din citiri a eșuat, deci lista poate fi incompletă. `pricesPending`: acțiunile de preț se cer separat, după listă. */
-export type ActionData = { version: 2; actions: HomeAction[]; computedAt: string; agents: { id: string; name: string }[]; isAdmin: boolean; partial?: boolean; pricesPending?: boolean };
+/** `partial`: o parte din citiri a eșuat, deci lista poate fi incompletă; `failed` spune care (numele părților, fără date). `pricesPending`: acțiunile de preț se cer separat, după listă. */
+export type ActionData = { version: 2; actions: HomeAction[]; computedAt: string; agents: { id: string; name: string }[]; isAdmin: boolean; partial?: boolean; failed?: string[]; pricesPending?: boolean };
 /** Numele grupului afișat pe Acasă pentru fiecare tip de acțiune. */
 export const ACTION_GROUP_LABELS: Record<ActionKind,string> = {
  qualified_lead:'Lead-uri prioritare', new_lead:'Lead-uri necontactate', overdue:'Reveniri și activități restante', viewing:'Vizionări azi și mâine',

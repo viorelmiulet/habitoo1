@@ -36,11 +36,12 @@ describe('complete caller-scoped Home reads',()=>{
   expect(calls.some(c=>['properties','property_images','portal_listings','lead_events'].includes(c.table))).toBe(false);
   expect(rpcs.filter(r=>r.name!=='is_org_admin')).toEqual([
    {name:'home_lead_event_summary',args:{_org:'org'}},
-   {name:'home_active_properties',args:{_org:'org',_agent:'agent'}},
-   {name:'home_publication_summary',args:{_org:'org'}},
+   {name:'home_brief_properties',args:{_org:'org',_agent:'agent'}},
+   {name:'home_brief_properties_without_photos',args:{_org:'org',_agent:'agent'}},
+   {name:'home_brief_publications',args:{_org:'org'}},
   ]);
   const all=fakeDb(true);await loadDailyBrief(all.db,'org','admin',new Date('2026-11-23T06:00:00Z'));
-  expect(all.rpcs.find(r=>r.name==='home_active_properties')?.args).toEqual({_org:'org',_agent:null});
+  expect(all.rpcs.find(r=>r.name==='home_brief_properties')?.args).toEqual({_org:'org',_agent:null});
  });
  it('admins see the agency, while a foreign agent filter is rejected',async()=>{
   const {db}=fakeDb(true);

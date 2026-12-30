@@ -9,7 +9,7 @@
  * Numai date inventate; nimic de aici nu atinge o bază de date reală.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import type postgres from "postgres";
 
 /** Coloanele reale ale tabelului de anunțuri: nume și tip (fără valori). */
@@ -44,13 +44,6 @@ UPDATE public.properties SET description = repeat('Descriere inventată a aparta
 
 ANALYZE;
 `;
-
-/** Migrarea TA3, din `drizzle/migrations` după aplicare sau din `supabase/` cât încă așteaptă. */
-export function ta3MigrationSql(): string {
-  const applied = readdirSync("drizzle/migrations").filter((name) => /^\d+_ta3_.*\.sql$/.test(name)).sort().map((name) => `drizzle/migrations/${name}`);
-  const waiting = existsSync("supabase") ? readdirSync("supabase").filter((name) => /^ta3_.*\.sql$/.test(name)).sort().map((name) => `supabase/${name}`) : [];
-  return [...applied, ...waiting].map((file) => readFileSync(file, "utf8").replaceAll("--> statement-breakpoint", "")).join("\n");
-}
 
 /**
  * Ține serverul de baze de date pe primele `cpus` procesoare. Se cheamă înainte de a deschide sesiunile de lucru:

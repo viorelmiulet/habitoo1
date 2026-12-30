@@ -100,7 +100,7 @@ describe.skipIf(!bin)("„Top acțiuni” la o agenție mare", () => {
       const run = runs.at(-1);
       expect(run?.ms).toBeLessThan(3000);
       // Pozele, publicările și evenimentele lead-urilor vin fiecare într-o singură cerere, nu rând cu rând.
-      for (const name of ["home_active_properties", "home_publication_summary", "home_lead_event_summary"]) expect(stats.log.filter((l) => l.what === `${name} rpc`)).toHaveLength(1);
+      for (const name of ["home_brief_properties", "home_brief_properties_without_photos", "home_brief_publications", "home_lead_event_summary"]) expect(stats.log.filter((l) => l.what === `${name} rpc`)).toHaveLength(1);
       for (const table of ["properties", "property_images", "portal_listings", "lead_events"]) expect(stats.log.some((l) => l.what.startsWith(`${table} `))).toBe(false);
     }, 120000);
 
@@ -118,7 +118,7 @@ describe.skipIf(!bin)("„Top acțiuni” la o agenție mare", () => {
     await expect(loadDailyBrief(as(ADMIN_A).client, ORG_A, ADMIN_A, NOW, AGENT_B)).rejects.toThrow("Agentul nu aparține agenției.");
     // Administratorul agenției B, cerând datele agenției A: politicile nu îi dau niciun rând.
     const foreign = as(ADMIN_B).client;
-    for (const [name, args] of [["home_active_properties", { _org: ORG_A, _agent: null }], ["home_publication_summary", { _org: ORG_A }], ["home_lead_event_summary", { _org: ORG_A }]] as const) {
+    for (const [name, args] of [["home_brief_properties", { _org: ORG_A, _agent: null }], ["home_brief_publications", { _org: ORG_A }], ["home_lead_event_summary", { _org: ORG_A }]] as const) {
       expect((await foreign.rpc(name, args)).data, name).toEqual([]);
     }
     const ids = (reference).filter((a) => a.kind !== "map").slice(0, 200).map((a) => a.id);
@@ -137,13 +137,13 @@ describe.skipIf(!bin)("„Top acțiuni” la o agenție mare", () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try {
       // Anunțurile și pozele lor vin împreună: fără ele lipsesc acțiunile pe anunț, dar lead-urile și contractele apar.
-      const noProperties = await loadDailyBrief(as(ADMIN_A, ["home_active_properties"]).client, ORG_A, ADMIN_A, NOW);
+      const noProperties = await loadDailyBrief(as(ADMIN_A, ["home_brief_properties"]).client, ORG_A, ADMIN_A, NOW);
       expect(noProperties.partial).toBe(true);
       for (const kind of ["required", "price_review", "old_listing", "owner"]) expect(kinds(noProperties.actions)[kind], kind).toBeUndefined();
       expect(kinds(noProperties.actions)["contract"]).toBe(kinds(full)["contract"]);
       expect(kinds(noProperties.actions)["overdue"]).toBeGreaterThan(0);
       expect(noProperties.actions.length).toBeGreaterThan(50);
-      expect(logged.mock.calls.flat().join("\n")).toMatch(/partea „properties” nu s-a încărcat: simulat: home_active_properties rpc a eșuat/);
+      expect(logged.mock.calls.flat().join("\n")).toMatch(/partea „properties” nu s-a încărcat după \d+ ms: simulat: home_brief_properties rpc a eșuat/);
       logged.mockClear();
       // Fără lead-uri nu se poate spune „fără lead-uri” sau „cerere necontactată”: acele tipuri nu se afișează deloc.
       const noLeads = await loadDailyBrief(as(ADMIN_A, ["leads"]).client, ORG_A, ADMIN_A, NOW);
@@ -296,12 +296,20 @@ describe("TA1 — reguli care nu depind de baza de date", () => {
     }
     expect(statements.length).toBeGreaterThan(10);
     const functions = sql.match(/CREATE OR REPLACE FUNCTION[\s\S]*?\$\$[\s\S]*?\$\$/g) ?? [];
-    // Șapte din TA1 și una din TA2 (`home_price_acp`).
-    expect(functions).toHaveLength(8);
+    // Șapte din TA1, una din TA2 (`home_price_acp`) și trei din TA4 (`home_brief_*`).
+    expect(functions).toHaveLength(11);
+    const definer = functions.filter((fn) => fn.includes("public.home_brief_"));
+    expect(definer).toHaveLength(3);
     for (const fn of functions) {
-      expect(fn).toContain("STABLE SECURITY INVOKER SET search_path = public");
-      expect(fn).not.toMatch(/SECURITY DEFINER|\b(INSERT|UPDATE|DELETE|TRUNCATE|ALTER|DROP|POLICY)\b/i);
+      expect(fn).not.toMatch(/\b(INSERT|UPDATE|DELETE|TRUNCATE|ALTER|DROP|POLICY)\b/i);
+      if (!definer.includes(fn)) { expect(fn).toContain("STABLE SECURITY INVOKER SET search_path = public"); expect(fn).not.toMatch(/SECURITY DEFINER/); continue; }
+      // TA4: drepturile apelantului sunt aplicate în funcție, o singură dată; agenția este mereu cea curentă a lui.
+      expect(fn).toContain("STABLE SECURITY DEFINER SET search_path = public");
+      expect(fn).toMatch(/auth\.uid\(\) IS NULL|v_uid IS NULL/);
+      expect(fn).toContain("v_org := public.current_org();");
+      expect(fn).toContain("IF v_org IS NULL OR _org IS DISTINCT FROM v_org THEN RETURN");
     }
+    for (const name of ["home_brief_properties(uuid, uuid)", "home_brief_properties_without_photos(uuid, uuid)", "home_brief_publications(uuid)"]) expect(sql).toContain(`REVOKE ALL ON FUNCTION public.${name} FROM PUBLIC, anon;`);
     expect(sql).toMatch(/CREATE INDEX IF NOT EXISTS \w+ ON public\.property_images \(organization_id, property_id\)/);
     expect(sql).toMatch(/REVOKE ALL ON FUNCTION public\.home_properties_with_recent_leads\(uuid, timestamptz\) FROM PUBLIC, anon, authenticated/);
   });

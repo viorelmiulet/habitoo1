@@ -86,7 +86,7 @@ function byStage(etapa: string, cine: string, log: Ta1Stats["log"], server: Ta1S
   log.forEach((l, i) => {
     const key = legacy
       ? firstPrice >= 0 && i >= firstPrice ? "preturi" : l.what.startsWith("property_images ") ? "poze" : l.what.startsWith("portal_listings ") ? "publicari" : "restul"
-      : PRICE_READS.includes(l.what) ? "preturi" : l.what === "home_active_properties rpc" ? "poze" : l.what === "home_publication_summary rpc" ? "publicari" : "restul";
+      : PRICE_READS.includes(l.what) ? "preturi" : l.what === "home_brief_properties rpc" ? "poze" : l.what === "home_brief_publications rpc" ? "publicari" : "restul";
     const cell = sum[key] as [number, number]; cell[0] += 1; cell[1] += l.ms;
   });
   // Numărătoarea de lead-uri pe anunț, făcută doar de server, ține de prețuri.
@@ -172,7 +172,7 @@ describe.skipIf(!bin)("TA2 — lista nu așteaptă estimările de preț", () => 
     expect(prices.actions.every((a) => a.kind === "price_review")).toBe(true);
     // Comparabilele se citesc o dată pentru toată lista: anunțurile agenției o dată, ofertele o dată pe localitate, analizele o dată.
     const count = (what: string) => second.stats.log.filter((l) => l.what === what).length;
-    expect(count("home_active_properties rpc")).toBe(1);
+    expect(count("home_brief_properties rpc")).toBe(1);
     expect(count("home_price_acp rpc")).toBe(1);
     expect(count("home_price_pool rpc")).toBeGreaterThan(0);
     expect(count("home_price_pool rpc")).toBeLessThanOrEqual(4);
@@ -256,7 +256,7 @@ describe.skipIf(!bin)("TA2 — lista nu așteaptă estimările de preț", () => 
     const midway = new AbortController();
     const { client, stats } = as(ADMIN_A);
     const rpc = client.rpc;
-    client.rpc = (name: string, args: Record<string, unknown>) => { if (name === "home_active_properties") midway.abort(); return rpc(name, args); };
+    client.rpc = (name: string, args: Record<string, unknown>) => { if (name === "home_brief_properties") midway.abort(); return rpc(name, args); };
     await expect(loadDailyBrief(client, ORG_A, ADMIN_A, NOW, undefined, { signal: midway.signal })).rejects.toBeInstanceOf(BriefStopped);
     for (const what of ["listings select", "lead_ai_insights select", ...PRICE_READS]) expect(stats.log.some((l) => l.what === what), what).toBe(false);
     // Renunțare în timpul estimărilor: se oprește după citirea în curs, fără estimări pentru orașele rămase.
@@ -272,7 +272,7 @@ describe.skipIf(!bin)("TA2 — lista nu așteaptă estimările de preț", () => 
     await root.unsafe("DELETE FROM public.daily_briefs");
     const one = as(AGENT_A), two = as(AGENT_A);
     const [a, b] = await Promise.all([dailyActions(one.client, AGENT_A, { prices: "stored", shareRecent: true }), dailyActions(two.client, AGENT_A, { prices: "stored", shareRecent: true })]);
-    const computed = (stats: Ta1Stats) => stats.log.filter((l) => l.what === "home_active_properties rpc").length;
+    const computed = (stats: Ta1Stats) => stats.log.filter((l) => l.what === "home_brief_properties rpc").length;
     expect(computed(one.stats) + computed(two.stats)).toBe(1);
     expect(a.data.actions.length).toBeGreaterThan(0);
     expect(b.data.actions).toEqual(a.data.actions);

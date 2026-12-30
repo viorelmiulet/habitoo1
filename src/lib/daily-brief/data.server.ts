@@ -26,14 +26,16 @@ export async function readSummary<T>(db: unknown, name: string, args: Record<str
 export class BriefStopped extends Error { constructor() { super('Cererea a fost oprită.'); this.name = 'BriefStopped'; } }
 
 /** Părțile din care se compune lista; una căzută nu oprește restul. */
-export type BriefPart = 'leads' | 'requests' | 'activities' | 'events' | 'properties' | 'matches' | 'publications' | 'contracts' | 'proposals' | 'map' | 'scores' | 'prices';
+export type BriefPart = 'leads' | 'requests' | 'activities' | 'events' | 'properties' | 'photos' | 'matches' | 'publications' | 'contracts' | 'proposals' | 'map' | 'scores' | 'prices';
 /** Tipurile de acțiuni care ar ieși greșite (nu doar mai puține) fără partea respectivă; nu se afișează deloc. */
 export const KINDS_NEEDING: Partial<Record<BriefPart, ActionKind[]>> = {
  leads: ['new_lead', 'old_listing'], activities: ['new_lead', 'owner'], events: ['new_lead'],
 };
+/** Câmpurile anunțului folosite de regulile din „Top acțiuni”; atât întoarce `home_brief_properties`. Din descriere vin primele 300 de caractere. */
+export type BriefProperty = Pick<Database['public']['Tables']['properties']['Row'], 'id' | 'assigned_to' | 'owner_contact_id' | 'title' | 'description' | 'property_type' | 'transaction_kind' | 'for_sale' | 'for_rent' | 'status' | 'publish_status' | 'price' | 'sale_price' | 'rent_price' | 'currency' | 'surface' | 'usable_surface' | 'built_surface' | 'land_surface' | 'rooms' | 'bathrooms' | 'floor' | 'floor_label' | 'building_floors' | 'build_year' | 'heating' | 'heating_systems' | 'layout' | 'lat' | 'lng' | 'location_precise' | 'city' | 'district' | 'created_at' | 'updated_at'>;
 /** Estimările de preț făcute azi, pe anunț: [data modificării anunțului, mediana sau null când comparabilele nu ajung]. */
 export type PriceCache = { scope: string; items: Record<string, [string, number | null]> };
-export type LoadedBrief = ActionData & { priceCache?: PriceCache; pricePending?: number };
+export type LoadedBrief = ActionData & { failed?: BriefPart[]; priceCache?: PriceCache; pricePending?: number };
 /**
  * `prices`: `budget` (implicit) face estimările lipsă în limita de timp, în aceeași cerere; `stored` nu estimează
  * nimic, folosește doar estimările de azi deja păstrate (cardul de pe Acasă cere prețurile separat, după listă).
@@ -56,16 +58,18 @@ export async function loadDailyBrief(db: Db, organizationId: string, userId: str
  const failed: BriefPart[] = [];
  const part = async <T,>(name: BriefPart, read: () => Promise<T>, fallback: T): Promise<T> => {
   live();
+  const started = Date.now();
   try { return await read(); } catch (error) {
    if (error instanceof BriefStopped || options.signal?.aborted) throw new BriefStopped();
    failed.push(name);
-   console.error(`[daily-brief] partea „${name}” nu s-a încărcat: ${error instanceof Error ? error.message : String(error)}`);
+   // În jurnal: numele părții, durata și eroarea bazei de date; niciodată rânduri sau date despre clienți.
+   console.error(`[daily-brief] partea „${name}” nu s-a încărcat după ${Date.now() - started} ms: ${error instanceof Error ? error.message : String(error)}`);
    return fallback;
   }
  };
  const fatal = async <T,>(read: () => Promise<T>): Promise<T> => { try { return await read(); } catch (error) { if (error instanceof BriefStopped) throw error; console.error(`[daily-brief] citire obligatorie eșuată: ${error instanceof Error ? error.message : String(error)}`); throw new Error('Acțiunile nu au putut fi încărcate.'); } };
  const scoped = (q: any) => scope ? q.eq('assigned_to', scope) : q;
- const [leadAiEnabled, acpEnabled, profiles, leads, requests, activities, events, active, matches, publications, contracts, proposals, preferences, cachedPrices] = await Promise.all([
+ const [leadAiEnabled, acpEnabled, profiles, leads, requests, activities, events, ps, noPhotos, matches, publications, contracts, proposals, preferences, cachedPrices] = await Promise.all([
   isAiFeatureEnabled(organizationId, 'ai_lead_assist'),
   isAiFeatureEnabled(organizationId, 'acp_ai'),
   fatal(() => admin.data === true ? completeRows((a, b) => db.from('profiles').select('id,full_name').eq('organization_id', organizationId).eq('is_active', true).order('id').range(a, b)) : Promise.resolve([])),
@@ -74,11 +78,13 @@ export async function loadDailyBrief(db: Db, organizationId: string, userId: str
   part('activities', () => completeRows<any>((a, b) => db.from('activities').select('id,title,kind,starts_at,done,status,created_at,updated_at,assigned_to,lead_id,request_id,contact_id,property_id').eq('organization_id', organizationId).neq('status', 'cancelled').order('id').range(a, b)), []),
   // Pe lead, doar ultimul eveniment făcut de un om: atât folosește regula „necontactat”.
   part('events', async () => (await readSummary<[string, string][]>(db, 'home_lead_event_summary', { _org: organizationId })).map(([lead_id, created_at]) => ({ lead_id, created_at, actor_id: 'summary' })), []),
-  // Anunțurile active, cu toate câmpurile și cu semnul „fără nicio poză”, într-o singură cerere.
-  part('properties', () => readSummary<{ property: Database['public']['Tables']['properties']['Row']; no_images: boolean }[]>(db, 'home_active_properties', { _org: organizationId, _agent: scope }), []),
+  // Trei citiri separate (TA4), fiecare cu partea ei: anunțurile active cu câmpurile folosite de reguli, id-urile
+  // celor fără nicio poză și, mai jos, rezumatul publicărilor. Una căzută nu le oprește pe celelalte.
+  part('properties', () => readSummary<BriefProperty[]>(db, 'home_brief_properties', { _org: organizationId, _agent: scope }), []),
+  part('photos', () => readSummary<string[]>(db, 'home_brief_properties_without_photos', { _org: organizationId, _agent: scope }), []),
   part('matches', () => completeRows<any>((a, b) => { let q = db.from('active_match_alerts').select('id,property_id,request_id,score,created_at,agent_id,status,sent_at').eq('organization_id', organizationId).eq('status', 'new').is('sent_at', null); if (scope) q = q.eq('agent_id', scope); return q.order('id').range(a, b); }), []),
   // Pe anunț: prima publicare (orice stare) și prima publicare a unui anunț încă publicat.
-  part('publications', () => readSummary<[string, string, string | null][]>(db, 'home_publication_summary', { _org: organizationId }), []),
+  part('publications', () => readSummary<[string, string, string | null][]>(db, 'home_brief_publications', { _org: organizationId }), []),
   part('contracts', () => completeRows<any>((a, b) => scoped(db.from('contracts').select('id,title,kind,status,sent_at,signed_at,duration_days,assigned_to').eq('organization_id', organizationId)).order('id').range(a, b)), []),
   part('proposals', () => completeRows<any>((a, b) => db.from('collaboration_proposals').select('id,property_id,status,created_at').eq('owner_organization_id', organizationId).neq('requester_organization_id', organizationId).eq('status', 'pending').order('id').range(a, b)), []),
   fatal(() => completeRows((a, b) => db.from('home_action_preferences').select('action_key,ignored,snoozed_until').eq('user_id', userId).eq('organization_id', organizationId).order('action_key').range(a, b))),
@@ -86,9 +92,9 @@ export async function loadDailyBrief(db: Db, organizationId: string, userId: str
   agentId ? Promise.resolve(null) : readPriceCache(db, organizationId, userId, now, scope),
  ]);
  if (scope && admin.data === true && !profiles.some(p => p.id === scope)) throw new Error('Agentul nu aparține agenției.');
- const ps = active.map(row => row.property);
  const properties = ps;
- const withoutImages = new Set(active.filter(row => row.no_images).map(row => row.property.id));
+ // Fără partea „photos”, semnul „fără poze” lipsește, dar celelalte reguli ale anunțurilor se aplică în continuare.
+ const withoutImages = new Set(noPhotos);
  const cities = [...new Set(ps.map(p => p.city).filter(Boolean))] as string[];
  const cityChunks: string[][] = []; for (let i = 0; i < cities.length; i += 100) cityChunks.push(cities.slice(i, i + 100));
  const since = new Date(now.getTime() - DAY).toISOString();
@@ -113,7 +119,7 @@ export async function loadDailyBrief(db: Db, organizationId: string, userId: str
  const actions = buildHomeActions({ now, scope, leads, requests, activities, events, properties, matches, listings, contracts, proposals, checks, map, leadScores, priceEstimates: prices.estimates }).filter(a => !dropped.has(a.kind));
  return {
   version: 2, actions: selectActions(actions, preferences, now), computedAt: now.toISOString(), agents: profiles.map(p => ({ id: p.id, name: p.full_name })), isAdmin: admin.data === true,
-  ...(failed.length ? { partial: true } : {}), ...(prices.cache ? { priceCache: prices.cache } : {}), ...(prices.pending ? { pricePending: prices.pending } : {}),
+  ...(failed.length ? { partial: true, failed: [...failed] } : {}), ...(prices.cache ? { priceCache: prices.cache } : {}), ...(prices.pending ? { pricePending: prices.pending } : {}),
  };
 }
 
@@ -135,7 +141,7 @@ type PriceInput = NonNullable<Parameters<typeof buildHomeActions>[0]['priceEstim
  * Lead-urile se numără într-o singură cerere, pentru toți agenții (absența trebuie să fie reală), fără date despre clienți.
  * Estimările de azi se refolosesc cât timp anunțul nu s-a schimbat; cele noi se fac în limita de timp, restul data viitoare.
  */
-async function priceEstimates(db: Db, organizationId: string, ps: Database['public']['Tables']['properties']['Row'][], firstPublished: Map<string, string>, scope: string | null, now: Date, cached: PriceCache | null, options: BriefOptions): Promise<{ estimates: PriceInput; cache: PriceCache | undefined; pending: number }> {
+async function priceEstimates(db: Db, organizationId: string, ps: BriefProperty[], firstPublished: Map<string, string>, scope: string | null, now: Date, cached: PriceCache | null, options: BriefOptions): Promise<{ estimates: PriceInput; cache: PriceCache | undefined; pending: number }> {
  const from = now.getTime() - 30 * DAY;
  const old = ps.filter(p => { const published = firstPublished.get(p.id); return !!published && Date.parse(published) <= from; });
  if (!old.length) return { estimates: [], cache: undefined, pending: 0 };
@@ -173,17 +179,16 @@ export async function loadPriceActions(db: Db, organizationId: string, userId: s
  const scope = actionAgentScope(userId, admin.data === true, agentId);
  const { isAiFeatureEnabled } = await import('@/lib/ai/features/features.server');
  if (!(await isAiFeatureEnabled(organizationId, 'acp_ai'))) return { actions: [], cache: undefined, pending: 0 };
- const [member, active, publications, preferences, cachedPrices] = await Promise.all([
+ const [member, ps, publications, preferences, cachedPrices] = await Promise.all([
   scope && admin.data === true ? db.from('profiles').select('id').eq('organization_id', organizationId).eq('is_active', true).eq('id', scope).maybeSingle() : Promise.resolve({ data: { id: scope }, error: null }),
-  readSummary<{ property: Database['public']['Tables']['properties']['Row']; no_images: boolean }[]>(db, 'home_active_properties', { _org: organizationId, _agent: scope }),
-  readSummary<[string, string, string | null][]>(db, 'home_publication_summary', { _org: organizationId }),
+  readSummary<BriefProperty[]>(db, 'home_brief_properties', { _org: organizationId, _agent: scope }),
+  readSummary<[string, string, string | null][]>(db, 'home_brief_publications', { _org: organizationId }),
   allRows((a, b) => db.from('home_action_preferences').select('action_key,ignored,snoozed_until').eq('user_id', userId).eq('organization_id', organizationId).order('action_key').range(a, b), options.signal),
   agentId ? Promise.resolve(null) : readPriceCache(db, organizationId, userId, now, scope),
  ]);
  if (member.error) throw new Error('Accesul nu a putut fi verificat.');
  if (scope && admin.data === true && !member.data) throw new Error('Agentul nu aparține agenției.');
  live();
- const ps = active.map(row => row.property);
  const listings: { property_id: string; status: string; published_at: string }[] = [];
  const firstPublished = new Map<string, string>();
  for (const [property_id, any, published] of publications) {
