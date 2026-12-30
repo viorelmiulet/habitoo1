@@ -267,6 +267,14 @@ INSERT INTO public.home_action_preferences(user_id, organization_id, action_key,
 ANALYZE;
 `;
 
+/** Un token inventat, de forma și mărimea celui real: funcțiile din politici îl citesc la fiecare apel. */
+export const ta1Claims = (userId: string, role: string) => ({
+  iss: "https://exemplu.invalid/auth/v1", sub: userId, aud: role, exp: 1830000000, iat: 1829996400, email: "utilizator@exemplu.invalid", phone: "",
+  app_metadata: { provider: "email", providers: ["email"] },
+  user_metadata: { email: "utilizator@exemplu.invalid", email_verified: true, full_name: "Utilizator inventat", phone_verified: false, sub: userId },
+  role, aal: "aal1", amr: [{ method: "password", timestamp: 1829990000 }], session_id: "00000000-0000-4000-8000-000000000000", is_anonymous: false,
+});
+
 type Filter = string;
 export type Ta1Stats = { requests: number; rows: number; log: { what: string; rows: number; ms: number }[] };
 const lit = (value: unknown) => (value === null ? "NULL" : `'${String(value).replaceAll("'", "''")}'`);
@@ -276,16 +284,20 @@ const pgArray = (values: readonly unknown[]) => lit(`{${values.map((v) => `"${St
  * Clientul de probă, cu aceeași formă ca cel real, pentru partea folosită de „Top acțiuni”. `failing` simulează o
  * citire căzută: numele unui tabel sau al unei funcții care întoarce eroare.
  */
-export function ta1Client(sql: postgres.Sql, who: { userId: string | null; role?: "authenticated" | "service_role" }, failing: ReadonlySet<string> = new Set()) {
+export function ta1Client(sql: postgres.Sql, who: { userId: string | null; role?: "authenticated" | "service_role" | "anon"; claims?: boolean }, failing: ReadonlySet<string> = new Set()) {
   const stats: Ta1Stats = { requests: 0, rows: 0, log: [] };
   const role = who.role ?? "authenticated";
+  // `claims` (TA3): utilizatorul vine ca în producție, în `request.jwt.claims` (JSON), nu în `request.jwt.claim.sub`.
+  const identity = who.claims
+    ? `set_config('request.jwt.claim.sub', '', true), set_config('request.jwt.claims', ${lit(JSON.stringify(ta1Claims(who.userId ?? "", role)))}, true)`
+    : `set_config('request.jwt.claim.sub', ${lit(who.userId ?? "")}, true)`;
   async function run(what: string, text: string): Promise<{ data: any; error: { message: string } | null }> {
     stats.requests += 1;
     const started = performance.now();
     if (failing.has(what.split(" ")[0] ?? "")) { stats.log.push({ what, rows: 0, ms: 0 }); return { data: null, error: { message: `simulat: ${what} a eșuat` } }; }
     try {
       const data = await sql.begin(async (tx) => {
-        await tx.unsafe(`SET LOCAL ROLE ${role}; SET LOCAL statement_timeout = '8s'; SELECT set_config('request.jwt.claim.sub', ${lit(who.userId ?? "")}, true)`);
+        await tx.unsafe(`SET LOCAL ROLE ${role}; SET LOCAL statement_timeout = '${role === "anon" ? "3s" : "8s"}'; SELECT ${identity}`);
         const [row] = await tx.unsafe(text);
         const raw = (row as unknown as { r: unknown } | undefined)?.r ?? null;
         return typeof raw === "string" ? JSON.parse(raw) : raw;
@@ -350,7 +362,7 @@ export function ta1Client(sql: postgres.Sql, who: { userId: string | null; role?
       const result = await run(`${table} select`, `SELECT coalesce(json_agg(t), '[]')::text AS r FROM (${body}) t`);
       if (result.error) return { data: null, error: result.error, count: null };
       let count: number | null = null;
-      if (counted) { const total = await sql.begin(async (tx) => { await tx.unsafe(`SET LOCAL ROLE ${role}; SELECT set_config('request.jwt.claim.sub', ${lit(who.userId ?? "")}, true)`); return tx.unsafe(`SELECT count(*)::int AS n FROM public.${table}${where()}`); }); count = (total[0] as unknown as { n: number }).n; }
+      if (counted) { const total = await sql.begin(async (tx) => { await tx.unsafe(`SET LOCAL ROLE ${role}; SELECT ${identity}`); return tx.unsafe(`SELECT count(*)::int AS n FROM public.${table}${where()}`); }); count = (total[0] as unknown as { n: number }).n; }
       if (single) return { data: (result.data as unknown[])[0] ?? null, error: null, count };
       return { data: result.data, error: null, count };
     }
