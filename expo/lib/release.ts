@@ -1,5 +1,5 @@
-// Versiunea afișată lângă numele Habitoo (V20). Trebuie să fie aceeași cu `version` din app.json, cea pe care o
-// arată Google Play; `app-config.test.ts` verifică asta.
+// Eticheta afișată lângă numele Habitoo (V20): primele două numere din `version` din app.json (2.0.1 → „2.0”);
+// `app-config.test.ts` verifică asta.
 export const APP_VERSION_LABEL = "2.0";
 
 // Ce aude un cititor de ecran în locul numelui cu etichetă.

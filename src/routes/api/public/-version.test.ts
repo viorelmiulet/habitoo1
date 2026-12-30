@@ -52,7 +52,7 @@ describe("V20 — /api/public/version", () => {
 
   it("versiunea din aplicația de telefon are forma pe care serverul o înțelege", () => {
     const config = JSON.parse(readFileSync(resolve(process.cwd(), "expo/app.json"), "utf8")) as { expo: { version: string } };
-    expect(config.expo.version).toBe("2.0");
+    expect(config.expo.version).toBe("2.0.1");
     expect(config.expo.version).toMatch(/^\d+(\.\d+){0,2}$/);
   });
 });

@@ -26,11 +26,31 @@ export const HANDOFF_COOKIE = "habitoo_handoff";
 export const HANDOFF_COOKIE_SECONDS = 600;
 export const isHandoffState = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
 
-export type HandoffCookie = { challenge: string; state: string | null };
+/** `typed`: încercarea vine de la o versiune a aplicației care primește numai codul scris (GL4). */
+export type HandoffCookie = { challenge: string; state: string | null; typed?: true };
 
 export function handoffCookieValue(cookie: HandoffCookie): string {
-  return `v1.${cookie.challenge}.${cookie.state ?? ""}`;
+  return `${cookie.typed ? "v1t" : "v1"}.${cookie.challenge}.${cookie.state ?? ""}`;
 }
+
+/** Semnul din adresa paginii pentru o astfel de încercare. Nu poartă nimic despre utilizator. */
+export const HANDOFF_TYPED_PARAM = "t";
+
+/**
+ * GL4: versiunea 2.0 a aplicației rămâne pe ecranul „Se termină intrarea cu Google…” când linkul o găsește
+ * deschisă, deși intrarea a reușit. Codul scris pe ecranul de intrare nu trece prin acel ecran. Pentru 2.0,
+ * pagina arată numai codul; de la 2.0.1 în sus, linkul merge ca înainte. `appVersion` este antetul `App-Version`.
+ */
+export function handoffNeedsTypedCode(appVersion: string | null | undefined): boolean {
+  const core = (appVersion ?? "").split(/[+-]/)[0] ?? "";
+  if (!/^\d+(\.\d+){0,2}$/.test(core)) return false;
+  const [major = 0, minor = 0, patch = 0] = core.split(".").map(Number);
+  return major === 2 && minor === 0 && patch === 0;
+}
+
+/** Adresa paginii dată aplicației de `getMobileLinks`. */
+export const handoffPagePathFor = (appVersion: string | null | undefined) =>
+  handoffNeedsTypedCode(appVersion) ? `${HANDOFF_PAGE_PATH}?${HANDOFF_TYPED_PARAM}=1` : HANDOFF_PAGE_PATH;
 
 /** Citește cookie-ul din antetul cererii; null când lipsește sau nu are forma lui. */
 export function readHandoffCookie(header: string | null): HandoffCookie | null {
@@ -39,9 +59,9 @@ export function readHandoffCookie(header: string | null): HandoffCookie | null {
     const at = part.indexOf("=");
     if (at < 0 || part.slice(0, at).trim() !== HANDOFF_COOKIE) continue;
     const [version, challenge, state, ...rest] = part.slice(at + 1).trim().split(".");
-    if (version !== "v1" || rest.length > 0 || !isHandoffChallenge(challenge)) return null;
+    if ((version !== "v1" && version !== "v1t") || rest.length > 0 || !isHandoffChallenge(challenge)) return null;
     if (state && !isHandoffState(state)) return null;
-    return { challenge, state: state ? state : null };
+    return { challenge, state: state ? state : null, ...(version === "v1t" ? { typed: true as const } : {}) };
   }
   return null;
 }
@@ -53,7 +73,7 @@ export function handoffSetCookie(cookie: HandoffCookie): string {
 /** Pașii scriși în jurnal. Lista este fixă: orice altceva este aruncat. */
 export const HANDOFF_SERVER_STEPS = ["page_loaded", "restart", "returned", "deposited", "picked_link", "picked_code", "refused"] as const;
 /** Pașii pe care îi poate anunța pagina. */
-export const HANDOFF_PAGE_STEPS = ["auto_tried", "still_visible", "button", "return_session", "return_error", "back_auto", "back_button"] as const;
+export const HANDOFF_PAGE_STEPS = ["auto_tried", "still_visible", "button", "return_session", "return_error", "back_auto", "back_button", "code_only"] as const;
 export type HandoffStep = (typeof HANDOFF_SERVER_STEPS)[number] | (typeof HANDOFF_PAGE_STEPS)[number];
 export const isPageStep = (value: unknown): value is (typeof HANDOFF_PAGE_STEPS)[number] =>
   typeof value === "string" && (HANDOFF_PAGE_STEPS as readonly string[]).includes(value);

@@ -272,8 +272,8 @@ describe("„Habi” nu este scris direct într-un ecran al aplicației", () => 
     for (const file of ["app/sign-in.tsx", "lib/reminders.ts", "lib/reminders-os.ts"]) expect(read(file)).not.toMatch(/useHabiName|useHabiNamed|habiNamed/);
     const app = JSON.parse(read("app.json")) as { expo: { name: string; version: string; android?: { versionCode?: number } } };
     expect(app.expo.name).toBe("Habitoo");
-    expect(app.expo.version).toBe("2.0");
-    expect(app.expo.android?.versionCode).toBe(1789278000);
+    expect(app.expo.version).toBe("2.0.1");
+    expect(app.expo.android?.versionCode).toBeGreaterThan(1789278001);
   });
 
   test("tastatura: „Gata” o închide, iar câmpul și butonul de salvare rămân deasupra ei", () => {

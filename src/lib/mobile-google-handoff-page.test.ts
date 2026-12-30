@@ -380,3 +380,84 @@ describe("ruta paginii: cookie-ul și starea", () => {
     logged.mockRestore();
   });
 });
+
+describe("GL4: aplicația 2.0 primește numai codul scris", () => {
+  const CHALLENGE_T = "c".repeat(64);
+  const STATE_T = "d".repeat(32);
+  const ATTEMPT_T = "0a1b2c3d";
+  const ANSWER_T = { linkCode: "A".repeat(43), shortCode: "ABCDEFGH", seconds: 120, email: "ana@agentie-inventata.ro" };
+  const RETURN_T: HandoffPageView = { kind: "return", challenge: CHALLENGE_T, state: STATE_T, attempt: ATTEMPT_T, typed: true };
+  const url = `https://crm.habitoo.ro/intrare-aplicatie#access_token=tok-inventat&refresh_token=ref-inventat&state=${STATE_T}`;
+
+  it("numai versiunea 2.0 este trimisă pe drumul cu cod; 2.0.1 și restul păstrează linkul", async () => {
+    const { handoffNeedsTypedCode, handoffPagePathFor } = await import("./mobile-google-handoff");
+    for (const version of ["2.0", "2.0+1789278001", "2.0.0", "2.0.0+7"]) expect(handoffNeedsTypedCode(version)).toBe(true);
+    for (const version of ["2.0.1", "2.0.1+1789278002", "2.1", "1.0.0", "3.0", "", null, undefined, "abc", "2.0.x"]) expect(handoffNeedsTypedCode(version)).toBe(false);
+    expect(handoffPagePathFor("2.0+1789278001")).toBe("/intrare-aplicatie?t=1");
+    expect(handoffPagePathFor("2.0.1+1789278002")).toBe("/intrare-aplicatie");
+    expect(handoffPagePathFor(null)).toBe("/intrare-aplicatie");
+  });
+
+  it("pagina arată codul imediat, fără buton și fără să deschidă aplicația", async () => {
+    const page = open(url, { view: RETURN_T, challenge: CHALLENGE_T, state: STATE_T, answer: ANSWER_T, agent: "Mozilla/5.0 (Linux; Android 15; SM-S931B) Chrome/131.0 Mobile" });
+    await page.settle();
+    expect(page.visible()).toEqual(["ready"]);
+    expect(page.opened).toEqual([]);
+    expect(page.el("back").hidden).toBe(true);
+    expect(page.el("back").getAttribute("href")).toBeNull();
+    expect(page.el("code").hidden).toBe(false);
+    expect(page.el("short").textContent).toBe("ABCD-EFGH");
+    expect(page.el("code-hint").textContent).toBe(HANDOFF_PAGE_TEXT.codeOnly);
+    expect(page.steps()).toEqual(["return_session", "code_only"]);
+    // Codul lung, al linkului, nu apare nicăieri în pagină.
+    expect(page.window.document.body.innerHTML).not.toContain(ANSWER_T.linkCode);
+    page.timers.find((timer) => timer.ms === 120_000)?.fn();
+    expect(page.visible()).toEqual(["failed"]);
+    expect(page.el("short").textContent).toBe("");
+  });
+
+  it("fără cookie la întoarcere, semnul rămas în `sessionStorage` ține același drum", async () => {
+    const page = open(url, { challenge: CHALLENGE_T, state: STATE_T, answer: ANSWER_T });
+    page.window.sessionStorage.setItem("habitoo.handoff.t", "1");
+    await page.settle();
+    expect(page.opened).toEqual([]);
+    expect(page.el("back").hidden).toBe(true);
+    expect(page.el("short").textContent).toBe("ABCD-EFGH");
+  });
+
+  it("serverul ține semnul în cookie de la deschidere până la întoarcere, cu aceeași verificare a stării", async () => {
+    const logged = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const { Route } = await import("@/routes/intrare-aplicatie");
+    const handler = (Route.options as unknown as { server: { handlers: { GET: (ctx: { request: Request }) => Promise<Response> } } }).server.handlers.GET;
+    const get = async (address: string, cookie?: string) => {
+      const response = await handler({ request: new Request(address, cookie ? { headers: { Cookie: cookie } } : undefined) });
+      const html = await response.text();
+      const cfg = JSON.parse(/<script type="application\/json" id="cfg">(.*?)<\/script>/s.exec(html)?.[1] ?? "{}") as Record<string, unknown>;
+      return { cfg, pair: (response.headers.get("Set-Cookie") ?? "").split(";")[0] ?? "" };
+    };
+    const start = await get(`https://crm.habitoo.ro/intrare-aplicatie?t=1&c=${CHALLENGE_T}`);
+    expect(start.cfg).toMatchObject({ view: "start", typed: true });
+    expect(start.pair).toBe(`${HANDOFF_COOKIE}=v1t.${CHALLENGE_T}.${String(start.cfg["state"])}`);
+    const back = await get("https://crm.habitoo.ro/intrare-aplicatie", start.pair);
+    expect(back.cfg).toMatchObject({ view: "return", typed: true, c: CHALLENGE_T, state: start.cfg["state"] });
+    expect(readHandoffCookie(back.pair)).toEqual({ challenge: CHALLENGE_T, state: null, typed: true });
+    // „Alege alt cont” păstrează drumul; o deschidere fără semn (2.0.1) nu îl are.
+    expect((await get("https://crm.habitoo.ro/intrare-aplicatie?again=1", back.pair)).cfg).toMatchObject({ view: "start", typed: true });
+    const plain = await get(`https://crm.habitoo.ro/intrare-aplicatie?c=${CHALLENGE_T}`, back.pair);
+    expect(plain.cfg).toMatchObject({ view: "start", typed: false });
+    expect(plain.pair).toBe(`${HANDOFF_COOKIE}=v1.${CHALLENGE_T}.${String(plain.cfg["state"])}`);
+    logged.mockRestore();
+  });
+
+  it("`getMobileLinks` dă aplicației 2.0 adresa cu semn și celorlalte adresa de până acum", async () => {
+    const { Route } = await import("@/routes/api/public/mobile/links");
+    const handler = (Route.options as unknown as { server: { handlers: { GET: (ctx: { request: Request }) => Promise<Response> } } }).server.handlers.GET;
+    const ask = async (version?: string) => {
+      const response = await handler({ request: new Request("https://crm.habitoo.ro/api/public/mobile/links", version ? { headers: { "App-Version": version } } : undefined) });
+      return ((await response.json()) as { googleSignInUrl: string }).googleSignInUrl;
+    };
+    expect(await ask("2.0+1789278001")).toBe("https://crm.habitoo.ro/intrare-aplicatie?t=1");
+    expect(await ask("2.0.1+1789278002")).toBe("https://crm.habitoo.ro/intrare-aplicatie");
+    expect(await ask()).toBe("https://crm.habitoo.ro/intrare-aplicatie");
+  });
+});

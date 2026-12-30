@@ -25,6 +25,7 @@ export const HANDOFF_PAGE_TEXT = {
   account: "Ai ales contul",
   back: "Înapoi în aplicație",
   codeHint: "Aplicația nu s-a deschis? Întoarce-te în Habitoo și scrie acest cod.",
+  codeOnly: "Închide această pagină, întoarce-te în Habitoo și scrie acest cod pe ecranul de intrare.",
   otherAccount: "Alege alt cont",
   restart: "Încearcă din nou",
   notFromApp: "Deschide această pagină din aplicația Habitoo, apăsând „Continuă cu Google”.",
@@ -42,10 +43,11 @@ export const HANDOFF_PAGE_WAIT_MS = 2000;
  * - `start`: aplicația a deschis-o (sau s-a cerut altă alegere de cont); are cererea, starea și identificatorul de jurnal;
  * - `return`: întoarcerea de la Google; cererea și starea vin din cookie (pot lipsi: atunci rămâne `sessionStorage`);
  * - `stale`: s-a cerut o nouă încercare fără nicio cerere ținută minte.
+ * `typed` (GL4): aplicația care a deschis pagina primește numai codul scris, fără linkul „Înapoi în aplicație”.
  */
 export type HandoffPageView =
-  | { kind: "start"; challenge: string; state: string; attempt: string }
-  | { kind: "return"; challenge: string | null; state: string | null; attempt: string | null }
+  | { kind: "start"; challenge: string; state: string; attempt: string; typed?: true }
+  | { kind: "return"; challenge: string | null; state: string | null; attempt: string | null; typed?: true }
   | { kind: "stale" };
 
 /** Adresa de plecare la Google: aceeași pentru plecarea automată și pentru buton. */
@@ -63,6 +65,7 @@ export const HANDOFF_PAGE_SCRIPT = `(function () {
   var openApp = window.__habitooOpen || function (url) { window.location.href = url; };
   var KEY_C = "habitoo.handoff.c";
   var KEY_S = "habitoo.handoff.s";
+  var KEY_T = "habitoo.handoff.t";
   var el = function (id) { return document.getElementById(id); };
   var store = null;
   try { store = window.sessionStorage; } catch (e) { store = null; }
@@ -108,6 +111,7 @@ export const HANDOFF_PAGE_SCRIPT = `(function () {
     // A doua copie, pe lângă cookie-ul serverului: ajută când cookie-ul nu se întoarce.
     set(KEY_C, cfg.c);
     set(KEY_S, cfg.state);
+    if (cfg.typed) set(KEY_T, "1"); else del(KEY_T);
     var blocked = function () {
       if (el("start-text").textContent === T.blocked) return;
       el("start-text").textContent = T.blocked;
@@ -133,6 +137,18 @@ export const HANDOFF_PAGE_SCRIPT = `(function () {
     var link = /Android/i.test(navigator.userAgent || "") ? cfg.intent[0] + tail + cfg.intent[1] : cfg.link + tail;
     el("email").textContent = answer.email || "";
     el("account").hidden = !answer.email;
+    if (cfg.typed || get(KEY_T) === "1") {
+      // Aplicația 2.0 rămâne pe un ecran de așteptare când o deschide linkul: primește numai codul, de scris de mână.
+      el("back").hidden = true;
+      el("back").removeAttribute("href");
+      el("code-hint").textContent = T.codeOnly;
+      el("short").textContent = answer.shortCode.slice(0, 4) + "-" + answer.shortCode.slice(4);
+      el("code").hidden = false;
+      show("ready");
+      later(function () { fail(T.expired, false); }, Math.max(1, Number(answer.seconds) || 120) * 1000);
+      note("code_only");
+      return;
+    }
     el("back").setAttribute("href", link);
     el("back").addEventListener("click", function () { note("back_button"); });
     el("code").hidden = true;
@@ -218,6 +234,7 @@ export function handoffPageConfig(view: HandoffPageView = { kind: "return", chal
     c: view.kind === "stale" ? null : view.challenge,
     state: view.kind === "stale" ? null : view.state,
     attempt: view.kind === "stale" ? null : view.attempt,
+    typed: view.kind !== "stale" && view.typed === true,
     wait: HANDOFF_PAGE_WAIT_MS,
     path: HANDOFF_PAGE_PATH,
     deposit: HANDOFF_DEPOSIT_PATH,
@@ -242,7 +259,7 @@ export function handoffPageBody(view: HandoffPageView = { kind: "return", challe
 <section id="ready" hidden>
 <div id="account"><h1>${esc(t.account)}</h1><p class="email" id="email"></p></div>
 <a class="btn" id="back" rel="noreferrer">${esc(t.back)}</a>
-<div class="code" id="code" hidden aria-live="polite"><p>${esc(t.codeHint)}</p><div class="short" id="short"></div></div>
+<div class="code" id="code" hidden aria-live="polite"><p id="code-hint">${esc(t.codeHint)}</p><div class="short" id="short"></div></div>
 <a class="quiet" id="other" href="${AGAIN}">${esc(t.otherAccount)}</a>
 </section>
 <section id="failed"${view.kind === "stale" ? "" : " hidden"} aria-live="polite"><h1>Habitoo</h1><p id="fail-text">${view.kind === "stale" ? esc(t.stale) : ""}</p><a class="btn" id="restart" href="${AGAIN}"${view.kind === "stale" ? " hidden" : ""}>${esc(t.restart)}</a></section>
