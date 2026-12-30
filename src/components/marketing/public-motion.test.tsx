@@ -141,7 +141,9 @@ describe("/preturi", () => {
     for (const key of PLAN_KEYS) expect(plain).toContain(`${planCardPrice(key, "monthly").amount} € ${planCardPrice(key, "monthly").unit}`);
     expect(host.querySelector("[data-count-up]")).toBeNull();
     expect(host.querySelector(".anim-wait")).toBeNull();
-    expect(host.querySelectorAll(".ds-card.lift").length).toBeGreaterThanOrEqual(PLAN_KEYS.length);
+    // SP2: planurile sunt coloanele unui singur panou, ca în model, cu planul recomandat evidențiat.
+    expect(host.querySelectorAll(".sp-pr > .sp-plan")).toHaveLength(PLAN_KEYS.length);
+    expect(host.querySelectorAll(".sp-pr > .sp-on")).toHaveLength(1);
     expect(readFileSync("src/routes/preturi.tsx", "utf8")).not.toContain("CountUp");
   });
 });

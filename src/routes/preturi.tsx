@@ -1,15 +1,14 @@
-import { publicPagePhotos, publicPhotoHead } from "@/components/marketing/public-page-photos";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Check, MessageCircle, Users } from "lucide-react";
+import { Check } from "lucide-react";
 import { useState } from "react";
-import { CtaBand } from "@/components/marketing/CtaBand";
-import { LaunchOfferBadge } from "@/components/marketing/LaunchOfferBadge";
-import { FaqSection, faqPageJsonLd, type FaqItem } from "@/components/marketing/FaqSection";
-import { PublicLayout } from "@/components/marketing/PublicLayout";
-import { Reveal } from "@/components/marketing/Reveal";
-import { Container, Section, SectionHeading } from "@/components/marketing/Section";
+import { PageCover } from "@/components/marketing/Cover";
+import { LAUNCH_OFFER } from "@/components/marketing/LaunchOfferBadge";
+import { faqPageJsonLd, type FaqItem } from "@/components/marketing/FaqSection";
+import { Block, EndBand, PageHero, PublicPage, Questions } from "@/components/marketing/PageParts";
 import { pageJsonLd, planOffersJsonLd } from "@/components/marketing/structured-data";
 import { publicHead } from "@/components/marketing/public-head";
+import { publicPagePhotos } from "@/components/marketing/public-page-photos";
+import { PAGE_COVERS } from "@/lib/marketing/page-covers";
 import { PLAN_LABELS, PRICING_INTRO, agentLimitAnswer, annualDiscountAnswer, capitalized, planCardPrice, publicPlanSeats, type Cycle, type PlanKey } from "@/lib/marketing/plan-copy";
 import { cn } from "@/lib/utils";
 import { Stagger, SwapText } from "@/components/motion";
@@ -23,7 +22,7 @@ const DESCRIPTION =
 export const Route = createFileRoute("/preturi")({
   head: () =>
     publicHead({
-      ...publicPhotoHead(publicPagePhotos.pricing),
+      ogImage: publicPagePhotos.pricing.ogImage,
       path: "/preturi",
       title: TITLE,
       description: DESCRIPTION,
@@ -129,147 +128,101 @@ const includedAi = [
   "AI Marketing, Studio AI și Habi – asistentul AI",
 ];
 
-/** Un card de plan; perioada vine din comutatorul comun al paginii. */
+/** O coloană de plan din panoul de prețuri (`.pr` din model); perioada vine din comutatorul comun al paginii. */
 function PlanCard({ plan: p, cycle }: { plan: (typeof plans)[number]; cycle: Cycle }) {
   const shown = planCardPrice(p.key, cycle);
   // Bifele apar pe rând o singură dată, când lista ajunge pe ecran; textul lor e mereu vizibil.
   const ticks = useInViewOnce<HTMLDivElement>({ includeVisible: true });
 
   return (
-    <div
-      className={cn(
-        "ds-card lift relative flex h-full flex-col p-7",
-        p.featured && "plan-glow",
-        p.featured && "border-[color:var(--ds-cyan)] bg-[linear-gradient(180deg,rgba(91,228,255,0.07),var(--ds-wash-strong))] shadow-[0_30px_90px_-40px_rgba(91,228,255,0.45)]",
-      )}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-2xl">{PLAN_LABELS[p.key]}</h2>
-        {p.featured ? (
-          <span className="rounded-full bg-[color:var(--ds-cyan)] px-2.5 py-1 font-mono text-[10px] font-medium tracking-wider text-[color:var(--ds-cyan-ink)] uppercase">Recomandat</span>
-        ) : null}
+    <div className={cn("sp-plan", p.featured && "sp-on plan-glow")} data-plan={p.key}>
+      <div className="sp-plan__top">
+        <h2>{PLAN_LABELS[p.key]}</h2>
+        {p.featured ? <span className="sp-rec">Recomandat</span> : null}
       </div>
-      <p className="mt-3 text-sm leading-relaxed ds-text-2 xl:min-h-[4.5rem]">{p.audience}</p>
-      <p className="mt-8 flex flex-wrap items-baseline gap-x-1.5 font-display text-5xl font-bold tracking-[-0.04em]">
-        <SwapText value={`${shown.amount} €`} />{" "}
-        <span className="font-sans text-base font-normal tracking-normal whitespace-nowrap ds-text-2"><SwapText cross={false} value={shown.unit} /></span>
+      <p className="sp-price">
+        <strong className="font-display"><SwapText value={`${shown.amount} €`} /></strong>{" "}
+        <span><SwapText cross={false} value={shown.unit} /></span>
       </p>
-      <p className="mt-3 min-h-8 font-mono text-xs ds-text-3 xl:min-h-12">
+      <p>{capitalized(publicPlanSeats(p.key))}</p>
+      <p className="sp-plan__note">
         <SwapText cross={false} value={shown.note} />
       </p>
-      <p className="mt-6 flex items-center gap-2.5 rounded-xl border border-border bg-[color:var(--ds-wash-deep)] px-4 py-3 text-[15px] font-semibold">
-        <Users className="size-4 ds-ai" aria-hidden />
-        {capitalized(publicPlanSeats(p.key))}
-      </p>
+      <p>{p.audience}</p>
       <div ref={ticks.ref} className={ticks.phase === "in" ? "ticks-in" : undefined}>
-        <Stagger as="ul" start={200} className="mt-5 space-y-2.5">
+        <Stagger as="ul" start={200} className="sp-ticks">
           {[...p.highlights, "Habi – asistentul AI inclus"].map((h) => (
-            <li key={h} className="flex items-start gap-2.5 text-sm">
-              <span className="tick mt-0.5 shrink-0"><Check className="size-4 ds-ai" aria-hidden /></span>
+            <li key={h}>
+              <span className="tick mt-0.5 shrink-0"><Check className="size-4" aria-hidden /></span>
               {h}
             </li>
           ))}
         </Stagger>
       </div>
-      <div className="mt-8 flex flex-1 flex-col justify-end gap-2">
-        <Link to="/register" className={cn("ds-btn h-12", p.featured ? "ds-btn-ai" : "ds-btn-ghost")}>
-          Cere un cont <ArrowRight className="size-4" />
-        </Link>
-        <p className="text-center text-xs ds-text-3">90 de zile gratuit, fără card bancar</p>
-        <Link to="/contact" search={{ interes: "preturi" }} className="ds-btn h-10 text-sm ds-text-2 hover:text-foreground">
-          <MessageCircle className="size-4" /> Vorbește cu noi
-        </Link>
+      <div className="sp-plan__end">
+        <Link to="/register" className={p.featured ? "sp-gb" : "sp-gh"}>Cere un cont</Link>
+        <small>90 de zile gratuit, fără card bancar</small>
+        <Link to="/contact" search={{ interes: "preturi" }} className="sp-link">Vorbește cu noi</Link>
       </div>
     </div>
   );
 }
 
+/** Pagina Prețuri, după vederea `pr` din `docs/model-site.html`. */
 function PricingPage() {
   const [cycle, setCycle] = useState<Cycle>("monthly");
   return (
-    <PublicLayout>
-      <section className="relative">
-        <Container className="relative flex flex-col items-center py-16 text-center sm:py-20 lg:py-24">
-          <LaunchOfferBadge className="mb-7" />
-          <SectionHeading
-            as="h1"
-            title={<>Un preț pe agenție. <span className="ds-ai">AI-ul e inclus.</span></>}
-            text={PRICING_INTRO}
-            className="[&_[data-public-answer]]:mx-auto [&_[data-public-answer]]:text-left"
-          />
-          <div role="group" aria-label="Perioada de plată" data-cycle={cycle} className="cycle-toggle relative mt-9 inline-grid grid-cols-2 items-center rounded-[14px] border border-border bg-[color:var(--ds-wash-strong)] p-1">
-            <span aria-hidden className="cycle-toggle__thumb absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-[10px] bg-[color:var(--ds-cyan)]" />
-            {(["monthly", "annual"] as const).map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={cycle === c}
-                onClick={() => setCycle(c)}
-                className={cn(
-                  "relative min-h-11 rounded-[10px] px-5 text-sm font-semibold transition-colors",
-                  cycle === c ? "text-[color:var(--ds-cyan-ink)]" : "ds-text-2 hover:text-foreground",
-                )}
-              >
-                {c === "monthly" ? "Lunar" : "Anual"}
-              </button>
-            ))}
+    <PublicPage>
+      <PageHero
+        path="/preturi"
+        title="Un preț pe agenție. AI-ul e inclus."
+        above={LAUNCH_OFFER ? <p className="sp-offer">{LAUNCH_OFFER.text}</p> : null}
+        note="Plata se face pe factură."
+        cover={<PageCover cover={PAGE_COVERS["/preturi"]!} />}
+      />
+      <section className="sp-sec-top0">
+        <div className="sp-w">
+          <div className="sp-prh">
+            <p className="sp-prh__text">{PRICING_INTRO}</p>
+            <div role="group" aria-label="Perioada de plată" data-cycle={cycle} className="cycle-toggle sp-cycle">
+              <span aria-hidden className="cycle-toggle__thumb" />
+              {(["monthly", "annual"] as const).map((c) => (
+                <button key={c} type="button" aria-pressed={cycle === c} onClick={() => setCycle(c)}>
+                  {c === "monthly" ? "Lunar" : "Anual"}
+                </button>
+              ))}
+            </div>
           </div>
-        </Container>
+          <div className="sp-pr sp-pr-full">
+            {plans.map((p) => <PlanCard key={p.key} plan={p} cycle={cycle} />)}
+          </div>
+          <p className="sp-calc">
+            Plătești acum pe agent?{" "}
+            <Link to="/comparatie/cost-crm-pe-agentie-vs-pe-agent" className="sp-link">Calculează diferența față de prețul pe agenție</Link>.
+          </p>
+        </div>
       </section>
 
-      <Section className="pt-0 sm:pt-0 lg:pt-0">
-        <Container>
-          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-            {plans.map((p, i) => (
-              <Reveal key={p.key} delay={i * 70} className="h-full">
-                <PlanCard plan={p} cycle={cycle} />
-              </Reveal>
-            ))}
-          </div>
-        </Container>
-      </Section>
+      <Block
+        title="Toate planurile includ modulele de bază ale CRM-ului"
+        text="Diferențele dintre planuri țin de dimensiunea echipei, de nevoile de configurare și de suport, nu de funcționalitățile esențiale."
+      >
+        <ul className="sp-inc">
+          {[...includedAi.map((t) => ["AI", t] as const), ...included.map((t) => ["CRM", t] as const)].map(([tag, item]) => (
+            <li key={item}>
+              <span className={tag === "AI" ? "sp-inc__ai" : undefined}>{tag}</span>
+              {item}
+            </li>
+          ))}
+        </ul>
+      </Block>
 
-      <Section className="pt-0 sm:pt-0 lg:pt-0">
-        <Container className="grid gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <SectionHeading
-              align="left"
-              eyebrow="Inclus în toate planurile"
-              title="Toate planurile includ modulele de bază ale CRM-ului"
-              text="Diferențele dintre planuri țin de dimensiunea echipei, de nevoile de configurare și de suport, nu de funcționalitățile esențiale."
-            />
-          </div>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:col-span-7">
-            {[...includedAi.map((t) => ["AI", t] as const), ...included.map((t) => ["CRM", t] as const)].map(([tag, item]) => (
-              <li
-                key={item}
-                className={cn("flex items-start gap-3 rounded-[14px] border p-4 text-sm", tag === "AI" ? "border-[color:rgba(91,228,255,0.3)] bg-[color:rgba(91,228,255,0.04)]" : "border-border bg-[color:var(--ds-wash)]")}
-              >
-                <span className={cn("rounded-md border px-1.5 py-0.5 font-mono text-[10px]", tag === "AI" ? "border-[color:rgba(91,228,255,0.4)] ds-ai" : "border-border ds-text-3")}>{tag}</span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </Container>
-      </Section>
+      <Questions items={faq} title="Întrebări despre prețuri" />
 
-      <Section className="pt-0 sm:pt-0 lg:pt-0">
-        <Container className="max-w-3xl text-center">
-          <p className="text-base text-muted-foreground">
-            Plătești acum pe agent?{" "}
-            <Link to="/comparatie/cost-crm-pe-agentie-vs-pe-agent" className="font-medium text-primary underline-offset-4 hover:underline">Calculează diferența față de prețul pe agenție</Link>.
-          </p>
-        </Container>
-      </Section>
-
-      <FaqSection items={faq} title="Întrebări despre prețuri" />
-
-      <CtaBand
+      <EndBand
         title="Hai să găsim împreună planul potrivit pentru agenția ta."
         text="Îți prezentăm platforma pe un scenariu apropiat de activitatea ta și discutăm despre echipă, volum și nevoile de configurare."
-        primaryLabel="Creează agenția"
-        secondaryLabel="Solicită o demonstrație"
       />
-    </PublicLayout>
+    </PublicPage>
   );
 }

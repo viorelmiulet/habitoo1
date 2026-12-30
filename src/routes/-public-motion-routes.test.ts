@@ -18,6 +18,12 @@ const EXCEPTIONS: Record<string, string> = {
   "dezabonare-noutati.$token.tsx": "dezabonare de la noutăți: un singur card de confirmare, fără meniul public și fără secțiuni sub primul ecran",
 };
 
+/** Paginile din SP2, după vederile `fn`, `int` și `pr` din docs/model-site.html. */
+const MODEL_PAGES = [
+  "functionalitati.tsx", "functionalitati_.$slug.tsx", "integrari.tsx", "integrari_.$slug.tsx", "preturi.tsx", "anunturi-proprietari.tsx",
+  "analiza-comparativa-de-piata.tsx", "colaborare-intre-agentii.tsx", "comisioane-agenti-imobiliari.tsx", "import-proprietati.tsx", "extensie-chrome.tsx", "aplicatie-mobila.tsx",
+];
+
 /** Sursa paginii împreună cu componentele de pagină pe care le importă (un nivel). */
 function pageSource(file: string): string {
   const source = read(`${ROUTES}/${file}`);
@@ -59,8 +65,17 @@ describe("rutele publice folosesc formatul comun de animații", () => {
 
   it.each(pages.filter((file) => !(file in EXCEPTIONS)))("%s are meniul-pastilă și Reveal sub primul ecran", (file) => {
     const source = pageSource(file);
-    expect(source, "meniul public").toMatch(/<PublicLayout[\s>]|<HomeHeader \/>/);
-    expect(source, "apariție la scroll").toMatch(/<Section[\s>]|<Reveal[\s>]/);
+    expect(source, "meniul public").toMatch(/<PublicLayout[\s>]|<HomeHeader \/>|<PublicPage[\s>]/);
+    // Paginile refăcute după modelul aprobat (SP2) nu au apariție la derulare, ca modelul.
+    if (!MODEL_PAGES.includes(file)) expect(source, "apariție la scroll").toMatch(/<Section[\s>]|<Reveal[\s>]/);
+  });
+
+  it("paginile după model vin din cadrul comun PublicPage, care folosește PublicLayout", () => {
+    expect(read("src/components/marketing/PageParts.tsx")).toMatch(/<PublicLayout footerDescription=\{footerDescription\}>\s*<div className="sp-page">/);
+    for (const file of MODEL_PAGES) {
+      expect(pages, file).toContain(file);
+      expect(pageSource(file), file).toMatch(/<PublicPage[\s>]/);
+    }
   });
 
   it("paginile de autentificare au intrarea cardului în HTML-ul de pe server și buton primar cu ridicare", () => {

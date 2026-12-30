@@ -70,10 +70,13 @@ describe("Demonstrația ACP — HTML de server", () => {
     expect(shown.match(/\d+/g)).toEqual(["2"]);
   });
 
-  it("pagina așază demonstrația după antet și își arată secțiunile la derulare", () => {
-    expect(route.indexOf("<AcpDemo />")).toBeGreaterThan(route.indexOf("mk-page-hero"));
-    expect(route.indexOf("<AcpDemo />")).toBeLessThan(route.indexOf("Din ce oferte se face analiza"));
-    expect(route.match(/<Reveal[ >]/g)).toHaveLength(3);
+  it("pagina așază demonstrația după copertă și pași, înaintea textului pe larg", () => {
+    expect(route.indexOf("<AcpDemo />")).toBeGreaterThan(route.indexOf("<ModulePageView"));
+    expect(route.indexOf("<AcpDemo />")).toBeGreaterThan(route.indexOf("benefits={"));
+    expect(route).not.toContain("PublicPhotoHeading");
+    const view = readFileSync("src/components/marketing/ModulePageView.tsx", "utf8");
+    expect(view.indexOf("{children}")).toBeGreaterThan(view.indexOf("<Steps"));
+    expect(view.indexOf("{children}")).toBeLessThan(view.indexOf("<Prose"));
   });
 });
 

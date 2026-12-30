@@ -1,20 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CtaBand } from "@/components/marketing/CtaBand";
-import { IntegrationsOverview } from "@/components/marketing/IntegrationsOverview";
-import { CountedTitle, IntegrationsIllustration } from "@/components/marketing/IntegrationsIllustration";
-import { CrmLink } from "@/components/marketing/CrmLink";
-import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
-import { integrationItemListJsonLd } from "@/lib/portals/integration-overview";
-import { buildDynamicIntegrationPage, INTEGRATION_PAGES, integrationFeatures, numeralLabel, portalsLabel, publicPortalCount } from "@/lib/portals/integration-pages";
-import { FaqSection, faqPageJsonLd, type FaqItem } from "@/components/marketing/FaqSection";
 import { Check, Minus } from "lucide-react";
-import { PublicLayout } from "@/components/marketing/PublicLayout";
-import { Container, Section, SectionHeading } from "@/components/marketing/Section";
+import { useState } from "react";
+import { publicPortalLogoSrc } from "@/components/app/PortalLogo";
+import { PageCover } from "@/components/marketing/Cover";
+import type { FaqItem } from "@/components/marketing/FaqSection";
+import { faqPageJsonLd } from "@/components/marketing/FaqSection";
+import { CountedTitle, IntegrationsIllustration } from "@/components/marketing/IntegrationsIllustration";
+import { IntegrationsOverview } from "@/components/marketing/IntegrationsOverview";
+import { Benefits, Block, EndBand, Lines, MoreLinks, PageHero, Prose, PublicPage, Questions } from "@/components/marketing/PageParts";
 import { publicHead } from "@/components/marketing/public-head";
 import { pageJsonLd } from "@/components/marketing/structured-data";
 import { getPublicDynamicFeedPortals } from "@/lib/dynamic-feed-portals.functions";
-import { publicPortalLogoSrc } from "@/components/app/PortalLogo";
+import { PAGE_COVERS } from "@/lib/marketing/page-covers";
+import { integrationItemListJsonLd } from "@/lib/portals/integration-overview";
+import { buildDynamicIntegrationPage, INTEGRATION_PAGES, integrationFeatures, numeralLabel, portalsLabel, publicPortalCount } from "@/lib/portals/integration-pages";
+import { matchesPortalSearch } from "@/lib/portals/portal-search";
 
 /** Plăcuță deschisă cu logo-ul real (local sau dinamic) + numele dedesubt; fără niciun logo rămâne chip-ul text. */
 export function PortalChip({ portalId, name, logoUrl }: { portalId: string; name: string; logoUrl?: string | null }) {
@@ -81,51 +81,80 @@ export const Route = createFileRoute("/integrari")({
   component: IntegrationsPage,
 });
 
+const WHY_GLYPHS = ["pro", "fee", "lea"] as const;
+const facebookCatalog = INTEGRATION_PAGES.filter((p) => p.portalId === "facebook_catalog");
+
+type DirectoryGroup = { title: string; text: string; items: { slug: string; portalId: string; name: string; logoUrl?: string | null }[] };
+
+/** Portalurile pe grupe, cu căutare după nume (cu sau fără diacritice). Fără JavaScript se văd toate. */
+function PortalDirectory({ groups }: { groups: DirectoryGroup[] }) {
+  const [query, setQuery] = useState("");
+  const shown = groups.map((group) => ({ ...group, items: group.items.filter((item) => matchesPortalSearch(item.name, query)) })).filter((group) => group.items.length > 0);
+  const found = new Set(shown.flatMap((group) => group.items.map((item) => item.slug))).size;
+  return (
+    <section id="portaluri">
+      <div className="sp-w">
+        <div className="sp-sh">
+          <h2>Portalurile, pe grupe</h2>
+        </div>
+        <label htmlFor="cauta-portal" className="sr-only">Caută un portal după nume</label>
+        <input id="cauta-portal" type="search" className="sp-q" placeholder="Caută un portal după nume" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <p className="sr-only" role="status">{query.trim() ? `${numeralLabel(found, "portal găsit", "portaluri găsite")}` : ""}</p>
+        {shown.length === 0 ? <p className="sp-empty">Niciun portal nu se numește așa. Încearcă alt nume.</p> : null}
+        <div className="sp-groups">
+          {shown.map((group) => (
+            <div key={group.title}>
+              <h3>{group.title}</h3>
+              <p>{group.text}</p>
+              <ul className="sp-chipgrid">
+                {group.items.map((item) => (
+                  <li key={item.slug}>
+                    <Link to="/integrari/$slug" params={{ slug: item.slug }} className="sp-chiplink"><PortalChip portalId={item.portalId} name={item.name} logoUrl={item.logoUrl} /></Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function IntegrationsPage() {
   const dynamic = Route.useLoaderData();
   const count = PORTAL_COUNT + dynamic.length;
   const title = `Integrări cu ${portalsLabel(count)} imobiliare din România`;
   const description = DESCRIPTION.replace(portalsLabel(N), portalsLabel(count));
   const faq = INTEGRARI_FAQ.map(item => ({ ...item, a: item.a.replace(portalsLabel(N), portalsLabel(count)) }));
+  const dynamicItems = dynamic.map((p) => ({ slug: p.id, portalId: p.id, name: p.display_name, logoUrl: p.logo_url }));
+  const groups: DirectoryGroup[] = [
+    ...GROUPS.map((group, index) => ({
+      title: group.title,
+      text: group.text,
+      items: [...group.pages.map((p) => ({ slug: p.slug, portalId: p.portalId, name: p.name })), ...(index === 0 ? [] : dynamicItems)],
+    })),
+    { title: "Reclame", text: deliveryDescriptions[2]!, items: facebookCatalog.map((p) => ({ slug: p.slug, portalId: p.portalId, name: p.name })) },
+  ];
   return (
-    <PublicLayout footerDescription="CRM imobiliar pentru agențiile din România, într-o singură platformă.">
-      <section className="mk-page-hero overflow-hidden border-b">
-        <Container className="pt-12 pb-8 sm:pt-16 sm:pb-12">
-          <SectionHeading as="h1" title={<CountedTitle title={title} count={count} />} text={LEAD_TEXT} />
-          <p className="mx-auto mt-3 max-w-2xl text-center text-base text-muted-foreground">{description}</p>
-          <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button asChild size="lg" className="btn-lift"><CrmLink to="/register">Creează agenția <ArrowRight /></CrmLink></Button>
-            <Button asChild size="lg" variant="outline"><Link to="/contact" search={{ interes: "demo" }}>Solicită o demonstrație</Link></Button>
-          </div>
-          <IntegrationsIllustration />
-        </Container>
+    <PublicPage footerDescription="CRM imobiliar pentru agențiile din România, într-o singură platformă.">
+      <PageHero
+        path="/integrari"
+        crumbs={[{ label: "Acasă", to: "/" }, { label: "Integrări" }]}
+        title={title}
+        heading={<CountedTitle title={title} count={count} />}
+        text={LEAD_TEXT}
+        cover={<PageCover cover={PAGE_COVERS["/integrari"]!} />}
+      >
+        <p>{description}</p>
+      </PageHero>
+      <PortalDirectory groups={groups} />
+      <Prose title="Publici pe mai multe portaluri dintr-un singur loc" paragraphs={MULTI_PORTAL_INTRO} />
+      <section className="sp-sec-tight">
+        <div className="sp-w"><IntegrationsIllustration /></div>
       </section>
-      <Section className="py-10 sm:py-12 lg:py-16">
-        <Container className="max-w-3xl space-y-4 text-base leading-relaxed text-foreground sm:text-lg">
-          <h2 className="text-2xl font-semibold tracking-tight text-navy">Publici pe mai multe portaluri dintr-un singur loc</h2>
-          {MULTI_PORTAL_INTRO.map((p) => <p key={p}>{p}</p>)}
-        </Container>
-      </Section>
-      <Section className="pt-0 sm:pt-0 lg:pt-0">
-        <Container className="space-y-10">
-          {GROUPS.map((g) => (
-            <div key={g.title}>
-              <h2 className="text-2xl font-semibold tracking-tight text-navy">{g.title}</h2>
-              <p className="mt-2 max-w-3xl text-base text-muted-foreground">{g.text}</p>
-              <ul className="mt-4 flex flex-wrap gap-3">
-                {g.pages.map((p) => (
-                  <li key={p.slug}><Link to="/integrari/$slug" params={{ slug: p.slug }} className="block rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><PortalChip portalId={p.portalId} name={p.name} /></Link></li>
-                ))}
-                {g !== GROUPS[0] && dynamic.map(p => <li key={p.id}><Link to="/integrari/$slug" params={{ slug: p.id }} className="block rounded-[20px]"><PortalChip portalId={p.id} name={p.display_name} logoUrl={p.logo_url} /></Link></li>)}
-              </ul>
-            </div>
-          ))}
-        </Container>
-      </Section>
-      <Section tone="muted">
-        <Container>
-          <h2 className="text-2xl font-semibold tracking-tight text-navy">Ce face fiecare integrare</h2>
-          <div className="ds-table-box mt-6 w-full">
+      <Block title="Ce face fiecare integrare">
+          <div className="ds-table-box w-full">
             <table className="ds-table w-full min-w-[560px] text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
@@ -148,42 +177,17 @@ function IntegrationsPage() {
               </tbody>
             </table>
           </div>
-        </Container>
-      </Section>
-      <Section>
-        <Container>
-          <h2 className="text-2xl font-semibold tracking-tight text-navy">De ce contează</h2>
-          <div className="mt-6 grid gap-6 md:grid-cols-3">
-            {WHY.map((w) => (
-              <div key={w.title} className="ds-card ds-feature-card lift h-full p-5"><h3 className="font-semibold text-navy">{w.title}</h3><p className="mt-2 text-sm text-muted-foreground">{w.text}</p></div>
-            ))}
-          </div>
-        </Container>
-      </Section>
-      <Section className="pt-0 sm:pt-0 lg:pt-0">
-        <Container><IntegrationsOverview dynamic={dynamic} /></Container>
-        <Container className="mt-10 text-center">
-          <Button asChild variant="link" className="mb-4"><Link to="/dezvoltatori">Ești portal? Documentația pentru parteneri <ArrowRight /></Link></Button>
-          <p className="text-sm text-muted-foreground">
-            Ai întrebări despre publicare? Vezi{" "}
-            <Link to="/intrebari-frecvente" className="font-medium text-primary underline-offset-4 hover:underline">
-              întrebările frecvente
-            </Link>
-            .
-          </p>
-        </Container>
-      </Section>
-      <Section tone="muted">
-        <Container>
-          <div className="grid gap-8 md:grid-cols-3">
-            {deliveryDescriptions.map((description) => (
-              <p key={description} className="text-sm leading-relaxed text-foreground sm:text-base">{description}</p>
-            ))}
-          </div>
-        </Container>
-      </Section>
-      <FaqSection items={faq} title="Întrebări despre integrări" />
-      <CtaBand text="Creează agenția în câteva minute, invită echipa și lucrează dintr-un singur sistem." />
-    </PublicLayout>
+      </Block>
+      <Benefits title="De ce contează" items={WHY.map((item, index) => ({ glyph: WHY_GLYPHS[index] ?? "por", title: item.title, text: item.text }))} />
+      <section>
+        <div className="sp-w">
+          <IntegrationsOverview dynamic={dynamic} />
+        </div>
+      </section>
+      <Lines title="Bine de știut" items={deliveryDescriptions} />
+      <Questions title="Întrebări despre integrări" items={faq} />
+      <MoreLinks links={[{ href: "/dezvoltatori", label: "Ești portal? Documentația pentru parteneri" }, { href: "/intrebari-frecvente", label: "Întrebări frecvente" }, { href: "/functionalitati", label: "Funcționalități" }]} />
+      <EndBand text="Creează agenția în câteva minute, invită echipa și lucrează dintr-un singur sistem." />
+    </PublicPage>
   );
 }

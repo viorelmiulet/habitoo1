@@ -1,17 +1,13 @@
-import { PublicPhotoHeading } from "@/components/marketing/PublicPhotoHeading";
-import { publicPagePhotos, publicPhotoHead } from "@/components/marketing/public-page-photos";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { publicPagePhotos } from "@/components/marketing/public-page-photos";
+import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { PublicLayout } from "@/components/marketing/PublicLayout";
 import { publicHead, SITE_URL } from "@/components/marketing/public-head";
 import { pageJsonLd } from "@/components/marketing/structured-data";
-import { FaqSection, faqPageJsonLd } from "@/components/marketing/FaqSection";
-import { Container, Section, SectionHeading } from "@/components/marketing/Section";
-import { CtaBand } from "@/components/marketing/CtaBand";
+import { faqPageJsonLd } from "@/components/marketing/FaqSection";
+import { Container, Section } from "@/components/marketing/Section";
 import { AcpDemo } from "@/components/marketing/AcpDemo";
-import { Reveal } from "@/components/motion";
+import { ModulePageView } from "@/components/marketing/ModulePageView";
 import { PUBLIC_ACP_PATH, PUBLIC_ACP_TITLE, PUBLIC_ACP_DESCRIPTION, publicAcpScoring, publicMarketText, publicAcpFaq } from "@/components/marketing/acp-content";
 import { getPublicOwnerStatistics } from "@/lib/public-owner-listings.functions";
 
@@ -24,7 +20,7 @@ const statisticsQuery = queryOptions({
 export const Route = createFileRoute("/analiza-comparativa-de-piata")({
   loader: ({ context }) => context.queryClient.ensureQueryData(statisticsQuery),
   head: ({ loaderData }) => publicHead({
-    ...publicPhotoHead(publicPagePhotos.acp),
+    ogImage: publicPagePhotos.acp.ogImage,
     path: PUBLIC_ACP_PATH,
     title: PUBLIC_ACP_TITLE,
     description: PUBLIC_ACP_DESCRIPTION,
@@ -52,45 +48,36 @@ const limitations = [
   "Comentariul AI apare doar dacă agenția l-a activat și nu schimbă cifrele calculate.",
 ];
 
+const GLYPHS = ["sli", "rap", "jur"] as const;
+const SOURCES_TITLE = "Din ce oferte se face analiza";
+const SOURCES_TEXT = "Trei surse, bifate implicit: proprietățile agenției, ofertele deschise colaborării de agențiile partenere și ofertele de piață (de la particulari și agenții) din Storia, OLX, Romimo, Imoradar24, Anuntul.ro și HomeZZ. Se caută doar oferte cu același tip de proprietate și de tranzacție, în același oraș; sectorul contează când are destule oferte, altfel se caută în tot orașul. O proprietate apărută pe mai multe portaluri se numără o singură dată.";
+const LEAD = "ACP-ul din Habitoo estimează prețul unei proprietăți din portofoliu comparând-o cu oferte similare: proprietățile agenției, ofertele partenerilor din colaborare și ofertele de piață adunate de pe portaluri. Calculul nu folosește AI: ponderi fixe, ajustări explicate și statistică robustă, deci aceeași analiză dă același rezultat de fiecare dată.";
+
 function PublicAcpPage() {
   const { data } = useSuspenseQuery(statisticsQuery);
   const statisticsText = publicMarketText(data.statistics, data.observedAt);
   const scoring = publicAcpScoring();
   const weightsText = scoring.components.map(({ label, weight }) => `${label.toLocaleLowerCase("ro-RO")} ${weight}%`).join(", ");
   return (
-    <PublicLayout>
-      <section className="mk-page-hero border-b">
-        <Container className="py-14 sm:py-20">
-          <PublicPhotoHeading photo={publicPagePhotos.acp}><SectionHeading align="left" as="h1" eyebrow="Analiză comparativă de piață" title="Analiza comparativă de piață, din oferte reale, cu fiecare ajustare explicată" text="ACP-ul din Habitoo estimează prețul unei proprietăți din portofoliu comparând-o cu oferte similare: proprietățile agenției, ofertele partenerilor din colaborare și ofertele de piață adunate de pe portaluri. Calculul nu folosește AI: ponderi fixe, ajustări explicate și statistică robustă, deci aceeași analiză dă același rezultat de fiecare dată." /></PublicPhotoHeading>
-        </Container>
+    <ModulePageView
+      path={PUBLIC_ACP_PATH}
+      name="Analiză comparativă de piață"
+      title="Analiza comparativă de piață, din oferte reale, cu fiecare ajustare explicată"
+      lead={LEAD}
+      benefits={[
+        { glyph: "own", title: SOURCES_TITLE, text: SOURCES_TEXT },
+        { glyph: "mat", title: "Cum se alege un comparabil: scor din 100", text: `Fiecare ofertă primește un scor de similaritate, cu ponderi fixe: ${weightsText}. De la ${scoring.direct} de puncte, comparabil direct; de la ${scoring.secondary} până sub ${scoring.direct}, secundar; sub ${scoring.secondary}, exclus din analiza principală. Când o informație lipsește, criteriul primește un scor neutru, nu o penalizare.` },
+        ...sections.map((section, index) => ({ glyph: GLYPHS[index] ?? "acp", title: section.title, text: section.text })),
+      ]}
+      benefitsExtra={<p className="sp-fact">{statisticsText}</p>}
+      limitsTitle="Ce nu face ACP"
+      limits={limitations}
+      faq={publicAcpFaq(statisticsText)}
+      links={[{ href: "/anunturi-proprietari", label: "Anunțuri de la proprietari" }, { href: "/integrari", label: "Integrări" }, { href: "/preturi", label: "Prețuri" }]}
+    >
+      <section className="sp-sec-tight">
+        <div className="sp-w"><AcpDemo /></div>
       </section>
-      <Section className="border-b border-border py-12 sm:py-16 lg:py-16">
-        <Container className="max-w-5xl"><AcpDemo /></Container>
-      </Section>
-      <Section className="py-12 sm:py-16 lg:py-16">
-        <Container className="max-w-3xl">
-          <SectionHeading align="left" title="Din ce oferte se face analiza" text="Trei surse, bifate implicit: proprietățile agenției, ofertele deschise colaborării de agențiile partenere și ofertele de piață (de la particulari și agenții) din Storia, OLX, Romimo, Imoradar24, Anuntul.ro și HomeZZ. Se caută doar oferte cu același tip de proprietate și de tranzacție, în același oraș; sectorul contează când are destule oferte, altfel se caută în tot orașul. O proprietate apărută pe mai multe portaluri se numără o singură dată." />
-          <p className="mt-6 border-l-2 border-primary pl-5 text-base leading-relaxed text-foreground">{statisticsText}</p>
-          <Reveal><section className="mt-12 border-t border-border pt-10">
-            <SectionHeading align="left" title="Cum se alege un comparabil: scor din 100" text={`Fiecare ofertă primește un scor de similaritate, cu ponderi fixe: ${weightsText}. De la ${scoring.direct} de puncte, comparabil direct; de la ${scoring.secondary} până sub ${scoring.direct}, secundar; sub ${scoring.secondary}, exclus din analiza principală. Când o informație lipsește, criteriul primește un scor neutru, nu o penalizare.`} />
-          </section></Reveal>
-          {sections.map((section) => <Reveal key={section.title}><section className="mt-12 border-t border-border pt-10"><SectionHeading align="left" title={section.title} text={section.text} /></section></Reveal>)}
-          <Reveal><section className="mt-12 border-t border-border pt-10">
-            <SectionHeading align="left" title="Ce nu face ACP" />
-            <ul className="mt-6 list-disc space-y-3 pl-5 text-base leading-relaxed text-muted-foreground">{limitations.map((item) => <li key={item}>{item}</li>)}</ul>
-          </section></Reveal>
-        </Container>
-      </Section>
-      <FaqSection title="Întrebări frecvente" items={publicAcpFaq(statisticsText)} />
-      <Section tone="muted" className="py-12 sm:py-14 lg:py-14">
-        <Container className="max-w-3xl">
-          <SectionHeading align="left" title="Continuă cu" />
-          <nav aria-label="Continuă cu" className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
-            {([{ to: "/anunturi-proprietari", label: "Anunțuri de la proprietari" }, { to: "/integrari", label: "Integrări" }, { to: "/preturi", label: "Prețuri" }] as const).map((link) => <Button key={link.to} asChild variant="link" className="px-0"><Link to={link.to}>{link.label}<ArrowRight /></Link></Button>)}
-          </nav>
-        </Container>
-      </Section>
-      <CtaBand />
-    </PublicLayout>
+    </ModulePageView>
   );
 }
