@@ -55,6 +55,7 @@ import { Route as AuthenticatedSuperadminRouteImport } from './routes/_authentic
 import { Route as AgentiiIndexRouteImport } from './routes/agentii.index'
 import { Route as AgentiiSlugRouteImport } from './routes/agentii.$slug'
 import { Route as ApiMobileGoogleHandoffRouteImport } from './routes/api/mobile-google-handoff'
+import { Route as ApiMobileGoogleHandoffStepRouteImport } from './routes/api/mobile-google-handoff-step'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
@@ -671,6 +672,12 @@ const ApiMobileGoogleHandoffRoute = ApiMobileGoogleHandoffRouteImport.update({
   path: '/api/mobile-google-handoff',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMobileGoogleHandoffStepRoute =
+  ApiMobileGoogleHandoffStepRouteImport.update({
+    id: '/api/mobile-google-handoff-step',
+    path: '/api/mobile-google-handoff-step',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
@@ -2930,6 +2937,7 @@ export interface FileRoutesByFullPath {
   '/superadmin': typeof AuthenticatedSuperadminRouteWithChildren
   '/agentii/$slug': typeof AgentiiSlugRoute
   '/api/mobile-google-handoff': typeof ApiMobileGoogleHandoffRoute
+  '/api/mobile-google-handoff-step': typeof ApiMobileGoogleHandoffStepRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/rss.xml': typeof BlogRssDotxmlRoute
@@ -3357,6 +3365,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/agentii/$slug': typeof AgentiiSlugRoute
   '/api/mobile-google-handoff': typeof ApiMobileGoogleHandoffRoute
+  '/api/mobile-google-handoff-step': typeof ApiMobileGoogleHandoffStepRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/rss.xml': typeof BlogRssDotxmlRoute
@@ -3788,6 +3797,7 @@ export interface FileRoutesById {
   '/_authenticated/superadmin': typeof AuthenticatedSuperadminRouteWithChildren
   '/agentii/$slug': typeof AgentiiSlugRoute
   '/api/mobile-google-handoff': typeof ApiMobileGoogleHandoffRoute
+  '/api/mobile-google-handoff-step': typeof ApiMobileGoogleHandoffStepRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/rss.xml': typeof BlogRssDotxmlRoute
@@ -4220,6 +4230,7 @@ export interface FileRouteTypes {
     | '/superadmin'
     | '/agentii/$slug'
     | '/api/mobile-google-handoff'
+    | '/api/mobile-google-handoff-step'
     | '/auth/callback'
     | '/blog/$slug'
     | '/blog/rss.xml'
@@ -4647,6 +4658,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/agentii/$slug'
     | '/api/mobile-google-handoff'
+    | '/api/mobile-google-handoff-step'
     | '/auth/callback'
     | '/blog/$slug'
     | '/blog/rss.xml'
@@ -5077,6 +5089,7 @@ export interface FileRouteTypes {
     | '/_authenticated/superadmin'
     | '/agentii/$slug'
     | '/api/mobile-google-handoff'
+    | '/api/mobile-google-handoff-step'
     | '/auth/callback'
     | '/blog/$slug'
     | '/blog/rss.xml'
@@ -5504,6 +5517,7 @@ export interface RootRouteChildren {
   TermeniRoute: typeof TermeniRoute
   TermeniSiConditiiRoute: typeof TermeniSiConditiiRoute
   ApiMobileGoogleHandoffRoute: typeof ApiMobileGoogleHandoffRoute
+  ApiMobileGoogleHandoffStepRoute: typeof ApiMobileGoogleHandoffStepRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   BlogSlugRoute: typeof BlogSlugRoute
   BlogRssDotxmlRoute: typeof BlogRssDotxmlRoute
@@ -6017,6 +6031,13 @@ declare module '@tanstack/react-router' {
       path: '/api/mobile-google-handoff'
       fullPath: '/api/mobile-google-handoff'
       preLoaderRoute: typeof ApiMobileGoogleHandoffRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mobile-google-handoff-step': {
+      id: '/api/mobile-google-handoff-step'
+      path: '/api/mobile-google-handoff-step'
+      fullPath: '/api/mobile-google-handoff-step'
+      preLoaderRoute: typeof ApiMobileGoogleHandoffStepRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/callback': {
@@ -10002,6 +10023,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermeniRoute: TermeniRoute,
   TermeniSiConditiiRoute: TermeniSiConditiiRoute,
   ApiMobileGoogleHandoffRoute: ApiMobileGoogleHandoffRoute,
+  ApiMobileGoogleHandoffStepRoute: ApiMobileGoogleHandoffStepRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   BlogSlugRoute: BlogSlugRoute,
   BlogRssDotxmlRoute: BlogRssDotxmlRoute,

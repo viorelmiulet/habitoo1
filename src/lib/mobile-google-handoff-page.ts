@@ -3,21 +3,56 @@
  * stătătoare, fără aplicația site-ului: nu citește și nu scrie sesiunea site-ului din acest browser, deci
  * o sesiune Habitoo deja existentă rămâne neatinsă și nefolosită. Sesiunea primită de la Google trăiește
  * numai în memoria paginii, până este predată serverului; în adresă nu rămâne niciun token.
+ *
+ * GL3: plecarea la Google este și un link obișnuit (merge fără JavaScript și cu o apăsare), iar cererea
+ * telefonului și starea sunt ținute de server într-un cookie al acestei căi, nu numai în `sessionStorage`.
  */
-import { HANDOFF_APP_ROUTE, HANDOFF_APP_SCHEME, HANDOFF_DEPOSIT_PATH, HANDOFF_PAGE_PATH } from "./mobile-google-handoff";
+import {
+  HANDOFF_ANDROID_PACKAGE,
+  HANDOFF_APP_ROUTE,
+  HANDOFF_APP_SCHEME,
+  HANDOFF_DEPOSIT_PATH,
+  HANDOFF_ERROR_CODES,
+  HANDOFF_PAGE_PATH,
+  HANDOFF_STEP_PATH,
+} from "./mobile-google-handoff";
 
 export const HANDOFF_PAGE_TEXT = {
   starting: "Se deschide Google…",
+  blocked: "Google nu s-a deschis singur. Apasă butonul.",
+  go: "Continuă la Google",
+  finishing: "Se termină intrarea…",
   account: "Ai ales contul",
   back: "Înapoi în aplicație",
   codeHint: "Aplicația nu s-a deschis? Întoarce-te în Habitoo și scrie acest cod.",
   otherAccount: "Alege alt cont",
   restart: "Încearcă din nou",
   notFromApp: "Deschide această pagină din aplicația Habitoo, apăsând „Continuă cu Google”.",
+  stale: "Cererea a expirat. Întoarce-te în Habitoo și apasă din nou „Continuă cu Google”.",
   cancelled: "Nu ai ales niciun cont Google.",
   failed: "Intrarea cu Google nu a reușit. Încearcă din nou.",
   expired: "Codul a expirat. Întoarce-te în Habitoo și apasă din nou „Continuă cu Google”.",
 } as const;
+
+/** După cât timp pagina încă vizibilă spune că Google nu s-a deschis și după cât apare codul scurt. */
+export const HANDOFF_PAGE_WAIT_MS = 2000;
+
+/**
+ * Ce știe serverul când servește pagina:
+ * - `start`: aplicația a deschis-o (sau s-a cerut altă alegere de cont); are cererea, starea și identificatorul de jurnal;
+ * - `return`: întoarcerea de la Google; cererea și starea vin din cookie (pot lipsi: atunci rămâne `sessionStorage`);
+ * - `stale`: s-a cerut o nouă încercare fără nicio cerere ținută minte.
+ */
+export type HandoffPageView =
+  | { kind: "start"; challenge: string; state: string; attempt: string }
+  | { kind: "return"; challenge: string | null; state: string | null; attempt: string | null }
+  | { kind: "stale" };
+
+/** Adresa de plecare la Google: aceeași pentru plecarea automată și pentru buton. */
+export function handoffGoogleUrl(origin: string, state: string): string {
+  const params = new URLSearchParams({ prompt: "select_account", provider: "google", redirect_uri: `${origin}${HANDOFF_PAGE_PATH}`, state });
+  return `/~oauth/initiate?${params.toString()}`;
+}
 
 /** Scriptul paginii: fără biblioteci, fără stocare de sesiune. Citește setările din elementul `cfg`. */
 export const HANDOFF_PAGE_SCRIPT = `(function () {
@@ -25,65 +60,97 @@ export const HANDOFF_PAGE_SCRIPT = `(function () {
   var T = cfg.text;
   // Testele înlocuiesc navigarea; în pagină este cea a browserului.
   var go = window.__habitooGo || function (url) { window.location.replace(url); };
+  var openApp = window.__habitooOpen || function (url) { window.location.href = url; };
   var KEY_C = "habitoo.handoff.c";
   var KEY_S = "habitoo.handoff.s";
   var el = function (id) { return document.getElementById(id); };
   var store = null;
   try { store = window.sessionStorage; } catch (e) { store = null; }
   var get = function (k) { try { return store ? store.getItem(k) : null; } catch (e) { return null; } };
-  var set = function (k, v) { try { if (store) store.setItem(k, v); return !!store; } catch (e) { return false; } };
+  var set = function (k, v) { try { if (store) store.setItem(k, v); } catch (e) {} };
   var del = function (k) { try { if (store) store.removeItem(k); } catch (e) {} };
   var timers = [];
   var later = function (fn, ms) { timers.push(setTimeout(fn, ms)); };
   var stopTimers = function () { timers.forEach(clearTimeout); timers = []; };
   var show = function (id) {
-    ["starting", "ready", "failed"].forEach(function (v) { el(v).hidden = v !== id; });
+    ["starting", "working", "ready", "failed"].forEach(function (v) { el(v).hidden = v !== id; });
   };
-  var fail = function (text, canRestart) {
+  // Jurnal: numai identificatorul încercării, pasul și un cod din lista fixă. Nimic din sesiune sau din adresă.
+  var said = {};
+  var note = function (step, code) {
+    if (!cfg.attempt || said[step]) return;
+    said[step] = true;
+    var body = JSON.stringify(code ? { t: cfg.attempt, step: step, code: code } : { t: cfg.attempt, step: step });
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(cfg.step, body)) return;
+    } catch (e) {}
+    try {
+      window.fetch(cfg.step, { method: "POST", credentials: "omit", cache: "no-store", keepalive: true, headers: { "Content-Type": "text/plain" }, body: body }).catch(function () {});
+    } catch (e) {}
+  };
+  var fail = function (text, canRestart, code) {
     stopTimers();
     el("back").removeAttribute("href");
     el("short").textContent = "";
     el("fail-text").textContent = text;
     el("restart").hidden = !canRestart;
     show("failed");
+    if (code) note("return_error", code);
   };
 
   // Întâi de toate: ce a venit în adresă iese din adresă și din istoric.
   var fragment = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-  var query = new URLSearchParams(window.location.search);
   try { window.history.replaceState(null, "", window.location.pathname); } catch (e) {}
 
-  var start = function () {
-    stopTimers();
-    show("starting");
-    var bytes = new Uint8Array(16);
-    window.crypto.getRandomValues(bytes);
-    var state = Array.prototype.map.call(bytes, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
-    if (!set(KEY_S, state)) return fail(T.failed, false);
-    var params = new URLSearchParams({ prompt: "select_account", provider: "google", redirect_uri: window.location.origin + cfg.path, state: state });
-    go(cfg.initiate + "?" + params.toString());
-  };
-  el("restart").addEventListener("click", start);
-  el("other").addEventListener("click", start);
+  if (cfg.view === "stale") return;
+
+  if (cfg.view === "start") {
+    // A doua copie, pe lângă cookie-ul serverului: ajută când cookie-ul nu se întoarce.
+    set(KEY_C, cfg.c);
+    set(KEY_S, cfg.state);
+    var blocked = function () {
+      if (el("start-text").textContent === T.blocked) return;
+      el("start-text").textContent = T.blocked;
+      note("still_visible");
+    };
+    el("go").addEventListener("click", function () { note("button"); });
+    // Revenirea pe pagină (Înapoi din Google, fereastra readusă în față): Google nu s-a deschis sau a fost părăsit.
+    window.addEventListener("pageshow", function (event) { if (event.persisted) blocked(); });
+    var hidden = false;
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") hidden = true;
+      else if (hidden) blocked();
+    });
+    later(function () { if (document.visibilityState !== "hidden") blocked(); }, cfg.wait);
+    note("auto_tried");
+    go(el("go").getAttribute("href"));
+    return;
+  }
 
   var ready = function (answer, challenge) {
+    var tail = encodeURIComponent(answer.linkCode) + "&r=" + challenge.slice(0, 16);
+    // Pe Android, linkul în forma intent: browserul îl dă numai aplicației Habitoo, care primește aceeași adresă.
+    var link = /Android/i.test(navigator.userAgent || "") ? cfg.intent[0] + tail + cfg.intent[1] : cfg.link + tail;
     el("email").textContent = answer.email || "";
     el("account").hidden = !answer.email;
-    el("back").setAttribute("href", cfg.link + encodeURIComponent(answer.linkCode) + "&r=" + challenge.slice(0, 16));
+    el("back").setAttribute("href", link);
+    el("back").addEventListener("click", function () { note("back_button"); });
     el("code").hidden = true;
     el("short").textContent = "";
     show("ready");
-    el("back").onclick = function () {
-      later(function () {
-        el("short").textContent = answer.shortCode.slice(0, 4) + "-" + answer.shortCode.slice(4);
-        el("code").hidden = false;
-      }, 3000);
-    };
+    // Codul scurt apare singur, fără să aștepte o apăsare.
+    later(function () {
+      el("short").textContent = answer.shortCode.slice(0, 4) + "-" + answer.shortCode.slice(4);
+      el("code").hidden = false;
+    }, cfg.wait);
     later(function () { fail(T.expired, false); }, Math.max(1, Number(answer.seconds) || 120) * 1000);
+    // O singură încercare de a deschide aplicația fără apăsare; dacă browserul o oprește, rămân butonul și codul.
+    note("back_auto");
+    try { openApp(link); } catch (e) {}
   };
 
   var deposit = function (challenge, accessToken, refreshToken) {
-    show("starting");
+    show("working");
     window.fetch(cfg.deposit, {
       method: "POST",
       credentials: "omit",
@@ -96,28 +163,30 @@ export const HANDOFF_PAGE_SCRIPT = `(function () {
     }).then(function (answer) {
       if (!answer || typeof answer.linkCode !== "string" || typeof answer.shortCode !== "string") throw new Error("refused");
       ready(answer, challenge);
-    }).catch(function () { fail(T.failed, true); });
+    }).catch(function () { fail(T.failed, true, "deposit_failed"); });
   };
 
-  var challenge = query.get("c");
-  if (challenge !== null) {
-    if (!/^[0-9a-f]{64}$/.test(challenge) || !set(KEY_C, challenge)) return fail(T.notFromApp, false);
-    return start();
-  }
-  challenge = get(KEY_C);
-  if (!challenge) return fail(T.notFromApp, false);
+  // Cererea telefonului: din cookie (prin server) și din sessionStorage. Dacă există amândouă, trebuie să fie aceeași.
+  var kept = get(KEY_C);
+  var challenge = cfg.c || kept;
+  if (!challenge || !/^[0-9a-f]{64}$/.test(challenge) || (cfg.c && kept && cfg.c !== kept)) return fail(T.notFromApp, false, "no_request");
+  if (!cfg.attempt) cfg.attempt = null;
   if (fragment.get("access_token") || fragment.get("error")) {
-    var expected = get(KEY_S);
+    // Starea: fiecare copie păstrată trebuie să se potrivească; fără nicio copie, nimic nu trece.
+    var expected = [cfg.state, get(KEY_S)].filter(function (v) { return !!v; });
     del(KEY_S);
-    if (!expected || fragment.get("state") !== expected) return fail(T.failed, true);
-    if (fragment.get("error")) return fail(fragment.get("error") === "access_denied" ? T.cancelled : T.failed, true);
+    var answerState = fragment.get("state");
+    if (!expected.length || expected.some(function (v) { return v !== answerState; })) return fail(T.failed, true, "state_mismatch");
+    var problem = fragment.get("error");
+    if (problem) return fail(problem === "access_denied" ? T.cancelled : T.failed, true, cfg.codes.indexOf(problem) >= 0 ? problem : "other");
     var access = fragment.get("access_token");
     var refresh = fragment.get("refresh_token");
     fragment = null;
-    if (!access || !refresh) return fail(T.failed, true);
+    if (!access || !refresh) return fail(T.failed, true, "no_tokens");
+    note("return_session");
     return deposit(challenge, access, refresh);
   }
-  return fail(T.failed, true);
+  return fail(T.failed, true, "no_tokens");
 })();`;
 
 const STYLE = `
@@ -126,12 +195,12 @@ const STYLE = `
 body{margin:0;min-height:100svh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0E1E2B;color:#0E1E2B;font-family:Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 main{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:28px 24px}
 .brand{font-size:13px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#8A6324;margin:0 0 20px}
-h1{font-size:22px;line-height:28px;margin:0 0 8px}
+h1{font-size:22px;line-height:28px;margin:0 0 16px}
 p{font-size:16px;line-height:24px;margin:0 0 16px;color:#3B4A57}
 .email{font-weight:600;color:#0E1E2B;overflow-wrap:anywhere}
-.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border:0;border-radius:14px;background:#0E1E2B;color:#fff;font:inherit;font-size:18px;font-weight:600;text-decoration:none;cursor:pointer;padding:12px 16px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border:0;border-radius:14px;background:#0E1E2B;color:#fff;font:inherit;font-size:18px;font-weight:600;text-decoration:none;text-align:center;cursor:pointer;padding:12px 16px}
 .btn:active{opacity:.85}
-.quiet{display:block;width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:#8A6324;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.quiet{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:#8A6324;font:inherit;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer}
 .code{margin-top:20px;padding:16px;border-radius:14px;background:#F6EEDF}
 .code p{margin:0 0 8px;font-size:15px;line-height:22px;color:#0E1E2B}
 .short{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:32px;line-height:40px;font-weight:600;letter-spacing:.08em;text-align:center;color:#0E1E2B;user-select:all}
@@ -140,34 +209,48 @@ p{font-size:16px;line-height:24px;margin:0 0 16px;color:#3B4A57}
 
 const esc = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+const AGAIN = `${HANDOFF_PAGE_PATH}?again=1`;
+
 /** Setările citite de script. */
-export function handoffPageConfig() {
+export function handoffPageConfig(view: HandoffPageView = { kind: "return", challenge: null, state: null, attempt: null }) {
   return {
+    view: view.kind,
+    c: view.kind === "stale" ? null : view.challenge,
+    state: view.kind === "stale" ? null : view.state,
+    attempt: view.kind === "stale" ? null : view.attempt,
+    wait: HANDOFF_PAGE_WAIT_MS,
     path: HANDOFF_PAGE_PATH,
     deposit: HANDOFF_DEPOSIT_PATH,
-    initiate: "/~oauth/initiate",
+    step: HANDOFF_STEP_PATH,
     link: `${HANDOFF_APP_SCHEME}://${HANDOFF_APP_ROUTE}?code=`,
+    intent: [`intent://${HANDOFF_APP_ROUTE}?code=`, `#Intent;scheme=${HANDOFF_APP_SCHEME};package=${HANDOFF_ANDROID_PACKAGE};end`],
+    codes: HANDOFF_ERROR_CODES,
     text: HANDOFF_PAGE_TEXT,
   };
 }
 
-export function handoffPageBody(): string {
+/** `origin` este adresa site-ului care servește pagina; intră numai în adresa de întoarcere dată lui Google. */
+export function handoffPageBody(view: HandoffPageView = { kind: "return", challenge: null, state: null, attempt: null }, origin = ""): string {
   const t = HANDOFF_PAGE_TEXT;
+  const start = view.kind === "start";
+  // Butonul este un link obișnuit: merge cu o apăsare și fără JavaScript.
+  const goLink = start ? `<a class="btn" id="go" href="${esc(handoffGoogleUrl(origin, view.state))}">${esc(t.go)}</a>` : "";
   return `<main>
 <p class="brand">Habitoo CRM</p>
-<section id="starting"><h1>${esc(t.starting)}</h1></section>
+<section id="starting"${start ? "" : " hidden"}><h1 id="start-text" aria-live="polite">${esc(t.starting)}</h1>${goLink}</section>
+<section id="working"${view.kind === "return" ? "" : " hidden"}><h1>${esc(t.finishing)}</h1></section>
 <section id="ready" hidden>
 <div id="account"><h1>${esc(t.account)}</h1><p class="email" id="email"></p></div>
 <a class="btn" id="back" rel="noreferrer">${esc(t.back)}</a>
 <div class="code" id="code" hidden aria-live="polite"><p>${esc(t.codeHint)}</p><div class="short" id="short"></div></div>
-<button class="quiet" id="other" type="button">${esc(t.otherAccount)}</button>
+<a class="quiet" id="other" href="${AGAIN}">${esc(t.otherAccount)}</a>
 </section>
-<section id="failed" hidden aria-live="polite"><h1>Habitoo</h1><p id="fail-text"></p><button class="btn" id="restart" type="button">${esc(t.restart)}</button></section>
+<section id="failed"${view.kind === "stale" ? "" : " hidden"} aria-live="polite"><h1>Habitoo</h1><p id="fail-text">${view.kind === "stale" ? esc(t.stale) : ""}</p><a class="btn" id="restart" href="${AGAIN}"${view.kind === "stale" ? " hidden" : ""}>${esc(t.restart)}</a></section>
 </main>`;
 }
 
-export function handoffPageHtml(nonce: string): string {
-  const cfg = JSON.stringify(handoffPageConfig()).replace(/</g, "\\u003c");
+export function handoffPageHtml(nonce: string, view: HandoffPageView = { kind: "return", challenge: null, state: null, attempt: null }, origin = ""): string {
+  const cfg = JSON.stringify(handoffPageConfig(view)).replace(/</g, "\\u003c");
   return `<!doctype html>
 <html lang="ro">
 <head>
@@ -179,7 +262,7 @@ export function handoffPageHtml(nonce: string): string {
 <style nonce="${nonce}">${STYLE}</style>
 </head>
 <body>
-${handoffPageBody()}
+${handoffPageBody(view, origin)}
 <script type="application/json" id="cfg">${cfg}</script>
 <script nonce="${nonce}">${HANDOFF_PAGE_SCRIPT}</script>
 </body>

@@ -3291,6 +3291,13 @@
       "when": 1798662705610,
       "tag": "0469_mu3_muse_health",
       "breakpoints": true
+    },
+    {
+      "idx": 470,
+      "version": "7",
+      "when": 1798663905267,
+      "tag": "0470_gl3_mobile_handoff_step_limit",
+      "breakpoints": true
     }
   ]
 }

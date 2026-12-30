@@ -7784,6 +7784,25 @@ export type Database = {
         }
         Relationships: []
       }
+      mobile_sign_in_step_counts: {
+        Row: {
+          bucket: string
+          expires_at: string
+          hits: number
+        }
+        ComputedFields: never
+        Insert: {
+          bucket: string
+          expires_at: string
+          hits?: number
+        }
+        Update: {
+          bucket?: string
+          expires_at?: string
+          hits?: number
+        }
+        Relationships: []
+      }
       mva_initial_syncs: {
         Row: {
           attempts: number
@@ -17677,6 +17696,10 @@ export type Database = {
       mobile_handoff_redeem: {
         Args: { p_challenge: string; p_code_hash: string; p_short: boolean }
         Returns: Json
+      }
+      mobile_handoff_step_allow: {
+        Args: { p_attempt: string }
+        Returns: boolean
       }
       mobile_handoff_sweep: {
         Args: Record<PropertyKey, never>

@@ -9,10 +9,19 @@ import {
   HANDOFF_REFUSED,
   HANDOFF_TTL_SECONDS,
   HANDOFF_WRONG_CODE,
+  NO_ATTEMPT,
   SHORT_CODE_ALPHABET,
+  handoffStepLine,
+  type HandoffDetail,
+  type HandoffStep,
   SHORT_CODE_LENGTH,
+  HANDOFF_ERROR_CODES,
+  HANDOFF_PAGE_STEPS,
+  handoffErrorCode,
+  isAttemptId,
   isHandoffChallenge,
   isHandoffSecret,
+  isPageStep,
   isLinkCode,
   normalizeShortCode,
 } from "./mobile-google-handoff";
@@ -26,6 +35,23 @@ const b64url = (bytes: Uint8Array) => b64(bytes).replace(/\+/g, "-").replace(/\/
 export async function sha256Hex(text: string): Promise<string> {
   return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(text))));
 }
+
+/**
+ * Identificatorul din jurnal al unei încercări: 8 caractere din amprenta cererii telefonului. Cererea este
+ * amprenta unui secret aleator, deci și identificatorul este aleator; din el nu se poate afla nici cererea,
+ * nici secretul, și nu spune nimic despre cont. Pagina și telefonul ajung la același identificator fără ca
+ * vreunul să-l trimită celuilalt.
+ */
+export async function handoffAttemptId(challenge: string): Promise<string> {
+  return (await sha256Hex(`habitoo-handoff-attempt:${challenge}`)).slice(0, 8);
+}
+
+export type HandoffLog = (attempt: string, step: HandoffStep, detail?: HandoffDetail) => void;
+
+/** Scrie un pas în jurnalul serverului: identificatorul încercării, pasul și, la refuz, un cod din listă. */
+export const logHandoffStep: HandoffLog = (attempt, step, detail) => {
+  console.log(handoffStepLine(attempt, step, detail));
+};
 
 /** Amprenta codului scurt, legată de cererea lui: același cod la altă cerere dă altă amprentă. */
 export const shortCodeHash = (challenge: string, code: string) => sha256Hex(`${challenge}:${code}`);
@@ -87,6 +113,8 @@ export type HandoffDeps = {
   store: HandoffStore;
   /** Cine este proprietarul sesiunii primite; null când tokenul nu este al unei sesiuni valabile. */
   verify(accessToken: string): Promise<{ userId: string; email: string | null } | null>;
+  /** Jurnalul pașilor; fără el nu se scrie nimic. */
+  log?: HandoffLog;
 };
 
 export type HandoffDeposit =
@@ -96,11 +124,19 @@ export type HandoffDeposit =
 /** Pagina predă sesiunea abia primită. Răspunsul poartă codurile, niciodată sesiunea. */
 export async function depositHandoff(deps: HandoffDeps, input: { challenge: unknown; accessToken: unknown; refreshToken: unknown }): Promise<HandoffDeposit> {
   const { challenge, accessToken, refreshToken } = input;
-  if (!isHandoffChallenge(challenge)) return { ok: false, status: 400 };
-  if (typeof accessToken !== "string" || accessToken.split(".").length !== 3 || accessToken.length > 8000) return { ok: false, status: 401 };
-  if (typeof refreshToken !== "string" || refreshToken.length < 4 || refreshToken.length > 2000) return { ok: false, status: 400 };
+  if (!isHandoffChallenge(challenge)) {
+    deps.log?.(NO_ATTEMPT, "refused", "bad_request");
+    return { ok: false, status: 400 };
+  }
+  const attempt = await handoffAttemptId(challenge);
+  const refuse = (status: 400 | 401): HandoffDeposit => {
+    deps.log?.(attempt, "refused", status === 401 ? "bad_session" : "bad_request");
+    return { ok: false, status };
+  };
+  if (typeof accessToken !== "string" || accessToken.split(".").length !== 3 || accessToken.length > 8000) return refuse(401);
+  if (typeof refreshToken !== "string" || refreshToken.length < 4 || refreshToken.length > 2000) return refuse(400);
   const owner = await deps.verify(accessToken);
-  if (!owner) return { ok: false, status: 401 };
+  if (!owner) return refuse(401);
   const linkCode = newLinkCode();
   const shortCode = newShortCode();
   await deps.store.deposit({
@@ -111,6 +147,7 @@ export async function depositHandoff(deps: HandoffDeps, input: { challenge: unkn
     userId: owner.userId,
     ttlSeconds: HANDOFF_TTL_SECONDS,
   });
+  deps.log?.(attempt, "deposited");
   return { ok: true, email: owner.email, linkCode, shortCode, seconds: HANDOFF_TTL_SECONDS };
 }
 
@@ -118,23 +155,35 @@ export type HandoffRedeem = { accessToken: string | null; refreshToken: string |
 const refusal = (message: string, canRetry: boolean): HandoffRedeem => ({ accessToken: null, refreshToken: null, message, canRetry });
 
 /** Telefonul ridică sesiunea cu secretul lui și cu un cod: cel din link sau cel scurt, scris de agent. */
-export async function redeemHandoff(deps: Pick<HandoffDeps, "key" | "store">, input: { secret: string; code: string }): Promise<HandoffRedeem> {
-  if (!isHandoffSecret(input.secret)) return refusal(HANDOFF_REFUSED, false);
+export async function redeemHandoff(deps: Pick<HandoffDeps, "key" | "store" | "log">, input: { secret: string; code: string }): Promise<HandoffRedeem> {
+  if (!isHandoffSecret(input.secret)) {
+    deps.log?.(NO_ATTEMPT, "refused", "bad_secret");
+    return refusal(HANDOFF_REFUSED, false);
+  }
   const challenge = await sha256Hex(input.secret);
+  const attempt = await handoffAttemptId(challenge);
   const linkCode = isLinkCode(input.code) ? input.code : null;
   const shortCode = linkCode ? null : normalizeShortCode(input.code);
-  if (!linkCode && !shortCode) return refusal(HANDOFF_WRONG_CODE, true);
+  if (!linkCode && !shortCode) {
+    deps.log?.(attempt, "refused", "bad_code");
+    return refusal(HANDOFF_WRONG_CODE, true);
+  }
   const row = await deps.store.redeem(
     linkCode ? { challenge, codeHash: await sha256Hex(linkCode), short: false } : { challenge, codeHash: await shortCodeHash(challenge, shortCode ?? ""), short: true },
   );
   if (row.status !== "ok") {
+    deps.log?.(attempt, "refused", row.status);
     if (row.status === "missing") return refusal(HANDOFF_EXPIRED, false);
     if (row.status === "locked") return refusal(HANDOFF_LOCKED, false);
     // Un cod din link care nu se potrivește vine de la alt telefon sau de la altă cerere: nu are rost reîncercat.
     return linkCode ? refusal(HANDOFF_REFUSED, false) : refusal(HANDOFF_WRONG_CODE, true);
   }
   const session = await openSession(deps.key, challenge, row.cipher);
-  if (!session) return refusal(HANDOFF_REFUSED, false);
+  if (!session) {
+    deps.log?.(attempt, "refused", "unreadable");
+    return refusal(HANDOFF_REFUSED, false);
+  }
+  deps.log?.(attempt, linkCode ? "picked_link" : "picked_code");
   return { accessToken: session.accessToken, refreshToken: session.refreshToken, message: null, canRetry: false };
 }
 
@@ -185,9 +234,45 @@ async function verifySession(accessToken: string): Promise<{ userId: string; ema
 }
 
 export async function depositHandoffFromPage(input: { challenge: unknown; accessToken: unknown; refreshToken: unknown }): Promise<HandoffDeposit> {
-  return depositHandoff({ key: handoffKey(), store: await databaseStore(), verify: verifySession }, input);
+  return depositHandoff({ key: handoffKey(), store: await databaseStore(), verify: verifySession, log: logHandoffStep }, input);
 }
 
 export async function redeemHandoffForPhone(input: { secret: string; code: string }): Promise<HandoffRedeem> {
-  return redeemHandoff({ key: handoffKey(), store: await databaseStore() }, input);
+  return redeemHandoff({ key: handoffKey(), store: await databaseStore(), log: logHandoffStep }, input);
+}
+
+export type StepInput = { attempt: string; step: (typeof HANDOFF_PAGE_STEPS)[number]; code: (typeof HANDOFF_ERROR_CODES)[number] | null };
+
+/**
+ * Citește un pas anunțat de pagină. Trec numai identificatorul de 8 caractere, un pas din lista paginii și,
+ * la `return_error`, un cod din lista de erori (orice altceva devine „other”). Restul cererii este aruncat.
+ */
+export function readHandoffStep(text: string): StepInput | null {
+  if (text.length > 200) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== "object") return null;
+  const { t, step, code } = parsed as { t?: unknown; step?: unknown; code?: unknown };
+  if (!isAttemptId(t) || !isPageStep(step)) return null;
+  return { attempt: t, step, code: step === "return_error" ? handoffErrorCode(code) : null };
+}
+
+/** Limita de cereri a jurnalului, ținută în bază: cel mult 40 de pași pe încercare și 300 pe minut în total. */
+export async function handoffStepAllowed(attempt: string): Promise<boolean> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin.rpc("mobile_handoff_step_allow", { p_attempt: attempt });
+  return !error && data === true;
+}
+
+/** Pasul anunțat de pagină ajunge în jurnal numai dacă are forma cerută și limita îl lasă. */
+export async function recordHandoffStep(text: string, deps: { allowed(attempt: string): Promise<boolean>; log: HandoffLog }): Promise<boolean> {
+  const input = readHandoffStep(text);
+  if (!input) return false;
+  if (!(await deps.allowed(input.attempt).catch(() => false))) return false;
+  deps.log(input.attempt, input.step, input.code ?? undefined);
+  return true;
 }
