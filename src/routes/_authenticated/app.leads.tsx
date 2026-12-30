@@ -878,7 +878,7 @@ function LeadsPage() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="followup">Follow-up</Label>
+                <Label htmlFor="followup">Revenire</Label>
                 <Input
                   id="followup"
                   type="datetime-local"
@@ -1295,7 +1295,7 @@ function LeadsPage() {
         orgId={orgId}
         userId={user?.userId}
         defaults={
-          detailLead ? { leadId: detailLead.id, title: `Follow-up ${detailLead.name}` } : undefined
+          detailLead ? { leadId: detailLead.id, title: `Revenire ${detailLead.name}` } : undefined
         }
         onCreated={() =>
           queryClient.invalidateQueries({ queryKey: ["lead-detail", detailLead?.id] })

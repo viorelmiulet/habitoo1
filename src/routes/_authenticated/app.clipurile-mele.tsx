@@ -1,9 +1,9 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Film, Music2 } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { EmptyState } from "@/components/app/EmptyState";
-import { QueryError } from "@/components/app/QueryError";
+import { PageLoadError } from "@/components/app/PageLoadError";
 import { appHead } from "@/components/app/app-head";
 import { Button } from "@/components/ui/button";
 import { getGeneratedClips } from "@/lib/generated-video-clips.functions";
@@ -26,8 +26,7 @@ export const Route = createFileRoute("/_authenticated/app/clipurile-mele")({
 });
 
 function ClipsError({ error }: { error: unknown }) {
-  const router = useRouter();
-  return <QueryError error={error} onRetry={() => void router.invalidate()} />;
+  return <PageLoadError title="Clipurile mele" error={error} />;
 }
 
 function ClipsPage() {
@@ -42,7 +41,7 @@ function ClipsPage() {
         <div className="min-w-0 space-y-1">
           <p className="text-[15px] font-bold break-words">{clip.property_reference ? `${clip.property_reference} · ` : ""}{clip.property_title}</p>
           <p className="text-[13px] text-muted-foreground break-all">{clip.file_name}</p>
-          <p className="text-[13px] text-muted-foreground">{formatDateTime(clip.created_at)} · {VIDEO_FORMATS[clip.format as keyof typeof VIDEO_FORMATS].label} · {formatDuration(clip.duration_sec)}</p>
+          <p className="text-[13px] text-muted-foreground">{formatDateTime(clip.created_at)} · {VIDEO_FORMATS[clip.format as keyof typeof VIDEO_FORMATS]?.label ?? "Format necunoscut"} · {formatDuration(clip.duration_sec)}</p>
           {clip.property_id ? <Button asChild variant="link" className="h-auto p-0 text-sm font-semibold text-gold-dark"><Link to="/app/properties/$id" params={{ id: clip.property_id }}>Proprietate</Link></Button> : null}
         </div>
         <div data-tour="clip-music" className="flex min-w-0 items-start gap-2 border-t border-border pt-3">

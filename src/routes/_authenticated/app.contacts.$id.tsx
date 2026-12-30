@@ -57,7 +57,7 @@ import {
   propertyStatusTone,
   requestKindLabels,
 } from "@/lib/labels";
-import { requestStatusLabels, requestStatusTone, activityStatusTone } from "@/lib/crm";
+import { requestStatusLabels, requestStatusTone, activityStatusLabels, activityStatusTone } from "@/lib/crm";
 import { appHead } from "@/components/app/app-head";
 import { ContactConsentFields } from "@/components/app/ContactConsentFields";
 import { EMPTY_CONTACT_CONSENT, contactConsentPatch, consentHistory } from "@/lib/contact-consent";
@@ -407,10 +407,10 @@ function ContactDetailPage() {
             </button>
             <button
               type="button"
-              onClick={() => setActivityDialog({ kind: "task", title: "Task" })}
+              onClick={() => setActivityDialog({ kind: "task", title: "Sarcină" })}
               className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-[10px] border border-border px-1 text-xs font-medium text-foreground transition-colors hover:bg-muted sm:h-10 sm:min-h-0 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm [&_svg]:size-[18px] sm:[&_svg]:size-4"
             >
-              <Plus className="size-4" aria-hidden /> Task
+              <Plus className="size-4" aria-hidden /> Sarcină
             </button>
             <button
               type="button"
@@ -632,7 +632,7 @@ function ContactDetailPage() {
                   .map((a) => (
                     <li key={a.id} className="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm sm:flex-nowrap sm:px-5">
                       <StatusBadge tone={activityStatusTone[a.status] ?? "neutral"}>
-                        {a.status}
+                        {activityStatusLabels[a.status] ?? "–"}
                       </StatusBadge>
                       <span className="min-w-0 basis-full truncate font-semibold sm:basis-auto sm:flex-1 sm:order-none order-first">{a.title}</span>
                       <span className="text-[13px] text-muted-foreground">

@@ -83,9 +83,9 @@ export const activityKindLabels: Record<string, string> = {
   call: "Apel",
   meeting: "Întâlnire",
   viewing: "Vizionare",
-  task: "Task",
+  task: "Sarcină",
   email: "Email",
-  followup: "Follow-up",
+  followup: "Revenire",
   note: "Notă",
 };
 

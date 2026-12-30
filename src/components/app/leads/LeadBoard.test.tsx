@@ -95,7 +95,7 @@ describe("tabla de lead-uri pe etape (WB3)", () => {
     expect(second.textContent).toContain("stagnat");
     const third = card(host, "3");
     expect(third.textContent).toContain("Neasignat");
-    expect(third.textContent).toContain("Follow-up:");
+    expect(third.textContent).toContain("Revenire:");
     expect(leadWish({ property_id: null, notes: "   " }, () => undefined)).toBeNull();
   });
 

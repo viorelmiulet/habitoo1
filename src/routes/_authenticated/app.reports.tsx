@@ -399,7 +399,7 @@ function ReportsPage() {
                 <Line
                   type="monotone"
                   dataKey="task"
-                  name="Task-uri"
+                  name="Sarcini"
                   stroke="var(--color-chart-4)"
                   strokeWidth={2}
                 />

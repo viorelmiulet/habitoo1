@@ -19,7 +19,7 @@ const labels = (pathname: string, search: Record<string, unknown> = {}) =>
 
 describe("sugestiile asistentului după pagină", () => {
   it("Acasă", () => {
-    expect(labels("/app")).toEqual(["Ce am de făcut azi?", "Lead-uri fără follow-up"]);
+    expect(labels("/app")).toEqual(["Ce am de făcut azi?", "Lead-uri fără revenire"]);
   });
   it("fișa proprietății știe proprietatea curentă", () => {
     const page = assistantPageContext(`/app/properties/${PROPERTY}`);

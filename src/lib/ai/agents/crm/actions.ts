@@ -79,7 +79,7 @@ export const CRM_TASK_KIND_LABELS: Record<(typeof CRM_TASK_KINDS)[number], strin
   call: "Apel",
   meeting: "Întâlnire",
   viewing: "Vizionare",
-  followup: "Follow-up",
+  followup: "Revenire",
 };
 
 export const CRM_ACTION_SCHEMAS: Record<CrmActionTool, z.ZodTypeAny> = {

@@ -521,7 +521,7 @@ function ActivitiesPage() {
     <>
       <PageHeader
         title="Activități"
-        description="Apeluri, întâlniri, vizionări și task-uri, cu bifare rapidă."
+        description="Apeluri, întâlniri, vizionări și sarcini, cu bifare rapidă."
         actions={
           <Button size="sm" onClick={() => setDialogOpen(true)}>
             Adaugă activitate

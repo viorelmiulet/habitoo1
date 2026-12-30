@@ -89,7 +89,7 @@ export function LeadCard({
       {l.next_followup_at ? (
         <p className={cn("mt-2 flex items-center gap-1 text-[13px]", overdue ? "font-bold text-destructive" : "text-muted-foreground")}>
           {overdue ? <AlertCircle className="size-3.5" aria-hidden /> : <CalendarClock className="size-3.5" aria-hidden />}
-          Follow-up: {relativeDays(l.next_followup_at)}
+          Revenire: {relativeDays(l.next_followup_at)}
         </p>
       ) : null}
     </div>

@@ -1,3 +1,4 @@
+import { ORG_STATUS_LABELS } from "@/lib/superadmin-status";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -203,7 +204,7 @@ function QaPanelPage() {
                     <h2 className="text-lg font-semibold">{org.name}</h2>
                     <StatusBadge tone="warning">DEMO / QA</StatusBadge>
                     <StatusBadge tone={org.status === "active" ? "success" : "neutral"}>
-                      {org.status}
+                      {ORG_STATUS_LABELS[org.status] ?? "–"}
                     </StatusBadge>
                     <StatusBadge tone="neutral">plan {org.plan}</StatusBadge>
                   </div>

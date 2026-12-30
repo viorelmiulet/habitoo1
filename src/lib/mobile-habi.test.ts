@@ -7,7 +7,7 @@ const LEAD = "00000000-0000-4000-8000-000000000002";
 
 describe("Habi pe telefon", () => {
   it("arată aceleași sugestii ca pe site, după ecran", () => {
-    expect(habiSuggestions(habiPage({ home: true })).map((s) => s.label)).toEqual(["Ce am de făcut azi?", "Lead-uri fără follow-up"]);
+    expect(habiSuggestions(habiPage({ home: true })).map((s) => s.label)).toEqual(["Ce am de făcut azi?", "Lead-uri fără revenire"]);
     expect(habiSuggestions(habiPage({ propertyId: PROPERTY })).map((s) => s.label)).toEqual(["Verifică anunțul", "Scrie descriere", "Postare pentru social media"]);
     expect(habiSuggestions(habiPage({ leadId: LEAD })).map((s) => s.label)).toEqual(["Propune răspuns", "Ce proprietăți i se potrivesc?"]);
     expect(habiSuggestions(habiPage({})).map((s) => s.label)).toEqual(["Prioritățile mele", "Clienții mei activi"]);

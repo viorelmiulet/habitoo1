@@ -1,4 +1,3 @@
-import type { ErrorComponentProps } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -13,15 +12,13 @@ import {
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import {
   STALE_EVENT,
-  handleStaleVersion,
   installStaleChunkHandler,
-  isChunkLoadError,
   setIntendedHref,
 } from "@/lib/stale-chunk-reload";
 
 import appCss from "../styles.css?url";
 import appFont from "@/assets/fonts/onest.woff2?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
+import { RootError } from "@/components/app/ErrorScreen";
 import { Toaster } from "@/components/ui/sonner";
 import { PublicTrackers } from "@/components/marketing/PublicTrackers";
 import { getCurrentHostname } from "@/lib/current-host";
@@ -64,23 +61,6 @@ function NotFoundComponent() {
   );
 }
 
-function NewVersionNotice() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <p className="text-base font-semibold text-foreground">A apărut o versiune nouă a aplicației.</p>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="mt-4 inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-        >
-          Reîncarcă
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function StaleVersionBanner() {
   const [show, setShow] = useState(false);
   useEffect(() => {
@@ -99,67 +79,6 @@ function StaleVersionBanner() {
       >
         Reîncarcă
       </button>
-    </div>
-  );
-}
-
-function ErrorComponent(props: ErrorComponentProps) {
-  if (isChunkLoadError(props.error)) return <StaleChunkError />;
-  return <GenericErrorComponent {...props} />;
-}
-
-function StaleChunkError() {
-  const router = useRouter();
-  const [action, setAction] = useState<"pending" | "message">("pending");
-  useEffect(() => {
-    const target = router.state.location.href;
-    const res = handleStaleVersion(target ? window.location.origin + target : undefined);
-    if (res === "message") setAction("message");
-  }, [router]);
-  return action === "message" ? <NewVersionNotice /> : null;
-}
-
-function GenericErrorComponent({ error, reset }: ErrorComponentProps) {
-  console.error(error);
-  const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
-
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Try again
-          </button>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Reîncarcă pagina
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </a>
-        </div>
-      </div>
     </div>
   );
 }
@@ -222,7 +141,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
-  errorComponent: ErrorComponent,
+  errorComponent: RootError,
 });
 
 function RootShell({ children }: { children: ReactNode }) {

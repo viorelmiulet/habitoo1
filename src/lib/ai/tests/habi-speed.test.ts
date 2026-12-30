@@ -267,7 +267,7 @@ describe("HR1: butoanele de sugestii aleg calea, nu textul", () => {
   it("butoanele cu răspuns previzibil poartă citirea lor", () => {
     const home = assistantSuggestions(page("home"));
     expect(home.find((item) => item.label === "Ce am de făcut azi?")?.route).toEqual({ kind: "daily" });
-    expect(home.find((item) => item.label === "Lead-uri fără follow-up")?.route).toEqual({ kind: "chat", preset: "no_followup" });
+    expect(home.find((item) => item.label === "Lead-uri fără revenire")?.route).toEqual({ kind: "chat", preset: "no_followup" });
     expect(assistantSuggestions(page("other")).find((item) => item.label === "Prioritățile mele")?.route).toEqual({ kind: "chat", preset: "priorities" });
     expect(assistantSuggestions(page("other")).find((item) => item.label === "Clienții mei activi")?.route).toEqual({ kind: "chat" });
   });

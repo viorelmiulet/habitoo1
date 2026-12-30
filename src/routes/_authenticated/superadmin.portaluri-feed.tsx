@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 import { PageHeader } from "@/components/app/PageHeader";
+import { PageLoadError } from "@/components/app/PageLoadError";
 import { SuperadminGate } from "@/components/app/SuperadminGate";
 import { toast } from "@/components/ui/sonner";
 import { getPortalDefinition } from "@/lib/portals/registry";
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/_authenticated/superadmin/portaluri-feed"
   ] }),
   loader: ({ context }) => context.queryClient.ensureQueryData(keysOptions),
   component: () => <SuperadminGate><FeedKeysPage /></SuperadminGate>,
+  errorComponent: ({ error }) => <SuperadminGate><PageLoadError title="Portaluri cu feed" error={error} /></SuperadminGate>,
 });
 type Portal = Parameters<typeof createPortalIndexKey>[0]["data"]["portal"];
 type Revocation = { portal: Portal; id?: string; legacy: boolean; label: string };
@@ -55,7 +57,7 @@ function FeedKeysPage() {
   });
   return <div className="space-y-6">
     <PageHeader title="Portaluri cu feed" actions={<Button onClick={() => setAdding(true)}><Plus />Adaugă portal cu feed</Button>} />
-    <div className="grid gap-4 xl:grid-cols-2">{portals.map(portal => <article key={portal.portal} className="min-w-0 rounded-lg border bg-card p-5">
+    <div className="grid gap-4 xl:grid-cols-2">{portals.map(portal => <article key={portal.portal} className="panel min-w-0 rounded-[14px] p-5">
       <h2 className="flex items-center gap-2 text-lg font-semibold"><KeyRound className="size-5 text-gold-dark" />{portal.displayName ?? getPortalDefinition(portal.portal)?.display_name ?? portal.portal}</h2>
       {portal.dynamic && <div className="mt-3 flex flex-wrap gap-4 text-sm">
         <Label className="flex items-center gap-2"><Checkbox checked={portal.active} disabled={changePortal.isPending} onCheckedChange={value => changePortal.mutate({ slug: portal.portal, active: value === true })} />Activ</Label>
@@ -77,6 +79,7 @@ function FeedKeysPage() {
       </div>
       <Button className="mt-5" disabled={generate.isPending || !portal.active} onClick={() => generate.mutate(portal.portal)}><Plus />Generează cheie nouă</Button>
     </article>)}</div>
+    {!portals.length && <p className="text-muted-foreground">Niciun portal cu feed încă.</p>}
     <AddFeedPortalDialog open={adding} onOpenChange={setAdding} prefixes={portals.map(p => p.prefix)} onCreated={key => { setSecret(key); setCopied(false); refresh(); qc.invalidateQueries({ queryKey: ["dynamic-feed-registry"] }); }} />
     <Dialog open={secret !== null} onOpenChange={open => { if (!open) { setSecret(null); generate.reset(); } }}>
       <DialogContent><DialogHeader><DialogTitle>Cheia nouă</DialogTitle></DialogHeader>

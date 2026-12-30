@@ -79,7 +79,7 @@ export function assistantSuggestions(page: AssistantPage): AssistantSuggestion[]
       ? [
           { label: "Ce am de făcut azi?", message: "Ce am de făcut azi?", route: { kind: "daily" } },
           {
-            label: "Lead-uri fără follow-up",
+            label: "Lead-uri fără revenire",
             message: "Ce lead-uri nu au primit follow-up?",
             route: { kind: "chat", preset: "no_followup" },
           },

@@ -96,7 +96,7 @@ function AcpListPage() {
                     </span>
                   ) : null}
                   <StatusBadge tone={a.status === "completed" ? "success" : "neutral"}>
-                    {STATUS_LABELS[a.status] ?? a.status}
+                    {STATUS_LABELS[a.status] ?? "–"}
                   </StatusBadge>
                 </Link>
               </li>

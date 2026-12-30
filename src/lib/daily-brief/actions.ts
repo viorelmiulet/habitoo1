@@ -8,7 +8,7 @@ export type Preference = { action_key: string; ignored: boolean; snoozed_until: 
 export type ActionData = { version: 2; actions: HomeAction[]; computedAt: string; agents: { id: string; name: string }[]; isAdmin: boolean };
 /** Numele grupului afișat pe Acasă pentru fiecare tip de acțiune. */
 export const ACTION_GROUP_LABELS: Record<ActionKind,string> = {
- qualified_lead:'Lead-uri prioritare', new_lead:'Lead-uri necontactate', overdue:'Follow-up și activități restante', viewing:'Vizionări azi și mâine',
+ qualified_lead:'Lead-uri prioritare', new_lead:'Lead-uri necontactate', overdue:'Reveniri și activități restante', viewing:'Vizionări azi și mâine',
  match:'Potriviri netrimise', portal_message:'Mesaje de pe portaluri', price_review:'Prețuri de revizuit', required:'Anunțuri cu date lipsă',
  old_listing:'Anunțuri vechi fără lead-uri', owner:'Proprietari de contactat', contract:'Contracte de urmărit', collaboration:'Colaborări fără răspuns', map:'Anunțuri particulari noi',
 };
@@ -65,7 +65,7 @@ export function buildHomeActions(input: {
   const qualification=input.leadScores?.find(s=>s.lead_id===l.id);
   if(qualification?.score!==null && qualification?.score!==undefined && qualification.score>70 && qualification.score_reason) add('qualified_lead',l.id,'Contactează lead-ul prioritar',`Scor ${qualification.score}/100 · ${qualification.score_reason}`,'/app/leads',l.created_at,l.assigned_to,'Deschide lead',{search:{lead:l.id},source:l.source,entityKey});
   if(l.stage==='new' && elapsed>2 && !(l.last_interaction_at && l.last_interaction_at>l.created_at) && !touch(l.id,l.created_at,l.contact_id)) add('new_lead',l.id,'Contactează lead-ul',`Lead${l.source?` de pe ${l.source}`:''}, primit acum ${Math.floor(elapsed)} h, necontactat`,'/app/leads',l.created_at,l.assigned_to,'Deschide lead',{search:{lead:l.id},source:l.source,entityKey});
-  if(l.next_followup_at && Date.parse(l.next_followup_at)<now) add('overdue',`lead-${l.id}`,'Follow-up restant','Termenul de revenire a fost depășit.','/app/leads',l.next_followup_at,l.assigned_to,'Deschide lead',{search:{lead:l.id},entityKey});
+  if(l.next_followup_at && Date.parse(l.next_followup_at)<now) add('overdue',`lead-${l.id}`,'Revenire restantă','Termenul de revenire a fost depășit.','/app/leads',l.next_followup_at,l.assigned_to,'Deschide lead',{search:{lead:l.id},entityKey});
  }
  for(const r of input.requests.filter(owned)) if(r.status==='active' && now-Date.parse(r.created_at)>2*3600000 && !input.leads.some(l=>l.request_id===r.id) && !touch(r.id,r.created_at,r.contact_id)) add('new_lead',`request-${r.id}`,'Contactează cererea nouă',`Cerere${r.source?` de pe ${r.source}`:''}, necontactată de peste 2 h.`,`/app/requests/${r.id}`,r.created_at,r.assigned_to,'Deschide cererea',{source:r.source});
  for(const a of input.activities.filter(owned)) {

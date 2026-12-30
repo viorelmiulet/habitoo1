@@ -1,12 +1,12 @@
 import { DetailSkeleton } from "@/components/app/LoadingState";
-import { Suspense } from "react";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AppShell } from "@/components/app/AppShell";
 import { agencyNavFor } from "@/components/app/AppSidebar";
 import { SubscriptionChoiceView } from "@/components/app/SubscriptionChoiceView";
 import { ShellLoading } from "@/components/app/LoadingState";
+import { QueryError } from "@/components/app/QueryError";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
@@ -24,10 +24,17 @@ function SubscriptionPage() {
   if (isLoading) return <ShellLoading />;
   if (!user) return <Navigate to="/login" />;
   if (!canChooseSubscription(user)) return <Navigate to={user.isSuperadmin ? "/superadmin" : "/app"} />;
-  return <AppShell user={user} groups={user.orgBlocked ? [{ items: [{ label: "Alege abonamentul", to: "/abonament", icon: "abo" }] }] : agencyNavFor(true)} variant="agency"><div className="page-in mx-auto max-w-5xl">{!user.orgBlocked ? <Button asChild variant="ghost" className="mb-5"><Link to="/app"><ArrowLeft />Înapoi în aplicație</Link></Button> : null}<Suspense fallback={<DetailSkeleton />}><SubscriptionContent /></Suspense></div></AppShell>;
+  return <AppShell user={user} groups={user.orgBlocked ? [{ items: [{ label: "Alege abonamentul", to: "/abonament", icon: "abo" }] }] : agencyNavFor(true)} variant="agency"><div className="page-in mx-auto max-w-5xl">{!user.orgBlocked ? <Button asChild variant="ghost" className="mb-5"><Link to="/app"><ArrowLeft />Înapoi în aplicație</Link></Button> : null}<SubscriptionLoader /></div></AppShell>;
 }
-function SubscriptionContent() {
-  const { data } = useSuspenseQuery(choicesOptions());
+type Choices = Awaited<ReturnType<typeof getSubscriptionChoices>>;
+/** WB5: dacă planurile nu pot fi citite, pagina își păstrează cadrul și arată „Reîncearcă”, nu ecranul general de eroare. */
+function SubscriptionLoader() {
+  const query = useQuery(choicesOptions());
+  if (query.isPending) return <DetailSkeleton />;
+  if (query.isError) return <div className="panel rounded-[14px]" data-testid="page-load-error"><QueryError error={null} title="Abonamentul nu a putut fi încărcat" onRetry={() => void query.refetch()} /></div>;
+  return <SubscriptionContent data={query.data} />;
+}
+function SubscriptionContent({ data }: { data: Choices }) {
   const qc = useQueryClient();
   const submit = useServerFn(submitSubscriptionRequest);
   const cancel = useServerFn(cancelSubscriptionRequest);

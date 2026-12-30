@@ -374,7 +374,7 @@ function CalendarPage() {
     <>
       <PageHeader
         title="Calendar"
-        description="Activități, vizionări și follow-up-uri ale echipei."
+        description="Activități, vizionări și reveniri ale echipei."
         actions={
           <>
             <Tabs value={view} onValueChange={(v) => setView(v as ViewMode)} className="w-full sm:w-auto">

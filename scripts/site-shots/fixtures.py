@@ -100,6 +100,33 @@ FN = {
         "leadsPerDay": [3, 5, 2, 6, 4, 7, 4],
     },
 }
+# WB5: paginile care citesc printr-o singură operație de server (Abonament, Clipurile mele și, pentru administratorul
+# platformei, Cereri abonament, Portaluri cu feed și Portaluri API). Totul este inventat.
+def _request(i, status, plan, term, days):
+    return {"id": gen.uid(f"subreq{i}"), "organization_id": gen.uid(f"suborg{i}"), "plan": plan, "term": term, "status": status, "note": None if i % 2 else "Vrem să trecem pe plata anuală.", "rejection_reason": "Datele firmei nu erau complete." if status == "rejected" else None,
+            "requested_at": day(-days, 9, 15), "requested_by": gen.uid(f"subadmin{i}"), "resolved_at": None if status == "pending" else day(-days + 1, 10), "resolved_by": None if status == "pending" else UID, "email": None}
+FN.update({
+    "getSubscriptionChoices": {"organizationId": ORG, "organizationName": "Agenția Exemplu", "plan": "pro", "activeAgents": 4, "activeAccounts": 5, "status": "active", "legacyPricePlan": None,
+                               "requests": [{**_request(0, "pending", "unlimited", "12m", 1), "organization_id": ORG, "requested_by": UID}, {**_request(1, "approved", "pro", "12m", 9), "organization_id": ORG, "requested_by": UID}]},
+    "getGeneratedClips": {"total": 5, "items": [{"id": gen.uid(f"clip{i}"), "created_by": UID, "organization_id": ORG, "property_id": pid(i), "property_reference": f"HB-{101 + i}", "property_title": PROPS[i][0], "file_name": f"clip-exemplu-{i + 1}.mp4",
+                                                 "format": ["vertical", "square", "landscape"][i % 3], "duration_sec": [24, 30, 18, 42, 27][i], "created_at": day(-i, 14, 10 + i),
+                                                 "music_kind": ["library", "none", "own", "library", "library"][i], "music_track_id": None, "music_title": ["Dimineață liniștită (exemplu)", None, "melodia-noastra.mp3", "Pași prin oraș (exemplu)", "Lumină de seară (exemplu)"][i],
+                                                 "music_style": ["Ambiental", None, None, "Pop", "Acustic"][i], "music_artist": ["Artist Exemplu", None, None, "Trupa Exemplu", "Artist Exemplu"][i], "music_license": ["Licență de exemplu", None, None, "Licență de exemplu", None][i]} for i in range(5)]},
+    "listSubscriptionRequests": [{**_request(i, st, plan, term, i + 1), "organizationName": name, "legacyPricePlan": None, "requestedByName": admin, "organizations": {"name": name, "legacy_price_plan": None, "plan": current, "subscription_expires_at": "2027-03-31T00:00:00Z"}}
+                                 for i, (name, admin, st, plan, term, current) in enumerate([("Agenția Exemplu Nord", "Ana Exemplu", "pending", "pro", "12m", "basic"), ("Imobiliare Exemplu Sud", "Radu Exemplu", "pending", "basic", "1m", "solo"),
+                                                                                           ("Casa Exemplu", "Elena Exemplu", "approved", "unlimited", "12m", "pro"), ("Agenția Exemplu Vest", "Mihai Exemplu", "rejected", "solo", "12m", "basic")])],
+    "listPortalIndexKeys": [{"portal": slug, "prefix": prefix, "displayName": name, "dynamic": True, "active": i != 2, "showPublic": i == 0, "xmlEnabled": i == 1, "propertybookXmlEnabled": False,
+                             "indexUrl": f"https://www.exemplu.invalid/api/public/feed/{slug}/index/{{indexKey}}",
+                             "keys": [] if i == 2 else [{"id": gen.uid(f"ikey{i}"), "prefix": prefix, "last4": f"e{i}x4", "status": "active", "created_at": day(-20, 9), "last_used_at": day(-i, 7, 30) if i == 0 else None}], "legacy": None}
+                            for i, (slug, prefix, name) in enumerate([("portal-exemplu-unu", "pe1", "Portal Exemplu Unu"), ("portal-exemplu-doi", "pe2", "Portal Exemplu Doi"), ("portal-exemplu-trei", "pe3", "Portal Exemplu Trei")])],
+    "listPartnerPortals": {"portals": [{"slug": slug, "display_name": name, "key_prefix": slug[:3], "website": "https://exemplu.invalid", "logo_path": None, "xml_enabled": False, "propertybook_xml_enabled": False, "active": i != 2, "show_public": False,
+                                        "integration_mode": mode, "rate_limit_per_minute": 120} for i, (slug, name, mode) in enumerate([("partener-exemplu-unu", "Partener Exemplu Unu", "api"), ("partener-exemplu-doi", "Partener Exemplu Doi", "both"), ("partener-exemplu-trei", "Partener Exemplu Trei", "feed")])],
+                           "keys": [{"id": gen.uid(f"akey{i}"), "portal": ["partener-exemplu-unu", "partener-exemplu-doi"][i], "prefix": ["par_test", "par_live"][i], "last4": f"x{i}y9", "environment": ["test", "live"][i], "status": "active", "created_at": day(-12, 9), "last_used_at": day(-i, 8) if i == 0 else None} for i in range(2)]},
+    "listPartnerApiLogs": {"total": 3, "rows": [{"id": gen.uid(f"alog{i}"), "request_id": f"req-exemplu-{i}", "portal": "partener-exemplu-unu", "key_prefix": "par_test", "method": ["GET", "POST", "GET"][i], "path": ["/api/public/partner/v1/listings", "/api/public/partner/v1/leads", "/api/public/partner/v1/agencies"][i],
+                                                 "status": [200, 201, 429][i], "duration_ms": [84, 132, 12][i], "rate_check_failed": False, "created_at": day(0, 9 - i, 5)} for i in range(3)]},
+    "partnerWebhookOverview": {"webhook": None, "deliveries": {"data": [], "total": 0}}, "partnerSandboxActivity": [],
+})
+
 def table(name, select, query):
     if name == "profiles": return TABLES["profiles"] if "id" in query else TEAM
     rows = CURATED.get(name)

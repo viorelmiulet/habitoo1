@@ -124,7 +124,7 @@ describe("bula asistentului AI", () => {
 
   it("sugestiile diferă pe Acasă, proprietate și lead", async () => {
     await openOn("/app");
-    expect(suggestions()).toEqual(["Ce am de făcut azi?", "Lead-uri fără follow-up"]);
+    expect(suggestions()).toEqual(["Ce am de făcut azi?", "Lead-uri fără revenire"]);
     unmountAll();
     resetAssistantStore();
     await openOn(`/app/properties/${PROPERTY}`);
@@ -209,7 +209,7 @@ describe("bula asistentului AI", () => {
       run: { id: "run-1", approved: true, execution: { ok: true, message: "Follow-up creat." } },
     });
     await openOn("/app");
-    await click("Lead-uri fără follow-up");
+    await click("Lead-uri fără revenire");
     expect(m.send).toHaveBeenCalledTimes(1);
     expect(m.send).toHaveBeenCalledWith({ data: expect.objectContaining({ message: "Ce lead-uri nu au primit follow-up?", home: true, shortcut: "no_followup" }) });
     expect(m.ask).not.toHaveBeenCalled();
@@ -266,7 +266,7 @@ describe("HA1: conversația ținută minte", () => {
   it("întrebarea următoare merge în aceeași conversație, pe orice rută, până la „Conversație nouă”", async () => {
     m.send.mockResolvedValue({ status: "ok", answer: "Trei sarcini.", warnings: [], conversationId: CONVERSATION });
     await openOn("/app");
-    await click("Lead-uri fără follow-up");
+    await click("Lead-uri fără revenire");
     expect(m.send).toHaveBeenCalledWith({ data: expect.objectContaining({ conversationId: null, shortcut: "no_followup" }) });
     expect(window.localStorage.getItem("habi:conversation")).toBe(CONVERSATION);
     await click("Ce am de făcut azi?");
