@@ -149,7 +149,7 @@ export const superadminNav: NavGroup[] = [
   { title: "Comunicare", items: [
     { label: "Email", to: "/superadmin/mail", icon: "env" },
     { label: "Campanii email", to: "/superadmin/campanii-email", icon: "cam" },
-    { label: "Comunicări", to: "/superadmin/comunicari", icon: "meg" },
+    { label: "Newsletter", to: "/superadmin/comunicari", icon: "meg" },
     { label: "Reclame", to: "/superadmin/reclame", icon: "rec" },
     { label: "Blog", to: "/superadmin/blog", icon: "blo" },
     { label: "Noutăți", to: "/superadmin/noutati", icon: "nou" },

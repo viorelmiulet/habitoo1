@@ -1,4 +1,4 @@
-/** SuperAdmin → Comunicări: emailuri către agențiile cu cont Habitoo (NL1). Separat de modulul Outreach. */
+/** SuperAdmin → Newsletter: e-mailuri către agențiile cu cont Habitoo (NL1). Separat de modulul Outreach. */
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Megaphone, Plus } from "lucide-react";
@@ -12,7 +12,7 @@ import { toastError } from "@/lib/errors";
 import { ANNOUNCEMENTS_KEY, ANNOUNCEMENT_STATUS_LABELS, categoryLabel, formatBucharest } from "@/lib/announcements/content";
 
 export const Route = createFileRoute("/_authenticated/superadmin/comunicari/")({
-  head: () => appHead("Habitoo CRM — comunicări către agenții"),
+  head: () => appHead("Habitoo CRM — newsletter către agenții"),
   component: AnnouncementsPage,
 });
 
@@ -40,21 +40,21 @@ function AnnouncementsPage() {
     onError: (e) => toastError(e),
   });
   const when = (a: { status: string; scheduled_at: string | null; started_at: string | null; created_at: string }) =>
-    a.status === "scheduled" ? `Programată: ${formatBucharest(a.scheduled_at)}`
-      : a.status === "draft" ? `Creată: ${formatBucharest(a.created_at)}` : `Trimisă: ${formatBucharest(a.started_at)}`;
+    a.status === "scheduled" ? `Programat: ${formatBucharest(a.scheduled_at)}`
+      : a.status === "draft" ? `Creat: ${formatBucharest(a.created_at)}` : `Trimis: ${formatBucharest(a.started_at)}`;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Comunicări"
-        description="Emailuri către agențiile cu cont Habitoo: funcții noi, portaluri noi, mentenanță, anunțuri importante."
-        actions={<Button onClick={() => create.mutate()} disabled={create.isPending}><Plus className="size-4" />Comunicare nouă</Button>}
+        title="Newsletter"
+        description="E-mailuri către agențiile cu cont Habitoo: versiuni noi, portaluri noi, sfaturi, mentenanță și anunțuri importante."
+        actions={<Button onClick={() => create.mutate()} disabled={create.isPending}><Plus className="size-4" />Newsletter nou</Button>}
       />
       {q.isLoading ? <InlineLoading /> : q.error ? <QueryError error={q.error} onRetry={() => q.refetch()} /> : q.data?.length ? (
         <div className="overflow-x-auto rounded-xl border border-border">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-border text-muted-foreground">
-              <tr><th className="p-3">Comunicare</th><th className="p-3">Stare</th><th className="p-3 text-right">Destinatari</th><th className="p-3 text-right">Trimise</th><th className="p-3 text-right">Eșuate</th></tr>
+              <tr><th className="p-3">Newsletter</th><th className="p-3">Stare</th><th className="p-3 text-right">Destinatari</th><th className="p-3 text-right">Trimise</th><th className="p-3 text-right">Eșuate</th></tr>
             </thead>
             <tbody>
               {q.data.map((a) => (
@@ -75,7 +75,7 @@ function AnnouncementsPage() {
           </table>
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-3 py-20 text-muted-foreground"><Megaphone className="size-10" /><p>Nicio comunicare încă.</p></div>
+        <div className="flex flex-col items-center gap-3 py-20 text-muted-foreground"><Megaphone className="size-10" /><p>Niciun newsletter încă.</p></div>
       )}
     </div>
   );
