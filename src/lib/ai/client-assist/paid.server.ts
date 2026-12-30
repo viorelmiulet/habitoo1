@@ -15,7 +15,8 @@ export async function paidClientAnalysis<T>(organizationId: string, userId: stri
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { writeAiUsage } = await import("../usage/tracking.server");
   const provider = resolveAiProvider("standard");
-  if (!provider || provider.id !== "gemini") throw new Error("Gemini nu este configurat.");
+  // Muse pornit (MU1) are tot Gemini în spate, ca rezervă și pentru înregistrările audio.
+  if (!provider || (provider.id !== "gemini" && provider.id !== "muse")) throw new Error("Gemini nu este configurat.");
   const start = Date.now();
   return withAiCredits({ organizationId, userId }, "text_standard", async () => {
     const { withAiProviderFallback } = await import("../providers/fallback.server");

@@ -32,9 +32,10 @@ export async function scanIdentityCore(ctx: { supabase: SupabaseClient<Database>
   });
   const org = scope.organizationId;
 
-  const { resolveAiProvider } = await import("@/lib/ai/providers/registry.server");
+  // Actele de identitate rămân mereu pe Gemini, indiferent de furnizorul de text ales (MU1).
+  const { resolveContractAiProvider } = await import("@/lib/ai/providers/registry.server");
   // Citire din imagini: clasa „standard”.
-  const primary = resolveAiProvider("standard");
+  const primary = resolveContractAiProvider("standard");
   if (!primary) return { state: "not_configured", message: "Citirea automată nu este disponibilă. Completează manual." };
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

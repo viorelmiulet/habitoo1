@@ -216,3 +216,46 @@ infrastructură: interfață → server function autentificată → AI Gateway �
   card de aprobare care arată valoarea actuală → valoarea nouă.
 - **Limitări**: fără outreach, fără modificări ACP, fără streaming; ACP rămâne
   sursa deterministă de adevăr și nu este atins de agent.
+
+## 11. Furnizorul de text: Gemini sau Muse (MU1)
+
+Funcțiile AI de text trec prin `src/lib/ai/providers/registry.server.ts`. Superadminul alege furnizorul din
+SuperAdmin → AI → „Modele AI”: **Gemini** (implicit) sau **Muse**, prin Meta Model API.
+
+| Ce | Unde |
+| --- | --- |
+| Furnizorul Muse (`https://api.meta.ai/v1`, Chat Completions) | `providers/muse.server.ts`, citirea pe bucăți în `providers/muse.stream.ts` |
+| Modelele acceptate și regulile setării | `providers/models.ts` (`MUSE_STANDARD_MODELS`, `museModelProblem`, `textProviderChange`) |
+| Regula contractelor | `providers/contract-rule.ts` |
+| Alegerea la apel | `resolveAiProvider`, `resolveContractAiProvider`, `resolveGeminiTextProvider` |
+| Setarea | `ai_model_settings.text_provider`, `muse_model`, `muse_tested_model`, `muse_tested_at` |
+
+Reguli:
+
+- Cheia este numai secretul de server `META_MODEL_API_KEY`. Nu apare în cod, jurnal, răspunsuri sau audit;
+  interfața află doar dacă există.
+- Se acceptă numai modelele din nivelul Standard, unde Meta declară că nu folosește conținutul la antrenare:
+  `muse-spark-1.3` (implicit), `muse-spark-1.2`, `muse-ember-1.1`. Orice nume cu „contributor” și orice model din
+  afara listei este refuzat la salvare, la test și la apel; baza de date refuză și ea „contributor”.
+- Muse se pornește numai cu cheie și cu un test reușit pentru modelul ales. Schimbarea se scrie în jurnalul de audit
+  (`platform.ai_text_provider_changed`) și se aplică în cel mult 60 de secunde (cache-ul setărilor), fără publicare.
+- Cu Muse oprit sau fără cheie, `resolveAiProvider` întoarce exact lanțul dinainte (Gemini, cu rezerva lui).
+- Cu Muse pornit, Gemini este rezerva, după aceleași reguli ca până acum (`shouldUseAiFallback`): erori trecătoare
+  (limită de timp, 429, 5xx) și model indisponibil (404). Cererea greșită, cheia refuzată și plata (400, 401, 402, 403)
+  nu trec pe rezervă.
+- Contractele și actele de identitate rămân mereu pe Gemini: `contract_translation`, `id_document_vision` și orice
+  funcție nouă de contract folosesc `resolveContractAiProvider`; un test caută orice apel direct. La căderea Gemini
+  rămâne rezerva lui Gemini, niciodată Muse.
+- În Habi, apelul sau rezultatul unui instrument de contract (`isContractTool`, azi `find_contracts`) nu pleacă la
+  Muse: cererea este oprită înainte de trimitere (`AiProviderRerouteError`) și întrebarea se reia de la capăt pe
+  Gemini. O conversație care a folosit deja un asemenea instrument continuă pe Gemini (`conversationUsedContracts`).
+- Căutarea Google (descrierile de ansambluri) și înregistrările audio merg direct la Gemini și cu Muse pornit.
+- Ce se trimite la Muse, după documentația Meta: `reasoning_effort` mic (`low`, sau nivelul cerut de apelant),
+  `max_completion_tokens` cu rezervă pentru raționament, `tools` fără `tool_choice` (doar „auto” este acceptat;
+  „fără instrumente” = cerere fără `tools`), `response_format` cu schemă JSON când apelantul dă `responseSchema`,
+  imagini ca `image_url` și PDF ca `file`, `stream` cu `stream_options.include_usage`. Nu se trimit `temperature`,
+  `top_p`, `stop`, `n`, `logprobs` sau penalizări.
+- Semnăturile de raționament Gemini nu se trimit la Muse, iar Muse nu emite unele de retrimis. Istoricul dintre
+  întrebări este text, deci o conversație continuă pe celălalt furnizor; în interiorul unei întrebări, trecerea pe
+  rezervă reia totul de la capăt.
+- Imaginile, planurile, clipurile, vocea și muzica nu țin de această setare.

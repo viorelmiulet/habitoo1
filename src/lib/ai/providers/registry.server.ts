@@ -4,13 +4,23 @@
  * Principal: Gemini (`GEMINI_API_KEY`). Rezervă: Mistral (`MISTRAL_API_KEY`),
  * folosită doar la erori tranzitorii, prin `withAiProviderFallback`.
  * Modelele se aleg din SuperAdmin → AI („Modele AI”), cu cache de 60 s.
+ *
+ * MU1: când superadminul pornește Muse (Meta Model API), funcțiile de text îl folosesc pe el, cu Gemini ca rezervă.
+ * Contractele și actele rămân mereu pe Gemini (`resolveContractAiProvider`, `contract-rule.ts`). Cu Muse oprit
+ * sau fără cheia `META_MODEL_API_KEY`, `resolveAiProvider` întoarce exact furnizorul dinainte.
  */
-import type { AIProvider } from "./types";
+import { AiProviderRerouteError, type AIProvider } from "./types";
+import { contractDataReason } from "./contract-rule";
+import { createMuseProvider, museCannotServe } from "./muse.server";
 import { createGeminiProvider } from "./gemini.server";
 import { createMistralProvider } from "./mistral.server";
 import {
   AI_MODEL_DEFAULTS,
   normalizeAiModelSettings,
+  normalizeAiTextProvider,
+  museModelProblem,
+  AI_TEXT_PROVIDER_DEFAULTS,
+  type AiTextProviderSettings,
   type AiModelClass,
   type AiModelSettings,
   type AiModelSlot,
@@ -19,7 +29,9 @@ import {
 export type { AiModelClass, AiModelSettings, AiModelSlot } from "./models";
 export { AI_MODEL_DEFAULTS } from "./models";
 
-export type AiProviderId = "gemini" | "mistral";
+export type AiProviderId = "gemini" | "mistral" | "muse";
+/** Modelele pe clase plus furnizorul de text ales. */
+export type AiRuntimeSettings = AiModelSettings & AiTextProviderSettings;
 
 export type AiProviderStatus = {
   configured: boolean;
@@ -39,22 +51,23 @@ export type AiProviderStatus = {
 
 export const AI_MODEL_SETTINGS_TTL_MS = 60_000;
 
-type Loader = () => Promise<Partial<Record<AiModelSlot, string | null>> | null>;
+type Loaded = Partial<Record<AiModelSlot, string | null>> & { textProvider?: string | null; museModel?: string | null };
+type Loader = () => Promise<Loaded | null>;
 
-async function defaultLoader(): Promise<Partial<Record<AiModelSlot, string | null>> | null> {
+async function defaultLoader(): Promise<Loaded | null> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("ai_model_settings")
-    .select("fast_model,standard_model,fallback_model")
+    .select("fast_model,standard_model,fallback_model,text_provider,muse_model")
     .eq("id", true)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  return { fast: data.fast_model, standard: data.standard_model, fallback: data.fallback_model };
+  return { fast: data.fast_model, standard: data.standard_model, fallback: data.fallback_model, textProvider: data.text_provider, museModel: data.muse_model };
 }
 
 let loader: Loader = defaultLoader;
-let cache: { at: number; value: AiModelSettings } | null = null;
+let cache: { at: number; value: AiRuntimeSettings } | null = null;
 
 /** Doar pentru teste: înlocuiește citirea din baza de date. */
 export function setAiModelSettingsLoader(next: Loader | null): void {
@@ -67,21 +80,44 @@ export function invalidateAiModelSettingsCache(): void {
 }
 
 /** Modelele active (cele salvate sau implicite), din cache sau din DB. */
-export async function loadAiModelSettings(): Promise<AiModelSettings> {
+export async function loadAiModelSettings(): Promise<AiRuntimeSettings> {
   if (cache && Date.now() - cache.at < AI_MODEL_SETTINGS_TTL_MS) return cache.value;
-  let value: AiModelSettings;
+  let value: AiRuntimeSettings;
   try {
-    value = normalizeAiModelSettings(await loader());
+    const raw = await loader();
+    value = { ...normalizeAiModelSettings(raw), ...normalizeAiTextProvider(raw) };
   } catch (error) {
     console.error("[ai] model settings unavailable, using defaults", (error as Error)?.message ?? "");
-    value = { ...AI_MODEL_DEFAULTS };
+    // Fără setări citite, furnizorul rămâne Gemini.
+    value = { ...AI_MODEL_DEFAULTS, ...AI_TEXT_PROVIDER_DEFAULTS };
   }
   cache = { at: Date.now(), value };
   return value;
 }
 
-function cachedSettings(): AiModelSettings {
-  return cache?.value ?? { ...AI_MODEL_DEFAULTS };
+function cachedSettings(): AiRuntimeSettings {
+  return cache?.value ?? { ...AI_MODEL_DEFAULTS, ...AI_TEXT_PROVIDER_DEFAULTS };
+}
+
+function museKey(): string | null {
+  return process.env["META_MODEL_API_KEY"]?.trim() || null;
+}
+
+/** Cheia Meta există pe server (niciodată valoarea ei). */
+export const isMuseConfigured = (): boolean => Boolean(museKey());
+
+/** Muse este pornit și modelul lui este unul acceptat (nivelul Standard). */
+function museActive(settings: AiRuntimeSettings): boolean {
+  if (settings.textProvider !== "muse") return false;
+  const problem = museModelProblem(settings.museModel);
+  if (problem) console.error(`[ai] muse oprit la apel: ${problem}`);
+  return !problem;
+}
+
+/** Furnizorul Muse pentru butonul „Testează”; null fără cheie. */
+export function createMuseTestProvider(model: string): AIProvider | null {
+  const key = museKey();
+  return key ? createMuseProvider(key, model) : null;
 }
 
 function geminiKey(): string | null {
@@ -156,6 +192,70 @@ export function isAiConfigured(): boolean {
  * MiniMax nu mai este folosit pentru text.
  */
 export function resolveAiProvider(modelClass: AiModelClass = "standard"): AIProvider | null {
+  const gemini = geminiChain(modelClass);
+  const key = museKey();
+  // Fără cheia Meta sau fără Gemini (rezerva obligatorie a lui Muse) nimic nu se schimbă.
+  if (!gemini || gemini.id !== "gemini" || !key) return gemini;
+  return museFirst(gemini, key);
+}
+
+/**
+ * Furnizorul pentru contracte și acte de identitate: întotdeauna lanțul Gemini de azi, indiferent de setări.
+ * La căderea Gemini rămâne rezerva lui de până acum; Muse nu intră niciodată aici.
+ */
+export function resolveContractAiProvider(modelClass: AiModelClass = "standard"): AIProvider | null {
+  return geminiChain(modelClass);
+}
+
+/** Funcțiile care merg doar cu Gemini din motive tehnice (înregistrări audio). */
+export function resolveGeminiTextProvider(modelClass: AiModelClass = "standard"): AIProvider | null {
+  return geminiChain(modelClass);
+}
+
+/**
+ * Muse întâi, Gemini rezervă. Alegerea se face la fiecare apel, din setările citite (cache 60 s), deci pornirea și
+ * oprirea se aplică fără publicare. Cu Muse oprit, apelul merge neschimbat la furnizorul de până acum.
+ */
+function museFirst(gemini: AIProvider, key: string): AIProvider {
+  const first = cachedSettings();
+  let used: AIProvider = museActive(first) ? createMuseProvider(key, first.museModel) : gemini;
+  return {
+    get id() {
+      return used.id;
+    },
+    get model() {
+      return used.model;
+    },
+    supportsTools: true,
+    // Rezerva lui Muse este Gemini; cu Muse oprit rămâne rezerva de azi a lui Gemini.
+    get fallback() {
+      return used.id === "muse" ? gemini : gemini.fallback;
+    },
+    async generate(request) {
+      const settings = await loadAiModelSettings();
+      if (!museActive(settings)) {
+        used = gemini;
+        return gemini.generate(request);
+      }
+      // Marcată de apelant ca date de contract, sau ceva ce Muse nu are (căutare Google, fișier audio): direct la Gemini.
+      if (request.contractData || museCannotServe(request)) {
+        used = gemini;
+        return gemini.generate(request);
+      }
+      used = createMuseProvider(key, settings.museModel);
+      // Un instrument de contract chemat în acest răspuns: rezultatul lui nu pleacă la Muse, întrebarea se reia pe Gemini.
+      const reason = contractDataReason(request);
+      if (reason) {
+        console.error(`[ai] muse: cererea se reia pe Gemini (${reason})`);
+        throw new AiProviderRerouteError(reason);
+      }
+      return used.generate(request);
+    },
+  };
+}
+
+/** Lanțul de text dinainte de MU1: Gemini cu rezerva lui (Mistral sau modelul Gemini de rezervă). */
+function geminiChain(modelClass: AiModelClass): AIProvider | null {
   const gKey = geminiKey();
   const mKey = mistralKey();
   const fallback = mKey

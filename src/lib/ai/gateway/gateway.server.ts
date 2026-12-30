@@ -63,6 +63,7 @@ import {
   touchConversation,
 } from "../memory/conversation.server";
 import { buildConversationHistory } from "../memory/history";
+import { conversationUsedContracts } from "../providers/contract-rule";
 import { AiTracer, newTraceId } from "../tracing/trace";
 import { writeTraceEvents } from "../tracing/trace.server";
 import { runCoordinator, HABITOO_COORDINATOR } from "../agent/coordinator.server";
@@ -436,6 +437,11 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
   // Erorile afișate în locul unui răspuns nu sunt parte din discuție: modelul nu le primește.
   const usable = stored.filter((row) => !row.failed);
   const history = buildConversationHistory(retried ? usable.slice(0, -1) : usable);
+  // MU1 — o conversație care a citit deja contracte continuă pe Gemini: răspunsurile ei pot conține date din ele.
+  if (conversationUsedContracts(usable)) {
+    const { resolveContractAiProvider } = await import("../providers/registry.server");
+    provider = resolveContractAiProvider(GATEWAY_AI_MODEL_CLASS) ?? provider;
+  }
 
   const page: AiPageContext = {
     kind: request.propertyId ? "property" : request.leadId ? "lead" : request.contactId ? "contact" : request.home ? "home" : "other",

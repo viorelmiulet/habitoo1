@@ -6,7 +6,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { savedOrReported } from "./reliability/saved";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { AI_MODEL_DEFAULTS, AI_MODEL_NAME_PATTERN, type AiModelSlot } from "./providers/models";
+import { AI_MODEL_DEFAULTS, AI_MODEL_NAME_PATTERN, MUSE_DEFAULT_MODEL, MUSE_STANDARD_MODELS, textProviderChange, type AiModelSlot, type AiTextProvider } from "./providers/models";
 import { AI_MEDIA_MODEL_DEFAULTS, AI_MEDIA_MODEL_NAME_PATTERN, normalizeAiMediaModelSettings, type AiMediaModelSlot } from "./media/models";
 import type { GeminiQuotaRefusal } from "./media/gemini-quota";
 
@@ -16,6 +16,8 @@ export type AiModelSettingsView = {
   falConfigured: boolean;
   geminiConfigured: boolean;
   mistralConfigured: boolean;
+  /** MU1 — furnizorul de text și starea lui Muse; cheia nu se întoarce niciodată, doar dacă există. */
+  text: { provider: AiTextProvider; museModel: string; museDefault: string; museModels: readonly string[]; museConfigured: boolean; museTestedModel: string | null; museTestedAt: string | null };
   /** Ultimul refuz de cotă Gemini din ultimele 7 zile, pentru modelul fiecărui slot de imagini. */
   quotaRefusals: Partial<Record<"image" | "floor_plan", GeminiQuotaRefusal>>;
 };
@@ -34,7 +36,7 @@ export const getAiModelSettings = createServerFn({ method: "GET" })
     await assertSuperadmin(context);
     const { data } = await context.supabase
       .from("ai_model_settings")
-      .select("fast_model,standard_model,fallback_model,image_model,video_model,voice_model,floor_plan_model")
+      .select("fast_model,standard_model,fallback_model,image_model,video_model,voice_model,floor_plan_model,text_provider,muse_model,muse_tested_model,muse_tested_at")
       .eq("id", true)
       .maybeSingle();
     const effective = normalizeAiMediaModelSettings({ image: data?.image_model, floor_plan: data?.floor_plan_model });
@@ -56,6 +58,15 @@ export const getAiModelSettings = createServerFn({ method: "GET" })
       falConfigured: Boolean(process.env["FAL_KEY"]?.trim()),
       geminiConfigured: Boolean(process.env["GEMINI_API_KEY"]?.trim()),
       mistralConfigured: Boolean(process.env["MISTRAL_API_KEY"]?.trim()),
+      text: {
+        provider: data?.text_provider === "muse" ? "muse" : "gemini",
+        museModel: data?.muse_model ?? "",
+        museDefault: MUSE_DEFAULT_MODEL,
+        museModels: MUSE_STANDARD_MODELS,
+        museConfigured: Boolean(process.env["META_MODEL_API_KEY"]?.trim()),
+        museTestedModel: data?.muse_tested_model ?? null,
+        museTestedAt: data?.muse_tested_at ?? null,
+      },
     };
   });
 
@@ -71,14 +82,22 @@ const mediaField = z
   .max(150)
   .refine((v) => v === "" || (AI_MEDIA_MODEL_NAME_PATTERN.test(v) && !v.includes("..")), "Numele modelului nu este valid.");
 
-const saveSchema = z.object({ fast: modelField, standard: modelField, fallback: modelField, image: mediaField, video: mediaField, voice: mediaField, floor_plan: mediaField });
+const saveSchema = z.object({
+  fast: modelField, standard: modelField, fallback: modelField, image: mediaField, video: mediaField, voice: mediaField, floor_plan: mediaField,
+  // MU1 — lipsă = neschimbat.
+  textProvider: z.enum(["gemini", "muse"]).optional(),
+  museModel: modelField.optional(),
+});
 
 export const saveAiModelSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => saveSchema.parse(input))
   .handler(async ({ data, context }): Promise<{ ok: true }> => {
     await assertSuperadmin(context);
+    const { data: current } = await context.supabase.from("ai_model_settings").select("text_provider,muse_model,muse_tested_model").eq("id", true).maybeSingle();
+    const text = textProviderChange(data, current, Boolean(process.env["META_MODEL_API_KEY"]?.trim()));
     const values = {
+      ...text.values,
       fast_model: data.fast || null,
       standard_model: data.standard || null,
       fallback_model: data.fallback || null,
@@ -98,6 +117,15 @@ export const saveAiModelSettings = createServerFn({ method: "POST" })
       entity: "ai_model_settings",
       new_values: values,
     } as never), {});
+    if (text.changed) {
+      await savedOrReported("audit.ai_text_provider_changed", () => supabaseAdmin.from("audit_logs").insert({
+        actor_id: context.userId,
+        action: "platform.ai_text_provider_changed",
+        entity: "ai_model_settings",
+        old_values: { text_provider: current?.text_provider ?? "gemini", muse_model: current?.muse_model ?? null },
+        new_values: text.values,
+      } as never), {});
+    }
     const { invalidateAiModelSettingsCache } = await import("./providers/registry.server");
     invalidateAiModelSettingsCache();
     const { invalidateAiMediaModelSettingsCache } = await import("./media/model-settings.server");
@@ -106,6 +134,7 @@ export const saveAiModelSettings = createServerFn({ method: "POST" })
   });
 
 const testSchema = z.union([
+  z.object({ slot: z.literal("muse"), model: modelField }),
   z.object({ slot: z.enum(["fast", "standard", "fallback"]), model: modelField }),
   z.object({ slot: z.enum(["image", "video", "voice", "floor_plan"]), model: mediaField }),
 ]);
@@ -115,6 +144,17 @@ export const testAiModel = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => testSchema.parse(input))
   .handler(async ({ data, context }): Promise<{ ok: boolean; message: string }> => {
     await assertSuperadmin(context);
+    if (data.slot === "muse") {
+      const { runMuseModelTest } = await import("./providers/model-test.server");
+      const result = await runMuseModelTest(data.model);
+      // Numai un test reușit se ține minte: fără el, Muse nu poate fi pornit pentru acest model.
+      if (result.ok) {
+        const { error } = await context.supabase.from("ai_model_settings")
+          .upsert({ id: true, muse_tested_model: result.model, muse_tested_at: new Date().toISOString() }, { onConflict: "id" });
+        if (error) return { ok: false, message: "Testul a reușit, dar nu a putut fi înregistrat. Încearcă din nou." };
+      }
+      return { ok: result.ok, message: result.message };
+    }
     if (data.slot === "image" || data.slot === "video" || data.slot === "voice" || data.slot === "floor_plan") {
       const { runAiMediaModelTest } = await import("./media/model-test.server");
       return runAiMediaModelTest(data.slot, data.model);

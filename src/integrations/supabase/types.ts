@@ -1568,7 +1568,11 @@ export type Database = {
           floor_plan_model: string | null
           id: boolean
           image_model: string | null
+          muse_model: string | null
+          muse_tested_at: string | null
+          muse_tested_model: string | null
           standard_model: string | null
+          text_provider: string
           updated_at: string
           updated_by: string | null
           video_model: string | null
@@ -1581,7 +1585,11 @@ export type Database = {
           floor_plan_model?: string | null
           id?: boolean
           image_model?: string | null
+          muse_model?: string | null
+          muse_tested_at?: string | null
+          muse_tested_model?: string | null
           standard_model?: string | null
+          text_provider?: string
           updated_at?: string
           updated_by?: string | null
           video_model?: string | null
@@ -1593,7 +1601,11 @@ export type Database = {
           floor_plan_model?: string | null
           id?: boolean
           image_model?: string | null
+          muse_model?: string | null
+          muse_tested_at?: string | null
+          muse_tested_model?: string | null
           standard_model?: string | null
+          text_provider?: string
           updated_at?: string
           updated_by?: string | null
           video_model?: string | null

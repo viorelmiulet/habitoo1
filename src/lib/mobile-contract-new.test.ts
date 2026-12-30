@@ -16,7 +16,7 @@ vi.mock("@/lib/contracts/crypto.server", () => ({
   decryptPii: (value: string | null) => (value ? "valoare-din-fisa" : null),
 }));
 vi.mock("@/lib/contracts/translation.server", () => ({ realTranslationDeps: () => mocks.translation.current }));
-vi.mock("@/lib/ai/providers/registry.server", () => ({ resolveAiProvider: () => mocks.provider.current }));
+vi.mock("@/lib/ai/providers/registry.server", () => ({ resolveAiProvider: () => mocks.provider.current, resolveContractAiProvider: () => mocks.provider.current }));
 vi.mock("@/lib/ai/providers/fallback.server", () => ({
   withAiProviderFallback: async (primary: unknown, run: (provider: unknown) => Promise<unknown>) => ({ result: await run(primary) }),
 }));

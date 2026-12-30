@@ -60,3 +60,46 @@ it("fără niciun refuz nu arată nimic", async () => {
   expect(notes()).toHaveLength(0);
   expect(host.textContent).not.toContain("refuz de cotă");
 });
+
+/* MU1 — furnizorul de text: Gemini sau Muse. */
+const text = (over: Record<string, unknown> = {}) => ({
+  provider: "gemini", museModel: "", museDefault: "muse-spark-1.3", museModels: ["muse-spark-1.3", "muse-spark-1.2", "muse-ember-1.1"],
+  museConfigured: false, museTestedModel: null, museTestedAt: null, ...over,
+});
+const radio = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('[data-testid="ai-text-provider"] [role="radio"]')].find((b) => b.textContent === name)!;
+const click = async (el: Element) => { await act(async () => { el.dispatchEvent(new MouseEvent("click", { bubbles: true })); }); await act(async () => { await new Promise((r) => setTimeout(r, 20)); }); };
+
+it("fără cheie, Muse nu se poate alege; cardul spune că actele și contractele rămân pe Gemini", async () => {
+  fns.load.mockResolvedValue({ ...view({}), text: text() });
+  await show();
+  expect(radio("Gemini").getAttribute("aria-checked")).toBe("true");
+  expect(radio("Muse").disabled).toBe(true);
+  const box = host.querySelector('[data-testid="ai-text-provider"]')!;
+  expect(box.textContent).toContain("Cheia Muse · neconfigurată");
+  expect(box.querySelector('[data-testid="ai-muse-blocked"]')?.textContent).toContain("Cheia Meta Model API nu este configurată.");
+  expect(box.textContent).toContain("Actele de identitate și contractele rămân întotdeauna pe Gemini");
+});
+
+it("cu cheie, Muse se poate alege numai după un test reușit al modelului; salvarea trimite alegerea", async () => {
+  fns.load.mockResolvedValue({ ...view({}), text: text({ museConfigured: true }) });
+  fns.test.mockResolvedValue({ ok: true, message: "OK · muse-spark-1.3" });
+  fns.save.mockResolvedValue({ ok: true });
+  await show();
+  expect(radio("Muse").disabled).toBe(true);
+  expect(host.querySelector('[data-testid="ai-muse-blocked"]')?.textContent).toContain("Testează întâi modelul „muse-spark-1.3”.");
+  fns.load.mockResolvedValue({ ...view({}), text: text({ museConfigured: true, museTestedModel: "muse-spark-1.3", museTestedAt: "2026-12-30T19:00:00Z" }) });
+  await click(host.querySelector("#ai-model-muse")!.parentElement!.querySelector("button")!);
+  expect(fns.test).toHaveBeenCalledWith({ data: { slot: "muse", model: "" } });
+  expect(radio("Muse").disabled).toBe(false);
+  await click(radio("Muse"));
+  await click([...host.querySelectorAll("button")].find((b) => b.textContent?.includes("Salvează modelele"))!);
+  expect(fns.save.mock.calls[0]![0]).toEqual({ data: { ...empty, textProvider: "muse", museModel: "" } });
+});
+
+it("un model „contributor” scris în câmp ține Muse blocat, cu motivul afișat", async () => {
+  fns.load.mockResolvedValue({ ...view({}), text: text({ museConfigured: true, museModel: "muse-spark-1.3-contributor", museTestedModel: "muse-spark-1.3-contributor" }) });
+  await show();
+  expect(radio("Muse").disabled).toBe(true);
+  expect(host.querySelector('[data-testid="ai-muse-blocked"]')?.textContent).toContain("nivelul Contributor");
+});
+

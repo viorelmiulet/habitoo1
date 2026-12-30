@@ -69,6 +69,13 @@ export type AiGenerateRequest = {
    * rezultatul întors rămâne același, cu textul întreg.
    */
   onText?: (delta: string) => void;
+  /**
+   * MU1 — răspuns constrâns la o schemă JSON, acolo unde furnizorul o poate impune (Muse: `response_format`).
+   * Un furnizor care nu o cunoaște o ignoră; apelantul verifică oricum JSON-ul primit.
+   */
+  responseSchema?: { name: string; schema: Record<string, unknown> };
+  /** MU1 — cererea poartă date de contract sau de act: rămâne pe Gemini (`contract-rule.ts`). */
+  contractData?: boolean;
 };
 
 export type AiGenerateResult = {
@@ -114,6 +121,18 @@ export class AiProviderError extends Error {
   ) {
     super(message);
     this.name = "AiProviderError";
+  }
+}
+
+/**
+ * MU1 — cererea nu are voie sau nu poate fi servită de furnizorul ales (date de contract, căutare Google, fișier
+ * neacceptat). Nimic nu a plecat la furnizor; `withAiProviderFallback` reia întrebarea de la capăt pe Gemini,
+ * exact ca la un model indisponibil (404), fără reîncercări pe același furnizor.
+ */
+export class AiProviderRerouteError extends AiProviderError {
+  constructor(readonly reason: string) {
+    super("Cererea se reia pe Gemini.", 404, false);
+    this.name = "AiProviderRerouteError";
   }
 }
 

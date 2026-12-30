@@ -36,7 +36,7 @@ export const AI_MESSAGE_FAILED = "error";
 /** Marcajul unui răspuns oprit de utilizator: textul scris până la oprire. Rămâne în istoric, dar nu ține loc de răspuns întreg. */
 export const AI_MESSAGE_STOPPED = "stopped";
 
-export type StoredAiMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: string; sources: AiSource[]; failed?: boolean; stopped?: boolean };
+export type StoredAiMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: string; sources: AiSource[]; failed?: boolean; stopped?: boolean; /** Instrumentele chemate pentru acest răspuns (MU1: regula contractelor). */ toolCalls?: unknown };
 
 const scopeOf = (actor: AiActor, conversationId: string | null) => ({ organizationId: actor.organizationId, userId: actor.userId, conversationId });
 
@@ -49,7 +49,7 @@ export async function loadConversationRows(
 ): Promise<StoredAiMessage[]> {
   const { data, error } = await admin
     .from("ai_messages")
-    .select("id,role,content,created_at,sources,context_used")
+    .select("id,role,content,created_at,sources,context_used,tool_calls")
     .eq("conversation_id", conversationId)
     .eq("organization_id", actor.organizationId)
     .order("created_at", { ascending: false })
@@ -64,6 +64,7 @@ export async function loadConversationRows(
     content: row.content,
     createdAt: row.created_at,
     sources: parseAiSources(row.sources),
+    ...(Array.isArray(row.tool_calls) && row.tool_calls.length ? { toolCalls: row.tool_calls } : {}),
     ...(Array.isArray(row.context_used) && row.context_used.includes(AI_MESSAGE_FAILED) ? { failed: true } : {}),
     ...(Array.isArray(row.context_used) && row.context_used.includes(AI_MESSAGE_STOPPED) ? { stopped: true } : {}),
   }));

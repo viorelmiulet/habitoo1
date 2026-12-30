@@ -19,9 +19,10 @@ export function realTranslationDeps(actor: { userId: string }): TranslationDeps 
   return {
     hash: sha256Hex,
     async ai({ system, user, language }) {
-      const { resolveAiProvider } = await import("@/lib/ai/providers/registry.server");
+      // Contractele rămân mereu pe Gemini, indiferent de furnizorul de text ales (MU1).
+      const { resolveContractAiProvider } = await import("@/lib/ai/providers/registry.server");
       const { withAiProviderFallback } = await import("@/lib/ai/providers/fallback.server");
-      const primary = resolveAiProvider("standard");
+      const primary = resolveContractAiProvider("standard");
       if (!primary) throw new ContractTranslationError("unavailable", UNAVAILABLE);
       const started = Date.now();
       let provider = primary;

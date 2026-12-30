@@ -12,7 +12,7 @@ import { QueryError } from "@/components/app/QueryError";
 import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
 import { getAiModelSettings, saveAiModelSettings, testAiModel } from "@/lib/ai/models.functions";
-import type { AiModelSlot as TextSlot } from "@/lib/ai/providers/models";
+import { AI_TEXT_PROVIDER_LABELS, museModelProblem, type AiModelSlot as TextSlot, type AiTextProvider } from "@/lib/ai/providers/models";
 import type { AiMediaModelSlot } from "@/lib/ai/media/models";
 import type { GeminiQuotaRefusal } from "@/lib/ai/media/gemini-quota";
 
@@ -48,14 +48,21 @@ export function AiModelSettingsCard() {
   const query = useQuery({ queryKey: ["superadmin", "ai-models"], queryFn: () => load() });
   const [values, setValues] = useState<Record<AiModelSlot, string>>({ fast: "", standard: "", fallback: "", image: "", video: "", voice: "", floor_plan: "" });
   const [results, setResults] = useState<Partial<Record<AiModelSlot, { ok: boolean; message: string }>>>({});
-  const [testing, setTesting] = useState<AiModelSlot | null>(null);
+  const [testing, setTesting] = useState<AiModelSlot | "muse" | null>(null);
+  // MU1 — furnizorul de text și modelul Muse.
+  const [textProvider, setTextProvider] = useState<AiTextProvider>("gemini");
+  const [museModel, setMuseModel] = useState("");
+  const [museResult, setMuseResult] = useState<{ ok: boolean; message: string } | null>(null);
 
   useEffect(() => {
-    if (query.data) setValues(query.data.saved);
+    if (!query.data) return;
+    setValues(query.data.saved);
+    setTextProvider(query.data.text?.provider ?? "gemini");
+    setMuseModel(query.data.text?.museModel ?? "");
   }, [query.data]);
 
   const mutation = useMutation({
-    mutationFn: () => save({ data: values }),
+    mutationFn: () => save({ data: { ...values, textProvider, museModel } }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["superadmin", "ai-models"] });
       toast.success("Modelele AI au fost salvate.");
@@ -75,12 +82,31 @@ export function AiModelSettingsCard() {
     }
   }
 
+  async function runMuseTest() {
+    setTesting("muse");
+    try {
+      setMuseResult(await test({ data: { slot: "muse", model: museModel } }));
+      void queryClient.invalidateQueries({ queryKey: ["superadmin", "ai-models"] });
+    } catch (error) {
+      toastError(error);
+    } finally {
+      setTesting(null);
+    }
+  }
+
+  const text = query.data?.text;
+  const museName = museModel.trim() || text?.museDefault || "";
+  const museProblem = museName ? museModelProblem(museName) : null;
+  const museTested = Boolean(text && text.museTestedModel === museName);
+  // Muse se poate alege numai cu cheie, model acceptat și test reușit; dacă este deja pornit, rămâne de ales ca să poată fi oprit.
+  const museBlocked = !text?.museConfigured ? "Cheia Meta Model API nu este configurată." : museProblem ? museProblem : !museTested ? `Testează întâi modelul „${museName}”.` : null;
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Modele AI</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Text: Google Gemini principal, Mistral rezervă. Media: imagini și voce cu Gemini, video cu fal. Un câmp gol folosește modelul implicit.
+          Text: Google Gemini sau Muse (Meta), cu rezervă la erori trecătoare. Media: imagini și voce cu Gemini, video cu fal. Un câmp gol folosește modelul implicit.
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -101,6 +127,45 @@ export function AiModelSettingsCard() {
                 Mistral (rezervă) · {query.data.mistralConfigured ? "configurat" : "neconfigurat"}
               </Badge>
             </div>
+            {text ? (
+              <fieldset data-testid="ai-text-provider" className="space-y-3 rounded-lg border border-border p-4">
+                <legend className="px-1 text-sm font-medium">Furnizor pentru text</legend>
+                <div role="radiogroup" aria-label="Furnizor pentru text" className="flex flex-wrap gap-2">
+                  {(["gemini", "muse"] as const).map((id) => (
+                    <Button
+                      key={id}
+                      type="button"
+                      role="radio"
+                      aria-checked={textProvider === id}
+                      variant={textProvider === id ? "default" : "outline"}
+                      disabled={id === "muse" && textProvider !== "muse" && museBlocked !== null}
+                      onClick={() => setTextProvider(id)}
+                    >
+                      {AI_TEXT_PROVIDER_LABELS[id]}
+                    </Button>
+                  ))}
+                  <Badge variant={text.museConfigured ? "default" : "secondary"} className="self-center">
+                    Cheia Muse · {text.museConfigured ? "configurată" : "neconfigurată"}
+                  </Badge>
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="ai-model-muse">Model Muse (Meta Model API)</Label>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Input id="ai-model-muse" value={museModel} placeholder={text.museDefault} onChange={(event) => { setMuseModel(event.target.value); setMuseResult(null); }} />
+                    <Button variant="outline" disabled={testing !== null} onClick={() => void runMuseTest()}>
+                      {testing === "muse" ? "Se testează…" : "Testează"}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Numai modele din nivelul Standard: {text.museModels.join(", ")}. Modelele „contributor” sunt refuzate.</p>
+                  {museResult ? <p className={museResult.ok ? "text-sm text-primary" : "text-sm text-destructive"}>{museResult.message}</p> : null}
+                  {textProvider !== "muse" && museBlocked ? <p data-testid="ai-muse-blocked" className="text-xs text-muted-foreground">Muse nu poate fi pornit încă: {museBlocked}</p> : null}
+                  {museTested && text.museTestedAt ? <p className="text-xs text-muted-foreground">Ultimul test reușit: {refusalDate.format(new Date(text.museTestedAt))}.</p> : null}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Actele de identitate și contractele rămân întotdeauna pe Gemini, indiferent de alegere. Cu Muse pornit, Gemini este rezerva la erori trecătoare. Schimbarea se aplică în cel mult un minut, fără publicare.
+                </p>
+              </fieldset>
+            ) : null}
             {FIELDS.map((field) => {
               const result = results[field.slot];
               return (

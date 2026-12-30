@@ -26,7 +26,8 @@ export const analyzeDictatedCall = createServerFn({ method: "POST" })
       const header = atob(data.audio.base64.slice(0, 60));
       if (header.slice(0, 4) !== "RIFF" || header.slice(8, 12) !== "WAVE") return { ok: false, message: "Înregistrarea audio nu este validă." };
       const proposal = await paidClientAnalysis(scope.organizationId, context.userId, "dictated_call", async provider => {
-        if (provider.id !== "gemini") throw new Error("Gemini nu este configurat pentru înregistrări audio.");
+        // Cu Muse pornit, cererea cu înregistrare audio este dusă de registry direct la Gemini.
+        if (provider.id !== "gemini" && provider.id !== "muse") throw new Error("Gemini nu este configurat pentru înregistrări audio.");
         const r = await analyzeCall(provider, data.audio); return { value: r.proposal, usage: r.usage };
       });
       return proposal ? { ok: true, value: { ...proposal, organizationId: scope.organizationId } } : { ok: false, message: "Notița nu a putut fi validată. Nu s-a salvat nimic." };

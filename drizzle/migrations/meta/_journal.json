@@ -3263,6 +3263,13 @@
       "when": 1798657537767,
       "tag": "0465_nw1_announcement_sections",
       "breakpoints": true
+    },
+    {
+      "idx": 466,
+      "version": "7",
+      "when": 1798658267026,
+      "tag": "0466_mu1_text_provider",
+      "breakpoints": true
     }
   ]
 }
