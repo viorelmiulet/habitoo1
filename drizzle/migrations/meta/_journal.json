@@ -3235,6 +3235,13 @@
       "when": 1798634357483,
       "tag": "0461_ta1_home_active_properties",
       "breakpoints": true
+    },
+    {
+      "idx": 462,
+      "version": "7",
+      "when": 1798635218982,
+      "tag": "0462_ta2_home_price_acp",
+      "breakpoints": true
     }
   ]
 }

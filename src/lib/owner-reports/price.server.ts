@@ -50,30 +50,26 @@ const TIMED_OUT = Symbol('timed-out');
 /**
  * Aceeași estimare ca `loadPriceEstimate`, pentru multe anunțuri odată: ofertele agenției sunt cele deja citite
  * (`own`, cu același filtru și aceeași ordine), ofertele de la particulari se citesc o dată pe oraș, iar analizele ACP
- * în loturi. Se oprește la `deadline`; anunțurile neterminate rămân în `pending`. Orașele se citesc în paralel.
+ * într-o singură cerere. Se oprește la `deadline`; anunțurile neterminate rămân în `pending`. Orașele se citesc în paralel.
  */
-export async function loadPriceEstimates(db: SupabaseClient<Database>, organizationId: string, subjects: PriceRow[], own: PriceRow[], options: { deadline: number; concurrency?: number }): Promise<PriceBatch> {
+export async function loadPriceEstimates(db: SupabaseClient<Database>, organizationId: string, subjects: PriceRow[], own: PriceRow[], options: { deadline: number; concurrency?: number; signal?: AbortSignal }): Promise<PriceBatch> {
   const estimates = new Map<string, PriceEstimate>();
-  const left = () => options.deadline - Date.now();
+  const left = () => options.signal?.aborted ? 0 : options.deadline - Date.now();
   const pending = () => subjects.filter(p => !estimates.has(p.id)).map(p => p.id);
   if (!subjects.length || left() <= 0) return { estimates, pending: pending() };
   const ownRows = own.map(ownComparable);
   const ownIds = new Set(own.map(o => o.id));
-  // Cea mai nouă analiză ACP încheiată a fiecărui anunț și comparabilele ei alese.
-  const ids = subjects.map(p => p.id);
-  const chunks: string[][] = []; for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
-  const analyses = (await Promise.all(chunks.map(chunk => readComplete((a,b)=>db.from('acp_analyses').select('id,property_id,created_at').in('property_id',chunk).eq('organization_id',organizationId).eq('status','completed').order('created_at',{ascending:false}).order('id').range(a,b))))).flat();
-  const latest = new Map<string, string>();
-  for (const a of analyses) if (a.property_id && !latest.has(a.property_id)) latest.set(a.property_id, a.id);
-  const analysisIds = [...latest.values()];
-  const acpChunks: string[][] = []; for (let i = 0; i < analysisIds.length; i += 100) acpChunks.push(analysisIds.slice(i, i + 100));
-  const acpRows = (await Promise.all(acpChunks.map(chunk => readComplete((a,b)=>db.from('acp_comparables').select('id,analysis_id,source_property_id,source_name,source_type,snapshot').in('analysis_id',chunk).eq('is_selected',true).eq('is_outlier',false).order('id').range(a,b))))).flat();
-  const acpByAnalysis = new Map<string, AcpRow[]>();
-  for (const c of acpRows) { const list = acpByAnalysis.get(c.analysis_id) ?? []; list.push(c); acpByAnalysis.set(c.analysis_id, list); }
+  const pool = db as unknown as { rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }> };
+  // Comparabilele alese din cea mai nouă analiză ACP încheiată a fiecărui anunț, toate într-o singură cerere.
+  const acpRead = await pool.rpc('home_price_acp', { _org: organizationId, _ids: subjects.map(p => p.id) });
+  if (acpRead.error) throw new Error(`home_price_acp: ${acpRead.error.message}`);
+  const acpByProperty = new Map<string, AcpRow[]>();
+  for (const [propertyId, id, source_property_id, source_name, source_type, snapshot] of (acpRead.data ?? []) as [string, string, string | null, string | null, string, unknown][]) {
+    const list = acpByProperty.get(propertyId) ?? []; list.push({ id, source_property_id, source_name, source_type, snapshot }); acpByProperty.set(propertyId, list);
+  }
   const byCity = new Map<string, PriceRow[]>();
   for (const p of subjects) { const city = p.city ?? ''; const list = byCity.get(city) ?? []; list.push(p); byCity.set(city, list); }
   const queue = [...byCity.entries()];
-  const pool = db as unknown as { rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }> };
   async function worker() {
     for (;;) {
       const next = queue.shift();
@@ -95,8 +91,7 @@ export async function loadPriceEstimates(db: SupabaseClient<Database>, organizat
         if (left() <= 0) return;
         const subject = subjectOf(p);
         const area = subject.area;
-        const analysis = latest.get(p.id);
-        const acp = analysis ? acpComparables(acpByAnalysis.get(analysis) ?? [], id => ownIds.has(id)) : [];
+        const acp = acpComparables(acpByProperty.get(p.id) ?? [], id => ownIds.has(id));
         // Aceleași condiții numerice pe care le aplică și estimatePrice; restul regulilor rămân acolo.
         const near = (c: PriceComparable) => !!c.area && c.price > 0 && c.currency === subject.currency && !!area && c.area >= area * .75 && c.area <= area * 1.25;
         estimates.set(p.id, estimatePrice(subject, [...ownRows.filter(near), ...map.filter(near), ...acp]));

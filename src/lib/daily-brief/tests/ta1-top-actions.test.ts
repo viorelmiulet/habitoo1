@@ -296,7 +296,8 @@ describe("TA1 — reguli care nu depind de baza de date", () => {
     }
     expect(statements.length).toBeGreaterThan(10);
     const functions = sql.match(/CREATE OR REPLACE FUNCTION[\s\S]*?\$\$[\s\S]*?\$\$/g) ?? [];
-    expect(functions).toHaveLength(7);
+    // Șapte din TA1 și una din TA2 (`home_price_acp`).
+    expect(functions).toHaveLength(8);
     for (const fn of functions) {
       expect(fn).toContain("STABLE SECURITY INVOKER SET search_path = public");
       expect(fn).not.toMatch(/SECURITY DEFINER|\b(INSERT|UPDATE|DELETE|TRUNCATE|ALTER|DROP|POLICY)\b/i);

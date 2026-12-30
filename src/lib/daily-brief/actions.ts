@@ -5,8 +5,8 @@ export const ACTION_ORDER = ['qualified_lead','new_lead','overdue','viewing','ma
 export type ActionKind = typeof ACTION_ORDER[number];
 export type HomeAction = { id: string; kind: ActionKind; entityKey: string; title: string; reason: string; to: string; search?: Record<string,string>; button: string; at: string; source: string | null; propertyTitle: string | null; ageHours: number; agentId: string | null };
 export type Preference = { action_key: string; ignored: boolean; snoozed_until: string | null };
-/** `partial`: o parte din citiri a eșuat, deci lista poate fi incompletă. */
-export type ActionData = { version: 2; actions: HomeAction[]; computedAt: string; agents: { id: string; name: string }[]; isAdmin: boolean; partial?: boolean };
+/** `partial`: o parte din citiri a eșuat, deci lista poate fi incompletă. `pricesPending`: acțiunile de preț se cer separat, după listă. */
+export type ActionData = { version: 2; actions: HomeAction[]; computedAt: string; agents: { id: string; name: string }[]; isAdmin: boolean; partial?: boolean; pricesPending?: boolean };
 /** Numele grupului afișat pe Acasă pentru fiecare tip de acțiune. */
 export const ACTION_GROUP_LABELS: Record<ActionKind,string> = {
  qualified_lead:'Lead-uri prioritare', new_lead:'Lead-uri necontactate', overdue:'Reveniri și activități restante', viewing:'Vizionări azi și mâine',
@@ -30,11 +30,29 @@ export function actionAgentScope(userId: string, isAdmin: boolean, requested?: s
 export function selectActions(actions: HomeAction[], preferences: Preference[], now: Date): HomeAction[] {
  const prefs = new Map(preferences.map(p => [p.action_key,p]));
  const seen = new Set<string>();
- return [...actions].sort((a,b) => ACTION_ORDER.indexOf(a.kind)-ACTION_ORDER.indexOf(b.kind) || a.at.localeCompare(b.at) || a.id.localeCompare(b.id)).filter(a => {
+ return [...actions].sort(canonical).filter(a => {
   const p = prefs.get(a.id);
   if (p?.ignored || (p?.snoozed_until && Date.parse(p.snoozed_until)>now.getTime()) || seen.has(a.entityKey)) return false;
   seen.add(a.entityKey); return true;
  });
+}
+const canonical = (a: HomeAction, b: HomeAction) => ACTION_ORDER.indexOf(a.kind)-ACTION_ORDER.indexOf(b.kind) || a.at.localeCompare(b.at) || a.id.localeCompare(b.id);
+/**
+ * Pune în listă acțiunile de preț sosite după ea, cu aceeași regulă ca `selectActions`: pe același anunț rămâne
+ * acțiunea cu prioritatea mai mare. O listă în ordinea standard rămâne în ordinea standard; una ordonată altfel
+ * (de AI) își păstrează ordinea, iar acțiunile noi de preț vin la sfârșit. `prices` sunt deja filtrate după preferințe.
+ */
+export function mergePriceActions(actions: HomeAction[], prices: HomeAction[]): HomeAction[] {
+ const at = ACTION_ORDER.indexOf('price_review');
+ const before = (a: HomeAction) => ACTION_ORDER.indexOf(a.kind) < at;
+ const taken = new Set(actions.filter(before).map(a => a.entityKey));
+ const add = prices.filter(p => p.kind === 'price_review' && !taken.has(p.entityKey));
+ const ids = new Set(add.map(p => p.id)); const keys = new Set(add.map(p => p.entityKey));
+ const sorted = actions.every((a, i) => i === 0 || canonical(actions[i - 1] as HomeAction, a) <= 0);
+ const kept = actions.filter(a => a.kind === 'price_review' ? ids.has(a.id) : before(a) || !keys.has(a.entityKey));
+ const present = new Set(kept.map(a => a.id));
+ const out = [...kept.map(a => a.kind === 'price_review' ? add.find(p => p.id === a.id) ?? a : a), ...add.filter(p => !present.has(p.id))];
+ return sorted ? out.sort(canonical) : out;
 }
 export function applyAiOrder(actions: HomeAction[], raw: unknown): { actions: HomeAction[]; recommendation: string | null } {
  if (!raw || typeof raw !== 'object') return { actions,recommendation:null };

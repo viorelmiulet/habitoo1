@@ -17275,6 +17275,7 @@ export type Database = {
         Returns: Json
       }
       home_lead_event_summary: { Args: { _org: string }; Returns: Json }
+      home_price_acp: { Args: { _ids: string[]; _org: string }; Returns: Json }
       home_price_pool: {
         Args: { _city: string; _max_surface: number; _min_surface: number }
         Returns: Json

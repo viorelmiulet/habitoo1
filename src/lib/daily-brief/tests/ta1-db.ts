@@ -38,7 +38,7 @@ export function ta1PgBin(): string | null {
 
 /** Migrările TA1, în ordine; una încă neaplicată se citește din `supabase/`. */
 export function ta1MigrationSql(): string {
-  const applied = readdirSync("drizzle/migrations").filter((name) => /^\d+_ta1_.*\.sql$/.test(name)).sort().map((name) => `drizzle/migrations/${name}`);
+  const applied = readdirSync("drizzle/migrations").filter((name) => /^\d+_ta[12]_.*\.sql$/.test(name)).sort().map((name) => `drizzle/migrations/${name}`);
   const waiting = readdirSync("supabase").filter((name) => /^ta1_.*\.sql$/.test(name)).sort().map((name) => `supabase/${name}`);
   return [...applied, ...waiting].map((file) => readFileSync(file, "utf8").replaceAll("--> statement-breakpoint", "")).join("\n");
 }
@@ -313,6 +313,7 @@ export function ta1Client(sql: postgres.Sql, who: { userId: string | null; role?
       eq(column: string, value: unknown) { filters.push(`${column} = ${lit(value)}`); return query; },
       neq(column: string, value: unknown) { filters.push(`${column} <> ${lit(value)}`); return query; },
       gte(column: string, value: unknown) { filters.push(`${column} >= ${lit(value)}`); return query; },
+      lt(column: string, value: unknown) { filters.push(`${column} < ${lit(value)}`); return query; },
       is(column: string, value: unknown) { filters.push(`${column} IS ${value === null ? "NULL" : String(value).toUpperCase()}`); return query; },
       in(column: string, values: unknown[]) { filters.push(values.length ? `${column} IN (${values.map(lit).join(",")})` : "false"); return query; },
       order(column: string, options: { ascending?: boolean } = {}) { orders.push(`${column} ${options.ascending === false ? "DESC" : "ASC"}`); return query; },
