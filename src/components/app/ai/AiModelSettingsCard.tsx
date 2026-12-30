@@ -12,7 +12,7 @@ import { QueryError } from "@/components/app/QueryError";
 import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
 import { getAiModelSettings, saveAiModelSettings, testAiModel } from "@/lib/ai/models.functions";
-import { AI_TEXT_PROVIDER_LABELS, museModelProblem, type AiModelSlot as TextSlot, type AiTextProvider } from "@/lib/ai/providers/models";
+import { AI_TEXT_PROVIDER_LABELS, museHealthText, museModelProblem, type AiModelSlot as TextSlot, type AiTextProvider } from "@/lib/ai/providers/models";
 import type { AiMediaModelSlot } from "@/lib/ai/media/models";
 import type { GeminiQuotaRefusal } from "@/lib/ai/media/gemini-quota";
 
@@ -99,6 +99,8 @@ export function AiModelSettingsCard() {
   const museProblem = museName ? museModelProblem(museName) : null;
   const museTested = Boolean(text && text.museTestedModel === museName);
   // Muse se poate alege numai cu cheie, model acceptat și test reușit; dacă este deja pornit, rămâne de ales ca să poată fi oprit.
+  // MU3 — refuzurile de la Meta (cheie, credit) și pauza în curs.
+  const museHealth = museHealthText(text?.museHealth, Date.now(), (iso) => refusalDate.format(new Date(iso)));
   const museBlocked = !text?.museConfigured ? "Cheia Meta Model API nu este configurată." : museProblem ? museProblem : !museTested ? `Testează întâi modelul „${museName}”.` : null;
 
   return (
@@ -159,6 +161,7 @@ export function AiModelSettingsCard() {
                   <p className="text-xs text-muted-foreground">Numai modele din nivelul Standard: {text.museModels.join(", ")}. Modelele „contributor” sunt refuzate.</p>
                   {museResult ? <p className={museResult.ok ? "text-sm text-primary" : "text-sm text-destructive"}>{museResult.message}</p> : null}
                   {textProvider !== "muse" && museBlocked ? <p data-testid="ai-muse-blocked" className="text-xs text-muted-foreground">Muse nu poate fi pornit încă: {museBlocked}</p> : null}
+                  {museHealth ? <p data-testid="ai-muse-health" role="status" className="text-sm text-destructive">{museHealth}</p> : null}
                   {museTested && text.museTestedAt ? <p className="text-xs text-muted-foreground">Ultimul test reușit: {refusalDate.format(new Date(text.museTestedAt))}.</p> : null}
                 </div>
                 <p className="text-xs text-muted-foreground">

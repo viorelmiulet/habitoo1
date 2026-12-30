@@ -5,14 +5,15 @@ import { join } from "node:path";
 import {
   resolveAiProvider, resolveContractAiProvider, setAiModelSettingsLoader, invalidateAiModelSettingsCache,
 } from "../providers/registry.server";
-import { withAiProviderFallback } from "../providers/fallback.server";
+import { shouldUseAiFallback, withAiProviderFallback } from "../providers/fallback.server";
+import { setMuseHealthStore, type MuseHealth, type MuseHealthStore } from "../providers/muse-health.server";
 import { createMuseProvider, museRequestBody, parseMuseResponse, toMuseMessages, MUSE_BASE_URL, MUSE_REASONING_HEADROOM } from "../providers/muse.server";
 import { createMuseStream } from "../providers/muse.stream";
 import { toGeminiContents } from "../providers/gemini.server";
 import { runMuseModelTest } from "../providers/model-test.server";
-import { MUSE_DEFAULT_MODEL, MUSE_NO_KEY, museModelProblem, museNeedsTest, normalizeAiTextProvider, textProviderChange } from "../providers/models";
+import { MUSE_PAUSE_MS, museHealthText, museRefusalReason, MUSE_DEFAULT_MODEL, MUSE_NO_KEY, museModelProblem, museNeedsTest, normalizeAiTextProvider, textProviderChange } from "../providers/models";
 import { CONTRACT_AI_CAPABILITIES, contractDataReason, conversationUsedContracts, isContractAiPath, isContractTool } from "../providers/contract-rule";
-import { AiProviderError, AiProviderRerouteError, type AiGenerateRequest, type AiProviderMessage } from "../providers/types";
+import { AiProviderError, AiProviderRefusedError, AiProviderRerouteError, type AiGenerateRequest, type AiProviderMessage } from "../providers/types";
 import { AI_TOOLS } from "../tools/registry";
 
 const META_KEY = "meta-fixture-key";
@@ -32,6 +33,25 @@ function stubFetch(answer: { muse?: () => Response; gemini?: () => Response }) {
   }));
   return { calls, muse: () => calls.filter((c) => isMeta(c.url)).length, gemini: () => calls.filter((c) => !isMeta(c.url)).length };
 }
+/** MU3 — evidența refuzurilor ținută în memorie, cu aceeași regulă ca funcțiile din bază; nimic nu ajunge la baza reală. */
+function memoryHealth(broken = false) {
+  let h: MuseHealth = { refusals: 0, pausedUntil: null, lastStatus: null, lastRefusedAt: null };
+  const calls = { read: 0, refusal: 0, success: 0 };
+  const store: MuseHealthStore = {
+    async read() { calls.read++; if (broken) throw new Error("bază indisponibilă"); return { ...h }; },
+    async refusal(status) {
+      calls.refusal++;
+      if (broken) throw new Error("bază indisponibilă");
+      const now = Date.now();
+      const refusals = h.refusals + 1;
+      h = { refusals, lastStatus: status, lastRefusedAt: now, pausedUntil: refusals >= 3 ? (h.pausedUntil && h.pausedUntil > now ? h.pausedUntil : now + MUSE_PAUSE_MS) : h.pausedUntil };
+      return { ...h };
+    },
+    async success() { calls.success++; if (broken) throw new Error("bază indisponibilă"); h = { ...h, refusals: 0, pausedUntil: null }; },
+  };
+  return { calls, store, state: () => h };
+}
+let health = memoryHealth();
 const museOn = (model: string | null = null) => setAiModelSettingsLoader(async () => ({ textProvider: "muse", museModel: model }));
 
 beforeEach(() => {
@@ -39,13 +59,17 @@ beforeEach(() => {
   vi.stubEnv("MISTRAL_API_KEY", "");
   vi.stubEnv("META_MODEL_API_KEY", META_KEY);
   setAiModelSettingsLoader(async () => null);
+  health = memoryHealth();
+  setMuseHealthStore(health.store);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.useRealTimers();
   setAiModelSettingsLoader(null);
+  setMuseHealthStore(memoryHealth().store);
 });
 
 describe("cererea către Muse", () => {
@@ -335,5 +359,146 @@ describe("conversația continuă după schimbarea furnizorului", () => {
       { role: "assistant_tool_call", toolName: "find_properties", arguments: { query: "casă" }, callId: "call_m1" },
       { role: "tool_result", toolName: "find_properties", content: "[2]", callId: "call_m1" }] });
     expect([next.text, provider.id, net.muse(), net.gemini()]).toEqual(["de la Gemini", "gemini", 1, 1]);
+  });
+});
+
+/* MU3 — Meta refuză cheia sau se termină creditul: agențiile nu rămân fără AI. */
+describe("MU3 — cheia refuzată sau creditul terminat la Meta", () => {
+  const refused = (status: number) => () => Response.json({ error: { type: "billing_error", code: "billing_not_configured", message: "detalii care nu se păstrează" } }, { status });
+  const ask = () => withAiProviderFallback(resolveAiProvider("standard")!, (p) => p.generate(request));
+  const clock = (iso = "2027-01-04T08:00:00Z") => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(iso)); };
+  const forward = (ms: number) => vi.setSystemTime(new Date(Date.now() + ms));
+
+  it.each([401, 402, 403])("la %i cererea trece pe Gemini, o singură dată", async (status) => {
+    museOn();
+    const net = stubFetch({ muse: refused(status) });
+    const done = await ask();
+    expect([done.result.text, done.provider.id, done.fallbackUsed]).toEqual(["de la Gemini", "gemini", true]);
+    expect([net.muse(), net.gemini()]).toEqual([1, 1]);
+    expect(health.state()).toMatchObject({ refusals: 1, lastStatus: status, pausedUntil: null });
+  });
+
+  it("numai refuzul venit de la Muse trece pe rezervă; aceleași coduri de la alt furnizor rămân erori", () => {
+    expect(shouldUseAiFallback(new AiProviderRefusedError(402))).toBe(true);
+    for (const status of [401, 402, 403]) expect(shouldUseAiFallback(new AiProviderError("refuzat", status))).toBe(false);
+    expect(new AiProviderRefusedError(401).retryable).toBe(false);
+  });
+
+  it("dacă și Gemini cade, eroarea ajunge la utilizator fără altă încercare", async () => {
+    museOn();
+    const net = stubFetch({ muse: refused(402), gemini: () => new Response("", { status: 400 }) });
+    await expect(ask()).rejects.toMatchObject({ status: 400 });
+    expect([net.muse(), net.gemini()]).toEqual([1, 1]);
+  });
+
+  it("după trei refuzuri la rând cererile merg direct la Gemini 15 minute, apoi Muse se încearcă din nou", async () => {
+    clock();
+    museOn();
+    let net = stubFetch({ muse: refused(402) });
+    for (let i = 0; i < 3; i++) expect((await ask()).fallbackUsed).toBe(true);
+    expect(net.muse()).toBe(3);
+    expect(health.state().pausedUntil).toBe(Date.now() + MUSE_PAUSE_MS);
+
+    // În pauză: nimic nu pleacă la Meta, iar răspunsul vine de la Gemini fără „rezervă”.
+    forward(14 * 60_000 + 59_000);
+    net = stubFetch({ muse: refused(402) });
+    const paused = await ask();
+    expect([paused.result.text, paused.provider.id, paused.fallbackUsed]).toEqual(["de la Gemini", "gemini", false]);
+    expect([net.muse(), net.gemini()]).toEqual([0, 1]);
+
+    // După 15 minute Muse se încearcă o dată; refuzat din nou, pauza repornește imediat.
+    forward(2_000);
+    net = stubFetch({ muse: refused(402) });
+    expect((await ask()).fallbackUsed).toBe(true);
+    expect((await ask()).fallbackUsed).toBe(false);
+    expect([net.muse(), net.gemini()]).toEqual([1, 2]);
+
+    // După încă 15 minute Meta acceptă cheia: răspunde Muse, iar numărătoarea se șterge.
+    forward(MUSE_PAUSE_MS + 1_000);
+    net = stubFetch({});
+    const back = await ask();
+    expect([back.result.text, back.provider.id, back.fallbackUsed]).toEqual(["de la Muse", "muse", false]);
+    expect(health.state()).toMatchObject({ refusals: 0, pausedUntil: null });
+    net = stubFetch({ muse: refused(401) });
+    await ask();
+    expect(health.state()).toMatchObject({ refusals: 1, pausedUntil: null });
+  });
+
+  it("un răspuns reușit între refuzuri șterge numărătoarea: două refuzuri, reușită, două refuzuri nu pornesc pauza", async () => {
+    museOn();
+    stubFetch({ muse: refused(401) });
+    await ask(); await ask();
+    stubFetch({});
+    expect((await ask()).provider.id).toBe("muse");
+    const net = stubFetch({ muse: refused(401) });
+    await ask(); await ask();
+    expect(health.state()).toMatchObject({ refusals: 2, pausedUntil: null });
+    await ask();
+    expect(net.muse()).toBe(3);
+  });
+
+  it("setarea salvată nu se schimbă singură: nimic nu scrie în setări, iar alegerea rămâne Muse", async () => {
+    const loads = vi.fn(async () => ({ textProvider: "muse", museModel: null }));
+    setAiModelSettingsLoader(loads);
+    stubFetch({ muse: refused(402) });
+    for (let i = 0; i < 4; i++) await ask();
+    expect(await loads()).toEqual({ textProvider: "muse", museModel: null });
+    const source = readFileSync("src/lib/ai/providers/muse-health.server.ts", "utf8") + readFileSync("src/lib/ai/providers/registry.server.ts", "utf8");
+    expect(source).not.toMatch(/ai_model_settings"\)\s*\.(update|upsert|insert)/);
+    expect(readFileSync("src/lib/ai/providers/muse-health.server.ts", "utf8")).not.toContain("ai_model_settings\"");
+  });
+
+  it("cu evidența din bază indisponibilă, cererea tot trece pe Gemini și pauza se ține în memorie", async () => {
+    health = memoryHealth(true);
+    setMuseHealthStore(health.store);
+    museOn();
+    const net = stubFetch({ muse: refused(403) });
+    for (let i = 0; i < 3; i++) expect((await ask()).result.text).toBe("de la Gemini");
+    expect((await ask()).fallbackUsed).toBe(false);
+    expect(net.muse()).toBe(3);
+  });
+
+  it("cererea greșită nu se repetă și nu se numără ca refuz", async () => {
+    museOn();
+    const net = stubFetch({ muse: () => new Response("", { status: 400 }) });
+    await expect(ask()).rejects.toMatchObject({ status: 400 });
+    expect([net.muse(), net.gemini(), health.calls.refusal]).toEqual([1, 0, 0]);
+  });
+
+  it("contractele rămân neatinse: nu ajung la Meta, nu numără refuzuri și nu depind de pauză", async () => {
+    museOn();
+    const net = stubFetch({ muse: refused(402) });
+    const contract = resolveContractAiProvider("standard")!;
+    expect((await contract.generate(request)).text).toBe("de la Gemini");
+    expect((await resolveAiProvider("standard")!.generate({ ...request, contractData: true })).text).toBe("de la Gemini");
+    expect([net.muse(), health.calls.refusal, health.calls.read]).toEqual([0, 0, 0]);
+    for (let i = 0; i < 3; i++) await ask();
+    const before = net.muse();
+    expect((await contract.generate(request)).text).toBe("de la Gemini");
+    expect(contract.id).toBe("gemini");
+    expect(net.muse()).toBe(before);
+  });
+
+  it("nici cheia, nici textul utilizatorului, nici mesajul Meta nu ajung în jurnal sau în eroare", async () => {
+    museOn();
+    stubFetch({ muse: refused(402) });
+    const error = await resolveAiProvider("standard")!.generate({ ...request, messages: [{ role: "user", content: "text privat al agentului" }] }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AiProviderRefusedError);
+    const logged = JSON.stringify((console.error as unknown as { mock: { calls: unknown[][] } }).mock.calls) + String((error as Error).message);
+    for (const secret of [META_KEY, "text privat al agentului", "detalii care nu se păstrează"]) expect(logged).not.toContain(secret);
+  });
+
+  it("motivul pe înțeles și starea de pe card", () => {
+    expect([museRefusalReason(401), museRefusalReason(403), museRefusalReason(402)]).toEqual(["Meta a refuzat cheia", "Meta a refuzat cheia", "S-a terminat creditul la Meta"]);
+    const now = Date.parse("2027-01-04T08:00:00Z");
+    const time = (iso: string) => iso.slice(11, 16);
+    expect(museHealthText(null, now, time)).toBeNull();
+    expect(museHealthText({ refusals: 0, reason: "x", pausedUntil: null, lastRefusedAt: null }, now, time)).toBeNull();
+    expect(museHealthText({ refusals: 1, reason: "Meta a refuzat cheia", pausedUntil: null, lastRefusedAt: null }, now, time))
+      .toBe("Meta a refuzat cheia. Cererile refuzate au trecut pe Gemini (1 din 3 refuzuri la rând). Setarea salvată nu s-a schimbat.");
+    expect(museHealthText({ refusals: 3, reason: "S-a terminat creditul la Meta", pausedUntil: "2027-01-04T08:15:00Z", lastRefusedAt: null }, now, time))
+      .toBe("S-a terminat creditul la Meta. Cererile merg direct la Gemini până la 08:15, apoi Muse se încearcă din nou. Setarea salvată nu s-a schimbat.");
+    expect(museHealthText({ refusals: 3, reason: "S-a terminat creditul la Meta", pausedUntil: "2027-01-04T07:59:00Z", lastRefusedAt: null }, now, time))
+      .toContain("Muse se încearcă din nou la următoarea cerere");
   });
 });

@@ -8,8 +8,12 @@
  * MU1: când superadminul pornește Muse (Meta Model API), funcțiile de text îl folosesc pe el, cu Gemini ca rezervă.
  * Contractele și actele rămân mereu pe Gemini (`resolveContractAiProvider`, `contract-rule.ts`). Cu Muse oprit
  * sau fără cheia `META_MODEL_API_KEY`, `resolveAiProvider` întoarce exact furnizorul dinainte.
+ *
+ * MU3: când Meta refuză cheia sau se termină creditul (401, 402, 403), cererea trece pe Gemini, iar după trei
+ * refuzuri la rând cererile merg direct la Gemini 15 minute (`muse-health.server.ts`). Setarea salvată nu se schimbă.
  */
-import { AiProviderRerouteError, type AIProvider } from "./types";
+import { AiProviderError, AiProviderRefusedError, AiProviderRerouteError, type AIProvider } from "./types";
+import { museHealthNow, museIsPaused, recordMuseRefusal, recordMuseSuccess } from "./muse-health.server";
 import { contractDataReason } from "./contract-rule";
 import { createMuseProvider, museCannotServe } from "./muse.server";
 import { createGeminiProvider } from "./gemini.server";
@@ -19,6 +23,7 @@ import {
   normalizeAiModelSettings,
   normalizeAiTextProvider,
   museModelProblem,
+  isMuseRefusal,
   AI_TEXT_PROVIDER_DEFAULTS,
   type AiTextProviderSettings,
   type AiModelClass,
@@ -242,6 +247,11 @@ function museFirst(gemini: AIProvider, key: string): AIProvider {
         used = gemini;
         return gemini.generate(request);
       }
+      // MU3 — după trei refuzuri la rând (cheie refuzată, credit terminat) cererile merg direct la Gemini 15 minute.
+      if (museIsPaused(await museHealthNow())) {
+        used = gemini;
+        return gemini.generate(request);
+      }
       used = createMuseProvider(key, settings.museModel);
       // Un instrument de contract chemat în acest răspuns: rezultatul lui nu pleacă la Muse, întrebarea se reia pe Gemini.
       const reason = contractDataReason(request);
@@ -249,7 +259,18 @@ function museFirst(gemini: AIProvider, key: string): AIProvider {
         console.error(`[ai] muse: cererea se reia pe Gemini (${reason})`);
         throw new AiProviderRerouteError(reason);
       }
-      return used.generate(request);
+      try {
+        const result = await used.generate(request);
+        await recordMuseSuccess();
+        return result;
+      } catch (error) {
+        // MU3 — cheia refuzată sau creditul terminat: se numără, iar apelantul reia cererea o dată pe Gemini.
+        if (error instanceof AiProviderError && isMuseRefusal(error.status)) {
+          await recordMuseRefusal(error.status);
+          throw new AiProviderRefusedError(error.status);
+        }
+        throw error;
+      }
     },
   };
 }

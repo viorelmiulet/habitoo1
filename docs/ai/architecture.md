@@ -241,8 +241,8 @@ Reguli:
   (`platform.ai_text_provider_changed`) și se aplică în cel mult 60 de secunde (cache-ul setărilor), fără publicare.
 - Cu Muse oprit sau fără cheie, `resolveAiProvider` întoarce exact lanțul dinainte (Gemini, cu rezerva lui).
 - Cu Muse pornit, Gemini este rezerva, după aceleași reguli ca până acum (`shouldUseAiFallback`): erori trecătoare
-  (limită de timp, 429, 5xx) și model indisponibil (404). Cererea greșită, cheia refuzată și plata (400, 401, 402, 403)
-  nu trec pe rezervă.
+  (limită de timp, 429, 5xx) și model indisponibil (404). Cererea greșită (400) nu trece pe rezervă. Cheia refuzată și creditul terminat
+  (401, 402, 403) trec, din MU3 (mai jos).
 - Contractele și actele de identitate rămân mereu pe Gemini: `contract_translation`, `id_document_vision` și orice
   funcție nouă de contract folosesc `resolveContractAiProvider`; un test caută orice apel direct. La căderea Gemini
   rămâne rezerva lui Gemini, niciodată Muse.
@@ -259,6 +259,23 @@ Reguli:
   întrebări este text, deci o conversație continuă pe celălalt furnizor; în interiorul unei întrebări, trecerea pe
   rezervă reia totul de la capăt.
 - Imaginile, planurile, clipurile, vocea și muzica nu țin de această setare.
+
+### Cheia refuzată sau creditul terminat la Meta (MU3)
+
+- Cu Muse pornit, un răspuns 401, 402 sau 403 de la Meta nu ține de cerere. `registry.server.ts` îl numără și aruncă
+  `AiProviderRefusedError`, pe care `shouldUseAiFallback` îl tratează ca pe o eroare trecătoare: cererea se reia o
+  singură dată pe Gemini. Aceleași coduri venite de la Gemini sau Mistral rămân erori obișnuite.
+- După trei refuzuri la rând, cererile merg direct la Gemini 15 minute (`muse-health.server.ts`), apoi Muse se
+  încearcă din nou; refuzat iar, pauza repornește imediat. Un răspuns reușit sau un test reușit din SuperAdmin
+  șterge numărătoarea. `ai_model_settings.text_provider` nu se schimbă niciodată de aici.
+- Starea stă în `ai_provider_health` (funcțiile `ai_muse_refusal` și `ai_muse_success`, numai `service_role`),
+  fiindcă serverul rulează în mai multe instanțe; se recitește cel mult o dată la 30 de secunde. Dacă baza nu
+  răspunde, numărătoarea continuă în memorie, deci cererea nu cade din cauza evidenței.
+- Superadminii primesc cel mult o notificare pe zi (ziua României), la pornirea pauzei: „Meta a refuzat cheia”
+  (401, 403) sau „S-a terminat creditul la Meta” (402). Cardul „Modele AI” arată aceeași stare. Nu se păstrează
+  chei, texte ale utilizatorilor sau date de client.
+- Neschimbat: contractele și actele nu ajung la Muse și nu citesc această stare; cererea greșită (400) și modelul
+  refuzat nu se repetă și nu se numără.
 
 ## 12. „Scrie cu Habi” în Newsletter (NW3)
 

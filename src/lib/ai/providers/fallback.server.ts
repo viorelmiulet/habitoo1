@@ -1,11 +1,13 @@
-import { AiProviderError, type AIProvider } from "./types";
+import { AiProviderError, AiProviderRefusedError, type AIProvider } from "./types";
 
 /** Retry remains at the model-call layer. Only restart the complete read/generation
  * callback here, before any persistent proposal or approved action is applied.
  * The fallback (Mistral) runs for transient primary errors (timeout, 429, 5xx)
- * and for an unavailable primary model (404 / NOT_FOUND). */
+ * and for an unavailable primary model (404 / NOT_FOUND).
+ * MU3: a key or billing refusal from Muse (`AiProviderRefusedError`) restarts once on Gemini the same way. */
 export function shouldUseAiFallback(error: unknown): boolean {
   if (!(error instanceof AiProviderError)) return false;
+  if (error instanceof AiProviderRefusedError) return true;
   return error.retryable || error.status === 404 || /NOT_FOUND/.test(error.message);
 }
 

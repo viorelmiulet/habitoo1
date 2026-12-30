@@ -74,3 +74,26 @@ export function textProviderChange(
   }
   return { values: { text_provider: provider, muse_model: saved }, changed: provider !== before || saved !== (current?.muse_model ?? null) };
 }
+
+/** MU3 — refuzurile Meta care nu țin de cerere: cheie refuzată (401, 403) și credit terminat (402). */
+export const MUSE_REFUSAL_STATUSES = [401, 402, 403] as const;
+export type MuseRefusalStatus = (typeof MUSE_REFUSAL_STATUSES)[number];
+export const isMuseRefusal = (status: number | null | undefined): status is MuseRefusalStatus => status === 401 || status === 402 || status === 403;
+/** După atâtea refuzuri la rând, cererile merg direct la Gemini `MUSE_PAUSE_MS`. */
+export const MUSE_REFUSALS_BEFORE_PAUSE = 3;
+export const MUSE_PAUSE_MS = 15 * 60_000;
+/** Motivul pe înțeles, același în notificare și pe cardul „Modele AI”. */
+export const museRefusalReason = (status: number | null | undefined): string => (status === 402 ? "S-a terminat creditul la Meta" : "Meta a refuzat cheia");
+/** Starea arătată superadminului; fără cheie, texte sau date de client. */
+export type MuseHealthView = { refusals: number; reason: string; pausedUntil: string | null; lastRefusedAt: string | null };
+/** Textul de pe card pentru starea lui Muse, sau null când nu există refuzuri. */
+export function museHealthText(health: MuseHealthView | null | undefined, now: number, time: (iso: string) => string): string | null {
+  if (!health || health.refusals <= 0) return null;
+  const paused = health.pausedUntil && Date.parse(health.pausedUntil) > now ? health.pausedUntil : null;
+  const what = paused
+    ? `Cererile merg direct la Gemini până la ${time(paused)}, apoi Muse se încearcă din nou.`
+    : health.refusals >= MUSE_REFUSALS_BEFORE_PAUSE
+      ? "Muse se încearcă din nou la următoarea cerere; dacă este refuzat, cererea trece pe Gemini."
+      : `Cererile refuzate au trecut pe Gemini (${health.refusals} din ${MUSE_REFUSALS_BEFORE_PAUSE} refuzuri la rând).`;
+  return `${health.reason}. ${what} Setarea salvată nu s-a schimbat.`;
+}

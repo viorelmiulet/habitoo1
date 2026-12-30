@@ -6,7 +6,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { savedOrReported } from "./reliability/saved";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { AI_MODEL_DEFAULTS, AI_MODEL_NAME_PATTERN, MUSE_DEFAULT_MODEL, MUSE_STANDARD_MODELS, textProviderChange, type AiModelSlot, type AiTextProvider } from "./providers/models";
+import { AI_MODEL_DEFAULTS, AI_MODEL_NAME_PATTERN, MUSE_DEFAULT_MODEL, MUSE_STANDARD_MODELS, museRefusalReason, textProviderChange, type AiModelSlot, type AiTextProvider, type MuseHealthView } from "./providers/models";
 import { AI_MEDIA_MODEL_DEFAULTS, AI_MEDIA_MODEL_NAME_PATTERN, normalizeAiMediaModelSettings, type AiMediaModelSlot } from "./media/models";
 import type { GeminiQuotaRefusal } from "./media/gemini-quota";
 
@@ -17,7 +17,9 @@ export type AiModelSettingsView = {
   geminiConfigured: boolean;
   mistralConfigured: boolean;
   /** MU1 — furnizorul de text și starea lui Muse; cheia nu se întoarce niciodată, doar dacă există. */
-  text: { provider: AiTextProvider; museModel: string; museDefault: string; museModels: readonly string[]; museConfigured: boolean; museTestedModel: string | null; museTestedAt: string | null };
+  text: { provider: AiTextProvider; museModel: string; museDefault: string; museModels: readonly string[]; museConfigured: boolean; museTestedModel: string | null; museTestedAt: string | null;
+    /** MU3 — refuzurile la rând de la Meta și pauza în curs; null când nu există. */
+    museHealth: MuseHealthView | null };
   /** Ultimul refuz de cotă Gemini din ultimele 7 zile, pentru modelul fiecărui slot de imagini. */
   quotaRefusals: Partial<Record<"image" | "floor_plan", GeminiQuotaRefusal>>;
 };
@@ -39,6 +41,10 @@ export const getAiModelSettings = createServerFn({ method: "GET" })
       .select("fast_model,standard_model,fallback_model,image_model,video_model,voice_model,floor_plan_model,text_provider,muse_model,muse_tested_model,muse_tested_at")
       .eq("id", true)
       .maybeSingle();
+    // MU3 — starea lui Muse (politica de citire: numai superadmin). O citire eșuată nu ascunde restul cardului.
+    const health = await (context.supabase as unknown as { from(t: string): { select(c: string): { eq(c: string, v: string): { maybeSingle(): Promise<{ data: { refusals: number; paused_until: string | null; last_status: number | null; last_refused_at: string | null } | null }> } } } })
+      .from("ai_provider_health").select("refusals,paused_until,last_status,last_refused_at").eq("provider", "muse").maybeSingle()
+      .then((r) => r.data, () => null);
     const effective = normalizeAiMediaModelSettings({ image: data?.image_model, floor_plan: data?.floor_plan_model });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { loadLastQuotaRefusals } = await import("./media/quota-refusals.server");
@@ -66,6 +72,9 @@ export const getAiModelSettings = createServerFn({ method: "GET" })
         museConfigured: Boolean(process.env["META_MODEL_API_KEY"]?.trim()),
         museTestedModel: data?.muse_tested_model ?? null,
         museTestedAt: data?.muse_tested_at ?? null,
+        museHealth: health && health.refusals > 0
+          ? { refusals: health.refusals, reason: museRefusalReason(health.last_status), pausedUntil: health.paused_until, lastRefusedAt: health.last_refused_at }
+          : null,
       },
     };
   });
@@ -152,6 +161,9 @@ export const testAiModel = createServerFn({ method: "POST" })
         const { error } = await context.supabase.from("ai_model_settings")
           .upsert({ id: true, muse_tested_model: result.model, muse_tested_at: new Date().toISOString() }, { onConflict: "id" });
         if (error) return { ok: false, message: "Testul a reușit, dar nu a putut fi înregistrat. Încearcă din nou." };
+        // MU3 — un test reușit arată că Meta acceptă din nou cheia: numărătoarea refuzurilor și pauza se șterg.
+        const { clearMuseRefusals } = await import("./providers/muse-health.server");
+        await clearMuseRefusals();
       }
       return { ok: result.ok, message: result.message };
     }

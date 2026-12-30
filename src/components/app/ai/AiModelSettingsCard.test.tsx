@@ -103,3 +103,18 @@ it("un model „contributor” scris în câmp ține Muse blocat, cu motivul afi
   expect(host.querySelector('[data-testid="ai-muse-blocked"]')?.textContent).toContain("nivelul Contributor");
 });
 
+
+/* MU3 — starea lui Muse când Meta refuză cheia sau se termină creditul. */
+it("arată motivul refuzului și pauza în curs; fără refuzuri nu arată nimic", async () => {
+  fns.load.mockResolvedValue({ ...view({}), text: text({ provider: "muse", museConfigured: true, museTestedModel: "muse-spark-1.3", museHealth: { refusals: 3, reason: "S-a terminat creditul la Meta", pausedUntil: new Date(Date.now() + 10 * 60_000).toISOString(), lastRefusedAt: new Date().toISOString() } }) });
+  await show();
+  const note = host.querySelector('[data-testid="ai-muse-health"]')?.textContent ?? "";
+  expect(note).toContain("S-a terminat creditul la Meta. Cererile merg direct la Gemini până la");
+  expect(note).toContain("Setarea salvată nu s-a schimbat.");
+  expect(radio("Muse").getAttribute("aria-checked")).toBe("true");
+});
+it("fără refuzuri, cardul nu arată nicio stare a lui Muse", async () => {
+  fns.load.mockResolvedValue({ ...view({}), text: text({ provider: "muse", museConfigured: true, museTestedModel: "muse-spark-1.3", museHealth: null }) });
+  await show();
+  expect(host.querySelector('[data-testid="ai-muse-health"]')).toBeNull();
+});

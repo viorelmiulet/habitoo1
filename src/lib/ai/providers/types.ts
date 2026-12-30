@@ -136,6 +136,18 @@ export class AiProviderRerouteError extends AiProviderError {
   }
 }
 
+/**
+ * MU3 — Meta a refuzat cheia sau s-a terminat creditul (401, 402, 403) cu Muse pornit. Nu ține de cerere, deci
+ * `withAiProviderFallback` o reia o singură dată pe Gemini, ca la o eroare trecătoare; pe Muse nu se reîncearcă.
+ * Aceleași coduri venite de la alt furnizor rămân erori obișnuite.
+ */
+export class AiProviderRefusedError extends AiProviderError {
+  constructor(status: number) {
+    super(`Providerul AI a răspuns cu ${status}.`, status, false);
+    this.name = "AiProviderRefusedError";
+  }
+}
+
 /** Utilizatorul a oprit răspunsul. Nu este o eroare de provider: nu se reîncearcă și nu trece la modelul de rezervă. */
 export class AiStoppedError extends Error {
   constructor() {

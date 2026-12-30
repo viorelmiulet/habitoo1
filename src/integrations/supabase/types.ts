@@ -1677,6 +1677,37 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_provider_health: {
+        Row: {
+          last_notified_on: string | null
+          last_refused_at: string | null
+          last_status: number | null
+          paused_until: string | null
+          provider: string
+          refusals: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_notified_on?: string | null
+          last_refused_at?: string | null
+          last_status?: number | null
+          paused_until?: string | null
+          provider: string
+          refusals?: number
+          updated_at?: string
+        }
+        Update: {
+          last_notified_on?: string | null
+          last_refused_at?: string | null
+          last_status?: number | null
+          paused_until?: string | null
+          provider?: string
+          refusals?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ai_trace_events: {
         Row: {
           created_at: string
@@ -16481,6 +16512,8 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      ai_muse_refusal: { Args: { _status: number }; Returns: Json }
+      ai_muse_success: { Args: Record<PropertyKey, never>; Returns: undefined }
       align_development_units_location: {
         Args: { _development_id: string }
         Returns: number
