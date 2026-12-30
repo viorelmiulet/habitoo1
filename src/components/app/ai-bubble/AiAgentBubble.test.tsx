@@ -39,6 +39,7 @@ vi.mock("@/lib/ai/agents/crm/crm-client", () => ({
   askCrmAgent: m.ask,
   decideCrmAction: m.decide,
   listCrmAgentRuns: vi.fn(async () => []),
+  readPortalActionOutcome: vi.fn(),
 }));
 vi.mock("@/lib/ai/agents/manager/manager-client", () => ({
   runManagerPlan: m.runPlan,

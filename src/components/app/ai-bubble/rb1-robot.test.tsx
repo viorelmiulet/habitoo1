@@ -18,7 +18,7 @@ vi.mock("@/lib/ai/features/features.functions", () => ({ listMyAiFeatures: m.loa
 vi.mock("@/lib/habi/habi-look.functions", () => ({ saveMyHabiLook: m.save }));
 vi.mock("@/hooks/use-session", () => ({ currentUserQueryKey: ["current-user"] }));
 vi.mock("@/lib/ai/ai-client", () => ({ sendAiMessage: m.send, listAiConversations: vi.fn(async () => []), getAiConversation: vi.fn(async () => []), deleteAiConversation: vi.fn() }));
-vi.mock("@/lib/ai/agents/crm/crm-client", () => ({ askCrmAgent: m.send, decideCrmAction: vi.fn(), listCrmAgentRuns: vi.fn(async () => []) }));
+vi.mock("@/lib/ai/agents/crm/crm-client", () => ({ askCrmAgent: m.send, decideCrmAction: vi.fn(), listCrmAgentRuns: vi.fn(async () => []), readPortalActionOutcome: vi.fn() }));
 vi.mock("@/lib/ai/agents/manager/manager-client", () => ({ runManagerPlan: m.send, decideManagerPlan: vi.fn(), listManagerPlans: vi.fn(async () => []) }));
 vi.mock("@/lib/ai/agents/marketing/marketing-client", () => ({ generateMarketing: m.send }));
 vi.mock("@/lib/ai/assistant/habi-stream-client", () => ({ openHabiStream: vi.fn(async () => ({ status: 404, chunks: null })), stopHabiStream: vi.fn(async () => undefined) }));

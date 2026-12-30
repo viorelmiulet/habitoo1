@@ -4,11 +4,14 @@
  */
 import type { CrmRunView } from "@/lib/ai/agents/crm/runtime.server";
 import type { ManagerRunView } from "@/lib/ai/agents/manager/runtime.server";
+import { isPortalActionTool } from "@/lib/ai/agents/portal/actions";
 
 export type ApprovalView = {
   badge: string;
   title: string;
   entity: string | null;
+  /** Cum se numește pe card elementul acțiunii; lipsă = „Entitate”. */
+  entityLabel?: string;
   precondition: string | null;
   changes: { key: string; label: string; from: string | null; to: string }[];
   assignee: string | null;
@@ -25,6 +28,7 @@ export function crmApprovalView(run: CrmRunView): ApprovalView | null {
     badge: proposal.risk === "draft" ? "Ciornă propusă" : "Propunere de acțiune",
     title: run.proposalLabel ?? "Acțiune propusă",
     entity: proposal.entity.label,
+    ...(isPortalActionTool(proposal.tool) ? { entityLabel: /^\d+ anunțuri$/.test(proposal.entity.label) ? "Anunțuri" : "Anunț" } : {}),
     precondition: proposal.precondition
       ? `${proposal.precondition.label}: ${proposal.precondition.value ?? "—"}`
       : null,

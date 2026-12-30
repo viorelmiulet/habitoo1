@@ -21,6 +21,7 @@ export const AI_CAPABILITIES = [
   "read:contracts",
   "read:reports",
   "read:portals",
+  "write:portals",
   "read:help",
   "read:agency",
 ] as const;

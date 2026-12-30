@@ -31,7 +31,7 @@ export function AssistantApprovalCard({
       <CardContent className="space-y-3 text-sm">
         {view.entity ? (
           <p>
-            <span className="text-muted-foreground">Entitate: </span>
+            <span className="text-muted-foreground">{view.entityLabel ?? "Entitate"}: </span>
             {view.entity}
           </p>
         ) : null}

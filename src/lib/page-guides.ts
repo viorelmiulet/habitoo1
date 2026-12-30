@@ -108,6 +108,7 @@ export const pageGuides: GuideDefinition[] = [
   g("property-publishing", "Fila Publicare", "Vânzări", PROPERTY, all, [
     s("portals", "Alegi portalurile", "În modul „Editează” bifezi portalurile pe care vrei anunțul. Fiecare card îți spune ce lipsește.", t("publishing-portals")),
     s("publish", "Publică", "Apeși „Publică” și anunțul pleacă pe portalurile bifate. Un portal debifat îl retrage de acolo.", t("publishing-publish")),
+    s("schedule", "Publicare programată", "Butonul apare pe card numai când portalul nu este bifat: alegi ziua și ora, între 5 minute și 90 de zile. Apoi cardul arată ora, „Publică acum” și „Anulează programarea”.", t("publishing-portals")),
     s("journal", "Jurnalul", "Aici vezi ce a răspuns fiecare portal la fiecare trimitere.", t("publishing-journal")),
   ], { context: "property-tab:publishing" }),
   g("property-promotions", "Promovare pe portaluri", "Vânzări", PROPERTY, all, [

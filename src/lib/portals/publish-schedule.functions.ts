@@ -3,8 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireActiveOrgAuth } from "@/lib/org-access";
 import { activatedPortalIds, type AuthContext, assertPortalPropertyAccess, resolvePublishingOrg } from "@/lib/portals.functions";
-import { getPortalDefinition, portalCanPublish, portalDisplayName, publishUnavailableMessage, type PortalId } from "./registry";
-import { scheduleWindowError, type PortalScheduleView } from "./publish-schedule";
+import type { PortalScheduleView } from "./publish-schedule";
 
 async function loadAdmin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -48,39 +47,18 @@ export const schedulePortalPublish = createServerFn({ method: "POST" })
       data.organizationId,
     );
     await assertPortalPropertyAccess({ organizationId, propertyId: data.propertyId, agentOnly, userId: context.userId });
-    const definition = getPortalDefinition(data.portalId);
-    if (!definition) throw new Error("Portal necunoscut.");
-    const name = portalDisplayName(definition.id as PortalId);
-    if (!portalCanPublish(definition.id)) throw new Error(publishUnavailableMessage(definition.id));
-    if (definition.status !== "available") throw new Error(`Integrarea ${name} nu este încă disponibilă.`);
-    if (!superadmin && !(await activatedPortalIds(organizationId)).has(definition.id)) {
-      throw new Error(`${name} nu este activat pentru agenția ta.`);
-    }
-    const windowError = scheduleWindowError(data.scheduledAt);
-    if (windowError) throw new Error(windowError);
     const admin = await loadAdmin();
-    const { data: row, error } = await admin
-      .from("portal_publish_schedules")
-      .insert({
-        organization_id: organizationId,
-        property_id: data.propertyId,
-        portal_key: definition.id,
-        scheduled_at: new Date(data.scheduledAt).toISOString(),
-        promoted: data.promoted ?? null,
-        requested_by: context.userId,
-        superadmin,
-      })
-      .select("id, organization_id, property_id, portal_key, scheduled_at")
-      .single();
-    if (error || !row) {
-      if ((error as { code?: string } | null)?.code === "23505") {
-        throw new Error(`${name} are deja o publicare programată pentru această proprietate.`);
-      }
-      throw new Error("Programarea nu a putut fi salvată.");
-    }
-    const { auditSchedule } = await import("./publish-schedule.server");
-    await auditSchedule(admin, row, "portal_schedule.created", context.userId);
-    return { ok: true, id: row.id };
+    const { schedulePortalPublishCore } = await import("./publish-schedule.server");
+    return schedulePortalPublishCore(admin, {
+      organizationId,
+      propertyId: data.propertyId,
+      portalId: data.portalId,
+      scheduledAt: data.scheduledAt,
+      promoted: data.promoted,
+      actorId: context.userId,
+      superadmin,
+      activated: activatedPortalIds,
+    });
   });
 
 export const cancelPortalSchedule = createServerFn({ method: "POST" })

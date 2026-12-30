@@ -3,7 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
 import { CHAT_ERROR, crmDecisionText, managerDecisionText, marketingText, NOT_SAVED } from "@/lib/ai/assistant/turn-text";
-import { crmApproval, habiPage, habiRoute, managerApproval, plainAnswer, type HabiApprovalSource, type HabiContext } from "@/lib/mobile-habi";
+import { CRM_URL } from "@/lib/host";
+import { crmApproval, habiPage, habiRoute, managerApproval, plainAnswer, portalProposalNote, type HabiApprovalSource, type HabiContext } from "@/lib/mobile-habi";
 
 type Entry = { content: string; warnings: string[]; note: string | null; copyable: boolean };
 type Approval = NonNullable<ReturnType<typeof crmApproval>>;
@@ -22,7 +23,7 @@ const entry = (content: string, extra: Partial<Entry> = {}): Entry => ({ content
 export async function runMobileHabiTurn(
   db: SupabaseClient<Database>,
   userId: string,
-  input: HabiContext & { message: string; conversationId?: string | null | undefined; newConversationId?: string | null | undefined },
+  input: HabiContext & { message: string; conversationId?: string | null | undefined; newConversationId?: string | null | undefined; /** Adresa de bază a linkurilor către site. */ linkBase?: string | undefined },
   /** Răspunsul pe măsură ce este scris și oprirea cerută de utilizator (HR2). Fără ele, calea este cea de până acum. */
   live: Parameters<typeof import("@/lib/ai/assistant/cores.server").chatTurnForUser>[3] = {},
 ): Promise<MobileHabiTurn> {
@@ -66,14 +67,16 @@ export async function runMobileHabiTurn(
   if (response.status !== "ok") return { ...base, conversationId, error: response.message ?? CHAT_ERROR };
   // O acțiune propusă apare cu aceleași butoane ca până acum; se execută doar după aprobare.
   // Un răspuns oprit nu atinge aprobările: propunerea neterminată nu a ajuns la aprobare.
-  return { ...base, conversationId, entries: [entry(response.answer, { warnings: response.warnings })], approval: response.run ? crmApproval(response.run) : null, approvalTouched: response.stopped !== true };
+  // HP1: o propunere de portal vine și cu linkul anunțului, ca text: o aplicație mai veche îl arată sub răspuns.
+  const note = response.run ? portalProposalNote(response.run, input.linkBase ?? CRM_URL) : null;
+  return { ...base, conversationId, entries: [entry(response.answer, { warnings: response.warnings, ...(note ? { note } : {}) })], approval: response.run ? crmApproval(response.run) : null, approvalTouched: response.stopped !== true };
 }
 
 /** Aprobă sau respinge acțiunea propusă. Execuția are loc doar la aprobare, în nucleul site-ului. */
-export async function decideMobileHabi(userId: string, source: HabiApprovalSource, runId: string, approved: boolean) {
+export async function decideMobileHabi(userId: string, source: HabiApprovalSource, runId: string, approved: boolean, db?: unknown) {
   const cores = await import("@/lib/ai/assistant/cores.server");
   if (source === "crm") {
-    const result = await cores.crmDecisionForUser(userId, runId, approved);
+    const result = await cores.crmDecisionForUser(userId, runId, approved, db);
     if (!result.ok) return { entries: [], approval: null, error: result.message };
     return { entries: [entry(crmDecisionText(result.run))], approval: null, error: null };
   }

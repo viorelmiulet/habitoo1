@@ -6,6 +6,7 @@ export {
   askCrmAgent,
   decideCrmAction,
   listCrmAgentRuns,
+  readPortalActionOutcome,
   type CrmAgentTurn,
   type CrmAgentRun,
   type CrmAgentDecision,

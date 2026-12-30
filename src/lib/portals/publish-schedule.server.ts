@@ -5,7 +5,8 @@
  * coada existentă (`enqueuePublishJobsForOrg` → `portal_publish_jobs` + arm),
  * exact ca la o apăsare manuală pe „Publică”.
  */
-import { SCHEDULE_PUBLISHABLE_STATUSES, formatScheduleLabel } from "./publish-schedule";
+import { SCHEDULE_PUBLISHABLE_STATUSES, formatScheduleLabel, scheduleWindowError } from "./publish-schedule";
+import { getPortalDefinition, portalCanPublish, portalDisplayName, publishUnavailableMessage, type PortalId } from "./registry";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Admin = any;
@@ -54,6 +55,57 @@ export async function auditSchedule(
     },
     created_by: actorId,
   });
+}
+
+/**
+ * Creează o programare, cu toate verificările butonului „Publicare programată”. Accesul la anunț îl verifică apelantul
+ * (`assertPortalPropertyAccess`). Aruncă o eroare cu mesajul de afișat.
+ */
+export async function schedulePortalPublishCore(
+  admin: Admin,
+  input: {
+    organizationId: string;
+    propertyId: string;
+    portalId: string;
+    scheduledAt: string;
+    promoted?: boolean | null | undefined;
+    actorId: string;
+    superadmin: boolean;
+    activated: (organizationId: string) => Promise<Set<string>>;
+    now?: number;
+  },
+): Promise<{ ok: true; id: string }> {
+  const definition = getPortalDefinition(input.portalId);
+  if (!definition) throw new Error("Portal necunoscut.");
+  const name = portalDisplayName(definition.id as PortalId);
+  if (!portalCanPublish(definition.id)) throw new Error(publishUnavailableMessage(definition.id));
+  if (definition.status !== "available") throw new Error(`Integrarea ${name} nu este încă disponibilă.`);
+  if (!input.superadmin && !(await input.activated(input.organizationId)).has(definition.id)) {
+    throw new Error(`${name} nu este activat pentru agenția ta.`);
+  }
+  const windowError = scheduleWindowError(input.scheduledAt, input.now);
+  if (windowError) throw new Error(windowError);
+  const { data: row, error } = await admin
+    .from("portal_publish_schedules")
+    .insert({
+      organization_id: input.organizationId,
+      property_id: input.propertyId,
+      portal_key: definition.id,
+      scheduled_at: new Date(input.scheduledAt).toISOString(),
+      promoted: input.promoted ?? null,
+      requested_by: input.actorId,
+      superadmin: input.superadmin,
+    })
+    .select("id, organization_id, property_id, portal_key, scheduled_at")
+    .single();
+  if (error || !row) {
+    if ((error as { code?: string; message?: string } | null)?.code === "23505" || /duplicate key/i.test(String((error as { message?: string } | null)?.message ?? ""))) {
+      throw new Error(`${name} are deja o publicare programată pentru această proprietate.`);
+    }
+    throw new Error("Programarea nu a putut fi salvată.");
+  }
+  await auditSchedule(admin, row, "portal_schedule.created", input.actorId);
+  return { ok: true, id: row.id };
 }
 
 /** Anulează programările active pentru portalurile date (publicare manuală / debifare). */

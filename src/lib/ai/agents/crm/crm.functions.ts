@@ -80,7 +80,17 @@ export const decideCrmAction = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<CrmAgentDecision> => {
     const { userId } = context as AuthContext;
     const { crmDecisionForUser } = await import("@/lib/ai/assistant/cores.server");
-    return crmDecisionForUser(userId, data.runId, data.approved);
+    return crmDecisionForUser(userId, data.runId, data.approved, (context as { supabase?: unknown }).supabase);
+  });
+
+/** HP1 — ce au răspuns portalurile la o publicare sau o retragere aprobată. `pending` = încă în lucru. */
+export const readPortalActionOutcome = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((data: unknown) => z.object({ runId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }): Promise<{ pending: boolean; texts: string[] }> => {
+    const { userId } = context as AuthContext;
+    const { portalOutcomesForUser } = await import("@/lib/ai/assistant/cores.server");
+    return portalOutcomesForUser(userId, { runId: data.runId });
   });
 
 /** Rulările proprii ale CRM Agent, cu starea persistată. */

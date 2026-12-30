@@ -9,6 +9,7 @@ import { z } from "zod";
 import type { AiCapability } from "../security/permissions";
 import type { AiToolDeclaration } from "../providers/types";
 import { CRM_ACTION_SCHEMAS } from "../agents/crm/actions";
+import { PORTAL_ACTION_SCHEMAS } from "../agents/portal/actions";
 import {
   MARKETING_CHANNELS,
   MARKETING_CONTENT_TYPES,
@@ -106,14 +107,18 @@ export type AiToolName =
   | "get_report"
   | "get_agency_insight"
   | "get_today_actions"
-  | "get_help";
+  | "get_help"
+  | "portal_publish"
+  | "portal_withdraw"
+  | "portal_schedule"
+  | "portal_schedule_cancel";
 
 export type AiToolDefinition = {
   name: AiToolName;
   description: string;
   capability: AiCapability;
   /** Categoria de context pe care o alimentează rezultatul. */
-  category: "property" | "client" | "lead" | "acp" | "prospect" | "crm" | "marketing" | "habi";
+  category: "property" | "client" | "lead" | "acp" | "prospect" | "crm" | "marketing" | "habi" | "portal";
 
   /**
    * `read` = citire pură; `action` = modifică date CRM și cere OBLIGATORIU
@@ -130,6 +135,11 @@ function objectSchema(
 ): Record<string, unknown> {
   return { type: "object", properties, required };
 }
+
+const PORTAL_PARAMS = {
+  propertyIds: { type: "array", items: { type: "string" }, description: "ID-urile anunțurilor (cel mult 10): anunțul deschis sau cele găsite prin instrumente" },
+  portals: { type: "array", items: { type: "string" }, description: "Portalurile, cu numele din cerere: „Storia”, „OLX”, „Imobiliare.ro”" },
+};
 
 export const AI_TOOLS: readonly AiToolDefinition[] = [
   {
@@ -1047,9 +1057,51 @@ export const AI_TOOLS: readonly AiToolDefinition[] = [
     schema: z.object({ topic: z.string().min(2).max(160) }),
     parameters: objectSchema({ topic: { type: "string" } }, ["topic"]),
   },
+  /* ---------- HP1: acțiuni de portal (numai cu aprobare umană) ---------- */
+  {
+    name: "portal_publish",
+    description:
+      "Propune publicarea unuia sau mai multor anunțuri pe unul sau mai multe portaluri. Citește singur starea reală (portaluri activate, deja publicat sau programat, ce lipsește din anunț, locuri libere) și răspunde cu propunerea pregătită sau cu ce împiedică publicarea și unde se rezolvă. Nu publică: utilizatorul aprobă.",
+    capability: "write:portals",
+    category: "portal",
+    kind: "action",
+    schema: PORTAL_ACTION_SCHEMAS.portal_publish,
+    parameters: objectSchema(PORTAL_PARAMS, ["propertyIds", "portals"]),
+  },
+  {
+    name: "portal_withdraw",
+    description:
+      "Propune retragerea unuia sau mai multor anunțuri de pe portalurile numite: după aprobare, anunțul dispare de acolo. Citește singur starea reală și spune dacă anunțul nu este publicat pe acel portal. Nu retrage: utilizatorul aprobă.",
+    capability: "write:portals",
+    category: "portal",
+    kind: "action",
+    schema: PORTAL_ACTION_SCHEMAS.portal_withdraw,
+    parameters: objectSchema(PORTAL_PARAMS, ["propertyIds", "portals"]),
+  },
+  {
+    name: "portal_schedule",
+    description:
+      "Propune programarea publicării pe portaluri la o dată și o oră, pe ora României (între 5 minute și 90 de zile de acum). „Mâine dimineață la 8” = data de mâine față de „acum” și ora 08:00. Verifică singur starea reală. Nu programează: utilizatorul aprobă.",
+    capability: "write:portals",
+    category: "portal",
+    kind: "action",
+    schema: PORTAL_ACTION_SCHEMAS.portal_schedule,
+    parameters: objectSchema(
+      { ...PORTAL_PARAMS, date: { type: "string", description: "Ziua, pe ora României: AAAA-LL-ZZ" }, time: { type: "string", description: "Ora României: HH:MM" } },
+      ["propertyIds", "portals", "date", "time"],
+    ),
+  },
+  {
+    name: "portal_schedule_cancel",
+    description:
+      "Propune anularea publicării programate a unui anunț pe portalurile numite. Verifică singur dacă există o programare. Nu anulează: utilizatorul aprobă.",
+    capability: "write:portals",
+    category: "portal",
+    kind: "action",
+    schema: PORTAL_ACTION_SCHEMAS.portal_schedule_cancel,
+    parameters: objectSchema(PORTAL_PARAMS, ["propertyIds", "portals"]),
+  },
 ] as const;
-
-
 
 const BY_NAME = new Map<string, AiToolDefinition>(AI_TOOLS.map((tool) => [tool.name, tool]));
 

@@ -59,6 +59,11 @@ export const HABI_ACTION_TOOLS = [
   "create_client_property_match",
   "generate_property_description",
   "generate_offer_draft",
+  // HP1: publicare, retragere, programare și anularea programării pe portaluri
+  "portal_publish",
+  "portal_withdraw",
+  "portal_schedule",
+  "portal_schedule_cancel",
 ] as const;
 
 /** Câți pași (apeluri la model) are o întrebare: caută, citește detaliul, compară, răspunde. */

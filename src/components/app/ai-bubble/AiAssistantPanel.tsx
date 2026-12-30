@@ -66,6 +66,7 @@ import {
 import {
   decideCrmAction,
   listCrmAgentRuns,
+  readPortalActionOutcome,
   type CrmAgentRun,
 } from "@/lib/ai/agents/crm/crm-client";
 import {
@@ -133,6 +134,9 @@ export function AiAssistantPanel({
   const fetchConversation = useServerFn(getAiConversation);
   const removeConversation = useServerFn(deleteAiConversation);
   const decideCrm = useServerFn(decideCrmAction);
+  const readPortalOutcome = useServerFn(readPortalActionOutcome);
+  // HP1: publicarea sau retragerea aprobată, al cărei rezultat de la portaluri încă se așteaptă.
+  const [portalRun, setPortalRun] = useState<string | null>(null);
   const fetchCrmRuns = useServerFn(listCrmAgentRuns);
   const decidePlan = useServerFn(decideManagerPlan);
   const fetchPlans = useServerFn(listManagerPlans);
@@ -315,6 +319,8 @@ export function AiAssistantPanel({
           | { ok: true; run: CrmAgentRun }
           | { ok: false; message: string };
         if (!result.ok) return { entries: [], pending: null, error: result.message };
+        const tool = result.run.proposal?.tool;
+        if (input.approved && result.run.execution?.ok === true && (tool === "portal_publish" || tool === "portal_withdraw")) setPortalRun(result.run.id);
         return { entries: [{ role: "assistant", content: crmDecisionText(result.run) }], pending: null };
       }
       const result = (await decidePlan({ data })) as ManagerDecisionResult;
@@ -336,6 +342,27 @@ export function AiAssistantPanel({
     },
     onError: () => setError("Acțiunea nu a putut fi procesată. Datele CRM nu au fost modificate."),
   });
+
+  // După „trimis la publicare”, rezultatul apare singur când răspunde portalul: întrebat la 5 secunde, cel mult 2 minute.
+  useEffect(() => {
+    if (!portalRun) return;
+    let tries = 0;
+    let stopped = false;
+    const timer = setInterval(() => {
+      tries += 1;
+      void readPortalOutcome({ data: { runId: portalRun } })
+        .then((outcome) => {
+          if (stopped) return;
+          if (outcome.texts.length > 0) setEntries((prev) => [...prev, ...outcome.texts.map((content) => ({ role: "assistant" as const, content }))]);
+          if (!outcome.pending || tries >= 24) {
+            setPortalRun(null);
+            void queryClient.invalidateQueries({ queryKey: ["property"] });
+          }
+        })
+        .catch(() => { if (tries >= 24) setPortalRun(null); });
+    }, 5000);
+    return () => { stopped = true; clearInterval(timer); };
+  }, [portalRun, readPortalOutcome, queryClient]);
 
   const openConversation = useMutation({
     mutationFn: (input: { id: string; restore?: boolean }) => fetchConversation({ data: { conversationId: input.id } }),

@@ -63,6 +63,22 @@ export function buildHabiToolset(actor: AiActor, db: unknown, question: string):
       execute: async (args: unknown): Promise<AiToolExecution> => {
         if (proposal) return { ok: false, error: HABI_ONE_PROPOSAL, code: "denied" };
         if (!db) return { ok: false, error: "Acțiunea nu poate fi propusă aici.", code: "denied" };
+        if (definition.category === "portal") {
+          // HP1: starea reală se citește acum, cu drepturile utilizatorului; o piedică ajunge la model cu ce lipsește și unde se rezolvă.
+          const [{ proposePortalAction }, { checkActionPolicy: portalPolicy }] = await Promise.all([import("../agents/portal/portal.server"), import("../security/policy")]);
+          const allowedByPolicy = portalPolicy(name, "action");
+          if (!allowedByPolicy.allowed) return { ok: false, error: allowedByPolicy.message, code: "denied" };
+          const prepared = await proposePortalAction(db, actor, name, args);
+          if (!prepared.ok) return { ok: false, error: prepared.message, code: prepared.code };
+          proposal = prepared.proposal;
+          return {
+            ok: true,
+            capability: definition.capability,
+            data: { proposed: true, executed: false, note: HABI_PROPOSED_NOTE, entity: prepared.proposal.entity.label, changes: prepared.proposal.changes, warnings: prepared.proposal.warnings ?? [] },
+            summary: `Propunere pregătită: ${prepared.proposal.entity.label}`,
+            sources: [],
+          };
+        }
         const [{ validateCrmAction }, { describeProposal }, { hiddenRecordMessage }, { checkActionPolicy }] = await Promise.all([
           import("../agents/crm/actions"),
           import("../agents/crm/runtime.server"),

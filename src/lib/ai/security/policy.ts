@@ -8,11 +8,15 @@
  *   READ             — citiri pure, fără aprobare.
  *   DRAFT            — generează text (ciornă), nu suprascrie date publicate.
  *   REVERSIBLE_WRITE — scriere reversibilă, DOAR cu aprobare umană explicită.
- *   HIGH_RISK        — dezactivat permanent în această etapă (ștergeri,
- *                      modificări de preț, semnare contracte, publicare pe
- *                      portaluri, trimitere email/WhatsApp/SMS, apeluri).
+ *   PORTAL_ACTION    — HP1: publicare, retragere, programare și anularea unei
+ *                      programări pe portaluri, DOAR ca propunere aprobată
+ *                      explicit și executată cu funcțiile publicării manuale.
+ *   HIGH_RISK        — dezactivat permanent (ștergeri, modificări de preț,
+ *                      semnare contracte, promovări și acțiuni plătite,
+ *                      trimitere email/WhatsApp/SMS, apeluri). Numele vechi de
+ *                      publicare directă rămân aici: nu există cale fără card.
  */
-export const AI_ACTION_CATEGORIES = ["READ", "DRAFT", "REVERSIBLE_WRITE", "HIGH_RISK"] as const;
+export const AI_ACTION_CATEGORIES = ["READ", "DRAFT", "REVERSIBLE_WRITE", "PORTAL_ACTION", "HIGH_RISK"] as const;
 
 export type AiActionCategory = (typeof AI_ACTION_CATEGORIES)[number];
 
@@ -33,6 +37,9 @@ export const ENABLED_REVERSIBLE_ACTIONS = [
   "save_marketing_draft",
   "apply_marketing_draft",
 ] as const;
+
+/** HP1: acțiunile de portal pe care Habi le poate propune. Aceeași listă ca `PORTAL_ACTION_TOOLS`. */
+export const ENABLED_PORTAL_ACTIONS = ["portal_publish", "portal_withdraw", "portal_schedule", "portal_schedule_cancel"] as const;
 
 /** Acțiunile de tip ciornă: produc text, nu modifică date publicate. */
 export const ENABLED_DRAFT_ACTIONS = [
@@ -63,6 +70,9 @@ export const HIGH_RISK_ACTIONS = [
   "publish_to_portal",
   "publish_portal",
   "withdraw_from_portal",
+  "promote_listing",
+  "buy_promotion",
+  "activate_portal",
   "send_email",
   "send_whatsapp",
   "send_sms",
@@ -75,6 +85,7 @@ export const AI_FORBIDDEN_TOOL_NAMES = HIGH_RISK_ACTIONS;
 const REVERSIBLE = new Set<string>(ENABLED_REVERSIBLE_ACTIONS);
 const DRAFT = new Set<string>(ENABLED_DRAFT_ACTIONS);
 const HIGH_RISK = new Set<string>(HIGH_RISK_ACTIONS);
+const PORTAL = new Set<string>(ENABLED_PORTAL_ACTIONS);
 
 /** `true` dacă numele apare pe lista interzisă, oricare ar fi contextul. */
 export function isForbiddenAiTool(name: string): boolean {
@@ -87,6 +98,7 @@ export function actionCategory(tool: string, kind: "read" | "action" = "action")
   if (HIGH_RISK.has(tool)) return "HIGH_RISK";
   if (DRAFT.has(tool)) return "DRAFT";
   if (REVERSIBLE.has(tool)) return "REVERSIBLE_WRITE";
+  if (PORTAL.has(tool)) return "PORTAL_ACTION";
   if (kind === "read") return "READ";
   return null;
 }

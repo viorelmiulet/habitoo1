@@ -33,7 +33,8 @@ export type CrmActionChange = {
 };
 
 export type CrmActionProposal = {
-  tool: CrmActionTool;
+  /** O acțiune CRM sau, din HP1, una dintre acțiunile de portal propuse de Habi. */
+  tool: CrmActionTool | import("../portal/actions").PortalActionTool;
   /** Parametrii serializați, ca propunerea să rămână urmăribilă în audit. */
   argumentsJson: string;
   /** Amprenta argumentelor la suspendare, verificată la aprobare. */

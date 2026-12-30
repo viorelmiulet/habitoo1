@@ -29,7 +29,7 @@ vi.mock("@/hooks/use-ai-features", () => ({
 // Niciun apel real către AI: toate drumurile spre server sunt înlocuite.
 const ai = vi.hoisted(() => ({ send: vi.fn(), ask: vi.fn(), plan: vi.fn(), generate: vi.fn() }));
 vi.mock("@/lib/ai/ai-client", () => ({ sendAiMessage: ai.send, listAiConversations: vi.fn(async () => []), getAiConversation: vi.fn(), deleteAiConversation: vi.fn() }));
-vi.mock("@/lib/ai/agents/crm/crm-client", () => ({ askCrmAgent: ai.ask, decideCrmAction: vi.fn(), listCrmAgentRuns: vi.fn(async () => []) }));
+vi.mock("@/lib/ai/agents/crm/crm-client", () => ({ askCrmAgent: ai.ask, decideCrmAction: vi.fn(), listCrmAgentRuns: vi.fn(async () => []), readPortalActionOutcome: vi.fn() }));
 vi.mock("@/lib/ai/agents/manager/manager-client", () => ({ runManagerPlan: ai.plan, decideManagerPlan: vi.fn(), listManagerPlans: vi.fn(async () => []) }));
 vi.mock("@/lib/ai/agents/marketing/marketing-client", () => ({ generateMarketing: ai.generate }));
 

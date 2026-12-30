@@ -134,6 +134,9 @@ export async function chatTurnForUser(
     return { ...emptyAiResponse("not_configured", AI_NOT_CONFIGURED_MESSAGE), warnings: [AI_NOT_CONFIGURED] };
   }
 
+  // HP1: dacă portalurile au răspuns între timp la o publicare aprobată, rezultatul intră în conversație înaintea întrebării.
+  if (data.conversationId) await portalOutcomesForUser(userId, { conversationId: data.conversationId });
+
   const [{ runAiChat }, { keepAliveUntilSettled }] = await Promise.all([import("@/lib/ai/gateway/gateway.server"), import("@/lib/after-response")]);
   const turn = runAiChat(actor, {
     message: data.message,
@@ -198,6 +201,8 @@ export async function chatConversationForUser(userId: string, conversationId: st
     .eq("user_id", actor.userId)
     .maybeSingle();
   if (!conversation) return [];
+
+  await portalOutcomesForUser(userId, { conversationId: conversation.id });
 
   // Cele mai noi mesaje, afișate în ordinea în care au fost scrise.
   const { data: rows, error } = await admin
@@ -265,19 +270,35 @@ export async function crmTurnForUser(
 export type CrmDecision = { ok: true; run: CrmRunView } | { ok: false; message: string };
 
 /** Aprobă sau respinge acțiunea propusă. Execuția are loc doar la aprobare. */
-export async function crmDecisionForUser(userId: string, runId: string, approved: boolean): Promise<CrmDecision> {
+export async function crmDecisionForUser(userId: string, runId: string, approved: boolean, db?: unknown): Promise<CrmDecision> {
   const actor = await resolveActor(userId, true);
   if (!actor) return { ok: false, message: NO_AGENCY };
   const blocked = await assistantBlocked(actor.organizationId);
   if (blocked) return { ok: false, message: blocked };
   const { resumeCrmWorkflow } = await import("@/lib/ai/agents/crm/runtime.server");
-  const result = await resumeCrmWorkflow(actor, runId, approved);
+  const result = await resumeCrmWorkflow(actor, runId, approved, db);
   // Rezultatul deciziei intră în conversația din care a pornit propunerea: Habi știe la întrebarea următoare ce s-a făcut.
   if (result.ok && result.run.conversationId) {
     const { crmDecisionText } = await import("@/lib/ai/assistant/turn-text");
     await finishExchange(actor, result.run.conversationId, [{ content: crmDecisionText(result.run) }]);
   }
   return result;
+}
+
+/**
+ * HP1 — rezultatul venit de la portaluri pentru publicările și retragerile aprobate: scris o singură dată în
+ * conversație, când toate trimiterile s-au încheiat. O eroare aici nu oprește nimic din ce o cheamă.
+ */
+export async function portalOutcomesForUser(userId: string, filter: { conversationId?: string | null; runId?: string | null }): Promise<{ pending: boolean; texts: string[] }> {
+  try {
+    const actor = await resolveActor(userId, true);
+    if (!actor) return { pending: false, texts: [] };
+    const { settlePortalOutcomes } = await import("@/lib/ai/agents/crm/runtime.server");
+    return await settlePortalOutcomes(actor, filter);
+  } catch (error) {
+    console.error("[habi-portal] outcome read failed", error instanceof Error ? error.message.slice(0, 200) : "");
+    return { pending: false, texts: [] };
+  }
 }
 
 /** Rulările proprii ale agentului CRM, cu starea persistată. */

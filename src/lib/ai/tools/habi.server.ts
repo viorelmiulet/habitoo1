@@ -462,7 +462,7 @@ async function help(_db: Db, actor: AiActor, args: Row, capability: string): Pro
     capability,
     data:
       found.length === 0
-        ? { found: false, note: "Nu există documentație Habitoo despre asta. Nu inventa pași." }
+        ? { found: false, note: "Ghidurile nu pomenesc asta. Spune că nu ai documentație despre ea. Nu inventa pași și nu afirma că funcția nu există în Habitoo." }
         : { found: true, guides: found.map((guide) => ({ title: guide.title, section: guide.group, page: guide.path, steps: guide.steps.map((step) => ({ title: step.title, text: step.text })) })) },
     summary: found.length === 0 ? "Nicio documentație găsită" : `Ghiduri: ${found.map((guide) => guide.title).join(", ")}`,
     // Ghidurile folosite ajung în conversație, unde butonul „Arată-mi” îl pornește pe cel al paginii.

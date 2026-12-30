@@ -174,6 +174,14 @@ async function runTool(
       ...(options.db ? { db: options.db } : {}),
     });
   }
+  if (tool.category === "portal") {
+    // HP1: se ajunge aici numai după „Aprobă”; starea se citește din nou cu drepturile celui care a aprobat.
+    const { runPortalActionTool } = await import("@/lib/ai/agents/portal/portal.server");
+    return runPortalActionTool(actor, tool.name, args, tool.capability, {
+      approvalGranted: options.approvalGranted === true,
+      ...(options.db ? { db: options.db } : {}),
+    });
+  }
   if (tool.category === "marketing") {
     const { runMarketingTool } = await import("@/lib/ai/agents/marketing/tools.server");
     return runMarketingTool(actor, tool.name, args, tool.capability, {

@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 const m = vi.hoisted(() => ({ send: vi.fn(), get: vi.fn(), open: vi.fn(), stop: vi.fn(async () => undefined) }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/lib/ai/ai-client", () => ({ sendAiMessage: m.send, listAiConversations: vi.fn(async () => []), getAiConversation: m.get, deleteAiConversation: vi.fn() }));
-vi.mock("@/lib/ai/agents/crm/crm-client", () => ({ decideCrmAction: vi.fn(), listCrmAgentRuns: vi.fn(async () => []) }));
+vi.mock("@/lib/ai/agents/crm/crm-client", () => ({ decideCrmAction: vi.fn(), listCrmAgentRuns: vi.fn(async () => []), readPortalActionOutcome: vi.fn() }));
 vi.mock("@/lib/ai/agents/manager/manager-client", () => ({ decideManagerPlan: vi.fn(), listManagerPlans: vi.fn(async () => []) }));
 vi.mock("@/lib/ai/agents/marketing/marketing-client", () => ({ generateMarketing: vi.fn() }));
 vi.mock("@/lib/ai/assistant/habi-stream-client", () => ({ openHabiStream: m.open, stopHabiStream: m.stop }));

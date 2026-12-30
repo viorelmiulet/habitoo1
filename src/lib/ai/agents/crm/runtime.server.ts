@@ -59,6 +59,8 @@ import {
   runCrmAgent,
 } from "./agent.server";
 
+import { PORTAL_ACTION_LABELS, isPortalActionTool } from "../portal/actions";
+
 /** Clasa de model AI pentru această sarcină. */
 export const CRM_AI_MODEL_CLASS = "standard" as const;
 
@@ -114,7 +116,7 @@ function view(row: {
     intent: state.intent ?? null,
     answer: state.answer ?? null,
     proposal: state.proposal ?? null,
-    proposalLabel: state.proposal ? CRM_ACTION_LABELS[state.proposal.tool] : null,
+    proposalLabel: state.proposal ? (isPortalActionTool(state.proposal.tool) ? PORTAL_ACTION_LABELS[state.proposal.tool] : CRM_ACTION_LABELS[state.proposal.tool]) : null,
     approved: state.approval ? state.approval.approved : null,
     execution: state.execution ?? null,
     notes: state.notes ?? [],
@@ -831,9 +833,11 @@ export async function resumeCrmWorkflow(
   actor: AiActor,
   runId: string,
   approved: boolean,
+  /** Clientul celui care decide: acțiunile de portal (HP1) se execută numai cu drepturile lui. */
+  db?: unknown,
 ): Promise<{ ok: true; run: CrmRunView } | { ok: false; message: string }> {
   try {
-    return await resumeCrmWorkflowClaimed(actor, runId, approved);
+    return await resumeCrmWorkflowClaimed(actor, runId, approved, db);
   } catch (error) {
     console.error("[ai-crm] resume failed", error);
     const admin = await loadAdmin();
@@ -854,6 +858,7 @@ async function resumeCrmWorkflowClaimed(
   actor: AiActor,
   runId: string,
   approved: boolean,
+  db?: unknown,
 ): Promise<{ ok: true; run: CrmRunView } | { ok: false; message: string }> {
   const admin = await loadAdmin();
   // Protecție la dublu-click: aprobarea se consumă atomic (update condiționat),
@@ -915,7 +920,8 @@ async function resumeCrmWorkflowClaimed(
     }
     const { executeAiTool } = await import("../../tools/executors.server");
     const execution = await tracer.span("tool", proposal.tool, () =>
-      executeAiTool(actor, proposal.tool, args, { approvalGranted: true }),
+      // Acțiunile CRM se execută ca până acum; cele de portal primesc și clientul celui care a aprobat.
+      executeAiTool(actor, proposal.tool, args, { approvalGranted: true, ...(db && isPortalActionTool(proposal.tool) ? { db } : {}) }),
     );
     const duplicate =
       execution.ok &&
@@ -944,6 +950,10 @@ async function resumeCrmWorkflowClaimed(
         runId: row.id,
         duplicate,
         idempotency: crmActionIdempotencyKey(actor.organizationId, proposal),
+        // HP1: cine a aprobat și când sunt pe rândul de jurnal; aici, ce anume și cu ce rezultat.
+        ...(isPortalActionTool(proposal.tool)
+          ? { propertyIds: args["propertyIds"] ?? [], portals: args["portals"] ?? [], scheduledAt: args["scheduledAt"] ?? null, result: (execution.ok ? execution.summary : execution.error).slice(0, 600) }
+          : {}),
       },
     });
   } else {
@@ -951,7 +961,11 @@ async function resumeCrmWorkflowClaimed(
       organizationId: actor.organizationId,
       actorId: actor.userId,
       action: AI_AUDIT_ACTIONS.crmActionRejected,
-      details: { tool: state.proposal?.tool ?? null, runId: row.id },
+      details: {
+        tool: state.proposal?.tool ?? null,
+        runId: row.id,
+        ...(state.proposal && isPortalActionTool(state.proposal.tool) ? { entityId: state.proposal.entity.id, result: "respinsă" } : {}),
+      },
     });
   }
 
@@ -1013,4 +1027,62 @@ export async function listCrmRuns(actor: AiActor, limit = 10): Promise<CrmRunVie
     .order("updated_at", { ascending: false })
     .limit(limit);
   return (data ?? []).map(view);
+}
+
+/**
+ * HP1 — rezultatul venit de la portaluri pentru publicările și retragerile aprobate. Imediat după aprobare Habi spune
+ * doar „trimis”; când toate trimiterile unei propuneri s-au încheiat, rezultatul se scrie o singură dată în conversația
+ * din care a pornit propunerea. `pending` = mai este cel puțin o trimitere în lucru.
+ */
+export async function settlePortalOutcomes(
+  actor: AiActor,
+  filter: { conversationId?: string | null; runId?: string | null },
+): Promise<{ pending: boolean; texts: string[] }> {
+  const admin = await loadAdmin();
+  let query = admin
+    .from("ai_workflow_runs")
+    .select("id,state,updated_at")
+    .eq("organization_id", actor.organizationId)
+    .eq("user_id", actor.userId)
+    .eq("workflow", HABITOO_CRM_WORKFLOW)
+    .eq("status", "completed")
+    .gte("updated_at", new Date(Date.now() - 24 * 3_600_000).toISOString());
+  if (filter.runId) query = query.eq("id", filter.runId);
+  const { data } = await query.order("updated_at", { ascending: false }).limit(10);
+  const result = { pending: false, texts: [] as string[] };
+  for (const row of data ?? []) {
+    const state = (row.state ?? {}) as CrmWorkflowState & { portalOutcome?: { text: string | null; at: string } };
+    const tool = state.proposal?.tool;
+    if (tool !== "portal_publish" && tool !== "portal_withdraw") continue;
+    if (state.approval?.approved !== true || state.execution?.ok !== true || state.portalOutcome) continue;
+    if (filter.conversationId && state.conversationId !== filter.conversationId) continue;
+    let targets: { propertyId: string; portalIds: string[] }[] = [];
+    try {
+      targets = ((JSON.parse(state.proposal?.argumentsJson ?? "{}") as { targets?: typeof targets }).targets ?? []);
+    } catch {
+      targets = [];
+    }
+    const { readPortalOutcomes, portalOutcomeText } = await import("../portal/portal.server");
+    const outcomes = await readPortalOutcomes(actor.organizationId, { tool, targets, since: state.approval.decidedAt });
+    const text = portalOutcomeText(tool, outcomes);
+    if (outcomes.length > 0 && text === null) {
+      result.pending = true;
+      continue;
+    }
+    // O singură scriere câștigă: rândul se schimbă numai dacă nu l-a schimbat altcineva de la citire.
+    const { data: claimed } = await admin
+      .from("ai_workflow_runs")
+      .update({ state: { ...state, portalOutcome: { text, at: new Date().toISOString() } } as never, updated_at: new Date().toISOString() })
+      .eq("id", row.id)
+      .eq("organization_id", actor.organizationId)
+      .lte("updated_at", row.updated_at)
+      .select("id");
+    if (!claimed || claimed.length === 0 || !text) continue;
+    result.texts.push(text);
+    if (state.conversationId) {
+      const { finishConversationExchange } = await import("@/lib/ai/memory/conversation.server");
+      await finishConversationExchange(actor, state.conversationId, [{ content: text }]);
+    }
+  }
+  return result;
 }

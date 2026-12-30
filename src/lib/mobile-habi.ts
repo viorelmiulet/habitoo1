@@ -1,5 +1,6 @@
 /** Reguli pure pentru Habi – asistentul AI în aplicația de telefon (testate fără bază de date). */
 import { crmApprovalView, managerApprovalView, type ApprovalView } from "@/lib/ai/assistant/approval";
+import { isPortalActionTool } from "@/lib/ai/agents/portal/actions";
 import { assistantSuggestions, routeAssistantMessage, type AssistantPage, type AssistantRoute } from "@/lib/ai/assistant/assistant";
 
 export const HABI_MAX_CHARS = 4000;
@@ -60,4 +61,21 @@ export function crmApproval(run: Parameters<typeof crmApprovalView>[0] & { id: s
 
 export function managerApproval(run: Parameters<typeof managerApprovalView>[0] & { id: string }) {
   return approval("manager", run.id, managerApprovalView(run));
+}
+
+/**
+ * HP1 — linkul anunțului (sau al anunțurilor) dintr-o propunere de portal, ca text sub răspunsul lui Habi. Cardul
+ * folosește câmpurile pe care aplicația instalată le arată deja; linkul ajunge la anunț și de pe o versiune mai veche.
+ */
+export function portalProposalNote(run: { status: string; proposal: { tool: string; argumentsJson: string } | null }, base: string): string | null {
+  if (run.status !== "suspended" || !run.proposal || !isPortalActionTool(run.proposal.tool)) return null;
+  let ids: unknown = [];
+  try {
+    ids = (JSON.parse(run.proposal.argumentsJson) as { propertyIds?: unknown }).propertyIds;
+  } catch {
+    return null;
+  }
+  const links = (Array.isArray(ids) ? ids : []).filter((id): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)).map((id) => `${base.replace(/\/+$/, "")}/app/properties/${id}`);
+  if (links.length === 0) return null;
+  return `${links.length === 1 ? "Anunțul" : "Anunțurile"}: ${links.join(" ")}`;
 }
