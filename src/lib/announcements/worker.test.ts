@@ -26,6 +26,7 @@ function harness(rows: Row[], outcome: (to: string) => AnnouncementSendResult | 
       if (r.error) x.error = r.error;
       x.retryable = r.retryable ?? false;
     },
+    hold: async () => {},
     sleep: async (ms: number) => { sleeps.push(ms); clock += ms; },
     now: () => clock,
   };

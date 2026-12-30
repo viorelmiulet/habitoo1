@@ -3298,6 +3298,13 @@
       "when": 1798663905267,
       "tag": "0470_gl3_mobile_handoff_step_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 471,
+      "version": "7",
+      "when": 1798666594629,
+      "tag": "0471_nw6_newsletter_gmail",
+      "breakpoints": true
     }
   ]
 }

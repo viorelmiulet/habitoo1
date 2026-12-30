@@ -7,6 +7,7 @@ import { Link } from "@tanstack/react-router";
 import { Megaphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusPill, type StatusPillState } from "@/components/ui/status-pill";
+import { DELIVERED_NOTE, holdNotice, newsletterState } from "@/lib/announcements/gmail-send";
 import { cn } from "@/lib/utils";
 import { ANNOUNCEMENT_STATUS_LABELS, categoryLabel, formatBucharest } from "@/lib/announcements/content";
 import {
@@ -17,6 +18,8 @@ import {
 export type NewsletterListRow = {
   id: string; category: string; subject: string; status: string; scheduled_at: string | null; started_at: string | null; created_at: string;
   total: number; accepted: number; failed: number; delivered: number | null; clicked_agencies: number | null; unsubscribed: number | null;
+  /** NW6 — de ce stă trimiterea, când stă. */
+  hold?: string | null;
 };
 export type NewsletterOverview = {
   agencies_total: number | null; agencies_subscribed: number | null; sent_this_month: number | null; last_subject: string | null; last_clicked_agencies: number | null;
@@ -61,7 +64,17 @@ export function NewsletterList({ rows }: { rows: NewsletterListRow[] }) {
       {a.subject.trim() || "Fără subiect"}
     </Link>
   );
-  const pill = (a: NewsletterListRow) => <StatusPill state={PILL[a.status] ?? "inactive"}>{statusLabel(a.status)}</StatusPill>;
+  // NW6 — un newsletter din care nu a plecat nimic nu apare „Trimis”, ci „Netrimisă”; cel oprit de limită, „Continuă mâine”.
+  const pill = (a: NewsletterListRow) => {
+    const st = newsletterState(a);
+    const special = st.tone === "bad" || st.label === "Continuă mâine";
+    return (
+      <>
+        <StatusPill state={special ? (st.tone === "bad" ? "error" : "pending") : (PILL[a.status] ?? "inactive")}>{special ? st.label : statusLabel(a.status)}</StatusPill>
+        {holdNotice(a.status, a.hold) ? <span className="mt-1 block max-w-64 text-xs text-muted-foreground">{holdNotice(a.status, a.hold)}</span> : null}
+      </>
+    );
+  };
   const delivered = (a: NewsletterListRow) => (live(a) ? deliveredOf(a.delivered, a.accepted) : NO_DATA);
   return (
     <div className="rounded-2xl bg-card p-4 sm:p-6">
@@ -181,7 +194,9 @@ export function AgencyResults({ rows }: { rows: AgencyResult[] }) {
           </>
         ) : <p className="py-6 text-center text-muted-foreground">{empty}</p>}
       </div>
-      <p className="text-xs text-muted-foreground">„Livrate” înseamnă că serverul de e-mail al destinatarului a primit mesajul. Nu măsurăm deschiderile.</p>
+      <p className="text-xs text-muted-foreground">{rows.some((r) => r.delivered !== null)
+        ? "„Livrate” înseamnă că serverul de e-mail al destinatarului a primit mesajul. Nu măsurăm deschiderile."
+        : DELIVERED_NOTE}</p>
     </section>
   );
 }

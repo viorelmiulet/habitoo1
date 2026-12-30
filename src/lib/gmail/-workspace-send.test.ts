@@ -85,7 +85,8 @@ describe("sendWorkspaceGmail", () => {
   it.each([401, 403, 429, 500])("mapează HTTP %i fără corpul Google", async (status) => {
     stubFetch(status);
     const r = await sendWorkspaceGmail(msg);
-    expect(r).toEqual({ ok: false, error: workspaceGmailSendError(status) });
+    // NW6 — răspunsul are în plus `status` și `certain`; mesajul rămâne același.
+    expect(r).toMatchObject({ ok: false, error: workspaceGmailSendError(status), status, certain: status < 500 });
     expect(JSON.stringify(r)).not.toContain("secret google body");
   });
 });

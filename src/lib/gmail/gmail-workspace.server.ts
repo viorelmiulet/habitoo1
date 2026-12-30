@@ -42,7 +42,7 @@ export async function readWorkspaceGmailProfile(): Promise<WorkspaceGmailProfile
   if (!res.ok) {
     const body = await res.text();
     console.error(`Workspace Gmail profile lookup failed [${res.status}]: ${body}`);
-    throw new Error(`Workspace Gmail profile lookup failed (${res.status})`);
+    throw Object.assign(new Error(`Workspace Gmail profile lookup failed (${res.status})`), { status: res.status });
   }
   const profile = (await res.json()) as {
     emailAddress?: string;
@@ -74,7 +74,15 @@ export type WorkspaceGmailMessage = {
 
 export type WorkspaceGmailSendResult =
   | { ok: true; gmailMessageId: string }
-  | { ok: false; error: string; /** Set for quota/rate-limit/authentication failures. */ kind?: "auth" | "quota" };
+  | {
+      ok: false; error: string; /** Set for quota/rate-limit/authentication failures. */ kind?: "auth" | "quota";
+      /** NW6 — adevărat când e sigur că mesajul nu a plecat (refuz clar sau oprit înainte de trimitere). */
+      certain?: boolean;
+      /** NW6 — codul HTTP al refuzului, când există. */
+      status?: number;
+      /** NW6 — `config` = lipsesc cheile sau expeditorul nu e adresa contului; `profile` = contul nu a putut fi verificat. */
+      reason?: "config" | "profile" | "message";
+    };
 
 const CRLF = /[\r\n]/;
 
@@ -188,19 +196,21 @@ export function workspaceGmailSendError(status: number): string {
  */
 export async function sendWorkspaceGmail(msg: WorkspaceGmailMessage): Promise<WorkspaceGmailSendResult> {
   const { configured } = workspaceGmailConfigStatus();
-  if (!configured) return { ok: false, error: "Gmail-ul platformei nu este configurat.", kind: "auth" };
+  if (!configured) return { ok: false, error: "Gmail-ul platformei nu este configurat.", kind: "auth", certain: true, reason: "config" };
 
   let account: string;
   try {
     account = (await readWorkspaceGmailProfile()).email.toLowerCase();
-  } catch {
-    return { ok: false, error: "Nu am putut verifica contul Gmail al platformei." };
+  } catch (e) {
+    const status = typeof (e as { status?: unknown }).status === "number" ? (e as { status: number }).status : undefined;
+    return { ok: false, error: "Nu am putut verifica contul Gmail al platformei.", certain: true, reason: "profile", ...(status ? { status } : {}) };
   }
   const sender = parseAddress(msg.from).address.toLowerCase();
   if (!account || sender !== account) {
     return {
       ok: false,
       error: `Expeditorul ${sender || "(gol)"} nu este permis; Gmail-ul platformei trimite doar de pe ${account || "adresa contului"}.`,
+      certain: true, reason: "config",
     };
   }
 
@@ -208,7 +218,7 @@ export async function sendWorkspaceGmail(msg: WorkspaceGmailMessage): Promise<Wo
   try {
     raw = toBase64Url(buildWorkspaceGmailMime(msg));
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Mesaj invalid." };
+    return { ok: false, error: e instanceof Error ? e.message : "Mesaj invalid.", certain: true, reason: "message" };
   }
 
   let res: Response;
@@ -228,7 +238,8 @@ export async function sendWorkspaceGmail(msg: WorkspaceGmailMessage): Promise<Wo
   if (!res.ok) {
     const body = await res.text().catch(() => "");
     console.error(`Workspace Gmail send failed [${res.status}]: ${body.slice(0, 500)}`);
-    return { ok: false, error: workspaceGmailSendError(res.status), ...(res.status === 401 || res.status === 403 ? { kind: "auth" as const } : res.status === 429 ? { kind: "quota" as const } : {}) };
+    // Sub 500, Gmail a refuzat clar; de la 500 în sus nu se știe dacă mesajul a plecat.
+    return { ok: false, error: workspaceGmailSendError(res.status), status: res.status, certain: res.status < 500, ...(res.status === 401 || res.status === 403 ? { kind: "auth" as const } : res.status === 429 ? { kind: "quota" as const } : {}) };
   }
   const data = (await res.json().catch(() => ({}))) as { id?: string };
   return { ok: true, gmailMessageId: data.id ?? "" };

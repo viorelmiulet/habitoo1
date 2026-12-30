@@ -172,6 +172,7 @@ describe("trimiterea (Mailgun simulat)", () => {
       { recipient_id: "r2", announcement_id: ID, email: "fara@example.com", token: TOKEN, category: "features", subject: base.subject, body: base.body, button_label: null, button_url: null, sections: SECTIONS, full_name: null },
     ];
     const run = await runAnnouncementWorker({
+      hold: async () => {},
       claim: async () => queue.shift() ?? null,
       send: async (m) => { sent.push(m); return { ok: true, providerMessageId: null }; },
       result: async () => {}, sleep: async () => {}, now: () => 0,
@@ -195,6 +196,7 @@ describe("trimiterea (Mailgun simulat)", () => {
 
   it("răspunsurile ajung la contact@habitoo.ro", () => {
     expect(ANNOUNCEMENT_REPLY_TO).toBe("contact@habitoo.ro");
-    expect(readFileSync("src/lib/announcements/worker.server.ts", "utf8")).toContain("replyTo: ANNOUNCEMENT_REPLY_TO");
+    // NW6 — trimiterea a trecut pe Gmail-ul platformei; adresa de răspuns se pune în `gmail-send.ts`.
+    expect(readFileSync("src/lib/announcements/gmail-send.ts", "utf8")).toContain("replyTo: ANNOUNCEMENT_REPLY_TO");
   });
 });

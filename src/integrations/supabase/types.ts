@@ -1004,6 +1004,7 @@ export type Database = {
           announcement_id: string
           attempts: number
           bounced_at: string | null
+          channel: string | null
           claimed_at: string | null
           click_code: string | null
           clicked_at: string | null
@@ -1027,6 +1028,7 @@ export type Database = {
           announcement_id: string
           attempts?: number
           bounced_at?: string | null
+          channel?: string | null
           claimed_at?: string | null
           click_code?: string | null
           clicked_at?: string | null
@@ -1049,6 +1051,7 @@ export type Database = {
           announcement_id?: string
           attempts?: number
           bounced_at?: string | null
+          channel?: string | null
           claimed_at?: string | null
           click_code?: string | null
           clicked_at?: string | null
@@ -1117,6 +1120,8 @@ export type Database = {
           organization_ids: string[] | null
           scheduled_at: string | null
           sections: NonNullable<Json>
+          send_hold: string | null
+          send_hold_until: string | null
           started_at: string | null
           status: string
           subject: string
@@ -1140,6 +1145,8 @@ export type Database = {
           organization_ids?: string[] | null
           scheduled_at?: string | null
           sections?: NonNullable<Json>
+          send_hold?: string | null
+          send_hold_until?: string | null
           started_at?: string | null
           status?: string
           subject?: string
@@ -1162,6 +1169,8 @@ export type Database = {
           organization_ids?: string[] | null
           scheduled_at?: string | null
           sections?: NonNullable<Json>
+          send_hold?: string | null
+          send_hold_until?: string | null
           started_at?: string | null
           status?: string
           subject?: string
@@ -16372,6 +16381,10 @@ export type Database = {
         Returns: undefined
       }
       agency_announcement_for_me: { Args: { _id: string }; Returns: Json }
+      agency_announcement_hold: {
+        Args: { _reason: string; _recipient_id: string }
+        Returns: undefined
+      }
       agency_announcement_list: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -19401,6 +19414,17 @@ export type Database = {
       withdraw_contract_deletion_request: {
         Args: { _request_id: string }
         Returns: undefined
+      }
+      workspace_gmail_daily_limit: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      workspace_gmail_usage: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          frees_at: string
+          used: number
+        }[]
       }
       zup_claim_status: {
         Args: { _organization: string; _property: string; _transaction: string }

@@ -14,6 +14,7 @@ import { NewsletterEditor, NewsletterPreview, type NewsletterApi } from "@/compo
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/sonner";
+import { cn } from "@/lib/utils";
 import { toastError } from "@/lib/errors";
 import {
   ANNOUNCEMENT_AUDIENCE_LABELS, ANNOUNCEMENT_CATEGORY_LABELS, ANNOUNCEMENTS_KEY, ANNOUNCEMENT_STATUS_LABELS, RECIPIENT_STATUS_LABELS,
@@ -26,6 +27,7 @@ import {
 import { draftPatch } from "@/lib/announcements/templates";
 import type { AgencyResult } from "@/lib/announcements/results";
 import { AgencyResults } from "@/components/app/newsletter/NewsletterResults";
+import { holdNeedsAction, holdNotice, isSendHold, newsletterState } from "@/lib/announcements/gmail-send";
 import { draftNewsletterWithHabi, kickAnnouncements, scheduleAnnouncement, sendAnnouncementTest, startAnnouncement } from "@/lib/announcements/announcements.functions";
 
 export const Route = createFileRoute("/_authenticated/superadmin/comunicari/$id")({
@@ -63,7 +65,7 @@ function AnnouncementDetailPage() {
       <PageHeader
         title={a.subject.trim() || "Newsletter nou"}
         eyebrow={ANNOUNCEMENT_CATEGORY_LABELS[a.category as AnnouncementCategory] ?? "Newsletter"}
-        meta={<span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium">{ANNOUNCEMENT_STATUS_LABELS[a.status] ?? a.status}{a.status === "scheduled" ? ` · ${formatBucharest(a.scheduled_at)}` : ""}</span>}
+        meta={<SentStatus row={a} />}
         backTo="/superadmin/comunicari" backLabel="Newsletter"
       />
       <SentView row={a} onChanged={refresh} />
@@ -151,6 +153,31 @@ async function loadPreview(audience: string, orgIds: string[] | null, category: 
   return data as unknown as Preview;
 }
 
+/** NW6 — starea din antet: „Netrimisă” când nimeni nu a primit nimic, nu „Trimisă”. */
+function SentStatus({ row }: { row: Row }) {
+  const totals = useQuery({
+    queryKey: [...ANNOUNCEMENTS_KEY, row.id, "state"],
+    queryFn: async () => {
+      const one = async (s: string) => {
+        const { count, error } = await supabase.from("agency_announcement_recipients").select("id", { count: "exact", head: true }).eq("announcement_id", row.id).eq("status", s);
+        if (error) throw error;
+        return count ?? 0;
+      };
+      const [accepted, failed] = await Promise.all([one("sent"), one("failed")]);
+      return { accepted, failed };
+    },
+    enabled: row.status === "sending" || row.status === "sent",
+    refetchInterval: row.status === "sending" ? 5000 : false,
+  });
+  const st = totals.data ? newsletterState({ status: row.status, ...totals.data, hold: holdOf(row) }) : null;
+  return (
+    <span className={cn("rounded-full border px-2.5 py-0.5 text-xs font-medium", st?.tone === "bad" ? "border-destructive/40 text-destructive" : "border-border")}>
+      {st?.label ?? ANNOUNCEMENT_STATUS_LABELS[row.status] ?? row.status}{row.status === "scheduled" ? ` · ${formatBucharest(row.scheduled_at)}` : ""}
+    </span>
+  );
+}
+const holdOf = (row: Row) => row.send_hold ?? null;
+
 function SentView({ row, onChanged }: { row: Row; onChanged: () => void }) {
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(0);
@@ -228,10 +255,16 @@ function SentView({ row, onChanged }: { row: Row; onChanged: () => void }) {
       if (data) await kickFn().catch(() => null);
       return data ?? 0;
     },
-    onSuccess: (n) => { toast.success(n ? `${n} ${n === 1 ? "destinatar reluat" : "destinatari reluați"}.` : "Nimic de reluat."); onChanged(); },
+    onSuccess: (n) => { toast.success(n ? `${n} ${n === 1 ? "destinatar reluat" : "destinatari reluați"}.` : "Nimic de reluat."); void qc.invalidateQueries({ queryKey: ANNOUNCEMENTS_KEY }); onChanged(); },
     onError: (e) => toastError(e),
   });
   const c = counts.data;
+  // NW6 — de ce stă trimiterea: contul refuză (așteaptă „Reia cei eșuați”) sau limita zilnică (continuă singură).
+  const hold = holdOf(row);
+  const notice = holdNotice(row.status, hold);
+  const needsAction = Boolean(notice) && isSendHold(hold) && holdNeedsAction(hold);
+  const holdUntil = notice && !needsAction ? (row.send_hold_until ?? null) : null;
+  const qc = useQueryClient();
   const content = announcementContentFromRow(row);
   const pages = Math.max(1, Math.ceil((list.data?.count ?? 0) / PAGE));
 
@@ -253,8 +286,14 @@ function SentView({ row, onChanged }: { row: Row; onChanged: () => void }) {
                 <div key={label} className="rounded-xl border border-border bg-card p-3"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="text-xl font-semibold tabular-nums">{n ?? "—"}</dd></div>
               ))}
             </dl>
-            {live ? <p className="text-sm text-muted-foreground" aria-live="polite">Trimiterea e în curs; pagina se actualizează singură.</p> : null}
-            {c?.retryable ? <Button variant="outline" disabled={retry.isPending} onClick={() => retry.mutate()}>Reia cei eșuați ({c.retryable})</Button> : null}
+            {notice ? (
+              <p role="status" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">
+                {notice}{holdUntil ? ` Cel mai devreme: ${formatBucharest(holdUntil)} (ora României).` : ""}{needsAction && c?.pending ? ` ${c.pending} ${c.pending === 1 ? "destinatar nu a fost atins" : "destinatari nu au fost atinși"}.` : ""}
+              </p>
+            ) : c && row.status === "sent" && c.sent === 0 && c.failed > 0 ? (
+              <p role="status" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">Niciun e-mail nu a plecat. Motivul este scris la fiecare destinatar, mai jos.</p>
+            ) : live ? <p className="text-sm text-muted-foreground" aria-live="polite">Trimiterea e în curs; pagina se actualizează singură.</p> : null}
+            {c?.retryable || (needsAction && c?.pending) ? <Button variant="outline" disabled={retry.isPending} onClick={() => retry.mutate()}>Reia cei eșuați{c?.retryable ? ` (${c.retryable})` : ""}</Button> : null}
             {results.isLoading ? <InlineLoading /> : results.error ? <QueryError error={results.error} onRetry={() => results.refetch()} /> : <AgencyResults rows={results.data ?? []} />}
             <h2 className="pt-2 text-lg font-semibold">Destinatari</h2>
             <div className="flex flex-wrap gap-2">

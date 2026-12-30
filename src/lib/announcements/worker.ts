@@ -30,17 +30,23 @@ export type ClaimedRecipient = {
   click_code?: string | null;
 };
 
-export type AnnouncementSendResult = { ok: true; providerMessageId: string | null } | { ok: false; error: string; code?: number };
+import type { WorkerHold } from "./gmail-send";
+
+export type AnnouncementSendResult =
+  | { ok: true; providerMessageId: string | null }
+  | { ok: false; error: string; code?: number; /** NW6 — sigur neplecat, deci reluabil. */ certain?: boolean; /** NW6 — oprește lotul. */ hold?: WorkerHold };
 
 export type AnnouncementWorkerDeps = {
   claim: () => Promise<ClaimedRecipient | null>;
   send: (m: { fromName: string; to: string; subject: string; html: string; text: string; headers: Record<string, string>; sendKey: string }) => Promise<AnnouncementSendResult>;
   result: (recipientId: string, r: { ok: boolean; error?: string; providerId?: string | null; retryable?: boolean }) => Promise<void>;
+  /** NW6 — oprește newsletterul destinatarului: până la „Reia cei eșuați” sau, la limită, până a doua zi. */
+  hold: (recipientId: string, reason: WorkerHold) => Promise<void>;
   sleep: (ms: number) => Promise<void>;
   now: () => number;
 };
 
-export type AnnouncementRun = { sent: number; failed: number; stopped: "idle" | "limit" | "budget" };
+export type AnnouncementRun = { sent: number; failed: number; stopped: "idle" | "limit" | "budget" | WorkerHold };
 
 export async function runAnnouncementWorker(
   deps: AnnouncementWorkerDeps,
@@ -63,14 +69,22 @@ export async function runAnnouncementWorker(
       // Rezultat necunoscut: nu se reia automat, ca să nu plece un al doilea email.
       await deps.result(r.recipient_id, { ok: false, error: "Trimitere întreruptă; rezultat necunoscut, nu se retrimite automat.", retryable: false });
       failed++;
-      continue;
+      await deps.hold(r.recipient_id, "unavailable");
+      return { sent, failed, stopped: "unavailable" };
     }
     if (outcome.ok) { await deps.result(r.recipient_id, { ok: true, providerId: outcome.providerMessageId }); sent++; }
     else {
-      // Reluabil doar când e sigur că emailul nu a plecat: furnizorul a răspuns cu refuz sau serviciul nu e configurat.
-      const retryable = typeof outcome.code === "number" || /configurat/.test(outcome.error);
+      const hold = outcome.hold;
+      // NW6 — limita Gmail sau contul care nu răspunde: e-mailul sigur nu a plecat, destinatarul așteaptă, lotul se oprește.
+      if (hold === "quota" || hold === "unavailable") { await deps.hold(r.recipient_id, hold); return { sent, failed, stopped: hold }; }
+      // Reluabil doar când e sigur că emailul nu a plecat: serviciul a răspuns cu refuz sau nu e configurat.
+      const retryable = outcome.certain ?? (typeof outcome.code === "number" || /configurat/.test(outcome.error));
       await deps.result(r.recipient_id, { ok: false, error: outcome.error, retryable });
       failed++;
+      // NW6 — refuzul contului (401, 403, configurare lipsă) îi privește pe toți: ceilalți rămân neatinși.
+      if (hold) { await deps.hold(r.recipient_id, hold); return { sent, failed, stopped: hold }; }
+      // NW6 — rezultat necunoscut de la Gmail: acest destinatar nu se reia, iar lotul așteaptă o oră, ca ceilalți să nu pățească la fel.
+      if (outcome.certain === false) { await deps.hold(r.recipient_id, "unavailable"); return { sent, failed, stopped: "unavailable" }; }
     }
   }
   return { sent, failed, stopped: "limit" };

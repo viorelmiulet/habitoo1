@@ -25,7 +25,10 @@ function AnnouncementsPage() {
     queryFn: async () => {
       const { data, error } = await supabase.rpc("agency_announcement_results_list");
       if (error) throw error;
-      return (data ?? []) as NewsletterListRow[];
+      // NW6 — de ce stă trimiterea, pentru starea din listă; dacă nu se poate citi, lista se vede fără ea.
+      const held = await supabase.from("agency_announcements").select("id, send_hold").not("send_hold", "is", null);
+      const holds = new Map((held.data ?? []).map((h) => [h.id, h.send_hold]));
+      return ((data ?? []) as NewsletterListRow[]).map((a) => ({ ...a, hold: holds.get(a.id) ?? null }));
     },
     refetchInterval: (query) => (query.state.data?.some((a) => a.status === "sending") ? 5000 : false),
   });
