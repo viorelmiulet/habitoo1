@@ -165,7 +165,7 @@ async def portal_list(page): await expect(page.get_by_text("Storia", exact=False
 # „size” / „clean” = un telefon mai mare (aceeași proporție), când ecranul are nevoie de loc: numele, modelele și culorile.
 SHOTS = {
     "1": ("acasa", "Toată agenția,\nîn telefon", "/", "sample", "light", None, "Bună, Ana"),
-    "2": ("intreaba-habi", "Întreabă-l\npe Habi", "/habi", "mock", "light", habi, "Habi", {"mock": HABI_MOCK}),
+    "2": ("intreaba-habi", "Întreabă-l\npe Habi", "/habi", "mock", "light", habi, "Habi", {"mock": HABI_MOCK, "clean": (432, 768, 2.5)}),
     "3": ("proprietati", "Proprietățile tale,\nla îndemână", "/properties", "sample", "light", None, "HB-10101"),
     "4": ("portaluri", "Publici pe portaluri\ndin telefon", f"/property-portals?id={ID(101)}", "mock", "light", portal_list, "Publicare"),
     "5": ("leaduri", "Niciun lead\nuitat", "/leads", "sample", "light", None, "Cristina Mostră"),
