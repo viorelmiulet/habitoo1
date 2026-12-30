@@ -35,6 +35,11 @@ import {
   type NewsletterDraft, type NewsletterRow, type NewsletterTemplateId,
 } from "@/lib/announcements/templates";
 import { SAVE_STATUS_LABELS, createAutosaver, type SaveStatus } from "@/lib/announcements/autosave";
+import {
+  HABI_DRAFT_MESSAGES, HABI_DRAFT_MODE_LABELS, HABI_IDEAS_MAX, applyHabiProposal,
+  type HabiDraftInput, type HabiDraftMode, type HabiDraftResult, type HabiProposal,
+} from "@/lib/announcements/habi-draft";
+import { announcementSectionsText } from "@/lib/announcements/content";
 
 export type RecipientPreview = { recipients: number; unsubscribed: number; agencies: number };
 export type NewsletterApi = {
@@ -51,6 +56,8 @@ export type NewsletterApi = {
   /** Pornește trimiterea; întoarce numărul de destinatari. */
   send: () => Promise<number>;
   remove: () => Promise<void>;
+  /** „Scrie cu Habi”: întoarce doar o propunere; nu scrie în ciornă și nu trimite nimic. */
+  habi: (input: HabiDraftInput) => Promise<HabiDraftResult>;
   mediaBase?: string | undefined;
 };
 
@@ -202,6 +209,34 @@ export function NewsletterEditor({ row, api, header, onChanged, onDeleted, onUns
     toast.success("Mesajul a fost trecut la secțiuni. Tot textul a rămas.");
   }
 
+  /* ---- Scrie cu Habi: o propunere pe care doar superadminul o pune în ciornă ---- */
+  const [ideas, setIdeas] = useState("");
+  const [habiBusy, setHabiBusy] = useState<HabiDraftMode | null>(null);
+  const [proposal, setProposal] = useState<HabiProposal | null>(null);
+  const [habiNote, setHabiNote] = useState<{ kind: "missing" | "error"; message: string } | null>(null);
+  const [undo, setUndo] = useState<{ d: typeof d; items: Item[]; template: NewsletterTemplateId | null } | null>(null);
+  async function askHabi(mode: HabiDraftMode) {
+    setHabiBusy(mode); setHabiNote(null); setProposal(null);
+    try {
+      const r = await apiRef.current.habi({ mode, ideas, template, subject: d.subject, sections });
+      if (r.ok) setProposal(r.proposal);
+      else setHabiNote({ kind: r.kind === "missing" ? "missing" : "error", message: r.message });
+    } catch { setHabiNote({ kind: "error", message: HABI_DRAFT_MESSAGES.failed }); }
+    finally { setHabiBusy(null); }
+  }
+  function acceptProposal() {
+    if (!proposal) return;
+    setUndo({ d, items, template });
+    setItems(applyHabiProposal(sections, proposal).map((s) => ({ key: nextKey.current++, s })));
+    setD((prev) => ({ ...prev, subject: proposal.subject, body: "", buttonLabel: "", buttonUrl: "", coverPath: "", coverAlt: "", materials: [] }));
+    setProposal(null); setOpen(null); setProblems([]);
+  }
+  function undoProposal() {
+    if (!undo) return;
+    setD(undo.d); setItems(undo.items); setTemplate(undo.template); setUndo(null); setOpen(null);
+  }
+  const currentText = legacy ? d.body : announcementSectionsText(renderableSections(sections));
+
   /* ---- Test, programare, trimitere: mereu după ce ultima versiune e salvată ---- */
   const content = useMemo(() => draftContent(draft), [draft]);
   async function saved(): Promise<boolean> {
@@ -329,7 +364,63 @@ export function NewsletterEditor({ row, api, header, onChanged, onDeleted, onUns
             </p>
           </section>
 
-          {/* 2. Conținutul */}
+          {/* 2. Scrie cu Habi */}
+          <section className={CARD} aria-labelledby="nw-habi" data-testid="habi-card">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-4">
+              <img src="/assets/newsletter/habi.png" alt="" width={64} height={81} className="h-20 w-16 shrink-0 object-contain max-sm:h-14 max-sm:w-11" />
+              <div className="min-w-0 space-y-3">
+                <div>
+                  <h2 id="nw-habi" className="text-lg font-semibold">Spune-i lui Habi ce vrei să anunți</h2>
+                  <p className="text-sm text-muted-foreground">Câteva idei sunt de ajuns. Habi scrie, tu corectezi și aprobi.</p>
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="nw-ideas" className="sr-only">Idei pentru Habi</Label>
+                  <Textarea id="nw-ideas" rows={3} maxLength={HABI_IDEAS_MAX} value={ideas} onChange={(e) => setIdeas(e.target.value)} placeholder="Scrie pe scurt ce vrei să anunți." />
+                  <p className="text-right text-xs text-muted-foreground">{ideas.length} / {HABI_IDEAS_MAX.toLocaleString("ro-RO")}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" className={CHIP} disabled={habiBusy !== null || !ideas.trim()} onClick={() => { void askHabi("write"); }}>{HABI_DRAFT_MODE_LABELS.write}</Button>
+                  <Button type="button" variant="outline" className={CHIP} disabled={habiBusy !== null || legacy || !sections.length} onClick={() => { void askHabi("shorter"); }}>{HABI_DRAFT_MODE_LABELS.shorter}</Button>
+                  <Button type="button" variant="outline" className={CHIP} disabled={habiBusy !== null || legacy || !sections.length} onClick={() => { void askHabi("friendlier"); }}>{HABI_DRAFT_MODE_LABELS.friendlier}</Button>
+                </div>
+                <p className="text-xs text-muted-foreground">Habi scrie numai din ideile tale și nu trimite nimic. Adresele de e-mail din idei nu ajung la el.</p>
+              </div>
+            </div>
+            {habiBusy ? <p role="status" className="text-sm text-muted-foreground">Habi scrie… Ciorna rămâne neschimbată până alegi tu.</p> : null}
+            {habiNote ? <p role="alert" data-testid="habi-note" className={cn("rounded-xl px-3 py-2 text-sm", habiNote.kind === "missing" ? "bg-accent text-accent-foreground" : "bg-destructive/10 text-destructive")}>{habiNote.kind === "missing" ? <><strong>Habi are nevoie de mai multe idei.</strong> {habiNote.message}</> : habiNote.message}</p> : null}
+            {proposal ? (
+              <div data-testid="habi-proposal" className="space-y-3 rounded-xl border border-[var(--gold)] p-3">
+                <p className="text-sm font-medium">Propunerea lui Habi. Nimic nu se schimbă până nu apeși „Folosește”.</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-xs font-medium text-muted-foreground">Textul actual</p>
+                    <div className="max-h-72 overflow-y-auto rounded-lg bg-muted p-3 text-sm whitespace-pre-wrap">
+                      <strong className="block">{d.subject.trim() || "Fără subiect"}</strong>{currentText || "Niciun text încă."}
+                    </div>
+                  </div>
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-xs font-medium text-muted-foreground">Propunerea</p>
+                    <div className="max-h-72 overflow-y-auto rounded-lg bg-accent p-3 text-sm whitespace-pre-wrap text-accent-foreground">
+                      <strong className="block">{proposal.subject}</strong>{announcementSectionsText(proposal.sections)}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" className={CHIP} onClick={acceptProposal}>Folosește</Button>
+                  <Button type="button" variant="outline" className={CHIP} onClick={() => setProposal(null)}>Renunță</Button>
+                </div>
+              </div>
+            ) : null}
+            {undo ? (
+              <p data-testid="habi-undo" className="flex flex-wrap items-center gap-2 rounded-xl bg-muted px-3 py-2 text-sm">
+                <span>Ai folosit propunerea lui Habi.</span>
+                <Button type="button" size="sm" variant="outline" className={CHIP} onClick={undoProposal}>Anulează</Button>
+                <span className="text-xs text-muted-foreground">Aduce înapoi versiunea dinainte.</span>
+              </p>
+            ) : null}
+          </section>
+
+          {/* 3. Conținutul */}
           <section className={CARD} aria-labelledby="nw-content">
             <h2 id="nw-content" className="text-lg font-semibold">Conținut</h2>
             <div className="space-y-2"><Label htmlFor="nw-subject">Subiect</Label><Input id="nw-subject" maxLength={200} value={d.subject} onChange={(e) => set("subject", e.target.value)} /></div>

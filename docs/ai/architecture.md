@@ -259,3 +259,7 @@ Reguli:
   întrebări este text, deci o conversație continuă pe celălalt furnizor; în interiorul unei întrebări, trecerea pe
   rezervă reia totul de la capăt.
 - Imaginile, planurile, clipurile, vocea și muzica nu țin de această setare.
+
+## 12. „Scrie cu Habi” în Newsletter (NW3)
+
+Funcția `draftNewsletterWithHabi` (`src/lib/announcements/announcements.functions.ts`, reguli în `habi-draft.ts`) este doar pentru SuperAdmin și nu ține de asistentul agențiilor. Folosește furnizorul de text ales (`resolveAiProvider("standard")`, cu rezerva lui), fără instrumente, și scrie în `ai_usage_events` cu `capability = newsletter_draft`, fără agenție și fără credite. Limita este de 20 de cereri pe oră pe utilizator, numărate din același jurnal. La AI ajung numai ideile scrise de superadmin și, la „Mai scurt” / „Mai prietenos”, textul secțiunilor; adresele de e-mail sunt scoase, iar destinatarii și agențiile nu sunt trimise niciodată. Răspunsul trece prin validarea secțiunilor și prin verificările lui Habi (cifre și linkuri doar din material, `{prenume}` doar în salut); ce nu trece nu ajunge în ciornă.

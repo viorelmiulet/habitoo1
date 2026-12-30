@@ -34,6 +34,12 @@ fx.TABLES["user_roles"] = [{"role": "superadmin", "user_id": h.UID}]
 fx.TABLES["agency_announcements"] = [row(ID, "Habitoo 2.0 este aici", SECTIONS), row(NEW, "", [])]
 fx.RPC.update({"is_superadmin": True, "agency_announcement_preview": {"recipients": 13, "unsubscribed": 0, "agencies": 13},
                "agency_announcement_list": [{**row(ID, "Habitoo 2.0 este aici", []), "total": 0, "sent": 0, "failed": 0}]})
+# NW3 — răspunsul lui Habi este inventat aici; niciun apel AI nu pleacă.
+fx.FN["draftNewsletterWithHabi"] = {"ok": True, "proposal": {"subject": "Agenda nouă de vizionări", "sections": [
+    {"type": "titlu", "label": "Funcții noi", "title": "Agenda nouă de vizionări", "subtitle": "Vezi vizionările zilei într-un singur loc.", "habi": True},
+    {"type": "text", "text": "Bună, {prenume},\n\nAm adăugat o agendă a vizionărilor. O găsești în Calendar."},
+    {"type": "lista", "rows": [{"icon": "cal", "title": "Vizionările zilei", "text": "Le vezi în ordine, cu adresa și clientul."}, {"icon": "tel", "title": "Și pe telefon", "text": "Aceeași agendă, în aplicația de telefon."}]},
+    {"type": "buton", "label": "Deschide Calendarul", "url": "https://crm.habitoo.ro/app"}]}}
 WRITES = []
 
 async def page_for(browser, theme, width):
@@ -60,10 +66,29 @@ async def run(browser, theme, width):
     frame = page.frame_locator('iframe[title="Previzualizare e-mail"]')
     await expect(frame.get_by_role("heading", name="Habitoo 2.0 este aici")).to_be_visible()
     await expect(frame.get_by_text("Bună, Ana,")).to_be_visible()
-    await expect(page.get_by_text("Scrie cu Habi")).to_have_count(0)
     ok(await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), f"{tag} derulare orizontală")
     await page.screenshot(path=str(OUT / f"1-newsletter-{tag}.png"), full_page=True)
     await dom_sanity(page, f"1-{tag}")
+    # NW3 — Habi propune; ciorna se schimbă abia la „Folosește”, iar „Anulează” o aduce înapoi.
+    await page.get_by_label("Idei pentru Habi").fill("Am adăugat o agendă a vizionărilor în Calendar. Merge și pe telefon.")
+    await expect(page.get_by_test_id("save-status")).to_have_text("Ciornă · salvată")
+    writes = len(WRITES)
+    await page.get_by_role("button", name="Scrie cu Habi").click()
+    panel = page.get_by_test_id("habi-proposal")
+    await expect(panel.get_by_text("Agenda nouă de vizionări").first).to_be_visible()
+    await expect(panel.get_by_text("Iată ce găsești nou")).to_be_visible()
+    await expect(frame.get_by_role("heading", name="Habitoo 2.0 este aici")).to_be_visible()
+    ok(len(WRITES) == writes, f"{tag} propunerea a schimbat ciorna înainte de „Folosește”")
+    await page.get_by_test_id("habi-card").scroll_into_view_if_needed()
+    await page.screenshot(path=str(OUT / f"4-propunerea-lui-habi-{tag}.png"), full_page=True)
+    await dom_sanity(page, f"4-{tag}")
+    await panel.get_by_role("button", name="Folosește").click()
+    await expect(frame.get_by_role("heading", name="Agenda nouă de vizionări")).to_be_visible()
+    await expect(page.get_by_label("Subiect")).to_have_value("Agenda nouă de vizionări")
+    await page.get_by_test_id("habi-undo").get_by_role("button", name="Anulează").click()
+    await expect(page.get_by_label("Subiect")).to_have_value("Habitoo 2.0 este aici")
+    await expect(frame.get_by_role("heading", name="Habitoo 2.0 este aici")).to_be_visible()
+    await expect(page.get_by_test_id("save-status")).to_have_text("Ciornă · salvată")
     # Scrisul ajunge în previzualizare și se salvează singur.
     await page.get_by_role("button", name=re.compile("^Titlu")).filter(has_text="Habitoo 2.0").click()
     await page.get_by_label("Titlu", exact=True).fill("Habitoo 2.0 a sosit")

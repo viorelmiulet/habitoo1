@@ -23,7 +23,7 @@ const filled = [
   { type: "text", text: "Al doilea text." },
   { type: "buton", label: "Deschide Habitoo", url: "https://crm.habitoo.ro/app" },
 ];
-let host: HTMLDivElement, root: Root, api: { [K in keyof NewsletterApi]: NewsletterApi[K] } & { save: ReturnType<typeof vi.fn>; sendTest: ReturnType<typeof vi.fn>; send: ReturnType<typeof vi.fn>; schedule: ReturnType<typeof vi.fn>; recipients: ReturnType<typeof vi.fn> };
+let host: HTMLDivElement, root: Root, api: { [K in keyof NewsletterApi]: NewsletterApi[K] } & { save: ReturnType<typeof vi.fn>; sendTest: ReturnType<typeof vi.fn>; send: ReturnType<typeof vi.fn>; schedule: ReturnType<typeof vi.fn>; recipients: ReturnType<typeof vi.fn>; habi: ReturnType<typeof vi.fn> };
 const saves = () => api.save.mock.calls.map((c) => c[0] as NewsletterDraft);
 beforeEach(() => {
   vi.clearAllMocks(); vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -31,7 +31,7 @@ beforeEach(() => {
   api = {
     save: vi.fn(async () => undefined), recipients: vi.fn(async () => ({ recipients: 13, unsubscribed: 0, agencies: 13 })), agencies: async () => [],
     upload: async () => { throw new Error("fără fișiere în test"); }, cleanup: async () => undefined,
-    sendTest: vi.fn(async () => "superadmin@exemplu.test"), schedule: vi.fn(async () => undefined), send: vi.fn(async () => 13), remove: async () => undefined,
+    sendTest: vi.fn(async () => "superadmin@exemplu.test"), schedule: vi.fn(async () => undefined), send: vi.fn(async () => 13), remove: async () => undefined, habi: vi.fn(async () => ({ ok: false as const, kind: "error" as const, message: "x" })),
   };
 });
 afterEach(() => { act(() => root.unmount()); host.remove(); document.body.innerHTML = ""; vi.useRealTimers(); });
@@ -55,10 +55,9 @@ async function type(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
 const order = () => [...host.querySelectorAll("ol > li")].map((li) => `${li.getAttribute("data-section")}:${li.querySelector("[data-summary]")?.textContent?.trim()}`);
 const status = () => host.querySelector('[data-testid="save-status"]')!.textContent;
 
-it("arată cele trei carduri fără „Scrie cu Habi”, numărul de destinatari și felul mesajului", async () => {
+it("arată cardurile în ordinea din model, numărul de destinatari și felul mesajului", async () => {
   await show(row());
-  expect([...host.querySelectorAll("section h2")].map((h) => h.textContent)).toEqual(["Alege modelul", "Conținut", "Cui trimiți"]);
-  expect(host.textContent).not.toContain("Scrie cu Habi");
+  expect([...host.querySelectorAll("section h2")].map((h) => h.textContent)).toEqual(["Alege modelul", "Spune-i lui Habi ce vrei să anunți", "Conținut", "Cui trimiți"]);
   expect(host.querySelector('[data-testid="recipient-count"]')!.textContent).toContain("13 destinatari din 13 agenții.");
   expect(button("Trimite la 13 agenții")).toBeTruthy();
   expect(host.querySelector('[data-testid="unsubscribe-note"]')!.textContent).toContain("are link de dezabonare");
@@ -188,4 +187,79 @@ it("o comunicare veche se deschide cu textul ei și trece la secțiuni fără pi
     { type: "buton", label: "Vezi", url: "https://www.habitoo.ro" },
   ]);
   expect(last.buttonLabel).toBe("");
+});
+
+/* ---- NW3: „Scrie cu Habi” ---- */
+const proposal = {
+  subject: "Agenda nouă de vizionări",
+  sections: [
+    { type: "titlu", label: "Funcții noi", title: "Agenda nouă de vizionări", subtitle: "Vezi vizionările zilei într-un singur loc.", habi: true },
+    { type: "text", text: "Bună, {prenume},\n\nAm adăugat o agendă a vizionărilor." },
+  ],
+};
+const ideasField = () => host.querySelector("#nw-ideas") as HTMLTextAreaElement;
+
+it("propunerea lui Habi apare lângă textul actual; „Renunță” nu schimbă nimic, „Folosește” o pune în ciornă, „Anulează” aduce versiunea dinainte", async () => {
+  await show(row({ subject: "Exemplu", sections: filled }));
+  expect(button("Scrie cu Habi").disabled).toBe(true);
+  api.habi.mockResolvedValue({ ok: true, proposal });
+  await type(ideasField(), "Am adăugat o agendă a vizionărilor.");
+  await tick(900);
+  const before = api.save.mock.calls.length;
+  await click(button("Scrie cu Habi"));
+  await tick(20);
+  expect(api.habi).toHaveBeenCalledWith(expect.objectContaining({ mode: "write", ideas: "Am adăugat o agendă a vizionărilor.", template: "version", subject: "Exemplu" }));
+  const panel = host.querySelector('[data-testid="habi-proposal"]')!;
+  expect(panel.textContent).toContain("Textul actual");
+  expect(panel.textContent).toContain("Primul text.");
+  expect(panel.textContent).toContain("Agenda nouă de vizionări");
+  // Până la „Folosește”, ciorna și salvarea rămân neatinse.
+  await tick(900);
+  expect(order()[0]).toBe("titlu:Exemplu de versiune");
+  expect(api.save.mock.calls.length).toBe(before);
+  await click(button("Renunță"));
+  expect(host.querySelector('[data-testid="habi-proposal"]')).toBeNull();
+  expect(order()).toHaveLength(4);
+  // A doua oară o folosim.
+  await click(button("Scrie cu Habi"));
+  await tick(20);
+  await click(button("Folosește"));
+  expect((host.querySelector("#nw-subject") as HTMLInputElement).value).toBe("Agenda nouă de vizionări");
+  expect(order()).toEqual(["titlu:Agenda nouă de vizionări", "text:Bună, {prenume}, Am adăugat o agendă a vizi…"]);
+  await tick(900);
+  expect(saves().at(-1)!.subject).toBe("Agenda nouă de vizionări");
+  // „Anulează” readuce exact versiunea dinainte.
+  await click(button("Anulează", host.querySelector('[data-testid="habi-undo"]')!));
+  expect((host.querySelector("#nw-subject") as HTMLInputElement).value).toBe("Exemplu");
+  expect(order()).toEqual(["titlu:Exemplu de versiune", "text:Primul text.", "text:Al doilea text.", "buton:Deschide Habitoo"]);
+  await tick(900);
+  expect(saves().at(-1)!.sections).toEqual(filled);
+  // Habi nu a trimis și nu a programat nimic.
+  expect(api.send).not.toHaveBeenCalled();
+  expect(api.schedule).not.toHaveBeenCalled();
+  expect(api.sendTest).not.toHaveBeenCalled();
+});
+
+it("la eroare, la limită sau când lipsesc idei apare mesajul, iar ciorna rămâne neatinsă", async () => {
+  await show(row({ subject: "Exemplu", sections: filled }));
+  await type(ideasField(), "Câteva idei de exemplu.");
+  await tick(900);
+  const before = api.save.mock.calls.length;
+  api.habi.mockResolvedValueOnce({ ok: false, kind: "error", message: "Habi nu a răspuns la timp. Ciorna a rămas neschimbată; încearcă din nou." });
+  await click(button("Scrie cu Habi"));
+  await tick(20);
+  expect(host.querySelector('[data-testid="habi-note"]')!.textContent).toBe("Habi nu a răspuns la timp. Ciorna a rămas neschimbată; încearcă din nou.");
+  api.habi.mockResolvedValueOnce({ ok: false, kind: "missing", message: "Spune ce s-a schimbat." });
+  await click(button("Mai scurt"));
+  await tick(20);
+  expect(host.querySelector('[data-testid="habi-note"]')!.textContent).toBe("Habi are nevoie de mai multe idei. Spune ce s-a schimbat.");
+  // Și o cădere a legăturii se vede ca mesaj, nu ca ecran stricat.
+  api.habi.mockRejectedValueOnce(new Error("rețea"));
+  await click(button("Mai prietenos"));
+  await tick(20);
+  expect(host.querySelector('[data-testid="habi-note"]')!.textContent).toContain("Ciorna a rămas neschimbată");
+  await tick(900);
+  expect(host.querySelector('[data-testid="habi-proposal"]')).toBeNull();
+  expect(order()).toEqual(["titlu:Exemplu de versiune", "text:Primul text.", "text:Al doilea text.", "buton:Deschide Habitoo"]);
+  expect(api.save.mock.calls.length).toBe(before);
 });

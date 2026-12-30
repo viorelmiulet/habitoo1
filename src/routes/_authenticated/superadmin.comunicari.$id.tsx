@@ -24,7 +24,7 @@ import {
   type AnnouncementFileKind, type AnnouncementMaterial,
 } from "@/lib/announcements/media";
 import { draftPatch } from "@/lib/announcements/templates";
-import { kickAnnouncements, scheduleAnnouncement, sendAnnouncementTest, startAnnouncement } from "@/lib/announcements/announcements.functions";
+import { draftNewsletterWithHabi, kickAnnouncements, scheduleAnnouncement, sendAnnouncementTest, startAnnouncement } from "@/lib/announcements/announcements.functions";
 
 export const Route = createFileRoute("/_authenticated/superadmin/comunicari/$id")({
   head: () => appHead("Habitoo CRM — newsletter către agenții"),
@@ -99,6 +99,7 @@ function DraftEditor({ row, onChanged, onDeleted }: { row: Row; onChanged: () =>
   const testFn = useServerFn(sendAnnouncementTest);
   const startFn = useServerFn(startAnnouncement);
   const scheduleFn = useServerFn(scheduleAnnouncement);
+  const habiFn = useServerFn(draftNewsletterWithHabi);
   const [unsaved, setUnsaved] = useState(false);
   // Ieșirea din pagină cu modificări nesalvate cere confirmare; la ieșire editorul mai încearcă o dată salvarea.
   useBlocker({
@@ -120,6 +121,7 @@ function DraftEditor({ row, onChanged, onDeleted }: { row: Row; onChanged: () =>
       return data;
     },
     upload: (kind, file) => uploadAnnouncementFile(row.id, kind, file),
+    habi: (input) => habiFn({ data: input }),
     cleanup: (keep) => removeUnusedFiles(row.id, keep),
     sendTest: async (content) => {
       const r = await testFn({ data: content });
@@ -133,7 +135,7 @@ function DraftEditor({ row, onChanged, onDeleted }: { row: Row; onChanged: () =>
       const { error } = await supabase.from("agency_announcements").delete().eq("id", row.id);
       if (error) throw error;
     },
-  }), [row.id, testFn, startFn, scheduleFn]);
+  }), [row.id, testFn, startFn, scheduleFn, habiFn]);
   return (
     <NewsletterEditor row={row} api={api} onChanged={onChanged} onDeleted={onDeleted} onUnsavedChange={setUnsaved}
       header={({ title, meta, actions }) => <PageHeader title={title} eyebrow="Newsletter" meta={meta} actions={actions} backTo="/superadmin/comunicari" backLabel="Newsletter" />} />
