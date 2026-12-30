@@ -11,7 +11,7 @@ import { NavRow } from "@/components/app/NavRow";
 import { Photo } from "@/components/app/Photo";
 import { SectionTitle } from "@/components/app/SectionTitle";
 import { SkeletonBlock } from "@/components/app/Skeleton";
-import { EmptyState } from "@/components/native";
+import { Empty } from "@/components/app/Empty";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
@@ -56,7 +56,7 @@ export default function PropertyScreen() {
         {!loaded ? (
           <SkeletonBlock className="m-margin h-[280px]" />
         ) : (
-          <EmptyState title="Proprietatea nu mai este aici" description={failed ?? undefined} action={{ label: "Înapoi", onPress: () => router.back() }} />
+          <Empty title="Proprietatea nu mai este aici" description={failed ?? undefined} action={{ label: "Înapoi", onPress: () => router.back() }} />
         )}
       </View>
     );

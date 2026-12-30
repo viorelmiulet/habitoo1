@@ -1,24 +1,26 @@
-import { router, Stack, useLocalSearchParams } from "expo-router";
-import { FunctionTitle } from "@/components/app/TopBar";
+import { router, useLocalSearchParams } from "expo-router";
+import { TopBar, TopBarButton, TopBarTitle } from "@/components/app/TopBar";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, Share, View } from "react-native";
+import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { LoadError } from "@/components/app/LoadError";
 import { SectionTitle } from "@/components/app/SectionTitle";
 import { SkeletonRows } from "@/components/app/Skeleton";
-import { EmptyState, HeaderActions } from "@/components/native";
+import { Empty } from "@/components/app/Empty";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { answered, approvalAfter, asked, changeLine, HABI_MAX_TEXT, type HabiApproval, habiContext, type HabiHistory, type HabiMessage, type HabiStart } from "@/lib/habi";
+import { answered, approvalAfter, asked, changeLine, HABI_MAX_TEXT, type HabiApproval, habiContext, habiHeaderCompact, type HabiHistory, type HabiMessage, type HabiStart } from "@/lib/habi";
+import { dayAndMonth } from "@/lib/calendar-ro";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { problemText, useStore } from "@/lib/store";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { roLabel } from "@/lib/words";
 
 type Params = { propertyId?: string; leadId?: string; contactId?: string; home?: string };
 
@@ -43,6 +45,19 @@ export default function HabiScreen() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<"send" | "decide" | "open" | null>(null);
   const [history, setHistory] = useState<HabiHistory | "loading" | "failed" | null>(null);
+  const [keyboard, setKeyboard] = useState(false);
+  const [focused, setFocused] = useState(false);
+
+  // The header gives its room to the conversation while the keyboard is up.
+  useEffect(() => {
+    const shown = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow", () => setKeyboard(true));
+    const hidden = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide", () => setKeyboard(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+  const compact = habiHeaderCompact({ platform: Platform.OS, keyboard, focused });
 
   const load = useCallback(() => {
     setFailed(null);
@@ -109,28 +124,30 @@ export default function HabiScreen() {
     setHistory(null);
   };
 
-  const actions = start?.enabled
-    ? history
-      ? [{ label: "Înapoi la conversație", icon: "bubble" as const, android: "chat_bubble" as const, onPress: () => setHistory(null) }]
-      : [
-          { label: "Istoric", icon: "clock" as const, android: "schedule" as const, onPress: openHistory },
-          { label: "Conversație nouă", icon: "square.and.pencil" as const, android: "edit_note" as const, onPress: fresh },
-        ]
-    : [];
-
   // Newest at the bottom: the list is drawn upside down, so it stays on the last answer.
   const shown = useMemo(() => [...messages].reverse(), [messages]);
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0} className="bg-background">
-      <Stack.Screen options={{ title: "Habi – asistentul AI", headerTitle: () => <FunctionTitle icon="habi" title="Habi – asistentul AI" /> }} />
-      <HeaderActions actions={actions} />
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
+      <TopBar icon="habi" title="Habi – asistentul AI" compact={compact}>
+        <TopBarTitle>Habi – asistentul AI</TopBarTitle>
+        {start?.enabled ? (
+          history ? (
+            <TopBarButton icon="chat" label="Înapoi la conversație" onPress={() => setHistory(null)} />
+          ) : (
+            <View className="flex-row gap-[8px]">
+              <TopBarButton icon="clock" label="Istoric" onPress={openHistory} />
+              <TopBarButton icon="plus" label="Conversație nouă" onPress={fresh} />
+            </View>
+          )
+        ) : null}
+      </TopBar>
       {failed ? (
         <LoadError message={failed} onRetry={load} />
       ) : !start ? (
         <SkeletonRows className="mt-inset" count={4} />
       ) : !start.enabled ? (
-        <EmptyState title="Habi nu este pornit" description={start.message ?? "Administratorul agenției îl poate porni de pe site."} action={{ label: "Înapoi", onPress: () => router.back() }} />
+        <Empty title="Habi nu este pornit" description={start.message ?? "Administratorul agenției îl poate porni de pe site."} action={{ label: "Înapoi", onPress: () => router.back() }} />
       ) : history ? (
         history === "loading" ? (
           <SkeletonRows className="mt-inset" count={5} />
@@ -168,14 +185,14 @@ export default function HabiScreen() {
                 </View>
               ) : undefined
             }
-            ListEmptyComponent={history.waiting.length === 0 ? <EmptyState title="Nicio conversație încă" description="Conversațiile tale cu Habi apar aici." action={{ label: "Scrie-i lui Habi", onPress: () => setHistory(null) }} /> : undefined}
+            ListEmptyComponent={history.waiting.length === 0 ? <Empty title="Nicio conversație încă" description="Conversațiile tale cu Habi apar aici." action={{ label: "Scrie-i lui Habi", onPress: () => setHistory(null) }} /> : undefined}
             ItemSeparatorComponent={Separator}
             renderItem={({ item }) => (
               <Pressable accessibilityRole="button" accessibilityLabel={`Deschide conversația ${item.title}`} disabled={busy === "open"} className="min-h-[52px] justify-center bg-card px-inset py-stack active:bg-secondary" onPress={() => openConversation(item.id)}>
                 <Text className="font-ms" numberOfLines={2}>
                   {item.title}
                 </Text>
-                <Text variant="caption">{new Date(item.updatedAt).toLocaleDateString("ro-RO", { day: "numeric", month: "long" })}</Text>
+                <Text variant="caption">{dayAndMonth(new Date(item.updatedAt))}</Text>
               </Pressable>
             )}
           />
@@ -196,7 +213,7 @@ export default function HabiScreen() {
                 </Text>
                 {start.suggestions.map((item) => (
                   <Button key={item.label} variant="tinted" className="min-h-[48px]" disabled={busy !== null} onPress={() => send(item.message)}>
-                    {item.label}
+                    {roLabel(item.label)}
                   </Button>
                 ))}
               </View>
@@ -245,6 +262,8 @@ export default function HabiScreen() {
                   placeholder="Scrie-i lui Habi…"
                   placeholderTextColor={colors.mutedForeground}
                   accessibilityLabel="Mesaj pentru Habi"
+                  onFocus={() => setFocused(true)}
+                  onBlur={() => setFocused(false)}
                   className="max-h-[132px] flex-1"
                 />
                 <Pressable

@@ -1,5 +1,5 @@
-import { router, Stack } from "expo-router";
-import { FunctionTitle } from "@/components/app/TopBar";
+import { router } from "expo-router";
+import { TopBar, TopBarButton, TopBarTitle } from "@/components/app/TopBar";
 import { Rise, useRise } from "@/components/app/Rise";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, View } from "react-native";
@@ -9,7 +9,10 @@ import { ActivityRow } from "@/components/app/ActivityRow";
 import { Choices } from "@/components/app/Choices";
 import { LoadError } from "@/components/app/LoadError";
 import { SkeletonRows } from "@/components/app/Skeleton";
-import { EmptyState, HeaderActions, SegmentedControl, Toggle, useNow } from "@/components/native";
+import { Empty } from "@/components/app/Empty";
+import { Segments } from "@/components/app/Segments";
+import { SwitchPill } from "@/components/app/SwitchPill";
+import { useNow } from "@/components/native";
 import { MonthGrid, type YearMonth } from "@/components/ui/MonthGrid";
 import { Text } from "@/components/ui/Text";
 import { type Activity, type ActivityStatus, dayKey, dayMarks, isOverdue, monthRange } from "@/lib/agenda";
@@ -139,23 +142,29 @@ export default function CalendarScreen() {
   };
 
   return (
+    <View className="flex-1 bg-background">
+      <TopBar icon="calendar" title="Calendar" trailing={<TopBarButton gold icon="plus" label="Activitate nouă" onPress={add} />}>
+        <TopBarTitle>Calendar</TopBarTitle>
+      </TopBar>
     <FlatList
-      className="bg-background"
+      className="flex-1"
       data={rows}
       keyExtractor={(row) => row.key}
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={[readable, { paddingTop: space.stack, paddingBottom: insets.bottom + space.group, flexGrow: 1 }]}
+      contentInsetAdjustmentBehavior="never"
+      contentContainerStyle={[readable, { paddingBottom: insets.bottom + space.group, flexGrow: 1 }]}
       onEndReachedThreshold={0.6}
       onEndReached={loadMore}
       ListHeaderComponent={
         <View>
-          <Stack.Screen options={{ title: "Calendar", headerTitle: () => <FunctionTitle icon="calendar" title="Calendar" /> }} />
-          <HeaderActions actions={[{ label: "Activitate nouă", icon: "plus", android: "add", onPress: add }]} />
           <View className="gap-item px-margin">
-            <SegmentedControl options={VIEWS} value={view} onChange={setView} />
+            <Segments label="Vedere" options={VIEWS} value={view} onChange={setView} />
             {isAdmin ? (
-              <View className="rounded-card bg-card px-inset py-stack">
-                <Toggle label="Toată agenția" detail="Și activitățile colegilor" value={wholeAgency} onChange={setWholeAgency} />
+              <View className="min-h-[60px] flex-row items-center gap-item rounded-card bg-card px-inset py-stack">
+                <View className="flex-1">
+                  <Text className="font-ms text-[16px] leading-[22px]">Toată agenția</Text>
+                  <Text variant="caption" className="text-[14px] leading-[19px]">Și activitățile colegilor</Text>
+                </View>
+                <SwitchPill label="Toată agenția, și activitățile colegilor" value={wholeAgency} onChange={setWholeAgency} />
               </View>
             ) : null}
             {view === "list" ? <Choices label="Filtrează după stare" options={STATUS_FILTERS} value={status} onChange={setStatus} /> : null}
@@ -175,7 +184,7 @@ export default function CalendarScreen() {
                 futureDays
                 arrowLabels={ARROWS}
               />
-              <Text accessibilityRole="header" className="mt-item px-margin font-mb text-[20px] leading-[26px]">
+              <Text accessibilityRole="header" className="mt-item px-margin font-mx text-[20px] leading-[26px]">
                 {dayName(selectedDate, now)}
               </Text>
             </View>
@@ -185,9 +194,9 @@ export default function CalendarScreen() {
       }
       ListEmptyComponent={
         items === null || failed ? undefined : view === "month" ? (
-          <EmptyState title="Nimic în această zi" description="Adaugă o vizionare, un apel sau un task." action={{ label: "Adaugă o activitate", onPress: add }} />
+          <Empty title="Nimic în această zi" description="Adaugă o vizionare, un apel sau o sarcină." action={{ label: "Adaugă o activitate", onPress: add }} />
         ) : (
-          <EmptyState
+          <Empty
             title={status === "planned" ? "Nicio activitate planificată" : "Nicio activitate aici"}
             description="Activitățile tale din Habitoo apar aici."
             action={{ label: "Adaugă o activitate", onPress: add }}
@@ -207,5 +216,6 @@ export default function CalendarScreen() {
           </Rise>
         )}
     />
+    </View>
   );
 }

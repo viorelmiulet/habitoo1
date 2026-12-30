@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { barWidth, type CommissionReport, type CommissionRow, type Goal, type Reports, resultTone } from "@/lib/results";
 import { useChrome, useThemeColors } from "@/lib/theme";
+import { roLabel } from "@/lib/words";
 import { cn } from "@/lib/utils";
 
 // The pieces the Comisioane, Obiective and Rapoarte screens share. Every figure and bar width drawn here comes
@@ -112,7 +113,7 @@ export function WeekBars({ weeks }: { weeks: Reports["weeks"] }) {
   return (
     <ChartCard title={weeks.title} empty={weeks.empty}>
       {weeks.rows.map((row, i) => {
-        const parts = weeks.series.map((name, n) => `${name} ${row.values[n] ?? 0}`).join(" · ");
+        const parts = weeks.series.map((name, n) => `${roLabel(name)} ${row.values[n] ?? 0}`).join(" · ");
         return (
           <View key={`${i}-${row.label}`} accessible accessibilityLabel={`Săptămâna din ${row.label}: ${row.total} activități. ${parts}`} className="gap-[4px]">
             <View className="flex-row items-center justify-between gap-[8px]">

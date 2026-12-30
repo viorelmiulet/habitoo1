@@ -11,7 +11,9 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { useMaterial } from "@/lib/material";
-import { useThemeColors } from "@/lib/theme";
+import { shortDate } from "@/lib/calendar-ro";
+import { clock } from "@/lib/schedule";
+import { font, useThemeColors } from "@/lib/theme";
 
 import { NativeHost } from "./NativeHost";
 import type { DateFieldProps } from "./types";
@@ -25,13 +27,6 @@ function fromUtcDay(day: Date, keep: Date) {
   return next;
 }
 
-function uses24Hour() {
-  const { hourCycle, hour12 } = new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions();
-  if (hourCycle) return hourCycle === "h23" || hourCycle === "h24";
-  if (hour12 !== undefined) return !hour12;
-  return new Date(2000, 0, 1, 13).toLocaleTimeString(undefined, { hour: "numeric" }).includes("13");
-}
-
 /** The label and a tonal chip holding the value; the chip opens the Material date or time picker dialog. */
 export function DateField({ label, value, onChange, mode = "date" }: DateFieldProps) {
   const c = useThemeColors();
@@ -40,8 +35,8 @@ export function DateField({ label, value, onChange, mode = "date" }: DateFieldPr
   const time = mode === "time";
   const icon = useMaterialIcon(time ? "schedule" : "calendar_today", 18);
   const shown = time
-    ? value.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-    : value.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    ? clock(value)
+    : shortDate(value);
   const close = () => setOpen(false);
   return (
     <View style={styles.row}>
@@ -72,7 +67,7 @@ export function DateField({ label, value, onChange, mode = "date" }: DateFieldPr
           {open && time ? (
             <TimePickerDialog
               initialDate={value.toISOString()}
-              is24Hour={uses24Hour()}
+              is24Hour
               onDateSelected={(picked) => {
                 close();
                 // Only the time of day changes; the day stays the one in `value`.
@@ -101,5 +96,5 @@ export function DateField({ label, value, onChange, mode = "date" }: DateFieldPr
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 48 },
-  label: { flexShrink: 1, fontSize: 16, lineHeight: 24 },
+  label: { flexShrink: 1, fontSize: 16, lineHeight: 24, fontFamily: font.medium },
 });

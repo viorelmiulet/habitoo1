@@ -7,7 +7,7 @@ import { Icon } from "@/components/app/Icon";
 import { LoadError } from "@/components/app/LoadError";
 import { PortalLogos } from "@/components/app/PortalLogos";
 import { SkeletonRows } from "@/components/app/Skeleton";
-import { EmptyState } from "@/components/native";
+import { Empty } from "@/components/app/Empty";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
@@ -202,7 +202,7 @@ export default function PropertyPortalsScreen() {
           </View>
         }
         ListEmptyComponent={
-          data ? <EmptyState title="Niciun portal activat" description="Portalurile agenției se activează și se conectează din Setări, pe site. Apoi apar aici." /> : undefined
+          data ? <Empty title="Niciun portal activat" description="Portalurile agenției se activează și se conectează din Setări, pe site. Apoi apar aici." /> : undefined
         }
         renderItem={({ item }) => card(item)}
         ListFooterComponent={

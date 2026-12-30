@@ -1,7 +1,7 @@
 import type { ButtonProps } from "@expo/ui/swift-ui";
 import { Pressable, Text, type ColorValue, type ViewStyle } from "react-native";
 
-import { useAppColorScheme, useThemeColors } from "@/lib/theme";
+import { font, useAppColorScheme, useThemeColors } from "@/lib/theme";
 
 export type GlassButtonProps = {
   label: string;
@@ -44,7 +44,7 @@ export function GlassButton({ label, onPress, prominent, fullWidth, tint }: Glas
         ...(prominent ? null : glassBlur),
       }}
     >
-      <Text style={{ fontSize: 17, fontWeight: "600", color: prominent ? colors.primaryForeground : colors.foreground }}>
+      <Text style={{ fontSize: 17, fontFamily: font.bold, color: prominent ? colors.primaryForeground : colors.foreground }}>
         {label}
       </Text>
     </Pressable>

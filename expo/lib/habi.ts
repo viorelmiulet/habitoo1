@@ -46,3 +46,11 @@ export function habiContext(params: { propertyId?: string; leadId?: string; cont
     ...(params.home === "1" ? { home: true } : {}),
   };
 }
+
+/**
+ * Whether Habi's header stands restrained, so the conversation has room: while the keyboard is up. Quick view has no
+ * keyboard, so there it follows the message field.
+ */
+export function habiHeaderCompact({ platform, keyboard, focused }: { platform: string; keyboard: boolean; focused: boolean }): boolean {
+  return platform === "web" ? focused : keyboard;
+}

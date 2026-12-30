@@ -1,3 +1,4 @@
+import { dayKey } from "./calendar-ro";
 // Matches and the calendar: names, labels and the small rules their screens share. No React Native imports.
 import type {
   CreateMobileActivityInput,
@@ -25,7 +26,7 @@ export const ACTIVITY_KINDS: Choice<ActivityKind>[] = [
   { value: "call", label: "Apel" },
   { value: "meeting", label: "Întâlnire" },
   { value: "viewing", label: "Vizionare" },
-  { value: "task", label: "Task" },
+  { value: "task", label: "Sarcină" },
   { value: "email", label: "Email" },
   { value: "followup", label: "Follow-up" },
   { value: "note", label: "Notă" },
@@ -64,9 +65,7 @@ export function isOverdue(activity: Pick<Activity, "status" | "at">, now: Date):
 }
 
 /** The local calendar day of a moment: "2026-12-21". */
-export function dayKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
+export { dayKey };
 
 /** The moments that bound a month on this phone's clock. */
 export function monthRange(year: number, month: number): { from: string; to: string } {

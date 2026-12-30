@@ -137,7 +137,7 @@ export default function RootLayout() {
                         <Stack.Screen name="request/[id]" options={{ headerShown: true, title: "" }} />
                         <Stack.Screen name="contact-form" options={{ headerShown: true, title: "Contact" }} />
                         <Stack.Screen name="request-form" options={{ headerShown: true, title: "Cerere" }} />
-                        <Stack.Screen name="calendar" options={{ headerShown: true, title: "Calendar" }} />
+                        <Stack.Screen name="calendar" options={{ title: "Calendar" }} />
                         <Stack.Screen name="activity-form" options={{ headerShown: true, title: "Activitate" }} />
                         <Stack.Screen name="property-form" options={{ headerShown: true, title: "Proprietate" }} />
                         <Stack.Screen name="property-photos" options={{ headerShown: true, title: "Poze" }} />
@@ -145,7 +145,7 @@ export default function RootLayout() {
                         <Stack.Screen name="property-text" options={{ headerShown: true, title: "Titlu și descriere" }} />
                         <Stack.Screen name="property-check" options={{ headerShown: true, title: "Verificarea anunțului" }} />
                         <Stack.Screen name="property-autofill" options={{ headerShown: true, title: "Anunț din poze și voce" }} />
-                        <Stack.Screen name="habi" options={{ headerShown: true, title: "Habi – asistentul AI" }} />
+                        <Stack.Screen name="habi" options={{ title: "Habi – asistentul AI" }} />
                         <Stack.Screen name="call-note" options={{ headerShown: true, title: "Notiță de apel" }} />
                         <Stack.Screen name="notifications" options={{ title: "Notificări" }} />
                         <Stack.Screen name="today" options={{ title: "Astăzi" }} />

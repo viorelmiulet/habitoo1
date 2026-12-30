@@ -231,7 +231,7 @@ export const sampleHabiStart: HabiStart = {
   message: null,
   suggestions: [
     { label: "Ce am de făcut azi?", message: "Ce am de făcut azi?" },
-    { label: "Lead-uri fără follow-up", message: "Care lead-uri nu au follow-up programat?" },
+    { label: "Lead-uri fără revenire", message: "Care lead-uri nu au follow-up programat?" },
   ],
 };
 

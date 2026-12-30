@@ -3,9 +3,7 @@ import { memo, type Ref, useEffect, useImperativeHandle, useMemo, useRef, useSta
 import {
   type ColorValue,
   type LayoutChangeEvent,
-  Platform,
   Pressable,
-  Settings,
   StyleSheet,
   Text,
   View,
@@ -18,12 +16,14 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 
+import { dayKey, monthTitle, RO_FIRST_WEEKDAY, weekdayLetters, weeksOf, type YearMonth } from "@/lib/calendar-ro";
 import { tick } from "@/lib/haptics";
 import { tempo, useReduceMotion } from "@/lib/motion";
 import { symbolProps } from "@/lib/symbols";
-import { space, useThemeColors } from "@/lib/theme";
+import { font, space, useThemeColors } from "@/lib/theme";
 
-export type YearMonth = { year: number; month: number };
+export { dayKey };
+export type { YearMonth };
 
 export type DayMark = {
   /** Strength, drawn as the tint at one of three opacity steps. */
@@ -50,7 +50,7 @@ export type MonthGridProps = {
   tint?: ColorValue;
   /** Day numbers on a full-strength mark. */
   onTint?: ColorValue;
-  /** 0 is Sunday. Defaults to the device's calendar setting. */
+  /** 0 is Sunday. Defaults to Monday, whatever the phone's language and region. */
   firstWeekday?: number;
   /** Days after this one are dimmed and can't be picked, unless `futureDays` is set. */
   today?: Date;
@@ -64,63 +64,8 @@ export type MonthGridProps = {
 const CELL = 46;
 const DISC = 34;
 const RING = 40;
-const ROWS = 6;
 const TITLE = 28;
 const LEVEL_OPACITY = { 1: 0.22, 2: 0.5, 3: 1 } as const;
-
-export const dayKey = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-// CLDR weekData: regions whose week starts on a day other than Monday.
-const SUNDAY_FIRST = new Set(
-  "AG AS BD BR BS BT BW BZ CA CN CO DM DO ET GT GU HK HN ID IL IN JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW".split(" "),
-);
-const SATURDAY_FIRST = new Set("AE AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY".split(" "));
-const WEEKDAY_CODES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-
-function regionFirstWeekday(region: string): number {
-  const r = region.toUpperCase();
-  return SUNDAY_FIRST.has(r) ? 0 : SATURDAY_FIRST.has(r) ? 6 : r === "MV" ? 5 : 1;
-}
-
-/** The first day of the week the person's calendar uses, 0 for Sunday. */
-export function deviceFirstWeekday(): number {
-  // Hermes has no Intl.Locale, and its locale drops the iOS region override: en_US@rg=sezzzz resolves to "en-US".
-  if (Platform.OS === "ios") {
-    const custom = (Settings.get("AppleFirstWeekday") as { gregorian?: number } | undefined)?.gregorian;
-    if (typeof custom === "number" && custom >= 1 && custom <= 7) return custom - 1;
-    const locale = Settings.get("AppleLocale");
-    if (typeof locale === "string") {
-      const fw = WEEKDAY_CODES.indexOf(/[@;]fw=([a-z]{3})/i.exec(locale)?.[1]?.toLowerCase() ?? "");
-      if (fw >= 0) return fw;
-      const region = /[@;]rg=([a-z]{2})/i.exec(locale)?.[1] ?? /^[a-z]{2,3}[_-](?:[A-Za-z]{4}[_-])?([A-Z]{2})\b/.exec(locale)?.[1];
-      if (region) return regionFirstWeekday(region);
-    }
-  }
-  const tag = Intl.DateTimeFormat().resolvedOptions().locale;
-  const LocaleCtor = (Intl as unknown as { Locale?: new (tag: string) => Record<string, unknown> }).Locale;
-  if (LocaleCtor) {
-    const locale = new LocaleCtor(tag);
-    const info = (typeof locale.getWeekInfo === "function" ? (locale.getWeekInfo as () => unknown)() : locale.weekInfo) as
-      | { firstDay?: number }
-      | undefined;
-    if (info?.firstDay) return info.firstDay % 7;
-  }
-  const fw = WEEKDAY_CODES.indexOf(/-u-(?:.*-)?fw-([a-z]{3})/.exec(tag)?.[1] ?? "");
-  if (fw >= 0) return fw;
-  const region = /-([A-Z]{2})(?:-|$)/.exec(tag)?.[1];
-  return region ? regionFirstWeekday(region) : 1;
-}
-
-let formatters: { day: Intl.DateTimeFormat; month: Intl.DateTimeFormat; weekday: Intl.DateTimeFormat } | null = null;
-function format() {
-  formatters ??= {
-    day: new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }),
-    month: new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }),
-    weekday: new Intl.DateTimeFormat(undefined, { weekday: "narrow" }),
-  };
-  return formatters;
-}
 
 const addMonths = ({ year, month }: YearMonth, n: number): YearMonth => {
   const d = new Date(year, month + n, 1);
@@ -128,22 +73,9 @@ const addMonths = ({ year, month }: YearMonth, n: number): YearMonth => {
 };
 const monthIndex = (m: YearMonth) => m.year * 12 + m.month;
 
-type Cell = { key: string; day: number; label: string } | null;
+const ROWS = 6;
 
-function weeksOf({ year, month }: YearMonth, firstWeekday: number): Cell[][] {
-  const lead = (new Date(year, month, 1).getDay() - firstWeekday + 7) % 7;
-  const days = new Date(year, month + 1, 0).getDate();
-  const cells: Cell[] = Array.from({ length: lead }, () => null);
-  for (let day = 1; day <= days; day++) {
-    // Built from calendar fields, never by adding milliseconds, so DST and midnight can't shift a day.
-    const date = new Date(year, month, day);
-    cells.push({ key: dayKey(date), day, label: format().day.format(date) });
-  }
-  while (cells.length < ROWS * 7) cells.push(null);
-  return Array.from({ length: ROWS }, (_, r) => cells.slice(r * 7, r * 7 + 7));
-}
-
-/** A paging month calendar: seven `flex: 1` cells a row, marks in one hue at three strengths, today ringed. */
+/** A paging month calendar, in Romanian on any phone (words and week from lib/calendar-ro.ts): seven `flex: 1` cells a row, marks in one hue at three strengths, today ringed. */
 export function MonthGrid({
   marks,
   selected = null,
@@ -156,7 +88,7 @@ export function MonthGrid({
   firstWeekday,
   today = new Date(),
   futureDays = false,
-  arrowLabels = { previous: "Previous month", next: "Next month" },
+  arrowLabels = { previous: "Luna anterioară", next: "Luna următoare" },
   ref,
 }: MonthGridProps) {
   const c = useThemeColors();
@@ -172,7 +104,7 @@ export function MonthGrid({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [start, monthIndex(to)],
   );
-  const first = firstWeekday ?? deviceFirstWeekday();
+  const first = firstWeekday ?? RO_FIRST_WEEKDAY;
   const initial = Math.min(months.length - 1, Math.max(0, monthIndex(initialMonth ?? to) - start));
   const [page, setPage] = useState(initial);
   const [width, setWidth] = useState(0);
@@ -182,10 +114,7 @@ export function MonthGrid({
     scrollX.value = e.contentOffset.x;
   });
 
-  const weekdays = useMemo(
-    () => Array.from({ length: 7 }, (_, i) => format().weekday.format(new Date(2026, 0, 4 + ((first + i) % 7)))),
-    [first],
-  );
+  const weekdays = useMemo(() => weekdayLetters(first), [first]);
 
   const settle = (next: number) => {
     if (next === page || next < 0 || next >= months.length) return;
@@ -221,12 +150,12 @@ export function MonthGrid({
           style={styles.titleWindow}
           accessible
           accessibilityRole="header"
-          accessibilityLabel={format().month.format(new Date(months[page].year, months[page].month, 1))}
+          accessibilityLabel={monthTitle(months[page])}
         >
           <Animated.View style={roll}>
             {months.map((m) => (
               <Text key={monthIndex(m)} style={[styles.title, { color: c.foreground }]} numberOfLines={1}>
-                {format().month.format(new Date(m.year, m.month, 1))}
+                {monthTitle(m)}
               </Text>
             ))}
           </Animated.View>
@@ -444,13 +373,13 @@ const Day = memo(function Day({ dayKey: key, day, label, mark, isToday, isSelect
         onSelect?.(key);
       }}
       accessibilityRole="button"
-      accessibilityLabel={[label, mark?.label, isToday ? "today" : null].filter(Boolean).join(", ")}
+      accessibilityLabel={[label, mark?.label, isToday ? "azi" : null].filter(Boolean).join(", ")}
       accessibilityState={{ selected: isSelected, disabled: isFuture }}
     >
       {isToday ? <View style={[styles.ring, { borderColor: foreground }]} /> : null}
       {mark ? <View style={[styles.disc, { backgroundColor: color, opacity: LEVEL_OPACITY[mark.level] }]} /> : null}
       <Text
-        style={[styles.number, { color: ink, fontWeight: isToday || isSelected ? "700" : "400", opacity: isFuture ? 0.5 : 1 }]}
+        style={[styles.number, { color: ink, fontFamily: isToday || isSelected ? font.heavy : font.medium, opacity: isFuture ? 0.5 : 1 }]}
         allowFontScaling={false}
       >
         {day}
@@ -462,15 +391,15 @@ const Day = memo(function Day({ dayKey: key, day, label, mark, isToday, isSelect
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", paddingLeft: space.margin, paddingRight: space.margin - 10, height: 44 },
   titleWindow: { flex: 1, height: TITLE, overflow: "hidden" },
-  title: { height: TITLE, fontSize: 20, lineHeight: TITLE, fontWeight: "600" },
+  title: { height: TITLE, fontSize: 20, lineHeight: TITLE, fontFamily: font.heavy },
   arrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   weekdays: { flexDirection: "row", paddingHorizontal: space.margin, paddingTop: space.stack, paddingBottom: space.inline },
-  weekday: { flex: 1, textAlign: "center", fontSize: 13, lineHeight: 18, fontWeight: "600" },
+  weekday: { flex: 1, textAlign: "center", fontSize: 13, lineHeight: 18, fontFamily: font.bold },
   page: { paddingHorizontal: space.margin },
   week: { flexDirection: "row", height: CELL },
   cell: { flex: 1, alignItems: "center", justifyContent: "center" },
   plate: { position: "absolute", left: space.margin + 1, top: 1, height: CELL - 2, borderRadius: 14 },
   ring: { position: "absolute", width: RING, height: RING, borderRadius: RING / 2, borderWidth: 1.5 },
   disc: { position: "absolute", width: DISC, height: DISC, borderRadius: DISC / 2 },
-  number: { fontSize: 17, lineHeight: 22, fontVariant: ["tabular-nums"] },
+  number: { fontSize: 17, lineHeight: 22, fontFamily: font.medium, fontVariant: ["tabular-nums"] },
 });

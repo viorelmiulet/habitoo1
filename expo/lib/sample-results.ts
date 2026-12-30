@@ -227,7 +227,7 @@ export function sampleReports(filters: ReportFilters): Reports {
       { title: "Funnel lead-uri pe etape", rows: empty ? [] : [{ label: "Nou", value: "34", share: 100 }, { label: "Contactat", value: "27", share: 79 }, { label: "Calificat", value: "18", share: 53 }, { label: "Vizionare", value: "13", share: 38 }, { label: "Câștigat", value: "11", share: 32 }, { label: "Pierdut", value: "23", share: 68 }], empty: empty ? "Niciun lead în perioada aleasă." : null },
     ],
     weeks: {
-      title: "Activitate pe săptămâni", series: ["Apeluri", "Întâlniri", "Vizionări", "Task-uri"],
+      title: "Activitate pe săptămâni", series: ["Apeluri", "Întâlniri", "Vizionări", "Sarcini"],
       rows: empty ? [] : [{ label: "06.12", values: [14, 3, 6, 9], total: "32", share: 80 }, { label: "13.12", values: [18, 5, 8, 9], total: "40", share: 100 }, { label: "20.12", values: [9, 2, 4, 6], total: "21", share: 53 }],
       empty: empty ? "Nicio activitate în perioada aleasă." : null,
     },

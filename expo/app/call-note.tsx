@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Choices } from "@/components/app/Choices";
 import { SectionTitle } from "@/components/app/SectionTitle";
 import { SkeletonRows } from "@/components/app/Skeleton";
-import { EmptyState, Toggle } from "@/components/native";
+import { Empty } from "@/components/app/Empty";
+import { Toggle } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
@@ -111,11 +112,11 @@ export default function CallNoteScreen() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0} className="bg-background">
       <Stack.Screen options={{ title: "Notiță de apel" }} />
       {!entity ? (
-        <EmptyState title="Fișa nu mai este aici" action={{ label: "Înapoi", onPress: () => router.back() }} />
+        <Empty title="Fișa nu mai este aici" action={{ label: "Înapoi", onPress: () => router.back() }} />
       ) : !ai ? (
         <SkeletonRows className="mt-inset" count={4} />
       ) : !ai.callNoteEnabled ? (
-        <EmptyState title="Funcția nu este pornită" description="Notița de apel cu AI este oprită pentru agenția ta. Administratorul o poate porni de pe site." action={{ label: "Înapoi", onPress: () => router.back() }} />
+        <Empty title="Funcția nu este pornită" description="Notița de apel cu AI este oprită pentru agenția ta. Administratorul o poate porni de pe site." action={{ label: "Înapoi", onPress: () => router.back() }} />
       ) : (
         <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[readable, { padding: space.margin, paddingBottom: insets.bottom + space.group, gap: space.item }]}>
           <Text variant="caption" className="text-[15px] leading-[20px]">

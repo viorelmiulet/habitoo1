@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { SectionTitle } from "@/components/app/SectionTitle";
 import { SkeletonRows } from "@/components/app/Skeleton";
-import { EmptyState, Toggle } from "@/components/native";
+import { Empty } from "@/components/app/Empty";
+import { Toggle } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
@@ -93,7 +94,7 @@ export default function PropertyAutofillScreen() {
       {!ai ? (
         <SkeletonRows className="mt-inset" count={4} />
       ) : !ai.autofillEnabled ? (
-        <EmptyState title="Funcția nu este pornită" description="„Anunț din poze și voce” este oprită pentru agenția ta. Administratorul o poate porni de pe site." action={{ label: "Înapoi", onPress: () => router.back() }} />
+        <Empty title="Funcția nu este pornită" description="„Anunț din poze și voce” este oprită pentru agenția ta. Administratorul o poate porni de pe site." action={{ label: "Înapoi", onPress: () => router.back() }} />
       ) : (
         <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[readable, { padding: space.margin, paddingBottom: insets.bottom + space.group, gap: space.item }]}>
           <Text variant="caption" className="text-[15px] leading-[20px]">

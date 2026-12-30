@@ -23,7 +23,7 @@ import { tick } from "@/lib/haptics";
 import { project, rubberband, tempo, useReduceMotion } from "@/lib/motion";
 import { symbolProps } from "@/lib/symbols";
 import { useClaimedToastClearance } from "@/lib/toast-clearance";
-import { radius, space, useThemeColors } from "@/lib/theme";
+import { font, radius, space, useThemeColors } from "@/lib/theme";
 
 import { GlassSurface } from "./GlassSurface";
 
@@ -379,9 +379,9 @@ const styles = StyleSheet.create({
   },
   ring: { width: RING.size, height: RING.size, alignItems: "center", justifyContent: "center" },
   ringArc: { position: "absolute", transform: [{ rotate: "-90deg" }] },
-  seconds: { fontSize: 12, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  seconds: { fontSize: 12, fontFamily: font.bold, fontVariant: ["tabular-nums"] },
   symbol: { width: 26, height: 26 },
-  message: { flex: 1, fontSize: 17, lineHeight: 22, fontWeight: "500" },
+  message: { flex: 1, fontSize: 17, lineHeight: 22, fontFamily: font.semibold },
   action: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.item },
-  actionLabel: { fontSize: 17, lineHeight: 22, fontWeight: "600" },
+  actionLabel: { fontSize: 17, lineHeight: 22, fontFamily: font.bold },
 });

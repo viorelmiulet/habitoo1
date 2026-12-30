@@ -4,14 +4,15 @@ import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { HeaderIcon } from "@/components/app/HomeIcon";
-import { Icon } from "@/components/app/Icon";
+import { Icon, type IconName } from "@/components/app/Icon";
 import { Text } from "@/components/ui/Text";
 import { HOME_ICON_OF } from "@/lib/home-icons";
 import { useChrome, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
-// Inside a function's header the title stands on its own row, beside the icon, so `TopBarTitle` only keeps its place.
-const FunctionHeader = createContext(false);
+// Inside a function's header the title stands on its own row, beside the icon, so `TopBarTitle` only keeps its place;
+// in the restrained header it is the title itself, small, beside „Înapoi”.
+const FunctionHeader = createContext<"full" | "compact" | null>(null);
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
@@ -22,16 +23,17 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
  *
  * A screen opened from Acasă names its function (`icon`, a key of lib/home-grid.ts) and its `title`: the header is then
  * the model's opened screen, „‹ Înapoi” above the function's tile with the title beside it, and the tile plays its motion.
+ * `trailing` stands at the right of that title. `compact` restrains the header to one row, for a screen whose keyboard is up.
  */
-export function TopBar({ backLabel = "Înapoi", flush, icon, title, children }: { backLabel?: string; flush?: boolean; icon?: string; title?: string; children: ReactNode }) {
+export function TopBar({ backLabel = "Înapoi", flush, icon, title, trailing, compact, children }: { backLabel?: string; flush?: boolean; icon?: string; title?: string; trailing?: ReactNode; compact?: boolean; children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const chrome = useChrome();
   const art = icon ? HOME_ICON_OF[icon] : undefined;
   if (art && title) {
     return (
-      <FunctionHeader.Provider value={true}>
-        <View className="bg-background px-[18px] pb-[20px]" style={{ paddingTop: Math.max(58, insets.top + 4) }}>
+      <FunctionHeader.Provider value={compact ? "compact" : "full"}>
+        <View className={cn("bg-background px-[18px]", compact ? "pb-[6px]" : "pb-[20px]")} style={{ paddingTop: Math.max(58, insets.top + 4) }}>
           <View className="min-h-[44px] flex-row items-center gap-[4px]">
             <Pressable accessibilityRole="button" accessibilityLabel={backLabel} onPress={goBack} className="min-h-[44px] min-w-[44px] justify-center pr-[8px] active:opacity-60">
               <Text className="font-mx text-[16px] leading-[24px]" style={{ color: chrome.back }}>
@@ -40,12 +42,15 @@ export function TopBar({ backLabel = "Înapoi", flush, icon, title, children }: 
             </Pressable>
             {children}
           </View>
-          <View className="mt-[10px] flex-row items-center gap-[14px]">
-            <HeaderIcon id={art} />
-            <Text accessibilityRole="header" className="flex-1 font-mx text-[22px] leading-[25.3px] text-foreground">
-              {title}
-            </Text>
-          </View>
+          {compact ? null : (
+            <View className="mt-[10px] flex-row items-center gap-[14px]">
+              <HeaderIcon id={art} />
+              <Text accessibilityRole="header" className="flex-1 font-mx text-[22px] leading-[25.3px] text-foreground">
+                {title}
+              </Text>
+              {trailing}
+            </View>
+          )}
         </View>
       </FunctionHeader.Provider>
     );
@@ -68,7 +73,14 @@ export function TopBar({ backLabel = "Înapoi", flush, icon, title, children }: 
 /** The screen's name beside the chevron; in a function's header, the room between „Înapoi” and the screen's buttons. */
 export function TopBarTitle({ children }: { children: string }) {
   const inFunctionHeader = useContext(FunctionHeader);
-  if (inFunctionHeader) return <View className="flex-1" />;
+  if (inFunctionHeader === "full") return <View className="flex-1" />;
+  if (inFunctionHeader === "compact") {
+    return (
+      <Text accessibilityRole="header" className="flex-1 font-mx text-[16px] leading-[22px] text-foreground" numberOfLines={1}>
+        {children}
+      </Text>
+    );
+  }
   return (
     <Text accessibilityRole="header" className="flex-1 font-mx text-[22px] leading-[28px] tracking-[-0.44px] text-foreground" numberOfLines={1}>
       {children}
@@ -76,18 +88,12 @@ export function TopBarTitle({ children }: { children: string }) {
   );
 }
 
-/**
- * The title of a function's screen that keeps the phone's own header (Habi, Calendar): its tile, small, beside the
- * name. Passed as the screen's `headerTitle`.
- */
-export function FunctionTitle({ icon, title }: { icon: string; title: string }) {
-  const art = HOME_ICON_OF[icon];
+/** A round 44 pt button of a header, with one of the app's line icons; `gold` is the screen's main action. */
+export function TopBarButton({ icon, label, onPress, gold }: { icon: IconName; label: string; onPress: () => void; gold?: boolean }) {
+  const colors = useThemeColors();
   return (
-    <View className="flex-row items-center gap-[10px]">
-      {art ? <HeaderIcon id={art} size={30} /> : null}
-      <Text accessibilityRole="header" className="font-mb text-[17px] leading-[22px] text-foreground" numberOfLines={1}>
-        {title}
-      </Text>
-    </View>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} className={cn("h-[44px] w-[44px] items-center justify-center rounded-full active:opacity-70", gold ? "bg-primary" : "bg-secondary")}>
+      <Icon name={icon} size={20} color={gold ? colors.primaryForeground : colors.foreground} weight={2.2} />
+    </Pressable>
   );
 }

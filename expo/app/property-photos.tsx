@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LoadError } from "@/components/app/LoadError";
 import { Photo } from "@/components/app/Photo";
 import { SkeletonBlock } from "@/components/app/Skeleton";
-import { EmptyState } from "@/components/native";
+import { Empty } from "@/components/app/Empty";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
@@ -198,7 +198,7 @@ export default function PropertyPhotosScreen() {
           </View>
         }
         ListEmptyComponent={
-          photos !== null ? <EmptyState title="Nicio poză încă" description="Pozele adăugate aici apar în anunț, cu prima drept copertă." /> : undefined
+          photos !== null ? <Empty title="Nicio poză încă" description="Pozele adăugate aici apar în anunț, cu prima drept copertă." /> : undefined
         }
         renderItem={({ item, index }) => (
           <Pressable

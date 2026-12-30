@@ -2,6 +2,8 @@ import { createElement } from "react";
 import { Platform, View } from "react-native";
 
 import { Text } from "@/components/ui/Text";
+import { shortDate } from "@/lib/calendar-ro";
+import { clock } from "@/lib/schedule";
 import { useAppColorScheme, useThemeColors } from "@/lib/theme";
 
 import type { DateFieldProps } from "./types";
@@ -14,8 +16,8 @@ export function DateField({ label, value, onChange, mode = "date" }: DateFieldPr
   const scheme = useAppColorScheme();
   const time = mode === "time";
   const shown = time
-    ? value.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-    : value.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    ? clock(value)
+    : shortDate(value);
   const field = time
     ? `${two(value.getHours())}:${two(value.getMinutes())}`
     : `${value.getFullYear()}-${two(value.getMonth() + 1)}-${two(value.getDate())}`;

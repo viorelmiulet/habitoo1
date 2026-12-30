@@ -8,7 +8,8 @@ import { Choices, Fact } from "@/components/app/Choices";
 import { LoadError } from "@/components/app/LoadError";
 import { SectionTitle } from "@/components/app/SectionTitle";
 import { SkeletonRows } from "@/components/app/Skeleton";
-import { EmptyState, HeaderActions } from "@/components/native";
+import { Empty } from "@/components/app/Empty";
+import { HeaderActions } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
@@ -73,7 +74,7 @@ export default function RequestScreen() {
         ) : failed ? (
           <LoadError message={failed} onRetry={load} />
         ) : (
-          <EmptyState title="Cererea nu mai este aici" action={{ label: "Înapoi", onPress: () => router.back() }} />
+          <Empty title="Cererea nu mai este aici" action={{ label: "Înapoi", onPress: () => router.back() }} />
         )}
       </View>
     );

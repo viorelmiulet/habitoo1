@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { materialSymbol, symbolProps } from "@/lib/symbols";
-import { useThemeColors } from "@/lib/theme";
+import { font, useThemeColors } from "@/lib/theme";
 
 import { AnchoredMenu } from "./AnchoredMenu";
 import type { HeaderAction, HeaderActionsProps } from "./types";
@@ -45,7 +45,7 @@ function ActionButton({ action, color, ripple }: { action: HeaderAction; color: 
       {android ? (
         <SymbolView {...symbolProps(action.icon, { android })} size={24} tintColor={color} />
       ) : (
-        <Text style={{ fontSize: 14, fontWeight: "500", color }}>{action.label}</Text>
+        <Text style={{ fontSize: 14, fontFamily: font.semibold, color }}>{action.label}</Text>
       )}
       {action.menu ? <AnchoredMenu open={open} onClose={() => setOpen(false)} items={action.menu} /> : null}
     </Pressable>
