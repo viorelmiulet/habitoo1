@@ -187,7 +187,7 @@ export function SupportThread({ ticketId, staff = false }: { ticketId: string; s
       </ol>
 
       {t.canReply || staff ? (
-        <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 space-y-2 border-t border-border bg-card px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:p-0 lg:bottom-0">
+        <div data-bottom-save-bar className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 space-y-2 border-t border-border bg-card px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:p-0 lg:bottom-0">
           <Label htmlFor={`reply-${ticketId}`}>Răspuns</Label>
           <Textarea
             id={`reply-${ticketId}`}

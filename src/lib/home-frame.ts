@@ -173,6 +173,13 @@ export function waitingItems(data: HomeFrameData | undefined, now: Date, options
   return rows;
 }
 
+export const HABI_ASK = "Cu ce te ajut?";
+
+/** Propunerea lui Habi de lângă salut: prima recomandare din „Te așteaptă”; fără niciuna, întrebarea lui. */
+export function habiHint(data: HomeFrameData | undefined, now: Date): string {
+  return waitingItems(data, now, { habi: true })[0]?.title ?? HABI_ASK;
+}
+
 /** „Agenția Exemplu, marți, 29 decembrie” */
 export function homeSubLine(agency: string | null | undefined, now: Date): string {
   const date = new Intl.DateTimeFormat("ro-RO", { weekday: "long", day: "numeric", month: "long" }).format(now);

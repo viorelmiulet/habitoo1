@@ -5,9 +5,9 @@ import { useServerFn } from "@tanstack/react-start";
 import type { NavGroup } from "@/components/app/AppSidebar";
 import { openAssistant, useAssistantAvailable } from "@/components/app/ai-bubble/assistant-store";
 import { useAgencyLeadsView } from "@/hooks/use-agency-leads-view";
-import { AGENCY_CHART_TITLE, CHART_DAYS, chartBars, dayBounds, homeSubLine, nextViewing, quickItems, waitingItems, type HomeFrameData, type QuickItem, type WaitingKey } from "@/lib/home-frame";
+import { AGENCY_CHART_TITLE, CHART_DAYS, chartBars, dayBounds, habiHint, homeSubLine, nextViewing, quickItems, waitingItems, type HomeFrameData, type QuickItem, type WaitingKey } from "@/lib/home-frame";
 import { getHomeFrame } from "@/lib/home-frame.functions";
-import { DayProgram, Figures, HomeLayout, IconList, NextViewing, QuickGrid, WeekChart, type FigureView, type ListRow, type PartState, type Target } from "./HomeBoard";
+import { DayProgram, Figures, HabiHint, HomeLayout, IconList, NextViewing, QuickGrid, WeekChart, type FigureView, type ListRow, type PartState, type Target } from "./HomeBoard";
 
 const NOTIFICATION_SETTINGS: QuickItem = { key: "/app/notifications", label: "Setări notificări", glyph: "bel", to: "/app/notifications" };
 const WAITING_TARGET: Record<WaitingKey, Target> = {
@@ -67,6 +67,7 @@ export function AgencyHomeView({
     <HomeLayout
       title={`Bună, ${firstName}`}
       sub={<>{homeSubLine(agencyName, now)}{live}</>}
+      aside={habi ? <HabiHint text={habiHint(data, now)} onOpen={onHabi} /> : undefined}
       figures={<Figures items={figures} state={state} onRetry={onRetry} />}
       left={
         <>

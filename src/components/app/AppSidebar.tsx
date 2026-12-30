@@ -8,6 +8,11 @@ import type { CurrentUser } from "@/hooks/use-session";
 import { nextTheme, THEME_OPTIONS } from "@/components/app/ThemeSwitch";
 import { useTheme } from "@/hooks/use-theme";
 import { activeNavigationId, navItemId } from "@/components/app/sidebar-navigation";
+import { openAssistant, useAssistantAvailable, useAssistantOpen } from "@/components/app/ai-bubble/assistant-store";
+
+/** Rândul „Habi” stă imediat sub această intrare a meniului agenției. */
+export const HABI_AFTER = "/app";
+export const HABI_LABEL = "Habi";
 
 /** O filă din capul paginii: paginile care erau submeniuri, cu adresele neschimbate. */
 export type NavTab = { label: string; to: LinkProps["to"]; exact?: boolean };
@@ -225,6 +230,9 @@ export function AppSidebar({
   const homeTo: LinkProps["to"] = variant === "platform" ? "/superadmin" : "/app";
   const activeId = activeNavigationId(pathname, hash, groups);
   const mini = collapsed || narrow;
+  // „Habi” nu e o pagină: deschide panoul de conversație. Apare doar cât bula raportează asistentul pornit pe agenție.
+  const habi = useAssistantAvailable() && variant === "agency";
+  const habiOpen = useAssistantOpen();
 
   return (
     <div data-collapsed={mini ? "true" : "false"} className="hb-menu">
@@ -244,7 +252,7 @@ export function AppSidebar({
               const count = badges?.[id];
               const badge = typeof count === "number" && Number.isFinite(count) && count > 0 ? (count > 99 ? "99+" : String(count)) : null;
               const tabTargets = (item.tabs ?? []).map((tab) => `nav:${String(tab.to)}`).join(" ");
-              return (
+              const row = (
                 <CollapsedTip key={id} collapsed={mini} label={item.label}>
                   <Link
                     to={item.to}
@@ -265,6 +273,29 @@ export function AppSidebar({
                   </Link>
                 </CollapsedTip>
               );
+              return habi && id === HABI_AFTER ? (
+                <Fragment key={id}>
+                  {row}
+                  <CollapsedTip collapsed={mini} label={HABI_LABEL}>
+                    <button
+                      type="button"
+                      data-habi-row
+                      data-tour="nav:habi"
+                      aria-label="Deschide Habi – asistentul AI"
+                      aria-haspopup="dialog"
+                      aria-expanded={habiOpen}
+                      onClick={() => {
+                        onNavigate?.();
+                        openAssistant();
+                      }}
+                      className="hb-n hb-h"
+                    >
+                      <HbIcon glyph="habi" size="s" />
+                      {mini ? null : <span>{HABI_LABEL}</span>}
+                    </button>
+                  </CollapsedTip>
+                </Fragment>
+              ) : row;
             })}
           </Fragment>
         ))}

@@ -1219,7 +1219,7 @@ function PropertyDetailContent() {
                 </div>
               </FormSection>
 
-            <div className={FORM_ACTIONS_BAR}>
+            <div data-bottom-save-bar className={FORM_ACTIONS_BAR}>
               <Button type="button" variant="ghost" className="w-full sm:w-auto" onClick={() => setEditing(false)}>Anulează</Button>
               <StatusButton type="submit" className="w-full sm:w-auto" pending={save.isPending} failed={save.isError} data-tour="edit-save">Salvează</StatusButton>
             </div>
@@ -1268,7 +1268,7 @@ function PropertyDetailContent() {
                   onApply={value => setDraft(d => ({ ...d, ...value }))} />}
               />
 
-            <div className={FORM_ACTIONS_BAR}>
+            <div data-bottom-save-bar className={FORM_ACTIONS_BAR}>
               <Button type="button" variant="ghost" className="w-full sm:w-auto" onClick={() => setEditing(false)}>Anulează</Button>
               <StatusButton type="submit" className="w-full sm:w-auto" pending={save.isPending} failed={save.isError} data-tour="edit-save">Salvează</StatusButton>
             </div>
@@ -1300,7 +1300,7 @@ function PropertyDetailContent() {
               </FormSection>
               </div>
 
-            <div className={FORM_ACTIONS_BAR}>
+            <div data-bottom-save-bar className={FORM_ACTIONS_BAR}>
               <Button type="button" variant="ghost" className="w-full sm:w-auto" onClick={() => setEditing(false)}>Anulează</Button>
               <StatusButton type="submit" className="w-full sm:w-auto" pending={save.isPending} failed={save.isError} data-tour="edit-save">Salvează</StatusButton>
             </div>
@@ -1410,7 +1410,7 @@ function PropertyDetailContent() {
               </FormSection>
               </PropertyFormLayout>
 
-              <div className={FORM_ACTIONS_BAR}>
+              <div data-bottom-save-bar className={FORM_ACTIONS_BAR}>
                 <Button type="button" variant="ghost" className="w-full sm:w-auto" onClick={() => setEditing(false)}>
                   Anulează
                 </Button>

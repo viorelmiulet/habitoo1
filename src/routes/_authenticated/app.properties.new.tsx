@@ -531,7 +531,7 @@ function NewPropertyPage() {
         </FormSection></div>
         {publishMissing ? <p role="alert" data-testid="new-publish-missing" className="rounded-control border border-destructive/40 bg-danger-tint p-3 text-sm text-destructive">Anunțul nu poate fi publicat încă. {publishMissing}</p> : null}
 
-        <div className={FORM_ACTIONS_BAR}>
+        <div data-bottom-save-bar className={FORM_ACTIONS_BAR}>
           <Button
             type="button"
             variant="outline"

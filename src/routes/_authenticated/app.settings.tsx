@@ -658,6 +658,7 @@ function SettingsPage() {
                 {user?.isAdmin ? (
                   <div
                     data-settings-savebar
+                    data-bottom-save-bar
                     className="sticky bottom-3 z-10 flex flex-col gap-2 rounded-[14px] border border-border bg-card p-3 shadow-lg sm:flex-row sm:items-center sm:justify-between"
                   >
                     <p className="px-1 text-sm text-muted-foreground" aria-live="polite">

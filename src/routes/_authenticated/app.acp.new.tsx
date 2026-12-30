@@ -234,7 +234,7 @@ function NewAcpPage() {
 
           </SectionCard>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center max-sm:sticky max-sm:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-sm:z-20 max-sm:-mx-4 max-sm:border-t max-sm:border-border max-sm:bg-card max-sm:px-4 max-sm:py-3">
+          <div data-bottom-save-bar className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center max-sm:sticky max-sm:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-sm:z-20 max-sm:-mx-4 max-sm:border-t max-sm:border-border max-sm:bg-card max-sm:px-4 max-sm:py-3">
             <Button
               data-tour="acp-create" size="lg" className="w-full sm:w-auto"
               disabled={!selected || create.isPending}

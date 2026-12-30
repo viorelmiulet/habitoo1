@@ -362,7 +362,7 @@ export function AiAssistantPanel({
       <SheetContent
         side="right"
         data-testid="assistant-panel"
-        className="flex h-dvh w-screen max-w-none flex-col gap-0 p-0 sm:w-[460px] sm:max-w-[460px]"
+        className="habi-panel flex h-dvh w-screen max-w-none flex-col gap-0 p-0 sm:w-[460px] sm:max-w-[460px]"
       >
         <SheetHeader className="space-y-2 border-b border-border px-4 py-3 pr-14 text-left">
           <SheetTitle className="flex items-center gap-3 text-base">
@@ -480,8 +480,8 @@ export function AiAssistantPanel({
                   key={`${entry.role}-${index}`}
                   className={
                     entry.role === "user"
-                      ? "ml-auto max-w-[85%] rounded-[14px] bg-navy p-3 text-[15px] text-on-navy"
-                      : "max-w-[92%] rounded-[14px] bg-muted p-3 text-[15px]"
+                      ? "habi-msg ml-auto max-w-[85%] bg-navy p-3 text-[15px] text-on-navy"
+                      : "habi-msg max-w-[92%] bg-muted p-3 text-[15px]"
                   }
                 >
                   {entry.role === "assistant" ? (

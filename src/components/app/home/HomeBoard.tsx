@@ -6,6 +6,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { HbIcon, type HbGlyph } from "@/components/icons/HbIcon";
+import { AiRobot } from "@/components/app/ai-bubble/AiRobot";
 import { CountUp } from "@/components/motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NO_FIGURE, RETRY_LABEL, callUrl, chartSummary, clock, known, routeUrl, viewingLine, type ChartBar, type HomeAgendaItem, type HomeViewing, type QuickItem } from "@/lib/home-frame";
@@ -266,12 +267,27 @@ export function WeekChart({ title, note, bars, state, onRetry }: { title: string
   );
 }
 
-/** Așezarea din model: titlul, rândul de sub el, cifrele și cele două coloane. */
-export function HomeLayout({ title, sub, figures, left, right }: { title: string; sub: ReactNode; figures: ReactNode; left: ReactNode; right: ReactNode }) {
+/** Habi lângă salut: robotul mic și o propunere scurtă; apăsarea deschide conversația. */
+export function HabiHint({ text, onOpen }: { text: string; onOpen: () => void }) {
+  return (
+    <button type="button" className="hb-habi hb-h" data-testid="home-habi" onClick={onOpen} aria-label={`Deschide Habi – asistentul AI. ${text}`} aria-haspopup="dialog">
+      <span className="habi-seat" aria-hidden>
+        <AiRobot className="h-7 w-auto" />
+      </span>
+      <span className="line-clamp-2 min-w-0">{text}</span>
+    </button>
+  );
+}
+
+/** Așezarea din model: titlul, rândul de sub el, cifrele și cele două coloane; `aside` stă lângă salut. */
+export function HomeLayout({ title, sub, figures, left, right, aside }: { title: string; sub: ReactNode; figures: ReactNode; left: ReactNode; right: ReactNode; aside?: ReactNode }) {
   return (
     <section className="hb-home" data-testid="home-frame">
-      <h1 className="hb-h1">{title}</h1>
-      <p className="hb-sub">{sub}</p>
+      <div className="hb-hello">
+        <h1 className="hb-h1">{title}</h1>
+        {aside}
+        <p className="hb-sub">{sub}</p>
+      </div>
       {figures}
       <div className="hb-cols">
         <div className="hb-col">{left}</div>
