@@ -1,16 +1,17 @@
 /**
- * Lista imaginilor de distribuire de făcut: fiecare pagină publică cu imagine proprie și fiecare articol cu copertă aleasă.
+ * Ce are de făcut `shoot.py`: modelul imaginii, Habi standard ca SVG și lista imaginilor, fiecare cu descrierea copertei ei.
  * Rulare:  bun scripts/share-images/paths.ts | python3 scripts/share-images/shoot.py
  */
-import { PUBLIC_COVER_PATHS, publicCoverFile } from "@/components/marketing/public-head";
-import { BLOG_COVERS, blogStaticShareImage } from "@/lib/marketing/blog-covers";
+import { habiStandaloneSvg } from "@/lib/habi/habi-standalone";
+import { SHARE_BLOG_PATH, shareCoverSignature, shareItems } from "@/lib/marketing/share-image-inputs";
+import { BLOG_COVERS } from "@/lib/marketing/blog-covers";
+import { SHARE_MODEL, shareImageMark } from "@/lib/marketing/share-images";
 
-const pages = [...PUBLIC_COVER_PATHS].map((path) => ({
-  path,
-  file: `page-og/${publicCoverFile(path)}`,
-  // Paginile fără copertă pe ecran (cele legale) primesc doar titlul; /blog ia coperta articolului cel mai nou.
-  plain: false,
+console.log(JSON.stringify({
+  model: SHARE_MODEL,
+  mark: shareImageMark(""),
+  habi: habiStandaloneSvg(),
+  blog: SHARE_BLOG_PATH,
+  blogCovers: Object.fromEntries(Object.keys(BLOG_COVERS).map((slug) => [`/blog/${slug}`, shareCoverSignature(`/blog/${slug}`)])),
+  items: shareItems(),
 }));
-const posts = Object.keys(BLOG_COVERS).map((slug) => ({ path: `/blog/${slug}`, file: blogStaticShareImage(slug)!.replace("/assets/", ""), plain: false }));
-
-console.log(JSON.stringify([...pages, ...posts]));

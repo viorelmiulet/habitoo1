@@ -58,7 +58,7 @@ describe("SP3 — imaginea de distribuire", () => {
     const seen = new Map<string, string>();
     await each(paths, async (path) => {
       const image = ogImage(await (await fetch(`${BASE}${path}`)).text());
-      expect(image, path).toMatch(/^https:\/\/www\.habitoo\.ro\/assets\/(page-og|blog-og)\/[a-z0-9-]+\.jpg\?v=hb2$/);
+      expect(image, path).toMatch(/^https:\/\/www\.habitoo\.ro\/assets\/(page-og|blog-og)\/[a-z0-9-]+\.jpg\?v=[0-9a-f]{16}$/);
       const file = `public${new URL(image).pathname}`;
       expect(existsSync(file), `${path} → ${file}`).toBe(true);
       expect(jpegSize(file), file).toEqual([1200, 630]);

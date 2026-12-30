@@ -1,0 +1,335 @@
+{
+ "page-og/home.jpg": {
+  "title": "CRM-ul imobiliar cu AI. Tu decizi, AI-ul execută.",
+  "print": "bed8494ff4f4fdbf"
+ },
+ "page-og/functionalitati.jpg": {
+  "title": "Toate modulele de care are nevoie o agenție imobiliară, într-un singur CRM",
+  "print": "fda46fb29a68bf82"
+ },
+ "page-og/anunturi-proprietari.jpg": {
+  "title": "Anunțurile de la proprietari din șase portaluri, într-o singură listă",
+  "print": "1ac8ed9e4460c14e"
+ },
+ "page-og/analiza-comparativa-de-piata.jpg": {
+  "title": "Analiza comparativă de piață, din oferte reale, cu fiecare ajustare explicată",
+  "print": "9f81767f1a6cbd4f"
+ },
+ "page-og/colaborare-intre-agentii.jpg": {
+  "title": "Colaborare între agenții: proprietăți comune, clienți proprii, comision stabilit de tine",
+  "print": "36eee071a806c761"
+ },
+ "page-og/comisioane-agenti-imobiliari.jpg": {
+  "title": "Evidența comisioanelor pentru agenții imobiliare",
+  "print": "a71ea29a91b85fea"
+ },
+ "page-og/import-proprietati.jpg": {
+  "title": "Mută-ți proprietățile în Habitoo din alt CRM",
+  "print": "ddb56a533c30ac83"
+ },
+ "page-og/preturi.jpg": {
+  "title": "Un preț pe agenție. AI-ul e inclus.",
+  "print": "f7c78df7b98f0de7"
+ },
+ "page-og/despre.jpg": {
+  "title": "Sistemul de lucru al agenției imobiliare moderne",
+  "print": "82e8d09dd21d2e2d"
+ },
+ "page-og/contact.jpg": {
+  "title": "Hai să vorbim despre agenția ta",
+  "print": "188e3867c68bf697"
+ },
+ "page-og/integrari.jpg": {
+  "title": "Integrări cu 32 de portaluri imobiliare din România",
+  "print": "b7860da8b298d278"
+ },
+ "page-og/dezvoltatori.jpg": {
+  "title": "Documentație Partner API și feed",
+  "print": "e01f49489ea76738"
+ },
+ "page-og/extensie-chrome.jpg": {
+  "title": "Extensia Chrome Habitoo Catch",
+  "print": "620c77f7f76341c7"
+ },
+ "page-og/aplicatie-mobila.jpg": {
+  "title": "Aplicația Habitoo pentru Android",
+  "print": "2d96e66702f68797"
+ },
+ "page-og/intrebari-frecvente.jpg": {
+  "title": "Întrebări frecvente",
+  "print": "2d5447a0cb7f30d0"
+ },
+ "page-og/dictionar-imobiliar.jpg": {
+  "title": "Dicționar imobiliar",
+  "print": "78912e4215cb37f2"
+ },
+ "page-og/blog.jpg": {
+  "title": "Blog Habitoo",
+  "print": "8be2153d6aba364d",
+  "from": "/blog/crm-imobiliar-pe-telefon-aplicatia-habitoo-android"
+ },
+ "page-og/agentii.jpg": {
+  "title": "Agențiile partenere Habitoo",
+  "print": "7c9ecfdc315502cc"
+ },
+ "page-og/termeni.jpg": {
+  "title": "Termeni și condiții",
+  "print": "c9ab4eca3d93501a"
+ },
+ "page-og/politica-de-confidentialitate.jpg": {
+  "title": "Politica de confidențialitate",
+  "print": "6a271e8c2a9a765c"
+ },
+ "page-og/comparatie.jpg": {
+  "title": "Cum alegi un CRM imobiliar: ghid și listă de verificare",
+  "print": "4a1cc6c5e39dfc55"
+ },
+ "page-og/comparatie--cost-crm-pe-agentie-vs-pe-agent.jpg": {
+  "title": "Cost CRM imobiliar: preț pe agenție vs preț pe agent",
+  "print": "6041b62f56fa4c9f"
+ },
+ "page-og/alternative.jpg": {
+  "title": "Schimbi CRM-ul imobiliar? Cum treci la Habitoo",
+  "print": "25df35a3271424f3"
+ },
+ "page-og/integrari--vand-ro.jpg": {
+  "title": "Integrare Habitoo CRM cu vand.ro",
+  "print": "94e99524a5f2fc94"
+ },
+ "page-og/integrari--cauta-ro.jpg": {
+  "title": "Integrare Habitoo CRM cu cauta.ro",
+  "print": "b23454fd4d89f1ad"
+ },
+ "page-og/integrari--propri-ro.jpg": {
+  "title": "Integrare Habitoo CRM cu propri.ro",
+  "print": "d9163c1f5c386b6f"
+ },
+ "page-og/functionalitati--proprietati.jpg": {
+  "title": "Gestiunea proprietăților agenției, într-o singură fișă",
+  "print": "8df92e8a7f3edffa"
+ },
+ "page-og/functionalitati--ansambluri-rezidentiale.jpg": {
+  "title": "CRM pentru ansambluri rezidențiale și dezvoltatori",
+  "print": "6118ed9ccba94dac"
+ },
+ "page-og/functionalitati--contacte.jpg": {
+  "title": "Toți clienții agenției, cu istoricul complet",
+  "print": "dcaa306bfdebe65b"
+ },
+ "page-og/functionalitati--cereri.jpg": {
+  "title": "Cererile clienților, transformate în criterii clare",
+  "print": "f091a75d06c4898d"
+ },
+ "page-og/functionalitati--lead-uri.jpg": {
+  "title": "Pipeline-ul de vânzări al agenției, de la primul contact la tranzacție",
+  "print": "ed8df53907464e69"
+ },
+ "page-og/functionalitati--potriviri-automate.jpg": {
+  "title": "Potriviri automate între cereri și proprietăți",
+  "print": "dba518aa7a95ba5a"
+ },
+ "page-og/functionalitati--activitati.jpg": {
+  "title": "Toate activitățile agenției, legate de client și proprietate",
+  "print": "19cf75150e7eb945"
+ },
+ "page-og/functionalitati--calendar.jpg": {
+  "title": "Vizionările și întâlnirile echipei, într-o singură agendă",
+  "print": "d902e6c7d6a563d7"
+ },
+ "page-og/functionalitati--obiective.jpg": {
+  "title": "Obiective lunare pentru fiecare agent, cu progres real",
+  "print": "69849f79be5ea729"
+ },
+ "page-og/functionalitati--dashboard.jpg": {
+  "title": "Un ecran de start pentru fiecare rol din agenție",
+  "print": "c7a472835158fe93"
+ },
+ "page-og/functionalitati--rapoarte.jpg": {
+  "title": "Cifrele agenției, fără calcule de mână",
+  "print": "892139705dda0d60"
+ },
+ "page-og/functionalitati--contracte.jpg": {
+  "title": "Contractele agenției, generate și semnate din CRM",
+  "print": "533b6a7c4c10e36c"
+ },
+ "page-og/functionalitati--echipa-si-roluri.jpg": {
+  "title": "Toată echipa agenției, cu drepturi clare pentru fiecare rol",
+  "print": "704301b4aec1c204"
+ },
+ "page-og/functionalitati--aplicatie-mobil.jpg": {
+  "title": "Habitoo pe telefon, la vizionare și pe teren",
+  "print": "c0655eff2f3497cf"
+ },
+ "page-og/integrari--clickimob.jpg": {
+  "title": "Integrare Habitoo CRM cu ClickImob",
+  "print": "7c6c5339011f0c29"
+ },
+ "page-og/integrari--imobli.jpg": {
+  "title": "Integrare Habitoo CRM cu Imobli.ro",
+  "print": "f5c1db1bc207e62b"
+ },
+ "page-og/integrari--imobiliaremilitari.jpg": {
+  "title": "Integrare Habitoo CRM cu Imobiliare Militari",
+  "print": "6b7671ac8407c9fc"
+ },
+ "page-og/integrari--locuit.jpg": {
+  "title": "Integrare Habitoo CRM cu Locuit.ro",
+  "print": "3a66efc72d1bf157"
+ },
+ "page-og/integrari--bazaruldecase.jpg": {
+  "title": "Integrare Habitoo CRM cu BazarulDeCase.ro",
+  "print": "e2a0a9c3403139f3"
+ },
+ "page-og/integrari--imobiliareplus.jpg": {
+  "title": "Integrare Habitoo CRM cu Imobiliare+",
+  "print": "9da81af2b0f7c102"
+ },
+ "page-og/integrari--imove.jpg": {
+  "title": "Integrare Habitoo CRM cu iMove.ro",
+  "print": "4d2106d1c2482ee1"
+ },
+ "page-og/integrari--properstar.jpg": {
+  "title": "Integrare Habitoo CRM cu Properstar",
+  "print": "db0467601960e190"
+ },
+ "page-og/integrari--la-cheie.jpg": {
+  "title": "Integrare Habitoo CRM cu La Cheie",
+  "print": "1acd579b61f3856b"
+ },
+ "page-og/integrari--imospot.jpg": {
+  "title": "Integrare Habitoo CRM cu Imospot.ro",
+  "print": "d9430e5af56c536a"
+ },
+ "page-og/integrari--imo24.jpg": {
+  "title": "Integrare Habitoo CRM cu imo24.ro",
+  "print": "0b81c3041b01cd74"
+ },
+ "page-og/integrari--homezz.jpg": {
+  "title": "Integrare Habitoo CRM cu HomeZZ.ro + Lajumate.ro",
+  "print": "747b0b8b26e61b3b"
+ },
+ "page-og/integrari--zonata.jpg": {
+  "title": "Integrare Habitoo CRM cu ZonaTa.ro",
+  "print": "beb148c8d1b0f518"
+ },
+ "page-og/integrari--homedirect.jpg": {
+  "title": "Integrare Habitoo CRM cu HomeDirect.ro",
+  "print": "3ccf7839359edb09"
+ },
+ "page-og/integrari--vumsi.jpg": {
+  "title": "Integrare Habitoo CRM cu Vumsi.com",
+  "print": "6f3263a1b888fab1"
+ },
+ "page-og/integrari--ofera.jpg": {
+  "title": "Integrare Habitoo CRM cu Ofera.ro",
+  "print": "b79e2e7881bd4e88"
+ },
+ "page-og/integrari--homepitch.jpg": {
+  "title": "Integrare Habitoo CRM cu HomePitch.ro",
+  "print": "bd0a2206249d3ff6"
+ },
+ "page-og/integrari--imobiliare-ro.jpg": {
+  "title": "Integrare Habitoo CRM cu Imobiliare.ro",
+  "print": "6340a8485f5fcff8"
+ },
+ "page-og/integrari--storia.jpg": {
+  "title": "Integrare Habitoo CRM cu Storia.ro + OLX.ro",
+  "print": "297880dcbcc0f72c"
+ },
+ "page-og/integrari--zup.jpg": {
+  "title": "Integrare Habitoo CRM cu ZUP.ro",
+  "print": "6e836a86560b5f16"
+ },
+ "page-og/integrari--housera.jpg": {
+  "title": "Integrare Habitoo CRM cu Housera.ro",
+  "print": "92cc0a90304a5d60"
+ },
+ "page-og/integrari--olx.jpg": {
+  "title": "Integrare Habitoo CRM cu OLX.ro",
+  "print": "3bfcb2004e947290"
+ },
+ "page-og/integrari--publi24-romimo.jpg": {
+  "title": "Integrare Habitoo CRM cu Publi24.ro + Romimo.ro",
+  "print": "1774123219560e62"
+ },
+ "page-og/integrari--imopedia.jpg": {
+  "title": "Integrare Habitoo CRM cu Imopedia.ro",
+  "print": "260d12d19382b2c1"
+ },
+ "page-og/integrari--primulanunt.jpg": {
+  "title": "Integrare Habitoo CRM cu PrimulAnunț.ro",
+  "print": "3e6021ab1ff1525b"
+ },
+ "page-og/integrari--vdi.jpg": {
+  "title": "Integrare Habitoo CRM cu VDI.ro",
+  "print": "d01cd438c1210ec8"
+ },
+ "page-og/integrari--catalog-facebook.jpg": {
+  "title": "Integrare Habitoo CRM cu Catalog Facebook",
+  "print": "ebec59dce367dbac"
+ },
+ "page-og/integrari--mvaimobiliare.jpg": {
+  "title": "Integrare Habitoo CRM cu mvaimobiliare.ro",
+  "print": "7c4a45aeb8cd50de"
+ },
+ "page-og/integrari--propertybook-ro.jpg": {
+  "title": "Integrare Habitoo CRM cu PropertyBook.ro",
+  "print": "96cc33772f3ffa47"
+ },
+ "blog-og/crm-imobiliar-pe-telefon-aplicatia-habitoo-android.jpg": {
+  "title": "CRM imobiliar pe telefon: o zi de lucru cu aplicația Habitoo pentru Android",
+  "print": "22e31795aa1fb585"
+ },
+ "blog-og/crm-imobiliar-pe-iphone-raspuns-rapid-la-lead-uri.jpg": {
+  "title": "CRM imobiliar pe iPhone: cum răspunzi la un lead în primele minute",
+  "print": "4de8ea5a1daa64aa"
+ },
+ "blog-og/gdpr-agentii-imobiliare-date-clienti-crm.jpg": {
+  "title": "GDPR pentru agențiile imobiliare: cum păstrezi datele clienților în CRM",
+  "print": "7375fe99f9976989"
+ },
+ "blog-og/ce-contine-contractul-de-intermediere-imobiliara.jpg": {
+  "title": "Ce trebuie să conțină contractul de intermediere imobiliară",
+  "print": "b7c51b057d681815"
+ },
+ "blog-og/cum-treci-la-un-crm-nou-fara-sa-pierzi-date.jpg": {
+  "title": "Cum treci la un CRM nou fără să pierzi anunțurile și clienții",
+  "print": "a2e5a79426a16a84"
+ },
+ "blog-og/colaborare-intre-agentii-impartirea-comisionului.jpg": {
+  "title": "Colaborarea între agenții: cum împărțiți comisionul",
+  "print": "2cea88517c5d5381"
+ },
+ "blog-og/publicare-anunt-pe-mai-multe-portaluri.jpg": {
+  "title": "Cum publici același anunț pe mai multe portaluri fără să-l introduci de fiecare dată",
+  "print": "e1d36efa7917d5aa"
+ },
+ "blog-og/cum-vinzi-unitatile-unui-ansamblu-rezidential.jpg": {
+  "title": "Cum vinzi unitățile dintr-un ansamblu rezidențial nou",
+  "print": "8ac6beeb52b6749b"
+ },
+ "blog-og/crm-imobiliar-ghid-practic-pentru-agentii.jpg": {
+  "title": "CRM imobiliar: ghid practic pentru agenții",
+  "print": "38156d902c97f480"
+ },
+ "blog-og/negocierea-in-imobiliare-cum-impaci-cumparatorul-cu-vanzatorul.jpg": {
+  "title": "Negocierea în imobiliare: cum împaci cumpărătorul cu vânzătorul",
+  "print": "62a531af1323a3df"
+ },
+ "blog-og/de-ce-unele-proprietati-se-vand-in-zile-iar-altele-stau-luni.jpg": {
+  "title": "De ce unele proprietăți se vând în zile, iar altele stau luni întregi",
+  "print": "dbecc275c83aece5"
+ },
+ "blog-og/de-la-primul-apel-la-semnare-pasii-unei-vanzari-bine-conduse.jpg": {
+  "title": "De la primul apel la semnare: pașii unei vânzări bine conduse",
+  "print": "3a33ba45d9e23d15"
+ },
+ "blog-og/cum-devii-agent-imobiliar-si-cum-arata-o-zi-de-lucru.jpg": {
+  "title": "Cum devii agent imobiliar și cum arată o zi de lucru",
+  "print": "17575f02b7c29a52"
+ },
+ "blog-og/cum-pornesti-o-agentie-imobiliara-primii-pasi.jpg": {
+  "title": "Cum pornești o agenție imobiliară: primii pași",
+  "print": "3c06d6c0aed69c70"
+ }
+}

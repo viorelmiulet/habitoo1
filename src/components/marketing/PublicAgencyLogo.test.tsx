@@ -4,7 +4,6 @@ import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import lightLogo from "@/assets/habitoo-logo.webp.asset.json";
-import darkLogo from "@/assets/brand/habitoo-logo-dark.png.asset.json";
 import { PublicAgencyLogo } from "./PublicAgencyLogo";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -15,8 +14,11 @@ describe("logo public de agenție", () => {
     const host = document.createElement("div");
     host.innerHTML = html;
     const images = Array.from(host.querySelectorAll("img"));
-    expect(images.map((image) => image.getAttribute("src"))).toEqual([lightLogo.url, darkLogo.url]);
+    // SP6: o singură imagine, aceeași în ambele teme: fără variantă închisă și fără fundal pus în jurul ei.
+    expect(images.map((image) => image.getAttribute("src"))).toEqual([lightLogo.url]);
     expect(images.every((image) => image.alt === "Agenția Exemplu")).toBe(true);
+    expect(html).not.toMatch(/mk-logo-(light|dark)|bg-card|logo-dark/);
+    expect(renderToStaticMarkup(<PublicAgencyLogo name="Agenția Exemplu" logoUrl={null} className="size-full object-contain" />)).toContain('class="size-full object-contain"');
   });
 
   it("înlocuiește automat rezerva cu logo-ul aceleiași agenții când acesta este setat", () => {

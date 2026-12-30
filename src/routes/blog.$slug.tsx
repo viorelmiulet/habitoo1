@@ -5,7 +5,8 @@ import { PublicPage } from "@/components/marketing/PageParts";
 import { ArticleToc, ReadingBar } from "@/components/blog/ArticleReading";
 import { ArticleShare } from "@/components/blog/ArticleShare";
 import { getPublishedBlogPost } from "@/lib/blog.functions";
-import { SHARE_IMAGE_VERSION, SITE_NAME, SITE_URL } from "@/components/marketing/public-head";
+import { SITE_NAME, SITE_URL } from "@/components/marketing/public-head";
+import { shareImageMatches, shareImageStamp } from "@/lib/marketing/share-images";
 import { WEBSITE_ID, publicGraphJsonLd } from "@/components/marketing/structured-data";
 import { blogShareImageUrl } from "@/lib/blog-share-image";
 import { blogStaticShareImage } from "@/lib/marketing/blog-covers";
@@ -20,7 +21,9 @@ export const Route = createFileRoute("/blog/$slug")({
     const { post } = loaderData; const title = post.seo_title || `${post.title} — Habitoo`; const description = post.seo_description || post.excerpt; const url = `${SITE_URL}/blog/${post.slug}`;
     const meta: Record<string,string>[] = [{ title }, { name: "description", content: description }, { name: "robots", content: "index, follow, max-image-preview:large" }, { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:type", content: "article" }, { property: "og:url", content: url }, { property: "og:site_name", content: SITE_NAME }, { name: "twitter:card", content: "summary_large_image" }];
     if (post.published_at) meta.push({ property: "article:published_time", content: post.published_at });
-    const fixed = blogStaticShareImage(post.slug); const image = fixed ? `${SITE_URL}${fixed}?v=${SHARE_IMAGE_VERSION}` : blogShareImageUrl(SITE_URL, post.id, post.updated_at); const faqLd = blogFaqJsonLd(post.slug, post.faq ?? []);
+    // Imaginea gata făcută se folosește numai cât titlul din ea este titlul articolului; altfel, cea desenată la salvarea din administrare.
+    const ready = blogStaticShareImage(post.slug); const key = ready?.replace("/assets/", "") ?? ""; const fixed = ready && shareImageMatches(key, post.title) ? ready : null;
+    const image = fixed ? `${SITE_URL}${fixed}?v=${shareImageStamp(key)}` : blogShareImageUrl(SITE_URL, post.id, post.updated_at); const faqLd = blogFaqJsonLd(post.slug, post.faq ?? []);
     meta.push({ property: "og:image", content: image }, { property: "og:image:width", content: "1200" }, { property: "og:image:height", content: "630" }, { property: "og:image:type", content: fixed ? "image/jpeg" : "image/png" }, { name: "twitter:image", content: image });
     return { meta, links: [{ rel: "canonical", href: url }, { rel: "alternate", type: "application/rss+xml", href: `${SITE_URL}/blog/rss.xml`, title: "Blog Habitoo" }], scripts: [{ type: "application/ld+json", children: JSON.stringify(publicGraphJsonLd([{ ...blogPostingJsonLd(post, { description, image, words: wordCount(post.contentHtml ?? "") }), isPartOf: { "@id": WEBSITE_ID } }, blogBreadcrumbJsonLd(post), ...(faqLd ? [faqLd] : [])]))}] };
   },

@@ -25,7 +25,8 @@ import { FeaturePageView } from "@/components/marketing/FeaturePageView";
 import { MobileAppPage } from "@/components/marketing/MobileAppPage";
 import { HomeContent } from "@/components/marketing/home/HomeContent";
 import { HOME_COVER, HOME_HABI, HOME_SCREENS } from "@/components/marketing/home/home-content";
-import { SHARE_IMAGE_VERSION, publicCoverFile } from "@/components/marketing/public-head";
+import { publicCoverFile } from "@/components/marketing/public-head";
+import { SHARE_MANIFEST, SHARE_MODEL } from "@/lib/marketing/share-images";
 import { featurePageBySlug } from "@/lib/marketing/feature-pages";
 import { PAGE_COVERS } from "@/lib/marketing/page-covers";
 import { PHONE_SHOTS, PHONE_SHOT_SIZE, WEB_SHOTS, WEB_SHOT_SIZE, phoneShotUrl, webShotUrl } from "@/lib/marketing/site-shots";
@@ -139,7 +140,9 @@ describe("SP4: capturile din interfața nouă", () => {
   });
 
   it("imaginile de distribuire sunt refăcute pentru fiecare pagină cu captură", () => {
-    expect(SHARE_IMAGE_VERSION).toBe("hb2");
+    // Din SP6 fiecare imagine are amprenta ei (model + titlu + copertă), nu o versiune comună.
+    expect(SHARE_MODEL).toBe("sp6");
+    for (const path of ["/", ...SHOT_PAGES]) expect(SHARE_MANIFEST[`page-og/${publicCoverFile(path)}`]?.print, path).toMatch(/^[0-9a-f]{16}$/);
     for (const path of ["/", ...SHOT_PAGES]) expect(existsSync(`public/assets/page-og/${publicCoverFile(path)}`), path).toBe(true);
   });
 });

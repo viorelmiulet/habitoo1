@@ -4,12 +4,10 @@ import { flattenGraphNodes, publicGraphJsonLd } from "./structured-data";
 import { contentModified } from "@/lib/marketing/content-revisions";
 import { FEATURE_PAGES } from "@/lib/marketing/feature-pages";
 import { INTEGRATION_PAGES, DYNAMIC_INTEGRATION_PAGES } from "@/lib/portals/integration-pages";
+import { shareImageStamp } from "@/lib/marketing/share-images";
 
-/** Pages with their own 1200×630 share image in public/assets/page-og/, made from the page cover by `scripts/share-images`. Every other public page shares OG_IMAGE_URL. */
+/** Pages with their own 1200×630 share image in public/assets/page-og/, made from the page cover by `scripts/share-images`; its address carries the image's own print (`shareImageStamp`). Every other public page shares OG_IMAGE_URL. */
 export const PUBLIC_COVER_PATHS: ReadonlySet<string> = new Set(["/", "/functionalitati", "/anunturi-proprietari", "/analiza-comparativa-de-piata", "/colaborare-intre-agentii", "/comisioane-agenti-imobiliari", "/import-proprietati", "/preturi", "/despre", "/contact", "/integrari", "/dezvoltatori", "/extensie-chrome", "/aplicatie-mobila", "/intrebari-frecvente", "/dictionar-imobiliar", "/blog", "/agentii", "/termeni", "/politica-de-confidentialitate", "/comparatie", "/comparatie/cost-crm-pe-agentie-vs-pe-agent", "/alternative", "/integrari/vand-ro", "/integrari/cauta-ro", "/integrari/propri-ro", ...FEATURE_PAGES.map(p=>`/functionalitati/${p.slug}`), ...INTEGRATION_PAGES.map(p=>`/integrari/${p.slug}`), ...DYNAMIC_INTEGRATION_PAGES.map(p=>`/integrari/${p.slug}`)]);
-
-/** Versiunea imaginilor de distribuire; se schimbă după fiecare rulare a `scripts/share-images`, ca rețelele să le reîncarce. */
-export const SHARE_IMAGE_VERSION = "hb2";
 
 export const publicCoverFile = (path: string) => `${path === "/" ? "home" : path.slice(1).replaceAll("/", "--")}.jpg`;
 
@@ -53,7 +51,7 @@ export function publicHead({
 }: PublicHeadOptions) {
   const url = `${SITE_URL}${path === "/" ? "/" : path}`;
   const cover = PUBLIC_COVER_PATHS.has(path);
-  const image = cover ? `${SITE_URL}/assets/page-og/${publicCoverFile(path)}?v=${SHARE_IMAGE_VERSION}` : _ogImage || OG_IMAGE_URL;
+  const image = cover ? `${SITE_URL}/assets/page-og/${publicCoverFile(path)}?v=${shareImageStamp(`page-og/${publicCoverFile(path)}`)}` : _ogImage || OG_IMAGE_URL;
   const custom = !cover && Boolean(_ogImage);
   const imageAlt = custom && ogImageAlt ? ogImageAlt : `${title} — Habitoo CRM`;
   const imageSize = custom && ogImageSize !== undefined ? ogImageSize : { width: 1200, height: 630 };

@@ -1,10 +1,12 @@
 """
 Imaginile de distribuire (1200×630) ale paginilor publice și ale articolelor de blog, făcute din coperta fiecăreia.
 
-Rulare, cu serverul de dezvoltare pornit:  python3 scripts/share-images/shoot.py [adresa-serverului]
-Deschide fiecare pagină, fotografiază coperta ei (`.sp-cv`), citește titlul (`h1`) și compune imaginea:
-fundal bleumarin, sigla, titlul în Onest și coperta în dreapta (cu captura ei, unde pagina are una). Paginile fără copertă primesc doar titlul.
-Scrie în public/assets/page-og/ și public/assets/blog-og/. După o rulare, schimbă versiunea `SHARE_IMAGE_VERSION`.
+Rulare, cu serverul de dezvoltare pornit:  bun scripts/share-images/paths.ts | python3 scripts/share-images/shoot.py [adresa-serverului]
+Deschide fiecare pagină, fotografiază coperta ei (`.sp-cv`), citește titlul (`h1`) și compune imaginea după modelul
+`SHARE_MODEL`: fundal bleumarin, sigla reală, titlul în Onest, Habi standard auriu lângă adresa site-ului și coperta în dreapta
+(cu captura ei, unde pagina are una). Paginile fără copertă primesc doar titlul.
+Scrie în public/assets/page-og/ și public/assets/blog-og/ și notează în src/lib/marketing/share-images.manifest.json
+titlul și amprenta fiecărei imagini (model + titlu + copertă); amprenta intră și în fișierul JPEG și în adresa imaginii.
 """
 import asyncio, base64, io, json, pathlib, re, sys, urllib.request
 from playwright.async_api import async_playwright, expect
@@ -18,7 +20,22 @@ LOGO = json.loads((ROOT / "src/assets/brand/habitoo-logo-dark-480.webp.asset.jso
 def data_url(path, mime):
     return f"data:{mime};base64," + base64.b64encode(pathlib.Path(path).read_bytes()).decode()
 
-def template(title, cover_png, logo_png):
+def fnv(data, basis):
+    h = basis
+    for byte in data:
+        h = ((h ^ byte) * 0x01000193) & 0xFFFFFFFF
+    return f"{h:08x}"
+
+def share_print(model, title, cover):
+    """La fel ca `sharePrint` din src/lib/marketing/share-images.ts."""
+    data = f"{model}\n{title}\n{cover}".encode("utf-8")
+    return fnv(data, 0x811C9DC5) + fnv(data, 0x5BD1E995)
+
+def title_html(title):
+    """Un cuvânt cu cratimă („AI-ul”) nu se rupe pe două rânduri."""
+    return " ".join(f'<span class="nb">{esc(w)}</span>' if "-" in w else esc(w) for w in title.split(" "))
+
+def template(title, cover_png, logo_png, habi):
     fonts = f"@font-face{{font-family:Onest;font-weight:400 600;src:url({data_url(FONTS / 'onest.woff2', 'font/woff2')}) format('woff2')}}"
     cover = f'<img class="cv" src="data:image/png;base64,{base64.b64encode(cover_png).decode()}">' if cover_png else ""
     return f"""<!doctype html><meta charset="utf-8"><style>{fonts}
@@ -27,16 +44,20 @@ body{{width:1200px;height:630px;overflow:hidden;background:#152432;color:#e6eaee
 .tx{{display:flex;flex-direction:column;height:100%;min-width:0}}
 .logo{{height:58px;width:auto;align-self:flex-start}}
 h1{{margin:auto 0;font-weight:600;letter-spacing:-.025em;line-height:1.12;font-size:60px;text-wrap:balance;overflow-wrap:break-word}}
+.nb{{white-space:nowrap}}
+.foot{{display:flex;align-items:center;gap:14px}}
+.foot svg{{width:auto;height:76px;flex:none;overflow:visible}}
 .site{{color:#d6a85a;font-weight:600;font-size:24px}}
 .cv{{width:540px;border-radius:34px;display:block}}
-</style><div class="tx"><img class="logo" src="data:image/png;base64,{base64.b64encode(logo_png).decode()}"><h1>{title}</h1><p class="site">habitoo.ro</p></div>{cover}
-<script>const h=document.querySelector('h1');let s=60;const max=350;document.fonts.ready.then(()=>{{while(h.getBoundingClientRect().height>max&&s>30){{s-=2;h.style.fontSize=s+'px'}}document.body.dataset.ready='1'}})</script>"""
+</style><div class="tx"><img class="logo" src="data:image/png;base64,{base64.b64encode(logo_png).decode()}"><h1>{title}</h1><div class="foot">{habi}<p class="site">habitoo.ro</p></div></div>{cover}
+<script>const h=document.querySelector('h1');let s=60;const max=330;document.fonts.ready.then(()=>{{while(h.getBoundingClientRect().height>max&&s>30){{s-=2;h.style.fontSize=s+'px'}}document.body.dataset.ready='1'}})</script>"""
 
 def esc(text):
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 async def main():
-    paths = json.loads(sys.stdin.read())
+    job = json.loads(sys.stdin.read())
+    paths, model, manifest = job["items"], job["model"], {}
     async with async_playwright() as p:
         browser = await p.chromium.launch()
         logo_ctx = await browser.new_context()
@@ -57,15 +78,23 @@ async def main():
             await page.evaluate("""async()=>{const e=document.querySelector('.sp-cv .sp-shot');if(e){const u=getComputedStyle(e).backgroundImage.match(/url\\("?([^")]+)"?\\)/);if(u){const i=new Image();i.src=u[1];await i.decode()}}await Promise.all([...document.querySelectorAll('.sp-cv img')].map(i=>i.decode().catch(()=>{})))}""")
             cover = page.locator(".sp-cv").first
             cover_png = await cover.screenshot(omit_background=True) if await cover.count() and not item.get("plain") else None
+            # Imaginea blogului ia coperta articolului cel mai nou: se notează care, ca amprenta să țină de coperta lui.
+            source, signature = None, item["cover"]
+            if path == job["blog"] and cover_png:
+                source = await page.locator(".sp-big .sp-thumb__link").first.get_attribute("href")
+                signature = job["blogCovers"].get(source, signature)
             await page.close()
+            stamp = share_print(model, title, signature)
             out = await out_ctx.new_page()
-            await out.set_content(template(esc(title), cover_png, logo_png.getvalue()))
+            await out.set_content(template(title_html(title), cover_png, logo_png.getvalue(), job["habi"]))
             await out.wait_for_function("document.body.dataset.ready==='1'")
             shot = await out.screenshot(type="png")
             await out.close()
             target.parent.mkdir(parents=True, exist_ok=True)
-            Image.open(io.BytesIO(shot)).convert("RGB").save(target, "JPEG", quality=84, optimize=True, progressive=True)
+            Image.open(io.BytesIO(shot)).convert("RGB").save(target, "JPEG", quality=84, optimize=True, progressive=True, comment=(job["mark"] + stamp).encode())
+            manifest[item["file"]] = {"title": title, "print": stamp, **({"from": source} if source else {})}
             print(item["file"], target.stat().st_size // 1024, "KB", "|", title)
+        (ROOT / "src/lib/marketing/share-images.manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n")
         await browser.close()
 
 asyncio.run(main())

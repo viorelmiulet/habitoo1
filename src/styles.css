@@ -1976,13 +1976,20 @@ html .mk-root .ds-btn-ghost:hover { border-color: var(--ds-line-strong); }
  */
 .sp-bltop { padding-top: 52px; }
 .sp-bltop p { margin: 12px 0 36px; color: var(--sp-m); }
-.sp-flt { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 30px; }
-.sp-flt button { min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--sp-b2); color: var(--sp-t); font-size: 15px; font-weight: var(--fw-ui); }
+/* Filtrele stau pe un singur rând; când nu încap, se derulează în interiorul lor, nu pagina (SP6). */
+.sp-flt { display: flex; flex-wrap: nowrap; gap: 9px; margin: -4px -4px 26px; padding: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--sp-bl) transparent; }
+.sp-flt button { flex: none; white-space: nowrap; min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--sp-b2); color: var(--sp-t); font-size: 15px; font-weight: var(--fw-ui); }
 .sp-flt button:hover { background: var(--sp-bl); }
 .sp-flt button[aria-pressed="true"] { background: var(--sp-gold); color: #0e1e2b; }
 .sp-bl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 26px; }
 .sp-thumb { align-self: start; min-width: 0; }
-.sp-thumb__link { display: block; border-radius: 34px; color: inherit; }
+.sp-thumb__link { display: block; border-radius: 22px; color: inherit; }
+/* Coperta din lista de articole, ca `.thumb .cv` din model: mai lată decât înaltă (1,7), cu un singur card. */
+.sp-thumb .sp-cv { aspect-ratio: 1.7; border-radius: 22px; }
+.sp-thumb .sp-fr { padding: 10px 13px; border-radius: 14px; font-size: 13px; }
+.sp-thumb .sp-fr b { font-size: 14px; }
+.sp-thumb .sp-f1 { top: 12%; width: 72%; }
+.sp-thumb .sp-f2 { display: none; }
 .sp-thumb__link > span { display: block; }
 .sp-thumb small { display: block; color: var(--sp-m); font-size: 14px; }
 .sp-thumb .sp-thumb__cat { margin-top: 14px; color: var(--sp-gt); font-weight: var(--fw-ui); }
@@ -2114,6 +2121,9 @@ a.sp-ag:hover { transform: translateY(-2px); }
 .sp-parts > * + * { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--sp-bl); }
 .sp-parts p { margin-top: 6px; color: var(--sp-m); }
 .sp-parts .sp-link { display: inline-block; margin-top: 10px; font-size: 16px; }
+/* Prețul ofertei: culoarea agenției rămâne accent (linia din stânga); textul o poartă numai unde are contrast 4,5 (SP6). */
+.sp-oprice { padding-left: 12px; border-left: 4px solid var(--oprice-accent, var(--sp-gold)); color: var(--oprice-l, var(--sp-t)); }
+html.public-dark .sp-oprice { color: var(--oprice-d, var(--sp-t)); }
 .sp-agh { display: flex; align-items: center; gap: 24px; padding-top: 52px; padding-bottom: 40px; }
 .sp-agh > div { min-width: 0; }
 .sp-agh__logo { display: flex; width: 96px; height: 96px; flex: none; align-items: center; justify-content: center; overflow: hidden; padding: 8px; border-radius: 20px; }
