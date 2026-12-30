@@ -61,7 +61,7 @@ export default function PropertiesScreen() {
         ListHeaderComponent={
           <View className="pb-[12px]">
             <View className="gap-[12px] px-[20px]">
-              <Text accessibilityRole="header" className="font-mx text-[28px] leading-[34px] tracking-[-0.56px] text-foreground">
+              <Text accessibilityRole="header" className="font-mx tracking-[-0.7px] text-[28px] leading-[34px] text-foreground">
                 Proprietăți
               </Text>
               {ready ? (
@@ -154,7 +154,7 @@ export function PropertyRow({ property }: { property: PropertyListItem }) {
               {property.title}
             </Text>
             {facts ? (
-              <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+              <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
                 {facts}
               </Text>
             ) : null}

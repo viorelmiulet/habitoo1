@@ -125,7 +125,7 @@ export default function PropertyScreen() {
       </ZoomTarget>
 
       <View style={readable} className="px-margin pt-margin">
-        <Text className="font-mx text-[34px] leading-[41px] tracking-tight" style={{ fontVariant: ["tabular-nums"] }}>
+        <Text className="font-mx tracking-[-0.85px] text-[34px] leading-[41px]" style={{ fontVariant: ["tabular-nums"] }}>
           {cost}
         </Text>
         <Text className="mt-inline font-mb text-[22px] leading-[28px]">{property.title}</Text>

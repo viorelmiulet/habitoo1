@@ -264,7 +264,7 @@ export default function ContractScreen() {
         >
           <View className="gap-[6px]">
             <Text className="font-ms text-[13px] leading-[18px] text-muted-foreground">{[contract.kindLabel, contract.property?.reference].filter(Boolean).join(" · ")}</Text>
-            <Text accessibilityRole="header" className="font-mx text-[22px] leading-[28px] tracking-[-0.44px] text-foreground">
+            <Text accessibilityRole="header" className="font-mx tracking-[-0.55px] text-[22px] leading-[28px] text-foreground">
               {contract.title}
             </Text>
             <View className="flex-row flex-wrap items-center gap-x-[12px] gap-y-[4px]">
@@ -278,7 +278,7 @@ export default function ContractScreen() {
               <Action icon="doc" label={busy === "open" ? "Se pregătește…" : PDF_OPEN} primary onPress={() => openPdf(false)} />
               <Action icon="send" label={busy === "share" ? "Se pregătește…" : PDF_SHARE} onPress={() => openPdf(true)} />
             </View>
-            {pdfMinutes !== null ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{pdfNote(pdfMinutes)}</Text> : null}
+            {pdfMinutes !== null ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{pdfNote(pdfMinutes)}</Text> : null}
           </View>
 
           {notice ? (
@@ -349,10 +349,10 @@ export default function ContractScreen() {
                       )}
                       <View className="min-w-0 flex-1 gap-[2px] pt-[2px]">
                         <Text className="font-mb text-[16px] leading-[22px] text-foreground">{party.fullName}</Text>
-                        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{[party.roleLabel, party.email, party.phone].filter(Boolean).join(" · ")}</Text>
+                        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{[party.roleLabel, party.email, party.phone].filter(Boolean).join(" · ")}</Text>
                         <View className="mt-[2px] flex-row flex-wrap items-center gap-x-[10px] gap-y-[2px]">
                           <StateLabel tone={partyTone(party.state)}>{party.stateLabel}</StateLabel>
-                          {note ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{note}</Text> : null}
+                          {note ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{note}</Text> : null}
                         </View>
                         {canSignHere(contract, party) ? (
                           <Button
@@ -388,12 +388,12 @@ export default function ContractScreen() {
           {links.length > 0 ? (
             <View className="gap-[8px]">
               <SectionName>{LINKS_TITLE}</SectionName>
-              <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{LINKS_NOTE}</Text>
+              <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{LINKS_NOTE}</Text>
               {links.map((link) => (
                 <View key={link.partyId} className="gap-[6px] rounded-[20px] bg-card p-[14px]">
                   <Text className="font-mb text-[16px] leading-[22px] text-foreground">{link.fullName}</Text>
-                  <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{linkNote(link)}</Text>
-                  <Text selectable accessibilityLabel={`Linkul de semnare pentru ${link.fullName}`} className="font-m text-[13px] leading-[18px] text-foreground">
+                  <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{linkNote(link)}</Text>
+                  <Text selectable accessibilityLabel={`Linkul de semnare pentru ${link.fullName}`} className="font-m dark:font-ms text-[13px] leading-[18px] text-foreground">
                     {link.url}
                   </Text>
                   <Button variant="tinted" className="mt-[4px] min-h-[48px]" accessibilityLabel={`Copiază sau distribuie linkul pentru ${link.fullName}`} onPress={() => shareLink(link)}>
@@ -424,7 +424,7 @@ export default function ContractScreen() {
                 {items ? (
                   <View className="gap-[10px]">
                     <InventoryEditor items={items} conditions={contract.inventoryConditions ?? []} onChange={setItems} disabled={busy !== null} />
-                    {contract.language ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">La salvare se retraduc articolele schimbate, iar traducerea trebuie verificată din nou.</Text> : null}
+                    {contract.language ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">La salvare se retraduc articolele schimbate, iar traducerea trebuie verificată din nou.</Text> : null}
                     <View className="flex-row gap-[8px]">
                       <Button variant="tinted" className="min-h-[52px] flex-1" disabled={busy !== null} onPress={() => setItems(null)}>
                         Renunță

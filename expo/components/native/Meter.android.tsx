@@ -12,7 +12,7 @@ import { Text, View } from "react-native";
 
 import { tempo, useReduceMotion } from "@/lib/motion";
 import { useMaterial } from "@/lib/material";
-import { useAppColorScheme, useThemeColors } from "@/lib/theme";
+import { useAppColorScheme, useThemeColors, font } from "@/lib/theme";
 
 import { NativeHost } from "./NativeHost";
 import type { MeterProps } from "./types";
@@ -100,7 +100,7 @@ export function Meter({
       <View {...a11y} style={{ gap: 8, width: "100%" }}>
         {bare ? null : (
           <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
-            <Text style={{ flexShrink: 1, fontSize: 14, lineHeight: 20, fontWeight: "500", color: c.foreground }}>
+            <Text style={{ flexShrink: 1, fontSize: 14, lineHeight: 20, fontFamily: font.ui, color: c.foreground }}>
               {label}
             </Text>
             <Text style={{ fontSize: 14, lineHeight: 20, color: c.mutedForeground, fontVariant: ["tabular-nums"] }}>

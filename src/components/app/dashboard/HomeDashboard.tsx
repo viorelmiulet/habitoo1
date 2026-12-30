@@ -117,7 +117,7 @@ function MetricCard({
       </div>
       <div className="mt-2 flex items-end justify-between gap-3">
         <CountUp value={metric.total} className="font-display text-4xl font-bold" />
-        {path ? <DrawLine path={path} className="h-8 w-28 shrink-0 text-ai" /> : null}
+        {path ? <DrawLine path={path} className="h-8 w-28 min-w-0 shrink text-ai" /> : null}
       </div>
       <p
         className={cn(

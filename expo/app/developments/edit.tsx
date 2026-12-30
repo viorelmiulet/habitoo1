@@ -122,7 +122,7 @@ export default function DevelopmentEditScreen() {
               <Choices label="Monedă" options={detail.choices.currencies.map((currency) => ({ value: currency, label: currency }))} value={form.currency} onChange={(value) => set("currency", value)} />
             </Field>
             {text("description", "Descriere", { multiline: true, textAlignVertical: "top", className: "min-h-[140px] bg-card text-[16px] leading-[22px]" })}
-            <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{detail.webNote}</Text>
+            <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{detail.webNote}</Text>
           </ScrollView>
           <View className="gap-[8px] border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
             {failed ? (

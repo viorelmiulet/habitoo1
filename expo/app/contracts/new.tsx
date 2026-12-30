@@ -579,7 +579,7 @@ function Bar({ title, onBack, top }: { title: string; onBack: () => void; top: n
       <Pressable accessibilityRole="button" accessibilityLabel="Înapoi" onPress={onBack} className="h-[44px] w-[44px] items-center justify-center rounded-full active:opacity-60">
         <Icon name="left" size={22} color={colors.foreground} weight={2.2} />
       </Pressable>
-      <Text accessibilityRole="header" className="flex-1 font-mx text-[22px] leading-[28px] tracking-[-0.44px] text-foreground" numberOfLines={1}>
+      <Text accessibilityRole="header" className="flex-1 font-mx tracking-[-0.55px] text-[22px] leading-[28px] text-foreground" numberOfLines={1}>
         {title}
       </Text>
     </View>

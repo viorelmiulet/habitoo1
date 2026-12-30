@@ -36,7 +36,7 @@ export function MediaFrame({ url, label, ratio = 4 / 3, onOpen, empty }: { url: 
       {url ? (
         <Image source={{ uri: url }} contentFit="contain" transition={200} accessibilityLabel={label} style={{ width: "100%", height: "100%" }} />
       ) : (
-        <Text className="px-[14px] text-center font-m text-[13px] leading-[18px] text-muted-foreground">{empty ?? "Fără imagine"}</Text>
+        <Text className="px-[14px] text-center font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{empty ?? "Fără imagine"}</Text>
       )}
     </View>
   );
@@ -128,7 +128,7 @@ export function PhotoChoice({ photo, onChange, disabled, pickLabel, shootLabel, 
 /** What is left this month and what the next generation costs, as the CRM wrote them. */
 export function CreditsLine({ line }: { line: string | null | undefined }) {
   if (!line) return null;
-  return <Text className="text-center font-m text-[13px] leading-[18px] text-muted-foreground">{line}</Text>;
+  return <Text className="text-center font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{line}</Text>;
 }
 
 function Actions({ canOpen, canDelete, openLabel, onOpen, onShare, onDelete, what }: { canOpen: boolean; canDelete: boolean; openLabel?: string; onOpen: () => void; onShare: () => void; onDelete: () => void; what: string }) {
@@ -152,7 +152,7 @@ export function StudioCard({ item, onOpen, onShare, onDelete }: { item: StudioIt
       <View className="flex-row items-start gap-[10px]">
         <View className="min-w-0 flex-1">
           <Text className="font-mb text-[16px] leading-[22px] text-foreground">{item.kindLabel}</Text>
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{item.date}</Text>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{item.date}</Text>
         </View>
         <ResultStatus label={item.statusLabel} tone={item.tone} />
       </View>
@@ -207,7 +207,7 @@ export function PlanResult({ plan, labels, note, runningNote, onOpen, onShare, o
           <Text accessibilityRole="header" className="font-mb text-[16px] leading-[22px] text-foreground">
             {labels.result}
           </Text>
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{plan.date}</Text>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{plan.date}</Text>
         </View>
         <ResultStatus label={plan.statusLabel} tone={plan.tone} />
       </View>
@@ -241,7 +241,7 @@ export function PlanRow({ plan, selected, onPress }: { plan: FloorPlan; selected
         </Text>
         <ResultStatus label={plan.statusLabel} tone={plan.tone} />
         {!plan.running && !plan.done && plan.error ? (
-          <Text className="font-m text-[13px] leading-[18px] text-destructive" numberOfLines={2}>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-destructive" numberOfLines={2}>
             {plan.error}
           </Text>
         ) : null}
@@ -256,12 +256,12 @@ export function ClipCard({ clip, onOpenProperty }: { clip: Clip; onOpenProperty:
   return (
     <View testID={`clip-${clip.id}`} className="gap-[8px] rounded-[20px] bg-card p-[14px]">
       <Text className="font-mb text-[16px] leading-[22px] text-foreground">{clip.title}</Text>
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{clip.fileName}</Text>
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{clip.line}</Text>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{clip.fileName}</Text>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{clip.line}</Text>
       <View className="gap-[2px] border-t border-border pt-[8px]">
         <Text className="font-ms text-[14px] leading-[20px] text-foreground">{clip.music}</Text>
-        {clip.musicDetail ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{clip.musicDetail}</Text> : null}
-        {clip.license ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{clip.license}</Text> : null}
+        {clip.musicDetail ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{clip.musicDetail}</Text> : null}
+        {clip.license ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{clip.license}</Text> : null}
       </View>
       {propertyId ? (
         <View className="flex-row">

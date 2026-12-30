@@ -117,7 +117,7 @@ export function MatchesPanel({ header, padding }: { header: ReactNode; padding: 
                 <View className="min-h-[62px] flex-row items-center gap-[12px] rounded-[20px] bg-card py-[8px] pl-[14px] pr-[12px]">
                   <View className="min-w-0 flex-1">
                     <Text className="font-mb text-[16px] leading-[21px] text-foreground">Doar ale mele</Text>
-                    <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">Cererile și proprietățile de care răspund eu</Text>
+                    <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">Cererile și proprietățile de care răspund eu</Text>
                   </View>
                   <SwitchPill label="Doar ale mele, Cererile și proprietățile de care răspund eu" value={mine} onChange={setMine} />
                 </View>

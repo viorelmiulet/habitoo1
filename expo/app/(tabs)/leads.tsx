@@ -129,7 +129,7 @@ export default function LeadsScreen() {
         ListHeaderComponent={
           <View>
             <View className="h-[44px] flex-row items-center px-[20px]">
-              <Text accessibilityRole="header" className="flex-1 font-mx text-[28px] leading-[34px] tracking-[-0.56px] text-foreground">
+              <Text accessibilityRole="header" className="flex-1 font-mx tracking-[-0.7px] text-[28px] leading-[34px] text-foreground">
                 Lead-uri
               </Text>
               {ready ? (
@@ -191,7 +191,7 @@ export default function LeadsScreen() {
         ListFooterComponent={
           searching ? (
             found?.hasMore ? (
-              <Text className="mx-[20px] mt-[12px] font-m text-[13px] leading-[18px] text-muted-foreground">Sunt și alte rezultate. Scrie mai mult ca să le restrângi.</Text>
+              <Text className="mx-[20px] mt-[12px] font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">Sunt și alte rezultate. Scrie mai mult ca să le restrângi.</Text>
             ) : undefined
           ) : ready && more && !waiting && !failed ? (
             <ActivityIndicator className="my-inset" />
@@ -274,7 +274,7 @@ function NewLeadCard({ lead, now, tone }: { lead: Lead; now: Date; tone: AvatarT
               <Text className="font-mb text-[13px] leading-[18px] text-brass-text">{ago}</Text>
             </View>
             {meta ? (
-              <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+              <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
                 {meta}
               </Text>
             ) : null}
@@ -334,11 +334,11 @@ export function LeadRow({ lead, now }: { lead: Lead; now: Date }) {
         </Text>
         <View className="flex-row">
           {detail ? (
-            <Text className="shrink font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+            <Text className="shrink font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
               {detail}
             </Text>
           ) : null}
-          <Text className="shrink-0 font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+          <Text className="shrink-0 font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
             {detail ? "\u00a0· " : ""}
             {ago}
           </Text>

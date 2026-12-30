@@ -118,7 +118,7 @@ export default function RequestScreen() {
     >
       <Stack.Screen options={{ title: "" }} />
       <HeaderActions actions={[{ label: "Activitate nouă", icon: "calendar.badge.plus", android: "event", onPress: () => router.push({ pathname: "/activity-form", params: { requestId: request.id, ...(request.contact ? { contactId: request.contact.id } : {}), about: request.contact?.name ?? request.title } }) }, { label: "Editează", icon: "pencil", android: "edit", onPress: () => router.push({ pathname: "/request-form", params: { id: request.id } }) }]} />
-      <Text className="font-mx text-[28px] leading-[34px] tracking-tight">{budget ?? request.title}</Text>
+      <Text className="font-mx tracking-[-0.7px] text-[28px] leading-[34px]">{budget ?? request.title}</Text>
       {budget ? (
         <Text variant="caption" className="mt-inline text-[15px] leading-[20px]">
           {request.title}

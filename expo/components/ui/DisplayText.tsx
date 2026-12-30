@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { PixelRatio, Platform, StyleSheet, Text, type TextProps, type TextStyle, View } from "react-native";
 
-export type DisplayWeight = "100" | "200" | "300" | "400" | "500" | "600" | "700" | "800" | "900";
+export type DisplayWeight = "400" | "500" | "600";
 
 /** The share of the width a fitted line is sized to: Android can set a line a little wider than the ratio says. */
 const FIT_SLACK = Platform.OS === "android" ? 0.98 : 1;
@@ -33,7 +33,7 @@ interface DisplayTextProps extends Omit<TextProps, "children"> {
 export function DisplayText({
   children,
   size,
-  weight = "700",
+  weight = "600",
   family,
   letterSpacing = 0,
   align = "left",

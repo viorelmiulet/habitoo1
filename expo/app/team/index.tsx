@@ -89,8 +89,8 @@ export default function TeamScreen() {
                   <View className="gap-[10px] rounded-[20px] bg-card p-[16px]">
                     <View className="flex-row items-start justify-between gap-[10px]">
                       <View className="min-w-0 flex-1">
-                        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{team.planLine}</Text>
-                        <Text className="font-mx text-[20px] leading-[26px] tracking-[-0.3px] text-foreground">{team.seatsLine}</Text>
+                        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{team.planLine}</Text>
+                        <Text className="font-mx tracking-[-0.5px] text-[20px] leading-[26px] text-foreground">{team.seatsLine}</Text>
                       </View>
                       <CollabStatus label={team.seatsBadge.label} tone={resultTone(team.seatsBadge.tone)} />
                     </View>

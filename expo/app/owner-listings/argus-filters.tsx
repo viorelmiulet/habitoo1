@@ -65,7 +65,7 @@ function PlaceRow({ label, value, disabled, hint, onPress }: { label: string; va
       className="min-h-[52px] flex-row items-center gap-[12px] rounded-[14px] bg-card px-[14px] py-[8px] active:opacity-70"
     >
       <View className="min-w-0 flex-1">
-        <Text className="font-m text-[12px] leading-[16px] text-muted-foreground">{label}</Text>
+        <Text className="font-m dark:font-ms text-[12px] leading-[16px] text-muted-foreground">{label}</Text>
         <Text className="font-ms text-[15px] leading-[20px] text-foreground" numberOfLines={1}>
           {disabled && hint ? hint : value}
         </Text>

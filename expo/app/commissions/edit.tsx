@@ -150,7 +150,7 @@ export default function CommissionEditScreen() {
             </Field>
             {values.status === "collected" ? <DateField label="Data încasării" value={dayDate(values.collectedAt)} onChange={(date) => set("collectedAt", isoDay(date))} /> : null}
             {text("notes", "Note", { multiline: true, textAlignVertical: "top", maxLength: 4000, className: "min-h-[110px] bg-card text-[16px] leading-[22px]" })}
-            <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">Sumele se scriu de mână; nu se calculează procente. Cursul BNR din ziua tranzacției se păstrează pe comision.</Text>
+            <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">Sumele se scriu de mână; nu se calculează procente. Cursul BNR din ziua tranzacției se păstrează pe comision.</Text>
           </ScrollView>
           <View className="gap-[8px] border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
             {failed ? (

@@ -41,7 +41,7 @@ export function MemberRow({ member, onPress }: { member: TeamMember; onPress: ()
           <Text className="font-mb text-[16px] leading-[22px] text-foreground" numberOfLines={1}>
             {member.name}
           </Text>
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
             {member.subtitle}
           </Text>
         </View>
@@ -66,7 +66,7 @@ export function AdminCard({ title, description, children }: { title: string; des
         <Text accessibilityRole="header" className="font-mb text-[16px] leading-[22px] text-foreground">
           {title}
         </Text>
-        {description ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{description}</Text> : null}
+        {description ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{description}</Text> : null}
       </View>
       {children}
     </View>
@@ -91,8 +91,8 @@ export function TicketCard({ ticket, onPress }: { ticket: TicketRow; onPress: ()
       </View>
       <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">{ticket.category}</Text>
       <View className="flex-row flex-wrap items-center justify-between gap-[6px]">
-        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{ticket.openedBy}</Text>
-        <Text className={cn("font-m text-[13px] leading-[18px]", ticket.staffReplied ? "font-mb text-brass-text" : "text-muted-foreground")}>{ticket.staffReplied ? `Răspuns suport · ${when}` : when}</Text>
+        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{ticket.openedBy}</Text>
+        <Text className={cn("font-m dark:font-ms text-[13px] leading-[18px]", ticket.staffReplied ? "font-mb text-brass-text" : "text-muted-foreground")}>{ticket.staffReplied ? `Răspuns suport · ${when}` : when}</Text>
       </View>
     </Pressable>
   );
@@ -103,7 +103,7 @@ export function TicketBubble({ message, onOpenImage }: { message: TicketMessage;
   const own = !message.staff;
   return (
     <View className={cn("gap-[4px]", own ? "items-end" : "items-start")}>
-      <Text className="font-m text-[12px] leading-[16px] text-muted-foreground">
+      <Text className="font-m dark:font-ms text-[12px] leading-[16px] text-muted-foreground">
         {message.sender} · {ticketTime(message.at, new Date())}
       </Text>
       <View className={cn("max-w-[88%] rounded-[16px] px-[12px] py-[9px]", own ? "bg-primary" : "bg-card")}>
@@ -189,7 +189,7 @@ export function TicketImages({ images, limits, disabled, onChange }: { images: T
           </Button>
         ) : null}
       </View>
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{limits.imageNote}</Text>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{limits.imageNote}</Text>
       {note === "ask" ? (
         <View className="gap-[10px] rounded-[14px] bg-secondary p-[12px]">
           <Text className="font-m text-[14px] leading-[20px] text-foreground">{MEDIA_CAMERA_ASK.replace("ce vrei să trimiți la generare", "ce vrei să arăți suportului")}</Text>

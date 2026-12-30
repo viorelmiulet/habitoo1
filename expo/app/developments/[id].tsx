@@ -107,7 +107,7 @@ export default function DevelopmentScreen() {
     <View className="gap-[14px] pb-[12px]">
       {detail.photos.length > 0 ? <Gallery images={detail.photos.map((photo) => photo.url)} /> : null}
       <View className="gap-[6px]">
-        <Text accessibilityRole="header" className="font-mx text-[24px] leading-[30px] tracking-[-0.4px] text-foreground">
+        <Text accessibilityRole="header" className="font-mx tracking-[-0.6px] text-[24px] leading-[30px] text-foreground">
           {detail.name}
         </Text>
         <DevelopmentStatus status={detail.status} label={detail.statusLabel} />
@@ -116,7 +116,7 @@ export default function DevelopmentScreen() {
         <View className="gap-[10px]">
           {detail.allocation ? <JobCard job={detail.allocation} /> : null}
           {detail.unitOperation ? <JobCard job={detail.unitOperation} /> : null}
-          {busy ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{DEVELOPMENT_BACKGROUND_NOTE}</Text> : null}
+          {busy ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{DEVELOPMENT_BACKGROUND_NOTE}</Text> : null}
         </View>
       ) : null}
       {detail.rows.length > 0 ? (
@@ -134,7 +134,7 @@ export default function DevelopmentScreen() {
           </Text>
         </View>
       ) : null}
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{detail.webNote}</Text>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{detail.webNote}</Text>
       <View className="gap-[2px] pt-[6px]">
         <SectionName>Unități</SectionName>
         {units ? <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">{unitsTotal(units.total)}</Text> : null}

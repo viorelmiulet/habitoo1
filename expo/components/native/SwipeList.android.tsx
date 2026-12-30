@@ -19,7 +19,7 @@ import { tick } from "@/lib/haptics";
 import { useMaterial } from "@/lib/material";
 import { rubberband, tempo } from "@/lib/motion";
 import { symbolProps } from "@/lib/symbols";
-import { hairline, radius, space, useThemeColors } from "@/lib/theme";
+import { hairline, radius, space, useThemeColors, font } from "@/lib/theme";
 
 import { AnchoredMenu, type AnchoredMenuItem } from "./AnchoredMenu";
 import { inkTint, ScrollFill, useBarTitleStyle } from "./MaterialHeader";
@@ -358,13 +358,13 @@ const styles = StyleSheet.create({
   bar: { height: 64, flexDirection: "row", alignItems: "center", paddingLeft: space.inset, paddingRight: space.inline },
   barTitle: { flex: 1, fontSize: 22, lineHeight: 28 },
   textButton: { minHeight: 48, minWidth: 48, paddingHorizontal: space.item, alignItems: "center", justifyContent: "center" },
-  textButtonLabel: { fontSize: 14, lineHeight: 20, fontWeight: "500" },
-  largeTitle: { fontSize: 28, lineHeight: 36, fontWeight: "500", paddingTop: space.inline, paddingBottom: space.item },
-  section: { fontSize: 14, lineHeight: 20, fontWeight: "500", marginBottom: space.stack, marginLeft: space.inset },
+  textButtonLabel: { fontSize: 14, lineHeight: 20, fontFamily: font.ui },
+  largeTitle: { fontSize: 28, lineHeight: 36, fontFamily: font.ui, paddingTop: space.inline, paddingBottom: space.item },
+  section: { fontSize: 14, lineHeight: 20, fontFamily: font.ui, marginBottom: space.stack, marginLeft: space.inset },
   footer: { fontSize: 13, lineHeight: 18, marginTop: space.stack, marginHorizontal: space.inset },
   card: { borderRadius: radius.card, overflow: "hidden" },
   front: { flexDirection: "row", alignItems: "center", minHeight: 56, paddingLeft: space.inset, paddingVertical: space.stack },
   iconButton: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   behind: { alignItems: "center", gap: space.stack, paddingHorizontal: space.margin },
-  behindLabel: { fontSize: 14, lineHeight: 20, fontWeight: "500" },
+  behindLabel: { fontSize: 14, lineHeight: 20, fontFamily: font.ui },
 });

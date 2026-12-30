@@ -1,11 +1,11 @@
 // Gesture handler must load before navigation modules (Expo Router requirement).
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "../global.css";
-import { Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold, useFonts } from "@expo-google-fonts/manrope";
+import { useFonts } from "expo-font";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
-import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { Linking, Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -25,7 +25,8 @@ import { applySampleDataLink, isSampleData, SAMPLE_USER_ID, subscribeSampleData 
 import { useSignInGate } from "../lib/sign-in-gate";
 import { StoreProvider } from "../lib/store";
 import { useSession } from "../lib/supabase-auth";
-import { font, navigationThemes, useAppColorScheme, useThemeColors } from "../lib/theme";
+import { FONT_WAIT_MS, fontsSettled } from "../lib/font-gate";
+import { font, fontFiles, navigationThemes, useAppColorScheme, useThemeColors } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
@@ -77,7 +78,14 @@ export default function RootLayout() {
     const subscription = Linking.addEventListener("url", ({ url }) => applySampleDataLink(url));
     return () => subscription.remove();
   }, []);
-  const [fontsReady] = useFonts({ Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
+  // Onest ships inside the app (assets/fonts). A failed or slow load must not hold the app on a blank screen.
+  const [fontsLoaded, fontError] = useFonts(fontFiles);
+  const [fontWaitOver, setFontWaitOver] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setFontWaitOver(true), FONT_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const fontsReady = fontsSettled(fontsLoaded, fontError, fontWaitOver);
 
   // The saved choice of light, dark or the phone's setting (lib/appearance-store.ts) seeds NativeWind's store,
   // on web too, where nothing reads app.json's userInterfaceStyle.
@@ -121,7 +129,7 @@ export default function RootLayout() {
                         ...platformStackOptions,
                         headerShadowVisible: false,
                         headerTintColor: colors.foreground,
-                        headerTitleStyle: { fontFamily: font.bold, color: colors.foreground },
+                        headerTitleStyle: { fontFamily: font.ui, color: colors.foreground },
                         headerBackButtonDisplayMode: "minimal",
                         headerStyle: Platform.OS === "web" ? { backgroundColor: colors.background } : undefined,
                         contentStyle: { backgroundColor: colors.background },

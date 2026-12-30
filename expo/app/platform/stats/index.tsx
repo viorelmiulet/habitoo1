@@ -80,9 +80,9 @@ export default function StatsScreen() {
               <View className="flex-row flex-wrap" style={{ rowGap: 14 }}>
                 {section.figures.map((figure) => (
                   <View key={figure.label} accessible accessibilityLabel={`${figure.label}: ${figure.value === "–" ? "număr necunoscut" : figure.value}${figure.hint ? `, ${figure.hint}` : ""}`} className="w-1/2 gap-[1px] pr-[10px]">
-                    <Text className="font-mx text-[22px] leading-[28px] text-foreground">{figure.value}</Text>
+                    <Text className="font-mx tracking-[-0.55px] text-[22px] leading-[28px] text-foreground">{figure.value}</Text>
                     <Text className="font-ms text-[13px] leading-[18px] text-foreground">{figure.label}</Text>
-                    {figure.hint ? <Text className="font-m text-[12px] leading-[16px] text-muted-foreground">{figure.hint}</Text> : null}
+                    {figure.hint ? <Text className="font-m dark:font-ms text-[12px] leading-[16px] text-muted-foreground">{figure.hint}</Text> : null}
                   </View>
                 ))}
               </View>

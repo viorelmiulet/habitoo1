@@ -19,7 +19,7 @@ export function HomeTop({ title, subtitle, unread, name, onBell, onAccount }: { 
   return (
     <View className="mb-[16px] flex-row items-center gap-[10px]">
       <View className="min-w-0 flex-1">
-        <Text accessibilityRole="header" className="font-mx text-[22px] leading-[25.3px] text-foreground">
+        <Text accessibilityRole="header" className="font-mx tracking-[-0.63px] text-[25px] leading-[29px] text-foreground">
           {title}
         </Text>
         {subtitle ? (
@@ -73,10 +73,10 @@ export function FigureCell({ value, label, said, divided, link, onPress }: { val
       className="min-h-[44px] flex-1 items-center active:opacity-70"
       style={divided ? { borderLeftWidth: 1, borderLeftColor: chrome.line } : undefined}
     >
-      <Text className="font-mx text-[24px] leading-[31.19px] text-foreground" style={TABULAR}>
+      <Text className="font-mx tracking-[-0.68px] text-[27px] leading-[35px] text-foreground" style={TABULAR}>
         {value}
       </Text>
-      <Text className="text-center font-m text-[13px] leading-[16.89px]" style={{ color: chrome.quiet }}>
+      <Text className="text-center font-m dark:font-ms text-[13px] leading-[16.89px]" style={{ color: chrome.quiet }}>
         {label}
       </Text>
     </Pressable>

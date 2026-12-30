@@ -1,6 +1,6 @@
 import { Text, View } from "react-native";
 
-import { useAppColorScheme, useThemeColors } from "@/lib/theme";
+import { useAppColorScheme, useThemeColors, font } from "@/lib/theme";
 
 import type { MeterProps } from "./types";
 import { useNow } from "./useNow";
@@ -35,7 +35,7 @@ export function Meter({ value = 0, min = 0, max = 1, label, valueText, kind = "b
     >
       {bare ? null : (
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-          <Text style={{ fontSize: 15, fontWeight: "600", color: c.foreground }}>{label}</Text>
+          <Text style={{ fontSize: 15, fontFamily: font.ui, color: c.foreground }}>{label}</Text>
           <Text style={{ fontSize: 15, color: c.mutedForeground, fontVariant: ["tabular-nums"] }}>{ringText ?? shown}</Text>
         </View>
       )}

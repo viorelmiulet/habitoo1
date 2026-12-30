@@ -107,7 +107,7 @@ export function LeadAiSection({ leadId, name, phone }: { leadId: string; name: s
     <>
       {state?.hasNote ? <Choices label="Ce analizează" options={SOURCES} value={source} onChange={setSource} /> : null}
       {problem ? (
-        <Text accessibilityRole="alert" className="font-m text-[13px] leading-[18px] text-destructive">
+        <Text accessibilityRole="alert" className="font-m dark:font-ms text-[13px] leading-[18px] text-destructive">
           {problem}
         </Text>
       ) : null}
@@ -181,7 +181,7 @@ export function LeadAiSection({ leadId, name, phone }: { leadId: string; name: s
                   </Pressable>
                 ) : null}
               </View>
-              <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">Răspunsul nu pleacă singur: îl verifici și îl trimiți tu.</Text>
+              <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">Răspunsul nu pleacă singur: îl verifici și îl trimiți tu.</Text>
               {again}
             </>
           ) : null}
@@ -193,8 +193,8 @@ export function LeadAiSection({ leadId, name, phone }: { leadId: string; name: s
           <Text className="font-mb text-[15px] leading-[20px] text-foreground" style={{ fontVariant: ["tabular-nums"] }}>
             Scor lead: {insight.score} din 100
           </Text>
-          {insight.scoreReason ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{insight.scoreReason}</Text> : null}
-          {insight.intent ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">Clientul {insight.intent}.</Text> : null}
+          {insight.scoreReason ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{insight.scoreReason}</Text> : null}
+          {insight.intent ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">Clientul {insight.intent}.</Text> : null}
         </View>
       ) : null}
 
@@ -208,7 +208,7 @@ export function LeadAiSection({ leadId, name, phone }: { leadId: string; name: s
               <View key={change.field} className={cn("min-h-[56px] flex-row items-center gap-[12px] py-[8px]", index > 0 && "border-t border-border")}>
                 <View className="min-w-0 flex-1">
                   <Text className="font-ms text-[15px] leading-[21px] text-foreground">{change.text}</Text>
-                  <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{`„${change.evidence}”`}</Text>
+                  <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{`„${change.evidence}”`}</Text>
                 </View>
                 <SwitchPill
                   label={`${change.text}, „${change.evidence}”`}
@@ -218,7 +218,7 @@ export function LeadAiSection({ leadId, name, phone }: { leadId: string; name: s
               </View>
             ))}
           </View>
-          {selected.length > 0 && requestProblem ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{requestProblem}</Text> : null}
+          {selected.length > 0 && requestProblem ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{requestProblem}</Text> : null}
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ disabled: busy !== null || requestProblem !== null }}
@@ -230,7 +230,7 @@ export function LeadAiSection({ leadId, name, phone }: { leadId: string; name: s
           </Pressable>
         </View>
       ) : insight?.requestConfirmed ? (
-        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">Cererea din conversație a fost confirmată.</Text>
+        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">Cererea din conversație a fost confirmată.</Text>
       ) : null}
 
       {insight?.draft ? null : (

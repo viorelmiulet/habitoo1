@@ -112,7 +112,7 @@ export function ArgusList() {
     const words = argusNotConnected(status);
     return (
       <View accessibilityRole="alert" className="mx-[20px] mt-[16px] gap-[6px] rounded-[20px] bg-card p-[16px]">
-        <Text accessibilityRole="header" className="font-mx text-[18px] leading-[24px] tracking-[-0.2px] text-foreground">
+        <Text accessibilityRole="header" className="font-mx text-[18px] leading-[24px] text-foreground">
           {words.title}
         </Text>
         <Text className="font-m text-[15px] leading-[21px] text-muted-foreground">{words.message}</Text>
@@ -139,7 +139,7 @@ export function ArgusList() {
             <Text accessibilityRole="header" className="font-mb text-[15px] leading-[21px] text-foreground">
               {argusTotal(loaded.total)}
             </Text>
-            <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{ARGUS_LIVE_NOTE}</Text>
+            <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{ARGUS_LIVE_NOTE}</Text>
           </View>
         ) : undefined
       }
@@ -192,7 +192,7 @@ function ArgusCard({ listing }: { listing: ArgusListing }) {
       className="gap-[2px] rounded-[18px] bg-card p-[14px] active:opacity-80"
     >
       <View className="flex-row items-baseline gap-[6px]">
-        <Text className="flex-1 font-mx text-[17px] leading-[23px] tracking-[-0.2px] text-foreground" numberOfLines={1}>
+        <Text className="flex-1 font-mx text-[17px] leading-[23px] text-foreground" numberOfLines={1}>
           {price}
         </Text>
         {listing.transactionLabel ? <Text className="font-ms text-[12px] leading-[16px] text-muted-foreground">{listing.transactionLabel}</Text> : null}
@@ -201,12 +201,12 @@ function ArgusCard({ listing }: { listing: ArgusListing }) {
         {listing.title}
       </Text>
       {facts ? (
-        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={2}>
+        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={2}>
           {facts}
         </Text>
       ) : null}
       {listing.place ? (
-        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
           {listing.place}
         </Text>
       ) : null}

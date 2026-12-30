@@ -62,7 +62,7 @@ export function Fold({ title, detail, open, onToggle, children }: { title: strin
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} accessibilityLabel={detail ? `${title}. ${detail}` : title} onPress={onToggle} className="min-h-[60px] flex-row items-center gap-[12px] px-[16px] py-[10px] active:opacity-70">
         <View className="min-w-0 flex-1">
           <Text className="font-mb text-[16px] leading-[22px] text-foreground">{title}</Text>
-          {detail ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{detail}</Text> : null}
+          {detail ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{detail}</Text> : null}
         </View>
         <Icon name={open ? "up" : "down"} size={18} color={colors.mutedForeground} weight={2} />
       </Pressable>
@@ -115,7 +115,7 @@ export function SignHere({ party, stage, problem, onOpen, onCancel, onBack }: { 
           <View className="h-[56px] w-[56px] items-center justify-center rounded-full bg-primary/15">
             <Icon name={back ? "check" : "doc"} size={26} color={colors.primary} weight={2} />
           </View>
-          <Text accessibilityRole="header" className="font-mx text-[28px] leading-[34px] tracking-[-0.56px] text-foreground">
+          <Text accessibilityRole="header" className="font-mx tracking-[-0.7px] text-[28px] leading-[34px] text-foreground">
             {back ? HANDBACK_TITLE : handoverTitle(party)}
           </Text>
           {back ? null : <Text className="font-mb text-[17px] leading-[24px] text-foreground">{handoverRole(party)}</Text>}

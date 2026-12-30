@@ -252,7 +252,7 @@ export default function StudioScreen() {
                       <CreditsLine line={studio.credits?.line} />
                       <WebNote>{studio.note}</WebNote>
                     </View>
-                    {running ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{MEDIA_RUNNING_NOTE}</Text> : null}
+                    {running ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{MEDIA_RUNNING_NOTE}</Text> : null}
                     <Text accessibilityRole="header" className="mt-[4px] font-mb text-[15px] leading-[21px] text-foreground">
                       {STUDIO_RESULTS}
                     </Text>

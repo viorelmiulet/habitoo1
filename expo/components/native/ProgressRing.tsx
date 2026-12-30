@@ -12,7 +12,7 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import { success } from "@/lib/haptics";
 import { tempo, useReduceMotion } from "@/lib/motion";
-import { useAppColorScheme, useThemeColors } from "@/lib/theme";
+import { useAppColorScheme, useThemeColors, font } from "@/lib/theme";
 
 import type { ProgressRingProps } from "./types";
 
@@ -150,8 +150,8 @@ const styles = StyleSheet.create({
   // A circle's stroke starts at three o'clock; a quarter turn back starts the ring at the top.
   fromTop: { transform: [{ rotate: "-90deg" }] },
   center: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" },
-  value: { fontWeight: "700", fontVariant: ["tabular-nums"], letterSpacing: -1 },
-  small: { fontSize: 13, fontWeight: "600", fontVariant: ["tabular-nums"] },
-  caption: { fontSize: 15, fontWeight: "500", textAlign: "center" },
-  next: { fontSize: 15, lineHeight: 20, fontWeight: "600", textAlign: "center" },
+  value: { fontFamily: font.title, fontVariant: ["tabular-nums"], letterSpacing: -1 },
+  small: { fontSize: 13, fontFamily: font.ui, fontVariant: ["tabular-nums"] },
+  caption: { fontSize: 15, fontFamily: font.ui, textAlign: "center" },
+  next: { fontSize: 15, lineHeight: 20, fontFamily: font.ui, textAlign: "center" },
 });

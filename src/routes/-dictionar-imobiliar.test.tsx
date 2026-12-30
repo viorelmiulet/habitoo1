@@ -15,7 +15,6 @@ vi.mock("@/components/marketing/PublicLayout", () => ({ PublicLayout: ({ childre
 import { buildLlmsTxt, buildSitemapXml } from "@/lib/blog-discovery";
 import { footerColumns } from "@/components/marketing/public-nav";
 import { PUBLIC_COVER_PATHS } from "@/components/marketing/public-head";
-import { needsAppFont } from "@/lib/app-font";
 import { BLOG_ARTICLES_2026_11 } from "@/lib/marketing/blog-articles-2026-11";
 import { BLOG_ARTICLES_2026_12 } from "@/lib/marketing/blog-articles-2026-12";
 import { BLOG_SUMMARY_POINTS } from "@/lib/marketing/blog-summary-points";
@@ -131,6 +130,5 @@ describe("pagina în listele comune", () => {
   it("este pagină de prezentare, cu dată editorială și fără foaia de fonturi a aplicației", () => {
     expect(isMarketingPath("/dictionar-imobiliar")).toBe(true);
     expect(contentModified("/dictionar-imobiliar")).toBe("2026-12-26");
-    expect(needsAppFont("/dictionar-imobiliar")).toBe(false);
   });
 });

@@ -129,7 +129,7 @@ export default function CollaborationFiltersScreen() {
         <Section title="Localități și zone">
           <PickRow icon="pin" name="Localități și zone" value={collabPlacesSummary(draft.places)} onPress={() => setPicking("places")} />
           {draft.places.length > 1 ? (
-            <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={3}>
+            <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={3}>
               {draft.places.map((p) => p.label.split(" — ")[0]).join(", ")}
             </Text>
           ) : null}

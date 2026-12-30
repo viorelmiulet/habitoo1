@@ -79,7 +79,7 @@ export default function NewLeadScreen() {
           returnKeyType="next"
           onSubmitEditing={() => phoneRef.current?.focus()}
         />
-        {missing ? <Text className="font-m text-[13px] leading-[18px] text-destructive">Scrie numele clientului ca să-l poți salva.</Text> : null}
+        {missing ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-destructive">Scrie numele clientului ca să-l poți salva.</Text> : null}
       </View>
       <View className="gap-inline">
         <Text variant="caption" className="font-ms">

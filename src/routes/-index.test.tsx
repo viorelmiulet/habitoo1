@@ -191,10 +191,10 @@ describe("cadrul site-ului public", () => {
     expect(frame).toContain("--sp-b0: #152432; --sp-b1: #1e3141; --sp-b2: #273d4f; --sp-bl: #38526a; --sp-t: #e6eaee; --sp-m: #b4c0ca; --sp-gt: #e2bc7a; --sp-gold: #d6a85a; --sp-nv: #0f1b27;");
     expect(frame).toContain("--sp-b0: #f4f6f8; --sp-b1: #fff; --sp-b2: #e7ecf0; --sp-bl: #d4dce3; --sp-t: #0e1e2b; --sp-m: #50606e; --sp-gt: #865e1d; --sp-nv: #152432;");
     expect(frame.match(/background-image: none;/g)).toHaveLength(2);
-    expect(frame).toContain('--font-sans: "Manrope", ui-sans-serif');
+    expect(frame).toContain('--font-sans: "Onest", "Onest Fallback", ui-sans-serif');
     expect(frame).toContain("--font-mono: var(--font-sans);");
-    // Manrope vine din proiect, nu de pe alt server.
-    expect(css).toMatch(/@font-face \{ font-family: "Manrope";[^}]*src: url\("\.\/assets\/fonts\/manrope-latin\.woff2"\)/);
+    // Fontul vine din proiect, nu de pe alt server (FN1: Onest).
+    expect(css).toMatch(/@font-face \{ font-family: "Onest";[^}]*src: url\("\.\/assets\/fonts\/onest\.woff2"\)/);
     const root = readFileSync("src/routes/__root.tsx", "utf8");
     expect(root).not.toMatch(/fontsource\/(inter|space-grotesk)/);
     expect(readFileSync("src/components/marketing/Section.tsx", "utf8")).not.toContain(">//<");

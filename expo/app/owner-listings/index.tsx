@@ -232,7 +232,7 @@ function ListingCard({ listing, now }: { listing: OwnerListing; now: Date }) {
       <Photo url={listing.photoUrl} flat label={listing.photoUrl ? "Fotografia anunțului" : "Anunț fără fotografii"} style={{ width: 104, height: 96, borderRadius: 12 }} />
       <View className="min-w-0 flex-1 gap-[2px]">
         <View className="flex-row items-baseline gap-[6px]">
-          <Text className="flex-1 font-mx text-[17px] leading-[23px] tracking-[-0.2px] text-foreground" numberOfLines={1}>
+          <Text className="flex-1 font-mx text-[17px] leading-[23px] text-foreground" numberOfLines={1}>
             {price}
           </Text>
           {listing.transactionLabel ? <Text className="font-ms text-[12px] leading-[16px] text-muted-foreground">{listing.transactionLabel}</Text> : null}
@@ -241,12 +241,12 @@ function ListingCard({ listing, now }: { listing: OwnerListing; now: Date }) {
           {listing.title}
         </Text>
         {facts ? (
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={2}>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={2}>
             {facts}
           </Text>
         ) : null}
         {listing.place ? (
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
             {listing.place}
           </Text>
         ) : null}

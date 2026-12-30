@@ -12,7 +12,7 @@ export function OrSeparator() {
   return (
     <View className="flex-row items-center gap-inline" accessible={false}>
       <View className="h-px flex-1 bg-border" />
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">sau</Text>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">sau</Text>
       <View className="h-px flex-1 bg-border" />
     </View>
   );

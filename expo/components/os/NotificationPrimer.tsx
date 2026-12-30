@@ -2,7 +2,7 @@ import { SymbolView } from "expo-symbols";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { symbolProps } from "@/lib/symbols";
-import { space, useThemeColors } from "@/lib/theme";
+import { space, useThemeColors, font } from "@/lib/theme";
 
 import { type NotificationPrimerProps, usePrimer } from "./primer";
 
@@ -32,8 +32,8 @@ export function NotificationPrimer({ when, symbol, title, body, onAnswer }: Noti
 const styles = StyleSheet.create({
   scrim: { flex: 1 },
   sheet: { alignItems: "center", gap: space.item, padding: space.group, paddingBottom: space.pause, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
-  title: { fontSize: 22, fontWeight: "700", textAlign: "center" },
+  title: { fontSize: 22, fontFamily: font.title, textAlign: "center" },
   body: { fontSize: 17, lineHeight: 22, textAlign: "center", marginBottom: space.item },
   button: { alignSelf: "stretch", minHeight: 50, borderRadius: 25, alignItems: "center", justifyContent: "center" },
-  label: { fontSize: 17, fontWeight: "600" },
+  label: { fontSize: 17, fontFamily: font.ui },
 });

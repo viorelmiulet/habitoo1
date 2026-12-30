@@ -82,7 +82,7 @@ export default function MatchAlertScreen() {
         contentContainerStyle={[readable, { padding: space.margin, paddingBottom: insets.bottom + space.group, gap: space.item }]}
       >
         <View>
-          <Text className="font-mx text-[24px] leading-[30px] tracking-tight">{client ? `Pentru ${client}` : "Mesaj către client"}</Text>
+          <Text className="font-mx tracking-[-0.6px] text-[24px] leading-[30px]">{client ? `Pentru ${client}` : "Mesaj către client"}</Text>
           {title ? (
             <Text variant="caption" className="mt-inline text-[15px] leading-[20px]">
               {title}

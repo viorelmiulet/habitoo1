@@ -32,7 +32,8 @@ export default {
       },
       // Spacing steps (Space and rhythm): gap-item, px-margin, mt-group, pt-pause, …; mirrored as `space` in lib/theme.ts.
       spacing: { inline: "4px", stack: "8px", item: "12px", inset: "16px", margin: "20px", group: "32px", pause: "48px", hero: "96px" },
-      fontFamily: { m: ["Manrope_500Medium"], ms: ["Manrope_600SemiBold"], mb: ["Manrope_700Bold"], mx: ["Manrope_800ExtraBold"] },
+      // Onest (FN1): m = text 400, ms and mb = buttons, tabs, labels and small titles 500, mx = titles and large numbers 600.
+      fontFamily: { m: ["Onest-Regular"], ms: ["Onest-Medium"], mb: ["Onest-Medium"], mx: ["Onest-SemiBold"] },
       borderWidth: { hairline: hairlineWidth() },
       height: { hairline: hairlineWidth() },
       borderRadius: {

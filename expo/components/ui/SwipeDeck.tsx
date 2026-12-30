@@ -17,7 +17,7 @@ import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 
 import { impact, tick } from "@/lib/haptics";
 import { project, tempo, useReduceMotion } from "@/lib/motion";
-import { radius as themeRadius, space, useAppColorScheme, useThemeColors } from "@/lib/theme";
+import { radius as themeRadius, space, useAppColorScheme, useThemeColors, font } from "@/lib/theme";
 
 export type SwipeDirection = "left" | "right";
 
@@ -326,5 +326,5 @@ const styles = StyleSheet.create({
   },
   labelLeft: { left: space.margin },
   labelRight: { right: space.margin },
-  labelText: { fontSize: 15, fontWeight: "600" },
+  labelText: { fontSize: 15, fontFamily: font.ui },
 });

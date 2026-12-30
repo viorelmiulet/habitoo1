@@ -199,7 +199,7 @@ export default function PropertyFormScreen() {
           <View className="my-stack h-hairline bg-border" />
           <Toggle label="De închiriere" value={fields.forRent} onChange={(value) => set("forRent", value)} />
         </View>
-        {problems.transaction ? <Text className="font-m text-[13px] leading-[18px] text-destructive">{problems.transaction}</Text> : null}
+        {problems.transaction ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-destructive">{problems.transaction}</Text> : null}
         {fields.forSale ? (
           <>
             {numberField("salePrice", fields.forRent ? "Preț vânzare" : "Preț", "De exemplu: 85 000", problems.salePrice)}

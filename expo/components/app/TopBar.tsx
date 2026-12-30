@@ -45,7 +45,7 @@ export function TopBar({ backLabel = "Înapoi", flush, icon, title, trailing, co
           {compact ? null : (
             <View className="mt-[10px] flex-row items-center gap-[14px]">
               <HeaderIcon id={art} />
-              <Text accessibilityRole="header" className="flex-1 font-mx text-[22px] leading-[25.3px] text-foreground">
+              <Text accessibilityRole="header" className="flex-1 font-mx tracking-[-0.55px] text-[22px] leading-[25.3px] text-foreground">
                 {title}
               </Text>
               {trailing}
@@ -82,7 +82,7 @@ export function TopBarTitle({ children }: { children: string }) {
     );
   }
   return (
-    <Text accessibilityRole="header" className="flex-1 font-mx text-[22px] leading-[28px] tracking-[-0.44px] text-foreground" numberOfLines={1}>
+    <Text accessibilityRole="header" className="flex-1 font-mx tracking-[-0.55px] text-[22px] leading-[28px] text-foreground" numberOfLines={1}>
       {children}
     </Text>
   );

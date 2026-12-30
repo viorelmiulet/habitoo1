@@ -108,10 +108,10 @@ export default function CollaborationOfferScreen() {
             <Gallery images={offer.images} />
             <View className="gap-[4px]">
               {offer.transactionLabel ? <Text className="font-ms text-[13px] leading-[18px] text-muted-foreground">{offer.transactionLabel}</Text> : null}
-              <Text accessibilityRole="header" className="font-mx text-[22px] leading-[28px] tracking-[-0.44px] text-foreground">
+              <Text accessibilityRole="header" className="font-mx tracking-[-0.55px] text-[22px] leading-[28px] text-foreground">
                 {offer.title}
               </Text>
-              <Text className="font-mx text-[26px] leading-[32px] tracking-[-0.5px] text-foreground">{collabPrice(offer.price, offer.currency)}</Text>
+              <Text className="font-mx tracking-[-0.65px] text-[26px] leading-[32px] text-foreground">{collabPrice(offer.price, offer.currency)}</Text>
               <Text className="font-m text-[15px] leading-[21px] text-muted-foreground">{offer.place}</Text>
             </View>
 
@@ -127,7 +127,7 @@ export default function CollaborationOfferScreen() {
                   </Text>
                 </View>
               ) : null}
-              <Text className="pt-[4px] font-m text-[13px] leading-[18px] text-muted-foreground">{COLLAB_PRIVACY_NOTE}</Text>
+              <Text className="pt-[4px] font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{COLLAB_PRIVACY_NOTE}</Text>
             </View>
 
             <View className="overflow-hidden rounded-[20px] bg-card">

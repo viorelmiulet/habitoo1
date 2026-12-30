@@ -92,7 +92,7 @@ export default function SignInScreen() {
         <View className="flex-row items-center gap-inset bg-plate p-inset" style={{ borderRadius: radius.hero }}>
           <Image source={require("../assets/habitoo-mark.png")} style={{ width: 56, height: 56 }} contentFit="contain" accessibilityLabel="Habitoo" />
           <View className="flex-1">
-            <Text accessibilityRole="header" className="font-mx text-[28px] leading-[34px] tracking-tight text-on-plate">
+            <Text accessibilityRole="header" className="font-mx tracking-[-0.7px] text-[28px] leading-[34px] text-on-plate">
               Habitoo
             </Text>
             <Text className="font-m text-[15px] leading-[20px] text-on-plate-muted">Intră cu contul de pe site</Text>

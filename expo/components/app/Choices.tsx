@@ -52,7 +52,7 @@ export function Field({ label, problem, children }: { label: string; problem?: s
         {label}
       </Text>
       {children}
-      {problem ? <Text className="font-m text-[13px] leading-[18px] text-destructive">{problem}</Text> : null}
+      {problem ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-destructive">{problem}</Text> : null}
     </View>
   );
 }

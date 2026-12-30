@@ -118,7 +118,7 @@ export default function AcpReportScreen() {
                   <AcpChoice key={v.id} label={v.label} on={v.id === version} onPress={() => setVersion(v.id)} />
                 ))}
               </View>
-              {line ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{line}</Text> : null}
+              {line ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{line}</Text> : null}
               <AcpTick label={data.appendixLabel} on={appendix} onPress={() => setAppendix((was) => !was)} />
               <View className="pt-[6px]">
                 <SectionName>Rapoarte</SectionName>
@@ -127,8 +127,8 @@ export default function AcpReportScreen() {
               {chosen.mine.map((report) => (
                 <View key={report.id} className="gap-[8px] rounded-[18px] bg-card p-[14px]">
                   <Text className="font-mb text-[15px] leading-[21px] text-foreground">{report.title}</Text>
-                  <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{report.line}</Text>
-                  {report.error ? <Text className="font-m text-[13px] leading-[18px] text-destructive">{report.error}</Text> : null}
+                  <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{report.line}</Text>
+                  {report.error ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-destructive">{report.error}</Text> : null}
                   <CollabStatus label={report.stateLabel} tone={acpTone(report.tone)} />
                   {report.hasFile ? (
                     <View className="flex-row gap-[8px]">
@@ -142,7 +142,7 @@ export default function AcpReportScreen() {
                   ) : null}
                 </View>
               ))}
-              {others ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{others}</Text> : null}
+              {others ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{others}</Text> : null}
             </>
           ) : (
             <RowsSkeleton label="Se încarcă rapoartele" />

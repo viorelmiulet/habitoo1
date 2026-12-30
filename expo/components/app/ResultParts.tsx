@@ -29,10 +29,10 @@ const valueColor = (tone: string) => {
 export function Kpi({ label, value, tone = "neutral", lines = [], half }: { label: string; value: string; tone?: string; lines?: readonly string[]; half?: boolean }) {
   return (
     <View accessible accessibilityLabel={[label, value, ...lines].join(", ")} className={cn("gap-[2px] rounded-[18px] bg-card p-[14px]", half ? "min-w-[140px] flex-1 basis-[45%]" : undefined)}>
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{label}</Text>
-      <Text className={cn("font-mx text-[22px] leading-[28px] tracking-[-0.3px]", valueColor(tone))}>{value}</Text>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{label}</Text>
+      <Text className={cn("font-mx tracking-[-0.55px] text-[22px] leading-[28px]", valueColor(tone))}>{value}</Text>
       {lines.map((line, i) => (
-        <Text key={`${i}-${line}`} className="font-m text-[13px] leading-[18px] text-muted-foreground">
+        <Text key={`${i}-${line}`} className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">
           {line}
         </Text>
       ))}
@@ -59,7 +59,7 @@ export function ChartCard({ title, note, empty, children }: { title: string; not
         <Text accessibilityRole="header" className="font-mb text-[16px] leading-[22px] text-foreground">
           {title}
         </Text>
-        {note ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{note}</Text> : null}
+        {note ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{note}</Text> : null}
       </View>
       {empty ? <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">{empty}</Text> : children}
     </View>
@@ -93,12 +93,12 @@ export function MonthBars({ monthly }: { monthly: CommissionReport["monthly"] })
         <View key={`${i}-${row.label}`} accessible accessibilityLabel={`${row.label}: ${monthly.currentLabel} ${row.current}, ${monthly.lastYearLabel} ${row.lastYear}`} className="gap-[4px]">
           <Text className="font-mb text-[14px] leading-[19px] text-foreground">{row.label}</Text>
           <View className="flex-row items-center justify-between gap-[8px]">
-            <Text className="flex-1 font-m text-[13px] leading-[18px] text-muted-foreground">{monthly.currentLabel}</Text>
+            <Text className="flex-1 font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{monthly.currentLabel}</Text>
             <Text className="font-ms text-[13px] leading-[18px] text-foreground">{row.current}</Text>
           </View>
           <Track share={row.currentShare} />
           <View className="flex-row items-center justify-between gap-[8px]">
-            <Text className="flex-1 font-m text-[13px] leading-[18px] text-muted-foreground">{monthly.lastYearLabel}</Text>
+            <Text className="flex-1 font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{monthly.lastYearLabel}</Text>
             <Text className="font-ms text-[13px] leading-[18px] text-foreground">{row.lastYear}</Text>
           </View>
           <Track share={row.lastYearShare} muted />
@@ -121,7 +121,7 @@ export function WeekBars({ weeks }: { weeks: Reports["weeks"] }) {
               <Text className="font-mb text-[14px] leading-[19px] text-foreground">{row.total}</Text>
             </View>
             <Track share={row.share} />
-            <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{parts}</Text>
+            <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{parts}</Text>
           </View>
         );
       })}
@@ -138,7 +138,7 @@ export function AgentStats({ name, columns, values }: { name: string; columns: r
         {columns.map((column, i) => (
           <View key={column} className="w-[31%]">
             <Text className="font-mx text-[18px] leading-[24px] text-foreground">{values[i] ?? 0}</Text>
-            <Text className="font-m text-[12px] leading-[16px] text-muted-foreground">{column}</Text>
+            <Text className="font-m dark:font-ms text-[12px] leading-[16px] text-muted-foreground">{column}</Text>
           </View>
         ))}
       </View>
@@ -173,20 +173,20 @@ export function CommissionCard({ commission, onPress }: { commission: Commission
       <Text className="font-mb text-[16px] leading-[22px] text-foreground" numberOfLines={2}>
         {commission.title}
       </Text>
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{commission.line}</Text>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{commission.line}</Text>
       <View className="flex-row gap-[12px]">
         <View className="flex-1">
-          <Text className="font-m text-[12px] leading-[16px] text-muted-foreground">Comision agenție</Text>
+          <Text className="font-m dark:font-ms text-[12px] leading-[16px] text-muted-foreground">Comision agenție</Text>
           <Text className="font-mx text-[16px] leading-[22px] text-foreground">{commission.agency}</Text>
         </View>
         <View className="flex-1">
-          <Text className="font-m text-[12px] leading-[16px] text-muted-foreground">Suma agentului</Text>
+          <Text className="font-m dark:font-ms text-[12px] leading-[16px] text-muted-foreground">Suma agentului</Text>
           <Text className="font-mx text-[16px] leading-[22px] text-foreground">{commission.agent}</Text>
         </View>
       </View>
       <View className="flex-row items-center justify-between gap-[8px]">
         <ResultStatus label={commission.statusLabel} tone={commission.tone} />
-        {commission.lock ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{commission.lock}</Text> : null}
+        {commission.lock ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{commission.lock}</Text> : null}
       </View>
     </Pressable>
   );
@@ -202,7 +202,7 @@ export function GoalCard({ goal, onPress }: { goal: Goal; onPress?: (() => void)
           <Text className="font-mb text-[16px] leading-[22px] text-foreground" numberOfLines={1}>
             {goal.metricLabel}
           </Text>
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
             {goal.who}
           </Text>
         </View>
@@ -215,7 +215,7 @@ export function GoalCard({ goal, onPress }: { goal: Goal; onPress?: (() => void)
         <Text className="font-mb text-[14px] leading-[19px] text-foreground">{goal.realized}</Text>
         <Text className="font-m text-[14px] leading-[19px] text-muted-foreground">{goal.target}</Text>
       </View>
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{goal.manual}</Text>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{goal.manual}</Text>
     </>
   );
   const label = `${goal.metricLabel}, ${goal.who}, ${goal.percent}, ${goal.realized} ${goal.target}`;
@@ -363,5 +363,5 @@ export function ResultSkeleton({ label }: { label: string }) {
 }
 
 export function WebNote({ children }: { children: string }) {
-  return <Text className="text-center font-m text-[13px] leading-[18px] text-muted-foreground">{children}</Text>;
+  return <Text className="text-center font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{children}</Text>;
 }

@@ -9,7 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { tempo } from "@/lib/motion";
-import { useThemeColors } from "@/lib/theme";
+import { useThemeColors, font } from "@/lib/theme";
 
 export type RollingNumberProps = {
   value: number;
@@ -30,9 +30,10 @@ const fontWeights = {
   regular: "400",
   medium: "500",
   semibold: "600",
-  bold: "700",
-  heavy: "800",
-  black: "900",
+  // FN1: nothing heavier than 600.
+  bold: "600",
+  heavy: "600",
+  black: "600",
 } as const;
 
 const formatNumber = (value: number) => value.toLocaleString();
@@ -134,7 +135,7 @@ export function RollingNumber({
       </View>
       {unit ? (
         <Text
-          style={{ fontSize: Math.max(13, size * 0.45), fontWeight: "500", color: theme.mutedForeground, marginLeft: 4 }}
+          style={{ fontSize: Math.max(13, size * 0.45), fontFamily: font.ui, color: theme.mutedForeground, marginLeft: 4 }}
         >
           {unit}
         </Text>

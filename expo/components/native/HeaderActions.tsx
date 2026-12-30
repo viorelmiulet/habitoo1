@@ -45,7 +45,7 @@ function ActionButton({ action, color, ripple }: { action: HeaderAction; color: 
       {android ? (
         <SymbolView {...symbolProps(action.icon, { android })} size={24} tintColor={color} />
       ) : (
-        <Text style={{ fontSize: 14, fontFamily: font.semibold, color }}>{action.label}</Text>
+        <Text style={{ fontSize: 14, fontFamily: font.ui, color }}>{action.label}</Text>
       )}
       {action.menu ? <AnchoredMenu open={open} onClose={() => setOpen(false)} items={action.menu} /> : null}
     </Pressable>

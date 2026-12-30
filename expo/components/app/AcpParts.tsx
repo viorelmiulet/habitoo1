@@ -35,7 +35,7 @@ export function AcpRow({ analysis, onPress }: { analysis: AcpSummary; onPress: (
       <Text className="font-mb text-[16px] leading-[22px] text-foreground" numberOfLines={2}>
         {analysis.title}
       </Text>
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{analysis.line}</Text>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{analysis.line}</Text>
       <View className="mt-[4px] flex-row flex-wrap items-center justify-between gap-[8px]">
         <CollabStatus label={analysis.statusLabel} tone={acpTone(analysis.tone)} />
         {analysis.value ? <Text className="font-mx text-[17px] leading-[23px] text-foreground">{analysis.value}</Text> : null}
@@ -50,11 +50,11 @@ export function AcpResult({ result }: { result: AcpDetail["result"] }) {
     <View className="gap-[10px]">
       {result.map((item) => (
         <View key={item.label} accessible accessibilityLabel={[item.label, item.value, item.hint].filter(Boolean).join(", ")} className="gap-[2px] rounded-[18px] bg-card p-[14px]">
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{item.label}</Text>
-          <Text className={item.strong ? "font-mx text-[30px] leading-[36px] tracking-[-0.5px] text-primary" : "font-mx text-[20px] leading-[26px] text-foreground"} adjustsFontSizeToFit={item.strong} numberOfLines={item.strong ? 1 : 2}>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{item.label}</Text>
+          <Text className={item.strong ? "font-mx tracking-[-0.75px] text-[30px] leading-[36px] text-primary" : "font-mx tracking-[-0.5px] text-[20px] leading-[26px] text-foreground"} adjustsFontSizeToFit={item.strong} numberOfLines={item.strong ? 1 : 2}>
             {item.value}
           </Text>
-          {item.hint ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{item.hint}</Text> : null}
+          {item.hint ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{item.hint}</Text> : null}
         </View>
       ))}
     </View>
@@ -91,7 +91,7 @@ export function AcpChart({ chart }: { chart: AcpDetail["chart"] }) {
       {chart.rows.map((row) => (
         <View key={row.key} accessible accessibilityLabel={`${row.title}, ${row.value} pe metru pătrat`} className="gap-[4px]">
           <View className="flex-row items-center justify-between gap-[8px]">
-            <Text className="flex-1 font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+            <Text className="flex-1 font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
               {row.title}
             </Text>
             <Text className="font-ms text-[13px] leading-[18px] text-foreground">{row.value}</Text>
@@ -101,7 +101,7 @@ export function AcpChart({ chart }: { chart: AcpDetail["chart"] }) {
           </View>
         </View>
       ))}
-      {chart.note ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{chart.note}</Text> : null}
+      {chart.note ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{chart.note}</Text> : null}
     </View>
   );
 }
@@ -136,27 +136,27 @@ export function ComparableCard({ comparable, pending, onOverride, onOpen }: { co
           <Text className="font-mb text-[15px] leading-[20px] text-foreground" numberOfLines={2}>
             {comparable.title}
           </Text>
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={2}>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={2}>
             {comparable.source}
           </Text>
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{comparable.facts}</Text>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{comparable.facts}</Text>
         </View>
       </View>
       <AcpBadges badges={comparable.badges} />
       <View className="flex-row items-end justify-between gap-[12px]">
         <View className="min-w-0 flex-1">
           <Text className="font-mx text-[18px] leading-[24px] text-foreground">{comparable.price}</Text>
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{comparable.listed}</Text>
-          {comparable.perSqm ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{comparable.perSqm}</Text> : null}
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{comparable.listed}</Text>
+          {comparable.perSqm ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{comparable.perSqm}</Text> : null}
         </View>
         <View accessible accessibilityLabel={`Scor ${comparable.score} din 100`} className="items-end">
-          <Text className="font-mx text-[20px] leading-[26px] text-foreground">{String(comparable.score)}</Text>
-          <Text className="font-m text-[12px] leading-[16px] text-muted-foreground">scor / 100</Text>
+          <Text className="font-mx tracking-[-0.5px] text-[20px] leading-[26px] text-foreground">{String(comparable.score)}</Text>
+          <Text className="font-m dark:font-ms text-[12px] leading-[16px] text-muted-foreground">scor / 100</Text>
         </View>
       </View>
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{comparable.reason}</Text>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{comparable.reason}</Text>
       {comparable.review ? <Text className="font-ms text-[13px] leading-[18px] text-foreground">{comparable.review}</Text> : null}
-      {comparable.time ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{comparable.time}</Text> : null}
+      {comparable.time ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{comparable.time}</Text> : null}
       <View className="flex-row flex-wrap gap-[8px]">
         {comparable.actions.map((action) => {
           const override = acpOverride(action.override);
@@ -184,7 +184,7 @@ export function ComparableCard({ comparable, pending, onOverride, onOpen }: { co
             </Text>
             {comparable.scores.map((score) => (
               <View key={score.label} className="flex-row justify-between gap-[12px] py-[2px]">
-                <Text className="flex-1 font-m text-[13px] leading-[18px] text-muted-foreground">{score.label}</Text>
+                <Text className="flex-1 font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{score.label}</Text>
                 <Text className="font-ms text-[13px] leading-[18px] text-foreground">{score.value}</Text>
               </View>
             ))}
@@ -193,10 +193,10 @@ export function ComparableCard({ comparable, pending, onOverride, onOpen }: { co
             <Text accessibilityRole="header" className="font-mb text-[13px] leading-[18px] text-muted-foreground">
               Ajustări
             </Text>
-            {comparable.adjustmentsEmpty ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{comparable.adjustmentsEmpty}</Text> : null}
+            {comparable.adjustmentsEmpty ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{comparable.adjustmentsEmpty}</Text> : null}
             {comparable.adjustments.map((adjustment) => (
               <View key={adjustment.label} className="flex-row justify-between gap-[12px] py-[2px]">
-                <Text className="flex-1 font-m text-[13px] leading-[18px] text-muted-foreground">
+                <Text className="flex-1 font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">
                   <Text className="font-ms text-[13px] leading-[18px] text-foreground">{adjustment.label}</Text> — {adjustment.basis}
                 </Text>
                 <Text className={cn("font-ms text-[13px] leading-[18px]", adjustment.positive ? "text-[#17663a] dark:text-[#8fd9ad]" : "text-destructive")}>{adjustment.amount}</Text>
@@ -228,7 +228,7 @@ export function AcpTick({ label, description, on, onPress }: { label: string; de
       <View className={cn("h-[24px] w-[24px] items-center justify-center rounded-[7px]", on ? "bg-primary" : "border-[1.5px] border-border")}>{on ? <Icon name="check" size={15} color={colors.primaryForeground} weight={2.6} /> : null}</View>
       <View className="min-w-0 flex-1">
         <Text className="font-ms text-[15px] leading-[20px] text-foreground">{label}</Text>
-        {description ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{description}</Text> : null}
+        {description ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{description}</Text> : null}
       </View>
     </Pressable>
   );
@@ -253,7 +253,7 @@ export function AcpChoice({ label, detail, on, onPress }: { label: string; detai
         <Text className="font-ms text-[15px] leading-[20px] text-foreground" numberOfLines={2}>
           {label}
         </Text>
-        {detail ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{detail}</Text> : null}
+        {detail ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{detail}</Text> : null}
       </View>
     </Pressable>
   );

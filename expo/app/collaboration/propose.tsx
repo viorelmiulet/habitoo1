@@ -85,12 +85,12 @@ export default function CollaborationProposeScreen() {
         <Text className="font-mb text-[15px] leading-[21px] text-foreground" numberOfLines={2}>
           {params.title ?? "Ofertă de colaborare"}
         </Text>
-        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{[params.agency, commission].filter(Boolean).join(" · ")}</Text>
+        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{[params.agency, commission].filter(Boolean).join(" · ")}</Text>
       </View>
       <View className="gap-[8px]">
         <SectionName>Clientul tău</SectionName>
         <SearchField value={q} onChangeText={setQ} placeholder="Caută un contact sau un lead" accessibilityLabel="Caută un contact sau un lead" />
-        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{COLLAB_CLIENT_NOTE}</Text>
+        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{COLLAB_CLIENT_NOTE}</Text>
       </View>
     </View>
   );
@@ -143,7 +143,7 @@ export default function CollaborationProposeScreen() {
               <Text className="flex-1 font-ms text-[15px] leading-[20px] text-foreground" numberOfLines={2}>
                 {item.label}
               </Text>
-              <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{kind}</Text>
+              <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{kind}</Text>
             </Pressable>
           );
         }}

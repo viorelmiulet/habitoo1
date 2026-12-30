@@ -12,7 +12,7 @@ describe("componentele de bază ale sistemului vizual", () => {
     (variant) => {
       const html = renderToStaticMarkup(<Button variant={variant}>Acțiune</Button>);
       expect(html).toContain("h-11");
-      expect(html).toContain("font-bold");
+      expect(html).toContain("font-medium");
     },
   );
 

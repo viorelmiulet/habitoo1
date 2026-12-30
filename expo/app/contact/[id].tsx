@@ -78,7 +78,7 @@ export default function ContactScreen() {
       <View className="flex-row items-center gap-inset">
         <Avatar name={contact.name} size={64} />
         <View className="flex-1">
-          <Text className="font-mx text-[28px] leading-[34px] tracking-tight">{contact.name}</Text>
+          <Text className="font-mx tracking-[-0.7px] text-[28px] leading-[34px]">{contact.name}</Text>
           {contact.type === "__unknown__" ? null : (
             <Text variant="caption" className="text-[15px] leading-[20px]">
               {contactTypeLabel(contact.type)}

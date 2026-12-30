@@ -45,7 +45,7 @@ export function StepHeader({ steps, index }: { steps: readonly StepKey[]; index:
         ))}
       </View>
       <Text className="font-ms text-[13px] leading-[18px] text-muted-foreground">{stepLabel(steps, index)}</Text>
-      <Text className="font-mx text-[24px] leading-[30px] tracking-[-0.48px] text-foreground">{STEP_TITLES[steps[index]!]}</Text>
+      <Text className="font-mx tracking-[-0.6px] text-[24px] leading-[30px] text-foreground">{STEP_TITLES[steps[index]!]}</Text>
     </View>
   );
 }
@@ -82,7 +82,7 @@ export function ChoiceRows<T extends string>({ label, options, value, onChange }
             >
               <View className="min-w-0 flex-1">
                 <Text className={cn("text-[16px] leading-[22px] text-foreground", selected ? "font-mb" : "font-ms")}>{option.label}</Text>
-                {option.detail ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{option.detail}</Text> : null}
+                {option.detail ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{option.detail}</Text> : null}
               </View>
               <View className={cn("h-[24px] w-[24px] items-center justify-center rounded-full", selected ? "bg-primary" : "border-[1.5px] border-muted-foreground")}>
                 {selected ? <Icon name="check" size={15} color={colors.primaryForeground} weight={2.6} /> : null}
@@ -185,7 +185,7 @@ export function Picker<T extends { id: string; label: string; detail?: string | 
   return (
     <View className="flex-1 gap-[10px]">
       <View className="flex-row items-center justify-between gap-[12px]">
-        <Text accessibilityRole="header" className="min-w-0 flex-1 font-mx text-[20px] leading-[26px] text-foreground">
+        <Text accessibilityRole="header" className="min-w-0 flex-1 font-mx tracking-[-0.5px] text-[20px] leading-[26px] text-foreground">
           {title}
         </Text>
         <Pressable accessibilityRole="button" onPress={onClose} className="min-h-[44px] min-w-[44px] items-center justify-center px-[6px] active:opacity-70">
@@ -236,7 +236,7 @@ export function Picker<T extends { id: string; label: string; detail?: string | 
             >
               <View className="min-w-0 flex-1">
                 <Text className="font-ms text-[16px] leading-[22px] text-foreground">{item.label}</Text>
-                {item.detail ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{item.detail}</Text> : null}
+                {item.detail ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{item.detail}</Text> : null}
               </View>
               {isOn ? (
                 <View className={cn("h-[24px] w-[24px] items-center justify-center rounded-full", on ? "bg-primary" : "border-[1.5px] border-muted-foreground")}>
@@ -364,7 +364,7 @@ function IdScan({ form, contactId, onRead }: { form: ContractForm; contactId: st
         onChange={setDocType}
         options={[{ value: "auto" as const, label: "Detectare automată" }, ...form.choices.docTypes.flatMap((type) => (isDocType(type.value) ? [{ value: type.value, label: shortDoc(type.label) }] : []))]}
       />
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{chosenType?.hint ?? form.texts.scanHint}</Text>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{chosenType?.hint ?? form.texts.scanHint}</Text>
       <View className="flex-row gap-[8px]">
         {canUseCamera ? (
           <Button variant="tinted" className="min-h-[48px] flex-1" disabled={full || busy !== null} style={full || busy !== null ? { opacity: 0.5 } : undefined} onPress={() => void openCamera("id")}>
@@ -401,7 +401,7 @@ function IdScan({ form, contactId, onRead }: { form: ContractForm; contactId: st
       ) : null}
       {showCertificate && !certificate ? (
         <View className="gap-[6px]">
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">Pentru buletinul cu cip poți adăuga certificatul de atestare a domiciliului (opțional).</Text>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">Pentru buletinul cu cip poți adăuga certificatul de atestare a domiciliului (opțional).</Text>
           <View className="flex-row gap-[8px]">
             {canUseCamera ? (
               <Button variant="ghost" className="min-h-[44px] flex-1" disabled={busy !== null} onPress={() => void openCamera("certificate")}>
@@ -422,7 +422,7 @@ function IdScan({ form, contactId, onRead }: { form: ContractForm; contactId: st
       <Button className="min-h-[52px]" disabled={nothing || busy !== null} accessibilityState={{ disabled: nothing || busy !== null }} style={nothing || busy !== null ? { opacity: 0.5 } : undefined} onPress={() => void read()}>
         {busy === "read" ? "Se citește actul…" : busy === "photo" ? "Se pregătește fotografia…" : problem && !nothing ? "Încearcă din nou" : "Citește actul"}
       </Button>
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{form.texts.scanPrivacy}</Text>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{form.texts.scanPrivacy}</Text>
     </View>
   );
 }
@@ -509,7 +509,7 @@ export function PartyCard({
           </Pressable>
         </View>
       ) : null}
-      {info.storedNote ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{info.storedNote}</Text> : null}
+      {info.storedNote ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{info.storedNote}</Text> : null}
       {scanOpen ? (
         <IdScan
           form={form}

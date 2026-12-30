@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { radius, space, useThemeColors } from "@/lib/theme";
+import { radius, space, useThemeColors, font } from "@/lib/theme";
 
 import type { SwipeListProps } from "./types";
 
@@ -19,7 +19,7 @@ export function SwipeList<T>({ data, keyExtractor, renderRow, rowLabel, onDelete
     >
       {screenTitle ? (
         <View style={{ flexDirection: "row", alignItems: "center", marginBottom: space.item }}>
-          <Text accessibilityRole="header" style={{ flex: 1, fontSize: 34, lineHeight: 41, fontWeight: "700", color: c.foreground }}>
+          <Text accessibilityRole="header" style={{ flex: 1, fontSize: 34, lineHeight: 41, fontFamily: font.title, color: c.foreground }}>
             {screenTitle}
           </Text>
           {screenAction ? (

@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 
 import { tick } from "@/lib/haptics";
-import { radius, useThemeColors } from "@/lib/theme";
+import { radius, useThemeColors, font } from "@/lib/theme";
 
 import type { StepperProps } from "./types";
 
@@ -45,7 +45,7 @@ export function Stepper({ label, detail, value, min = 0, max = 99, step = 1, onC
         <Text style={{ fontSize: 17, color: c.foreground }}>{label}</Text>
         {detail ? <Text style={{ fontSize: 15, color: c.mutedForeground }}>{detail}</Text> : null}
       </View>
-      <Text style={{ fontSize: 17, fontWeight: "600", color: c.foreground, fontVariant: ["tabular-nums"] }}>{shown}</Text>
+      <Text style={{ fontSize: 17, fontFamily: font.ui, color: c.foreground, fontVariant: ["tabular-nums"] }}>{shown}</Text>
       <View style={{ flexDirection: "row", borderRadius: radius.control, backgroundColor: c.muted }}>
         {button(-1)}
         {button(1)}

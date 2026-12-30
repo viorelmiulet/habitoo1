@@ -95,7 +95,7 @@ export default function CommissionReportScreen() {
                 <DayInput label="De la" value={ask.from} onChange={(value) => set("from", value)} />
                 <DayInput label="Până la" value={ask.to} onChange={(value) => set("to", value)} />
               </View>
-              {ready ? null : <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">Scrie ambele date ca să vezi raportul pe interval.</Text>}
+              {ready ? null : <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">Scrie ambele date ca să vezi raportul pe interval.</Text>}
             </View>
           ) : null}
           {report?.isAdmin && report.agents.length > 0 ? (

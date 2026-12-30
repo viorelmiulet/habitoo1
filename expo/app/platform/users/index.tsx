@@ -91,7 +91,7 @@ function UserCard({ user, note, busy, onToggle }: { user: PlatformUserRow; note:
             {user.name}
           </Text>
           {user.email ? (
-            <Text selectable className="font-m text-[13px] leading-[18px] text-muted-foreground">
+            <Text selectable className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">
               {user.email}
             </Text>
           ) : null}
@@ -102,7 +102,7 @@ function UserCard({ user, note, busy, onToggle }: { user: PlatformUserRow; note:
         <PlatformLine label="Rol" value={user.role} />
         <PlatformLine label="Agenție" value={user.agency} />
       </View>
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{user.lastSignIn}</Text>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{user.lastSignIn}</Text>
       {note ? <PlatformNote tone="warning">{note}</PlatformNote> : null}
       {user.toggle ? (
         <Button variant="tinted" className="min-h-[48px]" disabled={busy} accessibilityLabel={`${user.toggle.label} contul ${user.name}`} onPress={onToggle}>

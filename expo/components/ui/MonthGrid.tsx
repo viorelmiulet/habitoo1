@@ -379,7 +379,7 @@ const Day = memo(function Day({ dayKey: key, day, label, mark, isToday, isSelect
       {isToday ? <View style={[styles.ring, { borderColor: foreground }]} /> : null}
       {mark ? <View style={[styles.disc, { backgroundColor: color, opacity: LEVEL_OPACITY[mark.level] }]} /> : null}
       <Text
-        style={[styles.number, { color: ink, fontFamily: isToday || isSelected ? font.heavy : font.medium, opacity: isFuture ? 0.5 : 1 }]}
+        style={[styles.number, { color: ink, fontFamily: isToday || isSelected ? font.title : font.text, opacity: isFuture ? 0.5 : 1 }]}
         allowFontScaling={false}
       >
         {day}
@@ -391,15 +391,15 @@ const Day = memo(function Day({ dayKey: key, day, label, mark, isToday, isSelect
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", paddingLeft: space.margin, paddingRight: space.margin - 10, height: 44 },
   titleWindow: { flex: 1, height: TITLE, overflow: "hidden" },
-  title: { height: TITLE, fontSize: 20, lineHeight: TITLE, fontFamily: font.heavy },
+  title: { height: TITLE, fontSize: 20, lineHeight: TITLE, fontFamily: font.title },
   arrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   weekdays: { flexDirection: "row", paddingHorizontal: space.margin, paddingTop: space.stack, paddingBottom: space.inline },
-  weekday: { flex: 1, textAlign: "center", fontSize: 13, lineHeight: 18, fontFamily: font.bold },
+  weekday: { flex: 1, textAlign: "center", fontSize: 13, lineHeight: 18, fontFamily: font.ui },
   page: { paddingHorizontal: space.margin },
   week: { flexDirection: "row", height: CELL },
   cell: { flex: 1, alignItems: "center", justifyContent: "center" },
   plate: { position: "absolute", left: space.margin + 1, top: 1, height: CELL - 2, borderRadius: 14 },
   ring: { position: "absolute", width: RING, height: RING, borderRadius: RING / 2, borderWidth: 1.5 },
   disc: { position: "absolute", width: DISC, height: DISC, borderRadius: DISC / 2 },
-  number: { fontSize: 17, lineHeight: 22, fontFamily: font.medium, fontVariant: ["tabular-nums"] },
+  number: { fontSize: 17, lineHeight: 22, fontFamily: font.text, fontVariant: ["tabular-nums"] },
 });

@@ -23,7 +23,7 @@ type Style = Pick<CountdownProps, "size" | "weight" | "design" | "color" | "pref
 
 function Shown({ text, size = 17, weight = "regular", design, color, prefix = "", suffix = "" }: Style & { text: string }) {
   const c = useThemeColors();
-  const fontWeight = weight === "regular" ? "400" : weight === "medium" ? "500" : weight === "semibold" ? "600" : weight === "bold" ? "700" : "800";
+  const fontWeight = weight === "regular" ? "400" : weight === "medium" ? "500" : "600"; // FN1: nimic peste 600
   return (
     <Text
       style={{

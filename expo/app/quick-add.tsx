@@ -77,7 +77,7 @@ export default function QuickAddScreen() {
           style={[readable, { paddingBottom: Math.max(insets.bottom - 6, 16) }]}
         >
           <View className="h-[5px] w-[40px] self-center rounded-full" style={{ backgroundColor: chrome.grabber }} />
-          <Text accessibilityRole="header" className="font-mx text-[22px] leading-[28px] tracking-[-0.44px] text-foreground">
+          <Text accessibilityRole="header" className="font-mx tracking-[-0.55px] text-[22px] leading-[28px] text-foreground">
             {QUICK_ADD_HEADING}
           </Text>
           <View className="gap-[10px]">
@@ -99,7 +99,7 @@ export default function QuickAddScreen() {
                       </View>
                       <View>
                         <Text className="font-mb text-[16px] leading-[21px] text-foreground">{option.label}</Text>
-                        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{option.hint}</Text>
+                        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{option.hint}</Text>
                       </View>
                     </Pressable>
                   );

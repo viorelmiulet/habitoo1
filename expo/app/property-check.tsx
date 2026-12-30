@@ -76,7 +76,7 @@ export default function PropertyCheckScreen() {
       ) : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[readable, { padding: space.margin, paddingBottom: insets.bottom + space.group }]}>
           <View className="flex-row items-baseline gap-stack" accessibilityLabel={`Nota ${check.score} din 100`}>
-            <Text className={`font-mx text-[56px] leading-[66px] tracking-tight ${TONE[scoreTone(check.score)]}`} style={{ fontVariant: ["tabular-nums"] }}>
+            <Text className={`font-mx tracking-[-1.4px] text-[56px] leading-[66px] ${TONE[scoreTone(check.score)]}`} style={{ fontVariant: ["tabular-nums"] }}>
               {check.score}
             </Text>
             <Text variant="caption" className="text-[17px] leading-[22px]">

@@ -137,10 +137,10 @@ export default function OwnerListingScreen() {
         <Text className="font-ms text-[13px] leading-[18px] text-muted-foreground">
           {[listing.sourceLabel, listing.transactionLabel, ownerAge(listing.firstSeenAt, now)].filter(Boolean).join(" · ")}
         </Text>
-        <Text accessibilityRole="header" className="font-mx text-[22px] leading-[28px] tracking-[-0.44px] text-foreground">
+        <Text accessibilityRole="header" className="font-mx tracking-[-0.55px] text-[22px] leading-[28px] text-foreground">
           {listing.title}
         </Text>
-        <Text className="font-mx text-[26px] leading-[32px] tracking-[-0.5px] text-foreground">{ownerPrice(listing)}</Text>
+        <Text className="font-mx tracking-[-0.65px] text-[26px] leading-[32px] text-foreground">{ownerPrice(listing)}</Text>
         {listing.place ? <Text className="font-m text-[15px] leading-[21px] text-muted-foreground">{listing.place}</Text> : null}
       </View>
 
@@ -194,7 +194,7 @@ export default function OwnerListingScreen() {
           <SectionName>Mesaj de abordare</SectionName>
           {draft !== null ? (
             <>
-              <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{APPROACH_NOTE}</Text>
+              <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{APPROACH_NOTE}</Text>
               <Input value={draft} onChangeText={setDraft} multiline accessibilityLabel="Ciornă mesaj de abordare" placeholderTextColor={chrome.placeholder} className="min-h-[140px] bg-card text-[15px] leading-[21px]" textAlignVertical="top" />
               <View className="flex-row gap-[8px]">
                 {whatsappNumber(listing.phone) ? (
@@ -221,7 +221,7 @@ export default function OwnerListingScreen() {
 
       <View className="gap-[4px]">
         <SectionName>{comments && comments.length > 0 ? `Comentarii (${comments.length})` : "Comentarii"}</SectionName>
-        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{OWNER_COMMENTS_NOTE}</Text>
+        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{OWNER_COMMENTS_NOTE}</Text>
       </View>
     </View>
   ) : undefined;
@@ -268,7 +268,7 @@ export default function OwnerListingScreen() {
             }
             renderItem={({ item }) => (
               <View className="gap-[4px] rounded-[16px] bg-card p-[14px]">
-                <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">
+                <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">
                   <Text className="font-mb text-[13px] leading-[18px] text-foreground">{item.authorName}</Text>
                   {item.agencyName ? ` · ${item.agencyName}` : ""} · {commentTime(item.createdAt, now)}
                 </Text>

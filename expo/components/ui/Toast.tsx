@@ -379,9 +379,9 @@ const styles = StyleSheet.create({
   },
   ring: { width: RING.size, height: RING.size, alignItems: "center", justifyContent: "center" },
   ringArc: { position: "absolute", transform: [{ rotate: "-90deg" }] },
-  seconds: { fontSize: 12, fontFamily: font.bold, fontVariant: ["tabular-nums"] },
+  seconds: { fontSize: 12, fontFamily: font.ui, fontVariant: ["tabular-nums"] },
   symbol: { width: 26, height: 26 },
-  message: { flex: 1, fontSize: 17, lineHeight: 22, fontFamily: font.semibold },
+  message: { flex: 1, fontSize: 17, lineHeight: 22, fontFamily: font.ui },
   action: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.item },
-  actionLabel: { fontSize: 17, lineHeight: 22, fontFamily: font.bold },
+  actionLabel: { fontSize: 17, lineHeight: 22, fontFamily: font.ui },
 });

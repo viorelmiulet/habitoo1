@@ -16,7 +16,7 @@ const listVariants: Record<TabsVariant, string> = {
 
 const triggerVariants: Record<TabsVariant, string> = {
   underline:
-    "-mb-px min-h-11 shrink-0 rounded-none border-b-2 border-transparent bg-transparent px-3 py-2 text-[15px] font-normal shadow-none hover:text-foreground data-[state=active]:border-gold data-[state=active]:font-bold data-[state=active]:text-foreground",
+    "-mb-px min-h-11 shrink-0 rounded-none border-b-2 border-transparent bg-transparent px-3 py-2 text-[15px] font-normal shadow-none hover:text-foreground data-[state=active]:border-gold data-[state=active]:font-semibold data-[state=active]:text-foreground",
   segmented:
     "min-h-9 rounded-[8px] border border-transparent px-3 py-1 text-sm font-medium hover:text-foreground data-[state=active]:border-border data-[state=active]:bg-card data-[state=active]:text-foreground",
 };

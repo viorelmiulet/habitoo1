@@ -152,7 +152,7 @@ export default function AcpNewScreen() {
             {problem}
           </Text>
         ) : form && picked ? (
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{form.note}</Text>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{form.note}</Text>
         ) : null}
         <Button className="min-h-[52px]" disabled={sending || !picked} accessibilityState={{ disabled: sending || !picked, busy: sending }} style={!picked ? { opacity: 0.5 } : undefined} onPress={create}>
           {sending ? ACP_CREATING : ACP_CREATE}

@@ -8,7 +8,7 @@ import type { OwnerProblem } from "@/lib/owner-listings";
 export function OwnerProblemView({ problem, onRetry }: { problem: OwnerProblem; onRetry: () => void }) {
   return (
     <View accessibilityRole="alert" className="mx-[20px] mt-[16px] gap-[4px] rounded-[20px] bg-card p-[16px]">
-      <Text accessibilityRole="header" className="font-mx text-[18px] leading-[24px] tracking-[-0.2px] text-foreground">
+      <Text accessibilityRole="header" className="font-mx text-[18px] leading-[24px] text-foreground">
         {problem.title}
       </Text>
       <Text className="font-m text-[15px] leading-[21px] text-muted-foreground">{problem.message}</Text>

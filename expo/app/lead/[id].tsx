@@ -156,7 +156,7 @@ export default function LeadScreen() {
         <View className="flex-row items-center gap-[14px]">
           <Avatar name={lead.name} size={56} tone="accent" />
           <View className="min-w-0 flex-1">
-            <Text accessibilityRole="header" className="font-mx text-[24px] leading-[30px] tracking-[-0.48px] text-foreground" numberOfLines={2}>
+            <Text accessibilityRole="header" className="font-mx tracking-[-0.6px] text-[24px] leading-[30px] text-foreground" numberOfLines={2}>
               {lead.name}
             </Text>
             <Text className="font-m text-[14px] leading-[20px] text-muted-foreground" numberOfLines={1}>
@@ -200,7 +200,7 @@ export default function LeadScreen() {
             <Text className="font-mb text-[14px] leading-[19px] text-foreground">Vizionare</Text>
           </Pressable>
         </View>
-        {phone ? null : <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">Lead-ul nu are un număr de telefon.</Text>}
+        {phone ? null : <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">Lead-ul nu are un număr de telefon.</Text>}
 
         {lead.wants ? (
           <View className="gap-[6px] rounded-[20px] bg-card p-[14px]">
@@ -222,7 +222,7 @@ export default function LeadScreen() {
               <Text className="font-mb text-[15px] leading-[20px] text-foreground" numberOfLines={1}>
                 {property.title}
               </Text>
-              <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+              <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
                 {[property.zone, price(property.price, property.deal, property.currency)].filter(Boolean).join(" · ")}
               </Text>
             </View>
@@ -288,7 +288,7 @@ export default function LeadScreen() {
           <Icon name="note" size={20} color={colors.foreground} weight={2} />
           <View className="min-w-0 flex-1">
             <Text className="font-mb text-[15px] leading-[21px] text-foreground">Contract nou</Text>
-            <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">Cu datele lead-ului</Text>
+            <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">Cu datele lead-ului</Text>
           </View>
           <Icon name="right" size={16} color={colors.mutedForeground} weight={2} />
         </Pressable>
@@ -307,7 +307,7 @@ export default function LeadScreen() {
         {notes.map((n) => (
           <View key={n.id} className="gap-[4px] rounded-[20px] bg-card p-[14px]">
             <Text className="font-m text-[15px] leading-[22px] text-foreground">{n.text}</Text>
-            <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{agoLabel(n.at, now)}</Text>
+            <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{agoLabel(n.at, now)}</Text>
           </View>
         ))}
       </ScrollView>

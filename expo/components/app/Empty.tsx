@@ -9,7 +9,7 @@ import { Text } from "@/components/ui/Text";
 export function Empty({ title, description, action }: { title: string; description?: string; action?: { label: string; onPress: () => void } }) {
   return (
     <View className="flex-1 items-center justify-center gap-[4px] px-[28px] py-[32px]">
-      <Text accessibilityRole="header" className="text-center font-mx text-[18px] leading-[24px] tracking-[-0.2px] text-foreground">
+      <Text accessibilityRole="header" className="text-center font-mx text-[18px] leading-[24px] text-foreground">
         {title}
       </Text>
       {description ? <Text className="text-center font-m text-[14px] leading-[20px] text-muted-foreground">{description}</Text> : null}

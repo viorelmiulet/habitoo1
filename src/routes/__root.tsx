@@ -20,9 +20,7 @@ import {
 } from "@/lib/stale-chunk-reload";
 
 import appCss from "../styles.css?url";
-import manropeLatin from "@/assets/fonts/manrope-latin.woff2?url";
-import { APP_FONT_HREF, needsAppFont, usesProjectFont } from "@/lib/app-font";
-import { useAppFontOnDemand } from "@/hooks/use-app-font-on-demand";
+import appFont from "@/assets/fonts/onest.woff2?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { PublicTrackers } from "@/components/marketing/PublicTrackers";
@@ -212,20 +210,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         : []),
     ],
     links: [
-      // Manrope doar unde este folosit din primul moment (CRM, autentificare, pagini fără tema publică);
-      // paginile de prezentare își preîncarcă cele două fonturi ale primei părți a paginii.
-      ...(matches.some((m) => usesProjectFont(m.pathname))
-        ? [{ rel: "preload", as: "font", type: "font/woff2", href: manropeLatin, crossOrigin: "anonymous" as const }]
-        : matches.some((m) => needsAppFont(m.pathname)) || matches.length === 1
-        ? [
-            { rel: "preconnect", href: "https://fonts.googleapis.com" },
-            { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" as const },
-            { rel: "stylesheet", href: APP_FONT_HREF },
-          ]
-        : [
-            // Site-ul public folosește Manrope servit din proiect (SP1).
-            { rel: "preload", as: "font", type: "font/woff2", href: manropeLatin, crossOrigin: "anonymous" as const },
-          ]),
+      // FN1: fontul interfeței vine din proiect, pe orice pagină; preîncărcat ca textul să nu aștepte foaia de stil.
+      { rel: "preload", as: "font", type: "font/woff2", href: appFont, crossOrigin: "anonymous" as const },
       {
         rel: "stylesheet",
         href: appCss,
@@ -257,7 +243,6 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const neutral = useRouterState({ select: state => state.location.pathname.startsWith('/o/') });
-  useAppFontOnDemand(useRouterState({ select: state => state.location.pathname }));
   const router = useRouter();
   useEffect(() => {
     installStaleChunkHandler();

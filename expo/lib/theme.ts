@@ -88,8 +88,15 @@ export const chrome = {
   dark: { bar: "#1a2b3a", tabPill: "#463b25", accent: "#d6a85a", onAccent: "#0e1e2b", ring: "#8b95a0", grabber: "#4a6074", danger: "#4a2a28", raised: "#3a5165", placeholder: "#9aa7b4", line: "#38526a", quiet: "#aebac5", back: "#d6a85a" },
 } as const;
 
-// Manrope, one family name per weight (React Native picks a font file by name).
-export const font = { medium: "Manrope_500Medium", semibold: "Manrope_600SemiBold", bold: "Manrope_700Bold", heavy: "Manrope_800ExtraBold" } as const;
+// Onest (FN1), one family name per weight (React Native picks a font file by name); the files are in assets/fonts.
+// text = 400 (body), ui = 500 (buttons, tabs, labels, small titles), title = 600 (titles and large numbers).
+export const font = { text: "Onest-Regular", ui: "Onest-Medium", title: "Onest-SemiBold" } as const;
+/** The files expo-font loads at start-up, keyed by the family names above. */
+export const fontFiles = {
+  [font.text]: require("../assets/fonts/Onest-Regular.ttf"),
+  [font.ui]: require("../assets/fonts/Onest-Medium.ttf"),
+  [font.title]: require("../assets/fonts/Onest-SemiBold.ttf"),
+} as const;
 
 export type ColorScheme = keyof typeof palette;
 export type ThemeColors = (typeof palette)[ColorScheme];

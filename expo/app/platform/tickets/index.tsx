@@ -66,10 +66,10 @@ function TicketRowCard({ ticket }: { ticket: PlatformTicketRow }) {
         <CollabStatus label={ticket.status.label} tone={resultTone(ticket.status.tone)} />
       </View>
       <Text className="font-ms text-[14px] leading-[20px] text-foreground">{ticket.agency}</Text>
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">
         {ticket.category} · {ticket.openedBy}
       </Text>
-      <Text className={cn("font-m text-[13px] leading-[18px]", waiting ? "font-mb text-brass-text" : "text-muted-foreground")}>{waiting ? `Așteaptă răspuns · ${when}` : ticket.staffReplied ? `Răspuns suport · ${when}` : when}</Text>
+      <Text className={cn("font-m dark:font-ms text-[13px] leading-[18px]", waiting ? "font-mb text-brass-text" : "text-muted-foreground")}>{waiting ? `Așteaptă răspuns · ${when}` : ticket.staffReplied ? `Răspuns suport · ${when}` : when}</Text>
     </Pressable>
   );
 }

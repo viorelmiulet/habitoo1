@@ -53,7 +53,7 @@ export function PlatformStatus({ label, tone }: { label: string; tone: string })
 export function PlatformLine({ label, value }: { label: string; value: string }) {
   return (
     <View className="gap-[1px]">
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{label}</Text>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{label}</Text>
       <Text selectable className="font-ms text-[15px] leading-[21px] text-foreground">
         {value}
       </Text>

@@ -78,7 +78,7 @@ export default function AcpScreen() {
     <View className="gap-[14px] pb-[12px]">
       <View className="gap-[6px]">
         <Text className="font-ms text-[13px] leading-[18px] text-muted-foreground">{detail.eyebrow}</Text>
-        <Text accessibilityRole="header" className="font-mx text-[22px] leading-[28px] tracking-[-0.4px] text-foreground">
+        <Text accessibilityRole="header" className="font-mx tracking-[-0.55px] text-[22px] leading-[28px] text-foreground">
           {detail.title}
         </Text>
         <CollabStatus label={detail.statusLabel} tone={acpTone(detail.tone)} />
@@ -87,12 +87,12 @@ export default function AcpScreen() {
       {detail.notice ? <AcpNote>{detail.notice}</AcpNote> : null}
       <AcpResult result={detail.result} />
       <AcpBadges badges={detail.badges} />
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{detail.description}</Text>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{detail.description}</Text>
       {detail.warning ? (
         <View className="gap-[6px]">
           <Warning>{detail.warning.title}</Warning>
           {detail.warning.causes.map((cause) => (
-            <Text key={cause} className="font-m text-[13px] leading-[18px] text-muted-foreground">
+            <Text key={cause} className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">
               · {cause}
             </Text>
           ))}
@@ -110,7 +110,7 @@ export default function AcpScreen() {
             </Text>
           ))}
           {detail.notes.map((note) => (
-            <Text key={note} className="font-m text-[13px] leading-[18px] text-muted-foreground">
+            <Text key={note} className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">
               · {note}
             </Text>
           ))}
@@ -120,10 +120,10 @@ export default function AcpScreen() {
         <SectionName>Proprietatea analizată</SectionName>
         <View className="gap-[2px]">
           <Text className="font-mb text-[15px] leading-[21px] text-foreground">{detail.target.title}</Text>
-          {detail.target.location ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{detail.target.location}</Text> : null}
+          {detail.target.location ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{detail.target.location}</Text> : null}
         </View>
         <AcpLines lines={detail.target.rows} />
-        {detail.target.snapshot ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{detail.target.snapshot}</Text> : null}
+        {detail.target.snapshot ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{detail.target.snapshot}</Text> : null}
         {detail.target.propertyId ? (
           <Button variant="ghost" className="min-h-[44px] self-start" onPress={() => router.push({ pathname: "/property/[id]", params: { id: detail.target.propertyId ?? "" } })}>
             Deschide proprietatea
@@ -136,7 +136,7 @@ export default function AcpScreen() {
       </View>
       <View className="gap-[8px] pt-[6px]">
         <SectionName>Comparabile</SectionName>
-        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{detail.comparablesNote}</Text>
+        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{detail.comparablesNote}</Text>
         {detail.review ? (
           <View className="gap-[6px]">
             <Button
@@ -149,7 +149,7 @@ export default function AcpScreen() {
             >
               {acpReviewLabel(detail.review, busy === "review")}
             </Button>
-            <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{detail.review.note}</Text>
+            <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{detail.review.note}</Text>
           </View>
         ) : null}
         {detail.comparablesEmpty ? <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">{detail.comparablesEmpty}</Text> : null}
@@ -168,9 +168,9 @@ export default function AcpScreen() {
           {detail.published.map((block) => (
             <View key={block.title} className="gap-[6px]">
               <Text className="font-mb text-[14px] leading-[19px] text-foreground">{block.title}</Text>
-              <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{block.intro}</Text>
+              <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{block.intro}</Text>
               <AcpLines lines={block.lines} />
-              {block.note ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{block.note}</Text> : null}
+              {block.note ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{block.note}</Text> : null}
             </View>
           ))}
         </View>
@@ -178,9 +178,9 @@ export default function AcpScreen() {
       <View className="gap-[8px]">
         <SectionName>Ponderi și praguri</SectionName>
         <AcpLines lines={detail.weights} />
-        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{detail.thresholds}</Text>
+        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{detail.thresholds}</Text>
       </View>
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{detail.webNote}</Text>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{detail.webNote}</Text>
     </View>
   ) : undefined;
 

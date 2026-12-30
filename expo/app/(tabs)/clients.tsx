@@ -65,7 +65,7 @@ export default function ClientsScreen() {
         padding={pad}
         header={
           <View className="gap-[12px] px-[20px]">
-            <Text accessibilityRole="header" className="font-mx text-[28px] leading-[34px] tracking-[-0.56px] text-foreground">
+            <Text accessibilityRole="header" className="font-mx tracking-[-0.7px] text-[28px] leading-[34px] text-foreground">
               Clienți
             </Text>
             <Segments label="Ce arată lista" options={VIEWS} value={view} onChange={setView} />
@@ -87,7 +87,7 @@ export default function ClientsScreen() {
         ListHeaderComponent={
           <View className="pb-[12px]">
             <View className="gap-[12px] px-[20px]">
-              <Text accessibilityRole="header" className="font-mx text-[28px] leading-[34px] tracking-[-0.56px] text-foreground">
+              <Text accessibilityRole="header" className="font-mx tracking-[-0.7px] text-[28px] leading-[34px] text-foreground">
                 Clienți
               </Text>
               {ready ? (
@@ -149,7 +149,7 @@ function ContactRow({ contact }: { contact: Contact }) {
           {contact.name}
         </Text>
         {detail ? (
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
             {detail}
           </Text>
         ) : null}
@@ -181,7 +181,7 @@ export function RequestRow({ request, inset, card }: { request: ClientRequest; i
           </Text>
           <Text className="font-ms text-[13px] leading-[18px] text-muted-foreground">{requestStatusLabel(request.status)}</Text>
         </View>
-        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={2}>
+        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={2}>
           {[inset ? null : request.contact?.name, line].filter(Boolean).join(", ") || "Fără criterii"}
         </Text>
       </View>

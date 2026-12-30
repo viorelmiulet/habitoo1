@@ -108,7 +108,7 @@ export default function AcpVersionsScreen() {
                     {version.current ? null : <Text className="font-mb text-[14px] leading-[19px] text-primary">{ACP_OPEN}</Text>}
                   </View>
                   <AcpBadges badges={version.badges} />
-                  <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{version.line}</Text>
+                  <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{version.line}</Text>
                   <AcpLines bare lines={version.rows} />
                 </Pressable>
               ))}

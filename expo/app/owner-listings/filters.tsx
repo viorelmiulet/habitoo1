@@ -51,7 +51,7 @@ function Range({ name, unit, min, max, onMin, onMax, hint }: { name: string; uni
         <Input value={min} onChangeText={onMin} placeholder="De la" placeholderTextColor={chrome.placeholder} accessibilityLabel={label("de la")} keyboardType="numbers-and-punctuation" className="min-h-[48px] min-w-0 flex-1 bg-card" />
         <Input value={max} onChangeText={onMax} placeholder="Până la" placeholderTextColor={chrome.placeholder} accessibilityLabel={label("până la")} keyboardType="numbers-and-punctuation" className="min-h-[48px] min-w-0 flex-1 bg-card" />
       </View>
-      {hint ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{hint}</Text> : null}
+      {hint ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{hint}</Text> : null}
     </Section>
   );
 }
@@ -116,7 +116,7 @@ export default function OwnerFiltersScreen() {
             <Icon name="right" size={16} color={colors.mutedForeground} weight={2} />
           </Pressable>
           {draft.places.length > 1 ? (
-            <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={3}>
+            <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={3}>
               {draft.places.map((p) => p.label.split(" — ")[0]).join(", ")}
             </Text>
           ) : null}

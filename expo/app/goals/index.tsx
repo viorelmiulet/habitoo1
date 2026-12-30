@@ -113,7 +113,7 @@ export default function GoalsScreen() {
                   <Text accessibilityRole="header" className="flex-1 font-mb text-[16px] leading-[22px] text-foreground">
                     {item.label}
                   </Text>
-                  <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{item.count}</Text>
+                  <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{item.count}</Text>
                 </View>
                 {item.goals.map((goal) => (
                   <GoalCard key={goal.id} goal={goal} onPress={goals?.canManage ? () => router.push({ pathname: "/goals/edit", params: { id: goal.id } }) : undefined} />

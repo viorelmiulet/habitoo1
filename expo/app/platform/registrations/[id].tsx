@@ -98,7 +98,7 @@ export default function RegistrationScreen() {
         <>
           <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={[readable, { paddingHorizontal: 18, paddingTop: 12, paddingBottom: canDecide ? 24 : insets.bottom + 24, gap: 12 }]}>
             <View className="gap-[8px] rounded-[20px] bg-card p-[16px]">
-              <Text accessibilityRole="header" className="font-mx text-[20px] leading-[26px] text-foreground">
+              <Text accessibilityRole="header" className="font-mx tracking-[-0.5px] text-[20px] leading-[26px] text-foreground">
                 {request.agencyName}
               </Text>
               <PlatformStatus label={request.statusLabel} tone={request.statusTone} />

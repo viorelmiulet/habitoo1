@@ -186,7 +186,7 @@ export default function ContractsScreen() {
           }
           ItemSeparatorComponent={Gap}
           ListFooterComponent={
-            loaded?.truncated ? <Text className="pt-[14px] font-m text-[13px] leading-[18px] text-muted-foreground">{CONTRACTS_TRUNCATED_NOTE}</Text> : undefined
+            loaded?.truncated ? <Text className="pt-[14px] font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{CONTRACTS_TRUNCATED_NOTE}</Text> : undefined
           }
           renderItem={({ item, index }) => (
             <Rise by={rise} index={index}>
@@ -241,11 +241,11 @@ function ContractCard({ contract, now }: { contract: ContractSummary; now: Date 
       <Text className="font-mb text-[16px] leading-[22px] text-foreground" numberOfLines={2}>
         {contract.title}
       </Text>
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={2}>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={2}>
         {line}
       </Text>
       {contract.number ? (
-        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
           {contract.number}
         </Text>
       ) : null}

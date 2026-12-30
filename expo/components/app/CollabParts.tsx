@@ -50,7 +50,7 @@ export function OfferCard({ offer, onPress }: { offer: CollabOffer; onPress: () 
       <Photo url={offer.photoUrl} flat label={offer.photoUrl ? "Fotografia ofertei" : "Ofertă fără fotografii"} style={{ width: 104, height: 104, borderRadius: 12 }} />
       <View className="min-w-0 flex-1 gap-[2px]">
         <View className="flex-row items-baseline gap-[6px]">
-          <Text className="flex-1 font-mx text-[17px] leading-[23px] tracking-[-0.2px] text-foreground" numberOfLines={1}>
+          <Text className="flex-1 font-mx text-[17px] leading-[23px] text-foreground" numberOfLines={1}>
             {price}
           </Text>
           {offer.transactionLabel ? <Text className="font-ms text-[12px] leading-[16px] text-muted-foreground">{offer.transactionLabel}</Text> : null}
@@ -58,10 +58,10 @@ export function OfferCard({ offer, onPress }: { offer: CollabOffer; onPress: () 
         <Text className="font-ms text-[14px] leading-[19px] text-foreground" numberOfLines={2}>
           {offer.title}
         </Text>
-        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
           {facts}
         </Text>
-        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
           {offer.place}
         </Text>
         <Text className="font-ms text-[12px] leading-[16px] text-muted-foreground" numberOfLines={1}>
@@ -97,7 +97,7 @@ export function ProposalRow({ proposal, now, onPress }: { proposal: CollabPropos
         <Text className="font-ms text-[14px] leading-[19px] text-foreground" numberOfLines={1}>
           {client}
         </Text>
-        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
           {agency}
         </Text>
         <View className="mt-[4px] flex-row flex-wrap items-center gap-[6px]">
@@ -164,7 +164,7 @@ export function PickList<T extends { value: string; label: string; note?: string
                 {on ? <Icon name="check" size={15} color={colors.primaryForeground} weight={2.6} /> : null}
               </View>
               <Text className="flex-1 font-ms text-[15px] leading-[20px] text-foreground">{item.label}</Text>
-              {item.note ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{item.note}</Text> : null}
+              {item.note ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{item.note}</Text> : null}
             </Pressable>
           );
         }}

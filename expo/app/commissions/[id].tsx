@@ -98,7 +98,7 @@ export default function CommissionScreen() {
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load("refresh")} tintColor={colors.mutedForeground} />}
           >
             <View className="gap-[8px]">
-              <Text accessibilityRole="header" className="font-mx text-[20px] leading-[26px] text-foreground">
+              <Text accessibilityRole="header" className="font-mx tracking-[-0.5px] text-[20px] leading-[26px] text-foreground">
                 {detail.title}
               </Text>
               <ResultStatus label={detail.statusLabel} tone={detail.tone} />

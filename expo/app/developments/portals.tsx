@@ -233,7 +233,7 @@ export default function DevelopmentPortalsScreen() {
                     <ProgressBar value={jobProgress({ ...job, running: true })} label={job.line} />
                   </View>
                 ))}
-                {data.running.length > 0 ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{DEVELOPMENT_BACKGROUND_NOTE}</Text> : null}
+                {data.running.length > 0 ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{DEVELOPMENT_BACKGROUND_NOTE}</Text> : null}
                 {data.notes.map((note) => (
                   <Warning key={note}>{note}</Warning>
                 ))}
@@ -258,7 +258,7 @@ export default function DevelopmentPortalsScreen() {
                     </Text>
                     <Text className="font-m text-[14px] leading-[20px] text-foreground">{data.last.line}</Text>
                     {data.last.errors.map((error, i) => (
-                      <Text key={`${i}-${error}`} selectable className="font-m text-[13px] leading-[18px] text-destructive">
+                      <Text key={`${i}-${error}`} selectable className="font-m dark:font-ms text-[13px] leading-[18px] text-destructive">
                         {error}
                       </Text>
                     ))}
@@ -274,7 +274,7 @@ export default function DevelopmentPortalsScreen() {
                       </Text>
                     ))}
                     {storia.gate ? <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">{storia.gate}</Text> : null}
-                    <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{storia.note}</Text>
+                    <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{storia.note}</Text>
                     {storia.units.map((unit) => (
                       <Text key={unit.id} className="font-m text-[14px] leading-[20px] text-foreground">
                         {unit.kind}: {unit.status}
@@ -293,7 +293,7 @@ export default function DevelopmentPortalsScreen() {
                     ) : null}
                   </View>
                 ) : null}
-                <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{data.contact}</Text>
+                <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{data.contact}</Text>
               </View>
             ) : undefined
           }

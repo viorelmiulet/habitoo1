@@ -28,7 +28,7 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import { useMaterial } from "@/lib/material";
 import { symbolProps } from "@/lib/symbols";
-import { useThemeColors } from "@/lib/theme";
+import { useThemeColors, font } from "@/lib/theme";
 
 const BAR = 64;
 const SEARCH_KEYBOARD = { text: "default", phone: "phone-pad", number: "numeric", email: "email-address" } as const;
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", alignItems: "center", paddingRight: 4 },
   floating: { position: "absolute", left: 0, right: 0, zIndex: 1 },
   // Material 3 Expressive headline-medium-emphasized, so the title outranks bold content under it as iOS's does.
-  largeTitle: { fontSize: 28, lineHeight: 36, fontWeight: "500", paddingHorizontal: 16, paddingBottom: 12 },
+  largeTitle: { fontSize: 28, lineHeight: 36, fontFamily: font.ui, paddingHorizontal: 16, paddingBottom: 12 },
   search: {
     height: 56,
     marginHorizontal: 16,

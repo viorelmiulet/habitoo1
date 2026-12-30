@@ -101,7 +101,7 @@ export default function AgencyScreen() {
       ) : (
         <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={[readable, { paddingHorizontal: 18, paddingTop: 12, paddingBottom: insets.bottom + 24, gap: 12 }]}>
           <View className="gap-[8px] rounded-[20px] bg-card p-[16px]">
-            <Text accessibilityRole="header" className="font-mx text-[20px] leading-[26px] text-foreground">
+            <Text accessibilityRole="header" className="font-mx tracking-[-0.5px] text-[20px] leading-[26px] text-foreground">
               {agency.name}
             </Text>
             <View className="flex-row flex-wrap gap-[6px]">
@@ -113,8 +113,8 @@ export default function AgencyScreen() {
             <View className="mt-[4px] flex-row">
               {agency.figures.map((figure, i) => (
                 <View key={figure.label} accessible accessibilityLabel={`${figure.label}: ${figure.value === "–" ? "număr necunoscut" : figure.value}`} className={i > 0 ? "flex-1 border-l border-border pl-[14px]" : "flex-1"}>
-                  <Text className="font-mx text-[22px] leading-[28px] text-foreground">{figure.value}</Text>
-                  <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{figure.label}</Text>
+                  <Text className="font-mx tracking-[-0.55px] text-[22px] leading-[28px] text-foreground">{figure.value}</Text>
+                  <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{figure.label}</Text>
                 </View>
               ))}
             </View>

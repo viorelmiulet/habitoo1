@@ -205,7 +205,7 @@ export default function FloorPlannerScreen() {
                       </Button>
                       <CreditsLine line={plans.credits?.line} />
                     </View>
-                    {running || stage === "start" ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{MEDIA_RUNNING_NOTE}</Text> : null}
+                    {running || stage === "start" ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{MEDIA_RUNNING_NOTE}</Text> : null}
                     {selected ? (
                       <PlanResult plan={selected} labels={{ sketch: FLOOR_PLAN_SKETCH, result: FLOOR_PLAN_RESULT, noSketch: FLOOR_PLAN_NO_SKETCH }} note={plans.resultNote} runningNote={plans.runningNote} onOpen={open} onShare={share} onDelete={setToDelete} />
                     ) : null}

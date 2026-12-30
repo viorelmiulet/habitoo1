@@ -120,13 +120,13 @@ export default function TicketScreen() {
             ListHeaderComponent={
               <View className="gap-[6px] pb-[16px]">
                 <View className="flex-row items-start gap-[10px]">
-                  <Text accessibilityRole="header" className="min-w-0 flex-1 font-mx text-[20px] leading-[26px] tracking-[-0.3px] text-foreground">
+                  <Text accessibilityRole="header" className="min-w-0 flex-1 font-mx tracking-[-0.5px] text-[20px] leading-[26px] text-foreground">
                     {ticket.subject}
                   </Text>
                   <CollabStatus label={ticket.status.label} tone={resultTone(ticket.status.tone)} />
                 </View>
                 <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">{ticket.category}</Text>
-                <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">
+                <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">
                   {ticket.openedBy} · {ticketTime(ticket.createdAt, new Date())}
                 </Text>
               </View>

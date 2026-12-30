@@ -101,10 +101,10 @@ export default function ArgusListingScreen() {
             <Text className="font-ms text-[13px] leading-[18px] text-muted-foreground">
               {["Argus", listing.sourceName, listing.listedByLabel, listing.transactionLabel, argusAdded(listing.date)].filter(Boolean).join(" · ")}
             </Text>
-            <Text accessibilityRole="header" className="font-mx text-[22px] leading-[28px] tracking-[-0.44px] text-foreground">
+            <Text accessibilityRole="header" className="font-mx tracking-[-0.55px] text-[22px] leading-[28px] text-foreground">
               {listing.title}
             </Text>
-            <Text className="font-mx text-[26px] leading-[32px] tracking-[-0.5px] text-foreground">{argusPrice(listing)}</Text>
+            <Text className="font-mx tracking-[-0.65px] text-[26px] leading-[32px] text-foreground">{argusPrice(listing)}</Text>
             {listing.place ? <Text className="font-m text-[15px] leading-[21px] text-muted-foreground">{listing.place}</Text> : null}
           </View>
 
@@ -164,7 +164,7 @@ export default function ArgusListingScreen() {
               <SectionName>Mesaj de abordare</SectionName>
               {draft !== null ? (
                 <>
-                  <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{APPROACH_NOTE}</Text>
+                  <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{APPROACH_NOTE}</Text>
                   <Input value={draft} onChangeText={setDraft} multiline accessibilityLabel="Ciornă mesaj de abordare" placeholderTextColor={chrome.placeholder} className="min-h-[140px] bg-card text-[15px] leading-[21px]" textAlignVertical="top" />
                   <View className="flex-row gap-[8px]">
                     {whatsappNumber(firstPhone) ? (
@@ -189,7 +189,7 @@ export default function ArgusListingScreen() {
             </View>
           ) : null}
 
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{ARGUS_LIVE_NOTE}</Text>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{ARGUS_LIVE_NOTE}</Text>
         </ScrollView>
       )}
     </KeyboardAvoidingView>

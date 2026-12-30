@@ -92,7 +92,7 @@ export async function renderBlogShareImage(input: {
   canvas.width = SHARE_W;
   canvas.height = SHARE_H;
   const ctx = canvas.getContext("2d")!;
-  const sans = "Manrope, system-ui, sans-serif";
+  const sans = "Onest, system-ui, sans-serif";
   const category = input.category?.trim() || "Blog";
   const [top, bottom, paths] = HB_GLYPHS[blogCategoryGlyph(category)];
   ctx.fillStyle = "#152432";
@@ -125,7 +125,7 @@ export async function renderBlogShareImage(input: {
   const note = wrapLines((s) => ctx.measureText(s).width, input.title, c1.w - 34, 3);
   card(ctx, c1.x, c1.y, c1.w, 52 + note.length * 20);
   ctx.fillStyle = "#0e1e2b";
-  ctx.font = `800 17px ${sans}`;
+  ctx.font = `600 17px ${sans}`;
   ctx.fillText(category, c1.x + 17, c1.y + 32);
   ctx.fillStyle = "#50606e";
   ctx.font = `600 15px ${sans}`;
@@ -141,7 +141,7 @@ export async function renderBlogShareImage(input: {
   ctx.roundRect(cx + cw - 78, cy + 12, 66, 24, 8);
   ctx.fill();
   ctx.fillStyle = "#fff";
-  ctx.font = `800 12px ${sans}`;
+  ctx.font = `600 12px ${sans}`;
   ctx.fillText("Exemplu", cx + cw - 69, cy + 28);
 
   if (logo) {
@@ -154,14 +154,14 @@ export async function renderBlogShareImage(input: {
   let lines: string[] = [];
   ctx.fillStyle = "#e6eaee";
   for (; size >= 30; size -= 2) {
-    ctx.font = `800 ${size}px ${sans}`;
+    ctx.font = `600 ${size}px ${sans}`;
     lines = wrapLines((s) => ctx.measureText(s).width, input.title, textWidth, 9);
     if (lines.length * size * 1.12 <= 350) break;
   }
   const block = lines.length * size * 1.12;
   lines.forEach((line, i) => ctx.fillText(line, 64, (SHARE_H - block) / 2 + size * 0.9 + i * size * 1.12 + 16));
   ctx.fillStyle = "#d6a85a";
-  ctx.font = `800 24px ${sans}`;
+  ctx.font = `600 24px ${sans}`;
   ctx.fillText("habitoo.ro", 64, SHARE_H - 62);
 
   return await new Promise<Blob>((resolve, reject) =>

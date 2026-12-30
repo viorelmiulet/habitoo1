@@ -63,7 +63,7 @@ export default function NotificationSettingsScreen() {
           </View>
           <View className="min-w-0 flex-1">
             <Text className="font-mb text-[16px] leading-[22px] text-on-plate">{plate.title}</Text>
-            <Text className="font-m text-[13px] leading-[18px] text-on-plate-muted">{plate.detail}</Text>
+            <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-on-plate-muted">{plate.detail}</Text>
           </View>
         </View>
         </Rise>
@@ -76,12 +76,12 @@ export default function NotificationSettingsScreen() {
             <View className="min-h-[62px] flex-row items-center gap-[12px] py-[8px]">
               <View className="min-w-0 flex-1">
                 <Text className="font-mb text-[16px] leading-[21px] text-foreground">{REMINDERS_LABEL}</Text>
-                <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{REMINDERS_DETAIL}</Text>
+                <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{REMINDERS_DETAIL}</Text>
               </View>
               <SwitchPill label={`${REMINDERS_LABEL}, ${REMINDERS_DETAIL}`} value={reminders.on} disabled={asking} onChange={switchReminders} />
             </View>
           </View>
-          {reminders.note ? <Text className="mx-[2px] font-m text-[13px] leading-[18px] text-muted-foreground">{reminders.note}</Text> : null}
+          {reminders.note ? <Text className="mx-[2px] font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{reminders.note}</Text> : null}
         </Rise>
 
         {reminders.settings ? (

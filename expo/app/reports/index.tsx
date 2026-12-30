@@ -98,7 +98,7 @@ export default function ReportsScreen() {
                     <DayInput label="De la" value={filters.from} onChange={(value) => set("from", value)} />
                     <DayInput label="Până la" value={filters.to} onChange={(value) => set("to", value)} />
                   </View>
-                  {ready ? null : <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">Scrie ambele date ca să vezi raportul pe interval.</Text>}
+                  {ready ? null : <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">Scrie ambele date ca să vezi raportul pe interval.</Text>}
                 </View>
               ) : null}
               {report ? (
@@ -140,7 +140,7 @@ export default function ReportsScreen() {
                     <Text accessibilityRole="header" className="font-mb text-[16px] leading-[22px] text-foreground">
                       {shown.agents.title}
                     </Text>
-                    <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{shown.agents.note}</Text>
+                    <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{shown.agents.note}</Text>
                   </View>
                 </>
               )}

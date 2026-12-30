@@ -321,7 +321,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingLeft: 16,
   },
-  message: { flex: 1, fontSize: 14, lineHeight: 20, paddingVertical: 14, fontFamily: font.medium },
+  message: { flex: 1, fontSize: 14, lineHeight: 20, paddingVertical: 14, fontFamily: font.text },
   action: { height: 40, borderRadius: 20, overflow: "hidden", justifyContent: "center", paddingHorizontal: 12 },
-  actionLabel: { fontSize: 14, lineHeight: 20, fontFamily: font.bold, letterSpacing: 0.1 },
+  actionLabel: { fontSize: 14, lineHeight: 20, fontFamily: font.ui, letterSpacing: 0.1 },
 });

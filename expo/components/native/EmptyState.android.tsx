@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { useMaterial } from "@/lib/material";
 import { materialSymbol } from "@/lib/symbols";
-import { space, useThemeColors } from "@/lib/theme";
+import { space, useThemeColors, font } from "@/lib/theme";
 
 import { NativeHost } from "./NativeHost";
 import type { EmptyStateProps } from "./types";
@@ -64,6 +64,6 @@ export function EmptyState({ title, systemImage, description, action }: EmptySta
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 24, lineHeight: 32, fontWeight: "500", textAlign: "center" },
+  title: { fontSize: 24, lineHeight: 32, fontFamily: font.ui, textAlign: "center" },
   description: { marginTop: 8, maxWidth: 360, fontSize: 16, lineHeight: 24, textAlign: "center" },
 });

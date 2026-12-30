@@ -108,7 +108,7 @@ export default function GoalEditScreen() {
                 <Input value={draft.progress} onChangeText={(value) => set("progress", value)} accessibilityLabel="Progres manual" keyboardType="decimal-pad" placeholderTextColor={chrome.placeholder} className="bg-card text-[16px] leading-[22px]" />
               </Field>
             ) : null}
-            <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">Progresul se calculează din datele CRM pentru luna aleasă. {goals.webNote}</Text>
+            <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">Progresul se calculează din datele CRM pentru luna aleasă. {goals.webNote}</Text>
           </ScrollView>
           <View className="gap-[8px] border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
             {failed ? (

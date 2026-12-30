@@ -78,7 +78,7 @@ export default function AccountScreen() {
           <View className="flex-row items-center gap-[14px] rounded-[24px] border border-plate bg-plate p-[16px] dark:border-border">
             <Avatar name={profile.name} size={56} tone="brass" />
             <View className="min-w-0 flex-1">
-              <Text className="font-mx text-[20px] leading-[26px] tracking-[-0.4px] text-on-plate" numberOfLines={2}>
+              <Text className="font-mx tracking-[-0.5px] text-[20px] leading-[26px] text-on-plate" numberOfLines={2}>
                 {profile.name}
               </Text>
               {affiliation ? (
@@ -103,7 +103,7 @@ export default function AccountScreen() {
           <GroupLabel>Aspect</GroupLabel>
           <View className="gap-[8px] rounded-[20px] bg-card p-[12px]">
             <Segments label="Tema aplicației" radio ground="card" options={APPEARANCE_OPTIONS} value={appearance} onChange={setAppearance} />
-            <Text className="mx-[2px] font-m text-[13px] leading-[18px] text-muted-foreground">{APPEARANCE_HINT}</Text>
+            <Text className="mx-[2px] font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{APPEARANCE_HINT}</Text>
           </View>
         </View>
 

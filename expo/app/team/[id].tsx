@@ -81,7 +81,7 @@ export default function TeamMemberScreen() {
               <View className="flex-row items-center gap-[14px]">
                 <Avatar name={member.name} size={56} />
                 <View className="min-w-0 flex-1">
-                  <Text className="font-mx text-[20px] leading-[26px] tracking-[-0.3px] text-foreground">{member.name}</Text>
+                  <Text className="font-mx tracking-[-0.5px] text-[20px] leading-[26px] text-foreground">{member.name}</Text>
                   <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">
                     {member.subtitle} · în echipă din {contractDate(member.since, new Date())}
                   </Text>
@@ -126,7 +126,7 @@ function ContactRow({ icon, label, value, onPress, color }: { icon: "send" | "ph
     <Pressable accessibilityRole={onPress ? "button" : "text"} accessibilityLabel={`${label}: ${value ?? "lipsește"}`} disabled={!onPress} onPress={onPress} className="min-h-[56px] flex-row items-center gap-[12px] px-[16px] py-[8px] active:opacity-70">
       <Icon name={icon} size={20} color={color} weight={1.9} />
       <View className="min-w-0 flex-1">
-        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{label}</Text>
+        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{label}</Text>
         <Text className="font-ms text-[15px] leading-[21px] text-foreground">{value || "—"}</Text>
       </View>
     </Pressable>

@@ -100,7 +100,7 @@ export default function DevelopmentAllocateScreen() {
         ListHeaderComponent={
           <View className="gap-[8px] pb-[6px]">
             <SearchField value={q} onChangeText={setQ} placeholder="Titlu sau referință" accessibilityLabel="Caută anunțuri de alocat" />
-            <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{DEVELOPMENT_ALLOCATE_NOTE}</Text>
+            <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{DEVELOPMENT_ALLOCATE_NOTE}</Text>
           </View>
         }
         ListEmptyComponent={
@@ -141,7 +141,7 @@ export default function DevelopmentAllocateScreen() {
                 <Text className="font-ms text-[15px] leading-[20px] text-foreground" numberOfLines={2}>
                   {item.title}
                 </Text>
-                {item.reference ? <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{item.reference}</Text> : null}
+                {item.reference ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{item.reference}</Text> : null}
               </View>
             </Pressable>
           );

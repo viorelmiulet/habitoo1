@@ -165,7 +165,7 @@ export default function AgencySettingsScreen() {
                       </Field>
                     </View>
                   </View>
-                  <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{row.next}</Text>
+                  <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{row.next}</Text>
                 </View>
               ))}
             </AdminCard>

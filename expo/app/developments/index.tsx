@@ -153,7 +153,7 @@ export default function DevelopmentsScreen() {
             loadingMore ? (
               <ActivityIndicator className="py-[16px]" color={colors.mutedForeground} />
             ) : loaded && loaded.developments.length > 0 ? (
-              <Text className="pt-[16px] text-center font-m text-[13px] leading-[18px] text-muted-foreground">{loaded.webNote}</Text>
+              <Text className="pt-[16px] text-center font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{loaded.webNote}</Text>
             ) : undefined
           }
           renderItem={({ item, index }) => (

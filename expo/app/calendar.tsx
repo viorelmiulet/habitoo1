@@ -184,7 +184,7 @@ export default function CalendarScreen() {
                 futureDays
                 arrowLabels={ARROWS}
               />
-              <Text accessibilityRole="header" className="mt-item px-margin font-mx text-[20px] leading-[26px]">
+              <Text accessibilityRole="header" className="mt-item px-margin font-mx tracking-[-0.5px] text-[20px] leading-[26px]">
                 {dayName(selectedDate, now)}
               </Text>
             </View>

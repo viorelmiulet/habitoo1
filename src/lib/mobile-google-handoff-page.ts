@@ -123,18 +123,18 @@ export const HANDOFF_PAGE_SCRIPT = `(function () {
 const STYLE = `
 :root{color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;min-height:100svh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0E1E2B;color:#0E1E2B;font-family:Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100svh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0E1E2B;color:#0E1E2B;font-family:Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 main{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:28px 24px}
-.brand{font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#8A6324;margin:0 0 20px}
+.brand{font-size:13px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#8A6324;margin:0 0 20px}
 h1{font-size:22px;line-height:28px;margin:0 0 8px}
 p{font-size:16px;line-height:24px;margin:0 0 16px;color:#3B4A57}
-.email{font-weight:700;color:#0E1E2B;overflow-wrap:anywhere}
-.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border:0;border-radius:14px;background:#0E1E2B;color:#fff;font:inherit;font-size:18px;font-weight:700;text-decoration:none;cursor:pointer;padding:12px 16px}
+.email{font-weight:600;color:#0E1E2B;overflow-wrap:anywhere}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border:0;border-radius:14px;background:#0E1E2B;color:#fff;font:inherit;font-size:18px;font-weight:600;text-decoration:none;cursor:pointer;padding:12px 16px}
 .btn:active{opacity:.85}
 .quiet{display:block;width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:#8A6324;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
 .code{margin-top:20px;padding:16px;border-radius:14px;background:#F6EEDF}
 .code p{margin:0 0 8px;font-size:15px;line-height:22px;color:#0E1E2B}
-.short{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:32px;line-height:40px;font-weight:700;letter-spacing:.08em;text-align:center;color:#0E1E2B;user-select:all}
+.short{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:32px;line-height:40px;font-weight:600;letter-spacing:.08em;text-align:center;color:#0E1E2B;user-select:all}
 [hidden]{display:none!important}
 `;
 

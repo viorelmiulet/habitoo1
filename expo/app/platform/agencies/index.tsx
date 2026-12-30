@@ -74,7 +74,7 @@ function AgencyCard({ agency }: { agency: PlatformAgencyRow }) {
         {agency.plan}
         {agency.place ? ` · ${agency.place}` : ""}
       </Text>
-      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{agency.validity}</Text>
+      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{agency.validity}</Text>
     </Pressable>
   );
 }

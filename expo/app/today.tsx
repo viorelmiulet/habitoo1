@@ -126,7 +126,7 @@ function NextPlate({ viewing, now }: { viewing: Viewing; now: Date }) {
           <Text className="font-ms text-[13px] leading-[18px] text-brass">{soonLabel(viewing.at, now)}</Text>
         </View>
         <View className="flex-row items-center gap-[14px]">
-          <Text className="font-mx text-[42px] leading-[46px] tracking-[-1.26px] text-brass" style={TABULAR}>
+          <Text className="font-mx tracking-[-1.05px] text-[42px] leading-[46px] text-brass" style={TABULAR}>
             {clock(viewing.at)}
           </Text>
           <View className="min-w-0 flex-1">
@@ -210,7 +210,7 @@ function AgendaRow({ viewing, onToggle }: { viewing: Viewing; onToggle: () => vo
             {place(viewing)}
           </Text>
           {person ? (
-            <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+            <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
               vizionare cu {person.name}
             </Text>
           ) : null}
@@ -252,7 +252,7 @@ function WaitingRowView({ row }: { row: WaitingRow }) {
           {row.title}
         </Text>
         {row.subtitle ? (
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
             {row.subtitle}
           </Text>
         ) : null}

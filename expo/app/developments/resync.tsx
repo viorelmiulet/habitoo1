@@ -66,7 +66,7 @@ export default function DevelopmentsResyncScreen() {
               <Text className="font-m text-[15px] leading-[21px] text-muted-foreground">{view.description}</Text>
               {view.message ? (
                 <View accessibilityLiveRegion="polite" className="rounded-[18px] bg-card p-[16px]">
-                  <Text accessibilityRole="header" className="font-mx text-[18px] leading-[24px] tracking-[-0.2px] text-foreground">
+                  <Text accessibilityRole="header" className="font-mx text-[18px] leading-[24px] text-foreground">
                     {view.message}
                   </Text>
                   {view.started ? <Text className="mt-[4px] font-m text-[14px] leading-[20px] text-muted-foreground">{DEVELOPMENT_BACKGROUND_NOTE}</Text> : null}
@@ -79,7 +79,7 @@ export default function DevelopmentsResyncScreen() {
                   </Text>
                   {row.lines.map((line) => (
                     <View key={line.label} className="gap-[1px]">
-                      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground">{line.label}</Text>
+                      <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{line.label}</Text>
                       <Text className="font-ms text-[15px] leading-[21px] text-foreground">{line.value}</Text>
                     </View>
                   ))}

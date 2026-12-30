@@ -57,7 +57,7 @@ export function RoleGate({ signedIn }: { signedIn: boolean }) {
         </View>
       ) : (
         <View accessibilityRole="alert" className="mt-[24px] gap-[6px] rounded-[22px] bg-card p-[18px]">
-          <Text accessibilityRole="header" className="font-mx text-[20px] leading-[26px] text-foreground">
+          <Text accessibilityRole="header" className="font-mx tracking-[-0.5px] text-[20px] leading-[26px] text-foreground">
             {GATE_FAILED_TITLE}
           </Text>
           <Text className="font-m text-[15px] leading-[21px] text-muted-foreground">{store.problem ?? GATE_FAILED_FALLBACK}</Text>

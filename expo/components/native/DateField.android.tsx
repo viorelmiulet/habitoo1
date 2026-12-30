@@ -96,5 +96,5 @@ export function DateField({ label, value, onChange, mode = "date" }: DateFieldPr
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 48 },
-  label: { flexShrink: 1, fontSize: 16, lineHeight: 24, fontFamily: font.medium },
+  label: { flexShrink: 1, fontSize: 16, lineHeight: 24, fontFamily: font.text },
 });

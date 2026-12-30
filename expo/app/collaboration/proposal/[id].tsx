@@ -99,7 +99,7 @@ export default function CollaborationProposalScreen() {
     <View className="gap-[16px] pb-[14px]">
       <View className="gap-[6px]">
         <CollabStatus label={thread.statusLabel} tone={thread.statusTone} />
-        <Text accessibilityRole="header" className="font-mx text-[22px] leading-[28px] tracking-[-0.44px] text-foreground">
+        <Text accessibilityRole="header" className="font-mx tracking-[-0.55px] text-[22px] leading-[28px] text-foreground">
           {thread.propertyTitle}
         </Text>
         <Text className="font-m text-[15px] leading-[21px] text-muted-foreground">{[collabPrice(thread.propertyPrice, thread.propertyCurrency), thread.propertyCity].filter(Boolean).join(", ")}</Text>
@@ -154,7 +154,7 @@ export default function CollaborationProposalScreen() {
             ListEmptyComponent={<Text className="font-m text-[15px] leading-[21px] text-muted-foreground">Niciun mesaj încă. Scrie primul mesaj ca să stabiliți detaliile, de exemplu o vizionare.</Text>}
             renderItem={({ item }) => (
               <View className={item.mine ? "items-end" : "items-start"}>
-                <Text className="font-m text-[12px] leading-[16px] text-muted-foreground">
+                <Text className="font-m dark:font-ms text-[12px] leading-[16px] text-muted-foreground">
                   {item.mine ? "Tu" : (item.senderName ?? "Utilizator")} · {item.agencyName} · {collabTime(item.createdAt, now)}
                 </Text>
                 <View className={cn("mt-[4px] max-w-[85%] rounded-[16px] px-[14px] py-[10px]", item.mine ? "bg-primary" : "bg-card")}>

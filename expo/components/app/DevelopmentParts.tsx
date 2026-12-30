@@ -29,11 +29,11 @@ export function DevelopmentCard({ development, onPress }: { development: Develop
     >
       <Photo url={development.photoUrl} flat label={development.photoUrl ? "Fotografia ansamblului" : "Ansamblu fără fotografie"} style={{ width: 104, height: 104, borderRadius: 12 }} />
       <View className="min-w-0 flex-1 gap-[2px]">
-        <Text className="font-mx text-[17px] leading-[23px] tracking-[-0.2px] text-foreground" numberOfLines={2}>
+        <Text className="font-mx text-[17px] leading-[23px] text-foreground" numberOfLines={2}>
           {development.name}
         </Text>
         {development.place ? (
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
             {development.place}
           </Text>
         ) : null}
@@ -41,7 +41,7 @@ export function DevelopmentCard({ development, onPress }: { development: Develop
           {units}
         </Text>
         {development.price ? (
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
             {development.price}
           </Text>
         ) : null}
@@ -68,7 +68,7 @@ export function UnitRow({ unit, onPress }: { unit: DevelopmentUnit; onPress: () 
           {unit.title}
         </Text>
         {unit.facts ? (
-          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+          <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
             {unit.facts}
           </Text>
         ) : null}
@@ -77,7 +77,7 @@ export function UnitRow({ unit, onPress }: { unit: DevelopmentUnit; onPress: () 
             {unit.price}
           </Text>
         ) : null}
-        <Text className="font-m text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+        <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
           {unit.publication}
         </Text>
         <View className="mt-[4px] flex-row flex-wrap items-center gap-[6px]">
@@ -113,7 +113,7 @@ export function JobCard({ job }: { job: DevelopmentJob }) {
       {job.running ? <ProgressBar value={jobProgress(job)} label={job.line} /> : null}
       {job.error ? <Text className="font-m text-[14px] leading-[20px] text-destructive">{job.error}</Text> : null}
       {job.details.map((detail, i) => (
-        <Text key={`${i}-${detail}`} selectable className="font-m text-[13px] leading-[18px] text-muted-foreground">
+        <Text key={`${i}-${detail}`} selectable className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">
           {detail}
         </Text>
       ))}

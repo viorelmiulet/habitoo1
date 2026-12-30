@@ -182,11 +182,11 @@ describe("WB4 — aceleași reguli de formă în ambele teme", () => {
     expect(rule('html.app-ui [data-slot="badge"][data-variant="default"]')).toContain("background-color: var(--gold); color: #0e1e2b;");
   });
 
-  it("capul de tabel nu mai are litere mari spațiate, iar titlurile de card au grosimea 800", () => {
+  it("capul de tabel nu mai are litere mari spațiate, iar titlurile de card au grosimea de etichetă (FN1: 500)", () => {
     const head = rule("html.app-ui thead th");
     expect(head).toContain("text-transform: none");
     expect(head).toContain("letter-spacing: 0");
-    expect(rule('html.app-ui :is([data-slot="card-title"]')).toContain("font-weight: 800");
+    expect(rule('html.app-ui :is([data-slot="card-title"]')).toContain("font-weight: var(--fw-ui)");
     expect(rule("html.app-ui body")).toContain("font-size: 15px");
   });
 
