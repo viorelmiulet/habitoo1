@@ -109,7 +109,7 @@ function AppLayout() {
   );
 
   return (
-    <HabiLookProvider look={user.habi.look}>
+    <HabiLookProvider look={user.habi.look} name={user.habi.name}>
     <AppShell user={user} groups={groups} variant="agency">
       {user.role === "agency_admin" && !user.impersonation && user.organization?.ai_enabled ? <AiCreditsBanner /> : null}
       <PageTransition pageKey={pathname}><Outlet /></PageTransition>

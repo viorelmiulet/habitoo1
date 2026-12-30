@@ -70,23 +70,64 @@ export function randomHabiLook(random: () => number = Math.random): HabiLook {
   return { m: pick(HABI_MODEL_KEYS), c: pick(HABI_COLOR_KEYS), f: random() < 0.5 ? "d" : "l" };
 }
 
+/**
+ * NU1 — numele asistentului. Gol înseamnă „Habi”. Regulile sunt aceleași în baza de date (constrângerea
+ * `user_habi_looks_name_check`), pe server și pe ecran: 2–16 caractere după tăierea spațiilor de la capete,
+ * doar litere (și cu diacritice), spațiu sau cratimă, prima fiind o literă.
+ */
+export const HABI_DEFAULT_NAME = "Habi";
+export const HABI_NAME_MIN = 2;
+export const HABI_NAME_MAX = 16;
+export const HABI_NAME_SUGGESTIONS = [HABI_DEFAULT_NAME, "Max", "Sofia", "Robi"] as const;
+export const HABI_NAME_ERRORS = {
+  short: "Scrie cel puțin 2 litere.",
+  long: "Cel mult 16 caractere.",
+  letters: "Folosește doar litere, spațiu sau cratimă.",
+} as const;
+const HABI_NAME_SHAPE = /^\p{L}[\p{L} -]*$/u;
+
+export type HabiNameCheck = { ok: true; name: string } | { ok: false; error: string };
+
+/** Numele scris de utilizator → numele salvat, sau mesajul de sub câmp. */
+export function checkHabiName(input: unknown): HabiNameCheck {
+  const name = typeof input === "string" ? input.normalize("NFC").trim() : "";
+  const length = [...name].length;
+  if (length < HABI_NAME_MIN) return { ok: false, error: HABI_NAME_ERRORS.short };
+  if (!HABI_NAME_SHAPE.test(name)) return { ok: false, error: HABI_NAME_ERRORS.letters };
+  if (length > HABI_NAME_MAX) return { ok: false, error: HABI_NAME_ERRORS.long };
+  return { ok: true, name };
+}
+
+/** Singurul loc care dă numele: o valoare lipsă, goală sau nevalidă înseamnă „Habi”. */
+export function habiNameOr(input: unknown): string {
+  const check = checkHabiName(input);
+  return check.ok ? check.name : HABI_DEFAULT_NAME;
+}
+
+/** Ce se scrie în coloana `name`: `null` pentru „Habi”, ca numele standard să nu ocupe un rând anume. */
+export function habiNameColumn(name: string): string | null {
+  return name === HABI_DEFAULT_NAME ? null : name;
+}
+
 /** Ce știe platforma despre alegerea utilizatorului conectat. */
 export type HabiChoice = {
   look: HabiLook;
+  /** Numele ales; „Habi” când nu a ales unul. */
+  name: string;
   /** Utilizatorul a răspuns deja la „Alege-ți asistentul” (a ales sau a amânat). */
   asked: boolean;
   /** Momentul alegerii, sau `null` când nu a ales nimic. */
   chosenAt: string | null;
 };
 
-export const HABI_NO_CHOICE: HabiChoice = { look: HABI_STANDARD, asked: false, chosenAt: null };
+export const HABI_NO_CHOICE: HabiChoice = { look: HABI_STANDARD, name: HABI_DEFAULT_NAME, asked: false, chosenAt: null };
 /** Când alegerea nu se poate citi (eroare, acces temporar în contul altcuiva): standard și fără întrebare. */
-export const HABI_SILENT: HabiChoice = { look: HABI_STANDARD, asked: true, chosenAt: null };
+export const HABI_SILENT: HabiChoice = { look: HABI_STANDARD, name: HABI_DEFAULT_NAME, asked: true, chosenAt: null };
 
 /** Rândul din baza de date → alegerea afișată. Fără rând: nu a fost întrebat încă. */
-export function habiChoiceFromRow(row: { model?: unknown; color?: unknown; face?: unknown; chosen_at?: unknown } | null | undefined): HabiChoice {
+export function habiChoiceFromRow(row: { model?: unknown; color?: unknown; face?: unknown; name?: unknown; chosen_at?: unknown } | null | undefined): HabiChoice {
   if (!row) return HABI_NO_CHOICE;
-  return { look: habiLookOr(row), asked: true, chosenAt: typeof row.chosen_at === "string" ? row.chosen_at : null };
+  return { look: habiLookOr(row), name: habiNameOr(row.name), asked: true, chosenAt: typeof row.chosen_at === "string" ? row.chosen_at : null };
 }
 
 /** Pagina pe care apare întrebarea: numai Acasă, ca un link deschis direct să nu fie întrerupt. */
@@ -112,10 +153,14 @@ export function mustChooseHabi(input: {
   return input.pathname.replace(/\/+$/, "") === HABI_CHOOSE_PATH;
 }
 
-/** Ce trimite interfața la salvare: alegerea, „standard” sau „mai târziu”. */
+/**
+ * Ce trimite interfața la salvare: alegerea, „standard” sau „mai târziu”.
+ * `name` lipsă = numele salvat rămâne (aplicația de telefon instalată nu îl trimite); `null` = din nou „Habi”;
+ * un text = numele nou, deja verificat cu `checkHabiName`.
+ */
 export type HabiSaveInput =
-  | { kind: "look"; look: HabiLook; first: boolean }
-  | { kind: "standard" }
+  | { kind: "look"; look: HabiLook; first: boolean; name?: string | null }
+  | { kind: "standard"; name?: string | null }
   | { kind: "later" };
 
 /** Cheia locală care ține minte răspunsul când salvarea nu a reușit, ca întrebarea să nu se repete pe acest dispozitiv. */

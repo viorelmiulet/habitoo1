@@ -16228,6 +16228,9 @@
               },
               "asked": {
                 "type": "boolean"
+              },
+              "name": {
+                "type": "string"
               }
             },
             "required": [
@@ -28164,7 +28167,7 @@
       "method": "POST",
       "path": "/api/public/mobile/habi-look",
       "file": "src/routes/api/public/mobile/habi-look.ts",
-      "summary": "Salvează cum arată Habi pentru utilizatorul conectat: o alegere din listă, standard sau „mai târziu”.",
+      "summary": "Salvează cum arată Habi pentru utilizatorul conectat: o alegere din listă, standard sau „mai târziu”; opțional, și numele lui.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -28211,6 +28214,16 @@
           },
           "first": {
             "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -28233,6 +28246,9 @@
           },
           "asked": {
             "type": "boolean"
+          },
+          "name": {
+            "type": "string"
           }
         },
         "required": [
@@ -33543,7 +33559,7 @@
     "src/lib/announcements/worker.server.ts": "sha256:c1339e181d90a2db3f9f1328b7470b6d0c095d9c52806657bac946f2990a6def",
     "src/lib/api-auth.server.ts": "sha256:c12e6943f3a7e396340aff50f630e1f78ec789352ce58ed69c778f0b11e953cc",
     "src/lib/api-route.ts": "sha256:8e20d4030486978970ab357c1ae12f2abd2bd53694f90494a846efa34e00894f",
-    "src/lib/api-schemas/mobile-habi-look.ts": "sha256:4ac7990c1fdb4cbe5b9787a1410995f5990aabde3a89bd026602e3c9589e48d4",
+    "src/lib/api-schemas/mobile-habi-look.ts": "sha256:cb084ccb696028aba003463072bc490622541c0bb032b260c057a882fd7eb0ce",
     "src/lib/api-schemas/mobile-habi-tour.ts": "sha256:269409d0efb6663e6316842212eefd566811de0f90699ae78c79fa6c54f01dff",
     "src/lib/api-schemas/mobile-platform-admin.ts": "sha256:4deff4cfce2c55e1fbb6955fdf4eaa93ce9340a70f35fede36a4346337683000",
     "src/lib/api-schemas/mobile-platform.ts": "sha256:0e78f995e4375c99ea878066e2e4dc5e2e796f5edea95fb6b51bc6e13c4c7caf",
@@ -33587,8 +33603,8 @@
     "src/lib/format.ts": "sha256:7a17a98b6fc9d4dd4e83e6494046e2863b6a09538d1f81ffc1744e12f11e858e",
     "src/lib/geo.ts": "sha256:2653f3260d5e884475ec8fbac58bef50b3d43483f705be17ca39031a26862f35",
     "src/lib/gmail/gmail-workspace.server.ts": "sha256:b9c5cfcef9b7bd3ec72e5d08ec2681cc6fc7269793406850d316aa57282d1696",
-    "src/lib/habi/habi-look.server.ts": "sha256:125d63633ed8f993de1fe65ba5e56126301983a36644b1d46278194fa7e4063d",
-    "src/lib/habi/habi-look.ts": "sha256:f02987b4ba3c0869447bc5e0c8132c9b4ebe312365cb34d8d88a012882c25378",
+    "src/lib/habi/habi-look.server.ts": "sha256:d9ffea0cd0f9a97f5c6f48c8782ef597c048693687aa3a23df1fd51d9e497fe6",
+    "src/lib/habi/habi-look.ts": "sha256:4dd9828ca422c91dcade5f56e66b2722a5fd0f415c53c8e9ae2c7ab80202d5fe",
     "src/lib/habi/habi-standalone.tsx": "sha256:4d12a1f858f67bf9c2a46fb9bb0484445fb0b43dbc6e492a215619e016e213b4",
     "src/lib/host-policy.ts": "sha256:3af35630bc2038476e9138cce267ecea171b3941fe4ef0232dbfb2533f602c07",
     "src/lib/host.ts": "sha256:ed0303aa876b944a0ded34442537cca8e3a9cf9cd186ab4a8b20fa14ee3c3ebf",
@@ -33640,7 +33656,7 @@
     "src/lib/mobile-developments.server.ts": "sha256:dcdd10853bf5063923aa5219fd3c223b18527e27b13b61c23e6e40cbf6c2a098",
     "src/lib/mobile-google-handoff.server.ts": "sha256:a7addd042e73d7ef698ef8c6d8728406c5a34ae04c2be4536367c8bd152a76d1",
     "src/lib/mobile-google-handoff.ts": "sha256:a0da264af49b7d79e73fec67729b50604dca555baa82becbd18c83e828775c9d",
-    "src/lib/mobile-habi-look.ts": "sha256:73bb2bcd801ee041efbcff854c575152df85ad3a154a210b362f561a7fb701f2",
+    "src/lib/mobile-habi-look.ts": "sha256:f4271dce01c6e40fb99e4669404d195fe132ee9f782b30e1f141c32984f01295",
     "src/lib/mobile-habi-tour.ts": "sha256:b8d10b5d4d2c32fe93518778fbebfc7ee5e642da63ad1e6285c948af5b7943ee",
     "src/lib/mobile-habi.server.ts": "sha256:c0fcc01d393efc23c3ed1cdb98c82849607ab20957ab1ffd3a8e3bcc690c8f0a",
     "src/lib/mobile-habi.ts": "sha256:65a6d81f616ab6b16e142633e906486e10c39d34f3411eced6d52c7b325bb467",
@@ -33987,7 +34003,7 @@
     "src/routes/api/public/mobile/floor-plans.upload.ts": "sha256:f5537ba59f23b161b99d01b5c0d563072d141eb3aba99370f9350bc1df600fea",
     "src/routes/api/public/mobile/goals.ts": "sha256:5175cd88918641c0e8a183a2acbd055419d1d59a8e13b9734b04883f5426d038",
     "src/routes/api/public/mobile/google-sign-in.ts": "sha256:2ad8d02a4a2c1a5e7222ad8147da0cd036ce5be7bb0b4e432a61845bde807e3a",
-    "src/routes/api/public/mobile/habi-look.ts": "sha256:99464c2bafe4b90388c9179729b865385d38a522ec0930c1267cbb0d0a0c562c",
+    "src/routes/api/public/mobile/habi-look.ts": "sha256:bf09223b29ddff0a7298e09a706a3d8d1c96b436c526dac1073fdb236e6cf2e0",
     "src/routes/api/public/mobile/habi-tour.ts": "sha256:6ebf3e7e8ae2ae5d8a793a228d40158167d5ef0b444079b8f8268fcee5318529",
     "src/routes/api/public/mobile/habi.conversation.ts": "sha256:b0b5d679035c56e5f73dc339c3d6b6ed9a4d7dae0590271fd88731150107451f",
     "src/routes/api/public/mobile/habi.decision.ts": "sha256:fa3c7e4b56b56b410613e87bb9d68fd6934cbd13b1430f8ca6f4438d72caa925",

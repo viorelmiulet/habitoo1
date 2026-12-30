@@ -115,7 +115,7 @@ export async function fetchCurrentUser(): Promise<CurrentUser | null> {
         .eq("user_id", user.id)
         .maybeSingle(),
       // Citită odată cu utilizatorul, ca bula și meniul să nu arate întâi robotul standard.
-      supabase.from("user_habi_looks").select("model, color, face, chosen_at").eq("user_id", user.id).maybeSingle(),
+      supabase.from("user_habi_looks").select("model, color, face, name, chosen_at").eq("user_id", user.id).maybeSingle(),
     ]);
 
   let organization: Tables<"organizations"> | null = null;

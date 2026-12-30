@@ -447,7 +447,10 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
   // De aici înainte întrebarea este salvată: orice s-ar întâmpla, primește un răspuns sau o eroare vizibilă în conversație.
   try {
     // Partea neschimbată a cererii: instrucțiunile și declarațiile instrumentelor, aceleași la orice întrebare.
-    const system = buildAiSystemPrompt(firstToolset.declarations, helpTopicLines);
+    // Numele ales de utilizator pentru asistent, citit din rândul lui și verificat din nou; la orice eroare, „Habi”.
+    const { readHabiName } = await import("@/lib/habi/habi-look.server");
+    const assistantName = await readHabiName(admin as never, actor.userId).catch(() => undefined);
+    const system = buildAiSystemPrompt(firstToolset.declarations, helpTopicLines, assistantName);
     const presetData: AiPresetData | null = presetRead ? { tool: presetRead.tool, data: presetRead.data } : null;
     if (presetRead) tracer.record("tool", presetRead.tool, { latencyMs: presetRead.record.durationMs, details: { summary: presetRead.record.summary, preset: request.preset } });
 

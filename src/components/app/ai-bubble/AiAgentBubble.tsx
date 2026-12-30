@@ -7,7 +7,7 @@ import { useLocation } from "@tanstack/react-router";
 import { useAiFeatures } from "@/hooks/use-ai-features";
 import { assistantPageContext, isLegacyAssistantPath } from "@/lib/ai/assistant/assistant";
 import { AiAssistantPanel } from "./AiAssistantPanel";
-import { MyHabi } from "@/components/habi/habi-look-context";
+import { MyHabi, useHabiCopy } from "@/components/habi/habi-look-context";
 import { bubbleLift, measureBars } from "./bubble-lift";
 import { assistantShown, readAssistantSeen, rememberAssistantSeen } from "./assistant-shown";
 import { useHabiHint, useHabiTourActive } from "@/components/app/habi-tour/tour-store";
@@ -21,6 +21,7 @@ export function resetHabiGreeting() {
 }
 
 export function AiAgentBubble({ owner }: { /** Utilizatorul conectat; ține minte ultimul răspuns al agenției. */ owner?: string | null }) {
+  const habiCopy = useHabiCopy();
   const location = useLocation();
   const ai = useAiFeatures();
   const open = useAssistantOpen();
@@ -106,7 +107,7 @@ export function AiAgentBubble({ owner }: { /** Utilizatorul conectat; ține mint
       <button
         type="button"
         data-testid="ai-agent-bubble"
-        aria-label="Deschide Habi – asistentul AI"
+        aria-label={habiCopy.open}
         aria-haspopup="dialog"
         aria-expanded={open}
         data-open={open ? "true" : "false"}

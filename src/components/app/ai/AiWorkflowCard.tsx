@@ -4,6 +4,7 @@
  * Agentul propune o citire, fluxul se suspendă, iar utilizatorul aprobă sau
  * respinge. Starea este salvată pe server, deci rămâne intactă la reîncărcare.
  */
+import { useHabiCopy } from "@/components/habi/habi-look-context";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -26,6 +27,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export function AiWorkflowCard({ propertyId = null }: { propertyId?: string | null }) {
+  const habiCopy = useHabiCopy();
   const queryClient = useQueryClient();
   const fetchRuns = useServerFn(listAiWorkflows);
   const start = useServerFn(startAiWorkflow);
@@ -67,7 +69,7 @@ export function AiWorkflowCard({ propertyId = null }: { propertyId?: string | nu
       <CardHeader>
         <CardTitle className="text-base">Flux cu aprobare</CardTitle>
         <CardDescription>
-          Habi – asistentul AI propune ce date să citească, iar tu aprobi înainte de execuție. Fluxul se
+          {habiCopy.workflow} Fluxul se
           reia din același punct chiar dacă închizi pagina.
         </CardDescription>
       </CardHeader>

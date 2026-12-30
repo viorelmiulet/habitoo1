@@ -10,14 +10,14 @@ export const Route = createFileRoute("/api/public/mobile/habi-look")({
     handlers: apiHandlers(
       apiPost({
         name: "saveMobileHabiLook",
-        summary: "Salvează cum arată Habi pentru utilizatorul conectat: o alegere din listă, standard sau „mai târziu”.",
+        summary: "Salvează cum arată Habi pentru utilizatorul conectat: o alegere din listă, standard sau „mai târziu”; opțional, și numele lui.",
         input: MobileHabiSave,
         output: MobileHabi,
         handler: async ({ input, supabase, userId }) => {
-          const save = mobileHabiSave(input);
-          if (!save) throw apiError(400, "Alege un model, o culoare și o față din listă.");
+          const result = mobileHabiSave(input);
+          if (!result.ok) throw apiError(400, result.error);
           // Rândul scris este al celui conectat (clientul lui, sub RLS); aceeași funcție ca pe site.
-          return mobileHabi(await saveHabiChoice(supabase, userId, save));
+          return mobileHabi(await saveHabiChoice(supabase, userId, result.save));
         },
       }),
     ),

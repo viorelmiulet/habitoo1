@@ -15015,6 +15015,7 @@ export type Database = {
           color: string | null
           face: string | null
           model: string | null
+          name: string | null
           user_id: string
         }
         ComputedFields: never
@@ -15023,6 +15024,7 @@ export type Database = {
           color?: string | null
           face?: string | null
           model?: string | null
+          name?: string | null
           user_id: string
         }
         Update: {
@@ -15030,6 +15032,7 @@ export type Database = {
           color?: string | null
           face?: string | null
           model?: string | null
+          name?: string | null
           user_id?: string
         }
         Relationships: [

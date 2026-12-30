@@ -13,7 +13,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import type { CurrentUser } from "@/hooks/use-session";
 import { useAiFeatures } from "@/hooks/use-ai-features";
-import { MyHabi } from "@/components/habi/habi-look-context";
+import { MyHabi, useHabiNamed } from "@/components/habi/habi-look-context";
 import { setAssistantOpen, useAssistantAvailable, useAssistantOpen } from "@/components/app/ai-bubble/assistant-store";
 import {
   GUIDE_CONTEXT_EVENT,
@@ -73,6 +73,7 @@ function bringIntoView(el: HTMLElement) {
 export function OnboardingTourProvider({ user, children, closeMenu }: {
   user: CurrentUser; children: React.ReactNode; openMenu?: () => void; closeMenu: () => void;
 }) {
+  const named = useHabiNamed();
   const { pathname } = useLocation();
   // Cadrul dă o funcție nouă la fiecare desenare; ținută într-o referință, efectele ghidului nu repornesc.
   const menu = useRef(closeMenu);
@@ -391,8 +392,8 @@ export function OnboardingTourProvider({ user, children, closeMenu }: {
                   </span>
                 </small>
                 <button type="button" className="tr-x" aria-label={run.fromTour ? tourCopy.stop : tourCopy.pageStop} onClick={() => close(false, "stopped")}>×</button>
-                <h2 id={titleId}>{step.title}</h2>
-                <p id={textId}>{step.text}</p>
+                <h2 id={titleId}>{named(step.title)}</h2>
+                <p id={textId}>{named(step.text)}</p>
                 {ask.kind === "form" ? (
                   <form className="tr-ask" onSubmit={(event) => void asking.submit(event)}>
                     <input name="q" aria-label={tourCopy.askLabel} placeholder={tourCopy.askHint} maxLength={500} autoComplete="off" />

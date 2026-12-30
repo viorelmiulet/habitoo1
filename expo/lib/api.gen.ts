@@ -3299,6 +3299,7 @@ export interface GetMobileProfileOutput {
     c: string;
     f: string;
     asked: boolean;
+    name?: string;
   };
 }
 /** Agentul autentificat și agenția lui. */
@@ -5767,14 +5768,16 @@ export interface SaveMobileHabiLookInput {
   c?: "aur" | "vio" | "alb" | "tur" | "ver" | "cor" | "roz" | "gri";
   f?: "d" | "l";
   first?: boolean;
+  name?: string | null;
 }
 export interface SaveMobileHabiLookOutput {
   m: string;
   c: string;
   f: string;
   asked: boolean;
+  name?: string;
 }
-/** Salvează cum arată Habi pentru utilizatorul conectat: o alegere din listă, standard sau „mai târziu”. */
+/** Salvează cum arată Habi pentru utilizatorul conectat: o alegere din listă, standard sau „mai târziu”; opțional, și numele lui. */
 export function saveMobileHabiLook(input: SaveMobileHabiLookInput): Promise<SaveMobileHabiLookOutput> {
   return api.post<SaveMobileHabiLookOutput>(`/api/public/mobile/habi-look`, input);
 }

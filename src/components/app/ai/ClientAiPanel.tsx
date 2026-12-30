@@ -1,3 +1,4 @@
+import { useHabiCopy } from "@/components/habi/habi-look-context";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { VoiceWave } from "@/components/motion";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,6 +20,7 @@ import type { AnalyzedCall, ClientEntity } from "@/lib/ai/client-assist/schema";
 
 type ActivityDraft = { kind: "call" | "followup"; title: string; description: string; status: "done" | "planned"; startsAt?: Date };
 export function ClientAiPanel({ entity }: { entity: ClientEntity }) {
+  const habiCopy = useHabiCopy();
   const { isEnabled, isLoading } = useAiFeatures();
   const { data: user } = useCurrentUser();
   const qc = useQueryClient();
@@ -107,7 +109,7 @@ export function ClientAiPanel({ entity }: { entity: ClientEntity }) {
   if (!enabled) return null;
   return <section aria-label="Client AI" className="space-y-4 border-y border-border py-4">
     <div className="flex flex-wrap items-center gap-2">
-      <Sparkles className="size-4 text-primary" aria-hidden /><h2 className="text-sm font-semibold">Habi – asistentul AI</h2>
+      <Sparkles className="size-4 text-primary" aria-hidden /><h2 className="text-sm font-semibold">{habiCopy.full}</h2>
       {entity.kind === "contact" && <Button size="sm" variant="outline" disabled={summaryMutation.isPending} onClick={() => summaryMutation.mutate()}>{summary ? <RefreshCw className="size-4" /> : <Sparkles className="size-4" />}{summaryMutation.isPending ? "Se pregătește…" : summary ? "Reîmprospătează rezumatul" : "Rezumatul clientului"}</Button>}
       <Button size="sm" title="Notiță dictată — maximum 2 minute" variant={recording ? "destructive" : "outline"} disabled={busy || recordStarting} onClick={() => { void (recording ? finishRecording() : startRecording()); }}>{recording ? <Square className="size-4" /> : <Mic className="size-4" />}{busy ? "Se transcrie…" : recording ? "Oprește și transcrie" : "Dictează notița de apel"}</Button>
       {recording && <VoiceWave getLevel={micLevel} className="text-destructive" />}

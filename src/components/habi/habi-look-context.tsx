@@ -2,14 +2,39 @@
  * HB2 — Habi ales de utilizatorul conectat, dat platformei printr-un singur context.
  * În afara platformei (site-ul public) nu există furnizor, deci acolo Habi este mereu cel standard.
  */
-import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
-import { HABI_STANDARD, type HabiLook } from "@/lib/habi/habi-look";
+import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { HABI_DEFAULT_NAME, HABI_STANDARD, habiNameOr, type HabiLook } from "@/lib/habi/habi-look";
+import { habiCopy, habiNamed, type HabiCopy } from "@/lib/habi/habi-texts";
 import { Habi } from "./Habi";
 
 const HabiLookContext = createContext<HabiLook>(HABI_STANDARD);
 
-export function HabiLookProvider({ look, children }: { look: HabiLook; children: ReactNode }) {
-  return <HabiLookContext.Provider value={look}>{children}</HabiLookContext.Provider>;
+const HabiNameContext = createContext<string>(HABI_DEFAULT_NAME);
+
+/** `name` lipsă înseamnă „Habi”; valoarea este verificată din nou aici, ca nimic nevalid să nu ajungă pe ecran. */
+export function HabiLookProvider({ look, name, children }: { look: HabiLook; name?: string | undefined; children: ReactNode }) {
+  return (
+    <HabiLookContext.Provider value={look}>
+      <HabiNameContext.Provider value={habiNameOr(name)}>{children}</HabiNameContext.Provider>
+    </HabiLookContext.Provider>
+  );
+}
+
+/** NU1 — numele asistentului pentru utilizatorul conectat: singurul loc din care îl iau ecranele platformei. */
+export function useHabiName(): string {
+  return useContext(HabiNameContext);
+}
+
+/** Textele platformei cu numele ales (`HABI_COPY`). */
+export function useHabiCopy(): HabiCopy {
+  const name = useHabiName();
+  return useMemo(() => habiCopy(name), [name]);
+}
+
+/** Pune numele ales într-un text scris de noi (tur, ghiduri, mesaje fixe). */
+export function useHabiNamed(): (text: string) => string {
+  const name = useHabiName();
+  return useCallback((text: string) => habiNamed(text, name), [name]);
 }
 
 export function useHabiLook(): HabiLook {

@@ -30,7 +30,8 @@ import {
   managerApprovalView,
 } from "@/components/app/ai/AssistantApprovalCard";
 import { LISTING_CHECK_EVENT } from "@/components/app/listing-check-event";
-import { MyHabi } from "@/components/habi/habi-look-context";
+import { habiNamedFixed } from "@/lib/habi/habi-texts";
+import { MyHabi, useHabiCopy, useHabiNamed, useHabiName } from "@/components/habi/habi-look-context";
 import type { HabiState } from "@/lib/habi/habi-look";
 import { AgencyAnswerContent } from "@/components/app/ai/AgencyAnswerContent";
 import { HabiRing, HabiStatus, HabiTyping } from "./HabiMotion";
@@ -120,6 +121,10 @@ export function AiAssistantPanel({
   onOpenChange: (open: boolean) => void;
   page: AssistantPage;
 }) {
+  const habiCopy = useHabiCopy();
+  const named = useHabiNamed();
+  const habiName = useHabiName();
+  const namedFixed = (text: string) => habiNamedFixed(text, habiName);
   const queryClient = useQueryClient();
   const tour = useHabiTour();
   const pageGuides = useOnboardingTour();
@@ -289,7 +294,7 @@ export function AiAssistantPanel({
       setError(outcome.error ?? null);
       setRetry(outcome.error && outcome.retry ? input : null);
       // Răspunsul întreg se anunță o singură dată, după ce s-a terminat.
-      setSpoken(outcome.error ?? outcome.entries.map((entry) => entry.content).join("\n"));
+      setSpoken(outcome.error ? named(outcome.error) : outcome.entries.map((entry) => namedFixed(entry.content)).join("\n"));
       void queryClient.invalidateQueries({ queryKey: ["ai", "conversations"] });
       void queryClient.invalidateQueries({ queryKey: ["ai-crm", "runs"] });
       void queryClient.invalidateQueries({ queryKey: ["manager", "plans"] });
@@ -471,7 +476,7 @@ export function AiAssistantPanel({
               {busy ? <HabiRing /> : null}
               <MyHabi key={habiState} state={habiState} className="h-14 w-auto" />
             </span>
-            Habi – asistentul AI
+            {habiCopy.full}
           </SheetTitle>
           <SheetDescription className="sr-only">
             Întrebări despre datele agenției, acțiuni cu aprobare și texte de marketing.
@@ -554,15 +559,15 @@ export function AiAssistantPanel({
                         disabled={busy}
                         onClick={() => openConversation.mutate({ id: row.id })}
                       >
-                        <span className="truncate">{row.title}</span>
+                        <span className="truncate">{namedFixed(row.title)}</span>
                       </Button>
                       <Button
                         variant="ghost"
                         size="icon"
                         className="size-11 shrink-0 text-muted-foreground sm:size-9"
-                        aria-label={`Șterge conversația „${row.title}”`}
+                        aria-label={`Șterge conversația „${namedFixed(row.title)}”`}
                         disabled={busy || deleteConversation.isPending}
-                        onClick={() => setToDelete({ id: row.id, title: row.title })}
+                        onClick={() => setToDelete({ id: row.id, title: namedFixed(row.title) })}
                       >
                         <Trash2 className="size-4" />
                       </Button>
@@ -576,7 +581,7 @@ export function AiAssistantPanel({
               {entries.length === 0 && !approval ? (
                 <div data-testid="assistant-empty" className="flex flex-col items-center gap-4 py-6 text-center">
                   <MyHabi state="hi" className="h-32 w-auto" />
-                  <p className="text-base font-semibold">Salut, sunt Habi. Cu ce te ajut?</p>
+                  <p className="text-base font-semibold">{habiCopy.greet}</p>
                   <p className="text-sm text-muted-foreground">
                     Întreabă despre proprietăți, clienți, lead-uri, cereri, ACP și activități sau
                     cere o acțiune. Orice modificare se face doar după aprobarea ta.
@@ -593,7 +598,7 @@ export function AiAssistantPanel({
                   }
                 >
                   {entry.role === "assistant" ? (
-                    <AgencyAnswerContent content={entry.content} />
+                    <AgencyAnswerContent content={namedFixed(entry.content)} />
                   ) : (
                     <p className="whitespace-pre-wrap break-words">{entry.content}</p>
                   )}
@@ -637,7 +642,7 @@ export function AiAssistantPanel({
                   ))}
                   {(entry.warnings ?? []).map((warning) => (
                     <Badge key={warning} variant="secondary" className="mt-2 mr-2">
-                      {warning}
+                      {named(warning)}
                     </Badge>
                   ))}
                 </div>
@@ -662,7 +667,7 @@ export function AiAssistantPanel({
               ) : null}
               {error ? (
                 <div role="alert" className="space-y-2 rounded-[12px] bg-danger-tint p-3 text-sm text-destructive">
-                  <p>{error}</p>
+                  <p>{named(error)}</p>
                   {retry ? (
                     <Button variant="outline" size="sm" disabled={busy} onClick={tryAgain}>
                       {HABI_RETRY_LABEL}
@@ -671,7 +676,7 @@ export function AiAssistantPanel({
                 </div>
               ) : null}
               <p role="status" aria-live="polite" className="sr-only" data-testid="habi-spoken">
-                {streaming ? (live.status ?? "Habi scrie răspunsul.") : spoken}
+                {streaming ? (live.status ?? habiCopy.writingSpoken) : spoken}
               </p>
               <div ref={endRef} />
             </>
@@ -681,7 +686,7 @@ export function AiAssistantPanel({
         <div className="space-y-2 border-t border-border bg-card px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           {page.propertyId ? (
             <p className="text-xs text-muted-foreground">
-              Habi lucrează cu proprietatea deschisă.
+              {habiCopy.withProperty}
             </p>
           ) : null}
           <div data-testid="assistant-suggestions" className="flex flex-wrap gap-2">
@@ -698,7 +703,7 @@ export function AiAssistantPanel({
             ))}
           </div>
           <Textarea
-            aria-label="Mesaj pentru Habi – asistentul AI"
+            aria-label={habiCopy.field}
             value={input}
             onChange={(event) => setInput(event.target.value)}
             placeholder="Scrie întrebarea sau cererea ta…"

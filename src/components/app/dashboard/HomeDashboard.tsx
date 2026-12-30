@@ -2,6 +2,7 @@
  * Pagina Acasă (admin și agent), sub conținutul din model: mesajul zilei, cifre, recomandări, etape și ultimele
  * proprietăți/lead-uri. Datele vin din `useHomeDashboard` (RLS decide ce vede fiecare).
  */
+import { useHabiCopy } from "@/components/habi/habi-look-context";
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -159,6 +160,7 @@ function RecommendationRow({ rec, style }: { rec: Recommendation; style?: CSSPro
 }
 
 export function HomeDashboard({ organizationId }: { organizationId?: string | null }) {
+  const habiCopy = useHabiCopy();
   const leadsView = useAgencyLeadsView();
   const { data, isLoading } = useHomeDashboard(organizationId, { showAgency: leadsView.showAgency, ownUserId: leadsView.ownUserId });
   const coverFor = usePropertyCovers((data?.latestProperties ?? []).map((p) => p.id));
@@ -222,7 +224,7 @@ export function HomeDashboard({ organizationId }: { organizationId?: string | nu
           {/* 4. Recomandări (programul zilei este în partea din model) */}
           <section className={cn(CARD, "min-w-0 border-ai/30")} data-testid="home-recommendations">
             <div className="mb-4 flex min-w-0 items-center justify-between gap-3">
-              <h2 className="flex items-center gap-2 text-base font-semibold"><Sparkles className="size-4 text-ai" aria-hidden />Habi – asistentul AI recomandă</h2>
+              <h2 className="flex items-center gap-2 text-base font-semibold"><Sparkles className="size-4 text-ai" aria-hidden />{habiCopy.recommends}</h2>
               <span className={MONO}>reguli din datele tale</span>
             </div>
             {recs.length === 0 ? (

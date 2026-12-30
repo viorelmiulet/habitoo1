@@ -1,4 +1,5 @@
 /** Pagina Acasă a agenției, partea din modelul aprobat: datele vin dintr-o singură cerere (`getHomeFrame`). */
+import { useHabiCopy } from "@/components/habi/habi-look-context";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -52,6 +53,7 @@ export function AgencyHomeView({
   onHabi: () => void;
   live?: React.ReactNode;
 }) {
+  const habiCopy = useHabiCopy();
   const state: PartState = loading ? "loading" : failed ? "error" : "ready";
   const figures: FigureView[] = [
     { key: "leads", glyph: "lea", value: data?.leads, label: "lead-uri noi", opens: "Lead-uri", to: "/app/leads", search: { stage: "new" } },
@@ -72,7 +74,7 @@ export function AgencyHomeView({
       left={
         <>
           <NextViewing viewing={nextViewing(data?.viewings, now)} state={partState(loading, failed, data?.viewings)} now={now} onRetry={onRetry} schedule={SCHEDULE} />
-          <QuickGrid items={quick} actions={habi ? [{ key: "habi", label: "Habi", glyph: "habi", onClick: onHabi }] : []} />
+          <QuickGrid items={quick} actions={habi ? [{ key: "habi", label: habiCopy.menu, glyph: "habi", onClick: onHabi }] : []} />
         </>
       }
       right={

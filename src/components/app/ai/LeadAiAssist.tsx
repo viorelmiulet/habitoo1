@@ -1,3 +1,4 @@
+import { useHabiCopy } from "@/components/habi/habi-look-context";
 import { WhatsappIcon } from "@/components/icons/WhatsappIcon";
 import { WhatsappLink } from "@/components/app/whatsapp/WhatsappLink";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -67,6 +68,7 @@ export function LeadAiAssist({ leadId, phone, email, hasNote, messages = [], por
   messages?: { id: string; body: string | null; direction: string }[];
   portalReply: boolean; onUse: (text: string) => void;
 }) {
+  const habiCopy = useHabiCopy();
   const qc = useQueryClient();
   const { isEnabled, isLoading } = useAiFeatures();
   const analyzeFn = useServerFn(analyzeLeadConversation);
@@ -135,7 +137,7 @@ export function LeadAiAssist({ leadId, phone, email, hasNote, messages = [], por
     <div className="mt-3 space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-3" data-testid="lead-ai-assist">
       <div className="flex flex-wrap items-center gap-2">
         <Sparkles className="size-4 text-primary" aria-hidden />
-        <span className="text-sm font-semibold">Habi – asistentul AI</span>
+        <span className="text-sm font-semibold">{habiCopy.full}</span>
         {insight?.intent ? <StatusBadge tone="neutral">{LEAD_INTENT_LABELS[insight.intent as LeadIntent]}</StatusBadge> : null}
         {insight?.request_created ? <StatusBadge tone="info">Cerere confirmată</StatusBadge> : null}
       </div>

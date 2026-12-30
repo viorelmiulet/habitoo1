@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { announceGuideContext } from "@/lib/onboarding-tour";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { MyHabi } from "@/components/habi/habi-look-context";
+import { MyHabi, useHabiCopy } from "@/components/habi/habi-look-context";
 import { openAssistantWith, useAssistantAvailable } from "@/components/app/ai-bubble/assistant-store";
 
 type Result =
@@ -120,7 +120,6 @@ const GROUPS: Array<{ kind: Result["kind"]; title: string; icon: typeof Building
   { kind: "activity", title: "Activități", icon: CalendarClock },
 ];
 
-const WIDE_PLACEHOLDER = "Caută sau întreabă-l pe Habi";
 const COMPACT_PLACEHOLDER = "Caută în toată agenția…";
 /** Înălțimea barei de sus pe telefon, sub care începe lista. */
 const COMPACT_BAR_PX = 56;
@@ -140,6 +139,7 @@ export function GlobalSearch({ compact = false }: { compact?: boolean } = {}) {
   const navigate = useNavigate();
   const pathname = useLocation({ select: (location) => location.pathname });
   const habi = useAssistantAvailable();
+  const habiCopy = useHabiCopy();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const baseId = useId();
@@ -325,7 +325,7 @@ export function GlobalSearch({ compact = false }: { compact?: boolean } = {}) {
       spellCheck={false}
       enterKeyHint="search"
       value={term}
-      placeholder={compact ? COMPACT_PLACEHOLDER : WIDE_PLACEHOLDER}
+      placeholder={compact ? COMPACT_PLACEHOLDER : habiCopy.search}
       onChange={(event) => {
         setTerm(event.target.value);
         setActive(-1);
@@ -393,7 +393,7 @@ export function GlobalSearch({ compact = false }: { compact?: boolean } = {}) {
             habi
           >
             <MyHabi full={false} still className="h-6 w-auto shrink-0" />
-            <span className="min-w-0 truncate">Întreabă Habi: „{typed}”</span>
+            <span className="min-w-0 truncate">{habiCopy.searchAsk}: „{typed}”</span>
           </SearchRow>
         ) : null}
       </div>

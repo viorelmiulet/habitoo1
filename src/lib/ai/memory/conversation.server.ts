@@ -13,6 +13,7 @@ import { AI_HISTORY_MESSAGES } from "../usage/limits";
 import { truncateAiToolCall, type AiActor, type AiSource, type AiToolCallRecord } from "../gateway/types";
 import { savedOrReported, reportAiWriteFailure } from "../reliability/saved";
 import { AI_HISTORY_LOAD_MESSAGES, parseAiSources } from "./history";
+import { HABI_CONVERSATION_TITLE } from "@/lib/habi/habi-texts";
 
 export const AI_MEMORY_MODE = "short_term_conversation" as const;
 
@@ -92,7 +93,7 @@ export async function findOwnConversation(admin: Admin, actor: AiActor, conversa
 export async function createConversation(admin: Admin, actor: AiActor, title: string, id?: string | null): Promise<string | null> {
   const { data, error } = await admin
     .from("ai_conversations")
-    .insert({ ...(id ? { id } : {}), organization_id: actor.organizationId, user_id: actor.userId, title: title.trim().slice(0, 120) || "Conversație cu Habi" })
+    .insert({ ...(id ? { id } : {}), organization_id: actor.organizationId, user_id: actor.userId, title: title.trim().slice(0, 120) || HABI_CONVERSATION_TITLE })
     .select("id")
     .single();
   if (error || !data) {

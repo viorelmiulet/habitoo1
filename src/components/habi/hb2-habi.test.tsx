@@ -95,8 +95,8 @@ describe("lista de opțiuni, într-un singur loc", () => {
     expect(habiLookOr(null)).toEqual(HABI_STANDARD);
     expect(habiLookOr({ model: "pis", color: "vio", face: "l" })).toEqual(CAT);
     expect(habiChoiceFromRow(null)).toEqual(HABI_NO_CHOICE);
-    expect(habiChoiceFromRow({ model: null, color: null, face: null, chosen_at: "2026-12-30T05:00:00Z" })).toEqual({ look: HABI_STANDARD, asked: true, chosenAt: "2026-12-30T05:00:00Z" });
-    expect(HABI_SILENT).toEqual({ look: HABI_STANDARD, asked: true, chosenAt: null });
+    expect(habiChoiceFromRow({ model: null, color: null, face: null, chosen_at: "2026-12-30T05:00:00Z" })).toEqual({ look: HABI_STANDARD, name: "Habi", asked: true, chosenAt: "2026-12-30T05:00:00Z" });
+    expect(HABI_SILENT).toEqual({ look: HABI_STANDARD, name: "Habi", asked: true, chosenAt: null });
   });
 
   it("„Surprinde-mă” alege numai din listă", () => {
@@ -149,7 +149,7 @@ describe("serverul primește numai valori din listă, pentru utilizatorul conect
     const db = fakeDb();
     const choice = await saveHabiChoice(db.supabase, USER, { kind: "look", look: CAT, first: false }, new Date("2026-12-30T05:00:00Z"));
     expect(db.calls).toEqual([{ row: { user_id: USER, model: "pis", color: "vio", face: "l", chosen_at: "2026-12-30T05:00:00.000Z" }, options: { onConflict: "user_id", ignoreDuplicates: false } }]);
-    expect(choice).toEqual({ look: CAT, asked: true, chosenAt: "2026-12-30T05:00:00.000Z" });
+    expect(choice).toEqual({ look: CAT, name: "Habi", asked: true, chosenAt: "2026-12-30T05:00:00.000Z" });
     expect([...db.rows.keys()]).toEqual([USER]);
   });
 
@@ -204,7 +204,7 @@ describe("ecranul „Alege-ți asistentul” apare o singură dată", () => {
     await click(radio("Deschisă"));
     await click(button("Așa îl vreau"));
     expect(m.save).toHaveBeenCalledTimes(1);
-    expect(m.save).toHaveBeenCalledWith({ data: { kind: "look", look: CAT, first: true } });
+    expect(m.save).toHaveBeenCalledWith({ data: { kind: "look", look: CAT, first: true, name: null } });
     expect(done).toHaveBeenCalledTimes(1);
     expect((client.getQueryData(currentUserQueryKey) as { habi: { look: HabiLook; asked: boolean } }).habi).toMatchObject({ look: CAT, asked: true });
   });
@@ -331,7 +331,7 @@ describe("„Asistentul meu” din Profilul meu", () => {
     }
     await mount(<Page />);
     const rest = () => document.querySelector("[data-rest] svg")?.getAttribute("data-model");
-    const name = () => document.querySelector('[data-testid="my-habi-name"]')?.textContent;
+    const name = () => document.querySelector('[data-testid="my-habi-look"]')?.textContent;
     expect(document.querySelector("#my-habi-title")?.textContent).toBe("Asistentul meu");
     expect(button("Salvat")?.disabled).toBe(true);
     await click(radio("Astronaut"));
@@ -340,14 +340,14 @@ describe("„Asistentul meu” din Profilul meu", () => {
     expect(rest()).toBe("cls");
     expect(m.save).not.toHaveBeenCalled();
     await click(button("Salvează"));
-    expect(m.save).toHaveBeenCalledWith({ data: { kind: "look", look: { m: "ast", c: "ver", f: "d" }, first: false } });
+    expect(m.save).toHaveBeenCalledWith({ data: { kind: "look", look: { m: "ast", c: "ver", f: "d" }, first: false, name: null } });
     expect(rest()).toBe("ast");
     expect(button("Salvat")?.disabled).toBe(true);
     await click(button("Revino la Habi standard"));
     expect(name()).toBe("Clasic, auriu");
     expect(rest()).toBe("ast");
     await click(button("Salvează"));
-    expect(m.save).toHaveBeenLastCalledWith({ data: { kind: "standard" } });
+    expect(m.save).toHaveBeenLastCalledWith({ data: { kind: "standard", name: null } });
     expect(rest()).toBe("cls");
   });
 

@@ -14,7 +14,7 @@ import type { CurrentUser } from "@/hooks/use-session";
 import type { NavGroup } from "@/components/app/AppSidebar";
 import { HbIcon, type HbGlyph } from "@/components/icons/HbIcon";
 import { HB_GLYPHS } from "@/components/icons/hb-glyphs";
-import { MyHabi } from "@/components/habi/habi-look-context";
+import { MyHabi, useHabiNamed } from "@/components/habi/habi-look-context";
 import { useOnboardingTour } from "@/components/app/OnboardingTour";
 import { setAssistantOpen, useAssistantAvailable } from "@/components/app/ai-bubble/assistant-store";
 import { getGuideProgress } from "@/lib/onboarding.functions";
@@ -94,6 +94,7 @@ export function HabiTourProvider({
   closeMenu: () => void;
   children: ReactNode;
 }) {
+  const named = useHabiNamed();
   const pathname = useLocation({ select: (location) => location.pathname });
   const queryClient = useQueryClient();
   const guides = useOnboardingTour();
@@ -471,7 +472,7 @@ export function HabiTourProvider({
                       {parts.map((entry, index) => (
                         <button key={entry.id} type="button" className="tr-cp hb-h" data-part={entry.id} onClick={() => goTo(index, 0)}>
                           <PartIcon icon={entry.icon} />
-                          <span>{entry.title}</span>
+                          <span>{named(entry.title)}</span>
                           <span className={done.has(entry.id) ? "ok" : undefined}>{done.has(entry.id) ? tourCopy.seen : optionsLabel(entry.steps.length)}</span>
                         </button>
                       ))}
@@ -518,8 +519,8 @@ export function HabiTourProvider({
                         </span>
                       </small>
                       <button type="button" className="tr-x" aria-label={tourCopy.stop} onClick={stop}>×</button>
-                      <h2 id={titleId}>{current.title}</h2>
-                      <p id={textId}>{current.text}</p>
+                      <h2 id={titleId}>{named(current.title)}</h2>
+                      <p id={textId}>{named(current.text)}</p>
                       {ask.kind === "form" ? (
                         <form className="tr-ask" onSubmit={(event) => void asking.submit(event)}>
                           <input name="q" aria-label={tourCopy.askLabel} placeholder={tourCopy.askHint} maxLength={500} autoComplete="off" />

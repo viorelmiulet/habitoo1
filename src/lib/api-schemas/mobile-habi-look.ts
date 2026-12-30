@@ -13,6 +13,8 @@ export const MobileHabi = z.object({
   c: z.string(),
   f: z.string(),
   asked: z.boolean(),
+  /** NU1: numele ales pentru asistent; „Habi” când nu a ales unul. Câmp nou, opțional: o aplicație instalată îl ignoră. */
+  name: z.string().optional(),
 });
 
 /** Ce trimite telefonul: numai valori din listă; utilizatorul vine din sesiune, niciodată din cerere. */
@@ -24,5 +26,7 @@ export const MobileHabiSave = z
     f: z.enum(HABI_FACE_KEYS as [string, ...string[]]).optional(),
     /** Prima alegere („Așa îl vreau”): nu suprascrie un răspuns dat între timp pe site. */
     first: z.boolean().optional(),
+    /** NU1: lipsă = numele salvat rămâne; `null` = din nou „Habi”; regulile numelui se verifică la salvare. */
+    name: z.string().nullable().optional(),
   })
   .strict();

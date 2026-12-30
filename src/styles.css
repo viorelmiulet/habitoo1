@@ -2406,6 +2406,15 @@ svg.habi-svg { display: block; overflow: visible; }
 .habi-gb:disabled { opacity: .5; }
 .habi-go-screen .habi-gh { min-height: 50px; padding: 0 20px; border-radius: 15px; background: var(--hb2-b2); font-weight: var(--fw-ui); }
 .habi-go-screen .habi-gh-flat { background: none; }
+/* NU1 — numele asistentului: câmpul, eroarea de sub el și cele patru sugestii. */
+.habi-go-screen .habi-nm, .habi-set-page .habi-nm { display: block; width: 100%; max-width: 360px; min-height: 50px; padding: 0 16px; border: 0; border-radius: 16px; background: var(--hb2-b1); box-shadow: inset 0 0 0 1px var(--border); color: var(--hb2-t); font: var(--fw-ui) 17px/1.2 var(--font-sans); }
+.habi-go-screen .habi-nm:focus-visible, .habi-set-page .habi-nm:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.habi-go-screen .habi-nm[aria-invalid="true"], .habi-set-page .habi-nm[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--destructive); }
+.habi-er { margin: 8px 0 0; color: var(--destructive); font-size: 15px; font-weight: var(--fw-ui); }
+.habi-sg { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.habi-go-screen .habi-sg button, .habi-set-page .habi-sg button { min-height: 44px; padding: 0 18px; border-radius: 14px; background: var(--hb2-b1); font-weight: var(--fw-ui); }
+.habi-go-screen .habi-sg [aria-pressed="true"], .habi-set-page .habi-sg [aria-pressed="true"] { background: var(--hb2-b2); box-shadow: inset 0 0 0 3px var(--gold); }
+.habi-pv > .habi-m { margin-top: -12px; }
 .habi-set { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 30px; align-items: start; margin-top: 24px; }
 .habi-set .habi-pan h2:first-child { margin-top: 0; }
 .habi-pv { position: sticky; top: 20px; display: grid; justify-items: center; gap: 18px; padding: 30px 24px; border-radius: 28px; background: var(--hb2-b1); text-align: center; }

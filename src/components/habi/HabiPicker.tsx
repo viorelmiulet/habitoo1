@@ -2,8 +2,8 @@
  * HB2 — opțiunile lui Habi, ca în model: modelul, culoarea și fața. Fiecare rând este un grup de alegere
  * (săgețile mută și aleg, Tab trece la grupul următor), cu numele citit de cititorul de ecran.
  */
-import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { HABI_COLORS, HABI_COLOR_KEYS, HABI_FACES, HABI_FACE_KEYS, HABI_MODELS, HABI_MODEL_KEYS, type HabiLook } from "@/lib/habi/habi-look";
+import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { HABI_COLORS, HABI_COLOR_KEYS, HABI_FACES, HABI_FACE_KEYS, HABI_MODELS, HABI_MODEL_KEYS, HABI_NAME_SUGGESTIONS, type HabiLook } from "@/lib/habi/habi-look";
 import { Habi } from "./Habi";
 
 function Choices<T extends string>({
@@ -58,6 +58,40 @@ function Choices<T extends string>({
             </button>
           );
         })}
+      </div>
+    </>
+  );
+}
+
+/**
+ * NU1 — „Numele”: prima secțiune, deasupra modelului. Un câmp și patru sugestii apăsabile; eroarea stă sub câmp
+ * și este citită de cititorul de ecran. Regulile numelui sunt în `checkHabiName`, nu aici.
+ */
+export function HabiNameField({ value, onChange, error, inputRef }: { value: string; onChange: (next: string) => void; error: string | null; inputRef?: Ref<HTMLInputElement> }) {
+  return (
+    <>
+      <h2 id="habi-name-title">Numele</h2>
+      <input
+        ref={inputRef}
+        className="habi-nm"
+        type="text"
+        name="habi-name"
+        data-testid="habi-name"
+        aria-labelledby="habi-name-title"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? "habi-name-error" : undefined}
+        autoComplete="off"
+        autoCapitalize="words"
+        spellCheck={false}
+        maxLength={40}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {error ? <p id="habi-name-error" className="habi-er" role="alert">{error}</p> : null}
+      <div className="habi-sg" role="group" aria-label="Sugestii de nume">
+        {HABI_NAME_SUGGESTIONS.map((name) => (
+          <button key={name} type="button" aria-pressed={value.trim() === name} onClick={() => onChange(name)}>{name}</button>
+        ))}
       </div>
     </>
   );

@@ -14,7 +14,7 @@ import { ThemeMenuItems } from "@/components/app/ThemeSwitch";
 import { useOnboardingTour } from "@/components/app/OnboardingTour";
 import { useHabiTour } from "@/components/app/habi-tour/tour-context";
 import { tourCopy } from "@/lib/habi-tour/tour";
-import { MyHabi } from "@/components/habi/habi-look-context";
+import { MyHabi, useHabiCopy, useHabiNamed } from "@/components/habi/habi-look-context";
 import { SupportWidget } from "@/components/app/SupportWidget";
 import { UserAvatar } from "@/components/app/UserAvatar";
 import type { ShellVariant } from "@/components/app/AppSidebar";
@@ -42,6 +42,8 @@ export function AccountMenu({
   isDemo?: boolean;
   onSignOut?: () => void;
 }) {
+  const habiCopy = useHabiCopy();
+  const named = useHabiNamed();
   const displayName = user.profile?.full_name || user.email || "Utilizator";
   const isPlatform = variant === "platform";
   const tour = useOnboardingTour();
@@ -114,7 +116,7 @@ export function AccountMenu({
         <DropdownMenuSeparator />
         {habiTour.available ? (
           <DropdownMenuItem onSelect={() => { wantTour.current = true; }} data-tour="habi-tour-open">
-            <span className="grid size-4 place-items-center" aria-hidden><MyHabi full={false} still /></span> {tourCopy.menu}
+            <span className="grid size-4 place-items-center" aria-hidden><MyHabi full={false} still /></span> {named(tourCopy.menu)}
           </DropdownMenuItem>
         ) : null}
         {tour.available ? (
@@ -125,7 +127,7 @@ export function AccountMenu({
             </DropdownMenuItem>
             {tour.autoStart === null ? null : (
               <DropdownMenuCheckboxItem checked={tour.autoStart} onCheckedChange={(checked) => tour.setAutoStart(checked === true)} onSelect={(event) => event.preventDefault()} data-tour="guide-auto">
-                Habi îmi propune ghidul paginilor noi
+                {habiCopy.guidesSwitch}
               </DropdownMenuCheckboxItem>
             )}
           </>

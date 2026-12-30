@@ -1,4 +1,4 @@
-import { MyHabi } from "@/components/habi/habi-look-context";
+import { MyHabi, useHabiCopy } from "@/components/habi/habi-look-context";
 import { Fragment } from "react";
 import { Link, useRouterState, type LinkProps } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,6 @@ import { openAssistant, useAssistantAvailable, useAssistantOpen } from "@/compon
 
 /** Rândul „Habi” stă imediat sub această intrare a meniului agenției. */
 export const HABI_AFTER = "/app";
-export const HABI_LABEL = "Habi";
 
 /** O filă din capul paginii: paginile care erau submeniuri, cu adresele neschimbate. */
 export type NavTab = { label: string; to: LinkProps["to"]; exact?: boolean };
@@ -236,6 +235,8 @@ export function AppSidebar({
   // „Habi” nu e o pagină: deschide panoul de conversație. Apare doar cât bula raportează asistentul pornit pe agenție.
   const habi = useAssistantAvailable() && variant === "agency";
   const habiOpen = useAssistantOpen();
+  // Numele ales de utilizator pentru asistent; „Habi” când nu a ales unul.
+  const habiCopy = useHabiCopy();
 
   return (
     <div data-collapsed={mini ? "true" : "false"} className="hb-menu">
@@ -281,13 +282,13 @@ export function AppSidebar({
               return habi && id === HABI_AFTER ? (
                 <Fragment key={id}>
                   {row}
-                  <CollapsedTip collapsed={mini} label={HABI_LABEL}>
+                  <CollapsedTip collapsed={mini} label={habiCopy.menu}>
                     <button
                       type="button"
                       data-habi-row
                       data-tour="nav:habi"
                       data-tour-key="habi"
-                      aria-label="Deschide Habi – asistentul AI"
+                      aria-label={habiCopy.open}
                       aria-haspopup="dialog"
                       aria-expanded={habiOpen}
                       onClick={() => {
@@ -297,7 +298,7 @@ export function AppSidebar({
                       className="hb-n hb-h"
                     >
                       <span className="hb-ic-habi" aria-hidden><MyHabi full={false} still /></span>
-                      {mini ? null : <span>{HABI_LABEL}</span>}
+                      {mini ? null : <span>{habiCopy.menu}</span>}
                     </button>
                   </CollapsedTip>
                 </Fragment>

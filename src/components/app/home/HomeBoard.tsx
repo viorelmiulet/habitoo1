@@ -6,7 +6,7 @@
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { HbIcon, type HbGlyph } from "@/components/icons/HbIcon";
-import { MyHabi, endHabiJoy, useHabiJoy } from "@/components/habi/habi-look-context";
+import { MyHabi, endHabiJoy, useHabiJoy, useHabiCopy, useHabiNamed } from "@/components/habi/habi-look-context";
 import { CountUp } from "@/components/motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NO_FIGURE, RETRY_LABEL, callUrl, chartSummary, clock, known, routeUrl, viewingLine, type ChartBar, type HomeAgendaItem, type HomeViewing, type QuickItem } from "@/lib/home-frame";
@@ -169,6 +169,7 @@ export type ListRow = { key: string; glyph: HbGlyph; title: string; subtitle: st
 
 /** O listă cu iconițe („Te așteaptă”, „De rezolvat acum”). */
 export function IconList({ title, rows, state, empty, failed, onRetry, index = 5, testId }: { title: string; rows: ListRow[]; state: PartState; empty: string; failed: string; onRetry: () => void; index?: number; testId?: string }) {
+  const named = useHabiNamed();
   return (
     <div className="hb-card hb-box" style={order(index)} data-testid={testId} aria-busy={state === "loading" || undefined}>
       <h2 className="hb-h2">{title}</h2>
@@ -190,7 +191,7 @@ export function IconList({ title, rows, state, empty, failed, onRetry, index = 5
             <HbIcon glyph={row.glyph} size="m" />
             <div>
               <b>{row.title}</b>
-              {row.subtitle ? <small>{row.subtitle}</small> : null}
+              {row.subtitle ? <small>{named(row.subtitle)}</small> : null}
             </div>
           </Link>
         ))
@@ -274,6 +275,7 @@ export const HABI_JOY_MS = 1400;
 export function HabiHint({ text, onOpen }: { text: string; onOpen: () => void }) {
   // După „Așa îl vreau”, Habi se bucură o singură dată, apoi așteaptă.
   const joy = useHabiJoy();
+  const habiCopy = useHabiCopy();
   useEffect(() => {
     if (!joy) return;
     const timer = setTimeout(endHabiJoy, HABI_JOY_MS);
@@ -284,7 +286,7 @@ export function HabiHint({ text, onOpen }: { text: string; onOpen: () => void })
       <span className="hb-habi-bot" aria-hidden>
         <MyHabi key={joy ? "ok" : "hi"} state={joy ? "ok" : "hi"} />
       </span>
-      <button type="button" className="hb-habi hb-h" data-testid="home-habi" onClick={onOpen} aria-label={`Deschide Habi – asistentul AI. ${text}`} aria-haspopup="dialog">
+      <button type="button" className="hb-habi hb-h" data-testid="home-habi" onClick={onOpen} aria-label={`${habiCopy.open}. ${text}`} aria-haspopup="dialog">
         {text}
       </button>
     </>

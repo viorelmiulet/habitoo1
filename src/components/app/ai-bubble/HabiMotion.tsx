@@ -1,9 +1,11 @@
 /** Piesele animate ale lui Habi: „Habi scrie…” cu puncte, starea de lucru și inelul de lucru. */
+import { useHabiCopy } from "@/components/habi/habi-look-context";
 
 export function HabiTyping({ className }: { className?: string }) {
+  const habiCopy = useHabiCopy();
   return (
     <span data-testid="habi-typing" className={className}>
-      Habi scrie
+      {habiCopy.writing}
       <span aria-hidden className="habi-dots">
         <span />
         <span />
