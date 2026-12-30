@@ -83,6 +83,12 @@ const sections: LegalSection[] = [
           <strong>Comunicări:</strong> mesajele trimise prin formularul de contact sau prin sistemul
           de tichete de suport.
         </p>
+        <p>
+          <strong>Newsletterul Habitoo:</strong> când apeși butonul dintr-un newsletter trimis
+          agenției tale, notăm că l-ai apăsat, o singură dată, ca să știm ce subiecte sunt utile.
+          Nu măsurăm deschiderea e-mailurilor și nu păstrăm adresa IP sau browserul tău la această
+          apăsare. Notăm și dacă mesajul a fost livrat și dacă te-ai dezabonat.
+        </p>
       </>
     ),
   },

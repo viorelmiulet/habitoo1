@@ -144,6 +144,7 @@ import { Route as AuthenticatedSuperadminComunicariIndexRouteImport } from './ro
 import { Route as AuthenticatedSuperadminComunicariIdRouteImport } from './routes/_authenticated/superadmin.comunicari.$id'
 import { Route as AuthenticatedSuperadminUsersIndexRouteImport } from './routes/_authenticated/superadmin.users.index'
 import { Route as AuthenticatedSuperadminUsersIdRouteImport } from './routes/_authenticated/superadmin.users.$id'
+import { Route as ApiPublicAnnouncementsClickRouteImport } from './routes/api/public/announcements/click'
 import { Route as ApiPublicAnnouncementsFontRouteImport } from './routes/api/public/announcements/font'
 import { Route as ApiPublicAnnouncementsUnsubscribeRouteImport } from './routes/api/public/announcements/unsubscribe'
 import { Route as ApiPublicBlogMediaSplatRouteImport } from './routes/api/public/blog-media/$'
@@ -1178,6 +1179,12 @@ const AuthenticatedSuperadminUsersIdRoute =
     id: '/users/$id',
     path: '/users/$id',
     getParentRoute: () => AuthenticatedSuperadminRoute,
+  } as any)
+const ApiPublicAnnouncementsClickRoute =
+  ApiPublicAnnouncementsClickRouteImport.update({
+    id: '/api/public/announcements/click',
+    path: '/api/public/announcements/click',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicAnnouncementsFontRoute =
   ApiPublicAnnouncementsFontRouteImport.update({
@@ -3001,6 +3008,7 @@ export interface FileRoutesByFullPath {
   '/superadmin/campanii-email/$id': typeof AuthenticatedSuperadminCampaniiEmailIdRoute
   '/superadmin/comunicari/$id': typeof AuthenticatedSuperadminComunicariIdRoute
   '/superadmin/users/$id': typeof AuthenticatedSuperadminUsersIdRoute
+  '/api/public/announcements/click': typeof ApiPublicAnnouncementsClickRoute
   '/api/public/announcements/font': typeof ApiPublicAnnouncementsFontRoute
   '/api/public/announcements/unsubscribe': typeof ApiPublicAnnouncementsUnsubscribeRoute
   '/api/public/blog-media/$': typeof ApiPublicBlogMediaSplatRoute
@@ -3426,6 +3434,7 @@ export interface FileRoutesByTo {
   '/superadmin/campanii-email/$id': typeof AuthenticatedSuperadminCampaniiEmailIdRoute
   '/superadmin/comunicari/$id': typeof AuthenticatedSuperadminComunicariIdRoute
   '/superadmin/users/$id': typeof AuthenticatedSuperadminUsersIdRoute
+  '/api/public/announcements/click': typeof ApiPublicAnnouncementsClickRoute
   '/api/public/announcements/font': typeof ApiPublicAnnouncementsFontRoute
   '/api/public/announcements/unsubscribe': typeof ApiPublicAnnouncementsUnsubscribeRoute
   '/api/public/blog-media/$': typeof ApiPublicBlogMediaSplatRoute
@@ -3857,6 +3866,7 @@ export interface FileRoutesById {
   '/_authenticated/superadmin/campanii-email/$id': typeof AuthenticatedSuperadminCampaniiEmailIdRoute
   '/_authenticated/superadmin/comunicari/$id': typeof AuthenticatedSuperadminComunicariIdRoute
   '/_authenticated/superadmin/users/$id': typeof AuthenticatedSuperadminUsersIdRoute
+  '/api/public/announcements/click': typeof ApiPublicAnnouncementsClickRoute
   '/api/public/announcements/font': typeof ApiPublicAnnouncementsFontRoute
   '/api/public/announcements/unsubscribe': typeof ApiPublicAnnouncementsUnsubscribeRoute
   '/api/public/blog-media/$': typeof ApiPublicBlogMediaSplatRoute
@@ -4288,6 +4298,7 @@ export interface FileRouteTypes {
     | '/superadmin/campanii-email/$id'
     | '/superadmin/comunicari/$id'
     | '/superadmin/users/$id'
+    | '/api/public/announcements/click'
     | '/api/public/announcements/font'
     | '/api/public/announcements/unsubscribe'
     | '/api/public/blog-media/$'
@@ -4713,6 +4724,7 @@ export interface FileRouteTypes {
     | '/superadmin/campanii-email/$id'
     | '/superadmin/comunicari/$id'
     | '/superadmin/users/$id'
+    | '/api/public/announcements/click'
     | '/api/public/announcements/font'
     | '/api/public/announcements/unsubscribe'
     | '/api/public/blog-media/$'
@@ -5143,6 +5155,7 @@ export interface FileRouteTypes {
     | '/_authenticated/superadmin/campanii-email/$id'
     | '/_authenticated/superadmin/comunicari/$id'
     | '/_authenticated/superadmin/users/$id'
+    | '/api/public/announcements/click'
     | '/api/public/announcements/font'
     | '/api/public/announcements/unsubscribe'
     | '/api/public/blog-media/$'
@@ -5504,6 +5517,7 @@ export interface RootRouteChildren {
   BlogIndexRoute: typeof BlogIndexRoute
   ComparatieIndexRoute: typeof ComparatieIndexRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
+  ApiPublicAnnouncementsClickRoute: typeof ApiPublicAnnouncementsClickRoute
   ApiPublicAnnouncementsFontRoute: typeof ApiPublicAnnouncementsFontRoute
   ApiPublicAnnouncementsUnsubscribeRoute: typeof ApiPublicAnnouncementsUnsubscribeRoute
   ApiPublicBlogMediaSplatRoute: typeof ApiPublicBlogMediaSplatRoute
@@ -6627,6 +6641,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/superadmin/users/$id'
       preLoaderRoute: typeof AuthenticatedSuperadminUsersIdRouteImport
       parentRoute: typeof AuthenticatedSuperadminRoute
+    }
+    '/api/public/announcements/click': {
+      id: '/api/public/announcements/click'
+      path: '/api/public/announcements/click'
+      fullPath: '/api/public/announcements/click'
+      preLoaderRoute: typeof ApiPublicAnnouncementsClickRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/announcements/font': {
       id: '/api/public/announcements/font'
@@ -9995,6 +10016,7 @@ const rootRouteChildren: RootRouteChildren = {
   BlogIndexRoute: BlogIndexRoute,
   ComparatieIndexRoute: ComparatieIndexRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
+  ApiPublicAnnouncementsClickRoute: ApiPublicAnnouncementsClickRoute,
   ApiPublicAnnouncementsFontRoute: ApiPublicAnnouncementsFontRoute,
   ApiPublicAnnouncementsUnsubscribeRoute:
     ApiPublicAnnouncementsUnsubscribeRoute,

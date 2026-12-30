@@ -26,6 +26,8 @@ export type ClaimedRecipient = {
   /** NW1 — secțiunile newsletterului și numele destinatarului, pentru `{prenume}`. */
   sections?: unknown;
   full_name?: string | null;
+  /** NW4 — codul privat al destinatarului, pentru linkul butonului și dezabonarea numărată la newsletter. */
+  click_code?: string | null;
 };
 
 export type AnnouncementSendResult = { ok: true; providerMessageId: string | null } | { ok: false; error: string; code?: number };
@@ -55,7 +57,7 @@ export async function runAnnouncementWorker(
     if (!r) return { sent, failed, stopped: "idle" };
     let outcome: AnnouncementSendResult;
     try {
-      const mail = renderAnnouncementEmail(announcementContentFromRow(r), { token: r.token, firstName: r.full_name ?? null });
+      const mail = renderAnnouncementEmail(announcementContentFromRow(r), { token: r.token, firstName: r.full_name ?? null, clickCode: r.click_code ?? null });
       outcome = await deps.send({ fromName: ANNOUNCEMENT_SENDER_NAME, to: r.email, subject: mail.subject, html: mail.html, text: mail.text, headers: mail.headers, sendKey: `announcement-${r.recipient_id}` });
     } catch {
       // Rezultat necunoscut: nu se reia automat, ca să nu plece un al doilea email.

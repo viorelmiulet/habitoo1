@@ -24,6 +24,8 @@ import {
   type AnnouncementFileKind, type AnnouncementMaterial,
 } from "@/lib/announcements/media";
 import { draftPatch } from "@/lib/announcements/templates";
+import type { AgencyResult } from "@/lib/announcements/results";
+import { AgencyResults } from "@/components/app/newsletter/NewsletterResults";
 import { draftNewsletterWithHabi, kickAnnouncements, scheduleAnnouncement, sendAnnouncementTest, startAnnouncement } from "@/lib/announcements/announcements.functions";
 
 export const Route = createFileRoute("/_authenticated/superadmin/comunicari/$id")({
@@ -192,6 +194,17 @@ function SentView({ row, onChanged }: { row: Row; onChanged: () => void }) {
     refetchInterval: live ? 5000 : false,
   });
   useEffect(() => { setPage(0); }, [status]);
+  // NW4 — rezultatele pe agenție: livrare, apăsarea butonului și dezabonări.
+  const results = useQuery({
+    queryKey: [...ANNOUNCEMENTS_KEY, row.id, "results"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("agency_announcement_results", { _id: row.id });
+      if (error) throw error;
+      return (data ?? []) as AgencyResult[];
+    },
+    enabled: row.status !== "scheduled",
+    refetchInterval: live ? 5000 : false,
+  });
 
   const unschedule = useMutation({
     mutationFn: async () => { const { error } = await supabase.rpc("agency_announcement_schedule", { _id: row.id, _at: null as unknown as string }); if (error) throw error; },
@@ -242,6 +255,8 @@ function SentView({ row, onChanged }: { row: Row; onChanged: () => void }) {
             </dl>
             {live ? <p className="text-sm text-muted-foreground" aria-live="polite">Trimiterea e în curs; pagina se actualizează singură.</p> : null}
             {c?.retryable ? <Button variant="outline" disabled={retry.isPending} onClick={() => retry.mutate()}>Reia cei eșuați ({c.retryable})</Button> : null}
+            {results.isLoading ? <InlineLoading /> : results.error ? <QueryError error={results.error} onRetry={() => results.refetch()} /> : <AgencyResults rows={results.data ?? []} />}
+            <h2 className="pt-2 text-lg font-semibold">Destinatari</h2>
             <div className="flex flex-wrap gap-2">
               {["", "sent", "failed", "skipped", "pending"].map((s) => (
                 <Button key={s || "all"} size="sm" variant={status === s ? "default" : "outline"} aria-pressed={status === s} onClick={() => setStatus(s)}>{s ? RECIPIENT_STATUS_LABELS[s] : "Toți"}</Button>

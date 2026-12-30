@@ -11,6 +11,7 @@ import {
   shouldApplyDelivery,
 } from "@/lib/mailgun";
 import { SIGNATURE_WINDOW_SECONDS, verifyMailgunSignature } from "@/lib/mailgun.server";
+import { announcementEventKind } from "@/lib/announcements/results";
 
 const MAX_BODY_BYTES = 512 * 1024;
 /** Generous on purpose: event bursts are normal Mailgun behaviour. */
@@ -109,6 +110,29 @@ export async function handleMailgunEvents(
   }
 
   if (!message) {
+    // NW4 — a newsletter email is not a Mail Center message: its outcome is
+    // recorded on the newsletter recipient, matched by the provider message id.
+    const kind = announcementEventKind(event.eventType);
+    if (kind && event.providerMessageId) {
+      const { data: outcome, error: nwError } = await db.rpc("agency_announcement_delivery_event", {
+        _provider_id: event.providerMessageId,
+        _event_key: event.eventKey,
+        _kind: kind,
+        _at: event.occurredAt ?? new Date().toISOString(),
+      });
+      if (nwError) {
+        console.error("[mailgun:events] newsletter event failed", safeLogFields({ code: nwError.code }));
+        return json({ ok: false, error: "temporary_failure" }, 500);
+      }
+      // Only an explicit newsletter outcome counts; anything else falls through to "unknown message".
+      if (outcome === "delivered" || outcome === "failed" || outcome === "complained" || outcome === "duplicate") {
+        console.info(
+          "[mailgun:events] newsletter",
+          safeLogFields({ metric: "mail_event_newsletter", event_type: event.eventType, applied: outcome !== "duplicate" }),
+        );
+        return json({ ok: true, matched: true, newsletter: true, applied: outcome !== "duplicate" }, 200);
+      }
+    }
     // 200 so Mailgun stops retrying; nothing is written for unknown messages.
     console.info(
       "[mailgun:events] unknown message",

@@ -56,8 +56,13 @@ export const ANNOUNCEMENT_LOGO_URL = `${CRM_URL}/assets/habitoo-email-logo.png`;
 export const ANNOUNCEMENT_PALETTE = { navy: "#16223C", gold: "#C9A227", ink: "#1F2937", muted: "#55575d", line: "#E6E8EC", paper: "#ffffff" };
 
 export const UNSUBSCRIBE_TOKEN_RE = /^[a-f0-9]{64}$/;
-export const unsubscribePageUrl = (token: string) => `${PUBLIC_SITE_URL}/dezabonare-noutati/${token}`;
-export const unsubscribeOneClickUrl = (token: string) => `${PUBLIC_SITE_URL}/api/public/announcements/unsubscribe?token=${token}`;
+/** NW4 — codul privat al destinatarului: leagă apăsarea butonului și dezabonarea de newsletterul din care vin. */
+export const CLICK_CODE_RE = /^[a-f0-9]{64}$/;
+const clickCodeOf = (code: string | null | undefined): string | null => (code && CLICK_CODE_RE.test(code) ? code : null);
+export const unsubscribePageUrl = (token: string, code?: string | null) => `${PUBLIC_SITE_URL}/dezabonare-noutati/${token}${clickCodeOf(code) ? `?n=${code}` : ""}`;
+export const unsubscribeOneClickUrl = (token: string, code?: string | null) => `${PUBLIC_SITE_URL}/api/public/announcements/unsubscribe?token=${token}${clickCodeOf(code) ? `&n=${code}` : ""}`;
+/** Adresa noastră prin care trece butonul: poartă doar codul și numărul secțiunii, niciodată destinația. */
+export const announcementClickUrl = (code: string, index: number) => `${PUBLIC_SITE_URL}/api/public/announcements/click?c=${code}&b=${index}`;
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const isHttpUrl = (u: string) => /^https?:\/\/[^\s<>"']+$/i.test(u);
@@ -253,7 +258,7 @@ export type RenderedAnnouncement = { subject: string; html: string; text: string
  * Emailul complet. Linkul de dezabonare apare doar la noutăți și doar cu un cod valid;
  * mesajele de serviciu nu îl primesc niciodată.
  */
-export function renderAnnouncementEmail(c: AnnouncementContent, opts: { token?: string | null; test?: boolean; mediaBase?: string | undefined; firstName?: string | null } = {}): RenderedAnnouncement {
+export function renderAnnouncementEmail(c: AnnouncementContent, opts: { token?: string | null; test?: boolean; mediaBase?: string | undefined; firstName?: string | null; clickCode?: string | null } = {}): RenderedAnnouncement {
   const sections = announcementSections(c);
   if (sections.length) return renderNewsletterEmail(c, personalizeSections(sections, opts.firstName), opts);
   const p = ANNOUNCEMENT_PALETTE;
@@ -268,7 +273,7 @@ export function renderAnnouncementEmail(c: AnnouncementContent, opts: { token?: 
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;margin-top:12px;"><tbody><tr><td align="center" style="background-color:${p.gold};border-radius:6px;"><a href="${esc(button.url)}" style="display:block;padding:16px 12px;font-size:16px;font-weight:700;line-height:1.5;color:${p.navy};text-decoration:none;">${esc(button.label)} →</a></td></tr></tbody></table>`
     : "";
   const footerHtml = token
-    ? `<p style="margin:0 0 12px;">${NEWS_FOOTER} Dacă nu mai vrei noutăți despre funcții și portaluri, <a href="${unsubscribePageUrl(token)}" style="color:${p.muted};text-decoration:underline;">dezabonează-te cu un clic</a>.</p>`
+    ? `<p style="margin:0 0 12px;">${NEWS_FOOTER} Dacă nu mai vrei noutăți despre funcții și portaluri, <a href="${unsubscribePageUrl(token, opts.clickCode)}" style="color:${p.muted};text-decoration:underline;">dezabonează-te cu un clic</a>.</p>`
     : `<p style="margin:0 0 12px;">${isNewsCategory(c.category) ? NEWS_FOOTER : SERVICE_FOOTER}</p>`;
   const html = `<!DOCTYPE html><html lang="ro" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head>` +
     `<body style="margin:0;background-color:${p.paper};${font}color:${p.ink};line-height:1.6;overflow-wrap:anywhere;word-break:break-word;">` +
@@ -288,11 +293,11 @@ export function renderAnnouncementEmail(c: AnnouncementContent, opts: { token?: 
     announcementBodyText(c.body),
     materials.length ? `Materiale:\n${materials.map((m) => `- ${m.name} (${materialTypeLabel(m.mime)}, ${formatBytes(m.size)}): ${announcementMediaUrl(m.path, { ...(opts.mediaBase ? { base: opts.mediaBase } : {}), download: true })}`).join("\n")}` : "",
     button ? `${button.label}: ${button.url}` : "",
-    token ? `${NEWS_FOOTER} Dezabonare de la noutăți: ${unsubscribePageUrl(token)}` : isNewsCategory(c.category) ? NEWS_FOOTER : SERVICE_FOOTER,
+    token ? `${NEWS_FOOTER} Dezabonare de la noutăți: ${unsubscribePageUrl(token, opts.clickCode)}` : isNewsCategory(c.category) ? NEWS_FOOTER : SERVICE_FOOTER,
     "Echipa Habitoo",
   ].filter(Boolean).join("\n\n");
   const headers: Record<string, string> = token
-    ? { "List-Unsubscribe": `<${unsubscribeOneClickUrl(token)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
+    ? { "List-Unsubscribe": `<${unsubscribeOneClickUrl(token, opts.clickCode)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
     : {};
   return { subject, html, text, headers };
 }
@@ -317,24 +322,26 @@ export const newsletterFontUrl = (base?: string | undefined) => `${(base ?? CRM_
 export const announcementSections = (c: AnnouncementContent): AnnouncementSection[] => parseAnnouncementSections(c.sections ?? []);
 
 /** Textul simplu al secțiunilor: corpul emailului fără HTML și copia ținută în coloana `body`. */
-export function announcementSectionsText(sections: AnnouncementSection[], opts: { mediaBase?: string | undefined } = {}): string {
+export function announcementSectionsText(sections: AnnouncementSection[], opts: { mediaBase?: string | undefined; link?: ButtonLink } = {}): string {
   return sections.map((s) => {
     if (s.type === "titlu") return [s.label.toUpperCase(), s.title, s.subtitle].filter(Boolean).join("\n");
     if (s.type === "text") return announcementBodyText(s.text);
     if (s.type === "imagine") return `[Imagine: ${s.alt}]`;
     if (s.type === "lista") return s.rows.map((r) => `- ${r.title}${r.text ? `: ${r.text}` : ""}`).join("\n");
-    if (s.type === "buton") return `${s.label}: ${s.url}`;
+    if (s.type === "buton") return `${s.label}: ${opts.link ? opts.link(s) : s.url}`;
     return `Fișiere:\n${s.files.map((m) => `- ${m.name} (${materialTypeLabel(m.mime)}, ${formatBytes(m.size)}): ${announcementMediaUrl(m.path, { ...(opts.mediaBase ? { base: opts.mediaBase } : {}), download: true })}`).join("\n")}`;
   }).join("\n\n");
 }
 
 /** Culorile unei redări: în email sunt cele Habitoo (cu clase pentru tema închisă), în CRM vin din temă. */
-type NwLook = { page: boolean; ink: string; muted: string; line: string; base: string | undefined; cls: (name: string) => string };
-function nwLook(page: boolean, base: string | undefined): NwLook {
+type ButtonSection = Extract<AnnouncementSection, { type: "buton" }>;
+type ButtonLink = (s: ButtonSection) => string;
+type NwLook = { page: boolean; ink: string; muted: string; line: string; base: string | undefined; cls: (name: string) => string; link: ButtonLink };
+function nwLook(page: boolean, base: string | undefined, link: ButtonLink = (s) => s.url): NwLook {
   const N = NEWSLETTER_PALETTE;
   return page
-    ? { page, ink: "inherit", muted: "opacity:.75;", line: "rgba(128,128,128,.35)", base, cls: () => "" }
-    : { page, ink: N.ink, muted: `color:${N.muted};`, line: N.line, base, cls: (name) => ` class="${name}"` };
+    ? { page, ink: "inherit", muted: "opacity:.75;", line: "rgba(128,128,128,.35)", base, cls: () => "", link }
+    : { page, ink: N.ink, muted: `color:${N.muted};`, line: N.line, base, cls: (name) => ` class="${name}"`, link };
 }
 
 function nwTextHtml(text: string, l: NwLook): string {
@@ -384,22 +391,25 @@ function nwSectionHtml(s: AnnouncementSection, l: NwLook): string {
     }).join("") + `</tbody></table>`;
   }
   if (s.type === "buton")
-    return table + `<tr><td align="center" bgcolor="${N.gold}" style="background-color:${N.gold};border-radius:14px;"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" style="display:block;padding:18px 16px;${NW_FONT}font-size:18px;line-height:1.3;font-weight:600;color:${N.navy};text-decoration:none;">${esc(s.label)}</a></td></tr></tbody></table>`;
+    return table + `<tr><td align="center" bgcolor="${N.gold}" style="background-color:${N.gold};border-radius:14px;"><a href="${esc(l.link(s))}" target="_blank" rel="noopener noreferrer" style="display:block;padding:18px 16px;${NW_FONT}font-size:18px;line-height:1.3;font-weight:600;color:${N.navy};text-decoration:none;">${esc(s.label)}</a></td></tr></tbody></table>`;
   return table + s.files.map((m) =>
     `<tr><td${l.cls("nw-line")} style="padding:12px 0;border-bottom:1px solid ${l.line};${NW_FONT}font-size:16px;line-height:1.4;"><strong${l.cls("nw-ink")} style="font-weight:600;color:${l.ink};">${esc(m.name)}</strong><br><span${l.cls("nw-muted")} style="font-size:13px;${l.muted}">${materialTypeLabel(m.mime)} · ${formatBytes(m.size)}</span></td>` +
     `<td${l.cls("nw-line")} align="right" style="padding:12px 0 12px 12px;border-bottom:1px solid ${l.line};white-space:nowrap;width:1%;"><a${l.cls("nw-ink")} href="${esc(announcementMediaUrl(m.path, { base: l.base, download: true }))}" target="_blank" rel="noopener noreferrer" style="${NW_FONT}font-size:15px;font-weight:600;color:${l.ink};text-decoration:underline;">Descarcă</a></td></tr>`).join("") + `</tbody></table>`;
 }
 const sectionsHtml = (sections: AnnouncementSection[], l: NwLook) => sections.map((s) => nwSectionHtml(s, l)).join("");
 
-function renderNewsletterEmail(c: AnnouncementContent, sections: AnnouncementSection[], opts: { token?: string | null; test?: boolean; mediaBase?: string | undefined }): RenderedAnnouncement {
+function renderNewsletterEmail(c: AnnouncementContent, sections: AnnouncementSection[], opts: { token?: string | null; test?: boolean; mediaBase?: string | undefined; clickCode?: string | null }): RenderedAnnouncement {
   const N = NEWSLETTER_PALETTE;
-  const l = nwLook(false, opts.mediaBase);
+  // NW4 — cu un cod de destinatar, butonul trece prin adresa noastră; fără cod (previzualizare, test) duce direct la link.
+  const code = clickCodeOf(opts.clickCode);
+  const link: ButtonLink = (b) => (code ? announcementClickUrl(code, sections.indexOf(b)) : b.url);
+  const l = nwLook(false, opts.mediaBase, link);
   const token = isNewsCategory(c.category) && opts.token && UNSUBSCRIBE_TOKEN_RE.test(opts.token) ? opts.token : null;
   const subject = `${opts.test ? "[TEST] " : ""}${c.subject.trim()}`;
   const hero = sections[0]?.type === "titlu" ? sections[0] : null;
   const rest = hero ? sections.slice(1) : sections;
   const footer = token
-    ? `${NEWS_FOOTER}<br><a class="nw-muted" href="${unsubscribePageUrl(token)}" style="color:${N.muted};text-decoration:underline;">Dezabonează-te cu un clic</a>`
+    ? `${NEWS_FOOTER}<br><a class="nw-muted" href="${unsubscribePageUrl(token, opts.clickCode)}" style="color:${N.muted};text-decoration:underline;">Dezabonează-te cu un clic</a>`
     : isNewsCategory(c.category) ? NEWS_FOOTER : SERVICE_FOOTER;
   const head = `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(subject)}</title>` +
     // Tot ce contează este în linie; aici sunt doar fontul, telefonul și tema închisă, pentru programele care le citesc.
@@ -421,12 +431,12 @@ function renderNewsletterEmail(c: AnnouncementContent, sections: AnnouncementSec
     `<tr><td class="nw-pad nw-foot nw-muted nw-round" align="center" bgcolor="${N.foot}" style="background-color:${N.foot};padding:22px 32px;border-radius:0 0 20px 20px;${NW_FONT}font-size:13px;line-height:1.6;color:${N.muted};text-align:center;">${footer}</td></tr>` +
     `</tbody></table></td></tr></tbody></table></body></html>`;
   const text = [
-    announcementSectionsText(sections, opts),
+    announcementSectionsText(sections, { mediaBase: opts.mediaBase, link }),
     NEWSLETTER_REPLY_HINT,
-    token ? `${NEWS_FOOTER} Dezabonare de la noutăți: ${unsubscribePageUrl(token)}` : isNewsCategory(c.category) ? NEWS_FOOTER : SERVICE_FOOTER,
+    token ? `${NEWS_FOOTER} Dezabonare de la noutăți: ${unsubscribePageUrl(token, opts.clickCode)}` : isNewsCategory(c.category) ? NEWS_FOOTER : SERVICE_FOOTER,
   ].filter(Boolean).join("\n\n");
   const headers: Record<string, string> = token
-    ? { "List-Unsubscribe": `<${unsubscribeOneClickUrl(token)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
+    ? { "List-Unsubscribe": `<${unsubscribeOneClickUrl(token, opts.clickCode)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
     : {};
   return { subject, html, text, headers };
 }

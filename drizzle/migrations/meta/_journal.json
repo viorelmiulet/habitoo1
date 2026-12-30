@@ -3270,6 +3270,13 @@
       "when": 1798658267026,
       "tag": "0466_mu1_text_provider",
       "breakpoints": true
+    },
+    {
+      "idx": 467,
+      "version": "7",
+      "when": 1798661318852,
+      "tag": "0467_nw4_newsletter_results",
+      "breakpoints": true
     }
   ]
 }

@@ -953,12 +953,63 @@ export type Database = {
           },
         ]
       }
+      agency_announcement_events: {
+        Row: {
+          announcement_id: string
+          created_at: string
+          event_key: string
+          id: string
+          kind: string
+          occurred_at: string
+          recipient_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          announcement_id: string
+          created_at?: string
+          event_key: string
+          id?: string
+          kind: string
+          occurred_at: string
+          recipient_id: string
+        }
+        Update: {
+          announcement_id?: string
+          created_at?: string
+          event_key?: string
+          id?: string
+          kind?: string
+          occurred_at?: string
+          recipient_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agency_announcement_events_announcement_id_fkey"
+            columns: ["announcement_id"]
+            isOneToOne: false
+            referencedRelation: "agency_announcements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agency_announcement_events_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "agency_announcement_recipients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agency_announcement_recipients: {
         Row: {
           announcement_id: string
           attempts: number
+          bounced_at: string | null
           claimed_at: string | null
+          click_code: string | null
+          clicked_at: string | null
+          complained_at: string | null
           created_at: string
+          delivered_at: string | null
           email: string
           error: string | null
           id: string
@@ -967,6 +1018,7 @@ export type Database = {
           retryable: boolean
           sent_at: string | null
           status: string
+          unsubscribed_at: string | null
           updated_at: string
           user_id: string
         }
@@ -974,8 +1026,13 @@ export type Database = {
         Insert: {
           announcement_id: string
           attempts?: number
+          bounced_at?: string | null
           claimed_at?: string | null
+          click_code?: string | null
+          clicked_at?: string | null
+          complained_at?: string | null
           created_at?: string
+          delivered_at?: string | null
           email: string
           error?: string | null
           id?: string
@@ -984,14 +1041,20 @@ export type Database = {
           retryable?: boolean
           sent_at?: string | null
           status?: string
+          unsubscribed_at?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           announcement_id?: string
           attempts?: number
+          bounced_at?: string | null
           claimed_at?: string | null
+          click_code?: string | null
+          clicked_at?: string | null
+          complained_at?: string | null
           created_at?: string
+          delivered_at?: string | null
           email?: string
           error?: string | null
           id?: string
@@ -1000,6 +1063,7 @@ export type Database = {
           retryable?: boolean
           sent_at?: string | null
           status?: string
+          unsubscribed_at?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -16235,7 +16299,20 @@ export type Database = {
           token: string
         }[]
       }
+      agency_announcement_click: {
+        Args: { _code: string; _count?: boolean; _index?: number }
+        Returns: string
+      }
       agency_announcement_counts: { Args: { _id: string }; Returns: Json }
+      agency_announcement_delivery_event: {
+        Args: {
+          _at?: string
+          _event_key: string
+          _kind: string
+          _provider_id: string
+        }
+        Returns: string
+      }
       agency_announcement_file_editable: {
         Args: { _name: string }
         Returns: boolean
@@ -16273,6 +16350,10 @@ export type Database = {
         Args: { _enabled: boolean }
         Returns: boolean
       }
+      agency_announcement_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       agency_announcement_preview: {
         Args: { _audience: string; _category: string; _org_ids: string[] }
         Returns: Json
@@ -16286,6 +16367,41 @@ export type Database = {
           _retryable?: boolean
         }
         Returns: undefined
+      }
+      agency_announcement_results: {
+        Args: { _id: string }
+        Returns: {
+          accepted: number
+          agency: string
+          clicked: number
+          clicked_at: string
+          complained: number
+          delivered: number
+          failed: number
+          organization_id: string
+          pending: number
+          recipients: number
+          skipped: number
+          unsubscribed: number
+        }[]
+      }
+      agency_announcement_results_list: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          accepted: number
+          category: string
+          clicked_agencies: number
+          created_at: string
+          delivered: number
+          failed: number
+          id: string
+          scheduled_at: string
+          started_at: string
+          status: string
+          subject: string
+          total: number
+          unsubscribed: number
+        }[]
       }
       agency_announcement_retry_failed: {
         Args: { _id: string }
@@ -16306,6 +16422,10 @@ export type Database = {
       }
       agency_announcement_unsubscribe: {
         Args: { _subscribe?: boolean; _token: string }
+        Returns: boolean
+      }
+      agency_announcement_unsubscribe_from: {
+        Args: { _code: string; _subscribe?: boolean; _token: string }
         Returns: boolean
       }
       agency_stats_inactive_reason: {
