@@ -59,12 +59,13 @@ describe("public integrations overview", () => {
   });
   it("integrari.md lists the same four Housera badges in order", () => {
     const md = readFileSync("src/lib/marketing/content/integrari.md", "utf8");
-    const start = md.indexOf("* ### Housera.ro\n");
+    // SP5: fișierul urmează pagina — cardul este un titlu, o propoziție și lista de etichete.
+    const start = md.indexOf("\n### Housera.ro\n");
     expect(start).toBeGreaterThanOrEqual(0);
-    expect(md.indexOf("* ### Housera.ro\n", start + 1)).toBe(-1);
-    const next = md.indexOf("\n* ### ", start + 1);
+    expect(md.indexOf("\n### Housera.ro\n", start + 1)).toBe(-1);
+    const next = md.indexOf("\n### ", start + 1);
     const card = md.slice(start, next === -1 ? undefined : next);
-    const badges = card.split("\n").filter((l) => l.startsWith("  + ")).map((l) => l.slice(4).replace(/\[Vezi detalii\]\(\/integrari\/housera\)$/, ""));
+    const badges = card.split("\n").filter((l) => l.startsWith("* ")).map((l) => l.slice(2));
     expect(badges).toEqual(["Publicare directă", "Retragere automată", "Lead-uri în CRM", "Activezi singur"]);
   });
   it("derives labels from changed capabilities rather than portal names", () => {

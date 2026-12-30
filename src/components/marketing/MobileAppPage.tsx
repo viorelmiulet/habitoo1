@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { PageCover } from "@/components/marketing/Cover";
 import { Benefits, Block, EndBand, PageHero, Prose, PublicPage, Questions, Steps } from "@/components/marketing/PageParts";
+import { heroParts } from "@/lib/marketing/answer-content";
+import { splitSentences } from "@/lib/marketing/sentences";
 import { PAGE_COVERS } from "@/lib/marketing/page-covers";
 import { PHONE_SHOT_SIZE, phoneShotUrl } from "@/lib/marketing/site-shots";
 import {
@@ -13,6 +15,11 @@ import {
 const SHOTS = (["tel-azi", "tel-lea", "tel-cli"] as const).map((shot, index) => ({ src: phoneShotUrl(shot), alt: mobileAppShotAlts[index] ?? "" }));
 
 const GLYPHS = ["cal", "lea", "cli", "pro", "cam", "por", "blo", "habi", "bel"] as const;
+
+/** Restul răspunsului scurt, pentru „Pe larg”, fără propoziția pe care o spune deja nota de sub butoane. */
+const REST = heroParts(MOBILE_APP_PATH).rest
+  .map((paragraph) => splitSentences(paragraph).filter((sentence) => !MOBILE_APP_HERO_NOTE.includes(sentence)).join(" "))
+  .filter(Boolean);
 
 /** Pagina publică /aplicatie-mobila, după vederea `fn` din `docs/model-site.html`; titlurile ei sunt texte fixe. */
 export function MobileAppPage() {
@@ -48,6 +55,7 @@ export function MobileAppPage() {
           ))}
         </ul>
       </Block>
+      <Prose title="Pe larg" paragraphs={REST} />
       <Prose title={MOBILE_APP_SITE_TITLE} paragraphs={[MOBILE_APP_SITE_TEXT]}>
         <p><Link to="/functionalitati/$slug" params={{ slug: MOBILE_BROWSER_SLUG }} className="sp-link">{MOBILE_APP_BROWSER_LINK}</Link></p>
       </Prose>

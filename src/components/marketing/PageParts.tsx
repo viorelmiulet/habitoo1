@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { CSSProperties, ReactNode } from "react";
 import { HbIcon } from "@/components/icons/HbIcon";
 import { HB_GLYPHS, type HbGlyph } from "@/components/icons/hb-glyphs";
-import { answerForPath } from "@/lib/marketing/answer-content";
+import { answerForPath, heroParts } from "@/lib/marketing/answer-content";
 import { contentModified } from "@/lib/marketing/content-revisions";
 import { cn } from "@/lib/utils";
 import { CrmLink } from "./CrmLink";
@@ -44,6 +44,12 @@ export function Crumbs({ items }: { items: Crumb[] }) {
 
 const dateLabel = (iso: string) => new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
 
+/** Titlul cu același text, în care un cuvânt cu cratimă („CRM-ul”, „într-o”) nu se rupe pe două rânduri, ca în model. */
+function UnbrokenWords({ text }: { text: string }) {
+  if (!text.includes("-")) return <>{text}</>;
+  return <>{text.split(/(\s+)/).map((word, index) => (word.includes("-") ? <span key={index} className="whitespace-nowrap">{word}</span> : word))}</>;
+}
+
 /** Butoanele obișnuite ale unei pagini: începutul gratuit și demonstrația. */
 export function StartActions() {
   return (
@@ -56,17 +62,20 @@ export function StartActions() {
 
 /**
  * Începutul paginii, ca `hero` din model: drumul, titlul, un paragraf, butoanele și coperta în dreapta
- * (pe telefon coperta vine după titlu și butoane). Paragraful este răspunsul scurt al paginii („Pe scurt”),
- * iar sub butoane apare data ultimei actualizări. Titlurile lungi primesc o treaptă de mărime mai mică.
+ * (pe telefon coperta vine după titlu și butoane). Sub titlu stau cel mult două propoziții scurte (`heroParts`);
+ * restul textului rămâne mai jos, la „Pe larg” (`HeroRest` sau `heroParts(...).rest`), o singură dată.
+ * Sub butoane apare data ultimei actualizări. Titlurile lungi primesc o treaptă de mărime mai mică.
  */
-export function PageHero({ path, crumbs, title, heading, text, above, actions, note, habi, cover, children }: {
+export function PageHero({ path, crumbs, title, heading, text, intro, above, actions, note, habi, cover, children }: {
   path: string;
   crumbs?: Crumb[];
   /** Textul titlului; `heading` îl poate afișa altfel (numărul de portaluri care numără), cu același text. */
   title: string;
   heading?: ReactNode;
-  /** Paragraful de sub titlu când pagina nu are răspuns scurt. */
+  /** Paragraful paginii când nu are răspuns scurt; sub titlu ajung numai primele propoziții (`heroParts`). */
   text?: string;
+  /** Introducerea unei pagini de portal adăugate din SuperAdmin, care nu se află în registrul static. */
+  intro?: readonly string[];
   above?: ReactNode;
   /** Butoanele de sub paragraf; `null` le scoate de tot (dicționarul, paginile fără îndemn sus). */
   actions?: ReactNode;
@@ -77,6 +86,7 @@ export function PageHero({ path, crumbs, title, heading, text, above, actions, n
   children?: ReactNode;
 }) {
   const answer = answerForPath(path);
+  const lead = heroParts(path, text, intro).lead;
   const modified = contentModified(path);
   return (
     <>
@@ -84,8 +94,8 @@ export function PageHero({ path, crumbs, title, heading, text, above, actions, n
       <div className="sp-w sp-hero">
         <div>
           {above}
-          <h1 className={cn(title.length > 60 && "sp-h1-long")}>{heading ?? title}</h1>
-          {answer ? <p data-public-answer><strong className="sr-only">Pe scurt: </strong>{answer}</p> : text ? <p>{text}</p> : null}
+          <h1 className={cn(title.length > 60 && "sp-h1-long")}>{heading ?? <UnbrokenWords text={title} />}</h1>
+          {lead ? <p data-public-lead>{lead}</p> : null}
           {children}
           {actions === null ? null : <div className="sp-act">{actions ?? <StartActions />}</div>}
           {note || (answer && modified) ? (

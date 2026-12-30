@@ -4,6 +4,7 @@ import { publicHead } from "@/components/marketing/public-head";
 import { CountUp } from "@/components/motion";
 import { PageCover } from "@/components/marketing/Cover";
 import { Benefits, type Benefit, EndBand, PageHero, PublicPage, Split, Steps } from "@/components/marketing/PageParts";
+import { heroParts } from "@/lib/marketing/answer-content";
 import { PAGE_COVERS } from "@/lib/marketing/page-covers";
 import { publicPortalCount, portalsLabel } from "@/lib/portals/integration-pages";
 import { getPublicDynamicFeedPortals } from "@/lib/dynamic-feed-portals.functions";
@@ -75,6 +76,9 @@ const trust: Benefit[] = [
   },
 ];
 
+/** Textul de început al paginii; sub titlu ajunge prima propoziție, iar restul deschide secțiunea principiilor. */
+const INTRO = "Habitoo CRM a pornit de la o observație simplă: agenții pierd tranzacții nu pentru că le lipsesc clienții sau proprietățile, ci pentru că informația despre ele este împrăștiată. Am construit un singur loc în care totul se leagă.";
+
 function AboutPage() {
   const dynamic = Route.useLoaderData();
   const portalCount = publicPortalCount([]) + dynamic.length;
@@ -84,10 +88,10 @@ function AboutPage() {
       <PageHero
         path="/despre"
         title="Sistemul de lucru al agenției imobiliare moderne"
-        text="Habitoo CRM a pornit de la o observație simplă: agenții pierd tranzacții nu pentru că le lipsesc clienții sau proprietățile, ci pentru că informația despre ele este împrăștiată. Am construit un singur loc în care totul se leagă."
+        text={INTRO}
         cover={<PageCover cover={PAGE_COVERS["/despre"]!} />}
       />
-      <Benefits title="Organizare, automatizare și control pentru echipele imobiliare" text="Trei principii care stau în spatele fiecărui modul din Habitoo CRM." items={pillars} />
+      <Benefits title="Organizare, automatizare și control pentru echipele imobiliare" text={[...heroParts("/despre", INTRO).rest, "Trei principii care stau în spatele fiecărui modul din Habitoo CRM."].join(" ")} items={pillars} />
       <Steps title="Trei pași până când echipa lucrează într-un singur sistem" glyph="age" items={steps} />
       <Split title="Cronologie">
         <ul className="sp-lines sp-lines--strong">

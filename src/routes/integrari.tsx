@@ -11,6 +11,7 @@ import { Benefits, Block, EndBand, Lines, MoreLinks, PageHero, Prose, PublicPage
 import { publicHead } from "@/components/marketing/public-head";
 import { pageJsonLd } from "@/components/marketing/structured-data";
 import { getPublicDynamicFeedPortals } from "@/lib/dynamic-feed-portals.functions";
+import { heroParts } from "@/lib/marketing/answer-content";
 import { PAGE_COVERS } from "@/lib/marketing/page-covers";
 import { integrationItemListJsonLd } from "@/lib/portals/integration-overview";
 import { buildDynamicIntegrationPage, INTEGRATION_PAGES, integrationFeatures, numeralLabel, portalsLabel, publicPortalCount } from "@/lib/portals/integration-pages";
@@ -136,6 +137,8 @@ function IntegrationsPage() {
     })),
     { title: "Reclame", text: deliveryDescriptions[2]!, items: facebookCatalog.map((p) => ({ slug: p.slug, portalId: p.portalId, name: p.name })) },
   ];
+  // Sub titlu stau cele două propoziții împreună; dacă numărul de portaluri le-ar lungi peste limită, a doua trece în secțiunea de mai jos.
+  const lead = `${LEAD_TEXT} ${description}`;
   return (
     <PublicPage footerDescription="CRM imobiliar pentru agențiile din România, într-o singură platformă.">
       <PageHero
@@ -143,13 +146,11 @@ function IntegrationsPage() {
         crumbs={[{ label: "Acasă", to: "/" }, { label: "Integrări" }]}
         title={title}
         heading={<CountedTitle title={title} count={count} />}
-        text={LEAD_TEXT}
+        text={lead}
         cover={<PageCover cover={PAGE_COVERS["/integrari"]!} />}
-      >
-        <p>{description}</p>
-      </PageHero>
+      />
       <PortalDirectory groups={groups} />
-      <Prose title="Publici pe mai multe portaluri dintr-un singur loc" paragraphs={MULTI_PORTAL_INTRO} />
+      <Prose title="Publici pe mai multe portaluri dintr-un singur loc" paragraphs={[...heroParts("/integrari", lead).rest, ...MULTI_PORTAL_INTRO]} />
       <section className="sp-sec-tight">
         <div className="sp-w"><IntegrationsIllustration /></div>
       </section>

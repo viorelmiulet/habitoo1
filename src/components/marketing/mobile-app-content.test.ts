@@ -35,7 +35,10 @@ describe("aplicația de Android pe site-ul public", () => {
     expect(homeMd).toContain(`## ${HOME_MOBILE_APP.title}`);
     expect(homeMd).toContain(HOME_MOBILE_APP.description);
     for (const bullet of HOME_MOBILE_APP.bullets) expect(homeMd).toContain(`* ${bullet}`);
-    expect(homeMd.indexOf(`## ${HOME_MOBILE_APP.title}`)).toBeLessThan(homeMd.indexOf("## Habitoo Catch"));
+    // SP5: secțiunea Habitoo Catch nu mai este pe prima pagină; aplicația vine după prețuri, înaintea întrebărilor.
+    expect(homeMd).not.toContain("## Habitoo Catch");
+    expect(homeMd.indexOf("## Prețuri simple")).toBeLessThan(homeMd.indexOf(`## ${HOME_MOBILE_APP.title}`));
+    expect(homeMd.indexOf(`## ${HOME_MOBILE_APP.title}`)).toBeLessThan(homeMd.indexOf("## Ce ne întreabă de obicei agențiile"));
   });
 
   it("Organization.sameAs include aplicația din Google Play", () => {

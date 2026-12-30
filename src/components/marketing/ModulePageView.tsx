@@ -2,12 +2,13 @@ import type { ReactNode } from "react";
 import { PageCover } from "@/components/marketing/Cover";
 import type { FaqItem } from "@/components/marketing/FaqSection";
 import { Benefits, EndBand, Lines, MoreLinks, PageHero, Prose, PublicPage, Questions, Steps, type Benefit } from "@/components/marketing/PageParts";
+import { heroParts } from "@/lib/marketing/answer-content";
 import { PAGE_COVERS, PAGE_STEPS } from "@/lib/marketing/page-covers";
 
 /**
  * O pagină de funcție cu adresă proprie (Anunțuri de la proprietari, ACP, Colaborare, Comisioane, Import),
- * după vederea `fn` din `docs/model-site.html`: drum, titlu, răspunsul scurt, copertă, „Ce câștigi”,
- * „Cum lucrezi”, textul pe larg, „Ce nu face” și întrebările. Textele vin din sursele paginii.
+ * după vederea `fn` din `docs/model-site.html`: drum, titlu, cel mult două propoziții, copertă, „Ce câștigi”,
+ * „Cum lucrezi”, textul pe larg (cu restul răspunsului scurt), „Ce nu face” și întrebările. Textele vin din sursele paginii.
  */
 export function ModulePageView({ path, name, title, lead, benefits, benefitsExtra, steps, more, limitsTitle, limits, faq, links, children }: {
   path: string;
@@ -40,7 +41,7 @@ export function ModulePageView({ path, name, title, lead, benefits, benefitsExtr
       <Benefits items={benefits}>{benefitsExtra}</Benefits>
       {shownSteps ? <Steps glyph={cover.glyph} items={shownSteps} /> : null}
       {children}
-      <Prose title="Pe larg" paragraphs={[lead, ...(more ?? [])]} />
+      <Prose title="Pe larg" paragraphs={[...heroParts(path).rest, lead, ...(more ?? [])]} />
       <Lines title={limitsTitle} items={limits} />
       <Questions items={faq} />
       <MoreLinks title="Continuă cu" links={links} />

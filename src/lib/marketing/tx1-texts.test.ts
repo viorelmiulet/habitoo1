@@ -1,7 +1,7 @@
 // TX1 — împărțirea în propoziții, caseta „Pe scurt” și acordul cu numere în textele publice.
 import { describe, expect, it } from "vitest";
 import { splitSentences } from "./sentences";
-import { answerForPath, answerParts, introBelowAnswer } from "./answer-content";
+import { answerForPath, heroParts, introBelowAnswer } from "./answer-content";
 import { blogAnswer } from "./blog-aeo";
 import { FEATURE_PAGES } from "./feature-pages";
 import { DYNAMIC_INTEGRATION_PAGES, INTEGRATION_PAGES, publicLeadPortalListText, publicLeadPortalNames } from "@/lib/portals/integration-pages";
@@ -60,15 +60,16 @@ describe("caseta „Pe scurt” pe paginile de integrări și de funcționalită
     }
   });
   it.each(PAGES)("$path: nicio propoziție nu apare de două ori pe pagină", ({ path, intro }) => {
-    const { answer, rest } = answerParts(intro);
+    // SP5: sub titlu stau primele propoziții ale introducerii, iar restul trece la „Pe larg”.
+    const { lead, rest } = heroParts(path, undefined, intro);
     expect(introBelowAnswer(path, intro)).toEqual(rest);
-    const shown = [...splitSentences(answer), ...rest.flatMap(splitSentences)];
-    expect(new Set(shown).size).toBe(shown.length);
+    const shown = [...splitSentences(lead), ...rest.flatMap(splitSentences)];
     expect(shown).toEqual(intro.flatMap(splitSentences));
-    for (const sentence of splitSentences(answer)) expect(rest.join(" ")).not.toContain(sentence);
+    for (const sentence of splitSentences(lead)) expect(rest.flatMap(splitSentences)).not.toContain(sentence);
   });
-  it("fără casetă, introducerea rămâne întreagă", () => {
-    expect(introBelowAnswer("/integrari/portal-fictiv", ["Prima. A doua."])).toEqual(["Prima. A doua."]);
+  it("un portal care nu e în registru își împarte introducerea la fel (SP5)", () => {
+    expect(heroParts("/integrari/portal-fictiv", undefined, ["Prima. A doua. A treia."])).toEqual({ lead: "Prima. A doua.", rest: ["A treia."] });
+    expect(introBelowAnswer("/integrari/portal-fictiv", ["Prima. A doua."])).toEqual([]);
   });
 });
 

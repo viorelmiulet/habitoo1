@@ -115,7 +115,12 @@ describe("pagina publică /aplicatie-mobila", () => {
     expect(host.textContent).toContain("Pentru telefoane cu Android 8.0 sau mai nou. Versiunea pentru iPhone este în pregătire.");
     expect(host.textContent).toContain("Capturi din aplicație, cu date demonstrative.");
     expect(host.querySelectorAll("ol > li")).toHaveLength(3);
-    expect(host.querySelector("[data-public-answer]")?.textContent).toContain(MAIN_ANSWERS["/aplicatie-mobila"]);
+    // SP5: sub titlu stă prima propoziție a răspunsului scurt, iar restul lui este la „Pe larg”.
+    const answer = MAIN_ANSWERS["/aplicatie-mobila"]!;
+    const lead = host.querySelector("[data-public-lead]")?.textContent ?? "";
+    expect(answer.startsWith(lead)).toBe(true);
+    expect(lead.length).toBeLessThanOrEqual(220);
+    expect(host.textContent).toContain("Activarea portalurilor și abonamentul rămân pe site.");
   });
 
   it("„App Store · în curând” este un buton inactiv lângă butonul Google Play, fără link către App Store", () => {
@@ -156,7 +161,8 @@ describe("paginile existente despre telefon anunță aplicația de Android", () 
     expect(featureEntryByKey("aplicatie-mobila")).toMatchObject({ name: "Aplicația pentru Android", to: "/aplicatie-mobila", kind: "external", category: "Echipă și organizare" });
     expect(page?.related[0]).toBe("aplicatie-mobila");
     const list = readFileSync("src/lib/marketing/content/functionalitati.md", "utf8");
-    expect(list).toContain("* ### Aplicația pentru Android\n\n  Instalezi aplicația Habitoo din Google Play și ai pe telefon programul zilei, lead-urile, clienții și proprietățile, cu același cont ca pe site.\n\n  [Află mai multe](/aplicatie-mobila)");
+    // SP5: fișierul urmează pagina — titlul modulului și propoziția lui, fără „Află mai multe”.
+    expect(list).toContain("### Aplicația pentru Android\n\nInstalezi aplicația Habitoo din Google Play și ai pe telefon programul zilei, lead-urile, clienții și proprietățile, cu același cont ca pe site.\n");
     expect(contentModified("/functionalitati")).toBe("2026-12-29");
   });
 

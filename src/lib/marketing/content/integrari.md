@@ -1,50 +1,12 @@
 # Integrări cu {{PORTALS_LABEL}} imobiliare din România
 
-Habitoo CRM are cele mai multe integrări cu portalurile imobiliare din România.
+Habitoo CRM are cele mai multe integrări cu portalurile imobiliare din România. Introduci anunțul o singură dată în Habitoo și îl publici pe {{PORTALS_LABEL}} imobiliare din România, cu actualizare și retragere automată.
 
-Introduci anunțul o singură dată în Habitoo și îl publici pe {{PORTALS_LABEL}} imobiliare din România, cu actualizare și retragere automată.
+[Începe gratuit 90 de zile](/register) [Solicită o demonstrație](/contact?interes=demo)
 
-[Creează agenția](/register) [Solicită o demonstrație](/contact?interes=demo)
+## Portalurile, pe grupe
 
-Apartament 2 camere · 73.000 €
-
-Pregătit pentru publicare
-
-Storia.ro
-
-Publicat
-
-Imobiliare.ro
-
-VDI.ro
-
-Lead nou
-
-Romimo.ro
-
-ClickImob
-
-Se sincronizează
-
-Properstar
-
-Imospot.ro
-
-Publicat
-
-La Cheie
-
-## Publici pe mai multe portaluri dintr-un singur loc
-
-Fiecare portal aduce alți clienți. Cu Habitoo nu mai copiezi același anunț în fiecare cont: introduci datele și pozele o singură dată, apoi alegi portalurile din fila Publicare.
-
-Apeși Publică și trimiterea continuă chiar dacă închizi pagina. Modifici prețul sau pozele tot în Habitoo; portalurile primesc varianta nouă direct sau la următoarea preluare.
-
-La Vândută, Închiriată sau Arhivată, anunțul se retrage automat de pe portalurile care permit asta. Vezi starea fiecărei publicări și primești o notificare dacă apare o problemă.
-
-Mesajele de pe portalurile compatibile ajung ca lead-uri la agentul proprietății. Administratorul activează fiecare integrare din Setări → Portaluri; detaliile și limitele sunt pe pagina ei.
-
-## Publicare directă din Habitoo
+### Publicare directă din Habitoo
 
 Apeși Publică în fișa proprietății, iar anunțul pleacă imediat spre portal. Modificările și retragerea se trimit la fel, din Habitoo.
 
@@ -65,8 +27,9 @@ Apeși Publică în fișa proprietății, iar anunțul pleacă imediat spre port
 * [Imopedia.ro](/integrari/imopedia)
 * [PrimulAnunț.ro](/integrari/primulanunt)
 * [VDI.ro](/integrari/vdi)
+* [mvaimobiliare.ro](/integrari/mvaimobiliare)
 
-## Portaluri care preiau anunțurile automat
+### Portaluri care preiau anunțurile automat
 
 Bifezi portalul la ofertele alese, iar portalul le preia singur, periodic. Modificările și ofertele debifate se actualizează la următoarea preluare.
 
@@ -79,50 +42,68 @@ Bifezi portalul la ofertele alese, iar portalul le preia singur, periodic. Modif
 * [iMove.ro](/integrari/imove)
 * [Properstar](/integrari/properstar)
 * [HomePitch.ro](/integrari/homepitch)
-* [mvaimobiliare.ro](/integrari/mvaimobiliare)
+* [PropertyBook.ro](/integrari/propertybook-ro)
 
-## Portaluri cu cereri de la clienți în CRM
+### Portaluri cu cereri de la clienți în CRM
 
 Mesajele clienților de pe aceste portaluri ajung ca lead-uri în Habitoo, la agentul proprietății, fără să le copiezi de mână.
 
 * [Properstar](/integrari/properstar)
+* [HomeZZ.ro + Lajumate.ro](/integrari/homezz)
 * [Storia.ro + OLX.ro](/integrari/storia)
 * [Housera.ro](/integrari/housera)
-* [HomeZZ.ro + Lajumate.ro](/integrari/homezz)
 * [VDI.ro](/integrari/vdi)
 * [mvaimobiliare.ro](/integrari/mvaimobiliare)
+* [PropertyBook.ro](/integrari/propertybook-ro)
+
+### Reclame
+
+Catalog Facebook: alegi anunțurile pentru reclame. Cele dezactivate sau vândute ies din catalog la următoarea preluare.
+
+* [Catalog Facebook](/integrari/catalog-facebook)
+
+## Publici pe mai multe portaluri dintr-un singur loc
+
+Fiecare portal aduce alți clienți. Cu Habitoo nu mai copiezi același anunț în fiecare cont: introduci datele și pozele o singură dată, apoi alegi portalurile din fila Publicare.
+
+Apeși Publică și trimiterea continuă chiar dacă închizi pagina. Modifici prețul sau pozele tot în Habitoo; portalurile primesc varianta nouă direct sau la următoarea preluare.
+
+La Vândută, Închiriată sau Arhivată, anunțul se retrage automat de pe portalurile care permit asta. Vezi starea fiecărei publicări și primești o notificare dacă apare o problemă.
+
+Mesajele de pe portalurile compatibile ajung ca lead-uri la agentul proprietății. Administratorul activează fiecare integrare din Setări → Portaluri; detaliile și limitele sunt pe pagina ei.
 
 ## Ce face fiecare integrare
 
 | Portal | Publicare | Actualizare automată | Retragere | Cereri clienți în CRM |
 | --- | --- | --- | --- | --- |
-| [ClickImob](/integrari/clickimob) |  |  |  |  |
-| [Imobli.ro](/integrari/imobli) |  |  |  |  |
-| [Imobiliare Militari](/integrari/imobiliaremilitari) |  |  |  |  |
-| [Locuit.ro](/integrari/locuit) |  |  |  |  |
-| [BazarulDeCase.ro](/integrari/bazaruldecase) |  |  |  |  |
-| [Imobiliare+](/integrari/imobiliareplus) |  |  |  |  |
-| [iMove.ro](/integrari/imove) |  |  |  |  |
-| [Properstar](/integrari/properstar) |  |  |  |  |
-| [La Cheie](/integrari/la-cheie) |  |  |  |  |
-| [Imospot.ro](/integrari/imospot) |  |  |  |  |
-| [imo24.ro](/integrari/imo24) |  |  |  |  |
-| [HomeZZ.ro + Lajumate.ro](/integrari/homezz) |  |  |  |  |
-| [ZonaTa.ro](/integrari/zonata) |  |  |  |  |
-| [HomeDirect.ro](/integrari/homedirect) |  |  |  |  |
-| [Vumsi.com](/integrari/vumsi) |  |  |  |  |
-| [Ofera.ro](/integrari/ofera) |  |  |  |  |
-| [HomePitch.ro](/integrari/homepitch) |  |  |  |  |
-| [Imobiliare.ro](/integrari/imobiliare-ro) |  |  |  |  |
-| [Storia.ro + OLX.ro](/integrari/storia) |  |  |  |  |
-| [ZUP.ro](/integrari/zup) |  |  |  |  |
-| [Housera.ro](/integrari/housera) |  |  |  |  |
-| [OLX.ro](/integrari/olx) |  |  |  |  |
-| [Publi24.ro + Romimo.ro](/integrari/publi24-romimo) |  |  |  |  |
-| [Imopedia.ro](/integrari/imopedia) |  |  |  |  |
-| [PrimulAnunț.ro](/integrari/primulanunt) |  |  |  |  |
-| [VDI.ro](/integrari/vdi) |  |  |  |  |
-| [mvaimobiliare.ro](/integrari/mvaimobiliare) |  |  |  |  |
+| [ClickImob](/integrari/clickimob) | Da | Da | Da | Nu |
+| [Imobli.ro](/integrari/imobli) | Da | Da | Da | Nu |
+| [Imobiliare Militari](/integrari/imobiliaremilitari) | Da | Da | Da | Nu |
+| [Locuit.ro](/integrari/locuit) | Da | Da | Da | Nu |
+| [BazarulDeCase.ro](/integrari/bazaruldecase) | Da | Da | Da | Nu |
+| [Imobiliare+](/integrari/imobiliareplus) | Da | Da | Da | Nu |
+| [iMove.ro](/integrari/imove) | Da | Da | Da | Nu |
+| [Properstar](/integrari/properstar) | Da | Da | Da | Da |
+| [La Cheie](/integrari/la-cheie) | Da | Da | Da | Nu |
+| [Imospot.ro](/integrari/imospot) | Da | Da | Da | Nu |
+| [imo24.ro](/integrari/imo24) | Da | Da | Da | Nu |
+| [HomeZZ.ro + Lajumate.ro](/integrari/homezz) | Da | Da | Da | Da |
+| [ZonaTa.ro](/integrari/zonata) | Da | Da | Da | Nu |
+| [HomeDirect.ro](/integrari/homedirect) | Da | Da | Da | Nu |
+| [Vumsi.com](/integrari/vumsi) | Da | Da | Da | Nu |
+| [Ofera.ro](/integrari/ofera) | Da | Da | Da | Nu |
+| [HomePitch.ro](/integrari/homepitch) | Da | Da | Da | Nu |
+| [Imobiliare.ro](/integrari/imobiliare-ro) | Da | Da | Da | Nu |
+| [Storia.ro + OLX.ro](/integrari/storia) | Da | Da | Da | Da |
+| [ZUP.ro](/integrari/zup) | Da | Da | Da | Nu |
+| [Housera.ro](/integrari/housera) | Da | Da | Da | Da |
+| [OLX.ro](/integrari/olx) | Da | Da | Da | Nu |
+| [Publi24.ro + Romimo.ro](/integrari/publi24-romimo) | Da | Da | Da | Nu |
+| [Imopedia.ro](/integrari/imopedia) | Da | Da | Da | Nu |
+| [PrimulAnunț.ro](/integrari/primulanunt) | Da | Da | Da | Nu |
+| [VDI.ro](/integrari/vdi) | Da | Da | Da | Da |
+| [mvaimobiliare.ro](/integrari/mvaimobiliare) | Da | Da | Da | Da |
+| [PropertyBook.ro](/integrari/propertybook-ro) | Da | Da | Da | Da |
 
 ## De ce contează
 
@@ -140,211 +121,296 @@ Cererile clienților de pe portalurile care le trimit intră direct în CRM, la 
 
 ## Portaluri din România
 
-* ### ClickImob
+### ClickImob
 
-  Modificările ajung pe portal în cel mult 15 minute.
+Modificările ajung pe portal în cel mult 15 minute.
 
-  + Preluare automată
-  + Retragere automată
-  + Activezi singur[Vezi detalii](/integrari/clickimob)
-* ### Imobli.ro
+* Preluare automată
+* Retragere automată
+* Activezi singur
 
-  Activezi singur, alegi ofertele, iar portalul le preia automat.
+[Vezi detalii](/integrari/clickimob)
 
-  + Preluare automată
-  + Retragere automată
-  + Activezi singur[Vezi detalii](/integrari/imobli)
-* ### Imobiliare Militari
+### Imobli.ro
 
-  Activezi singur, alegi ofertele, iar portalul le preia automat.
+Activezi singur, alegi ofertele, iar portalul le preia automat.
 
-  + Preluare automată
-  + Retragere automată
-  + Activezi singur[Vezi detalii](/integrari/imobiliaremilitari)
-* ### Locuit.ro
+* Preluare automată
+* Retragere automată
+* Activezi singur
 
-  Activezi fără cheie, bifezi ofertele, iar portalul le preia automat.
+[Vezi detalii](/integrari/imobli)
 
-  + Preluare automată
-  + Retragere automată
-  + Activezi singur[Vezi detalii](/integrari/locuit)
-* ### BazarulDeCase.ro
+### Imobiliare Militari
 
-  Activezi fără cheie, bifezi ofertele, iar BazarulDeCase.ro le preia automat.
+Activezi singur, alegi ofertele, iar portalul le preia automat.
 
-  + Preluare automată
-  + Retragere automată
-  + Activezi singur[Vezi detalii](/integrari/bazaruldecase)
-* ### Imobiliare+
+* Preluare automată
+* Retragere automată
+* Activezi singur
 
-  Activezi fără cheie, bifezi ofertele, iar Imobiliare+ le preia automat.
+[Vezi detalii](/integrari/imobiliaremilitari)
 
-  + Preluare automată
-  + Retragere automată
-  + Activezi singur[Vezi detalii](/integrari/imobiliareplus)
-* ### iMove.ro
+### Locuit.ro
 
-  Ofertele și modificările sunt preluate automat din Habitoo.
+Activezi fără cheie, bifezi ofertele, iar portalul le preia automat.
 
-  + Preluare automată
-  + Retragere automată[Vezi detalii](/integrari/imove)
-* ### La Cheie
+* Preluare automată
+* Retragere automată
+* Activezi singur
 
-  Activezi singur și publici anunțurile direct din Habitoo.
+[Vezi detalii](/integrari/locuit)
 
-  + Publicare directă
-  + Retragere automată
-  + Activezi singur[Vezi detalii](/integrari/la-cheie)
-* ### Imospot.ro
+### BazarulDeCase.ro
 
-  Publici, actualizezi și retragi anunțurile, fără dubluri.
+Activezi fără cheie, bifezi ofertele, iar BazarulDeCase.ro le preia automat.
 
-  + Publicare directă
-  + Retragere automată[Vezi detalii](/integrari/imospot)
-* ### imo24.ro
+* Preluare automată
+* Retragere automată
+* Activezi singur
 
-  Publici cu poze și agent responsabil trimise automat.
+[Vezi detalii](/integrari/bazaruldecase)
 
-  + Publicare directă
-  + Retragere automată[Vezi detalii](/integrari/imo24)
-* ### ZonaTa.ro
+### Imobiliare+
 
-  Trimiți până la 10 poze și vezi rezultatul verificării ZonaTa.
+Activezi fără cheie, bifezi ofertele, iar Imobiliare+ le preia automat.
 
-  + Publicare directă
-  + Retragere automată[Vezi detalii](/integrari/zonata)
-* ### HomeDirect.ro
+* Preluare automată
+* Retragere automată
+* Activezi singur
 
-  Fără cheie de introdus; conturile se creează la primul anunț.
+[Vezi detalii](/integrari/imobiliareplus)
 
-  + Publicare directă
-  + Retragere automată[Vezi detalii](/integrari/homedirect)
-* ### Vumsi.com
+### iMove.ro
 
-  Habitoo trimite anunțurile agenției direct pe Vumsi.com, prin contul de partener Habitoo. Nu ai de creat sau de completat chei ori parole: după activare, publici din fișa proprietății, cu aceleași date pe care le folosești și pentru celelalte portaluri.
+Ofertele și modificările sunt preluate automat din Habitoo.
 
-  + Publicare directă
-  + Retragere automată[Vezi detalii](/integrari/vumsi)
-* ### Ofera.ro
+* Preluare automată
+* Retragere automată
 
-  Integrarea Ofera.ro îți permite să publici anunțurile agenției direct din Habitoo, să trimiți actualizările și să retragi ofertele de pe portal. Lucrezi cu proprietatea din CRM, iar aceste acțiuni se fac din fișa ei, fără să rescrii anunțul separat pe Ofera.
+[Vezi detalii](/integrari/imove)
 
-  + Publicare directă
-  + Retragere automată[Vezi detalii](/integrari/ofera)
-* ### HomePitch.ro
+### La Cheie
 
-  Alegi ofertele, iar portalul le preia automat.
+Activezi singur și publici anunțurile direct din Habitoo.
 
-  + Preluare automată
-  + Retragere automată[Vezi detalii](/integrari/homepitch)
-* ### Imobiliare.ro
+* Publicare directă
+* Retragere automată
+* Activezi singur
 
-  Anunțurile și agenții tăi ajung împreună pe portal.
+[Vezi detalii](/integrari/la-cheie)
 
-  + Publicare directă
-  + Retragere automată[Vezi detalii](/integrari/imobiliare-ro)
-* ### Storia.ro + OLX.ro
+### Imospot.ro
 
-  Publici pe ambele portaluri. Lead-urile intră în CRM.
+Publici, actualizezi și retragi anunțurile, fără dubluri.
 
-  + Publicare directă
-  + Retragere automată
-  + Lead-uri în CRM
-  + Activezi singur[Vezi detalii](/integrari/storia)
-* ### ZUP.ro
+* Publicare directă
+* Retragere automată
 
-  Conectezi contul agenției și publici direct, cu retragere reversibilă.
+[Vezi detalii](/integrari/imospot)
 
-  + Publicare directă
-  + Retragere automată
-  + Activezi singur[Vezi detalii](/integrari/zup)
-* ### Housera.ro
+### imo24.ro
 
-  Agenția își conectează contul Housera.ro cu un singur clic, din Setări → Portaluri, aprobând accesul direct în Housera. Conectarea o face titularul sau administratorul agenției. După aceea, Habitoo publică, actualizează și retrage anunțurile, fără să le introduci din nou pe portal.
+Publici cu poze și agent responsabil trimise automat.
 
-  + Publicare directă
-  + Retragere automată
-  + Lead-uri în CRM
-  + Activezi singur[Vezi detalii](/integrari/housera)
-* ### HomeZZ.ro + Lajumate.ro
+* Publicare directă
+* Retragere automată
 
-  Prin integrarea HomeZZ.ro publici anunțurile agenției direct din Habitoo, iar ele apar automat și pe Lajumate.ro. Adaugi, actualizezi, retragi și reactivezi anunțurile din CRM, fără să introduci din nou oferta pe portal. O proprietate oferită la vânzare și la închiriere devine două anunțuri separate, cu până la 18 fotografii fiecare.
+[Vezi detalii](/integrari/imo24)
 
-  + Publicare directă
-  + Retragere automată
-  + Cereri clienți în CRM[Vezi detalii](/integrari/homezz)
-* ### OLX.ro (pachetul agenției)
+### HomeZZ.ro + Lajumate.ro
 
-  Publici pe OLX folosind pachetul existent al agenției.
+Prin integrarea HomeZZ.ro publici anunțurile agenției direct din Habitoo, iar ele apar automat și pe Lajumate.ro. Adaugi, actualizezi, retragi și reactivezi anunțurile din CRM, fără să introduci din nou oferta pe portal. O proprietate oferită la vânzare și la închiriere devine două anunțuri separate, cu până la 18 fotografii fiecare.
 
-  + Publicare directă
-  + Retragere automată
-  + Activezi singur[Vezi detalii](/integrari/olx)
-* ### Publi24.ro + Romimo.ro
+* Publicare directă
+* Retragere automată
+* Lead-uri în CRM
 
-  O singură publicare, anunțul apare pe ambele portaluri.
+[Vezi detalii](/integrari/homezz)
 
-  + Publicare directă
-  + Retragere automată[Vezi detalii](/integrari/publi24-romimo)
-* ### Imopedia.ro
+### ZonaTa.ro
 
-  Publici cu poze automate și trimiți Gold prin bifa Promovat.
+Trimiți până la 10 poze și vezi rezultatul verificării ZonaTa.
 
-  + Publicare directă
-  + Retragere automată[Vezi detalii](/integrari/imopedia)
-* ### PrimulAnunț.ro
+* Publicare directă
+* Retragere automată
 
-  Publici anunțul cu poze și îl retragi dintr-un clic.
+[Vezi detalii](/integrari/zonata)
 
-  + Publicare directă
-  + Retragere automată[Vezi detalii](/integrari/primulanunt)
-* ### VDI.ro
+### HomeDirect.ro
 
-  Publici direct, iar mesajele clienților devin lead-uri.
+Fără cheie de introdus; conturile se creează la primul anunț.
 
-  + Publicare directă
-  + Retragere automată
-  + Lead-uri în CRM[Vezi detalii](/integrari/vdi)
-* ### mvaimobiliare.ro
+* Publicare directă
+* Retragere automată
 
-  mvaimobiliare.ro preia automat anunțurile selectate, agenții și fotografiile din feedul Habitoo.
+[Vezi detalii](/integrari/homedirect)
 
-  + Preluare automată
-  + Retragere automată
-  + Lead-uri în CRM[Site-ul portalului](https://www.mvaimobiliare.ro/)
+### Vumsi.com
+
+Habitoo trimite anunțurile agenției direct pe Vumsi.com, prin contul de partener Habitoo. Nu ai de creat sau de completat chei ori parole: după activare, publici din fișa proprietății, cu aceleași date pe care le folosești și pentru celelalte portaluri.
+
+* Publicare directă
+* Retragere automată
+
+[Vezi detalii](/integrari/vumsi)
+
+### Ofera.ro
+
+Integrarea Ofera.ro îți permite să publici anunțurile agenției direct din Habitoo, să trimiți actualizările și să retragi ofertele de pe portal. Lucrezi cu proprietatea din CRM, iar aceste acțiuni se fac din fișa ei, fără să rescrii anunțul separat pe Ofera.
+
+* Publicare directă
+* Retragere automată
+
+[Vezi detalii](/integrari/ofera)
+
+### HomePitch.ro
+
+Alegi ofertele, iar portalul le preia automat.
+
+* Preluare automată
+* Retragere automată
+
+[Vezi detalii](/integrari/homepitch)
+
+### Imobiliare.ro
+
+Anunțurile și agenții tăi ajung împreună pe portal.
+
+* Publicare directă
+* Retragere automată
+
+[Vezi detalii](/integrari/imobiliare-ro)
+
+### Storia.ro + OLX.ro
+
+Publici pe ambele portaluri. Lead-urile intră în CRM.
+
+* Publicare directă
+* Retragere automată
+* Lead-uri în CRM
+* Activezi singur
+
+[Vezi detalii](/integrari/storia)
+
+### ZUP.ro
+
+Conectezi contul agenției și publici direct, cu retragere reversibilă.
+
+* Publicare directă
+* Retragere automată
+* Activezi singur
+
+[Vezi detalii](/integrari/zup)
+
+### Housera.ro
+
+Agenția își conectează contul Housera.ro cu un singur clic, din Setări → Portaluri, aprobând accesul direct în Housera. Conectarea o face titularul sau administratorul agenției. După aceea, Habitoo publică, actualizează și retrage anunțurile, fără să le introduci din nou pe portal.
+
+* Publicare directă
+* Retragere automată
+* Lead-uri în CRM
+* Activezi singur
+
+[Vezi detalii](/integrari/housera)
+
+### OLX.ro (pachetul agenției)
+
+Publici pe OLX folosind pachetul existent al agenției.
+
+* Publicare directă
+* Retragere automată
+* Activezi singur
+
+[Vezi detalii](/integrari/olx)
+
+### Publi24.ro + Romimo.ro
+
+O singură publicare, anunțul apare pe ambele portaluri.
+
+* Publicare directă
+* Retragere automată
+
+[Vezi detalii](/integrari/publi24-romimo)
+
+### Imopedia.ro
+
+Publici cu poze automate și trimiți Gold prin bifa Promovat.
+
+* Publicare directă
+* Retragere automată
+
+[Vezi detalii](/integrari/imopedia)
+
+### PrimulAnunț.ro
+
+Publici anunțul cu poze și îl retragi dintr-un click.
+
+* Publicare directă
+* Retragere automată
+
+[Vezi detalii](/integrari/primulanunt)
+
+### VDI.ro
+
+Publici direct, iar mesajele clienților devin lead-uri.
+
+* Publicare directă
+* Retragere automată
+* Lead-uri în CRM
+
+[Vezi detalii](/integrari/vdi)
+
+### mvaimobiliare.ro
+
+mvaimobiliare.ro este un site imobiliar din București, cu experiență pe ansambluri rezidențiale noi din zona de vest (Militari, Chiajna) și ofertă din tot Bucureștiul. Agențiile din Habitoo își pot publica anunțurile pe el direct din CRM.
+
+* Publicare directă
+* Retragere automată
+* Lead-uri în CRM
+
+[Vezi detalii](/integrari/mvaimobiliare)
+
+### PropertyBook.ro
+
+PropertyBook.ro preia automat anunțurile selectate, agenții și fotografiile din feedul Habitoo.
+
+* Preluare automată
+* Retragere automată
+* Lead-uri în CRM
+
+[Site-ul portalului](https://propertybook.ro)
 
 ## Portaluri internaționale
 
-* ### Properstar
+### Properstar
 
-  Portal internațional, cu lead-uri direct în CRM.
+Portal internațional, cu lead-uri direct în CRM.
 
-  + Preluare automată
-  + Retragere automată
-  + Lead-uri în CRM
-  + Activezi singur[Vezi detalii](/integrari/properstar)
+* Preluare automată
+* Retragere automată
+* Lead-uri în CRM
+* Activezi singur
+
+[Vezi detalii](/integrari/properstar)
 
 ## Reclame
 
-* ### Catalog Facebook
+### Catalog Facebook
 
-  Anunțurile tale, gata pentru reclame pe Facebook și Instagram.
+Anunțurile tale, gata pentru reclame pe Facebook și Instagram.
 
-  + Preluare automată[Vezi detalii](/integrari/catalog-facebook)
+* Preluare automată
+
+[Vezi detalii](/integrari/catalog-facebook)
 
 Numele și logo-urile portalurilor aparțin deținătorilor lor.
 
-[Ești portal? Documentația pentru parteneri](/dezvoltatori) 
+## Bine de știut
 
-Ai întrebări despre publicare? Vezi [întrebările frecvente](/intrebari-frecvente).
-
-Publicare directă: apeși Publică pentru a trimite anunțul și modificările. Retragerea automată este disponibilă doar pe portalurile care o permit.
-
-Preluare automată: portalul citește periodic ofertele alese din Habitoo. Modificările și retragerile apar la următoarea preluare.
-
-Catalog Facebook: alegi anunțurile pentru reclame. Cele dezactivate sau vândute ies din catalog la următoarea preluare.
-
-Întrebări frecvente
+* Publicare directă: apeși Publică pentru a trimite anunțul și modificările. Retragerea automată este disponibilă doar pe portalurile care o permit.
+* Preluare automată: portalul citește periodic ofertele alese din Habitoo. Modificările și retragerile apar la următoarea preluare.
+* Catalog Facebook: alegi anunțurile pentru reclame. Cele dezactivate sau vândute ies din catalog la următoarea preluare.
 
 ## Întrebări despre integrări
 
@@ -368,8 +434,14 @@ Administratorul agenției, din Setări → Portaluri. Unele portaluri se activea
 
 Când marchezi proprietatea Vândută, Închiriată sau Arhivată, anunțul se retrage automat de pe portalurile pe care era publicat.
 
-## Transformă modul în care lucrezi cu clienții și proprietățile.
+## Vezi și
+
+* [Ești portal? Documentația pentru parteneri](/dezvoltatori)
+* [Întrebări frecvente](/intrebari-frecvente)
+* [Funcționalități](/functionalitati)
+
+## Gata să-ți organizezi agenția?
 
 Creează agenția în câteva minute, invită echipa și lucrează dintr-un singur sistem.
 
-[Creează agenția](/register) [Solicită o demonstrație](/contact?interes=demo)
+[Începe gratuit 90 de zile](/register) [Solicită o demonstrație](/contact?interes=demo)

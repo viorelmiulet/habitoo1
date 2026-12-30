@@ -72,6 +72,6 @@ describe("Habi – numele asistentului AI", () => {
     expect(labels).toContain("Studio AI");
     expect(labels.join(" ")).not.toContain("Habi");
     expect(HOME_FUNCTIONS.map((item) => item.title)).toContain("Studio AI");
-    expect(read("src/lib/marketing/content/home.md")).toContain("### Studio AI");
+    expect(read("src/lib/marketing/content/home.md")).toContain("* [Studio AI Poze și video](/functionalitati)"); // SP5: pe prima pagină funcțiile sunt o listă de linkuri
   });
 });

@@ -4,6 +4,7 @@ import { Benefits, EndBand, MoreLinks, PageHero, Prose, PublicPage, Questions, S
 import { publicHead, SITE_URL } from "@/components/marketing/public-head";
 import { pageJsonLd } from "@/components/marketing/structured-data";
 import { faqPageJsonLd } from "@/components/marketing/FaqSection";
+import { heroParts } from "@/lib/marketing/answer-content";
 import { PAGE_COVERS } from "@/lib/marketing/page-covers";
 import {
   CHROME_EXTENSION_DESCRIPTION, CHROME_EXTENSION_META_TITLE, CHROME_EXTENSION_PATH, CHROME_EXTENSION_TITLE,
@@ -50,7 +51,7 @@ function ChromeExtensionPage() {
         ]}
       />
       <Steps glyph={cover.glyph} items={extensionSteps} />
-      <Prose title="Pe larg" paragraphs={[CHROME_EXTENSION_DESCRIPTION, "Ce date folosește extensia și cum le protejăm:"]}>
+      <Prose title="Pe larg" paragraphs={[...heroParts(CHROME_EXTENSION_PATH).rest, CHROME_EXTENSION_DESCRIPTION, "Ce date folosește extensia și cum le protejăm:"]}>
         <p><Link to="/politica-de-confidentialitate" hash="extensie-chrome" className="sp-link">Politica de confidențialitate a extensiei</Link></p>
       </Prose>
       <Questions items={extensionFaq} />

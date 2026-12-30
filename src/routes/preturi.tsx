@@ -4,9 +4,10 @@ import { useState } from "react";
 import { PageCover } from "@/components/marketing/Cover";
 import { LAUNCH_OFFER } from "@/components/marketing/LaunchOfferBadge";
 import { faqPageJsonLd, type FaqItem } from "@/components/marketing/FaqSection";
-import { Block, EndBand, PageHero, PublicPage, Questions } from "@/components/marketing/PageParts";
+import { Block, EndBand, PageHero, Prose, PublicPage, Questions } from "@/components/marketing/PageParts";
 import { pageJsonLd, planOffersJsonLd } from "@/components/marketing/structured-data";
 import { publicHead } from "@/components/marketing/public-head";
+import { heroParts } from "@/lib/marketing/answer-content";
 import { PAGE_COVERS } from "@/lib/marketing/page-covers";
 import { PLAN_LABELS, PRICING_INTRO, agentLimitAnswer, annualDiscountAnswer, capitalized, planCardPrice, publicPlanSeats, type Cycle, type PlanKey } from "@/lib/marketing/plan-copy";
 import { cn } from "@/lib/utils";
@@ -201,6 +202,11 @@ function PricingPage() {
           </p>
         </div>
       </section>
+
+      {/* Răspunsul scurt al paginii, întreg, sub panoul de prețuri (SP5): sub titlu stau numai cele două propoziții din model. */}
+      <div data-public-answer>
+        <Prose title="Pe scurt" paragraphs={heroParts("/preturi").rest} />
+      </div>
 
       <Block
         title="Toate planurile includ modulele de bază ale CRM-ului"

@@ -1944,6 +1944,11 @@ html .mk-root .ds-btn-ghost:hover { border-color: var(--ds-line-strong); }
 .sp-page .plan-glow::before { inset: 0; border-radius: 0; box-shadow: inset 0 0 0 2px var(--sp-gold); }
 .sp-page .sp-calc { margin-top: 22px; color: var(--sp-m); }
 .sp-hero > div > p.sp-offer { margin: 0 0 14px; color: var(--sp-gt); font-size: 15px; }
+/* SP5: pe ecran lat eticheta ofertei stă deasupra titlului fără să intre în înălțimea coloanei, ca titlul și textul să rămână centrate pe copertă, ca în model. */
+@media (min-width: 981px) {
+  .sp-hero > div:first-child { position: relative; }
+  .sp-hero > div:first-child > p.sp-offer { position: absolute; bottom: 100%; left: 0; margin: 0 0 14px; white-space: nowrap; }
+}
 .sp-inc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; margin: 0; padding: 0; list-style: none; }
 .sp-inc li { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--sp-bl); }
 .sp-inc li > span { flex: none; min-width: 44px; padding: 2px 8px; border-radius: 8px; background: var(--sp-b2); color: var(--sp-m); font-size: 12px; font-weight: var(--fw-ui); line-height: 1.6; text-align: center; }

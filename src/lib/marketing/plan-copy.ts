@@ -165,6 +165,18 @@ export function planChoiceAnswer(): string {
 export const PRICING_MAIN_ANSWER =
   `Habitoo CRM oferă planurile ${PLAN_NAMES_LIST} pentru agențiile imobiliare, cu abonamente lunare sau anuale. Alegi planul în funcție de numărul de agenți și de instrumentele de care ai nevoie. Plata anuală are o reducere de ${ANNUAL_DISCOUNT_PERCENT}% la ${DISCOUNT_PLAN_NAMES}, iar ${ANNUAL_ONLY_CLAUSE}. Activarea abonamentului se face pe factură, fără plată online.`;
 
-/** Textul de sub titlul paginii Prețuri. */
+/**
+ * Textul de sub titlul mare al paginii Prețuri (SP5), exact ca în `docs/model-site.html`. Se afișează numai cât
+ * este adevărat după `src/lib/plans.ts`: limitele numără și administratorul, iar planurile cu reducere sunt Basic,
+ * Pro și Unlimited, la jumătate. Altfel propoziția a doua se scrie din valorile reale.
+ */
+export const PRICING_HERO_MODEL = "Alegi planul după numărul de conturi, cu administratorul inclus. La plata anuală, Basic, Pro și Unlimited costă jumătate.";
+export const PRICING_HERO_MODEL_HOLDS =
+  ADMIN_INCLUDED.includes("administratorul") && DISCOUNT_PLAN_NAMES === "Basic, Pro și Unlimited" && DISCOUNT_PLAN_KEYS.every((key) => annualDiscountPercent(key) === 50);
+export const PRICING_HERO_TEXT = PRICING_HERO_MODEL_HOLDS
+  ? PRICING_HERO_MODEL
+  : `Alegi planul după numărul de conturi, cu administratorul inclus. La plata anuală, ${DISCOUNT_PLAN_NAMES} costă cu ${ANNUAL_DISCOUNT_PERCENT}% mai puțin.`;
+
+/** Textul de lângă comutatorul Lunar/Anual de pe pagina Prețuri. */
 export const PRICING_INTRO =
   `Alege plata lunară sau anuală. La plata anuală, tariful lunar scade cu ${ANNUAL_DISCOUNT_PERCENT}% la ${DISCOUNT_PLAN_NAMES}, iar factura se emite o singură dată pentru 12 luni. ${ANNUAL_ONLY_CLAUSE}. Toate planurile încep cu 90 de zile gratuite.`;

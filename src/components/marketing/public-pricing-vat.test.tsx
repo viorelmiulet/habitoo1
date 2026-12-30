@@ -70,7 +70,7 @@ describe("prețurile abonamentelor au „+ TVA” pe site-ul public", () => {
   it.each(["src/lib/marketing/content/preturi.md", "src/lib/marketing/content/home.md"])("conținutul extras %s", (path) => {
     const text = read(path);
     expect(text).toContain("50 € + TVA/lună");
-    expect(text).toContain("5 € + TVA/lună\n\nFacturat anual, 60 €/an + TVA\n");
+    expect(text).toMatch(/5 € \+ TVA\/lună\n\n[Uu]n singur cont\n\nFacturat anual, 60 €\/an \+ TVA\n/); // SP5: ordinea paginii
     expect(text).not.toContain("+ TVA /an");
     expect(missingVat(text)).toEqual([]);
   });
@@ -104,8 +104,8 @@ describe("prețurile demo de proprietăți rămân fără „+ TVA”", () => {
     expect(read(path)).not.toContain("TVA");
   });
 
-  it("anunțul demo din integrări păstrează prețul simplu", () => {
-    expect(read("src/lib/marketing/content/integrari.md")).toMatch(/73\.000 €\s*$/m);
+  it("anunțul demo din integrări nu mai ajunge în textul pentru llms (SP5: exemplele desenate rămân pe dinafară)", () => {
+    expect(read("src/lib/marketing/content/integrari.md")).not.toContain("73.000");
   });
 
   it("datele demo ale capturilor (ex.: 129.000 EUR) nu conțin TVA", () => {

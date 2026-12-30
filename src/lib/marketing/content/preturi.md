@@ -1,117 +1,113 @@
-Prețuri
+Profită de oferta de lansare
 
 # Un preț pe agenție. AI-ul e inclus.
 
+Alegi planul după numărul de conturi, cu administratorul inclus. La plata anuală, Basic, Pro și Unlimited costă jumătate.
+
+[Începe gratuit 90 de zile](/register) [Solicită o demonstrație](/contact?interes=demo)
+
+Plata se face pe factură. Actualizat: 29 decembrie 2026 [Habi – asistentul AI, inclus în fiecare plan](/#habi)
+
 Alege plata lunară sau anuală. La plata anuală, tariful lunar scade cu 50% la Basic, Pro și Unlimited, iar factura se emite o singură dată pentru 12 luni. Solo se plătește o dată pe an. Toate planurile încep cu 90 de zile gratuite.
-
-Profită de oferta de lansare
-
-LunarAnual
 
 ## Solo
 
-Pentru agentul imobiliar care lucrează singur și vrea ordine în portofoliu și în clienți.
-
 5 € + TVA/lună
-
-Facturat anual, 60 €/an + TVA
 
 Un singur cont
 
+Facturat anual, 60 €/an + TVA
+
+Pentru agentul imobiliar care lucrează singur și vrea ordine în portofoliu și în clienți.
+
 * Publicare pe portalurile imobiliare
 * Colaborare între agenții
 * Suport prin tichete în aplicație
+* Habi – asistentul AI inclus
 
-[Cere un cont](/register) 
-
-90 de zile gratuit, fără card bancar
-
- [Vorbește cu noi](/contact?interes=preturi)
+[Cere un cont](/register) 90 de zile gratuit, fără card bancar [Vorbește cu noi](/contact?interes=preturi)
 
 ## Basic
 
-Pentru agenții mici care vor ordine în portofoliu și în clienți.
-
 30 € + TVA/lună
+
+Până la 5 agenți, inclusiv administratorul
 
 Facturat lunar
 
-Până la 5 agenți, inclusiv administratorul
+Pentru agenții mici care vor ordine în portofoliu și în clienți.
 
 * Publicare pe portalurile imobiliare
 * Colaborare între agenții
 * Suport prin tichete în aplicație
+* Habi – asistentul AI inclus
 
-[Cere un cont](/register) 
-
-90 de zile gratuit, fără card bancar
-
- [Vorbește cu noi](/contact?interes=preturi)
-
-Recomandat
+[Cere un cont](/register) 90 de zile gratuit, fără card bancar [Vorbește cu noi](/contact?interes=preturi)
 
 ## Pro
 
-Pentru echipe care lucrează zilnic în CRM și au nevoie de pipeline, obiective și rapoarte.
+Recomandat
 
 50 € + TVA/lună
 
+Până la 10 agenți, inclusiv administratorul
+
 Facturat lunar
 
-Până la 10 agenți, inclusiv administratorul
+Pentru echipe care lucrează zilnic în CRM și au nevoie de pipeline, obiective și rapoarte.
 
 * Toate portalurile activate pentru agenție
 * Colaborare și comisioane partajate
 * Suport prioritar
+* Habi – asistentul AI inclus
 
-[Cere un cont](/register) 
-
-90 de zile gratuit, fără card bancar
-
- [Vorbește cu noi](/contact?interes=preturi)
+[Cere un cont](/register) 90 de zile gratuit, fără card bancar [Vorbește cu noi](/contact?interes=preturi)
 
 ## Unlimited
 
-Pentru agenții cu mai multe birouri și echipe care cresc fără plafon de locuri.
-
 200 € + TVA/lună
+
+Agenți fără limită
 
 Facturat lunar
 
-Agenți fără limită
+Pentru agenții cu mai multe birouri și echipe care cresc fără plafon de locuri.
 
 * Portaluri și feeduri fără restricții
 * Colaborare la nivel de rețea
 * Suport dedicat la implementare
+* Habi – asistentul AI inclus
 
-[Cere un cont](/register) 
+[Cere un cont](/register) 90 de zile gratuit, fără card bancar [Vorbește cu noi](/contact?interes=preturi)
 
-90 de zile gratuit, fără card bancar
+Plătești acum pe agent? [Calculează diferența față de prețul pe agenție](/comparatie/cost-crm-pe-agentie-vs-pe-agent).
 
- [Vorbește cu noi](/contact?interes=preturi)
+## Pe scurt
 
-Inclus
+Habitoo CRM oferă planurile Solo, Basic, Pro și Unlimited pentru agențiile imobiliare, cu abonamente lunare sau anuale. Alegi planul în funcție de numărul de agenți și de instrumentele de care ai nevoie. Plata anuală are o reducere de 50% la Basic, Pro și Unlimited, iar Solo se plătește o dată pe an. Activarea abonamentului se face pe factură, fără plată online.
 
 ## Toate planurile includ modulele de bază ale CRM-ului
 
 Diferențele dintre planuri țin de dimensiunea echipei, de nevoile de configurare și de suport, nu de funcționalitățile esențiale.
 
-* Proprietăți cu media manager, statusuri, filtre și vederi salvate
-* Contacte 360° și cereri structurate
-* Pipeline de lead-uri cu istoric complet
-* Matching automat cerere ↔ proprietate
-* Activități, calendar și notificări
-* Dashboard pe rol, obiective și rapoarte
-* Echipă, roluri și date separate pentru fiecare agenție
-* Căutare globală și adăugare rapidă
+* AICompletare automată a fișei din text, poze și istoric
+* AICorectarea titlului și a descrierii
+* AIReordonarea pozelor și alegerea copertei
+* AIAI Marketing, Studio AI și Habi – asistentul AI
+* CRMProprietăți cu media manager, statusuri, filtre și vederi salvate
+* CRMContacte 360° și cereri structurate
+* CRMPipeline de lead-uri cu istoric complet
+* CRMMatching automat cerere ↔ proprietate
+* CRMActivități, calendar și notificări
+* CRMDashboard pe rol, obiective și rapoarte
+* CRMEchipă, roluri și date separate pentru fiecare agenție
+* CRMCăutare globală și adăugare rapidă
 
-Întrebări frecvente
-
-## Ce ne întreabă de obicei agențiile
+## Întrebări despre prețuri
 
 ### Cum funcționează perioada gratuită?
 
-Orice agenție nouă primește 90 de zile de acces gratuit, fără card bancar, indiferent de planul ales. La final, plătești planul dorit pentru a continua.
+După aprobarea cererii de înscriere, orice agenție nouă primește 90 de zile de acces gratuit, fără card bancar, indiferent de planul ales. La final, plătești planul dorit pentru a continua.
 
 ### Cum funcționează reducerea la plata anuală?
 
@@ -123,11 +119,11 @@ Limita este numărul total de conturi active ale agenției. Administratorul agen
 
 ### Pot plăti online din aplicație?
 
-Nu încă. Planul se activează de echipa Habitoo după ce trimiți cererea de cont, iar plata se face prin factură.
+Nu încă. Plata se face prin factură. După perioada gratuită, trimiți cererea de abonament, iar echipa Habitoo activează manual planul ales.
 
 ### Pot crea agenția și testa aplicația acum?
 
-Da. Trimiți cererea de înscriere a agenției, iar după validare îți poți invita colegii și poți adăuga proprietăți, contacte, cereri și lead-uri.
+Poți crea contul acum. Confirmi emailul dacă ți se solicită, completezi datele firmei, alegi planul și trimiți cererea de înscriere. Echipa Habitoo verifică datele și îți activează accesul după aprobare; atunci încep cele 90 de zile gratuite, fără card bancar. După aprobare îți poți invita colegii și poți adăuga proprietăți, contacte, cereri și lead-uri.
 
 ### Datele agenției mele sunt separate de ale altor agenții?
 
@@ -137,4 +133,4 @@ Da. Fiecare agenție are propriul spațiu de lucru, iar accesul este controlat p
 
 Îți prezentăm platforma pe un scenariu apropiat de activitatea ta și discutăm despre echipă, volum și nevoile de configurare.
 
-[Creează agenția](/register) [Solicită o demonstrație](/contact?interes=demo)
+[Începe gratuit 90 de zile](/register) [Solicită o demonstrație](/contact?interes=demo)

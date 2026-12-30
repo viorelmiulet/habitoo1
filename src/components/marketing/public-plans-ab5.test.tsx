@@ -113,7 +113,7 @@ describe("AB5: aceleași cifre în texte, markdown, llms și date structurate", 
   it.each(["preturi.md", "home.md"])("markdown: %s", (file) => {
     const md = read(`src/lib/marketing/content/${file}`);
     const section = md.slice(md.search(/^#{2,3} Solo$/m));
-    expect(section.slice(0, section.search(/^#{2,3} Basic$/m))).toContain("\n5 € + TVA/lună\n\nFacturat anual, 60 €/an + TVA\n\n");
+    expect(section.slice(0, section.search(/^#{2,3} Basic$/m))).toMatch(/\n5 € \+ TVA\/lună\n\n[Uu]n singur cont\n\nFacturat anual, 60 €\/an \+ TVA\n\n/); // SP5: ordinea paginii
     expect(md).not.toMatch(/Numai plată anuală|60 € \+ TVA \/an|Solo la 60 €/);
     expect(md).toContain(SOLO_SENTENCE);
   });

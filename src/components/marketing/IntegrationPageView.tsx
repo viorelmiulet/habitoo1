@@ -38,6 +38,7 @@ export function IntegrationPageView({ page, logoUrl, related }: { page: Integrat
     <PublicPage>
       <PageHero
         path={path}
+        intro={page.intro}
         crumbs={[{ label: "Acasă", to: "/" }, { label: "Integrări", to: "/integrari" }, { label: page.name }]}
         title={`Integrare Habitoo CRM cu ${page.name}`}
         cover={<PageCover cover={cover} lead={<span className="sp-cvlogo">{logo(40)}</span>} />}

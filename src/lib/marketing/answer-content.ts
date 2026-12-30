@@ -1,7 +1,6 @@
 import { FEATURE_PAGES } from "./feature-pages";
-import { PRICING_MAIN_ANSWER } from "./plan-copy";
+import { PRICING_HERO_TEXT, PRICING_MAIN_ANSWER } from "./plan-copy";
 import { splitSentences } from "./sentences";
-import { contentModified } from "./content-revisions";
 import { INTEGRATION_PAGES, DYNAMIC_INTEGRATION_PAGES } from "@/lib/portals/integration-pages";
 
 export const MAIN_ANSWERS: Record<string, string> = {
@@ -40,15 +39,48 @@ export function answerParts(paragraphs: string[]): { answer: string; rest: strin
   }
   return { answer, rest };
 }
-/** Paragrafele de afișat sub caseta „Pe scurt”; fără casetă, introducerea rămâne întreagă. */
+/**
+ * Textul de sub titlul mare (SP5): cel mult două propoziții scurte, ca în `docs/model-site.html`. Se iau primele
+ * propoziții ale textului paginii, neschimbate; a doua intră numai dacă împreună încap în `HERO_LEAD_MAX`. Restul
+ * rămâne întreg pe pagină, la „Pe larg” sau în răspunsul scurt de mai jos, o singură dată.
+ */
+export const HERO_LEAD_MAX = 220;
+export const HERO_LEAD_SENTENCES = 2;
+export function leadParts(paragraphs: readonly string[]): { lead: string; rest: string[] } {
+  const [first = "", ...others] = paragraphs;
+  const sentences = splitSentences(first);
+  let taken = sentences.length ? 1 : 0;
+  while (taken < HERO_LEAD_SENTENCES && taken < sentences.length && sentences.slice(0, taken + 1).join(" ").length <= HERO_LEAD_MAX) taken += 1;
+  const left = sentences.slice(taken).join(" ");
+  return { lead: sentences.slice(0, taken).join(" "), rest: [...(left ? [left] : []), ...others] };
+}
+/** Paginile al căror text de sub titlu este scris anume pentru ele; răspunsul scurt rămâne întreg mai jos. */
+export const HERO_LEADS: Record<string, string> = { "/preturi": PRICING_HERO_TEXT };
+
+function slugPage(path: string) {
+  const slug = path.split("/")[2];
+  return path.startsWith("/functionalitati/") ? FEATURE_PAGES.find(p => p.slug === slug)
+    : path.startsWith("/integrari/") ? [...INTEGRATION_PAGES, ...DYNAMIC_INTEGRATION_PAGES].find(p => p.slug === slug) : undefined;
+}
+/**
+ * Ce stă sub titlul paginii și ce rămâne de afișat mai jos. `text` este paragraful propriu al paginilor fără
+ * răspuns scurt; `intro` este introducerea unei pagini de funcție sau de portal care nu se află în registrul static.
+ */
+export function heroParts(path: string, text?: string, intro?: readonly string[]): { lead: string; rest: string[] } {
+  const own = HERO_LEADS[path];
+  const answer = MAIN_ANSWERS[path];
+  if (own) return { lead: own, rest: answer ? [answer] : text ? [text] : [] };
+  if (answer) return leadParts([answer]);
+  const paragraphs = intro ?? slugPage(path)?.intro;
+  if (paragraphs?.length) return leadParts(paragraphs);
+  return text ? leadParts([text]) : { lead: "", rest: [] };
+}
+/** Paragrafele de afișat la „Pe larg”: introducerea fără propozițiile de sub titlu. */
 export function introBelowAnswer(path: string, paragraphs: string[]): string[] {
-  if (!answerForPath(path) || !contentModified(path)) return paragraphs;
-  return answerParts(paragraphs).rest;
+  return heroParts(path, undefined, paragraphs).rest;
 }
 export function answerForPath(path: string): string | undefined {
   if (MAIN_ANSWERS[path]) return MAIN_ANSWERS[path];
-  const slug = path.split("/")[2];
-  const page = path.startsWith("/functionalitati/") ? FEATURE_PAGES.find(p => p.slug === slug)
-    : path.startsWith("/integrari/") ? [...INTEGRATION_PAGES, ...DYNAMIC_INTEGRATION_PAGES].find(p => p.slug === slug) : null;
+  const page = slugPage(path);
   return page ? conciseAnswer(page.intro) : undefined;
 }

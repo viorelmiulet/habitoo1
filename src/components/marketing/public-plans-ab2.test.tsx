@@ -100,8 +100,8 @@ describe("AB2: aceleași prețuri ca plans.ts", () => {
     for (const file of ["preturi.md", "home.md"]) {
       const text = markdown[file] ?? "";
       const section = text.slice(text.search(new RegExp(`^#{2,3} ${PLAN_LABELS[key]}$`, "m")));
-      expect(section, file).toContain(`\n${cardText}\n\n${card.note}\n\n`);
-      expect(section.toLowerCase(), file).toContain(`\n${publicPlanSeats(key)}\n`);
+      // SP5: fișierele urmează pagina — prețul, câte conturi, apoi cum se facturează.
+      expect(section.toLowerCase(), file).toContain(`\n${cardText}\n\n${publicPlanSeats(key)}\n\n${card.note}\n\n`.toLowerCase());
     }
     expect(llms).toContain(`- ${planLlmsLine(key)}`);
     expect(llmsFull).toContain(planLlmsLine(key));

@@ -1,32 +1,60 @@
-Import proprietăți
-
 # Mută-ți proprietățile în Habitoo din alt CRM
 
-Proprietățile din IMMOFLUX intră în Habitoo cu fotografii, caracteristici și locație, iar anunțurile de la proprietari ajung în portofoliu cu acordul acestora. Fără dubluri și fără publicare automată pe portaluri.
+Importul din Habitoo aduce proprietăți din IMMOFLUX cu fotografii și caracteristici sau din lista Anunțuri particulari, după confirmarea acordului proprietarului.
 
-## Import din IMMOFLUX
+[Începe gratuit 90 de zile](/register) [Solicită o demonstrație](/contact?interes=demo)
+
+Actualizat: 17 noiembrie 2026
+
+## Ce câștigi
+
+### Import din IMMOFLUX
 
 Dacă lucrai în IMMOFLUX, exportul proprietăților (fișier JSON, până la 24 MB) poate fi importat în Habitoo. Importul este făcut de echipa Habitoo pentru agenția ta, iar proprietățile sunt atribuite agentului ales. Înainte de import se face o previzualizare: vezi câte proprietăți vor fi create, actualizate sau sărite și de ce.
 
-## Ce date se preiau
+### Ce date se preiau
 
 Titlul și descrierea, tipul proprietății (apartament, garsonieră, casă sau spațiu industrial), vânzare sau închiriere, prețul și moneda, camerele, băile, etajul și numărul de etaje ale clădirii, suprafețele utilă, construită și a terenului, anul construcției, compartimentarea, balcoanele, clasa energetică, adresa, județul, orașul, sectorul și coordonatele hărții. Fotografiile se preiau în ordinea din export și se descarcă în fundal, după import.
 
-## Fără dubluri
+### Fără dubluri
 
 Fiecare proprietate este recunoscută după codul ei din IMMOFLUX. Dacă importi din nou același export, proprietățile existente se actualizează în loc să fie create a doua oară, iar fotografiile deja preluate nu se mai adaugă. La actualizare nu se schimbă starea, agentul responsabil și referința din Habitoo, iar locația se completează doar unde lipsește.
 
-## Import din Anunțuri particulari
+### Import din Anunțuri particulari
 
 Un anunț de la proprietar găsit în Anunțuri particulari poate fi adus în portofoliu doar după ce confirmi că ai acordul proprietarului. Se creează o ciornă cu titlul, descrierea, tipul, prețul, suprafața, camerele, etajul, orașul, județul și zona, iar fotografiile se copiază în proprietate. Ciorna este atribuită agentului care o importă, iar la notele interne rămân linkul anunțului original, sursa și momentul confirmării acordului.
 
-## Același anunț nu intră de două ori
+### Același anunț nu intră de două ori
 
 Un anunț de la proprietar poate fi importat o singură dată în agenție. Dacă un coleg l-a importat deja, primești proprietatea existentă, nu una nouă.
 
-## Ce verifici după import
+### Ce verifici după import
 
 Previzualizarea arată ce trebuie completat de mână: etajul sau compartimentarea cu un cod necunoscut rămân necompletate, iar proprietățile fără județ sau, în București, fără sector trebuie completate înainte de publicarea pe portalurile care le cer. Proprietățile cu tip de tranzacție, tip de proprietate sau monedă necunoscute sunt sărite, cu motivul afișat. La ciornele din Anunțuri particulari verifici datele, completezi ce lipsește și le activezi tu.
+
+## Cum lucrezi
+
+### Pregătești exportul
+
+Fișierul JSON cu proprietățile din IMMOFLUX, până la 24 MB.
+
+### Vezi previzualizarea
+
+Câte proprietăți vor fi create, actualizate sau sărite și de ce.
+
+### Echipa Habitoo importă
+
+Proprietățile sunt atribuite agentului ales, iar fotografiile se descarcă în fundal.
+
+### Verifici și publici
+
+Completezi ce lipsește și pornești tu publicarea, din fila Publicare.
+
+## Pe larg
+
+Ofertele importate intră în portofoliul agenției ca ciorne și nu sunt publicate automat. Verifici datele și fotografiile înainte de utilizare, iar importul particularilor previne dublurile în aceeași agenție.
+
+Proprietățile din IMMOFLUX intră în Habitoo cu fotografii, caracteristici și locație, iar anunțurile de la proprietari ajung în portofoliu cu acordul acestora. Fără dubluri și fără publicare automată pe portaluri.
 
 ## Ce nu face importul
 
@@ -35,8 +63,6 @@ Previzualizarea arată ce trebuie completat de mână: etajul sau compartimentar
 * Nu preia proprietarul și datele lui de contact din IMMOFLUX și nici din Anunțuri particulari.
 * Nu importă un anunț de la proprietar fără confirmarea acordului acestuia.
 * Nu oferă proprietățile importate din Anunțuri particulari la colaborare cu alte agenții.
-
-Întrebări frecvente
 
 ## Întrebări frecvente
 
@@ -66,10 +92,13 @@ Câmpurile semnalate în previzualizare, de exemplu etajul, compartimentarea, ju
 
 ## Continuă cu
 
-[Funcționalități](/functionalitati)[Anunțuri de la proprietari](/anunturi-proprietari)[Prețuri](/preturi)
+* [Funcționalități](/functionalitati)
+* [Anunțuri de la proprietari](/anunturi-proprietari)
+* [Prețuri](/preturi)
+* [Cum treci la Habitoo](/alternative)
 
-## Transformă modul în care lucrezi cu clienții și proprietățile.
+## Gata să-ți organizezi agenția?
 
 Creează agenția în câteva minute, invită echipa și începe să lucrezi dintr-un singur sistem: portofoliu, clienți, cereri, lead-uri, matching și rapoarte.
 
-[Creează agenția](/register) [Solicită o demonstrație](/contact?interes=demo)
+[Începe gratuit 90 de zile](/register) [Solicită o demonstrație](/contact?interes=demo)

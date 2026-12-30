@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { faqPageJsonLd } from "@/components/marketing/FaqSection";
 import { Block, EndBand, MoreLinks, PageHero, PublicPage, Questions } from "@/components/marketing/PageParts";
 import { PageCover } from "@/components/marketing/Cover";
+import { heroParts } from "@/lib/marketing/answer-content";
 import { PAGE_COVERS } from "@/lib/marketing/page-covers";
 import { pageJsonLd } from "@/components/marketing/structured-data";
 import { publicHead } from "@/components/marketing/public-head";
@@ -20,7 +21,7 @@ function ComparisonHub() {
   return (
     <PublicPage>
       <PageHero path={P.path} title={P.title} text={P.intro} cover={<PageCover cover={PAGE_COVERS[P.path]!} />} />
-      <Block title="Lista de verificare">
+      <Block title="Lista de verificare" text={heroParts(P.path, P.intro).rest.join(" ")}>
         <ol className="sp-cards sp-cards--num">
           {P.checklist.map((c) => (
             <li key={c.title}>

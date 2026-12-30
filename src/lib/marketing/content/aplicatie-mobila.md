@@ -1,42 +1,50 @@
-Aplicație mobilă
-
 # Aplicația Habitoo pentru Android
 
-CRM-ul imobiliar Habitoo, pe telefon: programul zilei, lead-uri, clienți și proprietăți, cu același cont ca pe site. Descarcă aplicația din Google Play.
+Aplicația Habitoo pentru Android este disponibilă în Google Play și se folosește cu același cont ca pe site.
 
 [Descarcă din Google Play](https://play.google.com/store/apps/details?id=com.rork.habitoocrm) App Store · în curând
 
-Pentru telefoane cu Android 8.0 sau mai nou. Versiunea pentru iPhone este în pregătire.
+Pentru telefoane cu Android 8.0 sau mai nou. Versiunea pentru iPhone este în pregătire. Actualizat: 29 decembrie 2026 [Habi – asistentul AI, și în aplicația de telefon](/#habi)
 
 ## Ce faci din aplicație
 
-* ### Programul zilei
+CRM-ul imobiliar Habitoo, pe telefon: programul zilei, lead-uri, clienți și proprietăți, cu același cont ca pe site. Descarcă aplicația din Google Play.
 
-  Vezi ce ai de făcut azi și următoarea vizionare. Deschizi traseul sau suni clientul dintr-o atingere.
-* ### Lead-uri pe etape
+### Programul zilei
 
-  Lead-urile sunt grupate pe etape, ca să vezi cine așteaptă un răspuns. Adaugi un lead nou în câteva secunde.
-* ### Clienți
+Vezi ce ai de făcut azi și următoarea vizionare. Deschizi traseul sau suni clientul dintr-o atingere.
 
-  Din fișa clientului suni sau scrii pe WhatsApp. Detaliile și notițele sunt în același loc.
-* ### Proprietăți
+### Lead-uri pe etape
 
-  Cauți după zonă, adresă sau referință și deschizi fișa proprietății, cu poze, detalii și lead-urile ei.
-* ### Poze din telefon
+Lead-urile sunt grupate pe etape, ca să vezi cine așteaptă un răspuns. Adaugi un lead nou în câteva secunde.
 
-  Fotografiezi proprietatea sau alegi poze din galerie și stabilești coperta anunțului.
-* ### Publicare pe portaluri
+### Clienți
 
-  Bifezi portalurile și apeși „Publică”. Un portal debifat retrage anunțul de acolo.
-* ### AI pentru anunțuri
+Din fișa clientului suni sau scrii pe WhatsApp. Detaliile și notițele sunt în același loc.
 
-  Completezi fișa cu AI, scrii titlul și descrierea cu AI și verifici anunțul înainte să-l publici.
-* ### Habi – asistentul AI
+### Proprietăți
 
-  Întrebi despre lead-urile, clienții și proprietățile tale. Când Habi propune o schimbare, nu se întâmplă nimic până nu o aprobi.
-* ### Notificări
+Cauți după zonă, adresă sau referință și deschizi fișa proprietății, cu poze, detalii și lead-urile ei.
 
-  Lead-urile noi, potrivirile și veștile de pe portaluri le vezi la notificări.
+### Poze din telefon
+
+Fotografiezi proprietatea sau alegi poze din galerie și stabilești coperta anunțului.
+
+### Publicare pe portaluri
+
+Bifezi portalurile și apeși „Publică”. Un portal debifat retrage anunțul de acolo.
+
+### AI pentru anunțuri
+
+Completezi fișa cu AI, scrii titlul și descrierea cu AI și verifici anunțul înainte să-l publici.
+
+### Habi – asistentul AI
+
+Întrebi despre lead-urile, clienții și proprietățile tale. Când Habi propune o schimbare, nu se întâmplă nimic până nu o aprobi.
+
+### Notificări
+
+Lead-urile noi, potrivirile și veștile de pe portaluri le vezi la notificări.
 
 Butonul „+” din bara de jos adaugă rapid o proprietate, un contact, un lead, o cerere, o activitate sau o vizionare.
 
@@ -46,37 +54,31 @@ Tot din aplicație pregătești și semnezi contracte și vezi rapoartele, comis
 
 ## Trei pași
 
-1. 1
+### Instalează
 
-   ### Instalează
+Deschizi Google Play și instalezi „Habitoo CRM imobiliar AI”.
 
-   Deschizi Google Play și instalezi „Habitoo CRM imobiliar AI”.
-2. 2
+### Autentifică-te
 
-   ### Autentifică-te
+Intri cu același email și aceeași parolă ca pe site. Nu ai nevoie de un cont nou.
 
-   Intri cu același email și aceeași parolă ca pe site. Nu ai nevoie de un cont nou.
-3. 3
+### Lucrează din telefon
 
-   ### Lucrează din telefon
-
-   Găsești proprietățile, lead-urile, clienții și vizionările agenției. Ce adaugi în aplicație apare și pe site.
+Găsești proprietățile, lead-urile, clienții și vizionările agenției. Ce adaugi în aplicație apare și pe site.
 
 ## Cum arată aplicația
 
-* Ecranul „Azi” din aplicația Habitoo: următoarea vizionare și programul zilei
-* Lista de lead-uri din aplicația Habitoo, grupată pe etape
-* Fișa unui client în aplicația Habitoo, cu butoane de apel și WhatsApp
-
 Capturi din aplicație, cu date demonstrative.
+
+## Pe larg
+
+Din aplicație vezi programul zilei, lucrezi cu lead-urile, clienții și proprietățile, adaugi poze și publici anunțurile pe portaluri. Tot din aplicație pregătești și semnezi contracte și vezi rapoartele. Activarea portalurilor și abonamentul rămân pe site.
 
 ## Ce faci în continuare pe site
 
 Activarea și conectarea portalurilor, abonamentul, rolurile echipei, exporturile din rapoarte și editarea textului unui contract se fac pe site. Site-ul funcționează și în browserul telefonului, fără instalare.
 
 [Habitoo în browserul telefonului](/functionalitati/aplicatie-mobil)
-
-Întrebări frecvente
 
 ## Întrebări frecvente
 
@@ -108,8 +110,8 @@ Activarea și conectarea portalurilor, abonamentul, rolurile echipei, exporturil
 
 Pe telefoane cu Android 8.0 sau mai nou.
 
-## Transformă modul în care lucrezi cu clienții și proprietățile.
+## Gata să-ți organizezi agenția?
 
 Creează agenția în câteva minute, invită echipa și începe să lucrezi dintr-un singur sistem: portofoliu, clienți, cereri, lead-uri, matching și rapoarte.
 
-[Creează agenția](/register) [Solicită o demonstrație](/contact?interes=demo)
+[Începe gratuit 90 de zile](/register) [Solicită o demonstrație](/contact?interes=demo)

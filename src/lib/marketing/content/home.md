@@ -1,105 +1,56 @@
-Habi – asistentul AI
+# CRM-ul imobiliar cu AI. Tu decizi, AI-ul execută.
 
-# CRM imobiliar cu AI pentru agențiile din România
+Introduci proprietatea o singură dată. Habi completează fișa, corectează textul și pregătește anunțul pentru {{PORTALS_LABEL}}. Tu aprobi.
 
-Introduci proprietatea o dată, o publici pe toate portalurile, iar AI-ul te ajută cu restul: texte, poze și follow-up-uri.
+[Începe gratuit 90 de zile](/register) [Vezi funcționalitățile](/functionalitati)
 
-[Începe gratuit](/register) [Vezi cum funcționează](#cum-functioneaza)
+Fără card bancar.
 
-AI Marketing · descriere anunț
-
-Apartament luminos cu 3 camere, 78 mp utili, la 5 minute de metrou. Bucătărie separată, balcon închis și loc de parcare inclus.
-
-AI-ul propune, tu aprobi Aprobă descrierea
-
-* {{PORTALS_LABEL}} integrate
-* 90 de zile gratuit, fără card
-* Date separate pe agenții
-
-Habi – asistentul AI
-
-## AI-ul lucrează pentru agent, agentul decide.
-
-Funcții AI incluse în Habitoo, gândite pentru munca de zi cu zi a agenției.
-
-### Habi – asistentul AI
-
-Răspunde la întrebări despre clienți, cereri, lead-uri și priorități, din datele agenției tale.
-
-### AI Marketing
-
-Titluri, descrieri și postări pentru anunțuri, pe tonul ales de tine.
-
-### Studio AI
-
-Îmbunătățirea pozelor, video din poză și imagini de marketing.
-
-### Voce AI în română
-
-Narațiune pentru videoclipurile proprietăților.
-
-### Comentariu AI în ACP
-
-Explicații AI pe analiza comparativă de preț, peste calculul ofertelor reale.
-
-### Acte de identitate în contracte
-
-Datele din actul de identitate se citesc automat și le verifici înainte de salvare.
-
-AI-ul propune, tu aprobi. Nimic nu se trimite fără acordul tău.
-
-Funcționalități
+Salut, sunt Habi!
 
 ## Tot ce folosește agenția, într-un singur loc
 
-Instrumentele zilnice lucrează împreună, fără pași complicați.
+* [Proprietăți Fișă, poze, stare](/functionalitati/proprietati)
+* [Ansambluri Unități și investiții](/functionalitati/ansambluri-rezidentiale)
+* [Contacte Istoricul clientului](/functionalitati/contacte)
+* [Cereri Ce caută clientul](/functionalitati/cereri)
+* [Lead-uri Nouă etape](/functionalitati/lead-uri)
+* [Potriviri automate Cu scor și motive](/functionalitati/potriviri-automate)
+* [Activități Apeluri și reveniri](/functionalitati/activitati)
+* [Calendar Vizionările echipei](/functionalitati/calendar)
+* [Contracte Semnate pe ecran](/functionalitati/contracte)
+* [Colaborare Între agenții](/colaborare-intre-agentii)
+* [Anunțuri de la proprietari Pe zone și cartiere](/anunturi-proprietari)
+* [Analiză de piață Prețul, explicat](/analiza-comparativa-de-piata)
+* [Comisioane Pe agent și tranzacție](/comisioane-agenti-imobiliari)
+* [Obiective Pe lună, pe agent](/functionalitati/obiective)
+* [Rapoarte Cifrele agenției](/functionalitati/rapoarte)
+* [Echipă și roluri Drepturi clare](/functionalitati/echipa-si-roluri)
+* [Studio AI Poze și video](/functionalitati)
+* [Floor Planner Planuri de locuințe](/functionalitati)
+* [Aplicația de telefon Pentru Android](/aplicatie-mobila)
+* [Extensia Chrome Preluare cu un clic](/extensie-chrome)
 
-### Proprietăți
+## Aceleași ecrane, la birou și pe teren
 
-Portofoliul complet, cu fișă, galerie foto, statusuri și vizionări.
+Platforma web și aplicația de telefon au aceleași iconițe și aceleași date.
 
-### Clienți și cereri
+## Habi pregătește, tu aprobi
 
-Contactele și criteriile lor, în același loc.
+Asistentul AI al agenției tale. Nu trimite și nu schimbă nimic fără acordul tău.
 
-### Potrivire automată
+* Pregătește răspunsul pentru client
+* Completează fișa din text și poze
+* Scrie descrierea și alege coperta
+* Îți spune pe cine să suni azi
 
-Scor și motive pentru fiecare cerere și proprietate.
+## O fișă, {{PORTALS_LABEL}}
 
-### Lead-uri și pipeline
+Alegi unde apare anunțul. Când proprietatea se vinde, se retrage automat de pe portalurile care permit asta.
 
-Fiecare oportunitate urmărită până la tranzacția închisă.
-
-### Publicare pe portaluri
-
-Alegi unde apare fiecare anunț, direct din fișa lui.
-
-### Colaborare între agenții (MLS)
-
-Proprietăți oferite partenerilor, cu comision stabilit.
-
-### Anunțuri de la proprietari
-
-Adunate din mai multe portaluri, cu filtre pe zone.
-
-### Contracte
-
-Contracte generate din datele proprietății și ale clientului.
-
-### Extensia Chrome
-
-Preiei anunțuri în portofoliu direct din browser.
-
-### Rapoarte
-
-Portofoliul, activitatea și rezultatele agenției, la zi.
-
-Integrări
-
-## CRM-ul imobiliar cu cele mai multe integrări: {{PORTALS_LABEL}} dintr-un singur loc
-
-Introduci proprietatea o dată și ajunge pe toate portalurile alese, cu actualizare și retragere automată. Cererile clienților de pe portalurile care le trimit intră direct în CRM.
-
+* [Imobiliare.ro](/integrari/imobiliare-ro)
+* [Storia.ro](/integrari/storia)
+* [OLX](/integrari/storia)
 * [ClickImob](/integrari/clickimob)
 * [Imobli.ro](/integrari/imobli)
 * [Imobiliare Militari](/integrari/imobiliaremilitari)
@@ -117,129 +68,82 @@ Introduci proprietatea o dată și ajunge pe toate portalurile alese, cu actuali
 * [Vumsi.com](/integrari/vumsi)
 * [Ofera.ro](/integrari/ofera)
 * [HomePitch.ro](/integrari/homepitch)
-* [Imobiliare.ro](/integrari/imobiliare-ro)
-* [Storia.ro + OLX.ro](/integrari/storia)
 * [ZUP.ro](/integrari/zup)
 * [Housera.ro](/integrari/housera)
-* [OLX.ro (cont prepaid)](/integrari/olx)
-* [OLX](/integrari/storia)
+* [Romimo.ro](/integrari/publi24-romimo)
 * [Publi24](/integrari/publi24-romimo)
-* [Publi24.ro + Romimo.ro](/integrari/publi24-romimo)
 * [Imopedia.ro](/integrari/imopedia)
 * [PrimulAnunț.ro](/integrari/primulanunt)
 * [VDI.ro](/integrari/vdi)
-* [Catalog Facebook](/integrari/catalog-facebook)
 * [mvaimobiliare.ro](/integrari/mvaimobiliare)
 
-[Vezi toate integrările](/integrari)
+## De la anunț la semnare
 
-Numele și logo-urile portalurilor aparțin deținătorilor lor.
+### Preiei
 
-Aplicație Android
+Din Chrome, din alt CRM sau manual.
 
-## Aplicația Habitoo pentru Android
+### Habi completează
 
-Aplicația Habitoo pentru Android este disponibilă în Google Play. Intri cu același email și aceeași parolă ca pe site și ai la tine programul zilei, lead-urile, clienții și proprietățile agenției. Versiunea pentru iPhone este în pregătire.
+Fișa, textul și ordinea pozelor. Vezi ce a completat.
 
-* Programul zilei și următoarea vizionare
-* Suni sau scrii pe WhatsApp din fișa clientului
-* Poze și publicare pe portaluri, direct din telefon
+### Publici
 
-[Descarcă din Google Play](https://play.google.com/store/apps/details?id=com.rork.habitoocrm) App Store · în curând [Află mai multe](/aplicatie-mobila)
+Pe portalurile alese, dintr-un singur loc.
 
-Extensie Chrome
+### Semnezi
 
-## Habitoo Catch: anunțuri preluate dintr-un clic
-
-Habitoo Catch este extensia Chrome gratuită pentru agențiile Habitoo. Deschizi anunțul pe un portal imobiliar și îl preiei direct în CRM, cu datele, pozele și prețul completate. Proprietarul se salvează automat ca contact al proprietății, iar dublurile sunt evitate.
-
-* Preluare într-un clic
-* Proprietar salvat automat ca contact
-* Conectare sigură cu contul Habitoo
-
-[Adaugă în Chrome](https://chromewebstore.google.com/detail/habitoo-catch/halmjojklfjnnmjojpeboeaopkabmlee) [Află mai multe](/extensie-chrome)
-
-Cum funcționează
-
-## Trei pași, cu AI alături
-
-Începi simplu și păstrezi totul la îndemână.
-
-1. 1
-
-   ### Adaugi proprietatea
-
-   Completezi datele și fotografiile o singură dată.
-2. 2
-
-   ### AI-ul te ajută cu textele și pozele
-
-   Descrieri, titluri și fotografii mai bune, pe care le aprobi tu.
-3. 3
-
-   ### Publici și urmărești lead-urile
-
-   Anunțul ajunge pe portaluri, iar cererile intră direct în CRM.
-
-## Prețuri simple, fără surprize
+Contractul se completează din fișe și se semnează pe ecran.
 
 Profită de oferta de lansare
 
-LunarAnual
+## Prețuri simple
+
+Plătești pe agenție, nu pe agent. Toate planurile încep cu 90 de zile gratuite.
 
 ### Solo
 
 5 € + TVA/lună
 
-Facturat anual, 60 €/an + TVA
-
 un singur cont
 
-90 de zile gratuit, fără card bancar
-
-Habi – asistentul AI inclus
+Facturat anual, 60 €/an + TVA
 
 ### Basic
 
 30 € + TVA/lună
 
-Facturat lunar
-
 până la 5 agenți, inclusiv administratorul
 
-90 de zile gratuit, fără card bancar
-
-Habi – asistentul AI inclus
-
-Recomandat
+Facturat lunar
 
 ### Pro
 
 50 € + TVA/lună
 
-Facturat lunar
-
 până la 10 agenți, inclusiv administratorul
 
-90 de zile gratuit, fără card bancar
-
-Habi – asistentul AI inclus
+Facturat lunar
 
 ### Unlimited
 
 200 € + TVA/lună
 
-Facturat lunar
-
 agenți fără limită
 
-90 de zile gratuit, fără card bancar
+Facturat lunar
 
-Habi – asistentul AI inclus
+[Vezi toate detaliile](/preturi)
 
-[Vezi toate detaliile](/preturi)[Începe acum](/register)
+## Aplicația Habitoo pentru Android
 
-Întrebări frecvente
+Aplicația Habitoo pentru Android este disponibilă în Google Play. Intri cu același email și aceeași parolă ca pe site și ai la tine programul zilei, lead-urile, clienții și proprietățile agenției. Versiunea pentru iPhone este în pregătire.
+
+[Descarcă din Google Play](https://play.google.com/store/apps/details?id=com.rork.habitoocrm) App Store · în curând [Află mai multe](/aplicatie-mobila)
+
+* Programul zilei și următoarea vizionare
+* Suni sau scrii pe WhatsApp din fișa clientului
+* Poze și publicare pe portaluri, direct din telefon
 
 ## Ce ne întreabă de obicei agențiile
 
@@ -291,4 +195,4 @@ Habi – asistentul AI te ajută în munca de zi cu zi: răspunde la întrebări
 
 Începe cu echipa ta, cu Habi – asistentul AI inclus, și păstrează fiecare oportunitate aproape.
 
-[Începe gratuit](/register) [Autentificare](/login)
+[Începe gratuit 90 de zile](/register) [Autentificare](/login)
