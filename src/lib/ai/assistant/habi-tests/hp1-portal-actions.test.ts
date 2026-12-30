@@ -217,7 +217,9 @@ describe("HP1: regulile acțiunilor de portal", () => {
     const when = { scheduledAt: "2026-12-31T06:00:00.000Z", now: NOW };
     expect(planPortalAction("portal_schedule", [snapshot()], ["olx_direct"], when)).toMatchObject({ ok: false, message: expect.stringContaining("deja bifat") });
     const scheduled = snapshot({ portals: [row("storia", "Storia.ro", { scheduledAt: "2027-01-02T06:00:00.000Z" })] });
-    expect(planPortalAction("portal_schedule", [scheduled], ["storia"], when)).toMatchObject({ ok: false, message: expect.stringContaining("02.01.2027, 08:00") });
+    // HP2: o programare existentă la altă oră se mută; la aceeași oră nu mai este nimic de făcut.
+    expect(planPortalAction("portal_schedule", [scheduled], ["storia"], when)).toMatchObject({ ok: true, onlyMoves: true, rows: [{ from: "Storia.ro: programat la 02.01.2027, 08:00", to: "programarea de pe Storia.ro se mută la 31.12.2026, 08:00, ora României" }] });
+    expect(planPortalAction("portal_schedule", [scheduled], ["storia"], { scheduledAt: "2027-01-02T06:00:00.000Z", now: NOW })).toMatchObject({ ok: false, message: expect.stringContaining("are deja publicarea programată pe Storia.ro la 02.01.2027, 08:00") });
     expect(planPortalAction("portal_schedule_cancel", [scheduled], ["storia"], { scheduledAt: null, now: NOW })).toMatchObject({ ok: true, rows: [{ from: "Storia.ro: programat la 02.01.2027, 08:00", to: "programarea de pe Storia.ro se anulează" }] });
     expect(planPortalAction("portal_schedule_cancel", [snapshot()], ["storia"], { scheduledAt: null, now: NOW })).toMatchObject({ ok: false, message: "HB-1516 nu are nicio publicare programată pe Storia.ro." });
   });

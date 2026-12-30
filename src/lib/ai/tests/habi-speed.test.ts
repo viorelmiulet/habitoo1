@@ -48,7 +48,7 @@ describe("HR1: cât gândește modelul se alege după instrumente și rezultate,
 
   it("regula nu primește mesajul utilizatorului și nicio unealtă nu a dispărut din listă", () => {
     expect(habiThinkingLevel.length).toBe(1);
-    expect(HABI_READ_TOOLS).toHaveLength(33);
+    expect(HABI_READ_TOOLS).toHaveLength(35);
     expect(HABI_ACTION_TOOLS).toHaveLength(13); // HP1: plus cele patru acțiuni de portal
     for (const name of HABI_ANALYSIS_TOOLS) expect(HABI_READ_TOOLS as readonly string[]).toContain(name);
     for (const preset of Object.values(HABI_PRESETS)) expect(HABI_READ_TOOLS as readonly string[]).toContain(preset.tool);

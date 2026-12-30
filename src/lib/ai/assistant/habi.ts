@@ -9,6 +9,9 @@ export const HABI_READ_TOOLS = [
   "find_properties",
   "get_property_details",
   "get_property_portals",
+  // HP2: publicările programate și numărătoarea pe portal
+  "list_portal_schedules",
+  "count_portal_listings",
   "find_developments",
   // lead-uri, contacte, cereri, potriviri
   "search_crm_leads",
@@ -90,6 +93,7 @@ export const HABI_ANALYSIS_TOOLS: readonly string[] = [
 /** Din ce parte a agenției citește fiecare instrument; două părți diferite într-o întrebare = surse combinate. */
 const HABI_TOOL_SOURCE: Record<string, string> = {
   find_properties: "anunturi", get_property_details: "anunturi", find_developments: "anunturi", get_property_portals: "portaluri",
+  list_portal_schedules: "portaluri", count_portal_listings: "portaluri",
   search_crm_leads: "leaduri", get_crm_lead: "leaduri", get_crm_priorities: "leaduri", search_crm_contacts: "contacte", get_crm_contact: "contacte",
   search_crm_requests: "cereri", match_client_to_properties: "potriviri", list_activities: "activitati", get_crm_activity_history: "activitati",
   get_today_actions: "activitati", find_contracts: "contracte", get_report: "rapoarte", get_agency_insight: "rapoarte",

@@ -270,7 +270,13 @@ export async function runPortalActionTool(
         const { schedulePortalPublishCore } = await import("@/lib/portals/publish-schedule.server");
         for (const id of target.portalIds) {
           const row = rowOf(snapshot, id);
+          let replaced = false;
           try {
+            // HP2: mutarea unei programări = anularea celei vechi și programarea celei noi, ca din fila Publicare.
+            if (row?.scheduledAt) {
+              const { cancelActiveSchedules } = await import("@/lib/portals/publish-schedule.server");
+              replaced = (await cancelActiveSchedules(admin, { organizationId: scope.organizationId, propertyId: snapshot.propertyId, portalKeys: [id], actorId: actor.userId, reason: "Mutată la altă oră de utilizator." })) > 0;
+            }
             await schedulePortalPublishCore(admin, {
               organizationId: scope.organizationId,
               propertyId: snapshot.propertyId,
@@ -284,7 +290,7 @@ export async function runPortalActionTool(
             });
             steps.push({ reference: snapshot.reference, portalName: row?.name ?? id, ok: true, message: null });
           } catch (problem) {
-            steps.push({ reference: snapshot.reference, portalName: row?.name ?? id, ok: false, message: problem instanceof Error ? problem.message : "Programarea nu a putut fi salvată." });
+            steps.push({ reference: snapshot.reference, portalName: row?.name ?? id, ok: false, message: `${problem instanceof Error ? problem.message : "Programarea nu a putut fi salvată."}${replaced ? " Programarea veche a fost anulată, deci anunțul nu mai are nicio programare pe acest portal." : ""}` });
           }
         }
       } else {

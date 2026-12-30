@@ -33530,7 +33530,7 @@
     "src/lib/agency-team.ts": "sha256:4c124803d47a061556c20a5b14784779034b01216b233db991d14bb97287b401",
     "src/lib/ai/agents/marketing/facts.ts": "sha256:01dfd1ad1235648143e326af409817ebf97903e98f3add4b9c68f1b3d6f965d9",
     "src/lib/ai/agents/marketing/portal-description.server.ts": "sha256:9f854fee21d888488a799c400a02ccacc70f3e7041353c77d6be54722eda60e9",
-    "src/lib/ai/agents/portal/actions.ts": "sha256:4ff9faf75e04184094fe4e5beee9c5c5e6a5e82a74eee1c3c6d5ac6375b1be21",
+    "src/lib/ai/agents/portal/actions.ts": "sha256:ad3681299940c6ab186d5cb1309ab0569e9c9aa1ebd9949b5c348577f1093262",
     "src/lib/ai/assistant/approval.ts": "sha256:a463bafe314f4a4178f4f928d8356c17dc1f6bbd378404e8adc585445c4ecf69",
     "src/lib/ai/assistant/assistant.ts": "sha256:f5bbdb9b00d29f76f4b57a07d819e65689780b5e77c28a94fb27dd358cab3eca",
     "src/lib/ai/assistant/cores.server.ts": "sha256:0dcb3836aff795ac94f6db3f50bdd777c2458ea944ee5fc349eac8e6e87939c2",

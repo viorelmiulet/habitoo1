@@ -101,6 +101,8 @@ export type AiToolName =
   | "find_properties"
   | "get_property_details"
   | "get_property_portals"
+  | "list_portal_schedules"
+  | "count_portal_listings"
   | "list_activities"
   | "find_developments"
   | "find_contracts"
@@ -948,6 +950,62 @@ export const AI_TOOLS: readonly AiToolDefinition[] = [
     parameters: objectSchema({ propertyId: { type: "string" } }, ["propertyId"]),
   },
   {
+    name: "list_portal_schedules",
+    description:
+      "Publicările programate pe portaluri pe care utilizatorul le vede: totalul exact și lista, după portal, zi sau interval, parte a zilei, agent, anunț și stare (programată, executată, eșuată cu motiv, anulată). Pentru „azi” și „mâine” trimiți `day`, nu calculezi tu data: instrumentul le socotește pe data României și întoarce data exactă a fiecărei zile. Fiecare rând are referința cu link, portalul și ora României. Singura sursă pentru „ce am programat”, „câte am programate”. Doar citește.",
+    capability: "read:portals",
+    category: "habi",
+    kind: "read",
+    schema: z.object({
+      portal: z.string().max(60).optional(),
+      day: z.enum(["today", "tomorrow"]).optional(),
+      from: z.string().max(10).optional(),
+      to: z.string().max(10).optional(),
+      part: z.enum(["morning", "afternoon", "evening"]).optional(),
+      status: z.enum(["scheduled", "executed", "failed", "cancelled", "all"]).optional(),
+      mine: z.boolean().optional(),
+      agentId: uuid.optional(),
+      propertyId: uuid.optional(),
+      limit: z.number().int().min(1).max(30).optional(),
+    }),
+    parameters: objectSchema({
+      portal: { type: "string", description: "Numele portalului, cum l-a spus utilizatorul (Storia, OLX, imobiliare). Lipsă = toate portalurile" },
+      day: { type: "string", enum: ["today", "tomorrow"], description: "„azi” sau „mâine”, exact cum a spus utilizatorul" },
+      from: { type: "string", description: "Prima zi, AAAA-LL-ZZ, numai pentru o dată sau un interval numit explicit" },
+      to: { type: "string", description: "Ultima zi, AAAA-LL-ZZ" },
+      part: { type: "string", enum: ["morning", "afternoon", "evening"], description: "morning = dimineața" },
+      status: { type: "string", enum: ["scheduled", "executed", "failed", "cancelled", "all"], description: "Implicit scheduled = încă programate" },
+      mine: { type: "boolean", description: "Doar anunțurile utilizatorului sau programările făcute de el" },
+      agentId: { type: "string" },
+      propertyId: { type: "string" },
+      limit: { type: "integer", description: "Maximum 30 de rânduri pe zi" },
+    }),
+  },
+  {
+    name: "count_portal_listings",
+    description:
+      "Numără dintr-o singură cerere anunțurile pe care utilizatorul le vede, după starea pe un portal: publicate, nepublicate (din care în curs și programate) și cu eroare, cu totalul exact, aceeași definiție ca filtrul Portaluri din lista Proprietăți. Cu `state` și un portal întoarce și primele rânduri din starea cerută. Fără portal: toate portalurile activate. Singura sursă pentru „câte anunțuri am publicate / nepublicate / cu erori pe …”. Doar citește.",
+    capability: "read:portals",
+    category: "habi",
+    kind: "read",
+    schema: z.object({
+      portal: z.string().max(60).optional(),
+      state: z.enum(["published", "unpublished", "in_progress", "error"]).optional(),
+      mine: z.boolean().optional(),
+      agentId: uuid.optional(),
+      includeDevelopmentUnits: z.boolean().optional(),
+      limit: z.number().int().min(1).max(20).optional(),
+    }),
+    parameters: objectSchema({
+      portal: { type: "string", description: "Numele portalului, cum l-a spus utilizatorul. Lipsă = toate portalurile activate" },
+      state: { type: "string", enum: ["published", "unpublished", "in_progress", "error"], description: "Starea pentru care vrei și primele rânduri" },
+      mine: { type: "boolean", description: "Doar anunțurile unde utilizatorul este agentul responsabil" },
+      agentId: { type: "string" },
+      includeDevelopmentUnits: { type: "boolean", description: "Numără și unitățile din ansambluri" },
+      limit: { type: "integer", description: "Maximum 20 de rânduri" },
+    }),
+  },
+  {
     name: "list_activities",
     description:
       "Activitățile și vizionările pe care utilizatorul le vede în Activități și Calendar: pe interval de zile, fel, stare, sau pentru un lead, client ori anunț. Fără interval: de azi înainte. Întoarce totalul și, pentru fiecare, ora pe ora României, agentul, lead-ul și anunțul, cu nume și link.",
@@ -1081,7 +1139,7 @@ export const AI_TOOLS: readonly AiToolDefinition[] = [
   {
     name: "portal_schedule",
     description:
-      "Propune programarea publicării pe portaluri la o dată și o oră, pe ora României (între 5 minute și 90 de zile de acum). „Mâine dimineață la 8” = data de mâine față de „acum” și ora 08:00. Verifică singur starea reală. Nu programează: utilizatorul aprobă.",
+      "Propune programarea publicării pe portaluri la o dată și o oră, pe ora României (între 5 minute și 90 de zile de acum). „Mâine dimineață la 8” = data de mâine față de „acum” și ora 08:00. Verifică singur starea reală. Un anunț deja programat pe acel portal la altă oră este mutat la ora nouă, cu aceeași aprobare. Nu programează: utilizatorul aprobă.",
     capability: "write:portals",
     category: "portal",
     kind: "action",

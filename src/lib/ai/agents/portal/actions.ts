@@ -27,6 +27,9 @@ export const PORTAL_ACTION_LABELS: Record<PortalActionTool, string> = {
   portal_schedule_cancel: "Anularea programării",
 };
 
+/** HP2: programarea unei publicări deja programate, la altă oră. */
+export const PORTAL_MOVE_LABEL = "Mutarea programării";
+
 export const PORTAL_TOO_MANY =
   `O propunere acoperă cel mult ${PORTAL_ACTION_MAX_PROPERTIES} anunțuri. Pentru mai multe, folosește acțiunile în masă: în lista Proprietăți bifezi anunțurile și alegi „Portaluri”.`;
 export const PORTAL_PROPOSAL_EXPIRED = "Propunerea a expirat după 30 de minute, așa că nu am făcut nimic. Cere-mi din nou.";
@@ -164,7 +167,7 @@ function blocker(snapshot: PortalSnapshot, portal: PortalRow): string | null {
 
 export type PortalTarget = { propertyId: string; portalIds: string[] };
 export type PortalPlan =
-  | { ok: true; targets: PortalTarget[]; rows: { field: string; label: string; from: string | null; to: string }[]; warnings: string[]; stateKey: string }
+  | { ok: true; targets: PortalTarget[]; rows: { field: string; label: string; from: string | null; to: string }[]; warnings: string[]; stateKey: string; /** HP2: toate perechile sunt programări mutate la altă oră. */ onlyMoves: boolean }
   | { ok: false; message: string };
 
 /** Amprenta stării pe care a fost pregătită propunerea: conținutul anunțului și starea lui pe portalurile vizate. */
@@ -196,6 +199,8 @@ export function planPortalAction(
   const warnings: string[] = [];
   const targets: PortalTarget[] = [];
   const rows: { field: string; label: string; from: string | null; to: string }[] = [];
+  let moves = 0;
+  let fresh = 0;
 
   if (tool === "portal_schedule") {
     if (!when.scheduledAt) return { ok: false, message: "Data sau ora programării nu sunt valide. Întreabă utilizatorul ziua și ora." };
@@ -207,6 +212,7 @@ export function planPortalAction(
   for (const snapshot of snapshots) {
     const wanted = portalIds.map((id) => snapshot.portals.find((portal) => portal.id === id)).filter((portal): portal is PortalRow => portal !== undefined);
     const chosen: PortalRow[] = [];
+    const moved = new Set<string>();
     const before: string[] = [];
     const enabling = tool === "portal_publish" || tool === "portal_schedule";
 
@@ -242,8 +248,8 @@ export function planPortalAction(
         const problem = blocker(snapshot, portal);
         if (problem) { blockers.push(problem); continue; }
       } else if (tool === "portal_schedule") {
-        if (portal.scheduledAt) {
-          blockers.push(`${snapshot.reference} are deja o publicare programată pe ${portal.name}, la ${formatScheduleLabel(portal.scheduledAt)}. Anuleaz-o întâi, apoi programează din nou.`);
+        if (portal.scheduledAt && Date.parse(portal.scheduledAt) === Date.parse(when.scheduledAt ?? "")) {
+          skipped.push(`${snapshot.reference} are deja publicarea programată pe ${portal.name} la ${formatScheduleLabel(portal.scheduledAt)}.`);
           continue;
         }
         if (portal.selected) {
@@ -252,12 +258,14 @@ export function planPortalAction(
         }
         const problem = blocker(snapshot, portal);
         if (problem) { blockers.push(problem); continue; }
+        // HP2: o programare existentă la altă oră se mută, cu aceeași aprobare.
+        if (portal.scheduledAt) { moved.add(portal.id); before.push(`${portal.name}: programat la ${formatScheduleLabel(portal.scheduledAt)}`); }
       } else {
         if (!portal.scheduledAt) { skipped.push(`${snapshot.reference} nu are nicio publicare programată pe ${portal.name}.`); continue; }
         if (portal.lock === "no_right" || portal.lock === "read_only") { blockers.push(blocker(snapshot, portal) as string); continue; }
         before.push(`${portal.name}: programat la ${formatScheduleLabel(portal.scheduledAt)}`);
       }
-      if (tool !== "portal_schedule_cancel") before.push(`${portal.name}: ${portal.stateLabel}`);
+      if (tool !== "portal_schedule_cancel" && !moved.has(portal.id)) before.push(`${portal.name}: ${portal.stateLabel}`);
       chosen.push(portal);
       if (enabling) {
         if (portal.slots) warnings.push(`${portal.name}: publicarea ocupă un loc de publicare al agentului (${portal.slots}).`);
@@ -272,6 +280,10 @@ export function planPortalAction(
     if (chosen.length === 0) continue;
 
     const names = chosen.map((portal) => portal.name).join(", ");
+    const movedNames = chosen.filter((portal) => moved.has(portal.id)).map((portal) => portal.name).join(", ");
+    const freshNames = chosen.filter((portal) => !moved.has(portal.id)).map((portal) => portal.name).join(", ");
+    moves += moved.size;
+    fresh += chosen.length - moved.size;
     targets.push({ propertyId: snapshot.propertyId, portalIds: chosen.map((portal) => portal.id) });
     rows.push({
       field: `property:${snapshot.propertyId}`,
@@ -281,7 +293,8 @@ export function planPortalAction(
       to:
         tool === "portal_publish" ? `se trimite la publicare pe ${names}`
         : tool === "portal_withdraw" ? `dispare de pe ${names}`
-        : tool === "portal_schedule" ? `se publică pe ${names} la ${moment}, ora României`
+        : tool === "portal_schedule"
+          ? [freshNames ? `se publică pe ${freshNames} la ${moment}, ora României` : "", movedNames ? `programarea de pe ${movedNames} se mută la ${moment}, ora României` : ""].filter(Boolean).join("; ")
         : `programarea de pe ${names} se anulează`,
     });
     if (tool === "portal_publish" && snapshot.status === "draft") warnings.push(`${snapshot.reference} este ciornă: la aprobare devine „Activ”, ca la butonul „Publică”.`);
@@ -290,7 +303,7 @@ export function planPortalAction(
 
   if (blockers.length > 0) return { ok: false, message: [...new Set(blockers)].join(" ") };
   if (targets.length === 0) return { ok: false, message: skipped.length > 0 ? [...new Set(skipped)].join(" ") : "Nu am găsit nimic de făcut pentru această cerere." };
-  return { ok: true, targets, rows, warnings: [...new Set([...warnings, ...skipped.map((line) => `Sărit: ${line}`)])], stateKey: portalStateKey(snapshots, portalIds) };
+  return { ok: true, targets, rows, warnings: [...new Set([...warnings, ...skipped.map((line) => `Sărit: ${line}`)])], stateKey: portalStateKey(snapshots, portalIds), onlyMoves: moves > 0 && fresh === 0 };
 }
 
 /** Ce se schimbă pentru agent, scris pe card înainte de aprobare. */
@@ -320,7 +333,7 @@ export function portalProposalCard(tool: PortalActionTool, plan: Extract<PortalP
     entityLabel: many ? `${plan.targets.length} anunțuri` : labelOf(first),
     entityId: first.propertyId,
     changes: [
-      { field: "action", label: "Acțiune", from: null, to: PORTAL_ACTION_LABELS[tool] },
+      { field: "action", label: "Acțiune", from: null, to: tool === "portal_schedule" && plan.onlyMoves ? PORTAL_MOVE_LABEL : PORTAL_ACTION_LABELS[tool] },
       { field: "portals", label: portalNames.length === 1 ? "Portal" : "Portaluri", from: null, to: portalNames.join(", ") },
       ...(tool === "portal_schedule" && when.scheduledAt ? [{ field: "when", label: "Data și ora României", from: null, to: formatScheduleLabel(when.scheduledAt) }] : []),
       ...plan.rows,
