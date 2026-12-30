@@ -217,7 +217,7 @@ describe("liste: skeleton la încărcare", () => {
 
   it("Proprietăți, Clienți, Cereri, Ansambluri și Leaduri arată skeleton, nu spinner", () => {
     const route = (name: string) => readFileSync(`src/routes/_authenticated/${name}.tsx`, "utf8");
-    for (const name of ["app.properties.index", "app.contacts.index", "app.requests"]) {
+    for (const name of ["app.properties.index", "app.contacts.index", "app.requests.index"]) {
       expect(route(name), name).toMatch(/isLoading[^?]*\? \(?\s*<ListSkeleton/);
     }
     expect(route("app.leads")).toMatch(/isLoading \? \(\s*<CardGridSkeleton/);

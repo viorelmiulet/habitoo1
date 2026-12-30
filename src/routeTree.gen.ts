@@ -86,7 +86,6 @@ import { Route as AuthenticatedAppMatchingRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAppNotificationsRouteImport } from './routes/_authenticated/app.notifications'
 import { Route as AuthenticatedAppPotriviriNoiRouteImport } from './routes/_authenticated/app.potriviri-noi'
 import { Route as AuthenticatedAppReportsRouteImport } from './routes/_authenticated/app.reports'
-import { Route as AuthenticatedAppRequestsRouteImport } from './routes/_authenticated/app.requests'
 import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenticated/app.settings'
 import { Route as AuthenticatedAppSupportRouteImport } from './routes/_authenticated/app.support'
 import { Route as AuthenticatedAppTeamRouteImport } from './routes/_authenticated/app.team'
@@ -131,6 +130,7 @@ import { Route as AuthenticatedAppPortaluriPortalIdRouteImport } from './routes/
 import { Route as AuthenticatedAppPropertiesIndexRouteImport } from './routes/_authenticated/app.properties.index'
 import { Route as AuthenticatedAppPropertiesIdRouteImport } from './routes/_authenticated/app.properties.$id'
 import { Route as AuthenticatedAppPropertiesNewRouteImport } from './routes/_authenticated/app.properties.new'
+import { Route as AuthenticatedAppRequestsIndexRouteImport } from './routes/_authenticated/app.requests.index'
 import { Route as AuthenticatedAppRequestsIdRouteImport } from './routes/_authenticated/app.requests.$id'
 import { Route as AuthenticatedAppSettingsWhatsappTemplatesRouteImport } from './routes/_authenticated/app.settings_.whatsapp-templates'
 import { Route as AuthenticatedAppTeamIndexRouteImport } from './routes/_authenticated/app.team.index'
@@ -837,12 +837,6 @@ const AuthenticatedAppReportsRoute = AuthenticatedAppReportsRouteImport.update({
   path: '/reports',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
-const AuthenticatedAppRequestsRoute =
-  AuthenticatedAppRequestsRouteImport.update({
-    id: '/requests',
-    path: '/requests',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
 const AuthenticatedAppSettingsRoute =
   AuthenticatedAppSettingsRouteImport.update({
     id: '/settings',
@@ -1101,11 +1095,17 @@ const AuthenticatedAppPropertiesNewRoute =
     path: '/properties/new',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppRequestsIndexRoute =
+  AuthenticatedAppRequestsIndexRouteImport.update({
+    id: '/requests/',
+    path: '/requests/',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppRequestsIdRoute =
   AuthenticatedAppRequestsIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedAppRequestsRoute,
+    id: '/requests/$id',
+    path: '/requests/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppSettingsWhatsappTemplatesRoute =
   AuthenticatedAppSettingsWhatsappTemplatesRouteImport.update({
@@ -2947,7 +2947,6 @@ export interface FileRoutesByFullPath {
   '/app/notifications': typeof AuthenticatedAppNotificationsRoute
   '/app/potriviri-noi': typeof AuthenticatedAppPotriviriNoiRoute
   '/app/reports': typeof AuthenticatedAppReportsRoute
-  '/app/requests': typeof AuthenticatedAppRequestsRouteWithChildren
   '/app/settings': typeof AuthenticatedAppSettingsRoute
   '/app/support': typeof AuthenticatedAppSupportRoute
   '/app/team': typeof AuthenticatedAppTeamRouteWithChildren
@@ -3102,6 +3101,7 @@ export interface FileRoutesByFullPath {
   '/app/contracts/': typeof AuthenticatedAppContractsIndexRoute
   '/app/developments/': typeof AuthenticatedAppDevelopmentsIndexRoute
   '/app/properties/': typeof AuthenticatedAppPropertiesIndexRoute
+  '/app/requests/': typeof AuthenticatedAppRequestsIndexRoute
   '/app/team/': typeof AuthenticatedAppTeamIndexRoute
   '/superadmin/agencies/': typeof AuthenticatedSuperadminAgenciesIndexRoute
   '/superadmin/blog/': typeof AuthenticatedSuperadminBlogIndexRoute
@@ -3372,7 +3372,6 @@ export interface FileRoutesByTo {
   '/app/notifications': typeof AuthenticatedAppNotificationsRoute
   '/app/potriviri-noi': typeof AuthenticatedAppPotriviriNoiRoute
   '/app/reports': typeof AuthenticatedAppReportsRoute
-  '/app/requests': typeof AuthenticatedAppRequestsRouteWithChildren
   '/app/settings': typeof AuthenticatedAppSettingsRoute
   '/app/support': typeof AuthenticatedAppSupportRoute
   '/app/whatsapp': typeof AuthenticatedAppWhatsappRoute
@@ -3526,6 +3525,7 @@ export interface FileRoutesByTo {
   '/app/contracts': typeof AuthenticatedAppContractsIndexRoute
   '/app/developments': typeof AuthenticatedAppDevelopmentsIndexRoute
   '/app/properties': typeof AuthenticatedAppPropertiesIndexRoute
+  '/app/requests': typeof AuthenticatedAppRequestsIndexRoute
   '/app/team': typeof AuthenticatedAppTeamIndexRoute
   '/superadmin/agencies': typeof AuthenticatedSuperadminAgenciesIndexRoute
   '/superadmin/blog': typeof AuthenticatedSuperadminBlogIndexRoute
@@ -3801,7 +3801,6 @@ export interface FileRoutesById {
   '/_authenticated/app/notifications': typeof AuthenticatedAppNotificationsRoute
   '/_authenticated/app/potriviri-noi': typeof AuthenticatedAppPotriviriNoiRoute
   '/_authenticated/app/reports': typeof AuthenticatedAppReportsRoute
-  '/_authenticated/app/requests': typeof AuthenticatedAppRequestsRouteWithChildren
   '/_authenticated/app/settings': typeof AuthenticatedAppSettingsRoute
   '/_authenticated/app/support': typeof AuthenticatedAppSupportRoute
   '/_authenticated/app/team': typeof AuthenticatedAppTeamRouteWithChildren
@@ -3956,6 +3955,7 @@ export interface FileRoutesById {
   '/_authenticated/app/contracts/': typeof AuthenticatedAppContractsIndexRoute
   '/_authenticated/app/developments/': typeof AuthenticatedAppDevelopmentsIndexRoute
   '/_authenticated/app/properties/': typeof AuthenticatedAppPropertiesIndexRoute
+  '/_authenticated/app/requests/': typeof AuthenticatedAppRequestsIndexRoute
   '/_authenticated/app/team/': typeof AuthenticatedAppTeamIndexRoute
   '/_authenticated/superadmin/agencies/': typeof AuthenticatedSuperadminAgenciesIndexRoute
   '/_authenticated/superadmin/blog/': typeof AuthenticatedSuperadminBlogIndexRoute
@@ -4231,7 +4231,6 @@ export interface FileRouteTypes {
     | '/app/notifications'
     | '/app/potriviri-noi'
     | '/app/reports'
-    | '/app/requests'
     | '/app/settings'
     | '/app/support'
     | '/app/team'
@@ -4386,6 +4385,7 @@ export interface FileRouteTypes {
     | '/app/contracts/'
     | '/app/developments/'
     | '/app/properties/'
+    | '/app/requests/'
     | '/app/team/'
     | '/superadmin/agencies/'
     | '/superadmin/blog/'
@@ -4656,7 +4656,6 @@ export interface FileRouteTypes {
     | '/app/notifications'
     | '/app/potriviri-noi'
     | '/app/reports'
-    | '/app/requests'
     | '/app/settings'
     | '/app/support'
     | '/app/whatsapp'
@@ -4810,6 +4809,7 @@ export interface FileRouteTypes {
     | '/app/contracts'
     | '/app/developments'
     | '/app/properties'
+    | '/app/requests'
     | '/app/team'
     | '/superadmin/agencies'
     | '/superadmin/blog'
@@ -5084,7 +5084,6 @@ export interface FileRouteTypes {
     | '/_authenticated/app/notifications'
     | '/_authenticated/app/potriviri-noi'
     | '/_authenticated/app/reports'
-    | '/_authenticated/app/requests'
     | '/_authenticated/app/settings'
     | '/_authenticated/app/support'
     | '/_authenticated/app/team'
@@ -5239,6 +5238,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/contracts/'
     | '/_authenticated/app/developments/'
     | '/_authenticated/app/properties/'
+    | '/_authenticated/app/requests/'
     | '/_authenticated/app/team/'
     | '/_authenticated/superadmin/agencies/'
     | '/_authenticated/superadmin/blog/'
@@ -6208,13 +6208,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppReportsRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
-    '/_authenticated/app/requests': {
-      id: '/_authenticated/app/requests'
-      path: '/requests'
-      fullPath: '/app/requests'
-      preLoaderRoute: typeof AuthenticatedAppRequestsRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
     '/_authenticated/app/settings': {
       id: '/_authenticated/app/settings'
       path: '/settings'
@@ -6523,12 +6516,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppPropertiesNewRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/requests/': {
+      id: '/_authenticated/app/requests/'
+      path: '/requests'
+      fullPath: '/app/requests/'
+      preLoaderRoute: typeof AuthenticatedAppRequestsIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/requests/$id': {
       id: '/_authenticated/app/requests/$id'
-      path: '/$id'
+      path: '/requests/$id'
       fullPath: '/app/requests/$id'
       preLoaderRoute: typeof AuthenticatedAppRequestsIdRouteImport
-      parentRoute: typeof AuthenticatedAppRequestsRoute
+      parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/settings_/whatsapp-templates': {
       id: '/_authenticated/app/settings_/whatsapp-templates'
@@ -8661,20 +8661,6 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AuthenticatedAppRequestsRouteChildren {
-  AuthenticatedAppRequestsIdRoute: typeof AuthenticatedAppRequestsIdRoute
-}
-
-const AuthenticatedAppRequestsRouteChildren: AuthenticatedAppRequestsRouteChildren =
-  {
-    AuthenticatedAppRequestsIdRoute: AuthenticatedAppRequestsIdRoute,
-  }
-
-const AuthenticatedAppRequestsRouteWithChildren =
-  AuthenticatedAppRequestsRoute._addFileChildren(
-    AuthenticatedAppRequestsRouteChildren,
-  )
-
 interface AuthenticatedAppTeamRouteChildren {
   AuthenticatedAppTeamIdRoute: typeof AuthenticatedAppTeamIdRoute
   AuthenticatedAppTeamIndexRoute: typeof AuthenticatedAppTeamIndexRoute
@@ -8707,7 +8693,6 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppNotificationsRoute: typeof AuthenticatedAppNotificationsRoute
   AuthenticatedAppPotriviriNoiRoute: typeof AuthenticatedAppPotriviriNoiRoute
   AuthenticatedAppReportsRoute: typeof AuthenticatedAppReportsRoute
-  AuthenticatedAppRequestsRoute: typeof AuthenticatedAppRequestsRouteWithChildren
   AuthenticatedAppSettingsRoute: typeof AuthenticatedAppSettingsRoute
   AuthenticatedAppSupportRoute: typeof AuthenticatedAppSupportRoute
   AuthenticatedAppTeamRoute: typeof AuthenticatedAppTeamRouteWithChildren
@@ -8726,12 +8711,14 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppPortaluriPortalIdRoute: typeof AuthenticatedAppPortaluriPortalIdRoute
   AuthenticatedAppPropertiesIdRoute: typeof AuthenticatedAppPropertiesIdRoute
   AuthenticatedAppPropertiesNewRoute: typeof AuthenticatedAppPropertiesNewRoute
+  AuthenticatedAppRequestsIdRoute: typeof AuthenticatedAppRequestsIdRoute
   AuthenticatedAppSettingsWhatsappTemplatesRoute: typeof AuthenticatedAppSettingsWhatsappTemplatesRoute
   AuthenticatedAppAcpIndexRoute: typeof AuthenticatedAppAcpIndexRoute
   AuthenticatedAppContactsIndexRoute: typeof AuthenticatedAppContactsIndexRoute
   AuthenticatedAppContractsIndexRoute: typeof AuthenticatedAppContractsIndexRoute
   AuthenticatedAppDevelopmentsIndexRoute: typeof AuthenticatedAppDevelopmentsIndexRoute
   AuthenticatedAppPropertiesIndexRoute: typeof AuthenticatedAppPropertiesIndexRoute
+  AuthenticatedAppRequestsIndexRoute: typeof AuthenticatedAppRequestsIndexRoute
   AuthenticatedAppAcpDatePiataIdRoute: typeof AuthenticatedAppAcpDatePiataIdRoute
   AuthenticatedAppAcpDatePiataIndexRoute: typeof AuthenticatedAppAcpDatePiataIndexRoute
 }
@@ -8756,7 +8743,6 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppNotificationsRoute: AuthenticatedAppNotificationsRoute,
   AuthenticatedAppPotriviriNoiRoute: AuthenticatedAppPotriviriNoiRoute,
   AuthenticatedAppReportsRoute: AuthenticatedAppReportsRoute,
-  AuthenticatedAppRequestsRoute: AuthenticatedAppRequestsRouteWithChildren,
   AuthenticatedAppSettingsRoute: AuthenticatedAppSettingsRoute,
   AuthenticatedAppSupportRoute: AuthenticatedAppSupportRoute,
   AuthenticatedAppTeamRoute: AuthenticatedAppTeamRouteWithChildren,
@@ -8778,6 +8764,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
     AuthenticatedAppPortaluriPortalIdRoute,
   AuthenticatedAppPropertiesIdRoute: AuthenticatedAppPropertiesIdRoute,
   AuthenticatedAppPropertiesNewRoute: AuthenticatedAppPropertiesNewRoute,
+  AuthenticatedAppRequestsIdRoute: AuthenticatedAppRequestsIdRoute,
   AuthenticatedAppSettingsWhatsappTemplatesRoute:
     AuthenticatedAppSettingsWhatsappTemplatesRoute,
   AuthenticatedAppAcpIndexRoute: AuthenticatedAppAcpIndexRoute,
@@ -8786,6 +8773,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppDevelopmentsIndexRoute:
     AuthenticatedAppDevelopmentsIndexRoute,
   AuthenticatedAppPropertiesIndexRoute: AuthenticatedAppPropertiesIndexRoute,
+  AuthenticatedAppRequestsIndexRoute: AuthenticatedAppRequestsIndexRoute,
   AuthenticatedAppAcpDatePiataIdRoute: AuthenticatedAppAcpDatePiataIdRoute,
   AuthenticatedAppAcpDatePiataIndexRoute:
     AuthenticatedAppAcpDatePiataIndexRoute,

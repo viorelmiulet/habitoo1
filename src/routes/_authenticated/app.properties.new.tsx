@@ -355,7 +355,7 @@ function NewPropertyPage() {
       />
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
-      <aside className="min-w-0 lg:sticky lg:top-[7.5rem] lg:order-last">
+      <aside className="habi-clear-below min-w-0 lg:sticky lg:top-[7.5rem] lg:order-last">
         <PropertyCompletenessCard result={completeness} onItem={onCompletenessItem} />
       </aside>
       <div className="min-w-0 space-y-4">

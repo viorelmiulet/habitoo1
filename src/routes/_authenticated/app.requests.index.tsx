@@ -47,7 +47,7 @@ import { useFilterList } from "@/hooks/use-list-state";
 import { validateListSearch } from "@/lib/list-state";
 import { appHead } from "@/components/app/app-head";
 
-export const Route = createFileRoute("/_authenticated/app/requests")({
+export const Route = createFileRoute("/_authenticated/app/requests/")({
   head: () => { const title = "Habitoo CRM — cereri"; const description = "Cererile clienților agenției, cu filtre, responsabil și starea căutării."; const head = appHead(title); return { ...head, meta: [...head.meta, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }; },
   validateSearch: (search: Record<string, unknown>) => validateListSearch(listDefaults, search),
   component: RequestsPage,

@@ -52,7 +52,7 @@ describe("CRM: skeleton la încărcare", () => {
     const lists: Record<string, RegExp> = {
       "app.properties.index": /<ListSkeleton[\s\S]*<CardGridSkeleton/,
       "app.contacts.index": /<ListSkeleton/,
-      "app.requests": /<ListSkeleton/,
+      "app.requests.index": /<ListSkeleton/,
       "app.leads": /<CardGridSkeleton/,
       "app.developments.index": /pendingComponent:[^,]*<ListSkeleton/,
       "app.matching": /<ListSkeleton/,

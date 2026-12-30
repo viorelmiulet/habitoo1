@@ -58,6 +58,10 @@ async def setup(ctx):
             LOG.append(("T", t, select))
             data = fx.table(t, select, q)
             if data is None: data = [] if t in fx.EMPTY else gen.rows(t, select)
+            # O pagină de înregistrare cere un singur rând, după `id`: îl primește pe acela sau, dacă lipsește, primul rând.
+            want = (q.get("id") or [""])[0]
+            if want.startswith("eq.") and isinstance(data, list) and data:
+                data = [r for r in data if r.get("id") == want[3:]] or data[:1]
             total = len(data)
             if "offset" in q or "limit" in q:
                 start = int((q.get("offset") or ["0"])[0]); data = data[start:start + int((q.get("limit") or ["1000"])[0])]

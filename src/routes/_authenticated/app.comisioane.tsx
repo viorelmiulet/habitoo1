@@ -352,7 +352,7 @@ function CommissionsPage() {
                     <TableCell className="text-right whitespace-nowrap tabular-nums">{formatMoney(convertCommissionAmount(Number(r.agency_commission), r.currency, currency, r.ron_to_eur_rate), currency)}</TableCell>
                     <TableCell className="text-right whitespace-nowrap tabular-nums">{formatMoney(convertCommissionAmount(Number(r.agent_amount), r.currency, currency, r.ron_to_eur_rate), currency)}</TableCell>
                     <TableCell><StatusBadge tone={statusTone[r.status] ?? "neutral"}>{commissionStatusLabels[r.status]}</StatusBadge></TableCell>
-                    <TableCell className="text-right whitespace-nowrap">
+                    <TableCell className="habi-lane text-right whitespace-nowrap">
                       {editable ? (
                         <>
                           <Button size="icon" variant="ghost" aria-label="Modifică" onClick={() => openEdit(r)}><Pencil className="size-4" /></Button>

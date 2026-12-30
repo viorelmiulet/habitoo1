@@ -1081,6 +1081,12 @@ html:not(.public-dark) .mk-logo-dark, html.public-dark .mk-logo-light { display:
 @media (prefers-reduced-motion: reduce) { .habi-bub, .habi-bub-say { transition: none; } .habi-bub:active, .habi-bub-say { transform: none; } }
 /* Ultimul rând al paginii poate fi derulat deasupra robotului (înălțimea desenului = lățimea × 160/130). */
 html[data-habi-corner] .hb-view { padding-bottom: calc(var(--habi-bottom) + var(--habi-w) * 1.2308 + 18px); }
+/* TR4 — robotul rămâne la locul lui, iar conținutul îi lasă loc: un panou lipit (`.habi-clear-below`) se oprește deasupra
+   lui și se derulează în interior, iar butoanele unui rând de tabel (`.habi-lane`) stau în stânga benzii pe care stă el. */
+@media (min-width: 1024px) {
+  html[data-habi-corner] .habi-clear-below { max-height: calc(100dvh - 12rem - var(--habi-bottom) - var(--habi-w) * 1.2308 - 10px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: 22px; }
+}
+@media (min-width: 640px) { html[data-habi-corner] .habi-lane { padding-right: calc(var(--habi-w) + 16px); } }
 /* HB1 — locul robotului: violetul iconiței „Habi” din model, la fel în ambele teme. */
 :root { --habi-a: #a78bfa; --habi-b: #6d3fe0; }
 
