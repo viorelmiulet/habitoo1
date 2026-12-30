@@ -266,6 +266,7 @@ export function AppSidebar({
                     data-tour={item.tour ?? `nav:${id}`}
                     data-nav-targets={[item.tour ? `nav:${id}` : "", tabTargets].filter(Boolean).join(" ") || undefined}
                     data-nav-row
+                    data-tour-key={item.icon}
                     aria-label={mini ? (badge ? `${item.label}, ${badge}` : item.label) : undefined}
                     aria-current={active ? "page" : undefined}
                     onClick={onNavigate}
@@ -285,6 +286,7 @@ export function AppSidebar({
                       type="button"
                       data-habi-row
                       data-tour="nav:habi"
+                      data-tour-key="habi"
                       aria-label="Deschide Habi – asistentul AI"
                       aria-haspopup="dialog"
                       aria-expanded={habiOpen}

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Compass, FlaskConical, HelpCircle, LifeBuoy, ListChecks, LogOut, Settings, ShieldCheck, UserRound } from "lucide-react";
 import {
   DropdownMenu,
@@ -11,6 +11,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ThemeMenuItems } from "@/components/app/ThemeSwitch";
 import { useOnboardingTour } from "@/components/app/OnboardingTour";
+import { useHabiTour } from "@/components/app/habi-tour/tour-context";
+import { tourCopy } from "@/lib/habi-tour/tour";
+import { MyHabi } from "@/components/habi/habi-look-context";
 import { SupportWidget } from "@/components/app/SupportWidget";
 import { UserAvatar } from "@/components/app/UserAvatar";
 import type { ShellVariant } from "@/components/app/AppSidebar";
@@ -41,6 +44,8 @@ export function AccountMenu({
   const displayName = user.profile?.full_name || user.email || "Utilizator";
   const isPlatform = variant === "platform";
   const tour = useOnboardingTour();
+  const habiTour = useHabiTour();
+  const wantTour = useRef(false);
   const [supportOpen, setSupportOpen] = useState(false);
 
   return (
@@ -51,7 +56,17 @@ export function AccountMenu({
           <UserAvatar name={displayName} path={user.profile?.avatar_url} className="size-full bg-transparent text-[15px] font-extrabold text-inherit" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={8} className="w-64">
+      <DropdownMenuContent
+        align="end"
+        sideOffset={8}
+        className="w-64"
+        // Turul pornește după ce meniul s-a închis și focusul a revenit pe cercul contului: de acolo îl ia și acolo îl întoarce.
+        onCloseAutoFocus={() => {
+          if (!wantTour.current) return;
+          wantTour.current = false;
+          setTimeout(habiTour.open, 0);
+        }}
+      >
         <DropdownMenuLabel className="space-y-0.5">
           <p className="truncate text-sm">{displayName}</p>
           <p className="truncate text-xs font-normal text-muted-foreground">{user.email}</p>
@@ -90,6 +105,11 @@ export function AccountMenu({
         ) : null}
         <ThemeMenuItems />
         <DropdownMenuSeparator />
+        {habiTour.available ? (
+          <DropdownMenuItem onSelect={() => { wantTour.current = true; }} data-tour="habi-tour-open">
+            <span className="grid size-4 place-items-center" aria-hidden><MyHabi full={false} still /></span> {tourCopy.menu}
+          </DropdownMenuItem>
+        ) : null}
         {tour.available ? (
           <>
             <DropdownMenuItem disabled={!tour.hasCurrent} onSelect={tour.start} data-tour="guide-restart">

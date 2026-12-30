@@ -10,6 +10,7 @@ import { AiAssistantPanel } from "./AiAssistantPanel";
 import { MyHabi } from "@/components/habi/habi-look-context";
 import { bubbleLift, measureBars } from "./bubble-lift";
 import { assistantShown, readAssistantSeen, rememberAssistantSeen } from "./assistant-shown";
+import { useHabiTourActive } from "@/components/app/habi-tour/tour-store";
 import { rememberAssistantPage, setAssistantAvailable, setAssistantOpen, useAssistantBusy, useAssistantOpen } from "./assistant-store";
 
 /** Habi salută o singură dată la intrarea în platformă, nu la fiecare pagină sau remontare. */
@@ -24,6 +25,8 @@ export function AiAgentBubble({ owner }: { /** Utilizatorul conectat; ține mint
   const ai = useAiFeatures();
   const open = useAssistantOpen();
   const busy = useAssistantBusy();
+  // În timpul turului robotul din colț nu se vede: el este ghidul.
+  const touring = useHabiTourActive();
   const { pathname, href } = location;
 
   useEffect(() => {
@@ -106,6 +109,7 @@ export function AiAgentBubble({ owner }: { /** Utilizatorul conectat; ține mint
         aria-expanded={open}
         data-open={open ? "true" : "false"}
         data-busy={busy ? "true" : "false"}
+        data-touring={touring ? "true" : undefined}
         onClick={() => setAssistantOpen(true)}
         ref={ref}
         className="habi-bub"

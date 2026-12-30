@@ -12,11 +12,20 @@ import { useAiFeatures } from "@/hooks/use-ai-features";
 import { GUIDE_CONTEXT_EVENT, SAFE_SHOW_SELECTORS, accessibleGuides, guideProgressSummary, acceptsGuideInput, canShowAutomatically, guideForPath, guidePathMatches, guidesForContext, implementedGuides, stepsForUser, type GuideDefinition, type GuideId, type TourStep } from "@/lib/onboarding-tour";
 import { claimGuide, finishGuide, getGuideProgress, setGuideAutoStart } from "@/lib/onboarding.functions";
 import { toast } from "sonner";
+import { useHabiTourActive } from "@/components/app/habi-tour/tour-store";
 import { cn } from "@/lib/utils";
 
 
-type TourApi = { start: () => void; openLibrary: () => void; available: boolean; hasCurrent: boolean };
-const TourContext = createContext<TourApi>({ start: () => {}, openLibrary: () => {}, available: false, hasCurrent: false });
+type TourApi = {
+  start: () => void; openLibrary: () => void; available: boolean; hasCurrent: boolean;
+  /** Un ghid de pagină rulează acum. */
+  guideActive: boolean;
+  /** Pagina are un ghid pe care utilizatorul îl poate vedea (TR1: „Arată pagina”). */
+  hasGuideAt: (path: string) => boolean;
+  /** Deschide pagina și pornește ghidul ei; `false` când pagina nu are ghid. */
+  launchAt: (path: string) => boolean;
+};
+const TourContext = createContext<TourApi>({ start: () => {}, openLibrary: () => {}, available: false, hasCurrent: false, guideActive: false, hasGuideAt: () => false, launchAt: () => false });
 export function useOnboardingTour() { return useContext(TourContext); }
 
 type Rect = { top: number; left: number; width: number; height: number };
@@ -36,6 +45,8 @@ export function OnboardingTourProvider({ user, children, openMenu, closeMenu }: 
   const finish = useServerFn(finishGuide);
   const saveAuto = useServerFn(setGuideAutoStart);
   const { features } = useAiFeatures();
+  // Cât rulează turul cu Habi, ghidurile de pagină nu pornesc singure peste el.
+  const touring = useHabiTourActive();
   const key = useMemo(() => ["onboarding-guides", user.userId], [user.userId]);
   const available = !!user.profile && !user.impersonation;
   const state = useQuery({ queryKey: key, queryFn: () => load(), enabled: available, staleTime: 0, refetchOnWindowFocus: true });
@@ -111,7 +122,7 @@ export function OnboardingTourProvider({ user, children, openMenu, closeMenu }: 
   }, [confirmation, next, step]);
 
   useEffect(() => {
-    if (!available || !state.data || active || library || starting.current) return;
+    if (!available || !state.data || active || library || starting.current || touring) return;
     const eligible = (g: GuideDefinition) => guides.some((a) => a.id === g.id) && canShowAutomatically(state.data.autoStart, state.data.progress, g.id);
     const candidate = contextGuides.find(eligible) ?? (current && !current.context && eligible(current) ? current : undefined);
     if (!candidate) return;
@@ -126,7 +137,7 @@ export function OnboardingTourProvider({ user, children, openMenu, closeMenu }: 
       finally { starting.current = false; }
     }, 650);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [active, available, claim, contextGuides, current, guides, key, launch, library, queryClient, remember, state.data]);
+  }, [active, available, claim, contextGuides, current, guides, key, launch, library, queryClient, remember, state.data, touring]);
 
   // Navigating deliberately leaves the guide; a final click to the next guide completes it.
   useEffect(() => {
@@ -239,7 +250,16 @@ export function OnboardingTourProvider({ user, children, openMenu, closeMenu }: 
     catch { toast.error("Setarea nu s-a salvat. Încearcă din nou."); }
     finally { setSaving(false); }
   };
-  const api = { available, hasCurrent: !!current && guides.some((g) => g.id === current.id), start: () => { if (current && guides.some((g) => g.id === current.id)) launch(current); else setLibrary(true); }, openLibrary: () => { if (active) close(false); setLibrary(true); } };
+  const guideAt = (path: string) => guides.find((g) => !g.context && guidePathMatches(g.path, path));
+  const api = { available, guideActive: !!active, hasGuideAt: (path: string) => available && !!guideAt(path),
+    launchAt: (path: string) => {
+      const guide = available ? guideAt(path) : undefined;
+      if (!guide) return false;
+      if (guidePathMatches(guide.path, pathname)) launch(guide);
+      else void navigate({ to: path as never }).then(() => launch(guide));
+      return true;
+    },
+    hasCurrent: !!current && guides.some((g) => g.id === current.id), start: () => { if (current && guides.some((g) => g.id === current.id)) launch(current); else setLibrary(true); }, openLibrary: () => { if (active) close(false); setLibrary(true); } };
   const mobile = viewport.width < 768;
   const width = Math.min(360, viewport.width - 24);
   const left = mobile ? 12 : Math.max(12, Math.min(viewport.width-width-12, rect ? rect.left + rect.width/2-width/2 : viewport.width/2-width/2));

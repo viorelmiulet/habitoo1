@@ -20,7 +20,7 @@ const wait = async (ms=900) => { await act(async () => { await new Promise(r=>se
 function click(text:string) { const button=[...document.querySelectorAll('button')].find(b=>b.textContent===text); if(!button)throw Error('missing '+text); button.click(); }
 afterEach(() => {document.body.innerHTML="";vi.unstubAllGlobals();});
 describe("nou agent/admin, desktop/telefon", () => {
- it.each([["agent",1280],["agency_admin",1280],["agent",390],["agency_admin",390]] as const)("%s lățime %i: trei ghiduri o singură dată", async (role,width) => {
+ it.each([["agent",1280],["agency_admin",1280],["agent",390],["agency_admin",390]] as const)("%s lățime %i: ghidurile de pagină o singură dată, fără „Primii pași” pe Acasă", async (role,width) => {
   mock.records.clear();mock.claims=[];mock.auto=true;mock.path="/app";
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT",true);
   vi.stubGlobal("ResizeObserver",class{observe(){}disconnect(){}});
@@ -28,14 +28,17 @@ describe("nou agent/admin, desktop/telefon", () => {
   const host=document.createElement('div');document.body.append(host);const root=createRoot(host);const client=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});
   const user={userId:role,role,profile:{id:role},impersonation:null} as unknown as CurrentUser;
   const draw=async()=>act(async()=>root.render(<QueryClientProvider client={client}><OnboardingTourProvider user={user} openMenu={()=>{}} closeMenu={()=>{}}><input id="title"/><button data-tour="new-save" onClick={()=>mock.saves++}>Salvează proprietatea</button></OnboardingTourProvider></QueryClientProvider>));
-  for(const [path,id] of [["/app","first-steps"],["/app/properties","properties-list"],["/app/properties/new","property-create"]]){
+  // TR1: pe Acasă pornește singur turul cu Habi; „Primii pași” nu mai pornește automat și rămâne în lista de ghiduri.
+  mock.path="/app";await draw();await wait();await wait(300);
+  expect(document.querySelector('[data-guide]')).toBeNull();
+  for(const [path,id] of [["/app/properties","properties-list"],["/app/properties/new","property-create"]]){
    mock.path=path;await draw();await wait();await wait(300);
    expect(document.querySelector('[data-guide]')?.getAttribute('data-guide')).toBe(id);
    if(width===390) expect((document.querySelector('[data-guide]') as HTMLElement).style.bottom).toBe('12px');
    await act(async()=>click('Sari peste'));await wait(40);
    await draw();await wait();expect(document.querySelector('[data-guide]')).toBeNull();
   }
-  expect(mock.claims).toEqual(['first-steps','properties-list','property-create']);expect(mock.saves).toBe(0);
+  expect(mock.claims).toEqual(['properties-list','property-create']);expect(mock.saves).toBe(0);
   // A fresh device reads the same server-owned records; no autostart.
   await act(async()=>root.unmount());const second=createRoot(host);const secondClient=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});
   await act(async()=>second.render(<QueryClientProvider client={secondClient}><OnboardingTourProvider user={user} openMenu={()=>{}} closeMenu={()=>{}}>Second device</OnboardingTourProvider></QueryClientProvider>));await wait();

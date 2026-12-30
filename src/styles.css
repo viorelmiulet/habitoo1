@@ -2378,3 +2378,63 @@ svg.habi-svg { display: block; overflow: visible; }
   .habi-cl button { aspect-ratio: auto; height: 50px; }
 }
 @media (prefers-reduced-motion: reduce) { .habi-go-screen *, .habi-set-page * { animation: none !important; transition: none !important; } }
+
+/* ============================================================
+ * TR1 — Turul cu Habi (modelul aprobat docs/model-tur.md, varianta web).
+ * Mărimile, culorile și mișcările sunt cele din model; culorile vin din temă (`--card` = b1, `--secondary` = b2,
+ * `--border` = bl, `--muted-foreground` = m, `--gold-dark` = gt). Robotul din colț nu se vede cât rulează turul.
+ * ============================================================ */
+:root { --tr-ok: #1b7a51; --tr-ring: #a8782c; --tr-dim: #0e1e2b70; }
+.dark { --tr-ok: #6fcf9f; --tr-ring: var(--gold); --tr-dim: #07101a94; }
+html[data-habi-tour] .habi-bub, .habi-bub[data-touring="true"] { visibility: hidden; }
+.tr-layer { position: fixed; inset: 0; z-index: var(--z-guide); pointer-events: none; overflow: hidden; color: var(--foreground); font-weight: var(--fw-text); }
+.tr-spot { position: absolute; border-radius: 17px; box-shadow: 0 0 0 3px var(--tr-ring), 0 0 0 9999px var(--tr-dim); transition: left .5s cubic-bezier(.3,1,.4,1), top .5s cubic-bezier(.3,1,.4,1), width .5s, height .5s; }
+.tr-shade { position: absolute; inset: 0; background: #07101a94; }
+.tr-gd { position: absolute; transition: left .6s cubic-bezier(.35,1.2,.45,1), top .6s cubic-bezier(.35,1.2,.45,1); filter: drop-shadow(0 12px 14px #0007); }
+.tr-gd .habi-svg { width: 100%; height: auto; }
+.tr-say { pointer-events: auto; position: absolute; width: 352px; max-width: calc(100% - 24px); background: var(--card); border-radius: 24px; padding: 18px 20px 16px; box-shadow: 0 26px 50px -18px #000c; animation: tr-say .35s .12s cubic-bezier(.2,1.2,.4,1) both; }
+@keyframes tr-say { from { opacity: 0; transform: scale(.94) translateY(8px); } }
+.tr-say small { color: var(--muted-foreground); font-size: 14px; display: flex; align-items: center; gap: 10px; min-height: 32px; padding-right: 38px; }
+.tr-say h2 { font-size: 20px; line-height: 1.2; margin: 6px 0 5px; letter-spacing: -.015em; font-weight: var(--fw-title); }
+.tr-say p { margin: 0; font-size: 16px; line-height: 1.45; }
+.tr-say .tr-ans { margin-top: 12px; color: var(--muted-foreground); max-height: 34vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tr-x { position: absolute; right: 9px; top: 9px; width: 44px; height: 44px; border-radius: 50%; font-size: 22px; line-height: 44px; text-align: center; color: var(--muted-foreground); }
+.tr-pg { display: flex; gap: 4px; flex: 1; max-width: 120px; }
+.tr-pg i { height: 5px; flex: 1; border-radius: 3px; background: var(--border); }
+.tr-pg i.d { background: var(--gold); }
+.tr-rw { display: flex; gap: 8px; margin-top: 15px; align-items: center; flex-wrap: wrap; }
+.tr-rw .hb-gb { padding: 0 20px; }
+.tr-rw-2 { margin: 5px 0 -6px -8px; }
+.tr-lk { min-height: 44px; padding: 0 8px; font-weight: var(--fw-ui); color: var(--gold-dark); }
+.tr-ask { display: flex; gap: 8px; margin-top: 12px; }
+.tr-ask input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: inherit; background: var(--background); border: 1px solid var(--border); border-radius: 13px; min-height: 46px; padding: 0 13px; }
+.tr-wel { width: min(780px, calc(100% - 28px)); max-width: none; left: 50%; top: 50%; translate: -50% -50%; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 30px; align-items: center; padding: 30px; max-height: calc(100% - 24px); overflow: auto; }
+.tr-wel h1 { font-size: 30px; line-height: 1.12; font-weight: var(--fw-title); }
+.tr-wel > svg { width: 100%; height: auto; }
+.tr-wel p { color: var(--muted-foreground); margin: 8px 0 14px; }
+.tr-cp { display: flex; width: 100%; align-items: center; gap: 13px; min-height: 52px; border-radius: 14px; padding: 0 12px 0 8px; font-weight: var(--fw-ui); text-align: left; }
+.tr-cp:hover { background: var(--secondary); }
+.tr-cp span:last-child { margin-left: auto; color: var(--muted-foreground); font-weight: var(--fw-text); font-size: 14px; white-space: nowrap; }
+.tr-cp .ok { color: var(--tr-ok) !important; }
+.tr-layer :is(button, input):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+/* Brațul care arată (`.pk` din model) și ochii care se uită într-acolo; cât arată, robotul nu mai plutește. */
+.habi-svg .pk { animation: habi-point 1s ease-in-out infinite; }
+@keyframes habi-point { 50% { transform: translate(var(--px, 0), var(--py, 0)); } }
+.habi-svg.pt .bob { animation: none; }
+@media (max-width: 760px) {
+  .tr-wel { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 8px; padding: 18px 16px; }
+  .tr-wel > svg { width: 100px; }
+  .tr-wel h1 { font-size: 24px; }
+  .tr-wel .tr-rw { justify-content: center; }
+  .tr-wel > div { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tr-spot, .tr-gd { transition: none; }
+  .tr-say { animation: none; }
+}
+/* Rândul de pe Acasă pentru cine a oprit ghidurile automate. */
+.tr-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 9px 62px 9px 14px; border-radius: 22px; background: var(--card); box-shadow: var(--hb-sh); }
+.tr-row p { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: var(--fw-ui); }
+.tr-row-bot { display: grid; width: 40px; height: 40px; flex: none; place-items: center; }
+.tr-row-bot .habi-svg { width: 100%; height: auto; }
+.tr-row .tr-x { top: 50%; translate: 0 -50%; }

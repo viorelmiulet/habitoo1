@@ -19,6 +19,7 @@ import { AgencyHome } from "@/components/app/home/AgencyHome";
 import { agencyNavFor, withMarketDataNav } from "@/components/app/AppSidebar";
 import { filterAiNavigation } from "@/components/app/sidebar-navigation";
 import { useAiFeatures } from "@/hooks/use-ai-features";
+import { TourInviteRow } from "@/components/app/habi-tour/TourInviteRow";
 
 export const Route = createFileRoute("/_authenticated/app/")({
   head: () => {
@@ -47,6 +48,8 @@ function DashboardPage() {
     <div data-own-motion className="space-y-4">
       {/* Publicarea în desfășurare apare sus doar cât există una activă. */}
       <LivePublishCard userId={user.userId} />
+      {/* Cine a oprit ghidurile automate vede doar invitația la tur, pe care o poate închide definitiv. */}
+      <TourInviteRow />
       <AgencyHome userId={user.userId} organizationId={user.organization?.id} firstName={firstName} agencyName={user.organization?.name ?? null} isAdmin={user.isAdmin} groups={groups} />
       <div className="hb-lower space-y-4">
         {user.organization?.id ? <DailyBriefCard userId={user.userId} organizationId={user.organization.id} /> : null}

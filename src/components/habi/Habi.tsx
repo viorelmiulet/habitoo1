@@ -4,12 +4,21 @@
  * Mișcarea e numai CSS (`.habi-svg` în src/styles.css) și se oprește la „reducere mișcare”.
  * Desenul e decorativ: eticheta stă pe butonul sau pe textul de lângă el.
  */
-import { useId, type ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { HABI_COLORS, HABI_STANDARD, type HabiLook, type HabiState } from "@/lib/habi/habi-look";
 
 const STAR = "M65 0c1.800 8 4.600 10.800 12.600 12.600C69.600 14.400 66.800 17.200 65 25.200 63.200 17.200 60.400 14.400 52.400 12.600 60.400 10.800 63.200 8 65 0z";
 const STATE_CLASS: Record<HabiState, string> = { hi: "s-hi", idle: "", think: "s-think", ok: "s-ok" };
+
+/** Brațul care arată (`AR` din modelul „Turul cu Habi”): traseul, vârful, degetul și mișcarea. */
+export type HabiPoint = "l" | "ul" | "ur" | "d";
+const POINT: Record<HabiPoint, readonly [side: "L" | "R", d: string, x: number, y: number, fx: number, fy: number, px: number, py: number]> = {
+  l: ["L", "M39 110q-14 3-35-3", 3, 107, -14, -2, -5, 0],
+  ul: ["L", "M39 111q-43 0-37-88", 2, 21, 0, -14, 0, -5],
+  ur: ["R", "M91 111q43 0 37-88", 128, 21, 0, -14, 0, -5],
+  d: ["L", "M39 111q-20 1-22 31", 17, 143, 0, 14, 0, 5],
+};
 
 type Face = readonly [x: number, y: number, w: number, h: number, r: number];
 
@@ -18,6 +27,7 @@ export function Habi({
   state = "idle",
   full = true,
   still = false,
+  point,
   className,
 }: {
   look?: HabiLook;
@@ -27,6 +37,8 @@ export function Habi({
   full?: boolean;
   /** Fără nicio mișcare (opțiunile din listă, iconița din meniu). */
   still?: boolean;
+  /** Ghidul din tur: brațul arată spre stânga, sus-stânga, sus-dreapta sau în jos, iar ochii se uită într-acolo. */
+  point?: HabiPoint;
   className?: string;
 }) {
   // Fiecare robot are gradientul lui: doi roboți pe aceeași pagină nu și-l împart. Culoarea face parte din nume,
@@ -135,10 +147,25 @@ export function Habi({
       );
   }
   const [x, y, w, h, r] = face;
+  const aim = point ? POINT[point] : null;
+  const pointer = aim ? (
+    <g className="pk" data-point={point} style={{ "--px": `${aim[6]}px`, "--py": `${aim[7]}px` } as CSSProperties}>
+      <path d={aim[1]} fill="none" style={{ stroke: L }} strokeWidth="10" strokeLinecap="round" />
+      <path d={`M${aim[2]} ${aim[3]}l${aim[4]} ${aim[5]}`} fill="none" style={{ stroke: L }} strokeWidth="7" strokeLinecap="round" />
+      <circle cx={aim[2]} cy={aim[3]} r="7.5" style={{ fill: L }} />
+    </g>
+  ) : null;
+  const eyes = (
+    <>
+      <rect x="45" y="48" width="9.5" height="15" rx="4.75" />
+      <rect x="75.500" y="48" width="9.5" height="15" rx="4.75" />
+    </>
+  );
+  const gaze = point ? `translate(${point === "l" ? -5 : 0} ${point[0] === "u" ? -5 : point === "d" ? 4 : 0})` : undefined;
 
   return (
     <svg
-      className={cn("habi-svg", STATE_CLASS[state], still && "still", className)}
+      className={cn("habi-svg", STATE_CLASS[state], still && "still", point && "pt", className)}
       viewBox={full ? "0 -8 130 160" : "2 -8 126 108"}
       aria-hidden="true"
       focusable="false"
@@ -160,10 +187,12 @@ export function Habi({
         {full ? (
           <>
             {look.m === "pis" ? <path d="M88 134q26 4 25-18" fill="none" stroke={b} strokeWidth="7" strokeLinecap="round" /> : null}
-            <path d="M39 109q-13 3-15 17" fill="none" style={{ stroke: L }} strokeWidth="10" strokeLinecap="round" />
-            <g className="arm">
-              <path d="M91 109q15-3 17-20" fill="none" style={{ stroke: L }} strokeWidth="10" strokeLinecap="round" />
-            </g>
+            {aim?.[0] === "L" ? pointer : <path d="M39 109q-13 3-15 17" fill="none" style={{ stroke: L }} strokeWidth="10" strokeLinecap="round" />}
+            {aim?.[0] === "R" ? pointer : (
+              <g className="arm">
+                <path d="M91 109q15-3 17-20" fill="none" style={{ stroke: L }} strokeWidth="10" strokeLinecap="round" />
+              </g>
+            )}
             <path d="M38 116a22 22 0 0 1 22-22h10a22 22 0 0 1 22 22v5a21 21 0 0 1-21 21H59a21 21 0 0 1-21-21z" fill={G} />
             <circle cx="65" cy="119" r="11" fill="#fff" />
             <path d="m59.500 119.500 4 4 7.500-8" fill="none" stroke={d} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
@@ -173,8 +202,7 @@ export function Habi({
         <rect x={x} y={y} width={w} height={h} rx={r} fill={F} />
         <g transform={`translate(0 ${dy})`}>
           <g fill={E} className="eyes">
-            <rect x="45" y="48" width="9.5" height="15" rx="4.75" />
-            <rect x="75.500" y="48" width="9.5" height="15" rx="4.75" />
+            {gaze ? <g transform={gaze}>{eyes}</g> : eyes}
           </g>
           <g className="happy" fill="none" stroke={E} strokeWidth="5" strokeLinecap="round">
             <path d="M43 59q6.500-10 13 0" />

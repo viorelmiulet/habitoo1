@@ -27,6 +27,7 @@ import { AiAgentBubble, resetHabiGreeting } from "./AiAgentBubble";
 import { assistantShown, readAssistantSeen, rememberAssistantSeen } from "./assistant-shown";
 import { BUBBLE_GAP } from "./bubble-lift";
 import { resetAssistantStore, setAssistantBusy, setAssistantOpen } from "./assistant-store";
+import { resetHabiTourStore, setHabiTourActive } from "@/components/app/habi-tour/tour-store";
 import { defaultAiFeatureMap, emptyAiFeatureMap } from "@/lib/ai/features/keys";
 import { Habi } from "@/components/habi/Habi";
 import { HabiLookProvider } from "@/components/habi/habi-look-context";
@@ -291,5 +292,19 @@ describe("RB1 — stilul din model", () => {
 
   it("ultimul rând al paginii are loc deasupra robotului, numai cât robotul e pe ecran", () => {
     expect(css).toContain("html[data-habi-corner] .hb-view { padding-bottom: calc(var(--habi-bottom) + var(--habi-w) * 1.2308 + 18px); }");
+  });
+});
+
+describe("TR1 — în timpul turului cu Habi", () => {
+  afterEach(() => resetHabiTourStore());
+  it("robotul din colț nu se vede: el este ghidul; după tur revine", async () => {
+    await mount(<AiAgentBubble owner={USER} />);
+    await settle();
+    expect(robot()?.getAttribute("data-touring")).toBeNull();
+    act(() => setHabiTourActive(true));
+    expect(robot()?.getAttribute("data-touring")).toBe("true");
+    expect(readFileSync("src/styles.css", "utf8")).toContain('html[data-habi-tour] .habi-bub, .habi-bub[data-touring="true"] { visibility: hidden; }');
+    act(() => setHabiTourActive(false));
+    expect(robot()?.getAttribute("data-touring")).toBeNull();
   });
 });

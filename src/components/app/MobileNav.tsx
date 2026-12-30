@@ -61,7 +61,7 @@ export function MobileNav({
               <NavItem key={String(item.to)} item={item} />
             ))}
             <li className="flex h-16 items-start justify-center" data-mobile-quick-add>
-              <QuickAdd variant="mobile-nav" />
+              <span data-tour-key="add" className="inline-flex"><QuickAdd variant="mobile-nav" /></span>
             </li>
             {agencyRight.map((item) => (
               <NavItem key={String(item.to)} item={item} />

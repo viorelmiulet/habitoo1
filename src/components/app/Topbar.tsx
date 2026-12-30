@@ -55,24 +55,26 @@ export function Topbar({
       </Link>
 
       {/* Baza de 28 px este spațiul interior al câmpului din model: așa iese aceeași lățime ca acolo. */}
-      <div className="hidden min-w-0 max-w-[520px] flex-1 md:block" style={{ flexBasis: 28 }}>
+      <div data-tour-key="q" className="hidden min-w-0 max-w-[520px] flex-1 md:block" style={{ flexBasis: 28 }}>
         <GlobalSearch />
       </div>
 
       <span className="min-w-0 flex-1" />
 
-      <div className="md:hidden">
+      <div data-tour-key="q" className="md:hidden">
         <GlobalSearch compact />
       </div>
 
       {/* Sub 768 px adăugarea rapidă e plusul din bara de jos (MobileNav). */}
       {isPlatform ? null : (
-        <div className="hidden md:flex">
+        <div data-tour-key="add" className="hidden md:flex">
           <QuickAdd />
         </div>
       )}
 
-      <NotificationsMenu userId={user.userId} triggerClassName="hb-rnd" badgeClassName="hb-rnd-count" bell={FrameBell} />
+      <div data-tour-key="bell" className="flex">
+        <NotificationsMenu userId={user.userId} triggerClassName="hb-rnd" badgeClassName="hb-rnd-count" bell={FrameBell} />
+      </div>
 
       <AccountMenu user={user} isDemo={isDemo} roleLabel={roleLabel} organizationName={organizationName} variant={variant} onSignOut={onSignOut} />
     </header>

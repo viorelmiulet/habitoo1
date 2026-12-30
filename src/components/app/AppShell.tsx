@@ -17,6 +17,8 @@ import { ActiveAccessBanner } from "@/components/app/AccountAccessCard";
 import { SubscriptionBanner } from "@/components/app/SubscriptionBanner";
 import { TrialBanner } from "@/components/app/TrialBanner";
 import { OnboardingTourProvider } from "@/components/app/OnboardingTour";
+import { HabiTourProvider } from "@/components/app/habi-tour/HabiTour";
+import { useHabiTourActive } from "@/components/app/habi-tour/tour-store";
 import { DynamicFeedRegistry } from "./DynamicFeedRegistry";
 
 import { useApplyTheme } from "@/hooks/use-theme";
@@ -76,6 +78,8 @@ export function AppShell({
   const roleLabel = roleLabels[user.role];
 
   const narrow = useNarrowMenu();
+  // Cât rulează turul cu Habi, meniul mobil nu prinde focusul și nu se închide singur: replica turului stă lângă el.
+  const touring = useHabiTourActive();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const hash = useRouterState({ select: (state) => state.location.hash });
   const currentItem = activeNavigationItem(pathname, hash, groups);
@@ -106,6 +110,7 @@ export function AppShell({
   return (
     <TooltipProvider delayDuration={150}>
       <OnboardingTourProvider user={user} openMenu={() => setMenuOpen(true)} closeMenu={() => setMenuOpen(false)}>
+      <HabiTourProvider user={user} groups={groups} enabled={!isPlatform} openMenu={() => setMenuOpen(true)} closeMenu={() => setMenuOpen(false)}>
         <div data-app-shell data-menu={collapsed ? "mini" : "full"} className="min-h-screen bg-background">
           <a
             href="#continut"
@@ -118,10 +123,11 @@ export function AppShell({
             <AppSidebar {...sidebarProps} collapsed={collapsed} narrow={narrow} onToggleCollapse={toggle} />
           </aside>
 
-          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+          <Sheet open={menuOpen} onOpenChange={setMenuOpen} modal={!touring}>
             <SheetContent
               side="left"
-              onInteractOutside={(event) => { if (document.querySelector('[data-guide="first-steps"]')) event.preventDefault(); }}
+              onInteractOutside={(event) => { if (touring || document.querySelector('[data-guide="first-steps"]')) event.preventDefault(); }}
+              onOpenAutoFocus={(event) => { if (touring) event.preventDefault(); }}
               className="w-[min(85vw,300px)] p-0"
               aria-describedby={undefined}
               overlayClassName="bg-navy/70"
@@ -174,6 +180,7 @@ export function AppShell({
 
           <MobileNav variant={variant} onOpenMenu={() => setMenuOpen(true)} />
         </div>
+      </HabiTourProvider>
       </OnboardingTourProvider>
     </TooltipProvider>
   );

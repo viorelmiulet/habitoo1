@@ -47,6 +47,9 @@ import {
   stableStreamText,
   type HabiLive,
 } from "@/lib/ai/assistant/habi-stream";
+import { rememberConversation, rememberedConversation } from "./current-conversation";
+import { useHabiTour } from "@/components/app/habi-tour/tour-context";
+import { isTourRequest } from "@/lib/habi-tour/tour";
 import { openHabiStream, stopHabiStream } from "@/lib/ai/assistant/habi-stream-client";
 import { setAssistantBusy, takeAssistantDraft, useAssistantDraft } from "./assistant-store";
 import {
@@ -98,26 +101,6 @@ type Outcome = {
 
 type TurnInput = { text: string; route: AssistantRoute; typed: boolean };
 
-/** Conversația deschisă ultima dată pe acest dispozitiv; serverul o arată numai celui care o deține. */
-const CURRENT_CONVERSATION_KEY = "habi:conversation";
-
-function rememberConversation(id: string | null) {
-  try {
-    if (id) window.localStorage.setItem(CURRENT_CONVERSATION_KEY, id);
-    else window.localStorage.removeItem(CURRENT_CONVERSATION_KEY);
-  } catch {
-    // Fără stocare locală, conversația curentă se reia din „Istoric”.
-  }
-}
-
-function rememberedConversation(): string | null {
-  try {
-    return window.localStorage.getItem(CURRENT_CONVERSATION_KEY);
-  } catch {
-    return null;
-  }
-}
-
 /** Un identificator nou, pentru răspunsul în lucru și pentru conversația care nu există încă pe server. */
 function newId(): string {
   return crypto.randomUUID();
@@ -133,6 +116,7 @@ export function AiAssistantPanel({
   page: AssistantPage;
 }) {
   const queryClient = useQueryClient();
+  const tour = useHabiTour();
   const send = useServerFn(sendAiMessage);
   const fetchConversations = useServerFn(listAiConversations);
   const fetchConversation = useServerFn(getAiConversation);
@@ -414,6 +398,13 @@ export function AiAssistantPanel({
     const text = message.trim();
     if (text === "" || busy) return;
     setJoy(false);
+    // „fă-mi un tur” este o comandă a ecranului: pornește turul, fără apel la AI și fără credite.
+    if (!forced && tour.available && isTourRequest(text)) {
+      setInput("");
+      onOpenChange(false);
+      tour.open();
+      return;
+    }
     const route = forced ?? routeAssistantMessage(text, page);
     if (route.kind === "listing_check") {
       onOpenChange(false);
