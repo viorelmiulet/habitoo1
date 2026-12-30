@@ -166,6 +166,8 @@ export const navLabelByPath: Record<string, string> = Object.fromEntries(
     .concat([[String(marketDataNavItem.to), marketDataNavItem.label] as const]),
 );
 
+const EXACT_LINK = { exact: true, includeHash: true, includeSearch: false } as const;
+
 function CollapsedTip({ label, collapsed, children }: { label: string; collapsed: boolean; children: React.ReactElement }) {
   if (!collapsed) return children;
   return (
@@ -247,6 +249,8 @@ export function AppSidebar({
                   <Link
                     to={item.to}
                     {...(item.hash ? { hash: item.hash } : {})}
+                    // Rândul activ îl hotărăște meniul (`activeId`); potrivirea exactă nu lasă „Acasă” marcat pe orice pagină de sub el.
+                    activeOptions={EXACT_LINK}
                     data-tour={item.tour ?? `nav:${id}`}
                     data-nav-targets={[item.tour ? `nav:${id}` : "", tabTargets].filter(Boolean).join(" ") || undefined}
                     data-nav-row

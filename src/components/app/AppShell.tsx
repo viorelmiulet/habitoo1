@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { FlaskConical } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -12,7 +12,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getMenuCounts } from "@/lib/menu-counts.functions";
 import { activeNavigationItem, activeTab, shellBadges } from "@/components/app/sidebar-navigation";
-import { SectionTabs } from "@/components/app/SectionTabs";
 import { ImpersonationBanner } from "@/components/app/ImpersonationBanner";
 import { ActiveAccessBanner } from "@/components/app/AccountAccessCard";
 import { SubscriptionBanner } from "@/components/app/SubscriptionBanner";
@@ -43,7 +42,7 @@ function useNarrowMenu() {
   );
 }
 
-import { PageGlyphProvider } from "@/components/app/page-glyph";
+import { PageGlyphProvider, PageTabsProvider } from "@/components/app/page-glyph";
 export { PageGlyphProvider, usePageGlyph } from "@/components/app/page-glyph";
 
 /**
@@ -82,6 +81,7 @@ export function AppShell({
   const currentItem = activeNavigationItem(pathname, hash, groups);
   const onMenuPage = Boolean(currentItem) && (pathname === String(currentItem?.to) || activeTab(pathname, currentItem).shown);
   const pageGlyph = onMenuPage && currentItem ? currentItem.icon : null;
+  const pageTabs = useMemo(() => ({ pathname, item: currentItem }), [pathname, currentItem]);
 
   // O singură cerere ușoară pentru toate insignele meniului; la eroare nu apare nicio insignă.
   const loadCounts = useServerFn(getMenuCounts);
@@ -164,10 +164,11 @@ export function AppShell({
               </div>
             ) : null}
             <main id="continut" tabIndex={-1} className="hb-view space-y-6">
-              <SectionTabs pathname={pathname} item={currentItem} />
-              <PageGlyphProvider value={pageGlyph}>
-                <DynamicFeedRegistry>{children}</DynamicFeedRegistry>
-              </PageGlyphProvider>
+              <PageTabsProvider value={pageTabs}>
+                <PageGlyphProvider value={pageGlyph}>
+                  <DynamicFeedRegistry>{children}</DynamicFeedRegistry>
+                </PageGlyphProvider>
+              </PageTabsProvider>
             </main>
           </div>
 

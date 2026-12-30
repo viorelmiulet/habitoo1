@@ -11,8 +11,8 @@ const mock = vi.hoisted(() => ({ pathname: "/app", hash: "" }));
 vi.mock("@tanstack/react-router", async () => {
   const React = await import("react");
   return {
-    Link: ({ to, hash, children, ...rest }: Record<string, unknown>) =>
-      React.createElement("a", { href: `${String(to)}${hash ? `#${String(hash)}` : ""}`, ...rest }, children as React.ReactNode),
+    Link: ({ to, hash, children, activeOptions, ...rest }: Record<string, unknown>) =>
+      React.createElement("a", { href: `${String(to)}${hash ? `#${String(hash)}` : ""}`, "data-exact": String((activeOptions as { exact?: boolean } | undefined)?.exact === true), ...rest }, children as React.ReactNode),
     useRouterState: ({ select }: { select: (state: { location: { pathname: string; hash: string } }) => unknown }) => select({ location: mock }),
   };
 });
@@ -55,6 +55,8 @@ describe("WB1 — meniul randat", () => {
     // Desenul rândului activ se mișcă o dată, la deschiderea paginii.
     expect(active[0]?.querySelector(".hb-ic")?.classList.contains("hb-go")).toBe(true);
     expect(row("/app")?.querySelector(".hb-ic")?.classList.contains("hb-go")).toBe(false);
+    // WB4: legăturile cer potrivire exactă, ca „Acasă” să nu rămână marcat de router pe orice pagină de sub el.
+    for (const link of rows()) expect(link.getAttribute("data-exact")).toBe("true");
     // Ancorele ghidurilor rămân.
     expect(row("/app/properties")?.getAttribute("data-tour")).toBe("group:Portofoliu");
     expect(row("/app/contacts")?.getAttribute("data-tour")).toBe("group:Clienți");

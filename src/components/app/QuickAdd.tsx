@@ -231,7 +231,7 @@ export function QuickAdd({ variant = "topbar" }: { variant?: "topbar" | "mobile-
   const [viewingOpen, setViewingOpen] = useState(false);
   const [contractOpen, setContractOpen] = useState(false);
   const [contractMounted, setContractMounted] = useState(false);
-  // Bara de sus are meniul scurt din model (Proprietate, Lead, Contact, Ansamblu); plusul de pe telefon își păstrează toate acțiunile.
+  // Bara de sus: întâi cele din model (Proprietate, Lead, Contact, Ansamblu cu drept), apoi Cerere, Contract, Activitate, Vizionare.
   const short = variant === "topbar";
   const canAddDevelopment = useCanCreateDevelopment() === true;
 
@@ -277,6 +277,7 @@ export function QuickAdd({ variant = "topbar" }: { variant?: "topbar" | "mobile-
                   </Link>
                 </DropdownMenuItem>
               ) : null}
+              <DropdownMenuSeparator />
             </>
           ) : (
             <>
@@ -286,6 +287,8 @@ export function QuickAdd({ variant = "topbar" }: { variant?: "topbar" | "mobile-
               <DropdownMenuItem onSelect={() => setLeadOpen(true)}>
                 <Flame className="size-4" /> Lead
               </DropdownMenuItem>
+            </>
+          )}
               <DropdownMenuItem onSelect={() => navigate({ to: "/app/requests", search: { new: true } })}>
                 <Target className="size-4" /> Cerere
               </DropdownMenuItem>
@@ -303,8 +306,6 @@ export function QuickAdd({ variant = "topbar" }: { variant?: "topbar" | "mobile-
               <DropdownMenuItem onSelect={() => setViewingOpen(true)}>
                 <Eye className="size-4" /> Vizionare
               </DropdownMenuItem>
-            </>
-          )}
         </DropdownMenuContent>
       </DropdownMenu>
 

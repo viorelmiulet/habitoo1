@@ -1,15 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import type { RefObject } from "react";
-import { Compass, FlaskConical, Menu, ShieldCheck } from "lucide-react";
+import { Menu } from "lucide-react";
 import { GlobalSearch } from "@/components/app/GlobalSearch";
 import { QuickAdd } from "@/components/app/QuickAdd";
 import { NotificationsMenu } from "@/components/app/NotificationsMenu";
-import { SupportWidget } from "@/components/app/SupportWidget";
 import { AccountMenu } from "@/components/app/AccountMenu";
 import { type ShellVariant } from "@/components/app/AppSidebar";
 import topbarMarkDark from "@/assets/habitoo-mark-light.png.asset.json";
-import { useOnboardingTour } from "@/components/app/OnboardingTour";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { CurrentUser } from "@/hooks/use-session";
 
 /** Clopoțelul din model (același desen ca în bara de sus a modelului aprobat). */
@@ -21,7 +18,7 @@ function FrameBell({ className, ...rest }: { className?: string; "data-bell"?: b
   );
 }
 
-/** Bara de sus din model: căutarea, „+ Adaugă”, clopoțelul cu necitite și cercul auriu al contului. */
+/** Bara de sus din model, numai cu ce are el: căutarea, „+ Adaugă”, clopoțelul cu necitite și cercul auriu al contului (unde stau și Ghid și Suport). */
 export function Topbar({
   user,
   onOpenMenu,
@@ -41,7 +38,6 @@ export function Topbar({
   organizationName: string;
   onSignOut?: () => void;
 }) {
-  const tour = useOnboardingTour();
   const isPlatform = variant === "platform";
 
   return (
@@ -58,7 +54,8 @@ export function Topbar({
         <img src={topbarMarkDark.url} alt="Habitoo CRM" className="hidden size-8 object-contain dark:block" loading="eager" decoding="async" />
       </Link>
 
-      <div className="hidden min-w-0 max-w-[520px] flex-1 md:block">
+      {/* Baza de 28 px este spațiul interior al câmpului din model: așa iese aceeași lățime ca acolo. */}
+      <div className="hidden min-w-0 max-w-[520px] flex-1 md:block" style={{ flexBasis: 28 }}>
         <GlobalSearch />
       </div>
 
@@ -68,46 +65,16 @@ export function Topbar({
         <GlobalSearch compact />
       </div>
 
-      {isDemo ? (
-        <span
-          data-testid="demo-badge"
-          className="hidden items-center gap-1 rounded-full border border-warning/40 bg-warning/15 px-2.5 py-1 text-[11px] font-medium tracking-wide text-warning-foreground uppercase xl:inline-flex"
-          title="Agenție de test – datele sunt fictive"
-        >
-          <FlaskConical className="size-3.5" /> Demo / QA
-        </span>
-      ) : null}
-
-      {isPlatform ? (
-        <span className="hidden items-center gap-1 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-1 text-[11px] font-medium tracking-wide text-gold-dark uppercase xl:inline-flex">
-          <ShieldCheck className="size-3.5" /> Platformă
-        </span>
-      ) : (
-        /* Sub 768 px adăugarea rapidă e plusul din bara de jos (MobileNav). */
+      {/* Sub 768 px adăugarea rapidă e plusul din bara de jos (MobileNav). */}
+      {isPlatform ? null : (
         <div className="hidden md:flex">
           <QuickAdd />
         </div>
       )}
 
-      {tour.available ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button type="button" className="hb-rnd" data-tour="guide-menu" aria-label="Ghid">
-              <Compass />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem disabled={!tour.hasCurrent} onSelect={tour.start}>Repornește ghidul paginii</DropdownMenuItem>
-            <DropdownMenuItem onSelect={tour.openLibrary}>Toate ghidurile și setările</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : null}
-
-      {isPlatform ? null : <SupportWidget triggerClassName="hb-rnd" />}
-
       <NotificationsMenu userId={user.userId} triggerClassName="hb-rnd" badgeClassName="hb-rnd-count" bell={FrameBell} />
 
-      <AccountMenu user={user} roleLabel={roleLabel} organizationName={organizationName} variant={variant} onSignOut={onSignOut} />
+      <AccountMenu user={user} isDemo={isDemo} roleLabel={roleLabel} organizationName={organizationName} variant={variant} onSignOut={onSignOut} />
     </header>
   );
 }

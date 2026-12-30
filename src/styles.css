@@ -1556,11 +1556,15 @@ a.hb-li:hover b { color: var(--gold-dark); }
 .hb-hd-sub { margin: 3px 0 0; color: var(--muted-foreground); }
 .hb-hd-x { display: flex; max-width: 100%; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .hb-hd-x > * { max-width: 100%; }
+/* Paginile care își țin butoanele într-un rând propriu: rândul se rupe și el, ca pagina să nu se deruleze pe orizontală. */
+.hb-hd-x > :is(div, span).flex { flex-wrap: wrap; justify-content: flex-end; }
 .hb-hd-x :is(a, button):is(.bg-primary, .border-input) { height: auto; min-height: 46px; padding: 0 18px; border-width: 0; border-radius: 14px; font-size: 15px; font-weight: 800; }
 .hb-hd-x :is(a, button).bg-primary, .hb-hd-x :is(a, button).bg-primary:hover { background: var(--gold); color: #0e1e2b; }
 .hb-hd-x :is(a, button).bg-primary:hover { filter: brightness(1.07); }
 .hb-hd-x :is(a, button).bg-primary:active { transform: scale(.97); }
 .hb-hd-x :is(a, button).border-input { background: var(--secondary); color: var(--foreground); }
+/* Butonul „soft” din antet (auriu deschis cu contur) e tot buton secundar: același „ghost” ca în model. */
+.hb-hd-x :is(a, button).bg-gold-tint { height: auto; min-height: 46px; padding: 0 18px; border-width: 0; border-radius: 14px; background: var(--secondary); color: var(--foreground); font-size: 15px; font-weight: 800; }
 @media (max-width: 639px) { .hb-hd-x { width: 100%; justify-content: flex-start; } }
 .hb-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; font: 700 15px/1.45 var(--font-sans); }
 .hb-chips button { min-height: 44px; padding: 0 16px; border-radius: 13px; background: var(--card); }
@@ -1620,6 +1624,37 @@ html.app-ui { --control-radius: 13px; }
 html.app-ui :is(.panel, [data-slot="card"]) { border-color: transparent; border-radius: 22px; box-shadow: var(--hb-sh); }
 html.app-ui :is(.panel, [data-slot="card"]) :is(.panel, [data-slot="card"]) { border-color: var(--border); border-radius: 16px; box-shadow: none; }
 html.app-ui .rounded-panel { border-radius: 22px; }
+
+/* WB4: ultimele diferențe față de model, la fel în ambele teme. */
+html.app-ui body { font-size: 15px; }
+/* Butonul principal și eticheta principală: aurii, cu text închis (`.gb` din model). */
+html.app-ui [data-slot="button"]:is([data-variant="default"], [data-variant="primary"]):not(:disabled, [aria-disabled="true"]),
+html.app-ui :is(button, a, [role="button"]).bg-primary.text-primary-foreground:not(:disabled, [aria-disabled="true"]) { border-color: var(--gold); background-color: var(--gold); color: #0e1e2b; font-weight: 800; }
+html.app-ui [data-slot="button"]:is([data-variant="default"], [data-variant="primary"]):not(:disabled, [aria-disabled="true"]):hover,
+html.app-ui :is(button, a, [role="button"]).bg-primary.text-primary-foreground:not(:disabled, [aria-disabled="true"]):hover { background-color: var(--gold); color: #0e1e2b; filter: brightness(1.07); }
+html.app-ui [data-slot="button"]:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; box-shadow: none; }
+html.app-ui [data-slot="badge"][data-variant="default"] { border-color: transparent; background-color: var(--gold); color: #0e1e2b; }
+/* Titlurile cardurilor: `h2` din model. */
+html.app-ui :is([data-slot="card-title"], .panel > header h2, [data-settings-root] .rounded-card .leading-none.tracking-tight) { font-weight: 800; letter-spacing: 0; }
+html.app-ui [data-slot="card-title"]:not(.text-xs, .text-sm, .text-base, .text-lg, .text-xl, .text-2xl, .text-3xl) { font-size: 18px; line-height: 1.45; }
+/* Capul de tabel: litere obișnuite, ca titlurile de grup din meniu. */
+html.app-ui thead th { color: var(--muted-foreground); font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+/* Cardul din card: fără contur, pe o treaptă de fundal. */
+html.app-ui :is(.panel, [data-slot="card"]) :is(.panel, [data-slot="card"]) { border-color: transparent; background-color: color-mix(in srgb, var(--secondary) 45%, var(--card)); }
+/* Cutiile scrise direct în pagini (contur + fundal de card) iau și ele forma cardului din model. */
+html.app-ui .hb-view :is(div, section, article, form, nav, aside, li).border:is(.bg-card, .bg-surface):is(.rounded-\[14px\], .rounded-\[22px\], .rounded-card, .rounded-panel, .rounded-xl, .rounded-2xl) { border-color: transparent; border-radius: 22px; box-shadow: var(--hb-sh); }
+html.app-ui .hb-view :is(.panel, [data-slot="card"], .hb-card, .hb-panel, .border:is(.bg-card, .bg-surface)) :is(div, section, article, form, nav, aside, li).border:is(.bg-card, .bg-surface):is(.rounded-\[14px\], .rounded-\[22px\], .rounded-card, .rounded-panel, .rounded-xl, .rounded-2xl) { border-radius: 16px; background-color: color-mix(in srgb, var(--secondary) 45%, var(--card)); box-shadow: none; }
+/* Textul stins gândit pentru suprafețe bleumarin nu ajunge la 4,5:1 pe fundalul luminos al platformei. */
+html.app-ui:not(.dark) .hb-view .text-navy-muted { color: var(--muted-foreground); }
+/* Filele paginii stau sub iconiță și titlu, unde modelul are filtrele. */
+/* Legenda graficelor ia culoarea seriei din bibliotecă; auriul și verdele nu se citesc pe alb, deci textul rămâne cel al paginii. */
+html.app-ui .recharts-legend-item-text { color: var(--foreground) !important; }
+/* Bara de acțiuni lipită jos pe telefon iese din pagină cu 16 px, dar pagina are margini de 12 px: fără derulare pe orizontală. */
+@media (max-width: 639.98px) {
+  html.app-ui .hb-view .max-sm\:sticky.max-sm\:-mx-4 { margin-inline: -12px; padding-inline: 12px; }
+}
+.hb-hdw > .hb-tabs { margin-block-start: 10px; }
+.hb-hdw:has(> .hb-tabs):not(:last-child) { margin-block-end: 18px; }
 
 /* Apariția paginii și a cardurilor, cu durata și curba din model; pornește doar la schimbarea paginii. */
 @keyframes hb-in { from { opacity: 0; transform: translateY(18px); } }

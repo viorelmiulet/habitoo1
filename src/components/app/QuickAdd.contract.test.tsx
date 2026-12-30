@@ -60,11 +60,11 @@ async function openMenu() {
 }
 
 describe("WB1 — butonul auriu „+ Adaugă” din bara de sus", () => {
-  it("deschide meniul scurt: Proprietate, Lead, Contact", async () => {
+  it("deschide meniul: întâi Proprietate, Lead, Contact, apoi Cerere, Contract, Activitate, Vizionare (WB4)", async () => {
     renderQuickAdd("topbar");
     expect(document.querySelector('[data-tour="quick-add-open"]')?.textContent?.trim()).toBe("+ Adaugă");
     const items = await openMenu();
-    expect(items.map((el) => el.textContent?.trim())).toEqual(["Proprietate", "Lead", "Contact"]);
+    expect(items.map((el) => el.textContent?.trim())).toEqual(["Proprietate", "Lead", "Contact", "Cerere", "Contract", "Activitate", "Vizionare"]);
     expect(items[0]?.getAttribute("href")).toBe("/app/properties/new");
   });
 
@@ -72,7 +72,7 @@ describe("WB1 — butonul auriu „+ Adaugă” din bara de sus", () => {
     rights.canCreate = true;
     renderQuickAdd("topbar");
     const items = await openMenu();
-    expect(items.map((el) => el.textContent?.trim())).toEqual(["Proprietate", "Lead", "Contact", "Ansamblu"]);
+    expect(items.map((el) => el.textContent?.trim())).toEqual(["Proprietate", "Lead", "Contact", "Ansamblu", "Cerere", "Contract", "Activitate", "Vizionare"]);
     expect(items[3]?.getAttribute("href")).toBe("/app/developments/new");
   });
 

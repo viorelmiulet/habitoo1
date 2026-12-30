@@ -34,8 +34,11 @@ import {
   type SupportCategory,
 } from "@/lib/support.functions";
 
-export function SupportWidget({ children, triggerClassName }: { children?: ReactNode; triggerClassName?: string }) {
-  const [open, setOpen] = useState(false);
+export function SupportWidget({ children, triggerClassName, open: openProp, onOpenChange }: { children?: ReactNode; triggerClassName?: string; /** Deschisă din afară (meniul contului): fără buton propriu. */ open?: boolean; onOpenChange?: (open: boolean) => void }) {
+  const [ownOpen, setOwnOpen] = useState(false);
+  const controlled = onOpenChange !== undefined;
+  const open = controlled ? openProp === true : ownOpen;
+  const setOpen = controlled ? onOpenChange : setOwnOpen;
   const [subject, setSubject] = useState("");
   const [category, setCategory] = useState<SupportCategory>("technical");
   const [body, setBody] = useState("");
@@ -70,7 +73,7 @@ export function SupportWidget({ children, triggerClassName }: { children?: React
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      {children ? (
+      {controlled ? null : children ? (
         <DialogTrigger asChild>{children}</DialogTrigger>
       ) : (
         <Tooltip>

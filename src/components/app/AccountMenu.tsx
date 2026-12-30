@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { HelpCircle, LogOut, Settings, ShieldCheck, UserRound } from "lucide-react";
+import { useState } from "react";
+import { Compass, FlaskConical, HelpCircle, LifeBuoy, ListChecks, LogOut, Settings, ShieldCheck, UserRound } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,6 +10,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ThemeMenuItems } from "@/components/app/ThemeSwitch";
+import { useOnboardingTour } from "@/components/app/OnboardingTour";
+import { SupportWidget } from "@/components/app/SupportWidget";
 import { UserAvatar } from "@/components/app/UserAvatar";
 import type { ShellVariant } from "@/components/app/AppSidebar";
 import type { CurrentUser } from "@/hooks/use-session";
@@ -17,28 +20,34 @@ import { CRM_HOME_TO, PLATFORM_HOME_TO, PROFILE_TO } from "@/components/app/side
 
 /**
  * Meniul contului, deschis din cercul auriu al barei de sus: aceleași intrări ca până acum,
- * plus agenția curentă cu planul ei și trecerea între CRM și panoul platformei.
+ * plus agenția curentă cu planul ei, trecerea între CRM și panoul platformei, „Ghid” și „Suport”
+ * (mutate aici din bara de sus, care are numai ce are modelul).
  */
 export function AccountMenu({
   user,
   roleLabel,
   organizationName,
   variant,
+  isDemo = false,
   onSignOut,
 }: {
   user: CurrentUser;
   roleLabel: string;
   organizationName: string;
   variant: ShellVariant;
+  isDemo?: boolean;
   onSignOut?: () => void;
 }) {
   const displayName = user.profile?.full_name || user.email || "Utilizator";
   const isPlatform = variant === "platform";
+  const tour = useOnboardingTour();
+  const [supportOpen, setSupportOpen] = useState(false);
 
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" className="hb-rnd hb-av" aria-label="Meniu utilizator">
+        <button type="button" className="hb-rnd hb-av" aria-label="Meniu utilizator" data-tour="guide-menu">
           <UserAvatar name={displayName} path={user.profile?.avatar_url} className="size-full bg-transparent text-[15px] font-extrabold text-inherit" />
         </button>
       </DropdownMenuTrigger>
@@ -51,8 +60,13 @@ export function AccountMenu({
         <DropdownMenuLabel data-testid="agency-selector" className="space-y-0.5">
           <p className="truncate text-sm">{organizationName}</p>
           <p className="truncate text-xs font-normal text-muted-foreground">
-            {isPlatform ? roleLabel : `${roleLabel} · Plan ${planLabel(user.organization?.plan)}`}
+            {isPlatform ? `${roleLabel} · Platformă` : `${roleLabel} · Plan ${planLabel(user.organization?.plan)}`}
           </p>
+          {isDemo ? (
+            <p data-testid="demo-badge" className="flex items-center gap-1 text-xs font-bold text-warning-text" title="Agenție de test – datele sunt fictive">
+              <FlaskConical className="size-3.5" aria-hidden /> Demo / QA
+            </p>
+          ) : null}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
@@ -76,6 +90,21 @@ export function AccountMenu({
         ) : null}
         <ThemeMenuItems />
         <DropdownMenuSeparator />
+        {tour.available ? (
+          <>
+            <DropdownMenuItem disabled={!tour.hasCurrent} onSelect={tour.start} data-tour="guide-restart">
+              <Compass /> Ghid: reia ghidul paginii
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={tour.openLibrary}>
+              <ListChecks /> Ghid: toate ghidurile
+            </DropdownMenuItem>
+          </>
+        ) : null}
+        {isPlatform ? null : (
+          <DropdownMenuItem onSelect={() => setSupportOpen(true)} data-tour="support-button">
+            <LifeBuoy /> Suport
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild>
           <a href="https://docs.lovable.dev" target="_blank" rel="noreferrer">
             <HelpCircle /> Ajutor
@@ -87,5 +116,13 @@ export function AccountMenu({
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    {isPlatform ? null : (
+      <>
+        {/* Ghidul „Suport” deschide fereastra fără să treacă prin meniu. */}
+        <button type="button" tabIndex={-1} aria-hidden className="sr-only" data-tour="support-open" onClick={() => setSupportOpen(true)} />
+        <SupportWidget open={supportOpen} onOpenChange={setSupportOpen} />
+      </>
+    )}
+    </>
   );
 }

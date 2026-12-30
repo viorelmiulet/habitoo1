@@ -4,11 +4,12 @@ import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HbIcon } from "@/components/icons/HbIcon";
 import { usePageGlyph } from "@/components/app/page-glyph";
+import { PageSectionTabs } from "@/components/app/SectionTabs";
 
 /**
  * Antetul unic al paginilor, după funcția `head` din modelul aprobat: iconița mare a funcției,
  * titlul, o linie scurtă și acțiunile în dreapta (butonul principal devine auriu prin `.hb-hd-x`).
- * Fișele (cu „Înapoi”) păstrează eyebrow și meta, fără iconiță.
+ * Fișele (cu „Înapoi”) păstrează eyebrow și meta, fără iconiță. Filele paginii (Contacte, Cereri…) stau sub titlu.
  */
 export function PageHeader({
   title,
@@ -58,6 +59,7 @@ export function PageHeader({
         </div>
         {actions ? <div className="hb-hd-x">{actions}</div> : null}
       </div>
+      <PageSectionTabs />
     </div>
   );
 }
