@@ -13,7 +13,7 @@ import type { AiToolExecution } from "../tools/executors.server";
 import type { CrmActionProposal } from "../agents/crm/actions";
 import { authorizeAiTool } from "../security/permissions";
 import { aiToolCapability, findAiTool } from "../tools/registry";
-import { HABI_ACTION_TOOLS, HABI_READ_TOOLS, withRomaniaTimes } from "./habi";
+import { HABI_ACTION_TOOLS, HABI_READ_TOOLS, withoutEmptyFields, withRomaniaTimes } from "./habi";
 
 export type HabiToolset = {
   declarations: AiToolDeclaration[];
@@ -48,8 +48,8 @@ export function buildHabiToolset(actor: AiActor, db: unknown, question: string):
       execute: async (args: unknown): Promise<AiToolExecution> => {
         const { executeAiTool } = await import("../tools/executors.server");
         const execution = await executeAiTool(actor, name, args, { db });
-        // Modelul primește orele pe ora României, nu în UTC.
-        return execution.ok ? { ...execution, data: withRomaniaTimes(execution.data) } : execution;
+        // Modelul primește orele pe ora României, nu în UTC, și numai câmpurile completate.
+        return execution.ok ? { ...execution, data: withoutEmptyFields(withRomaniaTimes(execution.data)) } : execution;
       },
     };
   }

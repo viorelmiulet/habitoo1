@@ -6,6 +6,8 @@
  * Nu atinge providerul, baza de date sau regulile de acces: fiecare funcție de server își păstrează verificările.
  */
 
+import type { HabiPresetKey } from "./habi";
+
 export const LEGACY_ASSISTANT_PATHS = [
   "/app/ai",
   "/app/ai-crm",
@@ -58,7 +60,7 @@ export function assistantPageContext(
 
 export type AssistantRoute =
   /** Habi: un singur asistent, cu istoric, pagina deschisă și toate instrumentele permise utilizatorului. */
-  | { kind: "chat" }
+  | { kind: "chat"; /** Butonul are un răspuns previzibil: datele se citesc direct, modelul doar formulează. */ preset?: HabiPresetKey }
   /** Scurtătura „Ce am de făcut azi?”: lista de pe Acasă, fără apel la AI. */
   | { kind: "daily" }
   /** Texte de marketing pentru proprietatea curentă; nu se salvează. */
@@ -79,7 +81,7 @@ export function assistantSuggestions(page: AssistantPage): AssistantSuggestion[]
           {
             label: "Lead-uri fără follow-up",
             message: "Ce lead-uri nu au primit follow-up?",
-            route: { kind: "chat" },
+            route: { kind: "chat", preset: "no_followup" },
           },
         ]
       : page.kind === "property"
@@ -120,7 +122,7 @@ export function assistantSuggestions(page: AssistantPage): AssistantSuggestion[]
               {
                 label: "Prioritățile mele",
                 message: "Care sunt lead-urile mele prioritare azi?",
-                route: { kind: "chat" },
+                route: { kind: "chat", preset: "priorities" },
               },
               {
                 label: "Clienții mei activi",

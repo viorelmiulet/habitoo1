@@ -10,6 +10,7 @@ import { z } from "zod";
 import { requireActiveOrgAuth } from "@/lib/org-access";
 import { AI_MAX_MESSAGE_CHARS, AI_RATE_LIMITS } from "./usage/limits";
 import { AI_TOOLS } from "./tools/registry";
+import { HABI_PRESET_KEYS } from "./assistant/habi";
 import {
   AI_NOT_CONFIGURED,
   AI_NOT_CONFIGURED_MESSAGE,
@@ -168,8 +169,8 @@ const sendSchema = z.object({
   leadId: z.string().uuid().nullable().optional(),
   contactId: z.string().uuid().nullable().optional(),
   home: z.boolean().optional(),
-  /** Butonul „Ce am de făcut azi?”: lista de pe Acasă, fără apel la AI. */
-  shortcut: z.enum(["daily"]).nullable().optional(),
+  /** Butonul de sugestii apăsat: „Ce am de făcut azi?” (lista de pe Acasă, fără apel la AI) sau unul cu date citite direct. */
+  shortcut: z.enum(["daily", ...HABI_PRESET_KEYS]).nullable().optional(),
 });
 
 /** Trimite un mesaj către Habi – un singur asistent pentru orice mesaj scris liber. */

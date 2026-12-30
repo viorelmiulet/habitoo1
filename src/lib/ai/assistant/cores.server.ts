@@ -18,6 +18,7 @@ import {
 import type { CrmRunView, CrmTurnResult } from "@/lib/ai/agents/crm/runtime.server";
 import type { ManagerDecision, ManagerRunView, ManagerTurnResult } from "@/lib/ai/agents/manager/runtime.server";
 import type { MarketingTurnResult } from "@/lib/ai/agents/marketing/runtime.server";
+import { HABI_INTERRUPTED_AFTER_MS, HABI_INTERRUPTED_MESSAGE, type HabiPresetKey } from "@/lib/ai/assistant/habi";
 import type { MarketingChannel, MarketingContentType, MarketingLength, MarketingTone } from "@/lib/ai/agents/marketing/channels";
 
 type Db = SupabaseClient<Database>;
@@ -35,9 +36,12 @@ async function loadAdmin() {
  */
 async function resolveActor(userId: string, agencyAdmin: boolean): Promise<AiActor | null> {
   const admin = await loadAdmin();
-  const { data: profile } = await admin.from("profiles").select("organization_id").eq("id", userId).maybeSingle();
+  // Agenția și rolurile nu depind una de alta: se citesc deodată.
+  const [{ data: profile }, { data: roles }] = await Promise.all([
+    admin.from("profiles").select("organization_id").eq("id", userId).maybeSingle(),
+    admin.from("user_roles").select("role").eq("user_id", userId),
+  ]);
   if (!profile?.organization_id) return null;
-  const { data: roles } = await admin.from("user_roles").select("role").eq("user_id", userId);
   const list = (roles ?? []).map((row) => String(row.role));
   const role: AiRole = list.includes("superadmin")
     ? "superadmin"
@@ -101,7 +105,7 @@ export async function chatTurnForUser(
     leadId?: string | null | undefined;
     contactId?: string | null | undefined;
     home?: boolean | undefined;
-    shortcut?: "daily" | null | undefined;
+    shortcut?: "daily" | HabiPresetKey | null | undefined;
   },
 ): Promise<AIResponse> {
   // Același rol ca la agentul CRM: administratorul agenției poate propune acțiuni pe lead-urile colegilor.
@@ -125,16 +129,21 @@ export async function chatTurnForUser(
     return { ...emptyAiResponse("not_configured", AI_NOT_CONFIGURED_MESSAGE), warnings: [AI_NOT_CONFIGURED] };
   }
 
-  const { runAiChat } = await import("@/lib/ai/gateway/gateway.server");
-  return runAiChat(actor, {
+  const [{ runAiChat }, { keepAliveUntilSettled }] = await Promise.all([import("@/lib/ai/gateway/gateway.server"), import("@/lib/after-response")]);
+  const turn = runAiChat(actor, {
     message: data.message,
     conversationId: data.conversationId ?? null,
     propertyId: data.propertyId ?? null,
     leadId: data.leadId ?? null,
     contactId: data.contactId ?? null,
     home: data.home === true,
+    // Numai butonul alege citirea directă; un mesaj scris liber nu are niciodată `shortcut`.
+    preset: data.shortcut ?? null,
     db,
   });
+  // Dacă utilizatorul închide fereastra sau pierde conexiunea, întrebarea își continuă drumul și răspunsul se salvează.
+  keepAliveUntilSettled(turn);
+  return turn;
 }
 
 export type ChatConversationSummary = { id: string; title: string; updatedAt: string };
@@ -188,13 +197,26 @@ export async function chatConversationForUser(userId: string, conversationId: st
     .limit(200);
   if (error) console.error("[ai] conversation read failed", error.message);
 
-  return (rows ?? []).reverse().map((row) => ({
+  const messages: ChatConversationMessage[] = (rows ?? []).reverse().map((row) => ({
     id: row.id,
     role: row.role === "assistant" ? "assistant" : "user",
     content: row.content,
     createdAt: row.created_at,
     sources: Array.isArray(row.sources) ? (row.sources as { type: string; id: string; label: string }[]) : [],
   }));
+  return withInterruptedNotice(messages);
+}
+
+/**
+ * O întrebare salvată, după care nu a mai venit nimic (cererea a fost oprită înainte ca răspunsul sau eroarea să se
+ * salveze), apare cu o eroare vizibilă după ea. Nimic nu se scrie: mesajul se arată cât timp întrebarea rămâne ultima.
+ */
+export function withInterruptedNotice(messages: ChatConversationMessage[], now: Date = new Date()): ChatConversationMessage[] {
+  const last = messages[messages.length - 1];
+  if (!last || last.role !== "user") return messages;
+  const asked = Date.parse(last.createdAt);
+  if (!Number.isFinite(asked) || now.getTime() - asked < HABI_INTERRUPTED_AFTER_MS) return messages;
+  return [...messages, { id: `intrerupt-${last.id}`, role: "assistant", content: HABI_INTERRUPTED_MESSAGE, createdAt: new Date(asked + HABI_INTERRUPTED_AFTER_MS).toISOString(), sources: [] }];
 }
 
 /** Șterge o conversație proprie, cu mesajele ei. O conversație a altcuiva rămâne neatinsă. */

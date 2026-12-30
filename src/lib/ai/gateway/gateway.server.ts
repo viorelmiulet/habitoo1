@@ -11,13 +11,14 @@ import {
   AI_NOT_CONFIGURED,
   AI_NOT_CONFIGURED_MESSAGE,
   emptyAiResponse,
+  truncateAiToolCall,
   type AIResponse,
   type AiActor,
   type AiSource,
   type AiToolCallRecord,
 } from "./types";
 import { buildAiContext, type AiContext } from "../context/builder";
-import { buildAiSystemPrompt, buildAiUserPrompt, type AiPageContext } from "../prompts/system";
+import { buildAiSystemPrompt, buildAiUserPrompt, type AiPageContext, type AiPresetData } from "../prompts/system";
 import {
   actionClaimWarning,
   HABI_DEADLINE_MS,
@@ -25,9 +26,17 @@ import {
   HABI_MAX_OUTPUT_TOKENS,
   HABI_MAX_STEPS,
   HABI_MAX_TOOL_CALLS,
+  HABI_PARALLEL_READS,
+  HABI_PRESETS,
   HABI_PROPOSAL_FAILED_WARNING,
   HABI_THINKING_LEVEL,
+  HABI_THINKING_LIGHT,
+  habiThinkingLevel,
+  type HabiPresetKey,
 } from "../assistant/habi";
+import { keepAliveUntilSettled, runAfterResponse } from "@/lib/after-response";
+import { authorizeAiTool } from "../security/permissions";
+import { aiToolCapability } from "../tools/registry";
 import { AI_AUDIT_ACTIONS, logAiAudit } from "../security/audit";
 import { writeAiUsage } from "../usage/tracking.server";
 import {
@@ -44,6 +53,7 @@ import {
   createConversation,
   findOwnConversation,
   loadConversationRows,
+  saveConversationFailure,
   saveConversationMessage,
   touchConversation,
 } from "../memory/conversation.server";
@@ -67,6 +77,8 @@ export type AiChatRequest = {
   leadId?: string | null;
   contactId?: string | null;
   home?: boolean;
+  /** Butonul de sugestii din care vine mesajul: datele se citesc direct, modelul doar formulează. */
+  preset?: HabiPresetKey | null;
   /** Clientul utilizatorului: instrumentele citesc cu drepturile lui, ca ecranele. */
   db?: unknown;
 };
@@ -100,31 +112,35 @@ export async function checkAiRateLimits(
   actor: AiActor,
   scope: "chat" | "workflow" = "chat",
 ): Promise<boolean> {
-  for (const [bucket, config] of [
+  // Cele trei limite se verifică deodată; oricare eroare sau refuz închide cererea.
+  const buckets = [
     [`ai_${scope}:user:min:${actor.userId}`, AI_RATE_LIMITS.perUserMinute],
     [`ai_${scope}:user:hour:${actor.userId}`, AI_RATE_LIMITS.perUserHour],
     [`ai_${scope}:org:hour:${actor.organizationId}`, AI_RATE_LIMITS.perOrganizationHour],
-  ] as const) {
-    let allowed: unknown;
-    let failure: string | null = null;
-    try {
-      const result = await admin.rpc("rate_limit_hit", {
-        _bucket: bucket,
-        _limit: config.limit,
-        _window_seconds: config.windowSeconds,
-      });
-      allowed = result.data;
-      failure = result.error?.message ?? null;
-    } catch (error) {
-      failure = error instanceof Error ? error.message : "unknown";
-    }
-    if (failure !== null || typeof allowed !== "boolean") {
-      console.error("[ai] rate limit check failed closed", bucket, failure);
-      return false;
-    }
-    if (allowed === false) return false;
-  }
-  return true;
+  ] as const;
+  const results = await Promise.all(
+    buckets.map(async ([bucket, config]) => {
+      let allowed: unknown;
+      let failure: string | null = null;
+      try {
+        const result = await admin.rpc("rate_limit_hit", {
+          _bucket: bucket,
+          _limit: config.limit,
+          _window_seconds: config.windowSeconds,
+        });
+        allowed = result.data;
+        failure = result.error?.message ?? null;
+      } catch (error) {
+        failure = error instanceof Error ? error.message : "unknown";
+      }
+      if (failure !== null || typeof allowed !== "boolean") {
+        console.error("[ai] rate limit check failed closed", bucket, failure);
+        return false;
+      }
+      return allowed;
+    }),
+  );
+  return results.every((allowed) => allowed === true);
 }
 
 type UsageReader = {
@@ -182,32 +198,24 @@ export async function checkAiQuota(
   actor: AiActor,
   scope: "chat" | "workflow" = "chat",
 ): Promise<AiQuotaDecision> {
-  const { isOrgAiEnabled, AI_DISABLED_MESSAGE } = await import("../features/features.server");
-  if (!(await isOrgAiEnabled(actor.organizationId))) {
-    return { allowed: false, message: AI_DISABLED_MESSAGE };
-  }
-  if (!(await checkAiRateLimits(admin, actor, scope))) {
-    return { allowed: false, message: AI_RATE_LIMIT_MESSAGE };
-  }
-  const { aiCreditsBlockedMessage } = await import("../credits/credits.server");
-  const creditsMessage = await aiCreditsBlockedMessage(actor.organizationId);
+  const [{ isOrgAiEnabled, AI_DISABLED_MESSAGE }, { aiCreditsBlockedMessage }] = await Promise.all([
+    import("../features/features.server"),
+    import("../credits/credits.server"),
+  ]);
+  // Citiri independente, făcute deodată; decizia le ia în aceeași ordine ca până acum.
+  const [enabled, withinRate, creditsMessage, usage] = await Promise.all([
+    isOrgAiEnabled(actor.organizationId),
+    checkAiRateLimits(admin, actor, scope),
+    aiCreditsBlockedMessage(actor.organizationId),
+    readAiOrgUsage(admin, actor.organizationId),
+  ]);
+  if (!enabled) return { allowed: false, message: AI_DISABLED_MESSAGE };
+  if (!withinRate) return { allowed: false, message: AI_RATE_LIMIT_MESSAGE };
   if (creditsMessage) return { allowed: false, message: creditsMessage };
-  const usage = await readAiOrgUsage(admin, actor.organizationId);
   if (usage === null) return { allowed: true };
   const ceiling = evaluateAiOrgCeiling(usage);
   if (ceiling.exceeded) return { allowed: false, message: ceiling.message };
   return { allowed: true };
-}
-
-/** Conversația curentă, creată dacă lipsește. Mereu legată de user + agenție. */
-async function ensureConversation(
-  admin: Admin,
-  actor: AiActor,
-  conversationId: string | null | undefined,
-  title: string,
-): Promise<string | null> {
-  if (conversationId) return findOwnConversation(admin, actor, conversationId);
-  return createConversation(admin, actor, title);
 }
 
 /** Contextul de start: ce este deschis pe pagină (anunț, lead sau contact), citit cu drepturile utilizatorului. */
@@ -217,29 +225,20 @@ export async function buildRequestContext(
   propertyId: string | null | undefined,
   page: { leadId?: string | null | undefined; contactId?: string | null | undefined; db?: unknown } = {},
 ): Promise<AiContext> {
-  let property: Record<string, unknown> | null = null;
-  let lead: Record<string, unknown> | null = null;
-  let client: Record<string, unknown> | null = null;
   const options = page.db ? { db: page.db } : {};
   const { executeAiTool } = await import("../tools/executors.server");
-  if (propertyId) {
-    const result = await executeAiTool(actor, "get_property", { propertyId }, options);
-    if (result.ok) property = result.data as Record<string, unknown>;
-  }
-  if (page.leadId) {
-    const result = await executeAiTool(actor, "get_crm_lead", { leadId: page.leadId }, options);
-    if (result.ok) lead = result.data as Record<string, unknown>;
-  }
-  if (page.contactId) {
-    const result = await executeAiTool(actor, "get_crm_contact", { contactId: page.contactId }, options);
-    if (result.ok) client = result.data as Record<string, unknown>;
-  }
-  const { data: org } = await admin
-    .from("organizations")
-    .select("name")
-    .eq("id", actor.organizationId)
-    .maybeSingle();
-  return buildAiContext({ organizationName: org?.name ?? null, property, lead, client });
+  const read = async (name: string, args: Record<string, unknown>): Promise<Record<string, unknown> | null> => {
+    const result = await executeAiTool(actor, name, args, options);
+    return result.ok ? (result.data as Record<string, unknown>) : null;
+  };
+  // Ce este deschis pe pagină și numele agenției nu depind unul de altul: se citesc deodată.
+  const [property, lead, client, org] = await Promise.all([
+    propertyId ? read("get_property", { propertyId }) : null,
+    page.leadId ? read("get_crm_lead", { leadId: page.leadId }) : null,
+    page.contactId ? read("get_crm_contact", { contactId: page.contactId }) : null,
+    admin.from("organizations").select("name").eq("id", actor.organizationId).maybeSingle(),
+  ]);
+  return buildAiContext({ organizationName: org.data?.name ?? null, property, lead, client });
 }
 
 function confidenceOf(
@@ -251,6 +250,38 @@ function confidenceOf(
   return "low";
 }
 
+/** Scrierile care nu țin răspunsul pe loc: rămân în viață după răspuns; fără acest mecanism, rulează deodată. */
+async function inBackground(tasks: Promise<unknown>[]): Promise<void> {
+  const later = Promise.allSettled(tasks);
+  if (!keepAliveUntilSettled(later)) await later;
+}
+
+type PresetRead = { tool: string; data: unknown; record: AiToolCallRecord; sources: AiSource[] };
+
+/**
+ * Citirea directă a unui buton de sugestii, cu instrumentul lui din setul utilizatorului și cu aceeași verificare de
+ * drept ca în bucla de pași. `null` = instrumentul nu este permis sau a eșuat: întrebarea merge pe calea obișnuită.
+ */
+async function readPreset(actor: AiActor, key: HabiPresetKey, tools: Record<string, { execute: (args: unknown) => Promise<unknown> }>): Promise<PresetRead | null> {
+  const preset = HABI_PRESETS[key];
+  const runner = tools[preset.tool];
+  if (!runner || !authorizeAiTool(actor, preset.tool, aiToolCapability).allowed) return null;
+  const started = Date.now();
+  try {
+    const execution = (await runner.execute(preset.arguments)) as { ok: boolean; data?: unknown; summary?: string; sources?: AiSource[] };
+    if (!execution.ok) return null;
+    return {
+      tool: preset.tool,
+      data: execution.data,
+      sources: execution.sources ?? [],
+      record: truncateAiToolCall({ name: preset.tool, arguments: JSON.stringify(preset.arguments), ok: true, durationMs: Date.now() - started, summary: execution.summary ?? "rezultat" }),
+    };
+  } catch (error) {
+    console.error("[ai] preset read failed", preset.tool, error instanceof Error ? error.message : "");
+    return null;
+  }
+}
+
 /** Rulează o cerere de chat prin gateway. */
 export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise<AIResponse> {
   const started = Date.now();
@@ -258,7 +289,7 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
     organizationId: actor.organizationId,
     userId: actor.userId,
   });
-  tracer.record("agent", HABITOO_COORDINATOR, { details: { capability: "chat" } });
+  tracer.record("agent", HABITOO_COORDINATOR, { details: { capability: "chat", ...(request.preset ? { preset: request.preset } : {}) } });
 
   const { resolveAiProvider } = await import("../providers/registry.server");
   let provider = resolveAiProvider(GATEWAY_AI_MODEL_CLASS);
@@ -271,19 +302,46 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
   if (!validation.ok) return emptyAiResponse("failed", validation.message);
   const message = validation.message;
 
-  const admin = await loadAdmin();
+  const [admin, { buildHabiToolset }] = await Promise.all([loadAdmin(), import("../assistant/habi.server")]);
+  // Un singur asistent: toate instrumentele la care utilizatorul are drept, indiferent de cuvintele din mesaj.
+  const firstToolset = buildHabiToolset(actor, request.db, message);
 
-  const quota = await checkAiQuota(admin as never, actor, "chat");
+  const helpTopicsFor = async (): Promise<string[]> => {
+    try {
+      const [{ helpIndexFor, helpTopics }, { loadAiFeatures }] = await Promise.all([import("../assistant/help"), import("../features/features.server")]);
+      return helpTopics(helpIndexFor(actor.role, await loadAiFeatures(actor.organizationId)));
+    } catch (error) {
+      console.error("[ai] help topics unavailable", error instanceof Error ? error.message : "");
+      return [];
+    }
+  };
+
+  // Pregătirea: citirile care nu depind una de alta rulează deodată. Limitele de consum sunt printre ele și se
+  // verifică toate înainte de primul apel la model; orice refuz sau eroare a lor oprește cererea aici.
+  const prepared = Date.now();
+  const [quota, owned, context, helpTopicLines, presetRead] = await Promise.all([
+    checkAiQuota(admin as never, actor, "chat"),
+    request.conversationId
+      ? Promise.all([findOwnConversation(admin, actor, request.conversationId), loadConversationRows(admin, actor, request.conversationId)])
+      : null,
+    tracer
+      .span("step", "build_context", () => buildRequestContext(admin, actor, request.propertyId, { leadId: request.leadId, contactId: request.contactId, db: request.db }))
+      // Fără pagina deschisă întrebarea tot primește răspuns: modelul are instrumentele.
+      .catch(() => buildAiContext({ organizationName: null })),
+    helpTopicsFor(),
+    request.preset ? readPreset(actor, request.preset, firstToolset.tools) : null,
+  ]);
+  tracer.record("step", "prepare", { latencyMs: Date.now() - prepared, details: { parallel: true } });
   if (!quota.allowed) {
     return emptyAiResponse("rate_limited", quota.message);
   }
 
-  const conversationId = await ensureConversation(admin, actor, request.conversationId, message);
+  // Conversația cerută trebuie să fie a utilizatorului; mesajele ei contează numai atunci.
+  const conversationId = request.conversationId ? (owned?.[0] ?? null) : await createConversation(admin, actor, message);
   if (!conversationId) {
     return emptyAiResponse("failed", "Conversația nu a fost găsită. Începe o conversație nouă.");
   }
-
-  const stored = await loadConversationRows(admin, actor, conversationId);
+  const stored = owned?.[0] ? owned[1] : [];
 
   // Anti dublu-click: același mesaj în fereastra scurtă → răspunsul deja dat.
   let lastUserIndex = -1;
@@ -291,10 +349,11 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
     if (stored[index]?.role === "user") { lastUserIndex = index; break; }
   }
   const lastUser = stored[lastUserIndex] ?? null;
-  // Același mesaj, rămas fără răspuns (apelul anterior a eșuat): se reia, fără un al doilea rând.
+  // Același mesaj, rămas fără răspuns (apelul anterior a eșuat sau s-a întrerupt): se reia, fără un al doilea rând.
   let retried = false;
   if (isDuplicateAiRequest(lastUser, message)) {
-    const lastAssistant = stored.slice(lastUserIndex + 1).find((row) => row.role === "assistant");
+    const after = stored.slice(lastUserIndex + 1);
+    const lastAssistant = after.find((row) => row.role === "assistant" && !row.failed);
     if (lastAssistant) {
       return {
         ...emptyAiResponse("ok"),
@@ -306,7 +365,7 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
         confidence: "medium",
       };
     }
-    retried = lastUserIndex === stored.length - 1;
+    retried = after.every((row) => row.failed);
   }
 
   // Mesajul utilizatorului se salvează ÎNAINTE de apelul la AI, ca să nu se piardă dacă apelul eșuează.
@@ -314,11 +373,14 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
   if (!retried && !(await saveConversationMessage(admin, actor, conversationId, { role: "user", content: message }))) {
     memoryWarnings.push(AI_MEMORY_SAVE_WARNING);
   }
-  const history = buildConversationHistory(retried ? stored.slice(0, -1) : stored);
+  // Urma de început se scrie în fundal: o cerere întreruptă rămâne vizibilă în trasare chiar fără urma de sfârșit.
+  const opening = tracer.list();
+  runAfterResponse(() => writeTraceEvents(opening.map((event) => ({ ...event, name: `${event.name}.start`, details: { ...event.details, conversationId } }))));
 
-  const context = await tracer.span("step", "build_context", () =>
-    buildRequestContext(admin, actor, request.propertyId, { leadId: request.leadId, contactId: request.contactId, db: request.db }),
-  );
+  // Erorile afișate în locul unui răspuns nu sunt parte din discuție: modelul nu le primește.
+  const usable = stored.filter((row) => !row.failed);
+  const history = buildConversationHistory(retried ? usable.slice(0, -1) : usable);
+
   const page: AiPageContext = {
     kind: request.propertyId ? "property" : request.leadId ? "lead" : request.contactId ? "contact" : request.home ? "home" : "other",
     propertyId: request.propertyId ?? null,
@@ -326,183 +388,215 @@ export async function runAiChat(actor: AiActor, request: AiChatRequest): Promise
     contactId: request.contactId ?? null,
   };
 
-  // Un singur asistent: toate instrumentele la care utilizatorul are drept, indiferent de cuvintele din mesaj.
-  const { buildHabiToolset } = await import("../assistant/habi.server");
-  const declarations = buildHabiToolset(actor, request.db, message).declarations;
-  let helpTopicLines: string[] = [];
+  // De aici înainte întrebarea este salvată: orice s-ar întâmpla, primește un răspuns sau o eroare vizibilă în conversație.
   try {
-    const [{ helpIndexFor, helpTopics }, { loadAiFeatures }] = await Promise.all([import("../assistant/help"), import("../features/features.server")]);
-    helpTopicLines = helpTopics(helpIndexFor(actor.role, await loadAiFeatures(actor.organizationId)));
-  } catch (error) {
-    console.error("[ai] help topics unavailable", error instanceof Error ? error.message : "");
-  }
-  const system = buildAiSystemPrompt(declarations, helpTopicLines);
+    // Partea neschimbată a cererii: instrucțiunile și declarațiile instrumentelor, aceleași la orice întrebare.
+    const system = buildAiSystemPrompt(firstToolset.declarations, helpTopicLines);
+    const presetData: AiPresetData | null = presetRead ? { tool: presetRead.tool, data: presetRead.data } : null;
+    if (presetRead) tracer.record("tool", presetRead.tool, { latencyMs: presetRead.record.durationMs, details: { summary: presetRead.record.summary, preset: request.preset } });
 
-  const messages: AiProviderMessage[] = history.turns.map((turn) => ({ role: turn.role, content: turn.content }));
-  messages.push({
-    role: "user",
-    content: buildAiUserPrompt(context, message, { summary: history.summary, references: history.references }, page),
-  });
-
-  let fallbackUsed = false;
-  let outcome;
-  let proposal: import("../agents/crm/actions").CrmActionProposal | null = null;
-  try {
-    const { withAiCredits } = await import("../credits/credits.server");
-    const { textCreditAction } = await import("../credits/credits");
-    const primary = provider;
-    // Un mesaj = o singură rezervare de credite, oricâți pași face modelul.
-    const completed = await withAiCredits(
-      actor,
-      textCreditAction(GATEWAY_AI_MODEL_CLASS),
-      () =>
-        withAiProviderFallback(primary, async (selected) => {
-          // Rezerva reia întrebarea de la capăt, cu un set nou: o propunere a încercării eșuate nu rămâne.
-          const toolset = buildHabiToolset(actor, request.db, message);
-          const result = await runCoordinator({
-            actor,
-            provider: selected,
-            system,
-            messages,
-            declarations: toolset.declarations,
-            tools: toolset.tools,
-            tracer,
-            conversationId,
-            throwProviderErrors: true,
-            maxSteps: HABI_MAX_STEPS,
-            maxToolCalls: HABI_MAX_TOOL_CALLS,
-            deadlineMs: HABI_DEADLINE_MS,
-            maxOutputTokens: HABI_MAX_OUTPUT_TOKENS,
-            thinkingLevel: HABI_THINKING_LEVEL,
-            finalizeOnLimit: true,
-            maxContinuations: HABI_MAX_CONTINUATIONS,
-          });
-          return { ...result, proposal: toolset.proposal() };
-        }),
-      { isSuccess: (done) => done.result.failure === null },
-    );
-    outcome = completed.result;
-    proposal = completed.result.proposal;
-    provider = completed.provider;
-    fallbackUsed = completed.fallbackUsed;
-  } catch (error) {
-    outcome = {
-      answer: "",
-      toolCalls: [],
-      sources: [],
-      warnings: [],
-      inputTokens: null,
-      outputTokens: null,
-      failure: safeAiProviderMessage(error),
-    };
-  }
-
-  const { toolCalls, sources, warnings, inputTokens, outputTokens } = outcome;
-  const answer = outcome.answer;
-  const latencyMs = Date.now() - started;
-  const success = outcome.failure === null && answer.trim() !== "";
-
-  await writeAiUsage(admin as never, {
-    organization_id: actor.organizationId,
-    user_id: actor.userId,
-    provider: provider.id,
-    model: provider.model,
-    capability: "chat",
-    fallback_used: fallbackUsed,
-    input_tokens: inputTokens,
-    output_tokens: outputTokens,
-    latency_ms: latencyMs,
-    success,
-    tool_calls: toolCalls.length,
-  });
-
-  await logAiAudit({
-    organizationId: actor.organizationId,
-    actorId: actor.userId,
-    action: success ? AI_AUDIT_ACTIONS.chatRequest : AI_AUDIT_ACTIONS.chatFailed,
-    conversationId,
-    details: {
-      provider: provider.id,
-      model: provider.model,
-      capability: "chat",
-      latencyMs,
-      traceId: tracer.traceId,
-      toolCalls: toolCalls.map((call) => call.name),
-      success,
-    },
-  });
-
-  tracer.record("agent", `${HABITOO_COORDINATOR}.done`, {
-    status: success ? "ok" : "failed",
-    latencyMs,
-    details: { tools: toolCalls.length },
-  });
-  await writeTraceEvents(tracer.list());
-
-  if (!success) {
-    const safeMessage =
-      outcome.failure ?? "Serviciul AI nu a putut genera un răspuns. Încearcă din nou.";
-    return {
-      ...emptyAiResponse("failed", safeMessage),
-      conversationId,
-      provider: provider.id,
-      model: provider.model,
-      toolCalls,
-      warnings: [...warnings, ...memoryWarnings],
-    };
-  }
-
-  const contextUsed = context.categories;
-  const uniqueSources = sources.filter(
-    (source, index) => sources.findIndex((s) => s.id === source.id) === index,
-  );
-
-  // Acțiunea propusă intră în fluxul de aprobare existent: nimic nu se execută până la „Aprobă”.
-  let run: import("../agents/crm/runtime.server").CrmRunView | null = null;
-  if (proposal) {
-    const { suspendCrmProposal } = await import("../agents/crm/runtime.server");
-    run = await suspendCrmProposal(actor, {
-      question: message,
-      leadId: request.leadId ?? null,
-      contactId: request.contactId ?? null,
-      answer,
-      proposal,
-      conversationId,
-      traceId: tracer.traceId,
+    const messages: AiProviderMessage[] = history.turns.map((turn) => ({ role: turn.role, content: turn.content }));
+    messages.push({
+      role: "user",
+      content: buildAiUserPrompt(context, message, { summary: history.summary, references: history.references }, page, presetData),
     });
-    if (!run) memoryWarnings.push(HABI_PROPOSAL_FAILED_WARNING);
+
+    let fallbackUsed = false;
+    let outcome: import("../agent/coordinator.server").CoordinatorResult;
+    let proposal: import("../agents/crm/actions").CrmActionProposal | null = null;
+    try {
+      const { withAiCredits } = await import("../credits/credits.server");
+      const { textCreditAction } = await import("../credits/credits");
+      const primary = provider;
+      let firstRun = true;
+      // Un mesaj = o singură rezervare de credite, oricâți pași face modelul.
+      const completed = await withAiCredits(
+        actor,
+        textCreditAction(GATEWAY_AI_MODEL_CLASS),
+        () =>
+          withAiProviderFallback(primary, async (selected) => {
+            // Rezerva reia întrebarea de la capăt, cu un set nou: o propunere a încercării eșuate nu rămâne.
+            const toolset = firstRun ? firstToolset : buildHabiToolset(actor, request.db, message);
+            firstRun = false;
+            const result = await runCoordinator({
+              actor,
+              provider: selected,
+              system,
+              messages,
+              declarations: toolset.declarations,
+              tools: toolset.tools,
+              tracer,
+              conversationId,
+              throwProviderErrors: true,
+              maxSteps: HABI_MAX_STEPS,
+              maxToolCalls: HABI_MAX_TOOL_CALLS,
+              deadlineMs: HABI_DEADLINE_MS,
+              maxOutputTokens: HABI_MAX_OUTPUT_TOKENS,
+              // Datele unui buton sunt o singură citire obișnuită; altfel nivelul urmează instrumentele chemate.
+              thinkingFor: presetRead ? () => HABI_THINKING_LIGHT : habiThinkingLevel,
+              parallelReads: HABI_PARALLEL_READS,
+              toollessLevel: HABI_THINKING_LEVEL,
+              ...(presetRead ? { answerOnly: true } : {}),
+              finalizeOnLimit: true,
+              maxContinuations: HABI_MAX_CONTINUATIONS,
+            });
+            return { ...result, proposal: toolset.proposal() };
+          }),
+        { isSuccess: (done) => done.result.failure === null },
+      );
+      outcome = completed.result;
+      proposal = completed.result.proposal;
+      provider = completed.provider;
+      fallbackUsed = completed.fallbackUsed;
+    } catch (error) {
+      outcome = {
+        answer: "",
+        toolCalls: [],
+        sources: [],
+        warnings: [],
+        inputTokens: null,
+        outputTokens: null,
+        failure: safeAiProviderMessage(error),
+      };
+    }
+
+    const { warnings, inputTokens, outputTokens } = outcome;
+    const toolCalls = presetRead ? [presetRead.record, ...outcome.toolCalls] : outcome.toolCalls;
+    const sources = presetRead ? [...presetRead.sources, ...outcome.sources] : outcome.sources;
+    const answer = outcome.answer;
+    const latencyMs = Date.now() - started;
+    const success = outcome.failure === null && answer.trim() !== "";
+    const answeredBy = provider;
+
+    tracer.record("agent", `${HABITOO_COORDINATOR}.done`, {
+      status: success ? "ok" : "failed",
+      latencyMs,
+      details: {
+        tools: toolCalls.length, modelCalls: outcome.modelCalls ?? null, unitsIn: inputTokens, unitsOut: outputTokens,
+        unitsThinking: outcome.thinkingTokens ?? null, unitsCached: outcome.cachedTokens ?? null, conversationId,
+      },
+    });
+    // Consumul, auditul și trasarea nu țin răspunsul pe loc.
+    const bookkeeping = [
+      writeAiUsage(admin as never, {
+        organization_id: actor.organizationId,
+        user_id: actor.userId,
+        provider: answeredBy.id,
+        model: answeredBy.model,
+        capability: "chat",
+        fallback_used: fallbackUsed,
+        input_tokens: inputTokens,
+        output_tokens: outputTokens,
+        latency_ms: latencyMs,
+        success,
+        tool_calls: toolCalls.length,
+        extra_info: {
+          model_calls: outcome.modelCalls ?? null, thinking_tokens: outcome.thinkingTokens ?? null, cached_tokens: outcome.cachedTokens ?? null,
+          ...(request.preset ? { preset: request.preset } : {}),
+        },
+      }),
+      logAiAudit({
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        action: success ? AI_AUDIT_ACTIONS.chatRequest : AI_AUDIT_ACTIONS.chatFailed,
+        conversationId,
+        details: {
+          provider: answeredBy.id,
+          model: answeredBy.model,
+          capability: "chat",
+          latencyMs,
+          traceId: tracer.traceId,
+          toolCalls: toolCalls.map((call) => call.name),
+          success,
+        },
+      }),
+      writeTraceEvents(tracer.list().slice(opening.length)),
+    ];
+
+    if (!success) {
+      const safeMessage =
+        outcome.failure ?? "Serviciul AI nu a putut genera un răspuns. Încearcă din nou.";
+      // Eroarea rămâne în conversație: întrebarea salvată nu rămâne fără nimic după ea.
+      await saveConversationFailure(admin, actor, conversationId, safeMessage);
+      await inBackground(bookkeeping);
+      return {
+        ...emptyAiResponse("failed", safeMessage),
+        conversationId,
+        provider: answeredBy.id,
+        model: answeredBy.model,
+        toolCalls,
+        warnings: [...warnings, ...memoryWarnings],
+      };
+    }
+
+    const contextUsed = context.categories;
+    const uniqueSources = sources.filter(
+      (source, index) => sources.findIndex((s) => s.id === source.id) === index,
+    );
+
+    // Singura scriere așteptată este răspunsul din conversație. Acțiunea propusă intră, în același timp, în fluxul
+    // de aprobare existent: nimic nu se execută până la „Aprobă”.
+    const suspend = async (): Promise<import("../agents/crm/runtime.server").CrmRunView | null> => {
+      if (!proposal) return null;
+      try {
+        const { suspendCrmProposal } = await import("../agents/crm/runtime.server");
+        return await suspendCrmProposal(actor, {
+          question: message,
+          leadId: request.leadId ?? null,
+          contactId: request.contactId ?? null,
+          answer,
+          proposal,
+          conversationId,
+          traceId: tracer.traceId,
+        });
+      } catch (error) {
+        console.error("[ai] proposal could not be suspended", error instanceof Error ? error.message : "");
+        return null;
+      }
+    };
+    const [run, saved] = await Promise.all([
+      suspend(),
+      saveConversationMessage(admin, actor, conversationId, {
+        role: "assistant",
+        content: answer,
+        provider: answeredBy.id,
+        model: answeredBy.model,
+        toolCalls,
+        contextUsed,
+        sources: uniqueSources,
+        inputTokens,
+        outputTokens,
+        latencyMs,
+      }),
+    ]);
+    if (proposal && !run) memoryWarnings.push(HABI_PROPOSAL_FAILED_WARNING);
+    const claim = actionClaimWarning(answer, run !== null);
+    if (claim) memoryWarnings.push(claim);
+    if (!saved && !memoryWarnings.includes(AI_MEMORY_SAVE_WARNING)) memoryWarnings.push(AI_MEMORY_SAVE_WARNING);
+    await inBackground([...bookkeeping, touchConversation(admin, actor, conversationId)]);
+
+    return {
+      status: "ok",
+      answer,
+      toolCalls,
+      contextUsed,
+      sources: uniqueSources,
+      suggestions: [],
+      warnings: [...warnings, ...memoryWarnings],
+      confidence: confidenceOf(toolCalls, uniqueSources),
+      conversationId,
+      provider: answeredBy.id,
+      model: answeredBy.model,
+      usage: { inputTokens, outputTokens, latencyMs },
+      ...(run ? { run } : {}),
+    };
+  } catch (error) {
+    // O eroare neașteptată după salvarea întrebării: utilizatorul o vede în conversație, iar trasarea o păstrează.
+    console.error("[ai] chat failed after the question was saved", error instanceof Error ? error.message : "");
+    const safeMessage = "Serviciul AI nu a putut genera un răspuns. Încearcă din nou.";
+    tracer.record("error", HABITOO_COORDINATOR, { status: "failed", latencyMs: Date.now() - started, details: { stage: "after_save", error: error instanceof Error ? error.name : "unknown", conversationId } });
+    await saveConversationFailure(admin, actor, conversationId, safeMessage).catch(() => false);
+    await inBackground([writeTraceEvents(tracer.list().slice(opening.length))]);
+    return { ...emptyAiResponse("failed", safeMessage), conversationId, provider: provider.id, model: provider.model, warnings: memoryWarnings };
   }
-  const claim = actionClaimWarning(answer, run !== null);
-  if (claim) memoryWarnings.push(claim);
-
-  const saved = await saveConversationMessage(admin, actor, conversationId, {
-    role: "assistant",
-    content: answer,
-    provider: provider.id,
-    model: provider.model,
-    toolCalls,
-    contextUsed,
-    sources: uniqueSources,
-    inputTokens,
-    outputTokens,
-    latencyMs,
-  });
-  if (!saved && !memoryWarnings.includes(AI_MEMORY_SAVE_WARNING)) memoryWarnings.push(AI_MEMORY_SAVE_WARNING);
-  await touchConversation(admin, actor, conversationId);
-
-  return {
-    status: "ok",
-    answer,
-    toolCalls,
-    contextUsed,
-    sources: uniqueSources,
-    suggestions: [],
-    warnings: [...warnings, ...memoryWarnings],
-    confidence: confidenceOf(toolCalls, uniqueSources),
-    conversationId,
-    provider: provider.id,
-    model: provider.model,
-    usage: { inputTokens, outputTokens, latencyMs },
-    ...(run ? { run } : {}),
-  };
 }

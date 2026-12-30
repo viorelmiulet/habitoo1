@@ -19,7 +19,7 @@ import {
   type AiToolCallRecord,
 } from "../gateway/types";
 import { authorizeAiTool } from "../security/permissions";
-import { aiToolCapability } from "../tools/registry";
+import { aiToolCapability, findAiTool } from "../tools/registry";
 import { buildMastraTools, MASTRA_RUNTIME, type HabitooMastraTool } from "../tools/mastra.server";
 import { AI_AUDIT_ACTIONS, logAiAudit } from "../security/audit";
 import { AI_MAX_TOOL_CALLS, AI_MAX_TOOL_STEPS } from "../usage/limits";
@@ -44,6 +44,14 @@ export type CoordinatorRun = {
   /* Opțiunile asistentului unic. Fără ele, bucla se poartă exact ca înainte. */
   maxOutputTokens?: number;
   thinkingLevel?: "low" | "medium" | "high";
+  /** Nivelul de gândire al apelului următor, ales după instrumentele chemate până acum și rezultatul lor. */
+  thinkingFor?: (toolCalls: readonly CoordinatorToolSeen[]) => "low" | "medium" | "high";
+  /** Un răspuns dat fără niciun instrument, la un nivel mai mic decât acesta, se cere din nou la acest nivel. */
+  toollessLevel?: "low" | "medium" | "high";
+  /** Câte citiri cerute în același răspuns al modelului rulează deodată (implicit una: pe rând). */
+  parallelReads?: number;
+  /** Datele au fost citite deja: modelul este chemat o singură dată, numai pentru formulare. */
+  answerOnly?: boolean;
   /** Bugetul de timp al întregii cereri: după el nu mai pornește niciun pas. */
   deadlineMs?: number;
   /** La limita de pași sau de timp se cere un răspuns final: ce s-a aflat și ce lipsește. */
@@ -51,6 +59,10 @@ export type CoordinatorRun = {
   /** De câte ori se continuă un răspuns tăiat la limita de lungime. */
   maxContinuations?: number;
 };
+
+/** Un instrument chemat în această întrebare, cu rezultatul lui (numai în memorie), pentru alegerea nivelului de gândire. */
+export type CoordinatorToolSeen = { name: string; ok: boolean; arguments: string; data?: unknown };
+const LEVEL_ORDER = { low: 0, medium: 1, high: 2 } as const;
 
 export const AI_LIMIT_STEPS_WARNING = "Am atins limita de pași pentru această întrebare.";
 export const AI_LIMIT_TIME_WARNING = "Am atins limita de timp pentru această întrebare.";
@@ -89,6 +101,10 @@ export type CoordinatorResult = {
   failure: string | null;
   /** Limita atinsă înainte de un răspuns al modelului, dacă a fost cazul. */
   limit?: "steps" | "time" | null;
+  /** Câte apeluri la model a făcut întrebarea și ce a raportat providerul separat: gândire și tokeni din memorie. */
+  modelCalls?: number;
+  thinkingTokens?: number | null;
+  cachedTokens?: number | null;
 };
 
 function summarize(execution: { ok: boolean; summary?: string; error?: string }): string {
@@ -111,12 +127,19 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
   const tools = run.tools ?? buildMastraTools(actor);
 
   const toolCalls: AiToolCallRecord[] = [];
+  const toolsSeen: CoordinatorToolSeen[] = [];
   const sources: AiSource[] = [];
   const warnings: string[] = [];
   let answer = "";
   let inputTokens: number | null = null;
   let outputTokens: number | null = null;
   let limit: "steps" | "time" | null = null;
+  let modelCalls = 0;
+  let thinkingTokens: number | null = null;
+  let cachedTokens: number | null = null;
+  // Auditul instrumentelor se scrie în timp ce bucla merge mai departe și se încheie înainte de întoarcere.
+  const audits: Promise<unknown>[] = [];
+  const audit = (params: Parameters<typeof logAiAudit>[0]) => { audits.push(logAiAudit(params).catch(() => undefined)); };
   const startedAt = Date.now();
   const remainingMs = () => (run.deadlineMs === undefined ? null : run.deadlineMs - (Date.now() - startedAt));
 
@@ -124,6 +147,7 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
   const callModel = async (step: number, extra: Partial<AiGenerateRequest> = {}): Promise<AiGenerateResult> => {
     const modelStart = Date.now();
     const left = remainingMs();
+    const level = extra.thinkingLevel ?? (run.thinkingFor ? run.thinkingFor(toolsSeen) : run.thinkingLevel);
     // Reîncercare doar pentru erori tranzitorii de provider (fără efecte secundare).
     const result = await withRetry(
       () =>
@@ -132,7 +156,7 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
           messages,
           tools: declarations,
           ...(run.maxOutputTokens ? { maxOutputTokens: run.maxOutputTokens } : {}),
-          ...(run.thinkingLevel ? { thinkingLevel: run.thinkingLevel } : {}),
+          ...(level ? { thinkingLevel: level } : {}),
           ...(left === null ? {} : { timeoutMs: Math.max(MIN_CALL_MS, Math.min(MAX_CALL_MS, left)) }),
           ...extra,
         }),
@@ -146,8 +170,18 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
     );
     tracer.record("model", `${provider.id}:${provider.model}`, {
       latencyMs: Date.now() - modelStart,
-      details: { step, toolCalls: result.toolCalls.length, ...(result.truncated ? { truncated: true } : {}) },
+      details: {
+        step, toolCalls: result.toolCalls.length, ...(result.truncated ? { truncated: true } : {}),
+        ...(level ? { thinkingLevel: level } : {}),
+        // Numărul de tokeni: trimiși, primiți, de gândire și veniți din memoria providerului. Numele ocolesc
+        // filtrul de secrete al trasării, care scoate orice cheie ce conține „token”.
+        unitsIn: result.inputTokens, unitsOut: result.outputTokens,
+        unitsThinking: result.thinkingTokens ?? null, unitsCached: result.cachedTokens ?? null,
+      },
     });
+    modelCalls += 1;
+    if (typeof result.thinkingTokens === "number") thinkingTokens = (thinkingTokens ?? 0) + result.thinkingTokens;
+    if (typeof result.cachedTokens === "number") cachedTokens = (cachedTokens ?? 0) + result.cachedTokens;
     inputTokens = result.inputTokens === null ? inputTokens : (inputTokens ?? 0) + result.inputTokens;
     outputTokens = result.outputTokens === null ? outputTokens : (outputTokens ?? 0) + result.outputTokens;
     return result;
@@ -174,9 +208,15 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
         limit = "time";
         break;
       }
-      const result = await callModel(step);
+      let result = await callModel(step, run.answerOnly ? { toolChoice: "none" } : {});
+      // Un răspuns scris fără nicio citire vine numai din ce știe modelul și din conversație: se cere din nou, cu
+      // nivelul de gândire al pasului final, înainte să ajungă la utilizator.
+      const used = run.thinkingFor ? run.thinkingFor(toolsSeen) : run.thinkingLevel;
+      if (run.toollessLevel && !run.answerOnly && result.toolCalls.length === 0 && toolsSeen.length === 0 && used && LEVEL_ORDER[used] < LEVEL_ORDER[run.toollessLevel]) {
+        result = await callModel(step, { thinkingLevel: run.toollessLevel });
+      }
 
-      if (result.toolCalls.length === 0) {
+      if (result.toolCalls.length === 0 || run.answerOnly) {
         answer = await completeText(result, step);
         break;
       }
@@ -189,8 +229,42 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
         });
       }
 
-      for (const call of result.toolCalls) {
-        if (toolCalls.length >= maxToolCalls) {
+      // Planul apelurilor acestui răspuns, în ordinea cerută: limita totală, apoi dreptul, apoi felul instrumentului.
+      const slots = Math.max(0, maxToolCalls - toolCalls.length);
+      const planned = result.toolCalls.map((call, index) => {
+        if (index >= slots) return { call, mode: "limit" as const, authorization: null };
+        // Habitoo decide, nu modelul.
+        const authorization = authorizeAiTool(actor, call.name, aiToolCapability);
+        if (!authorization.allowed) return { call, mode: "denied" as const, authorization };
+        return { call, mode: findAiTool(call.name)?.kind === "read" ? ("read" as const) : ("action" as const), authorization };
+      });
+      type Ran = { execution: Awaited<ReturnType<HabitooMastraTool["execute"]>> | { ok: false; error: string; code: "denied" }; durationMs: number };
+      const ran = new Map<number, Ran>();
+      const execute = async (index: number) => {
+        const call = result.toolCalls[index];
+        if (!call) return;
+        const toolStart = Date.now();
+        const runner = tools[call.name];
+        const execution = runner ? await runner.execute(call.arguments) : ({ ok: false, error: "Instrumentul cerut nu există.", code: "denied" } as const);
+        ran.set(index, { execution, durationMs: Date.now() - toolStart });
+      };
+      // Citirile nu se influențează între ele: rulează deodată, câte `parallelReads`. Acțiunile rămân pe rând.
+      const reads = planned.flatMap((item, index) => (item.mode === "read" ? [index] : []));
+      const width = Math.max(1, run.parallelReads ?? 1);
+      let nextRead = 0;
+      await Promise.all(Array.from({ length: Math.min(width, reads.length) }, async () => {
+        while (nextRead < reads.length) {
+          const index = reads[nextRead];
+          nextRead += 1;
+          if (index !== undefined) await execute(index);
+        }
+      }));
+      for (const [index, item] of planned.entries()) if (item.mode === "action") await execute(index);
+
+      // Rezultatele intră în conversația cu modelul în ordinea în care au fost cerute.
+      for (const [index, item] of planned.entries()) {
+        const call = item.call;
+        if (item.mode === "limit") {
           warnings.push("Am oprit căutările suplimentare pentru a limita costul.");
           if (result.rawAssistantContent) {
             messages.push({
@@ -203,21 +277,20 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
           }
           break;
         }
-        // Habitoo decide, nu modelul.
-        const authorization = authorizeAiTool(actor, call.name, aiToolCapability);
-        const toolStart = Date.now();
-        if (!authorization.allowed) {
+        if (item.mode === "denied") {
+          const authorization = item.authorization;
           toolCalls.push(
             truncateAiToolCall({
               name: call.name,
               arguments: JSON.stringify(call.arguments),
               ok: false,
-              durationMs: Date.now() - toolStart,
+              durationMs: 0,
               summary: authorization.message,
               error: authorization.reason,
             }),
           );
 
+          toolsSeen.push({ name: call.name, ok: false, arguments: JSON.stringify(call.arguments) });
           tracer.record("tool", call.name, {
             status: "failed",
             details: { denied: authorization.reason },
@@ -229,7 +302,7 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
               arguments: call.arguments,
               signature: call.signature ?? null,
               callId: call.id,
-              ...(result.toolCalls.indexOf(call) > 0 ? { sameTurn: true } : {}),
+              ...(index > 0 ? { sameTurn: true } : {}),
             });
           messages.push({
             role: "tool_result",
@@ -237,7 +310,7 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
             content: JSON.stringify({ ok: false, error: authorization.message }),
             callId: call.id,
           });
-          await logAiAudit({
+          audit({
             organizationId: actor.organizationId,
             actorId: actor.userId,
             action: AI_AUDIT_ACTIONS.toolDenied,
@@ -247,11 +320,9 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
           continue;
         }
 
-        const runner = tools[call.name];
-        const execution = runner
-          ? await runner.execute(call.arguments)
-          : ({ ok: false, error: "Instrumentul cerut nu există.", code: "denied" } as const);
-        const durationMs = Date.now() - toolStart;
+        const done = ran.get(index);
+        if (!done) continue;
+        const { execution, durationMs } = done;
 
         toolCalls.push(
           truncateAiToolCall({
@@ -264,10 +335,11 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
           }),
         );
 
+        toolsSeen.push({ name: call.name, ok: execution.ok, arguments: JSON.stringify(call.arguments), ...(execution.ok ? { data: execution.data } : {}) });
         tracer.record("tool", call.name, {
           status: execution.ok ? "ok" : "failed",
           latencyMs: durationMs,
-          details: { summary: summarize(execution) },
+          details: { summary: summarize(execution), ...(item.mode === "read" && reads.length > 1 ? { parallel: reads.length } : {}) },
         });
         if (execution.ok) sources.push(...execution.sources);
 
@@ -278,7 +350,7 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
             arguments: call.arguments,
             signature: call.signature ?? null,
             callId: call.id,
-            ...(result.toolCalls.indexOf(call) > 0 ? { sameTurn: true } : {}),
+            ...(index > 0 ? { sameTurn: true } : {}),
           });
         messages.push({
           role: "tool_result",
@@ -291,7 +363,7 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
           ).slice(0, 12_000),
         });
 
-        await logAiAudit({
+        audit({
           organizationId: actor.organizationId,
           actorId: actor.userId,
           action: AI_AUDIT_ACTIONS.toolExecuted,
@@ -319,6 +391,7 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
       warnings.push(limit === "time" ? AI_LIMIT_TIME_WARNING : AI_LIMIT_STEPS_WARNING);
     }
   } catch (error) {
+    await Promise.all(audits);
     if (run.throwProviderErrors) throw error;
     tracer.record("error", HABITOO_COORDINATOR, {
       status: "failed",
@@ -332,8 +405,10 @@ export async function runCoordinator(run: CoordinatorRun): Promise<CoordinatorRe
       inputTokens,
       outputTokens,
       failure: safeAiProviderMessage(error),
+      modelCalls, thinkingTokens, cachedTokens,
     };
   }
 
-  return { answer, toolCalls, sources, warnings, inputTokens, outputTokens, failure: null, limit };
+  await Promise.all(audits);
+  return { answer, toolCalls, sources, warnings, inputTokens, outputTokens, failure: null, limit, modelCalls, thinkingTokens, cachedTokens };
 }

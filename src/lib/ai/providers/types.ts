@@ -77,6 +77,10 @@ export type AiGenerateResult = {
   }[];
   inputTokens: number | null;
   outputTokens: number | null;
+  /** Tokenii de gândire, raportați separat de provider (nu intră în `outputTokens`). Lipsă = neraportat. */
+  thinkingTokens?: number | null;
+  /** Câți tokeni din cerere au venit din memoria providerului (prefixul neschimbat). Lipsă = neraportat. */
+  cachedTokens?: number | null;
   /** Surse și susțineri Google Search, numai când grounding-ul este cerut. */
   grounding?: AiGroundingMetadata;
   /** Răspunsul s-a oprit la limita de lungime: textul este incomplet. */

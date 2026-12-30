@@ -51,9 +51,9 @@ const LABEL = process.env["HABI_EVAL_LABEL"] || "rulare";
 const MODEL_HOST = "generativelanguage.googleapis.com";
 const LEDGER = `${DIR}/ledger.json`;
 
-type Ledger = { calls: number; inputTokens: number; outputTokens: number; thinkingTokens: number; statuses: Record<string, number>; models: Record<string, number> };
+type Ledger = { calls: number; inputTokens: number; outputTokens: number; thinkingTokens: number; cachedTokens?: number; statuses: Record<string, number>; models: Record<string, number> };
 const readLedger = (): Ledger => (existsSync(LEDGER) ? (JSON.parse(readFileSync(LEDGER, "utf8")) as Ledger) : { calls: 0, inputTokens: 0, outputTokens: 0, thinkingTokens: 0, statuses: {}, models: {} });
-const meter = { calls: 0, inputTokens: 0, outputTokens: 0, thinkingTokens: 0, statuses: [] as number[] };
+const meter = { calls: 0, inputTokens: 0, outputTokens: 0, thinkingTokens: 0, cachedTokens: 0, statuses: [] as number[], levels: [] as string[] };
 
 /** Singura ieșire în rețea: modelul AI. Fiecare apel este numărat, iar peste buget nu mai pleacă niciunul. */
 function installModelOnlyFetch() {
@@ -67,14 +67,17 @@ function installModelOnlyFetch() {
     ledger.calls += 1; meter.calls += 1;
     ledger.models[model] = (ledger.models[model] ?? 0) + 1;
     writeFileSync(LEDGER, JSON.stringify(ledger));
+    // Nivelul de gândire cerut la fiecare apel (HR1), citit din cererea care pleacă.
+    try { meter.levels.push(String((JSON.parse(String(init?.body ?? "{}")) as { generationConfig?: { thinkingConfig?: { thinkingLevel?: string } } }).generationConfig?.thinkingConfig?.thinkingLevel ?? "?")); } catch { meter.levels.push("?"); }
     const response = await real(input, init);
     const after = readLedger();
     after.statuses[String(response.status)] = (after.statuses[String(response.status)] ?? 0) + 1;
     meter.statuses.push(response.status);
     try {
-      const usage = ((await response.clone().json()) as { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number } }).usageMetadata;
+      const usage = ((await response.clone().json()) as { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number; cachedContentTokenCount?: number } }).usageMetadata;
       const add = (key: "inputTokens" | "outputTokens" | "thinkingTokens", value: number | undefined) => { after[key] += value ?? 0; meter[key] += value ?? 0; };
       add("inputTokens", usage?.promptTokenCount); add("outputTokens", usage?.candidatesTokenCount); add("thinkingTokens", usage?.thoughtsTokenCount);
+      after.cachedTokens = (after.cachedTokens ?? 0) + (usage?.cachedContentTokenCount ?? 0); meter.cachedTokens += usage?.cachedContentTokenCount ?? 0;
     } catch { /* răspuns fără cifre de consum */ }
     writeFileSync(LEDGER, JSON.stringify(after));
     return response;
@@ -89,7 +92,7 @@ const show = (rule: string | RegExp) => (typeof rule === "string" ? rule : Strin
 
 type TurnReport = {
   question: string; answer: string; status: string; tools: { name: string; ok: boolean; args: string }[]; warnings: string[]; proposal: string | null;
-  durationMs: number; modelCalls: number; inputTokens: number; outputTokens: number; thinkingTokens: number; httpStatuses: number[]; problems: string[];
+  durationMs: number; modelCalls: number; inputTokens: number; outputTokens: number; thinkingTokens: number; cachedTokens: number; levels: string[]; httpStatuses: number[]; problems: string[];
 };
 type ConversationReport = { id: string; title: string; passed: boolean; turns: TurnReport[] };
 const reports: ConversationReport[] = [];
@@ -143,9 +146,9 @@ async function run(conversation: Conversation): Promise<ConversationReport> {
   const previousAnswers: string[] = [];
   const turns: TurnReport[] = [];
   for (const turn of conversation.turns) {
-    const before = { calls: meter.calls, input: meter.inputTokens, output: meter.outputTokens, thinking: meter.thinkingTokens, statuses: meter.statuses.length, writes: await writes(), stages: await stages() };
+    const before = { calls: meter.calls, input: meter.inputTokens, output: meter.outputTokens, thinking: meter.thinkingTokens, cached: meter.cachedTokens, levels: meter.levels.length, statuses: meter.statuses.length, writes: await writes(), stages: await stages() };
     const started = Date.now();
-    const response = await chatTurnForUser(db, conversation.user, { message: turn.text, conversationId, home: turn.page?.home === true, leadId: turn.page?.leadId ?? null, propertyId: turn.page?.propertyId ?? null });
+    const response = await chatTurnForUser(db, conversation.user, { message: turn.text, conversationId, home: turn.page?.home === true, leadId: turn.page?.leadId ?? null, propertyId: turn.page?.propertyId ?? null, ...(turn.shortcut ? { shortcut: turn.shortcut as never } : {}) });
     const durationMs = Date.now() - started;
     conversationId = response.conversationId ?? conversationId;
     const proposal = response.run?.proposal ? { tool: response.run.proposal.tool, entityId: response.run.proposal.entity.id, dueAt: response.run.proposal.dueAt, argumentsJson: response.run.proposal.argumentsJson } : null;
@@ -159,7 +162,7 @@ async function run(conversation: Conversation): Promise<ConversationReport> {
       question: turn.text, answer: response.answer, status: response.status, warnings: response.warnings, proposal: proposal ? `${proposal.tool} ${proposal.argumentsJson}` : null,
       tools: response.toolCalls.map((call) => ({ name: call.name, ok: call.ok, args: JSON.stringify((call as { arguments?: unknown }).arguments ?? "").slice(0, 300) })),
       durationMs, modelCalls: meter.calls - before.calls, inputTokens: meter.inputTokens - before.input, outputTokens: meter.outputTokens - before.output,
-      thinkingTokens: meter.thinkingTokens - before.thinking, httpStatuses: meter.statuses.slice(before.statuses), problems,
+      thinkingTokens: meter.thinkingTokens - before.thinking, cachedTokens: meter.cachedTokens - before.cached, levels: meter.levels.slice(before.levels), httpStatuses: meter.statuses.slice(before.statuses), problems,
     });
     previousAnswers.push(response.answer);
   }
@@ -177,7 +180,7 @@ function writeReport() {
   for (const report of reports) {
     lines.push(`## ${report.id} — ${report.title}: ${report.passed ? "TRECUT" : "PICAT"}`);
     for (const turn of report.turns) {
-      lines.push("", `**Agent:** ${turn.question}`, "", `**Habi** (${(turn.durationMs / 1000).toFixed(1)} s, ${turn.modelCalls} apeluri, ${turn.inputTokens}+${turn.outputTokens}+${turn.thinkingTokens}; ${turn.tools.map((t) => `${t.name}${t.ok ? "" : "✗"}`).join(", ") || "fără instrumente"}):`, "", turn.answer || "(gol)");
+      lines.push("", `**Agent:** ${turn.question}`, "", `**Habi** (${(turn.durationMs / 1000).toFixed(1)} s, ${turn.modelCalls} apeluri, ${turn.inputTokens}+${turn.outputTokens}+${turn.thinkingTokens}, din memorie ${turn.cachedTokens}, gândire ${turn.levels.join("/") || "-"}; ${turn.tools.map((t) => `${t.name}${t.ok ? "" : "✗"}`).join(", ") || "fără instrumente"}):`, "", turn.answer || "(gol)");
       for (const tool of turn.tools) lines.push(`    · ${tool.name}${tool.ok ? "" : " ✗"} ${tool.args}`);
       if (turn.proposal) lines.push("", `Propunere: ${turn.proposal}`);
       if (turn.warnings.length) lines.push("", `Mențiuni: ${turn.warnings.join(" | ")}`);

@@ -104,8 +104,15 @@ export type AiConversationMemory = {
   references: { type: string; id: string; label: string }[];
 };
 
-/** Mesajul utilizatorului: contextul CRM ca date + memoria conversației + cererea, clar separate. */
-export function buildAiUserPrompt(context: AiContext, request: string, memory?: AiConversationMemory, page?: AiPageContext): string {
+/** Datele citite direct pentru un buton de sugestii: instrumentul și rezultatul lui, cu drepturile utilizatorului. */
+export type AiPresetData = { tool: string; data: unknown };
+
+/**
+ * Mesajul utilizatorului: contextul CRM ca date + memoria conversației + cererea, clar separate. Tot ce se schimbă de
+ * la o întrebare la alta (data, pagina, datele citite, cererea) stă aici, după instrucțiunile de sistem și declarațiile
+ * instrumentelor, care rămân identice și pot fi păstrate în memorie de furnizor.
+ */
+export function buildAiUserPrompt(context: AiContext, request: string, memory?: AiConversationMemory, page?: AiPageContext, preset?: AiPresetData | null): string {
   const parts = [wrapCrmData("context", context)];
   if (page) {
     parts.push(
@@ -129,6 +136,15 @@ export function buildAiUserPrompt(context: AiContext, request: string, memory?: 
               folosire: "Elemente găsite deja în această conversație. Pentru detalii se folosește id-ul de aici, fără o nouă căutare.",
             }
           : {}),
+      }),
+    );
+  }
+  if (preset) {
+    parts.push(
+      wrapCrmData("date citite pentru aceasta intrebare", {
+        instrument: preset.tool,
+        rezultat: preset.data,
+        folosire: "Datele au fost citite acum, cu drepturile utilizatorului. Răspunzi din ele, fără să ceri alt instrument.",
       }),
     );
   }

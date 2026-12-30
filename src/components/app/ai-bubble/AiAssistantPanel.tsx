@@ -204,7 +204,7 @@ export function AiAssistantPanel({
         leadId: page.leadId,
         contactId: page.contactId,
         home: page.kind === "home",
-        shortcut: route.kind === "daily" ? "daily" : null,
+        shortcut: route.kind === "daily" ? "daily" : route.kind === "chat" ? (route.preset ?? null) : null,
       },
     })) as AIResponseLike;
     if (response.conversationId) setConversationId(response.conversationId);

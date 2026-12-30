@@ -22,7 +22,7 @@ type GeminiGrounding = {
 
 type GeminiPayload = {
   candidates?: { content?: { parts?: GeminiPart[] }; finishReason?: unknown; groundingMetadata?: GeminiGrounding }[];
-  usageMetadata?: { promptTokenCount?: unknown; candidatesTokenCount?: unknown };
+  usageMetadata?: { promptTokenCount?: unknown; candidatesTokenCount?: unknown; thoughtsTokenCount?: unknown; cachedContentTokenCount?: unknown };
   promptFeedback?: { blockReason?: unknown };
 };
 
@@ -100,6 +100,9 @@ export function parseGeminiResponse(payload: unknown): AiGenerateResult {
     toolCalls,
     inputTokens: num(data.usageMetadata?.promptTokenCount),
     outputTokens: num(data.usageMetadata?.candidatesTokenCount),
+    // Gemini raportează gândirea și partea citită din memorie separat; lipsa lor rămâne `null`, nu zero.
+    thinkingTokens: num(data.usageMetadata?.thoughtsTokenCount),
+    cachedTokens: num(data.usageMetadata?.cachedContentTokenCount),
     ...(truncated ? { truncated: true } : {}),
     ...(candidate.groundingMetadata ? { grounding: parseGrounding(candidate.groundingMetadata) } : {}),
   };

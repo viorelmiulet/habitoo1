@@ -69,8 +69,109 @@ export const HABI_MAX_TOOL_CALLS = 16;
 export const HABI_DEADLINE_MS = 75_000;
 /** Lungimea răspunsului, cu tot cu gândire: destul pentru o întrebare cu mai mulți pași. */
 export const HABI_MAX_OUTPUT_TOKENS = 8192;
-/** Nivelul de gândire al modelului standard pentru conversație. */
+/**
+ * Nivelul de gândire pentru pasul final al întrebărilor care compară, analizează un preț, combină mai multe surse sau
+ * propun o acțiune. Modelul standard (Gemini 3.5 Flash) acceptă `minimal`, `low`, `medium` și `high`.
+ */
 export const HABI_THINKING_LEVEL = "medium" as const;
+/** Nivelul redus: alegerea instrumentului și întrebările obișnuite (o căutare, o listă, o fișă). */
+export const HABI_THINKING_LIGHT = "low" as const;
+
+/** Instrumentele ale căror rezultate cer o analiză: preț și comparabile, potriviri, scoruri, verificări. */
+export const HABI_ANALYSIS_TOOLS: readonly string[] = [
+  "get_acp", "get_acp_history", "get_acp_report", "get_comparables", "match_client_to_properties", "get_agency_insight", "score_prospect", "validate_marketing_facts",
+];
+
+/** Din ce parte a agenției citește fiecare instrument; două părți diferite într-o întrebare = surse combinate. */
+const HABI_TOOL_SOURCE: Record<string, string> = {
+  find_properties: "anunturi", get_property_details: "anunturi", find_developments: "anunturi", get_property_portals: "portaluri",
+  search_crm_leads: "leaduri", get_crm_lead: "leaduri", get_crm_priorities: "leaduri", search_crm_contacts: "contacte", get_crm_contact: "contacte",
+  search_crm_requests: "cereri", match_client_to_properties: "potriviri", list_activities: "activitati", get_crm_activity_history: "activitati",
+  get_today_actions: "activitati", find_contracts: "contracte", get_report: "rapoarte", get_agency_insight: "rapoarte",
+  get_acp: "acp", get_acp_history: "acp", get_acp_report: "acp", get_comparables: "acp",
+  get_property_marketing_context: "marketing", get_property_media_context: "marketing", get_existing_listing_text: "marketing",
+  get_agency_branding_context: "marketing", validate_marketing_facts: "marketing",
+  search_prospects: "oportunitati", get_prospect: "oportunitati", get_prospect_duplicates: "oportunitati", score_prospect: "oportunitati",
+  list_prospecting_sources: "oportunitati", get_prospecting_run: "oportunitati", get_help: "ghiduri",
+};
+
+export type HabiThinkingLevel = typeof HABI_THINKING_LEVEL | typeof HABI_THINKING_LIGHT;
+
+/**
+ * Cât gândește modelul la apelul următor (HR1). Regula se uită numai la instrumentele chemate până acum și la
+ * rezultatul lor, niciodată la cuvintele din mesaj: fără niciun rezultat (alegerea instrumentului) și după o singură
+ * citire obișnuită, nivel redus; nivel mediu când întrebarea a propus o acțiune, a folosit un instrument de analiză,
+ * a citit din două părți diferite ale agenției sau a deschis două elemente de același fel (o comparație).
+ */
+export function habiThinkingLevel(calls: readonly { name: string; ok: boolean; arguments?: string; data?: unknown }[]): HabiThinkingLevel {
+  const done = calls.filter((call) => call.ok);
+  if (done.length === 0) return HABI_THINKING_LIGHT;
+  if (done.some((call) => (HABI_ACTION_TOOLS as readonly string[]).includes(call.name))) return HABI_THINKING_LEVEL;
+  if (done.some((call) => HABI_ANALYSIS_TOOLS.includes(call.name))) return HABI_THINKING_LEVEL;
+  // O listă oprită la limita ei poate fi incompletă: modelul cântărește dacă mai are de căutat.
+  if (done.some((call) => resultMayBeIncomplete(call.data, call.arguments))) return HABI_THINKING_LEVEL;
+  const sources = new Set(done.map((call) => HABI_TOOL_SOURCE[call.name] ?? call.name));
+  if (sources.size >= 2) return HABI_THINKING_LEVEL;
+  const detail = new Map<string, Set<string>>();
+  for (const call of done) {
+    if (!/^get_/.test(call.name)) continue;
+    const seen = detail.get(call.name) ?? new Set<string>();
+    seen.add(call.arguments ?? "");
+    detail.set(call.name, seen);
+  }
+  return [...detail.values()].some((seen) => seen.size >= 2) ? HABI_THINKING_LEVEL : HABI_THINKING_LIGHT;
+}
+
+/** Câte rânduri întoarce o căutare când nu i se cere altă limită. */
+const DEFAULT_LIST_LIMIT = 10;
+
+/** Rezultatul este o listă care a atins limita cerută, sau spune singur că are mai multe decât arată. */
+export function resultMayBeIncomplete(data: unknown, args?: string): boolean {
+  if (data === null || typeof data !== "object") return false;
+  const record = data as Record<string, unknown>;
+  if (typeof record["total"] === "number" && typeof record["shown"] === "number") return record["total"] > record["shown"];
+  const list = Array.isArray(data) ? data : Object.values(record).find((value) => Array.isArray(value));
+  if (!Array.isArray(list)) return false;
+  let limit = DEFAULT_LIST_LIMIT;
+  try {
+    const asked = (JSON.parse(args ?? "{}") as { limit?: unknown }).limit;
+    if (typeof asked === "number" && asked > 0) limit = asked;
+  } catch { /* argumente necitibile: rămâne limita obișnuită */ }
+  return list.length >= limit;
+}
+
+/** Câte citiri cerute în același răspuns al modelului rulează deodată. */
+export const HABI_PARALLEL_READS = 4;
+
+/**
+ * Butoanele de sugestii cu răspuns previzibil (HR1): datele se citesc direct, cu instrumentul butonului și cu
+ * drepturile utilizatorului, iar modelul este chemat o singură dată, pentru formulare. Butonul alege calea, nu textul.
+ */
+export const HABI_PRESETS = {
+  no_followup: { tool: "get_crm_priorities", arguments: { focus: "without_followup" } },
+  priorities: { tool: "get_crm_priorities", arguments: { focus: "priority", assignedToMe: true } },
+} as const satisfies Record<string, { tool: string; arguments: Record<string, unknown> }>;
+export type HabiPresetKey = keyof typeof HABI_PRESETS;
+export const HABI_PRESET_KEYS = Object.keys(HABI_PRESETS) as [HabiPresetKey, ...HabiPresetKey[]];
+
+/** Mesajul afișat în conversație pentru o întrebare al cărei răspuns nu a mai ajuns (cererea a fost întreruptă). */
+export const HABI_INTERRUPTED_MESSAGE = "Nu am apucat să răspund la această întrebare: cererea s-a întrerupt. Trimite-o din nou.";
+/** După cât timp fără răspuns o întrebare salvată este socotită întreruptă: peste bugetul de timp al unei întrebări. */
+export const HABI_INTERRUPTED_AFTER_MS = HABI_DEADLINE_MS + 45_000;
+
+/**
+ * Datele unui instrument, fără câmpurile goale: `null` și textul gol nu spun nimic modelului și ocupă loc în cerere.
+ * Listele, zero și `false` rămân, pentru că „niciun rezultat” și „nu” sunt răspunsuri.
+ */
+export function withoutEmptyFields<T>(data: T): T {
+  if (Array.isArray(data)) return data.map((item) => withoutEmptyFields(item)) as T;
+  if (data !== null && typeof data === "object") {
+    return Object.fromEntries(
+      Object.entries(data).filter(([, value]) => value !== null && value !== undefined && value !== "").map(([key, value]) => [key, withoutEmptyFields(value)]),
+    ) as T;
+  }
+  return data;
+}
 /** De câte ori se continuă un răspuns tăiat la limita de lungime. */
 export const HABI_MAX_CONTINUATIONS = 2;
 

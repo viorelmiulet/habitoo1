@@ -57,7 +57,7 @@ export async function runMobileHabiTurn(
     leadId: page.leadId,
     contactId: page.contactId,
     home: page.kind === "home",
-    shortcut: route.kind === "daily" ? "daily" : null,
+    shortcut: route.kind === "daily" ? "daily" : route.kind === "chat" ? (route.preset ?? null) : null,
   });
   const conversationId = response.conversationId ?? base.conversationId;
   if (response.status !== "ok") return { ...base, conversationId, error: response.message ?? CHAT_ERROR };

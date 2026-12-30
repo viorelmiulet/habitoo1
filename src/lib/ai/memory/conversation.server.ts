@@ -26,7 +26,13 @@ async function loadAdmin(): Promise<Admin> {
   return supabaseAdmin;
 }
 
-export type StoredAiMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: string; sources: AiSource[] };
+/**
+ * Marcajul din `context_used` al unui rând care nu este un răspuns, ci eroarea afișată în locul lui: utilizatorul îl
+ * vede în conversație, dar nu intră în istoricul trimis modelului și nu oprește reluarea aceleiași întrebări.
+ */
+export const AI_MESSAGE_FAILED = "error";
+
+export type StoredAiMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: string; sources: AiSource[]; failed?: boolean };
 
 const scopeOf = (actor: AiActor, conversationId: string | null) => ({ organizationId: actor.organizationId, userId: actor.userId, conversationId });
 
@@ -39,7 +45,7 @@ export async function loadConversationRows(
 ): Promise<StoredAiMessage[]> {
   const { data, error } = await admin
     .from("ai_messages")
-    .select("id,role,content,created_at,sources")
+    .select("id,role,content,created_at,sources,context_used")
     .eq("conversation_id", conversationId)
     .eq("organization_id", actor.organizationId)
     .order("created_at", { ascending: false })
@@ -54,7 +60,13 @@ export async function loadConversationRows(
     content: row.content,
     createdAt: row.created_at,
     sources: parseAiSources(row.sources),
+    ...(Array.isArray(row.context_used) && row.context_used.includes(AI_MESSAGE_FAILED) ? { failed: true } : {}),
   }));
+}
+
+/** Eroarea afișată în conversație în locul unui răspuns care nu a putut fi dat. `false` = nu s-a salvat. */
+export async function saveConversationFailure(admin: Admin, actor: AiActor, conversationId: string, message: string): Promise<boolean> {
+  return saveConversationMessage(admin, actor, conversationId, { role: "assistant", content: message, contextUsed: [AI_MESSAGE_FAILED] });
 }
 
 /** Conversația, numai dacă este a acestui utilizator, în agenția lui. */

@@ -192,13 +192,14 @@ describe("HA1: fiecare schimb se salvează și următoarea întrebare primește 
     const failed = await ask(AGENT, "Ce lead-uri am primit azi?");
     expect(failed.status).toBe("failed");
     const conversationId = failed.conversationId as string;
-    expect((await messages(conversationId)).map((m) => [m.role, m.content])).toEqual([["user", "Ce lead-uri am primit azi?"]]);
+    // HR1: întrebarea salvată nu rămâne singură; eroarea afișată stă după ea, în conversație.
+    expect((await messages(conversationId)).map((m) => [m.role, m.content])).toEqual([["user", "Ce lead-uri am primit azi?"], ["assistant", failed.message]]);
 
     ai.next = answerWith("Ai primit două lead-uri.");
     const retried = await ask(AGENT, "Ce lead-uri am primit azi?", conversationId);
     expect(retried).toMatchObject({ status: "ok", answer: "Ai primit două lead-uri." });
-    expect((await messages(conversationId)).map((m) => m.role)).toEqual(["user", "assistant"]);
-    // Întrebarea reluată ajunge o singură dată la model.
+    expect((await messages(conversationId)).map((m) => m.role)).toEqual(["user", "assistant", "assistant"]);
+    // Întrebarea reluată ajunge o singură dată la model, fără eroarea dinaintea ei.
     expect(lastCall().messages).toHaveLength(1);
   });
 

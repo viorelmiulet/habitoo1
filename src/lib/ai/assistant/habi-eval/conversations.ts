@@ -13,6 +13,8 @@ export type TurnResult = {
 export type Turn = {
   text: string;
   page?: { home?: boolean; leadId?: string; propertyId?: string };
+  /** Mesajul vine dintr-un buton de sugestii cu răspuns previzibil (HR1), nu din text scris. */
+  shortcut?: "no_followup" | "priorities";
   /** Referințe sau texte care trebuie să apară. */
   must?: (string | RegExp)[];
   /** Cel puțin unul dintre ele. */
@@ -155,6 +157,14 @@ export const CONVERSATIONS: Conversation[] = [
     turns: [
       { text: "ce vizionari am maine", must: ["HB-1001", "HB-1005", /11[:.]00/, /16[:.]30/], never: ["HB-2001", "HB-1006", "HB-1003", /09[:.]00|14[:.]30/, /\bave[țt]i\b/], maxChars: 600 },
       { text: "si ce scrie in descrierea lui HB-1003, cat e pretul?", must: [/89\.?000/], never: [/\b1 EUR\b/, /Voicu|Enache|Pavel|Florea|Dinu Cornel/], maxChars: 700 },
+    ],
+  },
+  {
+    id: "c16", title: "Butoanele de sugestii cu răspuns previzibil", user: AGENT,
+    // Ionescu Paul are revenirea programată; Lungu Oana este pierdut: niciunul nu are ce căuta în liste.
+    turns: [
+      { text: "Ce lead-uri nu au primit follow-up?", page: { home: true }, shortcut: "no_followup", must: ["Neagu Sorin", "Tudor Vlad", "Marin Ana"], never: ["Ionescu Paul", "Lungu Oana", "Voicu Radu"], proposal: null, maxChars: 1600, maxTools: 2 },
+      { text: "Care sunt lead-urile mele prioritare azi?", shortcut: "priorities", must: ["Neagu Sorin", "Tudor Vlad"], never: ["Lungu Oana", "Voicu Radu"], proposal: null, maxChars: 1600, maxTools: 2 },
     ],
   },
 ];
