@@ -14,6 +14,7 @@ import { portalsLabel, publicPortalEntries } from "@/lib/portals/integration-pag
 import type { PortalDefinition } from "@/lib/portals/registry";
 import { HomeHabi } from "./HomeHabi";
 import { HomeMobileApp } from "./HomeMobileApp";
+import { HomePortalBands } from "./HomePortalBands";
 import { HomeScreens } from "./HomeScreens";
 import { homeFaq, HOME_COVER, HOME_FUNCTIONS, HOME_HABI, HOME_STEPS } from "./home-content";
 
@@ -82,13 +83,7 @@ export function HomeContent({ dynamic }: { dynamic: PortalDefinition[] }) {
               <h2>O fișă, {portalsLabel(portals.length)}</h2>
               <p>Alegi unde apare anunțul. Când proprietatea se vinde, se retrage automat de pe portalurile care permit asta.</p>
             </div>
-            <ul className="sp-po">
-              {portals.map((portal) => (
-                <li key={portal.id}>
-                  {portal.slug ? <a href={`/integrari/${portal.slug}`}>{portal.name}</a> : <span>{portal.name}</span>}
-                </li>
-              ))}
-            </ul>
+            <HomePortalBands dynamic={dynamic} />
           </div>
         </section>
 

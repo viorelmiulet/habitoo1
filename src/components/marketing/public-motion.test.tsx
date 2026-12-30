@@ -77,7 +77,10 @@ describe("pagina principală la SSR", () => {
   });
 
   it("nu mai are demonstrațiile lungi, grila din fundal, fluxul de activitate sau cifrele care numără", () => {
-    for (const gone of ["hero-grid", "hero-ticker", "data-demo", "data-count-up", 'id="pe-telefon"', "marquee", "font-mono", "ds-eyebrow"]) expect(html, gone).not.toContain(gone);
+    for (const gone of ["hero-grid", "hero-ticker", "data-demo", "data-count-up", 'id="pe-telefon"', "font-mono", "ds-eyebrow"]) expect(html, gone).not.toContain(gone);
+    // PO1: caruselul de portaluri a revenit, o singură dată, în secțiunea portalurilor.
+    expect(html.match(/class="portal-bands"/g)).toHaveLength(1);
+    expect(html.match(/class="marquee( marquee--reverse)?"/g)).toHaveLength(2);
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
   });
 });

@@ -176,6 +176,14 @@ def page_markdown(slug: str, html: str, portals: str, slugs: set[str]) -> str:
     if slug == "home":
         # Lista de nume de pe prima pagină: rămân numai portalurile cu pagină în cod.
         out = ["\n".join(line for line in block.split("\n") if "](/integrari/" in line) if block.startswith("* [") and "](/integrari/" in block else block for block in out]
+        # Caruselul are două benzi, deci două liste una după alta: în text rămân o singură listă.
+        merged: list[str] = []
+        for block in out:
+            if merged and block.startswith("* [") and "](/integrari/" in block and merged[-1].startswith("* [") and "](/integrari/" in merged[-1]:
+                merged[-1] += "\n" + block
+            else:
+                merged.append(block)
+        out = merged
     text = "\n\n".join(out)
     text = text.replace(portals, "{{PORTALS_LABEL}}")
     if slug == "anunturi-proprietari":

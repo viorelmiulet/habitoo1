@@ -5,7 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", async (orig) => {
   const actual = await orig<typeof import("@tanstack/react-router")>();
-  const Link = ({ children, to, params: _p, search: _s, ...rest }: Record<string, unknown>) => <a href={String(to)} {...rest}>{children as never}</a>;
+  const Link = ({ children, to, params, search: _s, ...rest }: Record<string, unknown>) => (
+    <a href={String(to).replace(/\$(\w+)/g, (_m, key: string) => (params as Record<string, string> | undefined)?.[key] ?? "")} {...rest}>{children as never}</a>
+  );
   return { ...actual, Link };
 });
 vi.mock("@/components/marketing/CrmLink", () => ({ CrmLink: ({ children, to, className }: { children: unknown; to: string; className?: string }) => <a href={to} className={className}>{children as never}</a> }));
@@ -14,6 +16,7 @@ vi.mock("@/components/marketing/CookieConsent", () => ({ CookieConsent: () => nu
 vi.mock("@/lib/public-partners.functions", () => ({ getHasPublicPartners: () => Promise.resolve(true) }));
 
 import { HomeContent } from "@/components/marketing/home/HomeContent";
+import { homePortalPlates } from "@/components/marketing/home/HomePortalBands";
 import { HOME_DESCRIPTION, HOME_FAQ, HOME_FUNCTIONS, HOME_STEPS, HOME_TITLE, homeFaq } from "@/components/marketing/home/home-content";
 import { faqPageJsonLd } from "@/components/marketing/FaqSection";
 import { footerColumns, publicNav } from "@/components/marketing/public-nav";
@@ -79,7 +82,10 @@ describe("pagina principală (SSR)", () => {
 
   it("numele și numărul portalurilor vin din aceeași sursă ca pagina Integrări", () => {
     const band = between('id="portaluri"', "</section>");
-    const shown = [...band.matchAll(/<li>(?:<a [^>]*>|<span>)([^<]+)</g)].map((match) => (match[1] ?? "").replace(/&amp;/g, "&"));
+    // PO1: numele stau sub logo, în cele două benzi; copia repetată a benzii (aria-hidden) nu se numără.
+    const lists = [...band.matchAll(/<ul class="marquee__track">([\s\S]*?)<\/ul>/g)].map((match) => match[1] ?? "");
+    expect(lists).toHaveLength(2);
+    const shown = lists.flatMap((list) => [...list.matchAll(/<span class="ds-text-2[^"]*">([^<]+)<\/span>/g)].map((match) => (match[1] ?? "").replace(/&amp;/g, "&")));
     expect(shown).toEqual(publicPortalNames([]));
     expect(shown).toHaveLength(publicPortalCount([]));
     expect(plain(band)).toContain(`O fișă, ${portalsLabel(shown.length)}`);
@@ -87,7 +93,7 @@ describe("pagina principală (SSR)", () => {
     for (const entry of publicPortalEntries([])) {
       if (entry.slug) expect(integrationPageBySlug(entry.slug), entry.slug).not.toBeNull();
     }
-    expect(hrefs(band)).toEqual(publicPortalEntries([]).flatMap((entry) => (entry.slug ? [`/integrari/${entry.slug}`] : [])));
+    expect(hrefs(lists.join(""))).toEqual(publicPortalEntries([]).flatMap((entry) => (entry.slug ? [`/integrari/${entry.slug}`] : [])));
   });
 
   it("un portal adăugat din SuperAdmin intră și în număr, și în listă", () => {
@@ -152,8 +158,12 @@ describe("pagina principală (SSR)", () => {
 
   it("nu are nume de persoane, recenzii, note sau logouri de magazine", () => {
     const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
-    // Singurele imagini sunt capturile aplicației de telefon, făcute din interfață cu date de exemplu (SP4).
-    for (const [, src] of main.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)) expect(src).toMatch(/^\/assets\/site-shots\/tel[a-z-]*\.webp\?v=\d+$/);
+    // Singurele imagini sunt capturile aplicației de telefon, făcute din interfață cu date de exemplu (SP4), și logo-urile portalurilor din carusel (PO1).
+    const portalLogos = new Set(homePortalPlates([]).flatMap((entry) => (entry.logo ? [entry.logo] : [])));
+    expect(portalLogos.size).toBeGreaterThan(20);
+    for (const [, src] of main.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)) {
+      if (!portalLogos.has(src ?? "")) expect(src).toMatch(/^\/assets\/site-shots\/tel[a-z-]*\.webp\?v=\d+$/);
+    }
     expect(plain(main)).not.toMatch(/recenzi|stele|★|descărcări|clienți mulțumiți/i);
   });
 });
