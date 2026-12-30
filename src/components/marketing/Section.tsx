@@ -100,7 +100,7 @@ export function Section({
     <section
       id={id}
       className={cn(
-        "scroll-mt-24 py-16 sm:py-20 lg:py-28",
+        "scroll-mt-6 py-16 sm:py-20 lg:py-28",
         tone === "muted" && "border-y border-border bg-muted/40",
         tone === "navy" && "mk-navy-bg",
         className,

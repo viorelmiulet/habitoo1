@@ -1732,8 +1732,12 @@ html .mk-root .ds-btn-ghost:hover { border-color: var(--ds-line-strong); }
 .sp-gh:disabled { cursor: not-allowed; color: var(--sp-m); }
 .mk-root :is(.sp-gb, .sp-gh, .sp-navlink, .sp-th, .sp-logo, .sp-more, .sp-fg a, .sp-po a, .sp-seg button, .sp-faq summary):focus-visible { outline: 3px solid var(--sp-gold); outline-offset: 3px; }
 
-/* Antetul: bară simplă, lipită sus, ca în model. */
-.sp-head { position: sticky; top: env(safe-area-inset-top, 0); z-index: 40; border-bottom: 1px solid var(--sp-bl); background: var(--sp-b0); color: var(--sp-t); }
+/* Antetul: bară simplă, lipită sus, ca în model. HD1: `top: 0`, fără `env()` — pagina nu cere `viewport-fit=cover`,
+   deci începe oricum sub bara de stare; unde browserul raportează totuși acel spațiu, bara cobora degeaba peste text.
+   `--sp-head-h` este înălțimea ei reală (72 px + linia de jos): ancorele și elementele lipite se opresc sub ea. */
+:root { --sp-head-h: 73px; }
+html:has(.sp-head) { scroll-padding-top: var(--sp-head-h); }
+.sp-head { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid var(--sp-bl); background: var(--sp-b0); color: var(--sp-t); }
 .sp-head__in { display: flex; height: 72px; align-items: center; gap: 6px; }
 .sp-logo { display: flex; flex: none; align-items: center; margin-right: 18px; }
 .sp-nav { display: none; min-width: 0; flex: 1; gap: 2px; }
@@ -2074,7 +2078,7 @@ html .mk-root .ds-btn-ghost:hover { border-color: var(--ds-line-strong); }
 .sp-dz { columns: 2; column-gap: 56px; }
 .sp-dz article { break-inside: avoid; padding: 16px 0; border-bottom: 1px solid var(--sp-bl); }
 .sp-dz article[hidden] { display: none; }
-.mk-root .sp-page .sp-dz h2 { scroll-margin-top: 96px; font-size: 20px; letter-spacing: -0.025em; }
+.mk-root .sp-page .sp-dz h2 { scroll-margin-top: 23px; font-size: 20px; letter-spacing: -0.025em; }
 .sp-dz p { margin-top: 4px; color: var(--sp-m); font-size: 16px; }
 .sp-dz .sp-dz__link { margin-top: 8px; font-size: 15px; }
 .sp-dz__note, .sp-none { margin-top: 24px; color: var(--sp-m); font-size: 15px; }
@@ -2164,7 +2168,8 @@ html.public-dark .sp-oprice { color: var(--oprice-d, var(--sp-t)); }
 .sp-legal nav a { color: var(--sp-m); }
 .sp-legal nav a:hover { color: var(--sp-t); }
 .sp-legal > article { min-width: 0; max-width: 760px; }
-.sp-legal > article > section { scroll-margin-top: 96px; }
+.sp-legal > article > section { scroll-margin-top: 23px; }
+.sp-art :is(h2, h3)[id] { scroll-margin-top: 16px; }
 .sp-legal > article > section + section { margin-top: 44px; }
 .mk-root .sp-page .sp-legal article h2 { padding-bottom: 10px; border-bottom: 1px solid var(--sp-bl); font-size: 24px; letter-spacing: -0.025em; }
 .sp-legal__body { margin-top: 16px; color: var(--sp-m); font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
@@ -2248,6 +2253,10 @@ html.public-dark .mk-root .sp-phshot { background-image: var(--shot-d); }
 @keyframes sp-rise-solid { from { transform: translateY(34px); } }
 .sp-ph { position: absolute; bottom: -13%; left: 5%; width: 34%; height: auto; filter: drop-shadow(0 26px 30px #0009); animation: sp-rise-solid .8s .18s cubic-bezier(.2, 1.05, .4, 1) both; }
 .sp-cv--duo .sp-win { top: 9%; left: 22%; }
+/* HD1: captura platformei umple coperta până jos și când coperta e mai înaltă decât captura (pe telefon); fundalul
+   este `cover`, deci captura doar se taie la margine, nu se deformează. Procentele acoperă și colțurile rotunjite. */
+.sp-cv .sp-win { min-height: 89%; }
+.sp-cv--duo .sp-win { min-height: 93%; }
 .sp-cv--duo .sp-ph { top: 30%; bottom: auto; }
 .sp-cv--solo .sp-ph { top: 8%; bottom: auto; left: 24%; width: 52%; }
 /* Habi pe site: mereu cel standard (HB2), același desen ca în platformă; mișcarea vine din `.habi-svg`. */

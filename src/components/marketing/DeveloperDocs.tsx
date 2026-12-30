@@ -63,7 +63,7 @@ function Endpoint({path, method, operation}: {path: string; method: string; oper
   </article>;
 }
 function Section({id, title, children}: {id: string; title: string; children: ReactNode}) {
-  return <section id={id} className="min-w-0 scroll-mt-36 border-b border-border py-10 last:border-0 lg:scroll-mt-24"><h2 className="mb-5 text-2xl font-bold text-navy">{title}</h2><div className="min-w-0 space-y-5 leading-7">{children}</div></section>;
+  return <section id={id} className="min-w-0 scroll-mt-20 border-b border-border py-10 last:border-0 lg:scroll-mt-6"><h2 className="mb-5 text-2xl font-bold text-navy">{title}</h2><div className="min-w-0 space-y-5 leading-7">{children}</div></section>;
 }
 function Endpoints({match}: {match: (path: string) => boolean}) {
   return <div className="space-y-10">{operations.filter(o => match(o.path)).map(o => <Endpoint key={o.path + o.method} {...o} />)}</div>;
@@ -145,7 +145,7 @@ export function DeveloperDocs() {
   const feed = operations.find(o => o.path.endsWith("/properties"));
   const jump = (id: string) => {setActive(id); document.getElementById(id)?.scrollIntoView({behavior: "instant", block: "start"}); history.replaceState(null, "", `#${id}`);};
   return <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-    <div className="sticky top-16 z-30 -mx-4 border-b bg-background px-4 py-3 lg:hidden">
+    <div className="sticky top-[73px] z-30 -mx-4 border-b bg-background px-4 py-3 lg:hidden">
       <Select value={active} onValueChange={jump}><SelectTrigger aria-label="Secțiunea documentației" className="h-11 bg-card"><SelectValue /></SelectTrigger><SelectContent>{sections.map(([id, label]) => <SelectItem key={id} value={id}>{label}</SelectItem>)}</SelectContent></Select>
     </div>
     <div className="grid min-w-0 gap-10 lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-14">
