@@ -1,6 +1,7 @@
 /** NL1 — leagă lucrătorul de baza de date (rol de serviciu) și de trimiterea Mailgun existentă. */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getMailgunConfig, sendEmail } from "@/lib/mailgun.server";
+import { ANNOUNCEMENT_REPLY_TO } from "./content";
 import { runAnnouncementWorker, type AnnouncementRun, type ClaimedRecipient } from "./worker";
 
 export async function sendAnnouncementMail(m: { fromName: string; to: string; subject: string; html: string; text: string; headers: Record<string, string>; sendKey?: string }) {
@@ -8,7 +9,7 @@ export async function sendAnnouncementMail(m: { fromName: string; to: string; su
   if (!cfg) return { ok: false as const, error: "Serviciul de email nu este configurat." };
   return sendEmail({
     from: `${m.fromName} <${cfg.defaultFrom}>`, to: [m.to], subject: m.subject, html: m.html, text: m.text,
-    headers: m.headers, ...(m.sendKey ? { sendKey: m.sendKey } : {}),
+    headers: m.headers, replyTo: ANNOUNCEMENT_REPLY_TO, ...(m.sendKey ? { sendKey: m.sendKey } : {}),
   });
 }
 
@@ -21,9 +22,19 @@ export async function runAnnouncements(opts: { max?: number; budgetMs?: number }
       if (!r) return null;
       // NL2 — coperta și materialele se citesc separat, fără a schimba funcția de luare a destinatarilor.
       const { data: media, error: mediaError } = await supabaseAdmin.from("agency_announcements")
-        .select("cover_path, cover_alt, materials").eq("id", r.announcement_id).maybeSingle();
+        .select("cover_path, cover_alt, materials, sections").eq("id", r.announcement_id).maybeSingle();
       if (mediaError) throw new Error(mediaError.message);
-      return { ...r, cover_path: media?.cover_path ?? null, cover_alt: media?.cover_alt ?? null, materials: media?.materials ?? [] };
+      // NW1 — numele destinatarului se citește doar când newsletterul are secțiuni (pentru `{prenume}`).
+      const sections = media?.sections ?? [];
+      let fullName: string | null = null;
+      if (Array.isArray(sections) && sections.length) {
+        const { data: rec } = await supabaseAdmin.from("agency_announcement_recipients").select("user_id").eq("id", r.recipient_id).maybeSingle();
+        if (rec?.user_id) {
+          const { data: profile } = await supabaseAdmin.from("profiles").select("full_name").eq("id", rec.user_id).maybeSingle();
+          fullName = profile?.full_name ?? null;
+        }
+      }
+      return { ...r, cover_path: media?.cover_path ?? null, cover_alt: media?.cover_alt ?? null, materials: media?.materials ?? [], sections, full_name: fullName };
     },
     send: sendAnnouncementMail,
     result: async (id, r) => {

@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { ANNOUNCEMENT_CATEGORIES } from "./content";
+import { SECTION_LIMITS } from "./sections";
 import { assertSuperadmin, sendAnnouncementTestCore } from "./test-send";
 
 const contentSchema = z.object({
@@ -13,6 +14,7 @@ const contentSchema = z.object({
   buttonUrl: z.string().max(2000).nullable().optional(),
   coverPath: z.string().max(200).nullable().optional(),
   coverAlt: z.string().max(200).nullable().optional(),
+  sections: z.array(z.unknown()).max(SECTION_LIMITS.sections).nullable().optional(),
   materials: z.array(z.object({ path: z.string().max(200), name: z.string().max(200), mime: z.string().max(120), size: z.number().int().nonnegative() })).max(20).nullable().optional(),
 });
 
@@ -20,7 +22,9 @@ export const sendAnnouncementTest = createServerFn({ method: "POST" }).middlewar
   .inputValidator((input: unknown) => contentSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { sendAnnouncementMail } = await import("./worker.server");
-    return sendAnnouncementTestCore(data, context as never, sendAnnouncementMail);
+    // Numele celui care apasă, pentru `{prenume}`; lipsa lui nu oprește testul.
+    const { data: profile } = await context.supabase.from("profiles").select("full_name").eq("id", context.userId).maybeSingle();
+    return sendAnnouncementTestCore(data, context as never, sendAnnouncementMail, profile?.full_name ?? null);
   });
 
 /** Pornește trimiterea (regulile sunt în baza de date) și trimite imediat primul lot; restul pleacă în fundal. */

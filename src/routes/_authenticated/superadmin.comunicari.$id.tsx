@@ -29,6 +29,7 @@ import {
   announcementFileError, announcementFileMime, announcementMediaPath, announcementMediaUrl, formatBytes, materialTypeLabel,
   parseAnnouncementMaterials, type AnnouncementFileKind, type AnnouncementMaterial,
 } from "@/lib/announcements/media";
+import { parseAnnouncementSections } from "@/lib/announcements/sections";
 import { kickAnnouncements, sendAnnouncementTest, startAnnouncement } from "@/lib/announcements/announcements.functions";
 
 export const Route = createFileRoute("/_authenticated/superadmin/comunicari/$id")({
@@ -107,7 +108,7 @@ async function removeUnusedFiles(announcementId: string, keep: string[]) {
 }
 
 function EmailPreview({ row }: { row: AnnouncementContent }) {
-  const html = useMemo(() => renderAnnouncementEmail({ ...row, subject: row.subject || "Subiectul comunicării" }, { token: PREVIEW_TOKEN, mediaBase: mediaBase() }).html, [row]);
+  const html = useMemo(() => renderAnnouncementEmail({ ...row, subject: row.subject || "Subiectul comunicării" }, { token: PREVIEW_TOKEN, mediaBase: mediaBase(), firstName: "Ana" }).html, [row]);
   return (
     <div>
       <p className="mb-2 text-sm font-medium">Previzualizare email</p>
@@ -155,6 +156,8 @@ function DraftEditor({ row, onChanged, onDeleted }: { row: Row; onChanged: () =>
   const content: AnnouncementContent = {
     category: d.category, subject: d.subject, body: d.body, buttonLabel: d.buttonLabel || null, buttonUrl: d.buttonUrl || null,
     coverPath: d.coverPath || null, coverAlt: d.coverAlt || null, materials: d.materials,
+    // NW1 — secțiunile salvate se păstrează și se văd în previzualizare; editorul lor vine separat.
+    sections: parseAnnouncementSections(row.sections),
   };
   const errors = announcementErrors(content);
   if (!d.allAgencies && d.organizationIds.length === 0) errors.push("Alege cel puțin o agenție.");

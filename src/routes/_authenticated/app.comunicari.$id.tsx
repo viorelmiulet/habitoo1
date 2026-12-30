@@ -15,7 +15,7 @@ export const Route = createFileRoute("/_authenticated/app/comunicari/$id")({
   component: AnnouncementPage,
 });
 
-type Row = { category: string; subject: string; body: string; button_label: string | null; button_url: string | null; sent_at: string | null; cover_path?: string | null; cover_alt?: string | null; materials?: unknown };
+type Row = { category: string; subject: string; body: string; button_label: string | null; button_url: string | null; sent_at: string | null; cover_path?: string | null; cover_alt?: string | null; materials?: unknown; sections?: unknown };
 
 function AnnouncementPage() {
   const { id } = Route.useParams();
@@ -39,7 +39,7 @@ function AnnouncementPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader title={a.subject} eyebrow={`${categoryLabel(a.category)} · Habitoo`} description={a.sent_at ? formatBucharest(a.sent_at) : undefined} backTo="/app" backLabel="Acasă" />
-      {/* Textul este scăpat integral; doar titluri, liste, bold, linkuri http(s), imaginile și materialele comunicării sunt produse. */}
+      {/* Textul este scăpat integral; doar titluri, liste, bold, linkuri http(s), imaginile, materialele și secțiunile comunicării sunt produse. */}
       <article className="rounded-xl border border-border bg-card p-6 text-foreground" dangerouslySetInnerHTML={{ __html: announcementArticleHtml(content, { inheritColors: true, mediaBase }) }} />
       {button ? <Button asChild><a href={button.url} target="_blank" rel="noopener noreferrer">{button.label}<ExternalLink className="size-4" /></a></Button> : null}
     </div>

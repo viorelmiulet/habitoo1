@@ -42,7 +42,7 @@ create function is_superadmin() returns boolean language sql stable security def
   await db.exec(`create schema storage; create table storage.objects(id uuid primary key default gen_random_uuid(), bucket_id text not null, name text not null);
 alter table storage.objects enable row level security; grant usage on schema storage to authenticated, anon;
 grant select, insert, update, delete on storage.objects to authenticated, anon;`);
-  for (const f of ["0409_nl1_agency_announcements.sql", "0410_nl1_agency_announcement_list.sql", "0411_nl1_agency_announcement_audience_trim.sql", "0412_nl1_agency_announcement_audience_all_but_cancelled.sql", "0413_nl1_agency_announcement_audience_no_manual_suspended.sql", "0414_nl2_agency_announcement_media.sql"])
+  for (const f of ["0409_nl1_agency_announcements.sql", "0410_nl1_agency_announcement_list.sql", "0411_nl1_agency_announcement_audience_trim.sql", "0412_nl1_agency_announcement_audience_all_but_cancelled.sql", "0413_nl1_agency_announcement_audience_no_manual_suspended.sql", "0414_nl2_agency_announcement_media.sql", "0465_nw1_announcement_sections.sql"])
     await db.exec(readFileSync(`drizzle/migrations/${f}`, "utf8").replaceAll("--> statement-breakpoint", ""));
 });
 afterAll(async () => db.close());
@@ -312,5 +312,42 @@ describe("NL2 — fișierele comunicărilor", () => {
     await as(null);
     expect(mine).toMatchObject({ cover_path: file(d), cover_alt: "Echipa Habitoo" });
     expect(mine.materials).toHaveLength(5);
+  });
+});
+
+describe("NW1 — secțiunile, verificate și în baza de date", () => {
+  const set = async (id: string, sections: unknown) => db.query("update agency_announcements set sections = $1::jsonb where id = $2", [JSON.stringify(sections), id]);
+  it("acceptă o listă corectă și respinge ce respinge și editorul", async () => {
+    const { announcementSectionErrors } = await import("./sections");
+    const id = await draft();
+    const img = `${id}/${"a".repeat(32)}-plan.png`;
+    const good = [
+      { type: "titlu", label: "Funcții noi", title: "Exemplu 2.0", subtitle: "", habi: true }, { type: "text", text: "Bună, {prenume}," },
+      { type: "lista", rows: [{ icon: "hom", title: "Design nou", text: "" }] }, { type: "imagine", path: img, alt: "Plan" },
+      { type: "buton", label: "Vezi", url: "https://example.com/x" }, { type: "fisiere", files: [{ path: `${id}/${"b".repeat(32)}-ghid.pdf`, name: "Ghid.pdf", mime: "application/pdf", size: 1000 }] },
+    ];
+    expect(announcementSectionErrors(good, id)).toEqual([]);
+    await set(id, good);
+    const bad: unknown[] = [
+      {}, [{ type: "video" }], [{ type: "text", text: "x" }, { type: "titlu", title: "y" }], [{ type: "titlu", title: "x".repeat(81) }], [{ type: "text", text: " " }],
+      [{ type: "lista", rows: [] }], [{ type: "lista", rows: [{ icon: "zzz", title: "x" }] }], [{ type: "buton", label: "x", url: "http://example.com" }],
+      [{ type: "imagine", path: img.replace(id, "99999999-2222-4333-8444-555555555555"), alt: "x" }], [{ type: "imagine", path: img, alt: "" }],
+      [{ type: "fisiere", files: [] }], Array.from({ length: 13 }, () => ({ type: "text", text: "x" })),
+    ];
+    for (const b of bad) {
+      expect(announcementSectionErrors(b, id).length, JSON.stringify(b).slice(0, 60)).toBeGreaterThan(0);
+      await expect(set(id, b), JSON.stringify(b).slice(0, 60)).rejects.toThrow(/agency_announcements_sections_ok/);
+    }
+  });
+  it("destinatarul își citește secțiunile, iar o comunicare veche rămâne cu lista goală", async () => {
+    const id = await draft({ in_app: true });
+    expect((await rows<{ sections: unknown }>("select sections from agency_announcements where id = $1", [id]))[0]!.sections).toEqual([]);
+    await db.query("update agency_announcements set sections = $1::jsonb where id = $2", [JSON.stringify([{ type: "text", text: "Salut" }]), id]);
+    await send(id);
+    await as(ADMIN_A);
+    const mine = (await rows<{ m: { sections: unknown; body: string } | null }>("select agency_announcement_for_me($1) m", [id]))[0]!.m;
+    await as(null);
+    expect(mine?.sections).toEqual([{ type: "text", text: "Salut" }]);
+    expect(mine?.body).toBe("Text");
   });
 });

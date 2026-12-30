@@ -1052,6 +1052,7 @@ export type Database = {
           materials: NonNullable<Json>
           organization_ids: string[] | null
           scheduled_at: string | null
+          sections: NonNullable<Json>
           started_at: string | null
           status: string
           subject: string
@@ -1074,6 +1075,7 @@ export type Database = {
           materials?: NonNullable<Json>
           organization_ids?: string[] | null
           scheduled_at?: string | null
+          sections?: NonNullable<Json>
           started_at?: string | null
           status?: string
           subject?: string
@@ -1095,6 +1097,7 @@ export type Database = {
           materials?: NonNullable<Json>
           organization_ids?: string[] | null
           scheduled_at?: string | null
+          sections?: NonNullable<Json>
           started_at?: string | null
           status?: string
           subject?: string
@@ -16280,7 +16283,15 @@ export type Database = {
         Args: { _at: string; _id: string }
         Returns: undefined
       }
+      agency_announcement_sections_ok: {
+        Args: { _id: string; _s: Json }
+        Returns: boolean
+      }
       agency_announcement_send: { Args: { _id: string }; Returns: Json }
+      agency_announcement_text_ok: {
+        Args: { _max: number; _min: number; _v: Json }
+        Returns: boolean
+      }
       agency_announcement_unsubscribe: {
         Args: { _subscribe?: boolean; _token: string }
         Returns: boolean

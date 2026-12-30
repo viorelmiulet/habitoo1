@@ -1,3 +1,9 @@
+## MU1 — Muse (Meta) ca furnizor de text
+- [ ] Documentația Meta citită; provider `muse.server.ts`; numai modele Standard; contractele și actele mereu pe Gemini, într-un singur loc.
+- [ ] SuperAdmin → Modele AI: alegere furnizor, model, starea cheii, „Testează”, audit; migrare cu coloane noi (implicit Gemini).
+- [ ] Rezervă pe Gemini, conversații continuate, inventarul funcțiilor AI, `docs/ai/architecture.md`, teste fără apeluri reale.
+- [ ] Cheia `META_MODEL_API_KEY`: o adaugă proprietarul în Project Settings → Secrets; Muse rămâne oprit.
+
 ## WhatsApp — Invalid App ID
 - [x] META_APP_ID absent; ID WhatsApp fix pe client/server, SDK unic și init înainte de login; 18 teste exclusiv noi/modificate trec, fără publicare.
 - [x] Verificare separată pe domeniul CRM cu SDK Meta real: autentificarea se deschide cu ID-urile cerute, fără Invalid App ID.
