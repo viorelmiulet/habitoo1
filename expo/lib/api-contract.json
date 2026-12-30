@@ -33439,7 +33439,7 @@
     "src/lib/ai/credits/credits.ts": "sha256:0b627e465d477a07f30ab4a6fee030aaf03ca8765912592b438da92a994a63c4",
     "src/lib/ai/description/generate.server.ts": "sha256:253a0226977b69100fffb7252b3c6110896891fce30186aaad889ffc44983123",
     "src/lib/ai/description/schema.ts": "sha256:198a41ac124b8f57d5c9c7b60ecf6633c6f64f213fe61480015499a45e6eb32c",
-    "src/lib/ai/features/features.server.ts": "sha256:6ff23dfc324ddb1355e8aa27aebb66398977f2d75c1a4a830aaa85d97282d142",
+    "src/lib/ai/features/features.server.ts": "sha256:811854a0dbc1edc26579095f7152104dc00ed7ab752da431b52e810d2cb2cdba",
     "src/lib/ai/lead-assist/deps.server.ts": "sha256:cb0d2c37ba4fdd6826c6a37fd9720cde80cc0ff95eb2d92b1668adb609424f22",
     "src/lib/ai/lead-assist/manual.server.ts": "sha256:b81b635a259222e9529c71167a7182eb5c4de1c1f9a7e85f496a8d47a0779d21",
     "src/lib/ai/lead-assist/process.server.ts": "sha256:a4767861a18b9d94a65c9a84cd810e5a9dfdb9a602b9269dbaffa54f1210367d",
