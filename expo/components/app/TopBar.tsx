@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useContext } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { HabiTile } from "@/components/app/Habi";
 import { HeaderIcon } from "@/components/app/HomeIcon";
 import { Icon, type IconName } from "@/components/app/Icon";
 import { Text } from "@/components/ui/Text";
@@ -44,7 +45,7 @@ export function TopBar({ backLabel = "Înapoi", flush, icon, title, trailing, co
           </View>
           {compact ? null : (
             <View className="mt-[10px] flex-row items-center gap-[14px]">
-              <HeaderIcon id={art} />
+              {icon === "habi" ? <HabiTile /> : <HeaderIcon id={art} />}
               <Text accessibilityRole="header" className="flex-1 font-mx tracking-[-0.55px] text-[22px] leading-[25.3px] text-foreground">
                 {title}
               </Text>

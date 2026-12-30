@@ -212,6 +212,7 @@ import { Route as ApiPublicMobileFloorPlansRouteImport } from './routes/api/publ
 import { Route as ApiPublicMobileGoalsRouteImport } from './routes/api/public/mobile/goals'
 import { Route as ApiPublicMobileGoogleSignInRouteImport } from './routes/api/public/mobile/google-sign-in'
 import { Route as ApiPublicMobileHabiRouteImport } from './routes/api/public/mobile/habi'
+import { Route as ApiPublicMobileHabiLookRouteImport } from './routes/api/public/mobile/habi-look'
 import { Route as ApiPublicMobileInboxCountsRouteImport } from './routes/api/public/mobile/inbox-counts'
 import { Route as ApiPublicMobileLeadsRouteImport } from './routes/api/public/mobile/leads'
 import { Route as ApiPublicMobileLinksRouteImport } from './routes/api/public/mobile/links'
@@ -1558,6 +1559,11 @@ const ApiPublicMobileGoogleSignInRoute =
 const ApiPublicMobileHabiRoute = ApiPublicMobileHabiRouteImport.update({
   id: '/api/public/mobile/habi',
   path: '/api/public/mobile/habi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMobileHabiLookRoute = ApiPublicMobileHabiLookRouteImport.update({
+  id: '/api/public/mobile/habi-look',
+  path: '/api/public/mobile/habi-look',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicMobileInboxCountsRoute =
@@ -3039,6 +3045,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/goals': typeof ApiPublicMobileGoalsRoute
   '/api/public/mobile/google-sign-in': typeof ApiPublicMobileGoogleSignInRoute
   '/api/public/mobile/habi': typeof ApiPublicMobileHabiRouteWithChildren
+  '/api/public/mobile/habi-look': typeof ApiPublicMobileHabiLookRoute
   '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
   '/api/public/mobile/leads': typeof ApiPublicMobileLeadsRouteWithChildren
   '/api/public/mobile/links': typeof ApiPublicMobileLinksRoute
@@ -3459,6 +3466,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/goals': typeof ApiPublicMobileGoalsRoute
   '/api/public/mobile/google-sign-in': typeof ApiPublicMobileGoogleSignInRoute
   '/api/public/mobile/habi': typeof ApiPublicMobileHabiRouteWithChildren
+  '/api/public/mobile/habi-look': typeof ApiPublicMobileHabiLookRoute
   '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
   '/api/public/mobile/leads': typeof ApiPublicMobileLeadsRouteWithChildren
   '/api/public/mobile/links': typeof ApiPublicMobileLinksRoute
@@ -3885,6 +3893,7 @@ export interface FileRoutesById {
   '/api/public/mobile/goals': typeof ApiPublicMobileGoalsRoute
   '/api/public/mobile/google-sign-in': typeof ApiPublicMobileGoogleSignInRoute
   '/api/public/mobile/habi': typeof ApiPublicMobileHabiRouteWithChildren
+  '/api/public/mobile/habi-look': typeof ApiPublicMobileHabiLookRoute
   '/api/public/mobile/inbox-counts': typeof ApiPublicMobileInboxCountsRoute
   '/api/public/mobile/leads': typeof ApiPublicMobileLeadsRouteWithChildren
   '/api/public/mobile/links': typeof ApiPublicMobileLinksRoute
@@ -4311,6 +4320,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/goals'
     | '/api/public/mobile/google-sign-in'
     | '/api/public/mobile/habi'
+    | '/api/public/mobile/habi-look'
     | '/api/public/mobile/inbox-counts'
     | '/api/public/mobile/leads'
     | '/api/public/mobile/links'
@@ -4731,6 +4741,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/goals'
     | '/api/public/mobile/google-sign-in'
     | '/api/public/mobile/habi'
+    | '/api/public/mobile/habi-look'
     | '/api/public/mobile/inbox-counts'
     | '/api/public/mobile/leads'
     | '/api/public/mobile/links'
@@ -5156,6 +5167,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/goals'
     | '/api/public/mobile/google-sign-in'
     | '/api/public/mobile/habi'
+    | '/api/public/mobile/habi-look'
     | '/api/public/mobile/inbox-counts'
     | '/api/public/mobile/leads'
     | '/api/public/mobile/links'
@@ -5511,6 +5523,7 @@ export interface RootRouteChildren {
   ApiPublicMobileGoalsRoute: typeof ApiPublicMobileGoalsRoute
   ApiPublicMobileGoogleSignInRoute: typeof ApiPublicMobileGoogleSignInRoute
   ApiPublicMobileHabiRoute: typeof ApiPublicMobileHabiRouteWithChildren
+  ApiPublicMobileHabiLookRoute: typeof ApiPublicMobileHabiLookRoute
   ApiPublicMobileInboxCountsRoute: typeof ApiPublicMobileInboxCountsRoute
   ApiPublicMobileLeadsRoute: typeof ApiPublicMobileLeadsRouteWithChildren
   ApiPublicMobileLinksRoute: typeof ApiPublicMobileLinksRoute
@@ -7036,6 +7049,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/mobile/habi'
       fullPath: '/api/public/mobile/habi'
       preLoaderRoute: typeof ApiPublicMobileHabiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/habi-look': {
+      id: '/api/public/mobile/habi-look'
+      path: '/api/public/mobile/habi-look'
+      fullPath: '/api/public/mobile/habi-look'
+      preLoaderRoute: typeof ApiPublicMobileHabiLookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/mobile/inbox-counts': {
@@ -9981,6 +10001,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileGoalsRoute: ApiPublicMobileGoalsRoute,
   ApiPublicMobileGoogleSignInRoute: ApiPublicMobileGoogleSignInRoute,
   ApiPublicMobileHabiRoute: ApiPublicMobileHabiRouteWithChildren,
+  ApiPublicMobileHabiLookRoute: ApiPublicMobileHabiLookRoute,
   ApiPublicMobileInboxCountsRoute: ApiPublicMobileInboxCountsRoute,
   ApiPublicMobileLeadsRoute: ApiPublicMobileLeadsRouteWithChildren,
   ApiPublicMobileLinksRoute: ApiPublicMobileLinksRoute,

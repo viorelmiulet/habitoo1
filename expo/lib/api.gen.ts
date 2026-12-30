@@ -3283,6 +3283,12 @@ export interface GetMobileProfileOutput {
   isAdmin: boolean;
   isPlatformAdmin?: boolean;
   hasAgency?: boolean;
+  habi?: {
+    m: string;
+    c: string;
+    f: string;
+    asked: boolean;
+  };
 }
 /** Agentul autentificat și agenția lui. */
 export function getMobileProfile(): Promise<GetMobileProfileOutput> {
@@ -5729,6 +5735,24 @@ export interface SaveMobileGoalOutput {
 /** Creează sau modifică un obiectiv; doar administratorul agenției. Aceeași cheie trimisă de două ori nu creează două obiective. */
 export function saveMobileGoal(input: SaveMobileGoalInput): Promise<SaveMobileGoalOutput> {
   return api.post<SaveMobileGoalOutput>(`/api/public/mobile/goals`, input);
+}
+
+export interface SaveMobileHabiLookInput {
+  kind: "look" | "standard" | "later";
+  m?: "cls" | "cas" | "blc" | "rot" | "pis" | "ast";
+  c?: "aur" | "vio" | "alb" | "tur" | "ver" | "cor" | "roz" | "gri";
+  f?: "d" | "l";
+  first?: boolean;
+}
+export interface SaveMobileHabiLookOutput {
+  m: string;
+  c: string;
+  f: string;
+  asked: boolean;
+}
+/** Salvează cum arată Habi pentru utilizatorul conectat: o alegere din listă, standard sau „mai târziu”. */
+export function saveMobileHabiLook(input: SaveMobileHabiLookInput): Promise<SaveMobileHabiLookOutput> {
+  return api.post<SaveMobileHabiLookOutput>(`/api/public/mobile/habi-look`, input);
 }
 
 export interface SaveMobilePropertyTextsInput {

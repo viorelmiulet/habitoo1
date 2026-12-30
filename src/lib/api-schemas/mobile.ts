@@ -3,6 +3,7 @@ import { z } from "zod/v4";
 
 import { NOTIFICATION_FILTERS, PORTAL_DAY_KINDS } from "@/lib/mobile-inbox";
 import { NOTIFICATION_TONES } from "@/lib/notification-display";
+import { MobileHabi } from "@/lib/api-schemas/mobile-habi-look";
 
 export const MOBILE_PAGE_SIZE = 30;
 
@@ -22,6 +23,8 @@ export const MobileProfile = z.object({
   isPlatformAdmin: z.boolean().optional(),
   /** Contul aparține unei agenții; un administrator de platformă cu agenție poate trece la ea din meniul contului. */
   hasAgency: z.boolean().optional(),
+  /** Cum arată Habi pentru acest utilizator (HB3). Lipsește la un server mai vechi sau când nu a putut fi citit: Habi standard. */
+  habi: MobileHabi.optional(),
 });
 
 export const PropertySummary = z.object({

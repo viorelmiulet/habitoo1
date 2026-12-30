@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { MyHabi } from "@/components/app/Habi";
 import { LoadError } from "@/components/app/LoadError";
 import { SectionTitle } from "@/components/app/SectionTitle";
 import { SkeletonRows } from "@/components/app/Skeleton";
@@ -15,6 +16,7 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { answered, approvalAfter, asked, changeLine, HABI_MAX_TEXT, type HabiApproval, habiContext, habiHeaderCompact, type HabiHistory, type HabiMessage, type HabiStart } from "@/lib/habi";
 import { dayAndMonth } from "@/lib/calendar-ro";
+import { celebrateHabi } from "@/lib/habi-look-store";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { problemText, useStore } from "@/lib/store";
@@ -94,6 +96,8 @@ export default function HabiScreen() {
         setMessages((before) => answered(before, result));
         // A refused decision leaves the proposal on screen, to be tried again.
         if (!result.error || result.entries.length > 0) setApproval(result.approval);
+        // An approved action that went through: Habi is glad once.
+        if (approved && !result.error) celebrateHabi();
       })
       .catch((error: unknown) => setMessages((before) => answered(before, { entries: [], error: problemText(error, "Decizia nu a putut fi trimisă. Verifică internetul și încearcă din nou.") })))
       .finally(() => setBusy(null));
@@ -206,9 +210,19 @@ export default function HabiScreen() {
             keyExtractor={(m) => m.id}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: space.margin, paddingVertical: space.item, gap: space.stack }]}
-            ListHeaderComponent={busy === "send" ? <View className="h-[44px] w-[96px] rounded-card bg-muted" accessibilityLabel="Habi scrie" /> : undefined}
+            ListHeaderComponent={
+              busy === "send" ? (
+                <View accessible accessibilityLabel="Habi scrie" className="flex-row items-center gap-[8px]">
+                  <MyHabi state="think" width={48} />
+                  <View className="h-[44px] w-[96px] rounded-card bg-muted" />
+                </View>
+              ) : undefined
+            }
             ListEmptyComponent={
               <View className="flex-1 justify-end gap-item">
+                <View className="items-center">
+                  <MyHabi full state="hi" width={96} />
+                </View>
                 <Text variant="caption" className="text-[15px] leading-[20px]">
                   Întreabă despre lead-urile, clienții și proprietățile tale. Când propune o schimbare, nu se întâmplă nimic până nu o aprobi.
                 </Text>

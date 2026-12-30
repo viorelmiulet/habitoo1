@@ -23,6 +23,8 @@ import { useWorkspace } from "@/lib/use-workspace";
 import { canSwitchWorkspace, switchRow } from "@/lib/workspace";
 import { setWorkspaceChoice } from "@/lib/workspace-store";
 import { useThemeColors } from "@/lib/theme";
+import { HABI_MINE, habiLookName } from "@/lib/habi-look";
+import { useMyHabi } from "@/lib/habi-look-store";
 
 /** A small name above a group, as the model writes them. */
 function GroupLabel({ children }: { children: string }) {
@@ -51,6 +53,8 @@ export default function AccountScreen() {
     store.reload();
     router.dismissTo("/");
   };
+  // „Asistentul meu”: for an agency account, once the CRM has told the phone about the choice.
+  const habi = useMyHabi(profile?.userId);
   const native = Platform.OS === "ios" || Platform.OS === "android";
   const reminders = remindersPlate(remindersView({ wanted: useRemindersWanted(), native, permission: useReminderPermission() }), native);
 
@@ -113,6 +117,12 @@ export default function AccountScreen() {
             {passing ? (
               <>
                 <SettingRow icon="building" label={passing.label} said={passing.said} onPress={pass} />
+                <View className="ml-[48px] h-[1px] bg-border" />
+              </>
+            ) : null}
+            {workspace === "agency" && habi.known ? (
+              <>
+                <SettingRow icon="sparkles" label={HABI_MINE} value={habiLookName(habi.look)} onPress={() => router.push("/my-habi")} />
                 <View className="ml-[48px] h-[1px] bg-border" />
               </>
             ) : null}

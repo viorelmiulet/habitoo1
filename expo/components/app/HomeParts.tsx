@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Pressable, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 
+import { HabiTile } from "@/components/app/Habi";
 import { HomeIcon, useIconClock } from "@/components/app/HomeIcon";
 import { Icon } from "@/components/app/Icon";
 import { Text } from "@/components/ui/Text";
@@ -119,7 +120,8 @@ export function GridCell({ iconKey, label, name, width, enter, link, onPress }: 
         }}
         className="min-h-[44px] items-center gap-[7px]"
       >
-        <Animated.View style={press}>{art ? <HomeIcon id={art} clock={clock} /> : null}</Animated.View>
+        {/* „Habi” shows the account's own Habi, in the same square as the other tiles. */}
+        <Animated.View style={press}>{iconKey === "habi" ? <HabiTile /> : art ? <HomeIcon id={art} clock={clock} /> : null}</Animated.View>
         <Text className="self-stretch text-center font-mb text-[12px] leading-[14.39px] text-foreground">{label}</Text>
       </Pressable>
     </Animated.View>

@@ -15,6 +15,7 @@ import { LovablePreviewTextSelection } from "../components/lovable-preview-text-
 import { LovableSimulatorGuard } from "../components/lovable-simulator-guard";
 import { platformStackOptions } from "../components/native/stackOptions";
 import { LovableApiGate } from "../components/lovable-api-gate";
+import { ChooseHabiGate } from "../components/app/ChooseHabi";
 import { RoleGate } from "../components/app/RoleGate";
 import { ViewingReminders } from "../components/app/ViewingReminders";
 import { OSBridge } from "../components/os/OSBridge";
@@ -26,6 +27,7 @@ import { useSignInGate } from "../lib/sign-in-gate";
 import { StoreProvider } from "../lib/store";
 import { useSession } from "../lib/supabase-auth";
 import { FONT_WAIT_MS, fontsSettled } from "../lib/font-gate";
+import { useHabiReady } from "../lib/habi-look-store";
 import { font, fontFiles, navigationThemes, useAppColorScheme, useThemeColors } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 
@@ -90,6 +92,8 @@ export default function RootLayout() {
   // The saved choice of light, dark or the phone's setting (lib/appearance-store.ts) seeds NativeWind's store,
   // on web too, where nothing reads app.json's userInterfaceStyle.
   const appearanceReady = useAppearanceReady();
+  // The kept choice of Habi is read before the first frame, so the gold one never shows first.
+  const habiReady = useHabiReady();
 
   useLayoutEffect(() => {
     // NativeWind's web store follows the OS while unpinned but only toggles <html>'s `dark` class from set().
@@ -104,7 +108,7 @@ export default function RootLayout() {
   }, [colors.background]);
 
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
-  if (!entranceReady || !appearanceReady || !fontsReady || sessionLoading || !signInGate.ready) return null;
+  if (!entranceReady || !appearanceReady || !habiReady || !fontsReady || sessionLoading || !signInGate.ready) return null;
 
   return (
     // Native gesture components need this root, and Expo Router does not provide it.
@@ -141,6 +145,7 @@ export default function RootLayout() {
                         <Stack.Screen name="lead/[id]" options={{ title: "Lead" }} />
                         <Stack.Screen name="account" options={{ title: "Cont" }} />
                         <Stack.Screen name="notification-settings" options={{ title: "Setări notificări" }} />
+                        <Stack.Screen name="my-habi" options={{ title: "Asistentul meu" }} />
                         <Stack.Screen name="contact/[id]" options={{ headerShown: true, title: "" }} />
                         <Stack.Screen name="request/[id]" options={{ headerShown: true, title: "" }} />
                         <Stack.Screen name="contact-form" options={{ headerShown: true, title: "Contact" }} />
@@ -230,6 +235,8 @@ export default function RootLayout() {
                       {/* Linkul „Înapoi în aplicație” de pe pagina Habitoo: schimbă codul pe sesiune și iese. */}
                       <Stack.Screen name="google-return" />
                     </Stack>
+                    {/* „Alege-ți asistentul”, once per account, over Acasă; real accounts only. */}
+                    <ChooseHabiGate signedIn={signedIn} />
                     {/* In front of every screen until the CRM has said whether this is an agency account or the platform administrator. */}
                     <RoleGate signedIn={signedIn} />
                   </ExpandHost>
