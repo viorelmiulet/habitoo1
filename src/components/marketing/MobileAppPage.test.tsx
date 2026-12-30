@@ -22,6 +22,7 @@ import { featureEntryByKey, featurePageBySlug } from "@/lib/marketing/feature-pa
 import { isMarketingPath } from "@/lib/marketing/public-http";
 import { Route } from "@/routes/aplicatie-mobila";
 import { MobileAppPage } from "./MobileAppPage";
+import { STORE_BADGE_HEIGHT, STORE_BADGES } from "./store-badges";
 import {
   ANDROID_APP_NAME, ANDROID_APP_URL, MOBILE_APP_DESCRIPTION, MOBILE_APP_META_TITLE, MOBILE_APP_PATH, MOBILE_APP_TITLE,
   mobileAppFaq, mobileAppFeatures, mobileAppShotAlts, mobileAppSteps,
@@ -70,7 +71,7 @@ describe("pagina publică /aplicatie-mobila", () => {
   });
 
   it("conținutul extras are linkul din Google Play, cardurile, pașii și toate întrebările", () => {
-    expect(md).toContain(`[Descarcă din Google Play](${ANDROID_APP_URL})`);
+    expect(md).toContain(`[Descarcă Habitoo din Google Play](${ANDROID_APP_URL})`);
     for (const item of mobileAppFaq) { expect(md).toContain(`### ${item.q}`); expect(md).toContain(item.a); }
     for (const item of [...mobileAppFeatures, ...mobileAppSteps]) { expect(md).toContain(`### ${item.title}`); expect(md).toContain(item.text); }
   });
@@ -98,8 +99,17 @@ describe("pagina publică /aplicatie-mobila", () => {
     const h1 = [...host.querySelectorAll("h1")];
     expect(h1).toHaveLength(1);
     expect(h1[0]?.textContent).toBe("Aplicația Habitoo pentru Android");
-    const store = [...host.querySelectorAll("a")].filter((link) => link.textContent?.trim() === "Descarcă din Google Play");
+    // MB2: în locul butonului cu text stă insigna oficială Google Play, aceeași ca pe prima pagină.
+    const store = [...host.querySelectorAll(".sp-hero .sp-act a")];
     expect(store).toHaveLength(1);
+    const badge = store[0]!.querySelector("img")!;
+    expect(badge.getAttribute("alt")).toBe("Descarcă Habitoo din Google Play");
+    expect(badge.getAttribute("src")).toBe(STORE_BADGES.googlePlay.src);
+    expect(badge.getAttribute("height")).toBe(String(STORE_BADGE_HEIGHT));
+    expect(store[0]!.className).toBe("sp-store");
+    expect(store[0]!.textContent).toBe("");
+    expect(host.querySelectorAll("img[alt='Descarcă Habitoo din Google Play']")).toHaveLength(1);
+    expect(host.innerHTML).not.toContain("Descarcă din Google Play");
     expect(store[0]?.getAttribute("href")).toBe(ANDROID_APP_URL);
     expect(store[0]?.getAttribute("target")).toBe("_blank");
     expect(store[0]?.getAttribute("rel")).toBe("noopener noreferrer");
@@ -123,7 +133,7 @@ describe("pagina publică /aplicatie-mobila", () => {
     expect(host.textContent).toContain("Activarea portalurilor și abonamentul rămân pe site.");
   });
 
-  it("„App Store · în curând” este un buton inactiv lângă butonul Google Play, fără link către App Store", () => {
+  it("„App Store · în curând” este text inactiv lângă insigna Google Play, fără siglă și fără link către App Store", () => {
     const host = document.createElement("div");
     host.innerHTML = renderToString(<MobileAppPage />);
     const soon = [...host.querySelectorAll("button")].filter((b) => b.textContent?.trim() === "App Store · în curând");
@@ -131,9 +141,11 @@ describe("pagina publică /aplicatie-mobila", () => {
     expect(soon[0]!.disabled).toBe(true);
     expect(soon[0]!.getAttribute("aria-disabled")).toBe("true");
     expect(soon[0]!.closest("a")).toBeNull();
-    expect(soon[0]!.previousElementSibling?.textContent?.trim()).toBe("Descarcă din Google Play");
+    expect(soon[0]!.className).toBe("sp-store-soon");
+    expect(soon[0]!.querySelector("img, svg")).toBeNull();
+    expect(soon[0]!.previousElementSibling?.querySelector("img")?.getAttribute("alt")).toBe("Descarcă Habitoo din Google Play");
     expect(host.innerHTML).not.toContain("apps.apple.com");
-    expect(md).toContain(`[Descarcă din Google Play](${ANDROID_APP_URL}) App Store · în curând`);
+    expect(md).toContain(`[Descarcă Habitoo din Google Play](${ANDROID_APP_URL}) App Store · în curând`);
     expect(md).not.toContain("[App Store");
     expect(md).not.toContain("apps.apple.com");
   });

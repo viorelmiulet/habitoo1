@@ -1848,11 +1848,12 @@ html:has(.sp-head) { scroll-padding-top: var(--sp-head-h); }
 .sp-tw > div > p { margin-top: 12px; color: var(--sp-m); }
 .sp-tw .sp-act { margin-top: 24px; }
 /* MB1: insignele oficiale ale magazinelor. Fișierul se afișează neschimbat (fără umbră, colțuri, filtru sau mișcare), la 48px; spațiul liber din jur este cel puțin un sfert din înălțime (12px). */
-.sp-stores { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 24px; padding: 12px 0; }
+.sp-stores { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 0; }
+.sp-tw .sp-stores { margin-top: 24px; }
 .sp-store { display: block; flex: none; line-height: 0; }
 .sp-store img { display: block; width: auto; height: 48px; max-width: none; }
-.sp-store:focus-visible { outline: 3px solid var(--sp-gold); outline-offset: 3px; }
-.sp-store-soon { display: inline-flex; flex: none; height: 48px; align-items: center; padding: 0 18px; border: 1px solid var(--sp-bl); border-radius: 8px; color: var(--sp-m); font-size: 15px; font-weight: var(--fw-ui); white-space: nowrap; cursor: not-allowed; }
+.sp-store:focus-visible { outline: 3px solid var(--sp-gold, var(--ring)); outline-offset: 3px; }
+.sp-store-soon { display: inline-flex; flex: none; height: 48px; align-items: center; padding: 0 18px; border: 1px solid var(--sp-bl, var(--border)); border-radius: 8px; color: var(--sp-m, var(--muted-foreground)); font-size: 15px; font-weight: var(--fw-ui); white-space: nowrap; cursor: not-allowed; }
 .sp-tw > div > .sp-store-more { margin-top: 4px; font-size: 16px; }
 .sp-store-more .sp-link { display: inline-flex; min-height: 44px; align-items: center; }
 @media (max-width: 420px) { .sp-store-soon { padding: 0 10px; font-size: 14px; } }

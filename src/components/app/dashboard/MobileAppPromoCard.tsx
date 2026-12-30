@@ -6,6 +6,7 @@ import { Smartphone } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/components/ui/button";
 import { ANDROID_APP_URL } from "@/components/marketing/mobile-app-content";
+import { StoreBadges } from "@/components/marketing/StoreBadges";
 import { useCurrentUser } from "@/hooks/use-session";
 import {
   mobileAppPromoInstalled,
@@ -63,15 +64,9 @@ export function MobileAppPromoCard({ className }: { className?: string }) {
               <p className="text-sm text-muted-foreground">{MOBILE_APP_PROMO_TEXT}</p>
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center">
-            <Button asChild size="sm" className="btn-lift min-h-11 sm:min-h-9">
-              <a href={ANDROID_APP_URL} target="_blank" rel="noopener noreferrer">
-                Descarcă din Google Play
-              </a>
-            </Button>
-            <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-9" disabled aria-disabled="true">
-              App Store · în curând
-            </Button>
+          {/* Aceleași insigne de magazin ca pe site-ul public (MB2); spațiul liber din jurul lor vine din `.sp-stores`. */}
+          <StoreBadges />
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <Button type="button" variant="ghost" size="sm" className="min-h-11 sm:min-h-9" onClick={() => hide(mobileAppPromoInstalled())}>
               Am instalat-o
             </Button>

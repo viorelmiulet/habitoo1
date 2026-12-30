@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
 import pointer from "@/assets/store-badges/google-play-ro.svg.asset.json";
-import { ANDROID_APP_URL, ANDROID_BADGE_ALT, HOME_MOBILE_APP, IOS_APP_SOON_LABEL, IOS_APP_URL } from "@/components/marketing/mobile-app-content";
-import { STORE_BADGE_HEIGHT, STORE_BADGES } from "@/components/marketing/store-badges";
+import { ANDROID_APP_URL, ANDROID_BADGE_ALT, HOME_MOBILE_APP, IOS_APP_SOON_LABEL } from "@/components/marketing/mobile-app-content";
+import { IOS_APP_URL, STORE_BADGE_HEIGHT, STORE_BADGES } from "@/components/marketing/store-badges";
 import { HomeMobileApp } from "./HomeMobileApp";
 
 const css = readFileSync("src/styles.css", "utf8");
@@ -123,11 +123,36 @@ describe("MB1 — secțiunea aplicației de pe prima pagină", () => {
 
 describe("MB1 — pregătirea pentru App Store", () => {
   it("codul afișează insigna App Store prima și scoate textul „în curând” numai când există și adresa, și fișierul", () => {
-    const source = readFileSync("src/components/marketing/home/HomeMobileApp.tsx", "utf8");
+    const source = readFileSync("src/components/marketing/StoreBadges.tsx", "utf8");
     expect(source).toContain("const appStore = IOS_APP_URL && STORE_BADGES.appStore ?");
     expect(source.indexOf("alt={IOS_BADGE_ALT}")).toBeLessThan(source.indexOf("alt={ANDROID_BADGE_ALT}"));
     expect(source).toContain("{appStore ? null : <button");
     // Aceeași componentă și aceeași înălțime pentru amândouă.
     expect(source.match(/<StoreBadgeLink /g)).toHaveLength(2);
+  });
+});
+
+describe("MB2 — aceleași insigne în toate locurile cu butoane de descărcare", () => {
+  const files = ["src/components/marketing/home/HomeMobileApp.tsx", "src/components/marketing/MobileAppPage.tsx", "src/components/app/dashboard/MobileAppPromoCard.tsx"];
+
+  it("prima pagină, pagina aplicației și cardul din platformă folosesc aceeași componentă, fără buton sau insignă proprie", () => {
+    for (const file of files) {
+      const source = readFileSync(file, "utf8");
+      expect(source.match(/<StoreBadges \/>/g), file).toHaveLength(1);
+      expect(source, file).not.toMatch(/Descarcă din Google Play|App Store · în curând|IOS_APP_SOON_LABEL|"sp-store"|store-badges"/);
+    }
+  });
+
+  it("adresa din App Store și fișierul insignei Apple stau în același fișier, iar insigna se desenează într-un singur loc", () => {
+    const badges = readFileSync("src/components/marketing/store-badges.ts", "utf8");
+    expect(badges).toContain("export const IOS_APP_URL: string | null = null;");
+    expect(badges).toContain("appStore: null,");
+    expect(readFileSync("src/components/marketing/mobile-app-content.ts", "utf8")).not.toContain("IOS_APP_URL");
+    expect(readFileSync("src/components/marketing/StoreBadges.tsx", "utf8").match(/className="sp-store"/g)).toHaveLength(1);
+  });
+
+  it("textul inactiv și conturul insignelor au culori și în platformă, unde culorile site-ului public lipsesc", () => {
+    expect(css).toMatch(/\.sp-store-soon \{[^}]*border: 1px solid var\(--sp-bl, var\(--border\)\);[^}]*color: var\(--sp-m, var\(--muted-foreground\)\);/);
+    expect(css).toContain(".sp-tw .sp-stores { margin-top: 24px; }");
   });
 });

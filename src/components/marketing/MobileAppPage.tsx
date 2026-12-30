@@ -5,8 +5,9 @@ import { heroParts } from "@/lib/marketing/answer-content";
 import { splitSentences } from "@/lib/marketing/sentences";
 import { PAGE_COVERS } from "@/lib/marketing/page-covers";
 import { PhoneShotImage } from "@/components/marketing/Cover";
+import { StoreBadges } from "@/components/marketing/StoreBadges";
 import {
-  ANDROID_APP_URL, IOS_APP_SOON_LABEL, MOBILE_APP_BROWSER_LINK, MOBILE_APP_CTA, MOBILE_APP_DESCRIPTION, MOBILE_APP_FEATURES_TITLE, MOBILE_APP_HERO_NOTE, MOBILE_APP_PATH,
+  MOBILE_APP_BROWSER_LINK, MOBILE_APP_DESCRIPTION, MOBILE_APP_FEATURES_TITLE, MOBILE_APP_HERO_NOTE, MOBILE_APP_PATH,
   MOBILE_APP_SHOTS_NOTE, MOBILE_APP_SHOTS_TITLE, MOBILE_APP_SITE_TEXT, MOBILE_APP_SITE_TITLE, MOBILE_APP_STEPS_TITLE, MOBILE_APP_TITLE, MOBILE_BROWSER_SLUG,
   mobileAppFaq, mobileAppFeatureNotes, mobileAppFeatures, mobileAppShotAlts, mobileAppSteps,
 } from "@/components/marketing/mobile-app-content";
@@ -32,12 +33,7 @@ export function MobileAppPage() {
         title={MOBILE_APP_TITLE}
         note={MOBILE_APP_HERO_NOTE}
         habi="Habi – asistentul AI, și în aplicația de telefon"
-        actions={
-          <>
-            <a href={ANDROID_APP_URL} target="_blank" rel="noopener noreferrer" className="sp-gb">{MOBILE_APP_CTA}</a>
-            <button type="button" className="sp-gh" disabled aria-disabled="true">{IOS_APP_SOON_LABEL}</button>
-          </>
-        }
+        actions={<StoreBadges />}
         cover={<PageCover cover={cover} />}
       />
       <Benefits title={MOBILE_APP_FEATURES_TITLE} text={MOBILE_APP_DESCRIPTION} items={mobileAppFeatures.map((feature, index) => ({ glyph: GLYPHS[index] ?? "tel", title: feature.title, text: feature.text }))}>

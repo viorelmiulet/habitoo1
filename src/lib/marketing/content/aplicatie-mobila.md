@@ -2,7 +2,7 @@
 
 Aplicația Habitoo pentru Android este disponibilă în Google Play și se folosește cu același cont ca pe site.
 
-[Descarcă din Google Play](https://play.google.com/store/apps/details?id=com.rork.habitoocrm) App Store · în curând
+[Descarcă Habitoo din Google Play](https://play.google.com/store/apps/details?id=com.rork.habitoocrm) App Store · în curând
 
 Pentru telefoane cu Android 8.0 sau mai nou. Versiunea pentru iPhone este în pregătire. Actualizat: 29 decembrie 2026 [Habi – asistentul AI, și în aplicația de telefon](/#habi)
 

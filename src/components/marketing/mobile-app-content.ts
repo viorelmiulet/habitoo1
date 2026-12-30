@@ -6,11 +6,6 @@ export const ANDROID_APP_URL = "https://play.google.com/store/apps/details?id=co
 export const ANDROID_APP_NAME = "Habitoo CRM imobiliar AI";
 /** Aplicația pentru iPhone nu este publicată: buton inactiv, fără link către App Store. */
 export const IOS_APP_SOON_LABEL = "App Store · în curând";
-/**
- * Adresa aplicației din App Store. Rămâne `null` până la publicare; atunci se completează aici, iar fișierul insignei
- * oficiale Apple se adaugă în `STORE_BADGES.appStore` (`store-badges.ts`). Până atunci nu există link către App Store.
- */
-export const IOS_APP_URL: string | null = null;
 /** Textele alternative ale insignelor de magazin. */
 export const ANDROID_BADGE_ALT = "Descarcă Habitoo din Google Play";
 export const IOS_BADGE_ALT = "Habitoo în App Store";
@@ -40,7 +35,6 @@ export const MOBILE_APP_META_TITLE = "Aplicație CRM imobiliar pentru Android | 
 export const MOBILE_APP_DESCRIPTION =
   "CRM-ul imobiliar Habitoo, pe telefon: programul zilei, lead-uri, clienți și proprietăți, cu același cont ca pe site. Descarcă aplicația din Google Play.";
 export const MOBILE_APP_EYEBROW = "Aplicație mobilă";
-export const MOBILE_APP_CTA = "Descarcă din Google Play";
 export const MOBILE_APP_REQUIREMENTS = "Android 8.0 sau mai nou";
 export const MOBILE_APP_HERO_NOTE = "Pentru telefoane cu Android 8.0 sau mai nou. Versiunea pentru iPhone este în pregătire.";
 

@@ -11,6 +11,7 @@ vi.mock("@/hooks/use-session", () => ({
 }));
 
 import { ANDROID_APP_URL } from "@/components/marketing/mobile-app-content";
+import { STORE_BADGE_HEIGHT, STORE_BADGES } from "@/components/marketing/store-badges";
 import { mobileAppPromoInstalled, mobileAppPromoVisible } from "@/lib/mobile-app-promo";
 import { MobileAppPromoCard } from "./MobileAppPromoCard";
 
@@ -33,25 +34,36 @@ beforeEach(() => { session.userId = "u1"; window.localStorage.clear(); });
 afterEach(() => { act(() => root?.unmount()); root = null; vi.restoreAllMocks(); });
 
 describe("cardul „Aplicația pentru Android” pe Acasă", () => {
-  it("arată titlul, textul și linkul către Google Play", () => {
+  it("arată titlul, textul și insigna oficială Google Play, legată la aplicație (MB2)", () => {
     render();
     expect(card()?.querySelector("h2")?.textContent).toBe("Habitoo are aplicație pentru Android");
     expect(card()?.textContent).toContain("O instalezi din Google Play și intri cu același email și aceeași parolă.");
     const links = [...(card()?.querySelectorAll("a") ?? [])];
     expect(links).toHaveLength(1);
-    expect(links[0]!.textContent?.trim()).toBe("Descarcă din Google Play");
+    expect(links[0]!.className).toBe("sp-store");
+    expect(links[0]!.textContent).toBe("");
+    const badge = links[0]!.querySelector("img")!;
+    expect(badge.getAttribute("alt")).toBe("Descarcă Habitoo din Google Play");
+    expect(badge.getAttribute("src")).toBe(STORE_BADGES.googlePlay.src);
+    expect(badge.getAttribute("height")).toBe(String(STORE_BADGE_HEIGHT));
+    expect(badge.hasAttribute("class")).toBe(false);
+    expect(card()?.querySelectorAll("img")).toHaveLength(1);
+    expect(card()?.innerHTML).not.toContain("Descarcă din Google Play");
     expect(links[0]!.getAttribute("href")).toBe(ANDROID_APP_URL);
     expect(links[0]!.getAttribute("target")).toBe("_blank");
     expect(links[0]!.getAttribute("rel")).toContain("noopener");
   });
 
-  it("„App Store · în curând” este un buton inactiv, fără link", () => {
+  it("„App Store · în curând” este text inactiv după insignă, fără siglă și fără link", () => {
     render();
     const soon = button("App Store · în curând");
     expect(soon).toBeDefined();
     expect(soon!.disabled).toBe(true);
     expect(soon!.getAttribute("aria-disabled")).toBe("true");
     expect(soon!.closest("a")).toBeNull();
+    expect(soon!.className).toBe("sp-store-soon");
+    expect(soon!.querySelector("img, svg")).toBeNull();
+    expect([...soon!.parentElement!.children].map((el) => el.tagName)).toEqual(["A", "BUTTON"]);
     expect(card()?.innerHTML).not.toMatch(/apps\.apple\.com|itunes/i);
   });
 
@@ -62,6 +74,8 @@ describe("cardul „Aplicația pentru Android” pe Acasă", () => {
     expect(qr?.className).toContain("lg:grid");
     expect(qr?.querySelector("svg")?.getAttribute("width")).toBe("96");
     expect(qr?.textContent).toContain("Scanează cu telefonul");
+    expect(qr?.querySelector("svg")?.getAttribute("aria-label")).toBe("Cod QR către aplicația Habitoo din Google Play");
+    expect(qr?.querySelector("[data-store-badges]")).toBeNull();
   });
 
   it("„Nu acum” ascunde cardul și salvează amânarea de 30 de zile sub cheia utilizatorului", () => {
