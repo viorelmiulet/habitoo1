@@ -13,6 +13,8 @@ import { PublicLogo } from "./PublicLogo";
 import { PublicThemeSwitch } from "./PublicThemeSwitch";
 import { CrmLink } from "./CrmLink";
 import { usePublicMenuScrollLock } from "./use-public-menu-scroll-lock";
+import { VersionTag } from "@/components/VersionTag";
+import { HABITOO_VERSION_LABEL } from "@/lib/release";
 
 export const navyButton = "ds-btn ds-btn-primary btn-lift";
 
@@ -28,8 +30,9 @@ export function PublicHeader() {
   return (
     <header className="sp-head">
       <div className="sp-w sp-head__in">
-        <Link to="/" className="sp-logo" aria-label="Habitoo CRM — pagina principală">
+        <Link to="/" className="sp-logo" aria-label={`${HABITOO_VERSION_LABEL} — pagina principală`}>
           <PublicLogo width={85} height={40} priority className="block h-10 w-auto max-w-none object-contain" />
+          <VersionTag />
         </Link>
 
         <nav aria-label="Navigare principală" className="sp-nav">
@@ -55,8 +58,9 @@ export function PublicHeader() {
             <SheetHeader className="public-mobile-menu__header text-left">
               <SheetTitle className="sr-only">Meniu</SheetTitle>
               <SheetDescription className="sr-only">Navigare Habitoo CRM</SheetDescription>
-              <Link to="/" onClick={() => setOpen(false)} className="block w-36" aria-label="Habitoo CRM — pagina principală">
+              <Link to="/" onClick={() => setOpen(false)} className="flex w-fit items-center" aria-label={`${HABITOO_VERSION_LABEL} — pagina principală`}>
                 <PublicLogo width={85} height={40} className="h-9 w-auto" />
+                <VersionTag />
               </Link>
             </SheetHeader>
             <div className="public-mobile-menu__scroll">

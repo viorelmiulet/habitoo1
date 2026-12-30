@@ -4,6 +4,8 @@ import { Link, useRouterState, type LinkProps } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { HbIcon, type HbGlyph } from "@/components/icons/HbIcon";
 import sidebarMark from "@/assets/habitoo-mark-light.png.asset.json";
+import { VersionTag } from "@/components/VersionTag";
+import { HABITOO_VERSION_LABEL } from "@/lib/release";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { CurrentUser } from "@/hooks/use-session";
 import { nextTheme, THEME_OPTIONS } from "@/components/app/ThemeSwitch";
@@ -237,10 +239,11 @@ export function AppSidebar({
 
   return (
     <div data-collapsed={mini ? "true" : "false"} className="hb-menu">
-      <Link to={homeTo} onClick={onNavigate} aria-label="Habitoo CRM — acasă" className="hb-brand">
+      <Link to={homeTo} onClick={onNavigate} aria-label={`${HABITOO_VERSION_LABEL} — acasă`} className="hb-brand">
         <img src="/favicon.png" alt="" className="dark:hidden" loading="eager" decoding="async" />
         <img src={sidebarMark.url} alt="" className="hidden dark:block" loading="eager" decoding="async" />
         {mini ? null : <span>habitoo</span>}
+        {mini ? null : <VersionTag />}
       </Link>
 
       <nav data-tour="main-navigation" aria-label="Navigare principală" className="hb-nav">

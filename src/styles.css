@@ -1419,6 +1419,9 @@ details[open] > .faq-answer { animation: anim-in var(--dur-base) var(--ease-out)
 .hb-menu { display: flex; height: 100%; flex-direction: column; overflow: hidden; background: var(--menu); color: var(--foreground); font: var(--fw-ui) 16px/1.45 var(--font-sans); }
 .hb-brand { display: flex; align-items: center; gap: 11px; padding: 18px 16px 12px; font-size: 22px; font-weight: var(--fw-title); letter-spacing: -0.025em; }
 .hb-brand img { width: 40px; height: 40px; flex: none; object-fit: contain; }
+/* V20 — eticheta de versiune de lângă siglă: aceeași pe site și în CRM, în ambele teme. */
+.hb-ver { display: inline-flex; flex: none; align-items: center; align-self: center; margin-left: 11px; padding: 2px 8px; border-radius: 9px; background: #D6A85A; color: #0E1E2B; font-family: var(--font-sans); font-size: 14px; font-weight: 600; line-height: 18px; letter-spacing: 0; white-space: nowrap; }
+.hb-brand .hb-ver { margin-left: 0; }
 .hb-nav { flex: 1; overflow-x: hidden; overflow-y: auto; padding: 4px 10px 16px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
 .hb-nav h3 { margin: 16px 8px 6px; color: var(--muted-foreground); font: var(--fw-ui) 13px/1.45 var(--font-sans); letter-spacing: 0; }
 .hb-n { display: flex; width: 100%; min-height: 46px; align-items: center; gap: 12px; padding: 0 10px 0 8px; border-radius: 14px; white-space: nowrap; transition: background .15s; }

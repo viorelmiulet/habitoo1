@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, type Te
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GoogleButton, OrSeparator } from "@/components/app/GoogleButton";
+import { VersionTag } from "@/components/app/VersionTag";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
@@ -11,6 +12,7 @@ import { getMobileLinks } from "@/lib/api.gen";
 import { GOOGLE_CODE_BUTTON, GOOGLE_CODE_BUSY, GOOGLE_CODE_HINT, GOOGLE_CODE_LABEL, GOOGLE_OTHER_ACCOUNT, googleButtonShown } from "@/lib/google-sign-in";
 import { continueWithGoogle as runGoogle, enterGoogleCode, useGoogleNote, useGooglePending } from "@/lib/google-sign-in-phone";
 import { readable } from "@/lib/layout";
+import { APP_VERSION_SPOKEN } from "@/lib/release";
 import { signIn } from "@/lib/supabase-auth";
 import { radius, space } from "@/lib/theme";
 
@@ -92,9 +94,12 @@ export default function SignInScreen() {
         <View className="flex-row items-center gap-inset bg-plate p-inset" style={{ borderRadius: radius.hero }}>
           <Image source={require("../assets/habitoo-mark.png")} style={{ width: 56, height: 56 }} contentFit="contain" accessibilityLabel="Habitoo" />
           <View className="flex-1">
-            <Text accessibilityRole="header" className="font-mx tracking-[-0.7px] text-[28px] leading-[34px] text-on-plate">
-              Habitoo
-            </Text>
+            <View className="flex-row items-center" style={{ gap: 11 }}>
+              <Text accessibilityRole="header" accessibilityLabel={APP_VERSION_SPOKEN} className="font-mx tracking-[-0.7px] text-[28px] leading-[34px] text-on-plate">
+                Habitoo
+              </Text>
+              <VersionTag />
+            </View>
             <Text className="font-m text-[15px] leading-[20px] text-on-plate-muted">Intră cu contul de pe site</Text>
           </View>
         </View>
