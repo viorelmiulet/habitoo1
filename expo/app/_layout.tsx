@@ -16,6 +16,7 @@ import { LovableSimulatorGuard } from "../components/lovable-simulator-guard";
 import { platformStackOptions } from "../components/native/stackOptions";
 import { LovableApiGate } from "../components/lovable-api-gate";
 import { ChooseHabiGate } from "../components/app/ChooseHabi";
+import { HabiTourGate } from "../components/app/HabiTour";
 import { RoleGate } from "../components/app/RoleGate";
 import { ViewingReminders } from "../components/app/ViewingReminders";
 import { OSBridge } from "../components/os/OSBridge";
@@ -236,6 +237,8 @@ export default function RootLayout() {
                       <Stack.Screen name="google-return" />
                     </Stack>
                     {/* „Alege-ți asistentul”, once per account, over Acasă; real accounts only. */}
+                    {/* „Turul cu Habi”, over Acasă: once per account after that choice, and again from Cont. */}
+                    <HabiTourGate signedIn={signedIn} />
                     <ChooseHabiGate signedIn={signedIn} />
                     {/* In front of every screen until the CRM has said whether this is an agency account or the platform administrator. */}
                     <RoleGate signedIn={signedIn} />

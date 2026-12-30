@@ -2920,6 +2920,15 @@ export function getMobileHabiHistory(): Promise<GetMobileHabiHistoryOutput> {
   return api.get<GetMobileHabiHistoryOutput>(`/api/public/mobile/habi/history`).then((data) => _knownEnums(data, {"props":{"waiting":{"items":{"props":{"source":{"enum":["crm","manager"]}}}}}}) as GetMobileHabiHistoryOutput);
 }
 
+export interface GetMobileHabiTourOutput {
+  offer: boolean;
+  done: string[];
+}
+/** Turul cu Habi din aplicația de telefon: dacă pornește singur și ce părți au fost văzute. */
+export function getMobileHabiTour(): Promise<GetMobileHabiTourOutput> {
+  return api.get<GetMobileHabiTourOutput>(`/api/public/mobile/habi-tour`);
+}
+
 export interface GetMobileInboxCountsOutput {
   notifications: number;
   whatsapp: number;
@@ -5087,6 +5096,19 @@ export interface ListMobileViewingsOutput {
 /** Vizionările agentului din ziua cerută și din următoarele 7 zile. */
 export function listMobileViewings(input: ListMobileViewingsInput): Promise<ListMobileViewingsOutput> {
   return api.get<ListMobileViewingsOutput>(`/api/public/mobile/viewings` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"viewings":{"items":{"props":{"property":{"anyOf":{"object":{"props":{"deal":{"enum":["sale","rent"]},"status":{"enum":["draft","active","reserved","negotiation","sold","rented","expired","archived"]}}}}}}}}}}) as ListMobileViewingsOutput);
+}
+
+export interface MarkMobileHabiTourInput {
+  mark: "started" | "later" | "part";
+  part?: "pornire" | "proprietati" | "organizare" | "piata" | "cont";
+}
+export interface MarkMobileHabiTourOutput {
+  offer: boolean;
+  done: string[];
+}
+/** Ține minte că turul de pe telefon a pornit, a fost amânat sau că o parte a fost văzută până la capăt. */
+export function markMobileHabiTour(input: MarkMobileHabiTourInput): Promise<MarkMobileHabiTourOutput> {
+  return api.post<MarkMobileHabiTourOutput>(`/api/public/mobile/habi-tour`, input);
 }
 
 export interface MarkMobileNotificationsReadInput {

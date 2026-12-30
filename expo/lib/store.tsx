@@ -3,6 +3,8 @@ import { AppState } from "react-native";
 
 import type { HabiSave } from "./habi-look";
 import { forgetHabi, habiRaw, rememberHabiSave, rememberServerHabi, restoreHabi } from "./habi-look-store";
+import type { TourServer } from "./habi-tour";
+import { forgetTour } from "./habi-tour-store";
 import {
   addMobileLeadNote,
   addMobilePropertyPhoto,
@@ -59,6 +61,9 @@ import {
   getMobileLead,
   getMobileProfile,
   saveMobileHabiLook,
+  getMobileHabiTour,
+  markMobileHabiTour,
+  type MarkMobileHabiTourInput,
   getMobilePlatformHome,
   getMobilePlatformAgency,
   getMobilePlatformStats,
@@ -346,6 +351,11 @@ type Store = {
   fetchNotifications: (offset: number, filter: NoticeTab) => Promise<{ notifications: Notice[]; hasMore: boolean; portal: PortalNotices | null; portalDays: PortalDay[] | null }>;
   /** Without ids, every unread notification. */
   markNotificationsRead: (ids?: string[]) => Promise<void>;
+
+  /** „Turul cu Habi”: whether it starts by itself and the parts seen. Fails on a server older than the tour. */
+  fetchHabiTour: () => Promise<NonNullable<TourServer>>;
+  /** The tour started, was put off, or a part was seen to the end. Changes nothing but the account's own progress. */
+  markHabiTour: (mark: MarkMobileHabiTourInput) => Promise<NonNullable<TourServer>>;
 
   /** AI on a listing's title and description. A proposal is only shown; nothing is saved until the agent saves. */
   fetchAiOverview: () => Promise<AiOverview>;
@@ -939,6 +949,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     if (!userId) {
       // Nothing of the account's Habi stays on the phone after it leaves.
       forgetHabi();
+      forgetTour();
       return;
     }
     void load(false);
@@ -1490,6 +1501,9 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     if (mine === session.current) setInbox((before) => ({ ...before, notifications: unread }));
   }, []);
 
+  // The made-up records of the store screenshots keep no progress and never start the tour by themselves.
+  const fetchHabiTour = useCallback(async () => (isSampleData() ? { offer: false, done: [] } : getMobileHabiTour()), []);
+  const markHabiTour = useCallback(async (mark: MarkMobileHabiTourInput) => (isSampleData() ? { offer: false, done: [] } : markMobileHabiTour(mark)), []);
   const fetchAiOverview = useCallback(async () => (isSampleData() ? sampleAiOverview : getMobileAiOverview()), []);
   const fetchPropertyTexts = useCallback(
     async (id: string) => {
@@ -1959,6 +1973,8 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       profile,
       reload,
       saveHabi,
+      fetchHabiTour,
+      markHabiTour,
       properties,
       propertyFilter,
       propertiesLoading,
@@ -2182,7 +2198,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       createContract,
       saveContractInventory,
     }),
-    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchCommissions, fetchCommission, fetchCommissionForm, saveCommission, setCommissionStatus, fetchCommissionReport, fetchGoals, saveGoal, fetchTeam, fetchTeamMember, setTeamMemberActive, inviteAgent, fetchAgencySettings, saveAgencySettings, fetchTickets, fetchPlatformHome, fetchPlatformRegistrations, fetchPlatformRegistration, decidePlatformRegistration, fetchPlatformSubscriptions, decidePlatformSubscription, fetchTicket, createTicket, replyTicket, fetchReports, fetchStudio, startStudio, refreshStudioItem, deleteStudioItem, fetchFloorPlans, startFloorPlan, fetchFloorPlan, deleteFloorPlan, fetchClips, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, streamHabi, stopHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, inboxReady, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, saveHabi, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchCommissions, fetchCommission, fetchCommissionForm, saveCommission, setCommissionStatus, fetchCommissionReport, fetchGoals, saveGoal, fetchTeam, fetchTeamMember, setTeamMemberActive, inviteAgent, fetchAgencySettings, saveAgencySettings, fetchTickets, fetchPlatformHome, fetchPlatformRegistrations, fetchPlatformRegistration, decidePlatformRegistration, fetchPlatformSubscriptions, decidePlatformSubscription, fetchTicket, createTicket, replyTicket, fetchReports, fetchStudio, startStudio, refreshStudioItem, deleteStudioItem, fetchFloorPlans, startFloorPlan, fetchFloorPlan, deleteFloorPlan, fetchClips, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, streamHabi, stopHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, inboxReady, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, saveHabi, fetchHabiTour, markHabiTour, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

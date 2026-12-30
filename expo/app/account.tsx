@@ -24,6 +24,8 @@ import { canSwitchWorkspace, switchRow } from "@/lib/workspace";
 import { setWorkspaceChoice } from "@/lib/workspace-store";
 import { useThemeColors } from "@/lib/theme";
 import { HABI_MINE, habiLookName } from "@/lib/habi-look";
+import { tourCopy, tourForAccount } from "@/lib/habi-tour";
+import { askForTour } from "@/lib/habi-tour-store";
 import { useMyHabi } from "@/lib/habi-look-store";
 
 /** A small name above a group, as the model writes them. */
@@ -123,6 +125,20 @@ export default function AccountScreen() {
             {workspace === "agency" && habi.known ? (
               <>
                 <SettingRow icon="sparkles" label={HABI_MINE} value={habiLookName(habi.look)} onPress={() => router.push("/my-habi")} />
+                <View className="ml-[48px] h-[1px] bg-border" />
+              </>
+            ) : null}
+            {profile && tourForAccount(workspace, profile.isPlatformAdmin) ? (
+              <>
+                {/* Acasă comes back in front, and the tour opens on it. */}
+                <SettingRow
+                  icon="sparkles"
+                  label={tourCopy.menu}
+                  onPress={() => {
+                    askForTour();
+                    router.dismissTo("/");
+                  }}
+                />
                 <View className="ml-[48px] h-[1px] bg-border" />
               </>
             ) : null}

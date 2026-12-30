@@ -5,6 +5,7 @@ import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 
 
 import { HABI_COLORS, HABI_MOTION, HABI_STANDARD, type HabiLook, habiMoves, habiPastel, type HabiState, thinkLift } from "@/lib/habi-look";
 import { useHabiJoy, useMyHabi } from "@/lib/habi-look-store";
+import { TOUR_ARMS, TOUR_MOTION, tourGaze, type TourPoint } from "@/lib/habi-tour";
 import { useReduceMotion } from "@/lib/motion";
 import { useStore } from "@/lib/store";
 import { useAppColorScheme } from "@/lib/theme";
@@ -19,6 +20,9 @@ const INK = "#13212e";
 const WHITE = "#ffffff";
 const STAR_GOLD = "#ffd98a";
 const SHADOW = "#000000";
+
+/** Room around the drawing, in the model's units, for the pointing arm, which reaches past the box (`overflow: visible` in the model). */
+const POINT_PAD = 14;
 
 /** The drawing's box in the model's units: whole (0 -8 130 160) or the head alone (2 -8 126 108). */
 export const HABI_BOX = { full: { x: 0, y: -8, w: 130, h: 160 }, head: { x: 2, y: -8, w: 126, h: 108 } } as const;
@@ -130,8 +134,9 @@ function ThinkDot({ cx, i, clock, fill }: { cx: number; i: number; clock: Shared
 /**
  * Habi. `width` is the drawing's width in points; the height follows the model's box. `state`: `hi` greets once,
  * `idle` waits, `think` thinks, `ok` is glad. `still` (a list of options) and „Reducere mișcare” draw it without motion.
+ * `point` („Turul cu Habi”) draws the arm that points, for every model, and turns the eyes the same way.
  */
-export function Habi({ look = HABI_STANDARD, state = "idle", full = true, still = false, width }: { look?: HabiLook; state?: HabiState; full?: boolean; still?: boolean; width: number }) {
+export function Habi({ look = HABI_STANDARD, state = "idle", full = true, still = false, point, width }: { look?: HabiLook; state?: HabiState; full?: boolean; still?: boolean; point?: TourPoint; width: number }) {
   const dark = useAppColorScheme() === "dark";
   const moves = habiMoves(useReduceMotion(), still);
   // Each robot has its own gradient; the colour is part of its name, so two robots on a screen never share one.
@@ -145,7 +150,11 @@ export function Habi({ look = HABI_STANDARD, state = "idle", full = true, still 
   const box = full ? HABI_BOX.full : HABI_BOX.head;
   const k = width / box.w;
   const height = box.h * k;
-  const viewBox = `${box.x} ${box.y} ${box.w} ${box.h}`;
+  // Only the whole Habi has arms.
+  const aim = full && point ? TOUR_ARMS[point] : null;
+  const pad = aim ? POINT_PAD : 0;
+  const viewBox = `${box.x - pad} ${box.y - pad} ${box.w + 2 * pad} ${box.h + 2 * pad}`;
+  const gaze = aim && point ? tourGaze(point) : { x: 0, y: 0 };
   const { head, star, face, dy } = headOf(look, G_, L);
   const [fx, fy, fw, fh, fr] = face;
 
@@ -161,10 +170,18 @@ export function Habi({ look = HABI_STANDARD, state = "idle", full = true, still 
   const behind = full ? (
     <>
       {look.m === "pis" ? <Path d="M88 134q26 4 25-18" fill="none" stroke={b} strokeWidth={7} strokeLinecap="round" /> : null}
-      <Path d="M39 109q-13 3-15 17" fill="none" stroke={L} strokeWidth={10} strokeLinecap="round" />
+      {aim?.[0] === "L" ? null : <Path d="M39 109q-13 3-15 17" fill="none" stroke={L} strokeWidth={10} strokeLinecap="round" />}
     </>
   ) : null;
-  const arm = full ? <Path d="M91 109q15-3 17-20" fill="none" stroke={L} strokeWidth={10} strokeLinecap="round" /> : null;
+  const arm = full && aim?.[0] !== "R" ? <Path d="M91 109q15-3 17-20" fill="none" stroke={L} strokeWidth={10} strokeLinecap="round" /> : null;
+  // The pointing arm stands in the place of the arm on its side: its line, the finger and the round tip.
+  const pointer = aim ? (
+    <>
+      <Path d={aim[1]} fill="none" stroke={L} strokeWidth={10} strokeLinecap="round" />
+      <Path d={`M${aim[2]} ${aim[3]}l${aim[4]} ${aim[5]}`} fill="none" stroke={L} strokeWidth={7} strokeLinecap="round" />
+      <Circle cx={aim[2]} cy={aim[3]} r={7.5} fill={L} />
+    </>
+  ) : null;
   const body = full ? (
     <>
       <Path d="M38 116a22 22 0 0 1 22-22h10a22 22 0 0 1 22 22v5a21 21 0 0 1-21 21H59a21 21 0 0 1-21-21z" fill={G_} />
@@ -190,21 +207,23 @@ export function Habi({ look = HABI_STANDARD, state = "idle", full = true, still 
     </>
   );
   const shift = `translate(0 ${dy})`;
+  const look_ = `translate(${gaze.x} ${dy + gaze.y})`;
 
   if (!moves) {
     return (
       <View testID="habi" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width, height }}>
-        <Svg width={width} height={height} viewBox={viewBox}>
+        <Svg width={width + 2 * pad * k} height={height + 2 * pad * k} viewBox={viewBox} style={pad ? { position: "absolute", left: -pad * k, top: -pad * k } : undefined}>
           {defs}
           {shadow}
           {behind}
           {arm}
+          {pointer}
           {body}
           {head}
           {starPath}
           {plate}
           <G transform={shift}>
-            {state === "ok" ? happy : state === "think" ? DOTS.map((cx) => <Circle key={cx} cx={cx} cy={56} r={4.5} fill={E} />) : eyes}
+            {state === "ok" ? happy : state === "think" ? DOTS.map((cx) => <Circle key={cx} cx={cx} cy={56} r={4.5} fill={E} />) : gaze.y ? <G transform={`translate(${gaze.x} ${gaze.y})`}>{eyes}</G> : eyes}
             {mouth}
           </G>
         </Svg>
@@ -225,6 +244,9 @@ export function Habi({ look = HABI_STANDARD, state = "idle", full = true, still 
       shadow={shadow}
       behind={behind}
       arm={arm}
+      pad={pad}
+      pointer={pointer}
+      nudge={aim ? { x: aim[6], y: aim[7] } : null}
       main={
         <>
           {defs}
@@ -238,7 +260,7 @@ export function Habi({ look = HABI_STANDARD, state = "idle", full = true, still 
         </>
       }
       starPath={starPath}
-      eyes={<G transform={shift}>{eyes}</G>}
+      eyes={<G transform={look_}>{eyes}</G>}
     />
   );
 }
@@ -247,12 +269,22 @@ export function Habi({ look = HABI_STANDARD, state = "idle", full = true, still 
  * The moving drawing: each part that moves is its own layer, and the motion is on the box around it (a transform on
  * the UI thread), so nothing is redrawn while it plays.
  */
-function Moving({ width, height, viewBox, k, box, state, dy, star, E, shadow, behind, arm, main, starPath, eyes }: { width: number; height: number; viewBox: string; k: number; box: { x: number; y: number }; state: HabiState; dy: number; star: { x: number; y: number } | null; E: string; shadow: ReactNode; behind: ReactNode; arm: ReactNode; main: ReactNode; starPath: ReactNode; eyes: ReactNode }) {
+function Moving({ width, height, viewBox, k, box, state, dy, star, E, shadow, behind, arm, pad, pointer, nudge, main, starPath, eyes }: { width: number; height: number; viewBox: string; k: number; box: { x: number; y: number }; state: HabiState; dy: number; star: { x: number; y: number } | null; E: string; shadow: ReactNode; behind: ReactNode; arm: ReactNode; pad: number; pointer: ReactNode; nudge: { x: number; y: number } | null; main: ReactNode; starPath: ReactNode; eyes: ReactNode }) {
   const bob = useSharedValue(0);
   const blink = useSharedValue(1);
   const wave = useSharedValue(0);
   const jump = useSharedValue(0);
   const think = useSharedValue(0);
+  const poke = useSharedValue(0);
+  const pointing = nudge !== null;
+
+  // While it points, the arm nudges toward the option once a second and the body stays still, as in the model.
+  useEffect(() => {
+    cancelAnimation(poke);
+    poke.value = 0;
+    if (pointing) poke.value = withRepeat(withTiming(1, { duration: TOUR_MOTION.nudgeMs / 2, easing: Easing.inOut(Easing.ease) }), -1, true);
+    return () => cancelAnimation(poke);
+  }, [pointing, poke]);
 
   useEffect(() => {
     const { bob: B, blink: K } = HABI_MOTION;
@@ -279,18 +311,23 @@ function Moving({ width, height, viewBox, k, box, state, dy, star, E, shadow, be
 
   const glad = state === "ok";
   const bobStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: -(glad ? HABI_MOTION.jump.rise * jump.value : HABI_MOTION.bob.rise * bob.value) * k }],
+    transform: [{ translateY: pointing ? 0 : -(glad ? HABI_MOTION.jump.rise * jump.value : HABI_MOTION.bob.rise * bob.value) * k }],
   }));
+  const nx = nudge?.x ?? 0;
+  const ny = nudge?.y ?? 0;
+  const pokeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: nx * poke.value * k }, { translateY: ny * poke.value * k }] }));
   const armStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${HABI_MOTION.wave.turn * wave.value}deg` }] }));
   const starStyle = useAnimatedStyle(() => ({
     transform: [{ scale: 1 + HABI_MOTION.bob.starScale * bob.value }, { rotate: `${HABI_MOTION.bob.starTurn * bob.value}deg` }],
   }));
   const eyeStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: blink.value }] }));
 
-  const layer = { position: "absolute" as const, left: 0, top: 0, width, height };
-  const at = (x: number, y: number) => `${(x - box.x) * k}px ${(y - box.y) * k}px`;
+  // The art's layers are larger than the box by the room the pointing arm needs; the box itself keeps its size.
+  const frame = { position: "absolute" as const, left: 0, top: 0, width, height };
+  const layer = { position: "absolute" as const, left: -pad * k, top: -pad * k, width: width + 2 * pad * k, height: height + 2 * pad * k };
+  const at = (x: number, y: number) => `${(x - box.x + pad) * k}px ${(y - box.y + pad) * k}px`;
   const art = (children: ReactNode) => (
-    <Svg width={width} height={height} viewBox={viewBox}>
+    <Svg width={width + 2 * pad * k} height={height + 2 * pad * k} viewBox={viewBox}>
       {children}
     </Svg>
   );
@@ -298,8 +335,9 @@ function Moving({ width, height, viewBox, k, box, state, dy, star, E, shadow, be
   return (
     <View testID="habi" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width, height }}>
       {shadow ? <View style={layer}>{art(shadow)}</View> : null}
-      <Animated.View style={[layer, bobStyle]}>
+      <Animated.View style={[frame, bobStyle]}>
         {behind ? <View style={layer}>{art(behind)}</View> : null}
+        {pointer ? <Animated.View style={[layer, pokeStyle]}>{art(pointer)}</Animated.View> : null}
         {/* The arm turns about the lower left corner of its own box, as in the model. */}
         {arm ? <Animated.View style={[layer, { transformOrigin: at(91, 109) }, armStyle]}>{art(arm)}</Animated.View> : null}
         <View style={layer}>{art(main)}</View>
@@ -323,10 +361,10 @@ function Moving({ width, height, viewBox, k, box, state, dy, star, E, shadow, be
 }
 
 /** The signed-in account's Habi; glad for a moment after a save or a finished action. */
-export function MyHabi({ state = "idle", full = false, still, width }: { state?: HabiState; full?: boolean; still?: boolean; width: number }) {
+export function MyHabi({ state = "idle", full = false, still, point, width }: { state?: HabiState; full?: boolean; still?: boolean; point?: TourPoint; width: number }) {
   const { look } = useMyHabi(useStore().profile?.userId);
   const joy = useHabiJoy();
-  return <Habi look={look} state={joy ? "ok" : state} full={full} still={still} width={width} />;
+  return <Habi look={look} state={joy && !point ? "ok" : state} full={full} still={still} point={point} width={width} />;
 }
 
 /**

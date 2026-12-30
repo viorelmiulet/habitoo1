@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ScrollView, type ScrollViewInstance, useWindowDimensions, View, type ViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FigureCell, GridCell, HomeTop } from "@/components/app/HomeParts";
@@ -9,6 +9,8 @@ import { useNow } from "@/components/native";
 import { TabActionFab } from "@/components/tab-action";
 import { Text } from "@/components/ui/Text";
 import type { AiOverview } from "@/lib/ai";
+import { TOUR_SCROLL_ROOM } from "@/lib/habi-tour";
+import { setTourScroll, useTourOpen } from "@/lib/habi-tour-store";
 import { hello, homeFigures } from "@/lib/home";
 import { GRID_GAP, GRID_LEAD, GRID_ROW_GAP, type GridItem, gridCellWidth, gridColumns, homeGrid } from "@/lib/home-grid";
 import { mayMove } from "@/lib/icon-motion";
@@ -79,9 +81,32 @@ function AgencyHome() {
   }, []);
   let order = 0;
 
+  // „Turul cu Habi” brings each icon into view: it needs this area's frame, how far it is scrolled and a way to
+  // scroll it, and room under the grid for the last icons. When the tour ends the screen goes back to its top.
+  const touring = useTourOpen();
+  const frame = useRef<ViewInstance>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
+  const scrolled = useRef(0);
+  useEffect(() => {
+    setTourScroll({ frame: frame.current, offset: () => scrolled.current, scrollTo: (y, animated) => scroller.current?.scrollTo({ y, animated }) });
+    return () => setTourScroll(null);
+  }, []);
+  const wasTouring = useRef(false);
+  useEffect(() => {
+    if (wasTouring.current && !touring) scroller.current?.scrollTo({ y: 0, animated: false });
+    wasTouring.current = touring;
+  }, [touring]);
+
   return (
-    <View className="flex-1 bg-background">
-      <ScrollView contentContainerStyle={[readable, { paddingTop: Math.max(TOP, insets.top + 10), paddingHorizontal: SIDE, paddingBottom: 24 }]}>
+    <View ref={frame} className="flex-1 bg-background">
+      <ScrollView
+        ref={scroller}
+        scrollEventThrottle={16}
+        onScroll={(event) => {
+          scrolled.current = event.nativeEvent.contentOffset.y;
+        }}
+        contentContainerStyle={[readable, { paddingTop: Math.max(TOP, insets.top + 10), paddingHorizontal: SIDE, paddingBottom: touring ? TOUR_SCROLL_ROOM : 24 }]}
+      >
         <HomeTop title={hello(profileName)} subtitle={agencyName} unread={unread} name={profileName} onBell={() => router.push("/notifications")} onAccount={() => router.push("/account")} />
 
         <View className="mb-[18px] flex-row rounded-[22px] bg-card px-[16px] py-[14px]">
@@ -114,5 +139,5 @@ function AgencyHome() {
 
 /** A function of the agency's grid: it opens its screen. */
 function AgencyCell({ item, width, enter }: { item: GridItem; width: number; enter: number | null }) {
-  return <GridCell iconKey={item.key} label={item.label} name={item.name} width={width} enter={enter} onPress={() => router.push(item.params ? { pathname: item.pathname, params: item.params } : item.pathname)} />;
+  return <GridCell tour iconKey={item.key} label={item.label} name={item.name} width={width} enter={enter} onPress={() => router.push(item.params ? { pathname: item.pathname, params: item.params } : item.pathname)} />;
 }

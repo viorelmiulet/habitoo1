@@ -14314,6 +14314,35 @@
       }
     },
     {
+      "name": "getMobileHabiTour",
+      "method": "GET",
+      "path": "/api/public/mobile/habi-tour",
+      "file": "src/routes/api/public/mobile/habi-tour.ts",
+      "summary": "Turul cu Habi din aplicația de telefon: dacă pornește singur și ce părți au fost văzute.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "offer": {
+            "type": "boolean"
+          },
+          "done": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "offer",
+          "done"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileInboxCounts",
       "method": "GET",
       "path": "/api/public/mobile/inbox-counts",
@@ -25302,6 +25331,62 @@
       }
     },
     {
+      "name": "markMobileHabiTour",
+      "method": "POST",
+      "path": "/api/public/mobile/habi-tour",
+      "file": "src/routes/api/public/mobile/habi-tour.ts",
+      "summary": "Ține minte că turul de pe telefon a pornit, a fost amânat sau că o parte a fost văzută până la capăt.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "mark": {
+            "type": "string",
+            "enum": [
+              "started",
+              "later",
+              "part"
+            ]
+          },
+          "part": {
+            "type": "string",
+            "enum": [
+              "pornire",
+              "proprietati",
+              "organizare",
+              "piata",
+              "cont"
+            ]
+          }
+        },
+        "required": [
+          "mark"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "offer": {
+            "type": "boolean"
+          },
+          "done": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "offer",
+          "done"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "markMobileNotificationsRead",
       "method": "POST",
       "path": "/api/public/mobile/notifications",
@@ -33459,6 +33544,7 @@
     "src/lib/api-auth.server.ts": "sha256:c12e6943f3a7e396340aff50f630e1f78ec789352ce58ed69c778f0b11e953cc",
     "src/lib/api-route.ts": "sha256:8e20d4030486978970ab357c1ae12f2abd2bd53694f90494a846efa34e00894f",
     "src/lib/api-schemas/mobile-habi-look.ts": "sha256:4ac7990c1fdb4cbe5b9787a1410995f5990aabde3a89bd026602e3c9589e48d4",
+    "src/lib/api-schemas/mobile-habi-tour.ts": "sha256:269409d0efb6663e6316842212eefd566811de0f90699ae78c79fa6c54f01dff",
     "src/lib/api-schemas/mobile-platform-admin.ts": "sha256:4deff4cfce2c55e1fbb6955fdf4eaa93ce9340a70f35fede36a4346337683000",
     "src/lib/api-schemas/mobile-platform.ts": "sha256:0e78f995e4375c99ea878066e2e4dc5e2e796f5edea95fb6b51bc6e13c4c7caf",
     "src/lib/api-schemas/mobile.ts": "sha256:d9080f202b4ff1d0cd0482cc51e9da6bb9d4f5e6b810c51ab152398ec1bd502d",
@@ -33555,6 +33641,7 @@
     "src/lib/mobile-google-handoff.server.ts": "sha256:a7addd042e73d7ef698ef8c6d8728406c5a34ae04c2be4536367c8bd152a76d1",
     "src/lib/mobile-google-handoff.ts": "sha256:a0da264af49b7d79e73fec67729b50604dca555baa82becbd18c83e828775c9d",
     "src/lib/mobile-habi-look.ts": "sha256:73bb2bcd801ee041efbcff854c575152df85ad3a154a210b362f561a7fb701f2",
+    "src/lib/mobile-habi-tour.ts": "sha256:b8d10b5d4d2c32fe93518778fbebfc7ee5e642da63ad1e6285c948af5b7943ee",
     "src/lib/mobile-habi.server.ts": "sha256:c0fcc01d393efc23c3ed1cdb98c82849607ab20957ab1ffd3a8e3bcc690c8f0a",
     "src/lib/mobile-habi.ts": "sha256:65a6d81f616ab6b16e142633e906486e10c39d34f3411eced6d52c7b325bb467",
     "src/lib/mobile-inbox.ts": "sha256:561a138abcfd35d95e4c9bfc7298c945b4790606367bf58198ca95cbb0155e94",
@@ -33901,6 +33988,7 @@
     "src/routes/api/public/mobile/goals.ts": "sha256:5175cd88918641c0e8a183a2acbd055419d1d59a8e13b9734b04883f5426d038",
     "src/routes/api/public/mobile/google-sign-in.ts": "sha256:2ad8d02a4a2c1a5e7222ad8147da0cd036ce5be7bb0b4e432a61845bde807e3a",
     "src/routes/api/public/mobile/habi-look.ts": "sha256:99464c2bafe4b90388c9179729b865385d38a522ec0930c1267cbb0d0a0c562c",
+    "src/routes/api/public/mobile/habi-tour.ts": "sha256:6ebf3e7e8ae2ae5d8a793a228d40158167d5ef0b444079b8f8268fcee5318529",
     "src/routes/api/public/mobile/habi.conversation.ts": "sha256:b0b5d679035c56e5f73dc339c3d6b6ed9a4d7dae0590271fd88731150107451f",
     "src/routes/api/public/mobile/habi.decision.ts": "sha256:fa3c7e4b56b56b410613e87bb9d68fd6934cbd13b1430f8ca6f4438d72caa925",
     "src/routes/api/public/mobile/habi.history.ts": "sha256:78c56f957701c4fde1866f843d6e05695e9937a06f442a76ac82546e774abc22",

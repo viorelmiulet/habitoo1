@@ -6,6 +6,7 @@ import { HabiTile } from "@/components/app/Habi";
 import { HomeIcon, useIconClock } from "@/components/app/HomeIcon";
 import { Icon } from "@/components/app/Icon";
 import { Text } from "@/components/ui/Text";
+import { tourRef } from "@/lib/habi-tour-store";
 import { HOME_ICON_OF } from "@/lib/home-icons";
 import { EASE, ENTER, enterDelay, PRESS_MS, PRESS_SCALE } from "@/lib/icon-motion";
 import { initials } from "@/lib/schedule";
@@ -89,7 +90,7 @@ export function FigureCell({ value, label, said, divided, link, onPress }: { val
  * opens it at once; the tile shrinks under the finger and its drawing moves while the screen opens. `enter` is its
  * place in the entrance, or null when the icons are already there. `link` says it opens a page in the browser.
  */
-export function GridCell({ iconKey, label, name, width, enter, link, onPress }: { iconKey: string; label: string; name: string; width: number; enter: number | null; link?: boolean; onPress: () => void }) {
+export function GridCell({ iconKey, label, name, width, enter, link, tour, onPress }: { iconKey: string; label: string; name: string; width: number; enter: number | null; link?: boolean; /** „Turul cu Habi” may point at it (the agency's grid). */ tour?: boolean; onPress: () => void }) {
   const { clock, play } = useIconClock();
   const pressed = useSharedValue(1);
   const arrived = useSharedValue(enter === null ? 1 : 0);
@@ -109,6 +110,7 @@ export function GridCell({ iconKey, label, name, width, enter, link, onPress }: 
   return (
     <Animated.View style={[{ width }, entrance]}>
       <Pressable
+        ref={tour ? tourRef("grid", iconKey) : undefined}
         accessibilityRole={link ? "link" : "button"}
         accessibilityLabel={name}
         onPressIn={() => squeeze(PRESS_SCALE)}

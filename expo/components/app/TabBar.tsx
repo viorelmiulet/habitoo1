@@ -7,11 +7,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 import { Text } from "@/components/ui/Text";
+import { tourRef } from "@/lib/habi-tour-store";
 import { whole } from "@/lib/home";
 import { badgeText } from "@/lib/inbox";
 import { useStore } from "@/lib/store";
 import { PLATFORM_BAR, PLATFORM_PLUS } from "@/lib/platform";
-import { tabAction, TABS } from "@/lib/tabs";
+import { BAR_PLUS, tabAction, TABS } from "@/lib/tabs";
 import { useChrome, useThemeColors } from "@/lib/theme";
 import { useToastClearance } from "@/lib/toast-clearance";
 import { useWorkspace } from "@/lib/use-workspace";
@@ -165,6 +166,8 @@ function AgencyTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabB
     return (
       <Pressable
         key={name}
+        // „Turul cu Habi” points at the bar's items.
+        ref={tourRef("bar", name)}
         accessibilityRole="tab"
         accessibilityState={{ selected: focused }}
         aria-selected={focused}
@@ -197,6 +200,7 @@ function AgencyTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabB
       {tab("properties")}
       <View className="flex-1 items-center">
         <Pressable
+          ref={tourRef("bar", BAR_PLUS)}
           accessibilityRole="button"
           accessibilityLabel={tabAction.title}
           onPress={() => router.push(tabAction.href)}

@@ -12,3 +12,7 @@ export const TABS = [
 
 /** The bottom "+": opens the „Adăugare rapidă” menu (`app/quick-add.tsx`). */
 export const tabAction: TabAction = { title: QUICK_ADD_TITLE, sf: "plus", md: "add", web: "add", href: "/quick-add" };
+
+/** The bottom bar's items from left to right, by tab name, with the round „+” in the middle (components/app/TabBar.tsx). */
+export const BAR_PLUS = "plus";
+export const BAR_ITEMS: readonly string[] = ["index", "properties", BAR_PLUS, "leads", "clients"];

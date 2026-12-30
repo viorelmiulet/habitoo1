@@ -55,9 +55,11 @@ import { problemText, useStore } from "@/lib/store";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { tourCopy, tourQuestion } from "@/lib/habi-tour";
 import { roLabel } from "@/lib/words";
 
-type Params = { propertyId?: string; leadId?: string; contactId?: string; home?: string };
+/** `tour` is the option „Turul cu Habi” stood at when „Am o întrebare” opened this conversation. */
+type Params = { propertyId?: string; leadId?: string; contactId?: string; home?: string; tour?: string };
 
 const NO_ANSWER = "Habi nu a putut răspunde. Verifică internetul și încearcă din nou.";
 
@@ -97,6 +99,7 @@ export default function HabiScreen() {
   // The id of a conversation the server has not confirmed yet: the same question sent again lands in the same one.
   const draftConversation = useRef<string | null>(null);
   const [retry, setRetry] = useState<string | null>(null);
+  const tourAsked = useRef(false);
   // A screen reader hears the state when it changes and the whole answer once, never each piece.
   const status = live?.status ?? null;
   useEffect(() => {
@@ -213,7 +216,10 @@ export default function HabiScreen() {
     tick();
     setText("");
     setMessages((before) => asked(before, body));
-    run(body);
+    // Opened from the tour: the first question leaves with the option the tour stands at, on the usual way.
+    const about = !tourAsked.current && typeof params.tour === "string" && params.tour.trim() ? params.tour.trim() : null;
+    tourAsked.current = true;
+    run(about ? tourQuestion(about, body) : body);
   };
 
   /** „Încearcă din nou”: the same question, without a second row in the conversation. */
@@ -483,6 +489,11 @@ export default function HabiScreen() {
           >
             <ToastLift />
             <View style={readable}>
+              {typeof params.tour === "string" && params.tour.trim() ? (
+                <Text variant="caption" className="mb-stack">
+                  {tourCopy.about(params.tour.trim())}
+                </Text>
+              ) : null}
               {approval ? (
                 <View
                   className="mb-stack gap-stack rounded-card bg-background p-inset"
