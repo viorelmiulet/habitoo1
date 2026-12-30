@@ -4,10 +4,12 @@
  * componenta de copertă pune eticheta „Exemplu”. Nu există două coperte la fel: fiecare are alt desen și alt conținut.
  */
 import type { HbGlyph } from "@/components/icons/hb-glyphs";
+import type { CoverShot } from "./site-shots";
 
 export type CoverLine = { glyph: HbGlyph; text: string; value?: string };
 export type CoverCard = { title?: string; note?: string; rows?: CoverLine[] };
-export type PageCover = { glyph: HbGlyph; label: string; first: CoverCard; second: CoverCard };
+/** `shot`: pagina arată o captură din interfața nouă în locul celor două carduri (SP4); cardurile rămân descrierea ei. */
+export type PageCover = { glyph: HbGlyph; label: string; first: CoverCard; second: CoverCard; shot?: CoverShot };
 
 const row = (glyph: HbGlyph, text: string, value?: string): CoverLine => ({ glyph, text, value });
 
@@ -20,127 +22,148 @@ export const PAGE_COVERS: Record<string, PageCover> = {
   },
   "/functionalitati/proprietati": {
     glyph: "pro",
-    label: "Exemplu de fișă: apartament cu 2 camere, publicat pe portaluri, cu o vizionare programată și proprietarul notat.",
+    shot: { web: "pro", screen: "Proprietăți" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Proprietăți.",
     first: { title: "Apartament 2 camere", note: "Militari, 54 mp, etaj 3", rows: [row("por", "Publicat pe 6 portaluri")] },
     second: { rows: [row("cal", "Vizionare", "16:30"), row("own", "Proprietar notat")] },
   },
   "/functionalitati/ansambluri-rezidentiale": {
     glyph: "ans",
-    label: "Exemplu de ansamblu: bloc nou cu unități disponibile și rezervate, retrase automat la vânzare.",
+    shot: { web: "ans", screen: "Ansambluri" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Ansambluri.",
     first: { title: "Bloc nou, 42 de unități", rows: [row("ans", "Disponibile", "17"), row("con", "Rezervate", "5")] },
     second: { rows: [row("por", "Retrase la vânzare", "Automat")] },
   },
   "/functionalitati/contacte": {
     glyph: "cli",
-    label: "Exemplu de fișă de client: cererile și lead-urile lui și ultima discuție notată.",
+    shot: { web: "cli", screen: "Contacte" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Contacte.",
     first: { title: "Client cumpărător", note: "Venit de pe un portal", rows: [row("cer", "Cereri", "2"), row("lea", "Lead-uri", "1")] },
     second: { rows: [row("act", "Ultima discuție", "ieri")] },
   },
   "/functionalitati/cereri": {
     glyph: "cer",
-    label: "Exemplu de cerere: cumpărare, 2 camere, cu proprietăți potrivite găsite și clientul legat.",
+    shot: { web: "cer", screen: "Cereri" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Cereri.",
     first: { title: "Cerere de cumpărare", note: "2 camere, Militari, buget stabilit", rows: [row("mat", "Proprietăți potrivite", "5")] },
     second: { rows: [row("cli", "Client legat")] },
   },
   "/functionalitati/lead-uri": {
     glyph: "lea",
-    label: "Exemplu de lead: venit de pe un portal, cu agent responsabil și etapa Vizionare.",
+    shot: { web: "lea", screen: "Lead-uri" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Lead-uri.",
     first: { title: "Lead nou", note: "De pe portal, apartament 2 camere", rows: [row("usr", "Agent responsabil", "Ales")] },
     second: { rows: [row("lea", "Etapă", "Vizionare")] },
   },
   "/functionalitati/potriviri-automate": {
     glyph: "mat",
-    label: "Exemplu de potrivire: o proprietate și o cerere, cu scor și motivele lui.",
+    shot: { web: "mat", screen: "Potriviri" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Potriviri.",
     first: { title: "Potrivire găsită", note: "Buget, zonă și camere potrivite", rows: [row("pro", "Apartament 2 camere")] },
     second: { rows: [row("cer", "Cerere de cumpărare", "92 din 100")] },
   },
   "/functionalitati/activitati": {
     glyph: "act",
-    label: "Exemplu de listă de activități: un apel de revenire, o vizionare și o sarcină încheiată.",
+    shot: { web: "act", screen: "Activități" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Activități.",
     first: { title: "De făcut azi", rows: [row("act", "Apel de revenire", "10:00"), row("cal", "Vizionare", "16:30")] },
     second: { rows: [row("con", "Sarcină încheiată", "Gata")] },
   },
   "/functionalitati/calendar": {
     glyph: "cal",
-    label: "Exemplu de zi în calendar: o vizionare și o întâlnire, plus agenda agenției.",
+    shot: { web: "cal", screen: "Calendar" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Calendar.",
     first: { title: "Joi", note: "2 programări", rows: [row("cal", "Vizionare", "11:00"), row("cli", "Întâlnire", "14:00")] },
     second: { rows: [row("usr", "Agenda agenției")] },
   },
   "/functionalitati/obiective": {
     glyph: "obi",
-    label: "Exemplu de obiectiv lunar: lead-uri și vizionări cu progres, plus ținta de comision.",
+    shot: { web: "obi", screen: "Obiective" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Obiective.",
     first: { title: "Obiectivul lunii", rows: [row("lea", "Lead-uri", "12 din 20"), row("cal", "Vizionări", "7 din 10")] },
     second: { rows: [row("com", "Comision", "60%")] },
   },
   "/functionalitati/dashboard": {
     glyph: "hom",
-    label: "Exemplu de ecran de start: ce ai de făcut azi, lead-urile noi și proprietățile active.",
+    shot: { web: "hom", screen: "Acasă" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Acasă.",
     first: { title: "Bună dimineața", note: "Ai 3 lucruri de făcut azi", rows: [row("cal", "Vizionare", "16:30")] },
     second: { rows: [row("lea", "Lead-uri noi", "4"), row("pro", "Proprietăți active", "38")] },
   },
   "/functionalitati/rapoarte": {
     glyph: "rap",
-    label: "Exemplu de raport: lead-urile pe surse și tranzacțiile lunii.",
+    shot: { web: "rap", screen: "Rapoarte" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Rapoarte.",
     first: { title: "Lead-uri pe surse", rows: [row("por", "Portaluri", "14"), row("web", "Site", "6")] },
     second: { rows: [row("rap", "Tranzacții luna aceasta", "3")] },
   },
   "/functionalitati/contracte": {
     glyph: "con",
-    label: "Exemplu de contract de intermediere, semnat de client și de agenție, cu PDF-ul final gata.",
+    shot: { web: "con", screen: "Contracte" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Contracte.",
     first: { title: "Contract de intermediere", rows: [row("usr", "Client", "Semnat"), row("age", "Agenție", "Semnat")] },
     second: { rows: [row("con", "PDF final", "Gata")] },
   },
   "/functionalitati/echipa-si-roluri": {
     glyph: "usr",
-    label: "Exemplu de echipă: un administrator, patru agenți și o invitație în așteptare.",
+    shot: { web: "usr", screen: "Agenți" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Agenți.",
     first: { title: "Echipa agenției", rows: [row("age", "Administrator", "1"), row("usr", "Agenți", "4")] },
     second: { rows: [row("env", "Invitație trimisă", "În așteptare")] },
   },
   "/functionalitati/aplicatie-mobil": {
     glyph: "cam",
-    label: "Exemplu de lucru pe teren: un contact adăugat la vizionare și un act de identitate fotografiat.",
+    shot: { phone: "tel-lea", screen: "Lead-uri din aplicația de telefon" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Lead-uri din aplicația de telefon.",
     first: { title: "La vizionare", note: "Notezi clientul pe loc", rows: [row("cli", "Contact adăugat")] },
     second: { rows: [row("cam", "Act fotografiat", "Completat")] },
   },
   "/anunturi-proprietari": {
     glyph: "own",
-    label: "Exemplu de anunț de la proprietar: apartament cu 2 camere, importat în portofoliu ca ciornă.",
+    shot: { web: "own", screen: "Anunțuri particulari" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Anunțuri particulari.",
     first: { title: "Anunț de la proprietar", note: "Apartament 2 camere, Titan", rows: [row("pin", "Sector 3")] },
     second: { rows: [row("own", "Importat în portofoliu", "Ciornă")] },
   },
   "/analiza-comparativa-de-piata": {
     glyph: "acp",
-    label: "Exemplu de analiză: oferte comparabile cu scor de similaritate și ajustări explicate.",
+    shot: { web: "acp", screen: "Analize salvate" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Analize salvate.",
     first: { title: "Analiză comparativă", note: "Din 8 oferte comparabile", rows: [row("acp", "Scor de încredere", "Ridicat")] },
     second: { rows: [row("rap", "Ajustare pentru etaj", "Explicată")] },
   },
   "/colaborare-intre-agentii": {
     glyph: "col",
-    label: "Exemplu de colaborare: două agenții, cu comisionul stabilit înainte de vizionare.",
+    shot: { web: "col", screen: "Colaborare" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Colaborare.",
     first: { title: "Agenția A și Agenția B", note: "Comision stabilit înainte de vizionare" },
     second: { rows: [row("com", "Partener", "50%")] },
   },
   "/comisioane-agenti-imobiliari": {
     glyph: "com",
-    label: "Exemplu de comision: o tranzacție de vânzare, cu partea agenției, suma agentului și exportul.",
+    shot: { web: "com", screen: "Comisioane" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Comisioane.",
     first: { title: "Tranzacție de vânzare", rows: [row("age", "Comisionul agenției", "De încasat"), row("usr", "Suma agentului", "Notată")] },
     second: { rows: [row("rap", "Export", "Excel, CSV, PDF")] },
   },
   "/import-proprietati": {
     glyph: "web",
-    label: "Exemplu de previzualizare a importului: proprietăți de creat, câmpuri de completat și nicio dublură.",
+    shot: { web: "web", screen: "Proprietăți, afișate ca listă" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Proprietăți, afișate ca listă.",
     first: { title: "Previzualizare import", rows: [row("pro", "Proprietăți", "128"), row("cli", "De completat", "6")] },
     second: { rows: [row("sca", "Dubluri", "0")] },
   },
   "/extensie-chrome": {
     glyph: "ext",
-    label: "Exemplu de preluare: un anunț găsit pe un portal, salvat în Habitoo ca proprietate ciornă.",
+    shot: { web: "ext", screen: "Conectează extensia Habitoo Catch" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Conectează extensia Habitoo Catch.",
     first: { title: "Anunț găsit pe un portal", rows: [row("ext", "Importă în Habitoo")] },
     second: { rows: [row("pro", "Proprietate ciornă", "Salvată")] },
   },
   "/aplicatie-mobila": {
     glyph: "tel",
-    label: "Exemplu de ecran din aplicație: vizionarea de la 16:30, cu traseu, și un lead nou.",
+    shot: { phone: "tel", screen: "Acasă din aplicația de telefon" },
+    label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Acasă din aplicația de telefon.",
     first: { title: "16:30", note: "Vizionare, Militari", rows: [row("pin", "Traseu")] },
     second: { rows: [row("lea", "Lead nou", "acum")] },
   },

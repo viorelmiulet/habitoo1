@@ -3,7 +3,7 @@ Imaginile de distribuire (1200×630) ale paginilor publice și ale articolelor d
 
 Rulare, cu serverul de dezvoltare pornit:  python3 scripts/share-images/shoot.py [adresa-serverului]
 Deschide fiecare pagină, fotografiază coperta ei (`.sp-cv`), citește titlul (`h1`) și compune imaginea:
-fundal bleumarin, sigla, titlul în Manrope și coperta în dreapta. Paginile fără copertă primesc doar titlul.
+fundal bleumarin, sigla, titlul în Onest și coperta în dreapta (cu captura ei, unde pagina are una). Paginile fără copertă primesc doar titlul.
 Scrie în public/assets/page-og/ și public/assets/blog-og/. După o rulare, schimbă versiunea `SHARE_IMAGE_VERSION`.
 """
 import asyncio, base64, io, json, pathlib, re, sys, urllib.request
@@ -19,18 +19,15 @@ def data_url(path, mime):
     return f"data:{mime};base64," + base64.b64encode(pathlib.Path(path).read_bytes()).decode()
 
 def template(title, cover_png, logo_png):
-    fonts = "".join(f"@font-face{{font-family:Manrope;font-weight:200 800;src:url({data_url(FONTS / name, 'font/woff2')}) format('woff2');unicode-range:{rng}}}" for name, rng in (
-        ("manrope-latin.woff2", "U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212"),
-        ("manrope-latin-ext.woff2", "U+0100-02BA,U+1E00-1EFF"),
-    ))
+    fonts = f"@font-face{{font-family:Onest;font-weight:400 600;src:url({data_url(FONTS / 'onest.woff2', 'font/woff2')}) format('woff2')}}"
     cover = f'<img class="cv" src="data:image/png;base64,{base64.b64encode(cover_png).decode()}">' if cover_png else ""
     return f"""<!doctype html><meta charset="utf-8"><style>{fonts}
 *{{box-sizing:border-box;margin:0}}
-body{{width:1200px;height:630px;overflow:hidden;background:#152432;color:#e6eaee;font-family:Manrope,sans-serif;display:grid;grid-template-columns:{'1fr 540px' if cover_png else '1fr'};gap:48px;align-items:center;padding:56px 60px 56px 64px}}
+body{{width:1200px;height:630px;overflow:hidden;background:#152432;color:#e6eaee;font-family:Onest,sans-serif;display:grid;grid-template-columns:{'1fr 540px' if cover_png else '1fr'};gap:48px;align-items:center;padding:56px 60px 56px 64px}}
 .tx{{display:flex;flex-direction:column;height:100%;min-width:0}}
 .logo{{height:58px;width:auto;align-self:flex-start}}
-h1{{margin:auto 0;font-weight:800;letter-spacing:-.025em;line-height:1.12;font-size:60px;text-wrap:balance;overflow-wrap:break-word}}
-.site{{color:#d6a85a;font-weight:800;font-size:24px}}
+h1{{margin:auto 0;font-weight:600;letter-spacing:-.025em;line-height:1.12;font-size:60px;text-wrap:balance;overflow-wrap:break-word}}
+.site{{color:#d6a85a;font-weight:600;font-size:24px}}
 .cv{{width:540px;border-radius:34px;display:block}}
 </style><div class="tx"><img class="logo" src="data:image/png;base64,{base64.b64encode(logo_png).decode()}"><h1>{title}</h1><p class="site">habitoo.ro</p></div>{cover}
 <script>const h=document.querySelector('h1');let s=60;const max=350;document.fonts.ready.then(()=>{{while(h.getBoundingClientRect().height>max&&s>30){{s-=2;h.style.fontSize=s+'px'}}document.body.dataset.ready='1'}})</script>"""
@@ -53,9 +50,11 @@ async def main():
             page = await (narrow if path.startswith("/blog/") else wide).new_page()
             await page.goto(BASE + path)
             await expect(page.locator("h1")).to_be_visible()
-            await page.add_style_tag(content='[aria-label="Consimțământ cookie-uri"]{display:none!important}')
+            await page.add_style_tag(content='[aria-label="Consimțământ cookie-uri"]{display:none!important}.sp-hc > .sp-rb,.sp-say{display:none!important}')
             await page.wait_for_function("document.fonts.status==='loaded'")
             title = item.get("title") or re.sub(r"\s+", " ", await page.locator("h1").inner_text()).strip()
+            # Captura din copertă este un fundal: se așteaptă încărcarea lui, ca imaginea să nu iasă goală.
+            await page.evaluate("""async()=>{const e=document.querySelector('.sp-cv .sp-shot');if(e){const u=getComputedStyle(e).backgroundImage.match(/url\\("?([^")]+)"?\\)/);if(u){const i=new Image();i.src=u[1];await i.decode()}}await Promise.all([...document.querySelectorAll('.sp-cv img')].map(i=>i.decode().catch(()=>{})))}""")
             cover = page.locator(".sp-cv").first
             cover_png = await cover.screenshot(omit_background=True) if await cover.count() and not item.get("plain") else None
             await page.close()

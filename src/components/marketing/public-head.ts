@@ -9,7 +9,7 @@ import { INTEGRATION_PAGES, DYNAMIC_INTEGRATION_PAGES } from "@/lib/portals/inte
 export const PUBLIC_COVER_PATHS: ReadonlySet<string> = new Set(["/", "/functionalitati", "/anunturi-proprietari", "/analiza-comparativa-de-piata", "/colaborare-intre-agentii", "/comisioane-agenti-imobiliari", "/import-proprietati", "/preturi", "/despre", "/contact", "/integrari", "/dezvoltatori", "/extensie-chrome", "/aplicatie-mobila", "/intrebari-frecvente", "/dictionar-imobiliar", "/blog", "/agentii", "/termeni", "/politica-de-confidentialitate", "/comparatie", "/comparatie/cost-crm-pe-agentie-vs-pe-agent", "/alternative", "/integrari/vand-ro", "/integrari/cauta-ro", "/integrari/propri-ro", ...FEATURE_PAGES.map(p=>`/functionalitati/${p.slug}`), ...INTEGRATION_PAGES.map(p=>`/integrari/${p.slug}`), ...DYNAMIC_INTEGRATION_PAGES.map(p=>`/integrari/${p.slug}`)]);
 
 /** Versiunea imaginilor de distribuire; se schimbă după fiecare rulare a `scripts/share-images`, ca rețelele să le reîncarce. */
-export const SHARE_IMAGE_VERSION = "sp3";
+export const SHARE_IMAGE_VERSION = "sp4";
 
 export const publicCoverFile = (path: string) => `${path === "/" ? "home" : path.slice(1).replaceAll("/", "--")}.jpg`;
 

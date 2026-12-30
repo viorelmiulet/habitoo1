@@ -2221,3 +2221,68 @@ a.sp-ag:hover { transform: translateY(-2px); }
 /* Cifre de lățime egală acolo unde se aliniază: tabele, ore, telefoane, prețuri, câmpuri numerice. */
 table, time, a[href^="tel:"], input:is([type="number"], [type="tel"], [type="time"], [type="date"], [inputmode="numeric"], [inputmode="decimal"]),
 .hb-li time, .hb-p-r strong, .sp-pr strong, .sp-result, [data-num] { font-variant-numeric: tabular-nums; }
+
+/* ============================================================================
+   SP4 — site-ul public după modelul actualizat (`docs/model-site.html`): Habi la vedere și capturi din interfața nouă.
+   Capturile web sunt fundaluri alese după temă (`--shot-l`/`--shot-d`), deci se descarcă o singură variantă.
+   ========================================================================== */
+.mk-root { --fw-text: 430; }
+.sp-shot { display: block; aspect-ratio: 1.6; background: var(--shot-l) top left / cover no-repeat; }
+html.public-dark .mk-root .sp-shot { background-image: var(--shot-d); }
+.sp-win { position: absolute; top: 13%; left: 8%; width: 118%; border-radius: 18px; box-shadow: 0 30px 60px -24px #000c; animation: sp-rise .8s cubic-bezier(.2, 1.05, .4, 1) both; }
+.sp-ph { position: absolute; bottom: -13%; left: 5%; width: 34%; height: auto; filter: drop-shadow(0 26px 30px #0009); animation: sp-rise .8s .18s cubic-bezier(.2, 1.05, .4, 1) both; }
+.sp-cv--duo .sp-win { top: 9%; left: 22%; }
+.sp-cv--duo .sp-ph { top: 30%; bottom: auto; }
+.sp-cv--solo .sp-ph { top: 8%; bottom: auto; left: 24%; width: 52%; }
+/* Habi: robotul existent, în culorile lui din model, fără plutire; salută de câteva ori la apariție. */
+.sp-rb { display: block; height: auto; overflow: visible; --color-navy: #13273a; --color-gold: #d6a85a; --color-ai: #5be4ff; }
+.sp-rb.ai-robot, .sp-rb .ai-robot-bulb { animation: none; }
+.sp-rb.ai-robot[data-waving="true"] .ai-robot-arm { animation: sp-wave .5s .9s 5 alternate ease-in-out; }
+@keyframes sp-wave { to { transform: rotate(-24deg); } }
+.sp-hc { position: relative; }
+.sp-hc > .sp-rb { position: absolute; top: -66px; right: 34px; z-index: 2; width: 104px; filter: drop-shadow(0 14px 14px #0005); }
+.sp-say { position: absolute; top: -34px; right: 146px; z-index: 2; padding: 10px 16px; border-radius: 16px 16px 4px 16px; background: var(--sp-b1); box-shadow: 0 14px 24px -14px #0008; color: var(--sp-t); font-size: 15px; font-weight: var(--fw-ui); line-height: 1.6; white-space: nowrap; }
+.sp-habi { display: inline-flex; align-items: center; gap: 10px; margin-top: 18px; padding: 6px 16px 6px 8px; border-radius: 16px; background: var(--sp-b1); box-shadow: 0 14px 24px -18px #0008; color: var(--sp-t); font-size: 15px; font-weight: var(--fw-ui); }
+.sp-habi .sp-rb { width: 38px; flex: none; }
+.sp-habi:hover { background: var(--sp-b2); }
+.mk-root .sp-habi:focus-visible, .mk-root .sp-tb button:focus-visible { outline: 3px solid var(--sp-gold); outline-offset: 3px; }
+/* „Aceleași ecrane, la birou și pe teren”. */
+.sp-tb { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.sp-tb button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 18px 0 8px; border-radius: 15px; font-weight: var(--fw-ui); }
+.sp-tb button:hover, .sp-tb [aria-pressed="true"] { background: var(--sp-b2); }
+.sp-show { display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: end; gap: 48px; }
+.sp-show figure { margin: 0; }
+.sp-show .sp-big { border-radius: 22px; box-shadow: 0 30px 60px -34px #000a; }
+.sp-show__t img { display: block; width: 100%; height: auto; }
+/* „Habi pregătește, tu aprobi”. */
+.sp-hbi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: 64px; }
+.sp-hbi .sp-rb { width: 132px; margin-bottom: 24px; }
+.sp-hbi h2 + p { margin-top: 12px; }
+.sp-hbi ul { display: grid; gap: 14px; margin: 26px 0 0; padding: 0; list-style: none; }
+.sp-hbi li { display: flex; align-items: center; gap: 13px; }
+.sp-chat { position: relative; display: grid; gap: 12px; margin: 0; padding: 24px; border-radius: 28px; background: #1e3141; color: #e6eaee; }
+.sp-chat figcaption { justify-self: start; padding: 3px 10px; border-radius: 9px; background: #0e1e2bcc; color: #fff; font-size: 12px; font-weight: var(--fw-ui); line-height: 1.5; }
+.sp-band .sp-chat p { max-width: 84%; padding: 13px 17px; border-radius: 18px; color: #e6eaee; font-size: 16px; line-height: 1.45; }
+.sp-band .sp-chat .sp-chat__c { border-bottom-left-radius: 5px; background: #273d4f; }
+.sp-band .sp-chat .sp-chat__h { justify-self: end; border-bottom-right-radius: 5px; background: #e6eaee; color: #0e1e2b; }
+.sp-chat small { justify-self: end; color: #b4c0ca; font-size: 14px; }
+.sp-chat > div { display: flex; justify-content: flex-end; gap: 10px; }
+.sp-chat > div span { padding: 10px 18px; border-radius: 13px; background: #273d4f; font-weight: var(--fw-ui); }
+.sp-chat > div .sp-chat__y { background: var(--sp-gold); color: #0e1e2b; }
+/* Numele portalurilor nu mai stau pe banda bleumarin. */
+.sp-po :is(a, span) { background: var(--sp-b2); color: var(--sp-t); }
+.sp-po a:hover { background: var(--sp-bl); }
+.sp-shots li { background: none; border-radius: 0; overflow: visible; }
+@media (max-width: 980px) {
+  .sp-show, .sp-hbi { grid-template-columns: minmax(0, 1fr); }
+  .sp-hbi { gap: 34px; }
+  .sp-hero .sp-hc { margin-top: 52px; }
+  .sp-show .sp-show__t { max-width: 270px; margin: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-win, .sp-ph, .sp-rb, .sp-rb * { animation: none !important; }
+}
+/* Pe copertele cu captură eticheta „Exemplu” stă în stânga sus, pe fundalul copertei, ca robotul să nu o acopere. */
+.sp-cv--shot .sp-cv__tag { right: auto; left: 12px; }
+/* Data „Actualizat” este text obișnuit: cifrele de lățime egală o rupeau în „1 7 noiembrie”. */
+.sp-hero small time { font-variant-numeric: normal; }

@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { HbIcon } from "@/components/icons/HbIcon";
 import { HB_GLYPHS, type HbGlyph } from "@/components/icons/hb-glyphs";
 import type { CoverCard, PageCover as PageCoverData } from "@/lib/marketing/page-covers";
+import { PHONE_SHOT_SIZE, phoneShotUrl, webShotVars, type CoverShot } from "@/lib/marketing/site-shots";
 import { cn } from "@/lib/utils";
 
 /** Un rând dintr-un card al copertei: iconiță mică, text și, opțional, o valoare în dreapta. */
@@ -33,6 +34,24 @@ export function PublicCover({ glyph, label, first, second, className }: { glyph:
   );
 }
 
+/**
+ * Coperta cu o captură din interfața nouă (SP4), ca `cv` cu `win` și `ph` din model: fereastra platformei web,
+ * telefonul sau amândouă (`duo`). Captura web este un fundal ales din CSS după temă, deci se descarcă o singură
+ * variantă; raportul laturilor ține locul imaginii până vine. Datele din capturi sunt inventate („Exemplu”).
+ */
+export function ShotCover({ glyph, shot, label, className, lazy }: { glyph: HbGlyph; shot: CoverShot; label: string; className?: string; lazy?: boolean }) {
+  const [top, bottom, paths] = HB_GLYPHS[glyph];
+  const layout = shot.web && shot.phone ? "duo" : shot.phone ? "solo" : "win";
+  return (
+    <div className={cn("sp-cv sp-cv--shot", `sp-cv--${layout}`, className)} role="img" aria-label={label} style={{ "--c1": top, "--c2": bottom } as CSSProperties}>
+      <svg viewBox="0 0 24 24" aria-hidden dangerouslySetInnerHTML={{ __html: paths }} />
+      {shot.web ? <span className="sp-win sp-shot" style={webShotVars(shot.web) as CSSProperties} /> : null}
+      {shot.phone ? <img className="sp-ph" src={phoneShotUrl(shot.phone)} alt="" {...PHONE_SHOT_SIZE} loading={lazy ? "lazy" : "eager"} decoding="async" /> : null}
+      <span className="sp-cv__tag">Exemplu</span>
+    </div>
+  );
+}
+
 /** Un card al copertei descris ca date: titlu, o notă și rânduri cu iconiță. */
 export function CoverCardView({ card, lead }: { card: CoverCard; lead?: ReactNode }) {
   return (
@@ -47,6 +66,7 @@ export function CoverCardView({ card, lead }: { card: CoverCard; lead?: ReactNod
 
 /** Coperta unei pagini din registrul `PAGE_COVERS`; `lead` pune ceva înaintea primului card (logoul unui portal). */
 export function PageCover({ cover, lead, className }: { cover: PageCoverData; lead?: ReactNode; className?: string }) {
+  if (cover.shot) return <ShotCover glyph={cover.glyph} shot={cover.shot} label={cover.label} className={className} />;
   return (
     <PublicCover
       glyph={cover.glyph}

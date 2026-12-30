@@ -6,6 +6,7 @@ import { answerForPath } from "@/lib/marketing/answer-content";
 import { contentModified } from "@/lib/marketing/content-revisions";
 import { cn } from "@/lib/utils";
 import { CrmLink } from "./CrmLink";
+import { HabiNote } from "./Habi";
 import type { FaqItem } from "./FaqSection";
 import { PublicLayout } from "./PublicLayout";
 
@@ -58,7 +59,7 @@ export function StartActions() {
  * (pe telefon coperta vine după titlu și butoane). Paragraful este răspunsul scurt al paginii („Pe scurt”),
  * iar sub butoane apare data ultimei actualizări. Titlurile lungi primesc o treaptă de mărime mai mică.
  */
-export function PageHero({ path, crumbs, title, heading, text, above, actions, note, cover, children }: {
+export function PageHero({ path, crumbs, title, heading, text, above, actions, note, habi, cover, children }: {
   path: string;
   crumbs?: Crumb[];
   /** Textul titlului; `heading` îl poate afișa altfel (numărul de portaluri care numără), cu același text. */
@@ -70,6 +71,8 @@ export function PageHero({ path, crumbs, title, heading, text, above, actions, n
   /** Butoanele de sub paragraf; `null` le scoate de tot (dicționarul, paginile fără îndemn sus). */
   actions?: ReactNode;
   note?: string;
+  /** Habi mic, sub butoane, cu un text scurt (paginile unde este vorba despre AI); o singură dată pe pagină. */
+  habi?: string;
   cover: ReactNode;
   children?: ReactNode;
 }) {
@@ -92,6 +95,7 @@ export function PageHero({ path, crumbs, title, heading, text, above, actions, n
               {answer && modified ? <>Actualizat: <time dateTime={modified}>{dateLabel(modified)}</time></> : null}
             </small>
           ) : null}
+          {habi ? <HabiNote>{habi}</HabiNote> : null}
         </div>
         {cover}
       </div>

@@ -60,20 +60,22 @@ describe("pagina principală la SSR", () => {
     expect(html).not.toContain("anim-wait");
   });
 
-  it("coperta este desenată în cod, cu descriere, iar cardurile ei urcă pe rând numai prin CSS", () => {
-    const cover = html.slice(html.indexOf('class="sp-cv"'), html.indexOf('id="functionalitati"'));
+  it("coperta are descriere, iar captura web și telefonul ei urcă pe rând numai prin CSS", () => {
+    const cover = html.slice(html.indexOf('class="sp-cv '), html.indexOf('id="functionalitati"'));
     expect(cover).toContain('role="img"');
     expect(cover).toMatch(/aria-label="Exemplu de ecran Habitoo[^"]+"/);
-    expect(cover).not.toContain("<img");
-    expect(cover.match(/class="sp-fr sp-f[12]"/g)).toEqual(['class="sp-fr sp-f1"', 'class="sp-fr sp-f2"']);
-    expect(cover).toContain("--i:1");
+    // SP4: în locul cardurilor albe, coperta arată platforma web (fundal ales după temă) și telefonul (o singură imagine).
+    expect(cover.match(/<img/g)).toHaveLength(1);
+    expect(cover).toContain('class="sp-win sp-shot"');
+    expect(cover).toContain('class="sp-ph"');
     expect(text(cover)).toContain("Exemplu");
-    expect(css).toContain("animation: sp-rise .7s cubic-bezier(.2, 1.15, .4, 1) both; animation-delay: calc(var(--i, 0) * 130ms + .1s);");
+    expect(css).toMatch(/\.sp-win \{[^}]*animation: sp-rise \.8s cubic-bezier\(\.2, 1\.05, \.4, 1\) both/);
+    expect(css).toMatch(/\.sp-ph \{[^}]*animation: sp-rise \.8s \.18s cubic-bezier\(\.2, 1\.05, \.4, 1\) both/);
     expect(css).toContain("@keyframes sp-rise { from { opacity: 0; transform: translateY(34px); } }");
   });
 
   it("nu mai are demonstrațiile lungi, grila din fundal, fluxul de activitate sau cifrele care numără", () => {
-    for (const gone of ["hero-grid", "hero-ticker", "data-demo", "data-count-up", 'id="pe-telefon"', "marquee", 'data-testid="ai-robot"', "font-mono", "ds-eyebrow"]) expect(html, gone).not.toContain(gone);
+    for (const gone of ["hero-grid", "hero-ticker", "data-demo", "data-count-up", 'id="pe-telefon"', "marquee", "font-mono", "ds-eyebrow"]) expect(html, gone).not.toContain(gone);
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
   });
 });

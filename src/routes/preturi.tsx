@@ -176,6 +176,7 @@ function PricingPage() {
         title="Un preț pe agenție. AI-ul e inclus."
         above={LAUNCH_OFFER ? <p className="sp-offer">{LAUNCH_OFFER.text}</p> : null}
         note="Plata se face pe factură."
+        habi="Habi – asistentul AI, inclus în fiecare plan"
         cover={<PageCover cover={PAGE_COVERS["/preturi"]!} />}
       />
       <section className="sp-sec-top0">

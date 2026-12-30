@@ -106,3 +106,47 @@ export const HOME_STEPS = [
   ["Publici", "Pe portalurile alese, dintr-un singur loc."],
   ["Semnezi", "Contractul se completează din fișe și se semnează pe ecran."],
 ] as const;
+
+/** „Aceleași ecrane, la birou și pe teren” (SP4): filele și capturile lor (`src/lib/marketing/site-shots.ts`). */
+export const HOME_SCREENS = {
+  title: "Aceleași ecrane, la birou și pe teren",
+  text: "Platforma web și aplicația de telefon au aceleași iconițe și aceleași date.",
+  tabs: [
+    { shot: "hom", label: "Acasă", alt: "Acasă în platforma web Habitoo: lead-uri noi, vizionările de azi și ce te așteaptă." },
+    { shot: "pro", label: "Proprietăți", alt: "Proprietățile agenției în platforma web Habitoo, afișate pe carduri." },
+    { shot: "lea", label: "Lead-uri", alt: "Lead-urile în platforma web Habitoo, pe coloane după etapă." },
+  ],
+  phoneAlt: "Acasă în aplicația de telefon Habitoo.",
+} as const;
+
+/**
+ * „Habi pregătește, tu aprobi” (SP4). Cele patru lucruri sunt funcții care există azi: răspunsul pregătit la un lead,
+ * completarea fișei din text și poze, descrierea cu ordinea pozelor și coperta, recomandările zilei. Conversația este
+ * un exemplu inventat și așa este și etichetată.
+ */
+export const HOME_HABI = {
+  title: "Habi pregătește, tu aprobi",
+  text: "Asistentul AI al agenției tale. Nu trimite și nu schimbă nimic fără acordul tău.",
+  does: [
+    { glyph: "wha", text: "Pregătește răspunsul pentru client" },
+    { glyph: "pro", text: "Completează fișa din text și poze" },
+    { glyph: "stu", text: "Scrie descrierea și alege coperta" },
+    { glyph: "lea", text: "Îți spune pe cine să suni azi" },
+  ],
+  chat: {
+    label: "Exemplu de conversație: un client întreabă dacă apartamentul mai este disponibil, iar Habi pregătește răspunsul pe care agentul îl editează sau îl trimite.",
+    tag: "Exemplu",
+    client: "Bună ziua, mai e disponibil apartamentul din Militari?",
+    note: "Habi a pregătit răspunsul",
+    reply: "Bună ziua, da, este disponibil. Vă putem aștepta la o vizionare joi, între 17 și 18. Vă convine?",
+    edit: "Editează",
+    send: "Trimite",
+  },
+  hello: "Salut, sunt Habi!",
+} as const;
+
+/** Coperta paginii principale (SP4): platforma web și telefonul împreună. */
+export const HOME_COVER = {
+  shot: { web: "hom", phone: "tel", screen: "Acasă" },
+  label: "Exemplu de ecran Habitoo, captură cu date de exemplu: ecranul Acasă în platforma web și în aplicația de telefon.",
+} as const;

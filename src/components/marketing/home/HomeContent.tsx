@@ -3,16 +3,19 @@ import type { CSSProperties } from "react";
 import { HbIcon } from "@/components/icons/HbIcon";
 import { HB_GLYPHS } from "@/components/icons/hb-glyphs";
 import { CookieConsent } from "@/components/marketing/CookieConsent";
-import { PublicCover, CoverRow } from "@/components/marketing/Cover";
+import { ShotCover } from "@/components/marketing/Cover";
 import { CrmLink } from "@/components/marketing/CrmLink";
+import { HabiRobot } from "@/components/marketing/Habi";
 import { HomeHeader } from "@/components/marketing/HomeHeader";
 import { HomePricingSection } from "@/components/marketing/HomePricingSection";
 import { PublicFooter } from "@/components/marketing/PublicFooter";
 import { useApplyPublicTheme } from "@/hooks/use-theme";
 import { portalsLabel, publicPortalEntries } from "@/lib/portals/integration-pages";
 import type { PortalDefinition } from "@/lib/portals/registry";
+import { HomeHabi } from "./HomeHabi";
 import { HomeMobileApp } from "./HomeMobileApp";
-import { homeFaq, HOME_FUNCTIONS, HOME_STEPS } from "./home-content";
+import { HomeScreens } from "./HomeScreens";
+import { homeFaq, HOME_COVER, HOME_FUNCTIONS, HOME_HABI, HOME_STEPS } from "./home-content";
 
 const CTA = "Începe gratuit 90 de zile";
 /** Linia de sus a pașilor ia culoarea desenului „Proprietăți”, ca în model. */
@@ -41,23 +44,11 @@ export function HomeContent({ dynamic }: { dynamic: PortalDefinition[] }) {
             </div>
             <small>Fără card bancar.</small>
           </div>
-          <PublicCover
-            glyph="hom"
-            label="Exemplu de ecran Habitoo: lead-uri noi, vizionări de azi, contracte de semnat și o fișă de apartament completată de Habi, de aprobat."
-            first={
-              <>
-                <CoverRow glyph="lea" value="4">Lead-uri noi</CoverRow>
-                <CoverRow glyph="cal" value="2">Vizionări azi</CoverRow>
-                <CoverRow glyph="con" value="1">De semnat</CoverRow>
-              </>
-            }
-            second={
-              <>
-                <b>Apartament 2 camere</b>
-                <span>Descriere completată de Habi, de aprobat</span>
-              </>
-            }
-          />
+          <div className="sp-hc">
+            <HabiRobot />
+            <span className="sp-say">{HOME_HABI.hello}</span>
+            <ShotCover glyph="hom" shot={HOME_COVER.shot} label={HOME_COVER.label} />
+          </div>
         </div>
 
         <section id="functionalitati">
@@ -81,7 +72,11 @@ export function HomeContent({ dynamic }: { dynamic: PortalDefinition[] }) {
           </div>
         </section>
 
-        <section id="portaluri" className="sp-band">
+        <HomeScreens />
+
+        <HomeHabi />
+
+        <section id="portaluri">
           <div className="sp-w">
             <div className="sp-sh">
               <h2>O fișă, {portalsLabel(portals.length)}</h2>

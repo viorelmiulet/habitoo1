@@ -78,7 +78,7 @@ export function AcpDemo() {
         <div className="acp-demo-map relative mt-3 h-40 overflow-hidden rounded-lg border border-[color:var(--ds-line)] sm:h-44">
           <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5">
             <MapPin className="size-6 text-[color:var(--ds-gold)]" aria-hidden />
-            <span className="rounded-full bg-[color:var(--ds-gold)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--ds-cyan-ink)]">{ACP_DEMO.subject}</span>
+            <span className="rounded-full bg-[color:var(--ds-gold)] px-2 py-0.5 text-[10px] font-semibold text-[#0e1e2b]">{ACP_DEMO.subject}</span>
           </div>
           {DOTS.map((dot, i) => (
             <Seq

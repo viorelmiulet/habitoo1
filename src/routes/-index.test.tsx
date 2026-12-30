@@ -45,6 +45,8 @@ describe("pagina principală (SSR)", () => {
     const h2 = [...html.slice(0, html.indexOf("<footer")).matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].map((match) => plain(match[1] ?? "").trim());
     expect(h2).toEqual([
       "Tot ce folosește agenția, într-un singur loc",
+      "Aceleași ecrane, la birou și pe teren",
+      "Habi pregătește, tu aprobi",
       `O fișă, ${portalsLabel(publicPortalCount([]))}`,
       "De la anunț la semnare",
       "Prețuri simple",
@@ -145,7 +147,8 @@ describe("pagina principală (SSR)", () => {
 
   it("nu are nume de persoane, recenzii, note sau logouri de magazine", () => {
     const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
-    expect(main).not.toContain("<img");
+    // Singurele imagini sunt capturile aplicației de telefon, făcute din interfață cu date de exemplu (SP4).
+    for (const [, src] of main.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)) expect(src).toMatch(/^\/assets\/site-shots\/tel[a-z-]*\.webp\?v=\d+$/);
     expect(plain(main)).not.toMatch(/recenzi|stele|★|descărcări|clienți mulțumiți/i);
   });
 });
