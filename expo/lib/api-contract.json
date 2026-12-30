@@ -33332,7 +33332,7 @@
     "src/lib/api-schemas/mobile-platform-admin.ts": "sha256:4deff4cfce2c55e1fbb6955fdf4eaa93ce9340a70f35fede36a4346337683000",
     "src/lib/api-schemas/mobile-platform.ts": "sha256:0e78f995e4375c99ea878066e2e4dc5e2e796f5edea95fb6b51bc6e13c4c7caf",
     "src/lib/api-schemas/mobile.ts": "sha256:793a4fa8a3d5d48e8d908ff37b0ac70046ed1cffa0bf103d2c0bcc2e40d178fc",
-    "src/lib/blog-share-image.ts": "sha256:f3d897c09c7049e194a0a1da124633d89b2dc577bdeb519a66da442e6fe5f157",
+    "src/lib/blog-share-image.ts": "sha256:27e1c1bbf6dd67463ed7e78a3f03879b465723fdd1c727105e7ae189fbda68db",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
     "src/lib/collaboration-import.server.ts": "sha256:655ec803f6a845275a313363a071b3b9d0968bb71892fd56675f27173228db78",
     "src/lib/collaboration-import.ts": "sha256:09eb42365f2677f54ec1f55d8ac2efa26b8509b346fdd7315422d4d55ffee6a6",
