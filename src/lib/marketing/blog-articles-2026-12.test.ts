@@ -41,6 +41,14 @@ const TX1: [string, string][] = [
 ];
 const asFirstInserted = (value: string) => TX1.reduce((text, [old, fresh]) => text.replaceAll(fresh, old), value.replaceAll(NEW_APP_NAME, OLD_APP_NAME));
 const tx1Sql = readFileSync(join("drizzle/migrations", readdirSync("drizzle/migrations").find((f) => f.includes("tx1_blog_text_corrections"))!), "utf8");
+// TX2 (30 decembrie 2026): trei propoziții ale articolului despre iPhone se repetau; migrarea de publicare păstrează textul de atunci.
+const TX2: [string, string][] = [
+  ["Pe telefon alegi etapa dintr-o selecție, iar fiecare schimbare rămâne în istoric. Un lead sunat", "Pe telefon o alegi dintr-o selecție, iar schimbarea rămâne în istoric. Un lead sunat"],
+  ["schimbi etapa dintr-o selecție. Detalii găsești pe pagina [Habitoo în browserul telefonului]", "schimbi etapa dintr-o selecție. Mai multe vezi pe pagina [Habitoo în browserul telefonului]"],
+  ["Aplicația Habitoo pentru iPhone urmează să apară în App Store. Va avea aceleași funcții", "Aplicația pentru iPhone va avea aceleași funcții"],
+];
+const asFirstPublished = (value: string) => TX2.reduce((text, [old, fresh]) => text.replaceAll(fresh, old), value);
+const tx2Sql = readFileSync(join("drizzle/migrations", readdirSync("drizzle/migrations").find((f) => f.includes("tx2_blog_repeated_text"))!), "utf8");
 const nameMigrationFile = readdirSync("drizzle/migrations").find((f) => f.includes("nm1_blog_android_app_name"))!;
 const nameSql = readFileSync(join("drizzle/migrations", nameMigrationFile), "utf8");
 
@@ -199,7 +207,9 @@ describe("articolul de blog despre răspunsul rapid la lead-uri de pe iPhone", (
   });
 
   it("migrarea inserează articolul publicat și publică doar ciorna de Android", () => {
-    expect(publishSql).toContain(quoted(second.content));
+    expect(publishSql).toContain(quoted(asFirstPublished(second.content)));
+    // TX2 înlocuiește exact fragmentele vechi cu cele din registru.
+    for (const [old, fresh] of TX2) { expect(tx2Sql).toContain(old); expect(tx2Sql).toContain(fresh); expect(second.content).toContain(fresh); expect(second.content).not.toContain(old); }
     expect(publishSql).toContain(quoted(second.excerpt));
     expect(publishSql).toContain(quoted(second.title));
     expect(publishSql).toContain(quoted(second.seo_title));

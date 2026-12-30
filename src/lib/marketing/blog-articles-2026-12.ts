@@ -194,7 +194,7 @@ Pașii unei discuții duse până la capăt sunt descriși în articolul [De la 
 
 Imediat după apel, scrie ce ai aflat: bugetul real, zona, termenul, ce i-a plăcut și ce nu. Peste două ore nu le mai ții minte, iar colegul care preia lead-ul nu are de unde să le știe.
 
-Apoi mută lead-ul în etapa care descrie situația reală. În Habitoo sunt nouă etape: Nou, Contactat, Calificat, Vizionare, Ofertă, Negociere, Tranzacție, Câștigat și Pierdut. Pe telefon alegi etapa dintr-o selecție, iar fiecare schimbare rămâne în istoric. Un lead sunat, dar lăsat în etapa Nou, te face să-l suni a doua oară sau să-l uiți.
+Apoi mută lead-ul în etapa care descrie situația reală. În Habitoo sunt nouă etape: Nou, Contactat, Calificat, Vizionare, Ofertă, Negociere, Tranzacție, Câștigat și Pierdut. Pe telefon o alegi dintr-o selecție, iar schimbarea rămâne în istoric. Un lead sunat, dar lăsat în etapa Nou, te face să-l suni a doua oară sau să-l uiți.
 
 Mai multe despre etape găsești pe pagina [Lead-uri](/functionalitati/lead-uri).
 
@@ -218,11 +218,11 @@ Notițele și istoricul fac predarea simplă: colegul care preia lead-ul vede ce
 
 Habitoo funcționează în browserul telefonului, fără instalare. Te autentifici pe site cu același email și aceeași parolă ca pe calculator și ai aceleași lead-uri, clienți și proprietăți.
 
-Pe telefon lucrezi cu lead-urile în listă, cu filtre după etapă, agent, sursă sau căutare, și schimbi etapa dintr-o selecție. Detalii găsești pe pagina [Habitoo în browserul telefonului](/functionalitati/aplicatie-mobil).
+Pe telefon lucrezi cu lead-urile în listă, cu filtre după etapă, agent, sursă sau căutare, și schimbi etapa dintr-o selecție. Mai multe vezi pe pagina [Habitoo în browserul telefonului](/functionalitati/aplicatie-mobil).
 
 ## În curând: aplicația Habitoo pentru iPhone
 
-Aplicația Habitoo pentru iPhone urmează să apară în App Store. Va avea aceleași funcții ca aplicația pentru Android, care este deja în Google Play:
+Aplicația pentru iPhone va avea aceleași funcții ca aplicația pentru Android, care este deja în Google Play:
 
 - lead-urile grupate pe etape, ca să vezi cine așteaptă un răspuns;
 - apel sau WhatsApp dintr-o atingere, din fișa lead-ului;
