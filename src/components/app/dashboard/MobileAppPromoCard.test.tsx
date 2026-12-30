@@ -47,23 +47,25 @@ describe("cardul „Aplicația pentru Android” pe Acasă", () => {
     expect(badge.getAttribute("src")).toBe(STORE_BADGES.googlePlay.src);
     expect(badge.getAttribute("height")).toBe(String(STORE_BADGE_HEIGHT));
     expect(badge.hasAttribute("class")).toBe(false);
-    expect(card()?.querySelectorAll("img")).toHaveLength(1);
+    expect(card()?.querySelectorAll("a img")).toHaveLength(1);
     expect(card()?.innerHTML).not.toContain("Descarcă din Google Play");
     expect(links[0]!.getAttribute("href")).toBe(ANDROID_APP_URL);
     expect(links[0]!.getAttribute("target")).toBe("_blank");
     expect(links[0]!.getAttribute("rel")).toContain("noopener");
   });
 
-  it("„App Store · în curând” este text inactiv după insignă, fără siglă și fără link", () => {
+  it("App Store este insigna oficială inactivă, înaintea insignei Google Play, cu „În curând” dedesubt și fără link (MB3)", () => {
     render();
-    const soon = button("App Store · în curând");
-    expect(soon).toBeDefined();
-    expect(soon!.disabled).toBe(true);
-    expect(soon!.getAttribute("aria-disabled")).toBe("true");
-    expect(soon!.closest("a")).toBeNull();
-    expect(soon!.className).toBe("sp-store-soon");
-    expect(soon!.querySelector("img, svg")).toBeNull();
-    expect([...soon!.parentElement!.children].map((el) => el.tagName)).toEqual(["A", "BUTTON"]);
+    const stores = card()!.querySelector(".sp-stores")!;
+    expect([...stores.children].map((el) => el.tagName)).toEqual(["DIV", "A"]);
+    const off = stores.children[0]!;
+    expect(off.className).toBe("sp-store-off");
+    expect(off.querySelector("img")?.getAttribute("alt")).toBe("App Store, în curând");
+    expect(off.querySelector("img")?.getAttribute("src")).toBe(STORE_BADGES.appStore.src);
+    expect(off.querySelector("img")?.getAttribute("height")).toBe(String(STORE_BADGE_HEIGHT));
+    expect(off.querySelector("a, button, [tabindex]")).toBeNull();
+    expect(off.querySelector(".sp-store-note")?.textContent).toBe("În curând");
+    expect(button("App Store · în curând")).toBeUndefined();
     expect(card()?.innerHTML).not.toMatch(/apps\.apple\.com|itunes/i);
   });
 

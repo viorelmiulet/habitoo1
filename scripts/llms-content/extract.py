@@ -35,8 +35,6 @@ MARKET_STATS = re.compile(r"La \d{1,2} \w+ \d{4}: [\d.]+ (?:de )?ofert[ăe] de p
 
 
 def skipped(node: Tag) -> bool:
-    if node.name == "button" and node.has_attr("disabled"):
-        return False  # un buton inactiv este doar text („App Store · în curând”)
     if node.name in SKIP_TAGS:
         return True
     classes = node.get("class") or []
@@ -53,6 +51,10 @@ def inline(node) -> str:
         return str(node)
     if node.name == "svg" and node.get("aria-label"):
         return node["aria-label"]  # bifele din tabele („Da” / „Nu”)
+    if isinstance(node, Tag) and node.has_attr("data-store-soon"):
+        # Insigna inactivă a unui magazin se citește cu textul ei alternativ („App Store, în curând”), fără link.
+        image = node.find("img")
+        return image["alt"] if image and image.get("alt") else ""
     if skipped(node) or node.name == "img":
         return ""
     parts: list[str] = []

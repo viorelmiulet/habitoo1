@@ -1853,16 +1853,16 @@ html:has(.sp-head) { scroll-padding-top: var(--sp-head-h); }
 .sp-tw { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; }
 .sp-tw > div > p { margin-top: 12px; color: var(--sp-m); }
 .sp-tw .sp-act { margin-top: 24px; }
-/* MB1: insignele oficiale ale magazinelor. Fișierul se afișează neschimbat (fără umbră, colțuri, filtru sau mișcare), la 48px; spațiul liber din jur este cel puțin un sfert din înălțime (12px). */
-.sp-stores { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 0; }
+/* MB1–MB3: insignele oficiale ale magazinelor. Fișierul se afișează neschimbat (fără umbră, colțuri, filtru sau mișcare), la 48px; spațiul liber din jur este cel puțin un sfert din înălțime (12px). Insignele se aliniază sus, ca nota „În curând” de sub una să nu o mute pe cealaltă. */
+.sp-stores { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-start; gap: 14px; padding: 12px 0; }
 .sp-tw .sp-stores { margin-top: 24px; }
 .sp-store { display: block; flex: none; line-height: 0; }
 .sp-store img { display: block; width: auto; height: 48px; max-width: none; }
-.sp-store:focus-visible { outline: 3px solid var(--sp-gold, var(--ring)); outline-offset: 3px; }
-.sp-store-soon { display: inline-flex; flex: none; height: 48px; align-items: center; padding: 0 18px; border: 1px solid var(--sp-bl, var(--border)); border-radius: 8px; color: var(--sp-m, var(--muted-foreground)); font-size: 15px; font-weight: var(--fw-ui); white-space: nowrap; cursor: not-allowed; }
+a.sp-store:focus-visible { outline: 3px solid var(--sp-gold, var(--ring)); outline-offset: 3px; }
+.sp-store-off { display: grid; flex: none; justify-items: start; gap: 12px; cursor: default; }
+.sp-store-note { color: var(--sp-m, var(--muted-foreground)); font-size: 14px; font-weight: var(--fw-ui); line-height: 1.2; }
 .sp-tw > div > .sp-store-more { margin-top: 4px; font-size: 16px; }
 .sp-store-more .sp-link { display: inline-flex; min-height: 44px; align-items: center; }
-@media (max-width: 420px) { .sp-store-soon { padding: 0 10px; font-size: 14px; } }
 .sp-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .sp-list li { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--sp-bl); font-weight: var(--fw-ui); }
 .sp-faq details { border-bottom: 1px solid var(--sp-bl); }

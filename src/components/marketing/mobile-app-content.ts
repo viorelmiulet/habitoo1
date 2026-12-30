@@ -4,8 +4,9 @@ import type { FaqItem } from "@/components/marketing/FaqSection";
 /** Adresa aplicației din Google Play. */
 export const ANDROID_APP_URL = "https://play.google.com/store/apps/details?id=com.rork.habitoocrm";
 export const ANDROID_APP_NAME = "Habitoo CRM imobiliar AI";
-/** Aplicația pentru iPhone nu este publicată: buton inactiv, fără link către App Store. */
-export const IOS_APP_SOON_LABEL = "App Store · în curând";
+/** Aplicația pentru iPhone nu este publicată: insigna App Store este inactivă, cu nota vizibilă dedesubt, fără link. */
+export const IOS_APP_SOON_NOTE = "În curând";
+export const IOS_APP_SOON_ALT = "App Store, în curând";
 /** Textele alternative ale insignelor de magazin. */
 export const ANDROID_BADGE_ALT = "Descarcă Habitoo din Google Play";
 export const IOS_BADGE_ALT = "Habitoo în App Store";

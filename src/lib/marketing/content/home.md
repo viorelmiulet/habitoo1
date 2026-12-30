@@ -177,7 +177,9 @@ Pentru agenții cu mai multe birouri și echipe care cresc fără plafon de locu
 
 Aplicația Habitoo pentru Android este disponibilă în Google Play. Intri cu același email și aceeași parolă ca pe site și ai la tine programul zilei, lead-urile, clienții și proprietățile agenției. Versiunea pentru iPhone este în pregătire.
 
-[Descarcă Habitoo din Google Play](https://play.google.com/store/apps/details?id=com.rork.habitoocrm) App Store · în curând
+App Store, în curând
+
+[Descarcă Habitoo din Google Play](https://play.google.com/store/apps/details?id=com.rork.habitoocrm)
 
 [Află mai multe](/aplicatie-mobila)
 

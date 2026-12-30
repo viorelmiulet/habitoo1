@@ -136,12 +136,13 @@ describe("pagina principală (SSR)", () => {
     for (const name of ["planCardPrice", "publicPlanSeats"]) expect(pricingPage, name).toContain(name);
   });
 
-  it("aplicația Android are linkul Google Play ca insignă oficială (MB1), iar App Store nu are nici link, nici siglă", () => {
+  it("aplicația Android are linkul Google Play ca insignă oficială (MB1), iar App Store este insigna inactivă, fără link (MB3)", () => {
     const app = between('id="aplicatie-android"', "</section>");
     expect(hrefs(app)).toEqual([ANDROID_APP_URL, "/aplicatie-mobila"]);
-    expect([...app.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map((match) => match[1])).toEqual([STORE_BADGES.googlePlay.src]);
+    expect([...app.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map((match) => match[1])).toEqual([STORE_BADGES.appStore.src, STORE_BADGES.googlePlay.src]);
     expect(app).toContain('alt="Descarcă Habitoo din Google Play"');
-    expect(plain(app)).toContain("App Store · în curând");
+    expect(app).toContain('alt="App Store, în curând"');
+    expect(plain(app)).toContain("În curând");
     expect(app).not.toContain("apple.com");
   });
 
@@ -159,10 +160,10 @@ describe("pagina principală (SSR)", () => {
     expect(JSON.stringify(structured)).toContain("Ce poate face Habi – asistentul AI?");
   });
 
-  it("nu are nume de persoane, recenzii sau note, iar singura siglă de magazin este insigna Google Play", () => {
+  it("nu are nume de persoane, recenzii sau note, iar singurele sigle de magazin sunt insignele oficiale", () => {
     const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
-    // Singurele imagini sunt capturile aplicației de telefon, făcute din interfață cu date de exemplu (SP4), logo-urile portalurilor din carusel (PO1) și insigna oficială Google Play (MB1).
-    const portalLogos = new Set([...homePortalPlates([]).flatMap((entry) => (entry.logo ? [entry.logo] : [])), STORE_BADGES.googlePlay.src]);
+    // Singurele imagini sunt capturile aplicației de telefon, făcute din interfață cu date de exemplu (SP4), logo-urile portalurilor din carusel (PO1) și insignele oficiale ale magazinelor (MB1, MB3).
+    const portalLogos = new Set([...homePortalPlates([]).flatMap((entry) => (entry.logo ? [entry.logo] : [])), STORE_BADGES.googlePlay.src, STORE_BADGES.appStore.src]);
     expect(portalLogos.size).toBeGreaterThan(20);
     for (const [, src] of main.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)) {
       if (!portalLogos.has(src ?? "")) expect(src).toMatch(/^\/assets\/site-shots\/tel[a-z-]*\.webp\?v=\d+$/);
