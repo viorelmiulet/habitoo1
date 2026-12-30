@@ -24,7 +24,7 @@
 - Public photos share PublicPhotoHeading and a leaf asset registry; publicHead defaults elsewhere. Why: consistent previews.
 - Public agency list/logo/profile share eligibility; RPC ordering is preserved without exposing status. All visible agencies have profiles; agent phones need opt-in and access. Why: inactive visibility must not expose contact or alter private access.
 - Social posters share a dialog-scoped decoded-image pool for thumbnails/PNG; styles/templates persist locally and latest blob stays in memory. Why: avoid duplicate downloads and use the same poster at every destination.
-- Superadmin mail replies: one nonmodal MailReplyWindow, unchanged replyMail contract, stable draft send key, synchronous in-flight lock. Why: keep drafts, no duplicate sends.
+- Service e-mails leave only through `sendServiceEmail` (Lovable Emails, stable key); newsletter, outreach and portal requests use the platform Gmail. Why: one sender per kind of mail (details: src/lib/AGENTS.md).
 - Agent chat lives only in `chat_*` tables (1-to-1 ordered pair, RLS by participant, contacts via `chat_directory`, block = recipient's `blocked_at`); unread emails via armed cron `chat_email_claim` (15 min, max 1/conversation/hour); never in `notifications`. Why: separate from collaboration messages and the portal-error bell.
 - Chat emails use `renderHabitooEmail`, read after claim, sign private images and resolve recipient-visible conversations; retain unsubscribe. Why: consistent delivery and privacy.
 - Property features share stable taxonomy groups and one edit/create panel layout, with no saved display mode. Why: preserve values, focus and identical writes.

@@ -106,7 +106,8 @@ export type SendDeps = {
   /** Denumirea proprietății și linkul public al anunțului, din starea lui curentă. */
   loadOffer: (propertyId: string) => Promise<{ subject: string | null; link: string | null }>;
   loadPdf: (path: string) => Promise<Uint8Array | null>;
-  sendEmail: (m: { to: string; replyTo: string | null; subject: string; text: string; html: string; attachment: { filename: string; data: Uint8Array }; sendKey: string }) => Promise<{ ok: boolean; error?: string }>;
+  /** `note` = ce s-a întâmplat altfel decât de obicei (PDF trimis ca link, e-mail în așteptare la limita pe oră). */
+  sendEmail: (m: { to: string; replyTo: string | null; subject: string; text: string; html: string; attachment: { filename: string; data: Uint8Array }; sendKey: string }) => Promise<{ ok: boolean; error?: string; note?: string }>;
   markSent: (reportId: string, by: string | null, via: string) => Promise<void>;
   logActivity: (r: { organizationId: string; propertyId: string; contactId: string | null; agentId: string | null; title: string; description: string }) => Promise<void>;
 };
@@ -139,10 +140,20 @@ export function ownerEmailBody(d: OwnerReportData, n: OwnerReportNarrative, firs
     firstName?.trim() ? `Bună ziua, ${firstName.trim()},` : "Bună ziua,",
     ...body,
     ...(extra.link ? [`Anunțul poate fi văzut aici: ${extra.link}`] : []),
-    "Raportul complet este atașat în format PDF. Vă stăm la dispoziție pentru orice întrebare.",
+    OWNER_PDF_ATTACHED,
     `${d.agent.name}${d.agent.phone ? ` · ${d.agent.phone}` : ""}\n${d.agency.name}`,
   ];
   return { text: paras.join("\n\n"), html: paras.map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("") };
+}
+
+/** ML1 — propoziția despre PDF și varianta ei cu link privat, când serviciul de e-mail nu primește fișierul. */
+export const OWNER_PDF_ATTACHED = "Raportul complet este atașat în format PDF. Vă stăm la dispoziție pentru orice întrebare.";
+export const OWNER_PDF_LINK_DAYS = 30;
+export const ownerPdfLinked = (url: string) => `Raportul complet, în format PDF, poate fi descărcat de aici (link valabil ${OWNER_PDF_LINK_DAYS} de zile): ${url}\nVă stăm la dispoziție pentru orice întrebare.`;
+/** Același e-mail, cu linkul în locul propoziției despre atașament. */
+export function ownerBodyWithPdfLink(body: { text: string; html: string }, url: string): { text: string; html: string } {
+  const linked = ownerPdfLinked(url);
+  return { text: body.text.replace(OWNER_PDF_ATTACHED, linked), html: body.html.replace(esc(OWNER_PDF_ATTACHED), esc(linked).replace(/\n/g, "<br>").replace(esc(url), `<a href="${esc(url)}">${esc(url)}</a>`)) };
 }
 
 /** Trimite ciorna o singură dată (blocare pe status), cu PDF atașat și Reply-To agentului. */
@@ -161,8 +172,8 @@ export async function sendOwnerReport(deps: SendDeps, reportId: string, by: { us
     const res = await deps.sendEmail({ to: rec.ownerEmail, replyTo: rec.agentEmail, subject: ownerEmailSubject(offer), ...body, attachment: { filename: `raport-${r.data.week.start}.pdf`, data: pdf }, sendKey: `owner-report-${r.id}` });
     if (!res.ok) throw new Error(res.error ?? "Emailul nu a putut fi trimis.");
     await deps.markSent(r.id, by.userId, by.via);
-    await deps.logActivity({ organizationId: r.organization_id, propertyId: r.property_id, contactId: r.owner_contact_id, agentId: r.agent_id, title: "Raport trimis proprietarului", description: `Perioada ${r.data.week.start} – ${r.data.week.end}, trimis pe email.` });
-    return { ok: true };
+    await deps.logActivity({ organizationId: r.organization_id, propertyId: r.property_id, contactId: r.owner_contact_id, agentId: r.agent_id, title: "Raport trimis proprietarului", description: `Perioada ${r.data.week.start} – ${r.data.week.end}, trimis pe email.${res.note ? ` ${res.note}` : ""}` });
+    return { ok: true, ...(res.note ? { message: res.note } : {}) };
   } catch (e) {
     const message = e instanceof Error ? e.message : "Trimiterea a eșuat.";
     await deps.unlock(reportId, message);

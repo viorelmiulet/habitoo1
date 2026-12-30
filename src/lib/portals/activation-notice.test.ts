@@ -207,15 +207,14 @@ vi.mock("@/integrations/supabase/client.server", () => ({
     auth: { admin: { getUserById: async () => ({ data: { user: { email: "ana@example.org" } } }) } },
   },
 }));
-const sendEmail = vi.fn(async (_m: { to: string; cc?: string; subject: string }) => ({ ok: true }));
+/** Cererea către portal pleacă numai prin Gmail-ul platformei, simulat aici. */
+const sendEmail = vi.fn(async (_m: { to: string; cc?: string; subject: string }) => ({ ok: true, gmailMessageId: "g1" }));
 /** Emailul către căsuța platformei, simulat. */
 const sendTemplateEmail = vi.fn(async (..._args: unknown[]) => ({ sent: true }));
 vi.mock("@/lib/email-templates/send-email", () => ({ sendTemplateEmail: (...args: unknown[]) => sendTemplateEmail(...args) }));
-const sendWorkspaceGmail = vi.fn(async () => ({ ok: true }));
-vi.mock("@/lib/mailgun.server", () => ({ sendEmail }));
 vi.mock("@/lib/gmail/gmail-workspace.server", () => ({
-  workspaceGmailConfigStatus: () => ({ configured: false }),
-  sendWorkspaceGmail,
+  workspaceGmailConfigStatus: () => ({ configured: true, missing: [] }),
+  sendWorkspaceGmail: (m: { to: string; cc?: string; subject: string }) => sendEmail(m),
 }));
 vi.mock("@tanstack/react-start", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-start")>();
@@ -249,7 +248,7 @@ const inScope = <T,>(work: () => Promise<T>) => withFeedDefinitions([propertyboo
 
 beforeEach(() => {
   for (const key of Object.keys(db)) delete db[key];
-  sendEmail.mockClear(); sendWorkspaceGmail.mockClear(); applyActivation.mockClear();
+  sendEmail.mockClear(); applyActivation.mockClear();
   sendTemplateEmail.mockReset().mockResolvedValue({ sent: true });
   db["organizations"] = [{ id: ORG, name: "Agenția Test", legal_name: "Test Imobiliare SRL", cui: "RO123456", trade_registry_number: "J40/1/2020", city: "Cluj-Napoca" }];
   db["profiles"] = [{ id: USER, full_name: "Ana Pop", phone: "0700000001" }];
@@ -265,7 +264,6 @@ describe("„Solicită activarea” pentru PropertyBook", () => {
     const first = await inScope(() => run({ data: { portalId: "propertybook-ro" }, context }));
     expect(first).toMatchObject({ ok: true, alreadyPending: false, providerNotify: { status: "sent" } });
     expect(sendEmail).toHaveBeenCalledTimes(1);
-    expect(sendWorkspaceGmail).not.toHaveBeenCalled();
     const sent = sendEmail.mock.calls[0]![0];
     expect(sent.to).toBe(RECIPIENT);
     expect(sent.subject).toContain("Solicitare activare PropertyBook");
@@ -310,7 +308,6 @@ describe("„Solicită activarea” pentru PropertyBook", () => {
     const out = await inScope(() => run({ data: { portalId: "propertybook-ro" }, context }));
     expect(out).toMatchObject({ ok: true, providerNotify: { status: "no_recipient" } });
     expect(sendEmail).not.toHaveBeenCalled();
-    expect(sendWorkspaceGmail).not.toHaveBeenCalled();
     expect(db["portal_activation_requests"]![0]).toMatchObject({
       status: "pending", provider_notify_required: true, provider_notify_error: "Destinatar PropertyBook nesetat",
     });

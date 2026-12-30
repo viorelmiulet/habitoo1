@@ -2,8 +2,8 @@
 // fără emailuri reale și fără niciun eveniment real.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const sendEmail = vi.fn(async (_input: { to: string[]; subject: string; text: string; sendKey?: string }) => ({ ok: true }));
-vi.mock("@/lib/mailgun.server", () => ({ sendEmail }));
+const sendEmail = vi.fn(async (_input: { to: string; subject: string; text: string; key: string; label: string }) => ({ ok: true as const, status: "sent" as const }));
+vi.mock("@/lib/service-email.server", () => ({ sendServiceEmail: (m: Parameters<typeof sendEmail>[0]) => sendEmail(m) }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {} }));
 
 import { announceStoriaRecovery, recoverStoriaBatch, requireStoriaRecoveryAccess, storiaBlockedSummary } from "./recovery.server";
@@ -194,12 +194,13 @@ describe("recuperarea", () => {
 
     expect(sendEmail).toHaveBeenCalledTimes(3);
     const sent = sendEmail.mock.calls.map((c) => c[0]);
-    expect(sent.map((m) => m.to[0]).sort()).toEqual(["admin@example.test", "altul@example.test", "unitate@example.test"]);
+    expect(sent.map((m) => m.to).sort()).toEqual(["admin@example.test", "altul@example.test", "unitate@example.test"]);
     for (const m of sent) {
       expect(m.subject).toMatch(/^Ai \d+ lead(-uri)? recuperat/);
       expect(m.text).toContain("/app/leads");
       expect(m.text).not.toMatch(/client\d+@example\.test|Text fictiv/);
-      expect(m.sendKey).toMatch(/^storia-recovery:/);
+      expect(m.key).toMatch(/^storia-recovery:/);
+      expect(m.label).toBe("portal-leads-recovered");
     }
     expect(sent.flatMap((m) => m.to).some((to) => /^client/.test(to))).toBe(false);
   });

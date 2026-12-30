@@ -2,8 +2,8 @@
 // memorie care, ca baza reală, refuză `onConflict` pe coloanele unui index unic parțial. Fără rețea și fără emailuri.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const sendEmail = vi.fn(async (_input: unknown) => undefined);
-vi.mock("@/lib/mailgun.server", () => ({ sendEmail }));
+const sendEmail = vi.fn(async (_input: unknown) => ({ ok: true as const, status: "sent" as const }));
+vi.mock("@/lib/service-email.server", () => ({ sendServiceEmail: (m: unknown) => sendEmail(m) }));
 const holder: { admin: unknown } = { admin: null };
 vi.mock("@/integrations/supabase/client.server", () => ({
   get supabaseAdmin() {

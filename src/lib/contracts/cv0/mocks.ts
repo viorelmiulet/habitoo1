@@ -11,7 +11,7 @@ process.env["TZ"] = "UTC"; // ca pe serverul aplicației
 process.env["CONTRACT_PII_KEY"] = "cv0-cheie-doar-pentru-teste";
 process.env["LOVABLE_API_KEY"] = "cv0-fara-valoare-reala";
 // Nicio cheie reală nu rămâne la îndemâna codului testat.
-for (const key of Object.keys(process.env)) if (/GEMINI|MISTRAL|OPENAI|ANTHROPIC|FAL_KEY|MAILGUN|RESEND|SUPABASE|SERVICE_ROLE/i.test(key)) delete process.env[key];
+for (const key of Object.keys(process.env)) if (/GEMINI|MISTRAL|OPENAI|ANTHROPIC|FAL_KEY|RESEND|SUPABASE|SERVICE_ROLE/i.test(key)) delete process.env[key];
 
 /** ANAF este singura adresă externă pe care codul o cheamă direct; răspunde testul. Orice altă adresă este refuzată și notată. */
 vi.stubGlobal("fetch", async (input: unknown, init?: { body?: string }) => {

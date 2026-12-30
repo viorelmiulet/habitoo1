@@ -1,15 +1,12 @@
 /**
- * NW4 — adresa butonului, evenimentele Mailgun legate de newsletter și e-mailul cu link numărat.
- * Mailgun și baza de date sunt simulate; nimic nu trimite e-mailuri. Numai date inventate.
+ * NW4 — adresa butonului și e-mailul cu link numărat.
+ * Baza de date este simulată; nimic nu trimite e-mailuri. Numai date inventate.
  */
-import { createHmac } from "crypto";
-import { describe, expect, it, vi } from "vitest";
-import { handleMailgunEvents } from "@/lib/mailgun-events.server";
-import { hasOp, makeFakeDb } from "../../../tests/mail/fake-db";
+import { describe, expect, it } from "vitest";
 import { announcementClickUrl, renderAnnouncementEmail, announcementSectionsText } from "./content";
 import type { AnnouncementSection } from "./sections";
 import {
-  ANNOUNCEMENT_TRACKING, CLICK_HOME_URL, agenciesCount, announcementEventKind, deliveredOf, handleAnnouncementClick, isAutomatedClick,
+  CLICK_HOME_URL, agenciesCount, deliveredOf, handleAnnouncementClick, isAutomatedClick,
   isSafeDestination, matchesResultFilter, orDash, type AgencyResult,
 } from "./results";
 
@@ -115,92 +112,9 @@ describe("e-mailul", () => {
     expect(plain.html).not.toContain("?n=");
     expect(renderAnnouncementEmail(content, { token: TOKEN, clickCode: "nu-e-cod" }).html).toBe(plain.html);
   });
-  it("nu are pixel de urmărire, iar urmărirea Mailgun este oprită la trimitere", async () => {
+  it("nu are pixel de urmărire", () => {
     const m = renderAnnouncementEmail(content, { token: TOKEN, clickCode: CODE });
     expect(m.html).not.toMatch(/width="1"[^>]*height="1"|height="1"[^>]*width="1"|\/open\b|pixel/i);
-    expect(ANNOUNCEMENT_TRACKING).toEqual({ opens: false, clicks: false });
-    const sendEmail = vi.fn(async (_input: Record<string, unknown>) => ({ ok: true as const, providerMessageId: "m1@mg.example.test" }));
-    vi.doMock("@/lib/mailgun.server", () => ({ sendEmail, getMailgunConfig: () => ({ defaultFrom: "noreply@mg.example.test" }) }));
-    vi.doMock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {} }));
-    const { sendAnnouncementMail } = await import("./worker.server");
-    await sendAnnouncementMail({ fromName: "Habitoo", to: "admin@example.com", subject: m.subject, html: m.html, text: m.text, headers: m.headers });
-    expect(sendEmail).toHaveBeenCalledTimes(1);
-    expect(sendEmail.mock.calls[0]![0]["tracking"]).toEqual({ opens: false, clicks: false });
-    vi.doUnmock("@/lib/mailgun.server"); vi.doUnmock("@/integrations/supabase/client.server");
-  });
-});
-
-/* ---- Evenimentele Mailgun ---- */
-const KEY = "test-signing-key";
-const NOW = 1_800_000_000;
-let n = 0;
-const sign = () => { const token = (++n).toString(16).padStart(50, "a"), ts = String(NOW); return { timestamp: ts, token, signature: createHmac("sha256", KEY).update(ts + token).digest("hex") }; };
-const req = (data: Record<string, unknown>) => new Request("https://x/api/public/mailgun/events", {
-  method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ signature: sign(), "event-data": data }),
-});
-const evt = (type: string, id: string, extra: Record<string, unknown> = {}) => ({ id, event: type, timestamp: NOW, message: { headers: { "message-id": "<nw-1@mg.example.test>" } }, ...extra });
-/** Baza simulată: mesajul nu este în Mail Center; funcția newsletterului ține minte cheile deja văzute. */
-function setup(opts: { mailCenter?: boolean; known?: boolean } = {}) {
-  const seen = new Set<string>();
-  const applied: string[] = [];
-  const db = makeFakeDb({
-    handler: (table, ops) => (table === "email_messages" && hasOp(ops, "select")
-      ? { data: opts.mailCenter ? [{ id: "m1", delivery_status: null }] : [], error: null } : { data: null, error: null }),
-    rpc: (name, args) => {
-      if (name !== "agency_announcement_delivery_event") return { data: true, error: null };
-      const a = args as { _event_key: string; _kind: string; _provider_id: string };
-      if (opts.known === false) return { data: "unmatched", error: null };
-      if (seen.has(a._event_key)) return { data: "duplicate", error: null };
-      seen.add(a._event_key); applied.push(a._kind);
-      return { data: a._kind, error: null };
-    },
-  });
-  const send = async (data: Record<string, unknown>) => {
-    const res = await handleMailgunEvents(req(data), { signingKey: KEY, getDb: async () => db, nowSeconds: NOW });
-    return { status: res.status, body: (await res.json()) as Record<string, unknown> };
-  };
-  return { db, send, applied, nw: () => db.rpcCalls.filter((c) => c.name === "agency_announcement_delivery_event").map((c) => c.args as Record<string, unknown>) };
-}
-
-describe("evenimentele Mailgun pentru newsletter", () => {
-  it("numai rezultatele definitive contează", () => {
-    expect(["delivered", "permanent_fail", "failed", "complained"].map(announcementEventKind)).toEqual(["delivered", "failed", "failed", "complained"]);
-    expect(["accepted", "temporary_fail", "opened", "clicked", "unsubscribed", "altceva"].map(announcementEventKind)).toEqual([null, null, null, null, null, null]);
-  });
-  it("livrat, respins definitiv și plângerea de spam ajung la destinatar, prin identificatorul mesajului", async () => {
-    const s = setup();
-    expect((await s.send(evt("delivered", "e1"))).body).toMatchObject({ ok: true, matched: true, newsletter: true, applied: true });
-    await s.send(evt("failed", "e2", { severity: "permanent" }));
-    await s.send(evt("complained", "e3"));
-    expect(s.applied).toEqual(["delivered", "failed", "complained"]);
-    expect(s.nw()[0]).toMatchObject({ _provider_id: "nw-1@mg.example.test", _event_key: "e1", _kind: "delivered" });
-    // Nimic nu se scrie în tabelele celorlalte e-mailuri.
-    expect(s.db.calls.filter((c) => c.table !== "email_messages")).toEqual([]);
-    expect(s.db.calls.some((c) => hasOp(c.ops, "update") || hasOp(c.ops, "upsert") || hasOp(c.ops, "insert"))).toBe(false);
-  });
-  it("un eveniment repetat primește 200 și nu se aplică a doua oară", async () => {
-    const s = setup();
-    await s.send(evt("delivered", "e1"));
-    const again = await s.send(evt("delivered", "e1"));
-    expect(again.status).toBe(200);
-    expect(again.body).toMatchObject({ newsletter: true, applied: false });
-    expect(s.applied).toEqual(["delivered"]);
-  });
-  it("eșecul trecător, deschiderea și apăsarea Mailgun nu ajung la newsletter", async () => {
-    const s = setup();
-    for (const [type, extra] of [["failed", { severity: "temporary" }], ["opened", {}], ["clicked", {}], ["accepted", {}]] as const)
-      expect((await s.send(evt(type, `x-${type}`, extra))).body).toMatchObject({ ok: true, matched: false });
-    expect(s.nw()).toEqual([]);
-  });
-  it("un mesaj necunoscut nu scrie nimic, iar e-mailurile din Mail Center merg ca înainte", async () => {
-    const unknown = setup({ known: false });
-    expect((await unknown.send(evt("delivered", "e1"))).body).toMatchObject({ ok: true, matched: false });
-    const mail = setup({ mailCenter: true });
-    const res = await mail.send(evt("delivered", "e1"));
-    expect(res.body).toMatchObject({ ok: true, matched: true, applied: true });
-    expect(res.body["newsletter"]).toBeUndefined();
-    expect(mail.nw()).toEqual([]);
-    expect(mail.db.calls.some((c) => c.table === "email_events")).toBe(true);
   });
 });
 

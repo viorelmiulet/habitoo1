@@ -304,13 +304,16 @@ export async function announceStoriaRecovery(admin: Admin): Promise<number> {
     try {
       const { data: profile } = await admin.from("profiles").select("email, is_active").eq("id", userId).maybeSingle();
       if (!profile?.email || profile.is_active === false) continue;
-      const { sendEmail } = await import("@/lib/mailgun.server");
-      await sendEmail({
-        to: [profile.email],
+      // ML1 — prin funcția comună (Lovable Emails); un refuz se scrie în jurnal, notificarea din CRM rămâne.
+      const { sendServiceEmail } = await import("@/lib/service-email.server");
+      const sent = await sendServiceEmail({
+        to: profile.email,
         subject: title,
         text: `${title}:\n\n${text.join("\n")}\n\nDeschide lead-urile în Habitoo CRM: ${CRM_URL}/app/leads`,
-        sendKey: `storia-recovery:${id}`,
+        key: `storia-recovery:${id}`,
+        label: "portal-leads-recovered",
       });
+      if (!sent.ok) console.error(`[storia] emailul cu lead-urile recuperate nu a plecat: ${sent.status}`);
     } catch (error) {
       console.error(`[storia] emailul cu lead-urile recuperate a eșuat: ${portalErrorText(error)}`);
     }

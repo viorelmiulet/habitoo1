@@ -5,7 +5,7 @@ import type { Database } from '@/integrations/supabase/types';
 import { requireActiveOrgAuth } from './org-access';
 import { neutralOfferReason, neutralOfferUrl, collaboratorMessage, type NeutralOffer } from './neutral-offer';
 import { offerPhone, offerChannelUrl } from './offer-client';
-import { isEmail } from './mailgun';
+import { COLLABORATOR_EMAIL_RETIRED } from './neutral-offer';
 import { publicRead } from './public-read';
 type Context={supabase:SupabaseClient<Database>;userId:string};
 const propertyInput=z.object({propertyId:z.string().uuid()});
@@ -33,13 +33,14 @@ export const revokeCollaboratorOfferLink=createServerFn({method:'POST'}).middlew
  const {data:row,error}=await context.supabase.from('neutral_offer_links').update({revoked_at:new Date().toISOString()}).eq('property_id',data.propertyId).eq('code',data.code).is('revoked_at',null).select('id').maybeSingle();if(error||!row)throw new Error('Codul nu poate fi dezactivat.');return {ok:true};
 });
 async function prepare(ctx:Context,data:z.infer<typeof sendInput>){
+ // ML1 — oferta către un colaborator nu mai pleacă pe e-mail: este o ofertă comercială nesolicitată, iar serviciul de e-mail al platformei trimite numai mesaje așteptate de destinatar.
+ if(data.channel==='email')throw new Error(COLLABORATOR_EMAIL_RETIRED);
  const loaded=await actorProperty(ctx,data.propertyId);
  const {data:link,error}=await ctx.supabase.from('neutral_offer_links').select('id,code').eq('code',data.code).eq('property_id',data.propertyId).is('revoked_at',null).maybeSingle();if(error||!link)throw new Error('Oferta nu mai este disponibilă.');
  let recipientName=data.recipientName||'Destinatar manual';
- const recipient=data.channel==='copy'?'':data.channel==='email'?data.recipient.toLowerCase():offerPhone(data.recipient);
- if(data.channel==='email'&&!isEmail(recipient))throw new Error('Introdu un email valid.');
+ const recipient=data.channel==='copy'?'':offerPhone(data.recipient);
  if((data.channel==='sms'||data.channel==='whatsapp')&&!recipient)throw new Error('Introdu un telefon valid.');
- if(data.recipientAgentId){const {data:recipients,error}=await ctx.supabase.rpc('collaborator_offer_recipients');const r=recipients?.find(r=>r.user_id===data.recipientAgentId);if(error||!r)throw new Error('Colaboratorul nu mai este disponibil.');recipientName=`${r.full_name} — ${r.agency_name}`;if(data.channel==='email'&&recipient!==r.email?.toLowerCase()||['whatsapp','sms'].includes(data.channel)&&recipient!==offerPhone(r.phone??''))throw new Error('Destinatarul nu corespunde colaboratorului ales.');}
+ if(data.recipientAgentId){const {data:recipients,error}=await ctx.supabase.rpc('collaborator_offer_recipients');const r=recipients?.find(r=>r.user_id===data.recipientAgentId);if(error||!r)throw new Error('Colaboratorul nu mai este disponibil.');recipientName=`${r.full_name} — ${r.agency_name}`;if(['whatsapp','sms'].includes(data.channel)&&recipient!==offerPhone(r.phone??''))throw new Error('Destinatarul nu corespunde colaboratorului ales.');}
  const url=neutralOfferUrl(link.code);if(!data.message.includes(url))throw new Error('Mesajul trebuie să conțină linkul neutru.');return {...loaded,link,recipient,recipientName,url:offerChannelUrl(data.channel,recipient,data.message)};
 }
 export const previewCollaboratorOfferSend=createServerFn({method:'POST'}).middleware([requireActiveOrgAuth]).inputValidator((v:unknown)=>sendInput.parse(v)).handler(async({data,context})=>{const p=await prepare(context,data);return {link:neutralOfferUrl(data.code),url:p.url,message:data.message};});
@@ -50,10 +51,6 @@ export const sendCollaboratorOffer=createServerFn({method:'POST'}).middleware([r
  if(existing?.activity_id)return {activityId:existing.activity_id};if(existing?.status==='pending')throw new Error('Trimiterea este în curs. Nu retrimite.');
  if(!existing){const {error}=await db.from('collaborator_offer_deliveries').insert({id:data.sendKey,organization_id:p.p.organization_id,agent_id:context.userId,property_id:data.propertyId,link_id:p.link.id,recipient_agent_id:data.recipientAgentId??null,recipient:p.recipient,recipient_name:p.recipientName,channel:data.channel});if(error)throw new Error('Trimiterea nu poate fi pornită.');}
  if(existing?.status==='failed'){const {data:claim,error}=await db.from('collaborator_offer_deliveries').update({status:'pending'}).eq('id',data.sendKey).eq('status','failed').select('id').maybeSingle();if(error||!claim)throw new Error('Trimiterea este deja în curs.');}
- if(data.channel==='email'&&existing?.status!=='sent'){
- const {sendEmail,getMailgunConfig}=await import('./mailgun.server');const cfg=getMailgunConfig();const sender=(p.actor.full_name??'Agent').replace(/[<>"\r\n]/g,' ');
- const outcome=cfg?await sendEmail({from:`${sender} <${cfg.defaultFrom}>`,to:[p.recipient],replyTo:p.actor.email&&isEmail(p.actor.email)?p.actor.email:undefined,subject:`Ofertă pentru colaborare: ${p.p.title}`,text:data.message,sendKey:data.sendKey}):{ok:false};
- if(!outcome.ok){await db.from('collaborator_offer_deliveries').update({status:'failed'}).eq('id',data.sendKey);throw new Error('Emailul nu a fost trimis.');}}
  if(existing?.status!=='sent'){const {error}=await db.from('collaborator_offer_deliveries').update({status:'sent',sent_at:new Date().toISOString()}).eq('id',data.sendKey);if(error)throw new Error('Confirmarea nu s-a salvat. Nu retrimite mesajul.');}
  const {data:activityId,error}=await db.rpc('finish_collaborator_offer_delivery',{_id:data.sendKey});if(error)throw new Error('Reîncearcă înregistrarea activității, fără retrimitere.');return {activityId};
 });

@@ -1,5 +1,5 @@
 /** Implementările reale (baza de date, stocare, AI, email) pentru rapoartele de proprietar. */
-import type { GenerateDeps, LoadedRaw, ReportTarget, SendDeps } from "./run.server";
+import { OWNER_PDF_LINK_DAYS, ownerBodyWithPdfLink, type GenerateDeps, type LoadedRaw, type ReportTarget, type SendDeps } from "./run.server";
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { nextDay, romaniaMidnightUtc, type OwnerReportData, type OwnerReportNarrative } from "./report";
@@ -119,7 +119,6 @@ export async function createGenerateDeps(caller?:SupabaseClient<Database>): Prom
 
 export async function createSendDeps(): Promise<SendDeps> {
   const db = await admin();
-  const { sendEmail } = await import("@/lib/mailgun.server");
   return {
     lockDraft: async (id) => {
       const { data } = await db.from("owner_reports").update({ sent_via: "sending", send_error: null }).eq("id", id).eq("status", "draft").is("sent_via", null).not("pdf_path", "is", null)
@@ -148,10 +147,14 @@ export async function createSendDeps(): Promise<SendDeps> {
       const { data } = await db.storage.from(BUCKET).download(path);
       return data ? new Uint8Array(await data.arrayBuffer()) : null;
     },
-    sendEmail: async (m) => {
-      const r = await sendEmail({ to: m.to, replyTo: m.replyTo, subject: m.subject, text: m.text, html: m.html, sendKey: m.sendKey, attachments: [{ filename: m.attachment.filename, contentType: "application/pdf", size: m.attachment.data.byteLength, data: m.attachment.data }] as never });
-      return r.ok ? { ok: true } : { ok: false, error: r.error };
-    },
+    // ML1 — prin funcția comună (Lovable Emails). PDF-ul pleacă atașat; dacă serviciul nu îl primește sau e prea mare, pleacă un link privat cu durată limitată.
+    sendEmail: (m) => sendOwnerReportEmail(m, {
+      send: async (mail) => (await import("@/lib/service-email.server")).sendServiceEmail(mail),
+      pdfLink: async () => {
+        const path = `${m.sendKey.replace(/^owner-report-/, "")}.pdf`;
+        return signedPdfUrl(path, OWNER_PDF_LINK_DAYS * 24 * 3600);
+      },
+    }),
     markSent: async (id, by, via) => { await db.from("owner_reports").update({ status: "sent", sent_at: new Date().toISOString(), sent_by: by, sent_via: via, updated_at: new Date().toISOString() }).eq("id", id); },
     logActivity: async (r) => {
       const now = new Date().toISOString();
@@ -164,4 +167,31 @@ export async function signedPdfUrl(path: string, seconds = 30 * 24 * 3600): Prom
   const db = await admin();
   const { data } = await db.storage.from(BUCKET).createSignedUrl(path, seconds);
   return data?.signedUrl ?? null;
+}
+
+/** Peste această mărime, PDF-ul pleacă direct ca link: multe servere de e-mail resping mesajele mari. */
+export const OWNER_PDF_ATTACH_MAX_BYTES = 7 * 1024 * 1024;
+type OwnerMail = Parameters<SendDeps["sendEmail"]>[0];
+export type OwnerMailDeps = {
+  send: (mail: import("@/lib/service-email").ServiceEmail) => Promise<import("@/lib/service-email").ServiceEmailResult>;
+  pdfLink: () => Promise<string | null>;
+};
+/** Trimite raportul cu PDF atașat sau, când fișierul nu este primit, cu link privat. Un refuz nu apare niciodată ca reușită. */
+export async function sendOwnerReportEmail(m: OwnerMail, deps: OwnerMailDeps): Promise<{ ok: boolean; error?: string; note?: string }> {
+  const base = { to: m.to, replyTo: m.replyTo, subject: m.subject, key: m.sendKey, label: "owner-report" as const };
+  const notes: string[] = [];
+  let r: import("@/lib/service-email").ServiceEmailResult | null = null;
+  if (m.attachment.data.byteLength <= OWNER_PDF_ATTACH_MAX_BYTES) {
+    r = await deps.send({ ...base, text: m.text, html: m.html, attachments: [{ filename: m.attachment.filename, contentType: "application/pdf", data: m.attachment.data }] });
+  }
+  if (!r || (!r.ok && r.status === "attachment_refused")) {
+    const url = await deps.pdfLink();
+    if (!url) return { ok: false, error: "PDF-ul raportului nu a putut fi pregătit pentru trimitere." };
+    const body = ownerBodyWithPdfLink({ text: m.text, html: m.html }, url);
+    r = await deps.send({ ...base, ...body });
+    notes.push(`PDF-ul a fost trimis ca link privat, valabil ${OWNER_PDF_LINK_DAYS} de zile.`);
+  }
+  if (!r.ok) return { ok: false, error: r.message };
+  if (r.status === "scheduled") notes.push(r.message);
+  return { ok: true, ...(notes.length ? { note: notes.join(" ") } : {}) };
 }

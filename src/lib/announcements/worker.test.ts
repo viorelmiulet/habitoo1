@@ -1,4 +1,4 @@
-/** NL1 — trimiterea comunicărilor cu Mailgun simulat: niciun email real nu pleacă din aceste teste. */
+/** NL1 — trimiterea comunicărilor cu trimiterea simulată: niciun email real nu pleacă din aceste teste. */
 import { describe, expect, it, vi } from "vitest";
 import { runAnnouncementWorker, type AnnouncementSendResult, type ClaimedRecipient } from "./worker";
 import { sendAnnouncementTestCore } from "./test-send";
@@ -114,7 +114,7 @@ describe("„Trimite-mi un test”", () => {
   });
 });
 
-describe("NL2 — materiale de marketing în email (Mailgun simulat)", () => {
+describe("NL2 — materiale de marketing în email (trimitere simulată)", () => {
   const ID = "11111111-2222-4333-8444-555555555555";
   const path = (name: string) => `${ID}/${"cd".repeat(16)}-${name}`;
   const media = {

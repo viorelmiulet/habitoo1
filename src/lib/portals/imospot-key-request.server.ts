@@ -1,4 +1,4 @@
-/** Legătura cu baza de date și cu Mailgun pentru cererea de cheie Imospot. */
+/** Legătura cu baza de date și cu Gmail-ul platformei pentru cererea de cheie către portal. */
 import {
   IMOSPOT_PORTAL_ID,
   KEY_REQUEST_PORTALS,
@@ -74,29 +74,20 @@ export async function loadImospotCompanyData(
   };
 }
 
-export type KeyRequestTransport = "gmail" | "mailgun";
+/** Jurnalul vechi poate avea și alt transport; cererile noi pleacă numai prin Gmail. */
+export type KeyRequestTransport = "gmail";
 
 type KeyRequestEmail = Parameters<NotifyDeps["send"]>[0];
 
-/** Gmail-ul platformei când e configurat; altfel Mailgun, ca rezervă. */
+/** ML1 — cererile către portaluri pleacă numai prin Gmail-ul platformei; fără Gmail configurat, cererea rămâne netrimisă, cu motivul. */
 export async function sendKeyRequestEmail(
   email: KeyRequestEmail,
 ): Promise<{ ok: boolean; error?: string; transport: KeyRequestTransport }> {
   const gmail = await import("@/lib/gmail/gmail-workspace.server");
-  if (gmail.workspaceGmailConfigStatus().configured) {
-    const r = await gmail.sendWorkspaceGmail({
-      from: email.from,
-      to: email.to,
-      cc: email.cc,
-      replyTo: email.replyTo,
-      subject: email.subject,
-      text: email.text,
-      html: email.html,
-    });
-    return r.ok ? { ok: true, transport: "gmail" } : { ok: false, error: r.error, transport: "gmail" };
+  if (!gmail.workspaceGmailConfigStatus().configured) {
+    return { ok: false, error: "Contul de e-mail Habitoo nu este conectat. Verifică Gmail în SuperAdmin.", transport: "gmail" };
   }
-  const { sendEmail } = await import("@/lib/mailgun.server");
-  const r = await sendEmail({
+  const r = await gmail.sendWorkspaceGmail({
     from: email.from,
     to: email.to,
     cc: email.cc,
@@ -105,7 +96,7 @@ export async function sendKeyRequestEmail(
     text: email.text,
     html: email.html,
   });
-  return r.ok ? { ok: true, transport: "mailgun" } : { ok: false, error: r.error, transport: "mailgun" };
+  return r.ok ? { ok: true, transport: "gmail" } : { ok: false, error: r.error, transport: "gmail" };
 }
 
 /** Legăturile reale (bază de date + email); `auditAction` diferă pe tip de cerere. */

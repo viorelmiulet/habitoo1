@@ -5,7 +5,6 @@ import {
   workspaceGmailSendError,
 } from "@/lib/gmail/gmail-workspace.server";
 
-vi.mock("@/lib/mailgun.server", () => ({ sendEmail: vi.fn(async () => ({ ok: true })) }));
 
 const KEYS = ["LOVABLE_API_KEY", "GOOGLE_MAIL_API_KEY"] as const;
 const saved: Record<string, string | undefined> = {};
@@ -95,19 +94,15 @@ describe("alegerea transportului", () => {
   it("folosește Gmail când e configurat", async () => {
     stubFetch();
     const { sendKeyRequestEmail } = await import("@/lib/portals/imospot-key-request.server");
-    const { sendEmail } = await import("@/lib/mailgun.server");
     const r = await sendKeyRequestEmail(msg as never);
     expect(r).toEqual({ ok: true, transport: "gmail" });
-    expect(sendEmail).not.toHaveBeenCalled();
   });
-  it("revine la Mailgun fără configurare Gmail", async () => {
+  it("fără Gmail configurat, cererea rămâne netrimisă, cu motivul; nu există altă cale", async () => {
     delete process.env.GOOGLE_MAIL_API_KEY;
     const f = stubFetch();
     const { sendKeyRequestEmail } = await import("@/lib/portals/imospot-key-request.server");
-    const { sendEmail } = await import("@/lib/mailgun.server");
     const r = await sendKeyRequestEmail(msg as never);
-    expect(r).toEqual({ ok: true, transport: "mailgun" });
-    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(r).toEqual({ ok: false, error: "Contul de e-mail Habitoo nu este conectat. Verifică Gmail în SuperAdmin.", transport: "gmail" });
     expect(f).not.toHaveBeenCalled();
   });
 });

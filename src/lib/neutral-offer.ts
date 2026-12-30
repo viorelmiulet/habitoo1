@@ -6,3 +6,6 @@ export function collaboratorMessage(p:{title:string;price:number|null;currency:s
  return `Bună${name?`, ${name}`:''}!\n\nÎți trimit oferta pentru clientul tău:\n${p.title}\n${p.price===null?'Preț la cerere':formatMoney(p.price,p.currency)}\n${[p.district,p.city].filter(Boolean).join(', ')}\n\n${link}${p.collab_commission_percent!==null?`\n\nComision de colaborare: ${p.collab_commission_percent}%`:''}`;
 }
 export type NeutralOffer={reference:string;title:string;description:string;price:number|null;currency:string;transactionKind:string;propertyType:string;rooms:number|null;bathrooms:number|null;surface:number|null;usableSurface:number|null;landSurface:number|null;floor:number|null;buildYear:number|null;city:string|null;district:string|null;features:string[];utilities:string[];images:{index:number;width:number|null;height:number|null}[]};
+/** ML1 — canalul e-mail este retras pentru ofertele către colaboratori; celelalte canale rămân. */
+export const COLLABORATOR_EMAIL_RETIRED='Oferta către un colaborator nu se mai trimite pe e-mail din Habitoo. Folosește WhatsApp, SMS sau „Copiază linkul”.';
+export const COLLABORATOR_CHANNELS=['whatsapp','sms','copy'] as const;

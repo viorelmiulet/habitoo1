@@ -128,7 +128,7 @@ describe("cererea de cheie Imospot", () => {
     expect(h.send).toHaveBeenCalledTimes(1);
   });
 
-  it("reîncearcă după eșec Mailgun și trimite o singură dată", async () => {
+  it("reîncearcă după o trimitere eșuată și trimite o singură dată", async () => {
     let ok = false;
     const h = harness();
     h.deps.send = vi.fn(async () => (ok ? { ok: true } : { ok: false, error: "503" }));

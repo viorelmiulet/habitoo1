@@ -3,7 +3,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sendAnnouncementViaGmail } from "./gmail-send";
 import { runAnnouncementWorker, type AnnouncementRun, type ClaimedRecipient } from "./worker";
 
-/** NW6 — testul, trimiterea și reluarea pleacă numai prin Gmail-ul platformei; nu există trecere pe Mailgun. */
+/** NW6 — testul, trimiterea și reluarea pleacă numai prin Gmail-ul platformei; nu există altă cale. */
 export async function sendAnnouncementMail(m: { fromName: string; to: string; subject: string; html: string; text: string; headers: Record<string, string>; sendKey?: string }) {
   const { sendWorkspaceGmail } = await import("@/lib/gmail/gmail-workspace.server");
   return sendAnnouncementViaGmail(m, sendWorkspaceGmail);

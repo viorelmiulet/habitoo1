@@ -5,7 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireActiveOrgAuth } from "./org-access";
 import { offerSendReason, offerMessage, offerPhone, offerChannelUrl, OFFER_NOT_PUBLIC_REASON } from "./offer-client";
 import { publicOfferLink } from "./marketing/offer-link";
-import { isEmail } from "./mailgun";
+import { isEmail } from "./mail-rules";
 
 type Context={supabase:SupabaseClient<Database>;userId:string};
 const inputSchema=z.object({propertyId:z.string().uuid(),contactId:z.string().uuid().nullable().optional(),leadId:z.string().uuid().nullable().optional(),channel:z.enum(['whatsapp','email','sms','copy']),recipient:z.string().trim().max(320),message:z.string().trim().min(1).max(10000),sendKey:z.string().uuid(),confirmed:z.boolean().optional()});
@@ -55,22 +55,23 @@ export const previewOfferClientSend=createServerFn({method:'POST'}).middleware([
 export const sendOfferClient=createServerFn({method:'POST'}).middleware([requireActiveOrgAuth]).inputValidator((v:unknown)=>inputSchema.parse(v)).handler(async({data,context})=>{
  const p=await prepare(context,data);
  if((data.channel==='whatsapp'||data.channel==='sms')&&!data.confirmed)throw new Error('Confirmă că ai trimis mesajul.');
- const db=context.supabase;
+ const db=context.supabase;let notice:string|null=null;
  const {data:existing}=await db.from('offer_client_deliveries').select('id,status,activity_id,property_id,channel,recipient').eq('id',data.sendKey).maybeSingle();
  if(existing&&(existing.property_id!==data.propertyId||existing.channel!==data.channel||existing.recipient!==p.recipient))throw new Error('Această trimitere nu corespunde mesajului.');
- if(existing?.activity_id)return {activityId:existing.activity_id};
+ if(existing?.activity_id)return {activityId:existing.activity_id,notice:null as string|null};
  if(existing?.status==='pending')throw new Error('Trimiterea este în curs. Nu retrimite mesajul.');
  if(!existing){const {error}=await db.from('offer_client_deliveries').insert({id:data.sendKey,organization_id:p.p.organization_id,agent_id:context.userId,property_id:data.propertyId,contact_id:p.contactId,lead_id:p.leadId,channel:data.channel,recipient:p.recipient,status:'pending'});if(error)throw new Error('Trimiterea nu poate fi pornită.');}
  if(existing?.status==='failed'){const {data:claim,error}=await db.from('offer_client_deliveries').update({status:'pending'}).eq('id',data.sendKey).eq('status','failed').select('id').maybeSingle();if(error||!claim)throw new Error('Trimiterea este deja în curs.');}
  if(data.channel==='email'&&existing?.status!=='sent'){
-  const {sendEmail,getMailgunConfig}=await import('./mailgun.server');
-  const cfg=getMailgunConfig();
-  const senderName=(p.actor.full_name??'Agent').replace(/[<>"\r\n]/g,' ').trim();
-  const outcome=cfg?await sendEmail({from:`${senderName} <${cfg.defaultFrom}>`,to:[p.recipient],replyTo:p.actor.email&&isEmail(p.actor.email)?p.actor.email:undefined,subject:`Ofertă: ${p.p.title}`,text:p.message,sendKey:data.sendKey}):{ok:false,error:'Serviciul de email nu este configurat.'};
-  if(!outcome.ok){await db.from('offer_client_deliveries').update({status:'failed'}).eq('id',data.sendKey);throw new Error('Emailul nu a fost trimis. Încearcă din nou.');}
+  // ML1 — pleacă prin funcția comună (Lovable Emails), cu numele agentului ca expeditor și cheia trimiterii împotriva dublurilor.
+  const {sendServiceEmail}=await import('./service-email.server');
+  const outcome=await sendServiceEmail({to:p.recipient,fromName:p.actor.full_name??'Agent',replyTo:p.actor.email&&isEmail(p.actor.email)?p.actor.email:null,subject:`Ofertă: ${p.p.title}`,text:p.message,key:data.sendKey,label:'client-offer'});
+  if(!outcome.ok){await db.from('offer_client_deliveries').update({status:'failed'}).eq('id',data.sendKey);throw new Error(outcome.status==='failed'?'Emailul nu a fost trimis. Încearcă din nou.':outcome.message);}
+  // La limita pe oră, serviciul ține e-mailul și îl trimite singur: trimiterea este înregistrată, cu nota pentru agent.
+  if(outcome.status==='scheduled')notice=outcome.message;
  }
  if(existing?.status!=='sent'){const {error}=await db.from('offer_client_deliveries').update({status:'sent',sent_at:new Date().toISOString()}).eq('id',data.sendKey);if(error)throw new Error('Trimiterea a fost procesată, dar confirmarea nu s-a salvat. Nu retrimite mesajul.');}
  const {data:activityId,error}=await db.rpc('finish_offer_client_delivery',{_id:data.sendKey});
  if(error)throw new Error('Trimiterea este confirmată, dar activitatea nu s-a salvat. Reîncearcă înregistrarea fără retrimitere.');
- return {activityId};
+ return {activityId,notice};
 });

@@ -1,5 +1,5 @@
 /**
- * Mail Center — Superadmin server functions (phase 1: infrastructure API).
+ * Mail Center — Superadmin server functions. ML1: read-only archive; nothing here sends or receives e-mail.
  *
  * Every function authorizes the caller through `is_superadmin()` BEFORE the
  * service-role client is loaded, so nothing privileged runs for a signed-in
@@ -8,7 +8,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { isEmail, normalizeRecipient } from "@/lib/mailgun";
 import {
   attachmentUrl,
   countThreads,
@@ -16,21 +15,9 @@ import {
   listMessageEvents,
   listMessages,
   listThreads,
-  mailStatus,
   readThread,
 } from "@/lib/mail-center.server";
-import {
-  THREAD_STATUSES,
-  createMailbox as createMailboxMutation,
-  deleteDraft as deleteDraftMutation,
-  markThreadRead,
-  replyToThread as replyToThreadMutation,
-  saveDraft as saveDraftMutation,
-  sendMailboxMessage,
-  setThreadStatus,
-  updateMailbox as updateMailboxMutation,
-} from "@/lib/mail-center-admin.server";
-import { stageOutboundAttachment } from "@/lib/mail-outbound.server";
+import { THREAD_STATUSES, markThreadRead, setThreadStatus } from "@/lib/mail-center-admin.server";
 import { requireMailSuperadmin } from "@/lib/mail-authz.server";
 import {
   PURGE_MAX_THREADS,
@@ -46,63 +33,18 @@ const admin = requireMailSuperadmin;
 const uuid = z.string().uuid();
 
 /* ------------------------------------------------------------------ */
-/* Status & mailboxes                                                  */
+/* Mailboxes                                                           */
 /* ------------------------------------------------------------------ */
 
-export const getMailStatus = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    await admin(context as never);
-    return mailStatus();
-  });
+
 
 export const getMailboxes = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const db = await admin(context as never);
-    return { mailboxes: await listMailboxes(db), status: mailStatus() };
+    return { mailboxes: await listMailboxes(db) };
   });
 
-export const createMailbox = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z
-      .object({
-        address: z.string().min(3).max(320),
-        displayName: z.string().max(120).nullable().optional(),
-        scope: z.enum(["platform", "agency"]).default("platform"),
-        organizationId: uuid.nullable().optional(),
-        isActive: z.boolean().default(true),
-      })
-      .parse(input),
-  )
-  .handler(async ({ data, context }) => {
-    const db = await admin(context as never);
-    return createMailboxMutation(db, {
-      address: data.address,
-      displayName: data.displayName ?? null,
-      scope: data.scope,
-      organizationId: data.organizationId ?? null,
-      isActive: data.isActive,
-    });
-  });
-
-export const updateMailbox = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z
-      .object({
-        mailboxId: uuid,
-        address: z.string().min(3).max(320).nullable().optional(),
-        displayName: z.string().max(120).nullable().optional(),
-        isActive: z.boolean().nullable().optional(),
-      })
-      .parse(input),
-  )
-  .handler(async ({ data, context }) => {
-    const db = await admin(context as never);
-    return updateMailboxMutation(db, data);
-  });
 
 /* ------------------------------------------------------------------ */
 /* Reading                                                             */
@@ -142,43 +84,6 @@ export const getThreads = createServerFn({ method: "POST" })
     return { threads, total };
   });
 
-/* ------------------------------------------------------------------ */
-/* Drafts                                                             */
-/* ------------------------------------------------------------------ */
-
-export const saveMailDraft = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z
-      .object({
-        draftId: uuid.nullable().optional(),
-        mailboxId: uuid,
-        to: z.array(z.string().max(320)).max(20).default([]),
-        cc: z.array(z.string().max(320)).max(20).default([]),
-        subject: z.string().max(300).default(""),
-        text: z.string().max(200_000).nullable().optional(),
-      })
-      .parse(input),
-  )
-  .handler(async ({ data, context }) => {
-    const db = await admin(context as never);
-    return saveDraftMutation(db, {
-      draftId: data.draftId ?? null,
-      mailboxId: data.mailboxId,
-      to: data.to,
-      cc: data.cc,
-      subject: data.subject,
-      text: data.text ?? null,
-    });
-  });
-
-export const deleteMailDraft = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ draftId: uuid }).parse(input))
-  .handler(async ({ data, context }) => {
-    const db = await admin(context as never);
-    return deleteDraftMutation(db, data.draftId);
-  });
 
 export const getThread = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -303,100 +208,4 @@ export const setMailThreadRead = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const db = await admin(context as never);
     return markThreadRead(db, data.threadId, data.read);
-  });
-
-/* ------------------------------------------------------------------ */
-/* Outbound                                                            */
-/* ------------------------------------------------------------------ */
-
-const recipients = z
-  .array(z.string().min(3).max(320))
-  .min(1)
-  .max(20)
-  .transform((list) => list.map(normalizeRecipient).filter((v): v is string => !!v && isEmail(v)));
-
-export const uploadMailAttachment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z
-      .object({
-        filename: z.string().min(1).max(255),
-        contentType: z.string().min(3).max(180),
-        // ~13.4 MB of base64 covers the 10 MB per-file cap.
-        dataBase64: z.string().min(1).max(14_000_000),
-      })
-      .parse(input),
-  )
-  .handler(async ({ data, context }) => {
-    const db = await admin(context as never);
-    return stageOutboundAttachment(db, context.userId, data);
-  });
-
-export const sendMail = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z
-      .object({
-        mailboxId: uuid,
-        to: recipients,
-        cc: z.array(z.string().min(3).max(320)).max(20).optional(),
-        subject: z.string().min(1).max(300),
-        text: z.string().max(200_000).nullable().optional(),
-        html: z.string().max(400_000).nullable().optional(),
-        threadId: uuid.nullable().optional(),
-        /** Client-generated idempotency key; a retry never sends twice. */
-        sendKey: z.string().min(8).max(120),
-        attachmentIds: z.array(uuid).max(20).optional(),
-        replyTo: z.string().max(320).nullable().optional(),
-      })
-      .parse(input),
-  )
-  .handler(async ({ data, context }) => {
-    const db = await admin(context as never);
-
-    // Sender/recipient rules (From allowlist included) are enforced once, in
-    // `sendMailboxEmail` — never duplicated here.
-    return sendMailboxMessage(db, {
-      mailboxId: data.mailboxId,
-      to: data.to,
-      cc: (data.cc ?? []).map(normalizeRecipient).filter((v): v is string => !!v && isEmail(v)),
-      subject: data.subject,
-
-      text: data.text ?? null,
-      html: data.html ?? null,
-      threadId: data.threadId ?? null,
-      sendKey: data.sendKey,
-      attachmentIds: data.attachmentIds ?? [],
-      replyTo: data.replyTo ?? null,
-      actorId: context.userId,
-    });
-  });
-
-export const replyMail = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z
-      .object({
-        threadId: uuid,
-        text: z.string().max(200_000).nullable().optional(),
-        html: z.string().max(400_000).nullable().optional(),
-        to: z.array(z.string().min(3).max(320)).max(20).optional(),
-        sendKey: z.string().min(8).max(120),
-        attachmentIds: z.array(uuid).max(20).optional(),
-      })
-      .parse(input),
-  )
-  .handler(async ({ data, context }) => {
-    const db = await admin(context as never);
-    return replyToThreadMutation(db, {
-      threadId: data.threadId,
-      text: data.text ?? null,
-      html: data.html ?? null,
-      ...(data.to
-        ? { to: data.to.map(normalizeRecipient).filter((v): v is string => !!v && isEmail(v)) }
-        : {}),
-      sendKey: data.sendKey,
-      attachmentIds: data.attachmentIds ?? [],
-      actorId: context.userId,
-    });
   });

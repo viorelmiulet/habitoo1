@@ -36,13 +36,10 @@ vi.mock("@/integrations/supabase/client.server", () => ({
     auth: { admin: { getUserById: async () => ({ data: { user: { email: "ana@test.ro" } } }) } },
   },
 }));
-vi.mock("@/lib/mailgun.server", () => ({ sendEmail }));
-// Fără acest mock, testul ar trimite emailuri reale prin Gmail-ul platformei când e configurat în mediu.
+// Cererea pleacă numai prin Gmail-ul platformei, simulat aici: fără acest mock, testul ar trimite emailuri reale.
 vi.mock("@/lib/gmail/gmail-workspace.server", () => ({
-  workspaceGmailConfigStatus: () => ({ configured: false, missing: [] }),
-  sendWorkspaceGmail: async () => {
-    throw new Error("Testele nu trimit emailuri reale.");
-  },
+  workspaceGmailConfigStatus: () => ({ configured: true, missing: [] }),
+  sendWorkspaceGmail: () => sendEmail(),
 }));
 
 const { retryPendingImospotRequests } = await import("./imospot-key-request.server");
@@ -81,7 +78,7 @@ describe("Imospot: trimitere automată", () => {
     expect(tables["portal_activation_requests"]![0]!.provider_notify_required).toBe(true);
   });
 
-  it("după eșec Mailgun, reîncearcă și apoi nu mai retrimite", async () => {
+  it("după o trimitere eșuată, reîncearcă și apoi nu mai retrimite", async () => {
     tables["portal_activation_requests"] = [req({ status: "approved" })];
     sendEmail.mockResolvedValueOnce({ ok: false, error: "503" } as never);
     await retryPendingImospotRequests("o1", "u1");

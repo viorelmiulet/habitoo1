@@ -33,10 +33,9 @@ describe("blocarea emailurilor reale în teste", () => {
     const connector = /CONNECTOR_ID\s*=\s*"([^"]+)"/.exec(gmail)?.[1];
     expect(gateway && connector).toBeTruthy();
     expect(realEmailTarget(`${gateway}/${connector}/gmail/v1/users/me/messages/send`)).not.toBeNull();
-    const mailgun = readFileSync("src/lib/mailgun.server.ts", "utf8");
-    const hosts = [...mailgun.matchAll(/https:\/\/api[a-z.]*mailgun\.net/g)].map(m => m[0]);
-    expect(hosts.length).toBeGreaterThan(0);
-    for (const host of hosts) expect(realEmailTarget(`${host}/v3/d/messages`), host).not.toBeNull();
+    // ML1 — e-mailurile de serviciu pleacă prin Lovable Emails; adresa serviciului este și ea refuzată în teste.
+    expect(readFileSync("src/lib/service-email.server.ts", "utf8")).toContain("@lovable.dev/email-js");
+    expect(realEmailTarget("https://api.lovable.dev/v1/messaging/email/send")).not.toBeNull();
   });
 
   it("refuză conexiunile SMTP, simple și criptate", () => {

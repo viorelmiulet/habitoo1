@@ -172,13 +172,16 @@ export async function notifyAgentOfStoriaMessage(
       .eq("id", input.assignedTo)
       .maybeSingle();
     if (!agent?.email) return;
-    const { sendEmail } = await import("@/lib/mailgun.server");
-    await sendEmail({
-      to: [agent.email],
+    // ML1 — prin funcția comună (Lovable Emails); un refuz se scrie în jurnal, notificarea din CRM rămâne.
+    const { sendServiceEmail } = await import("@/lib/service-email.server");
+    const sent = await sendServiceEmail({
+      to: agent.email,
       subject: title.slice(0, 180),
       text: `${text}\n\nDeschide lead-ul în Habitoo CRM: https://crm.habitoo.ro${input.link ?? "/app/leads"}`,
-      sendKey: `${prefix}:${input.messageKey}`,
+      key: `${prefix}:${input.messageKey}`,
+      label: "portal-lead",
     });
+    if (!sent.ok) console.error(`[storia] emailul către agent nu a plecat: ${sent.status}`);
   } catch (error) {
     console.error(`[storia] emailul către agent a eșuat: ${portalErrorText(error)}`);
   }

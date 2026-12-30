@@ -5,8 +5,7 @@
  * service-role client. Kept out of the `*.functions.ts` module so nothing but
  * exported server functions lives there.
  */
-import { threadPreview } from "@/lib/mailgun";
-import { getMailgunStatus, type MailgunConfigStatus } from "@/lib/mailgun.server";
+import { threadPreview } from "@/lib/mail-rules";
 
 type Db = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
 
@@ -88,10 +87,6 @@ export type MailEvent = {
   occurred_at: string | null;
   received_at: string;
 };
-
-export function mailStatus(): MailgunConfigStatus {
-  return getMailgunStatus();
-}
 
 export async function listMailboxes(db: Db): Promise<MailMailbox[]> {
   const { data } = await db

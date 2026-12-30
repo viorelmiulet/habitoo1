@@ -164,7 +164,7 @@ describe("comunicările fără secțiuni", () => {
   });
 });
 
-describe("trimiterea (Mailgun simulat)", () => {
+describe("trimiterea (simulată)", () => {
   it("lucrătorul pune prenumele destinatarului și păstrează dezabonarea", async () => {
     const sent: { to: string; html: string; headers: Record<string, string> }[] = [];
     const queue: ClaimedRecipient[] = [

@@ -4,7 +4,7 @@ import { deliverHouseraReply, drainHouseraReplies, HOUSERA_RATE_WAIT_LABEL, send
 import { ingestPulledHouseraEvent } from "./events.server";
 import { parseHouseraEvent } from "./events";
 
-vi.mock("@/lib/mailgun.server", () => ({ sendEmail: vi.fn(async () => ({ ok: true })) }));
+vi.mock("@/lib/service-email.server", () => ({ sendServiceEmail: vi.fn(async () => ({ ok: true, status: "sent" })) }));
 
 type Row = Record<string, unknown>;
 const UNIQUE: Record<string, string[]> = {

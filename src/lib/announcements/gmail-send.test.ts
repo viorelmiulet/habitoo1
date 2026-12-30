@@ -159,7 +159,7 @@ describe("cu Gmail simulat la nivel de rețea", () => {
   beforeEach(() => { calls.length = 0; vi.stubEnv("LOVABLE_API_KEY", "test-a"); vi.stubEnv("GOOGLE_MAIL_API_KEY", "test-b"); vi.spyOn(console, "error").mockImplementation(() => {}); });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
-  it("trimite un singur mesaj, numai către Gmail, niciodată către Mailgun", async () => {
+  it("trimite un singur mesaj, numai către Gmail", async () => {
     stub(200);
     expect(await sendAnnouncementViaGmail(mail, sendWorkspaceGmail)).toEqual({ ok: true, providerMessageId: "gmail-1" });
     expect(calls.filter((c) => c.url.endsWith("/messages/send"))).toHaveLength(1);

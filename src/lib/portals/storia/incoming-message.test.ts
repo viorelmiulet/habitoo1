@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/mailgun.server", () => ({ sendEmail: vi.fn(async () => undefined) }));
+vi.mock("@/lib/service-email.server", () => ({ sendServiceEmail: vi.fn(async () => ({ ok: true, status: "sent" })) }));
 
 import { storiaAdIdToSlug, storiaAdSlugFromAdId } from "./ad-id";
 import { processStoriaMessage, readEventShape } from "./leads.server";

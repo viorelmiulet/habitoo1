@@ -1,10 +1,4 @@
-/**
- * Superadmin → Email: căsuța de email a platformei (Mailgun).
- * Trei zone: căsuțe + dosare, lista de conversații, conversația deschisă
- * cu răspuns, atașamente și stare de livrare. HTML-ul primit este sanitizat
- * cu DOMPurify înainte de orice randare.
- */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -21,12 +15,9 @@ import {
   Mail,
   MailOpen,
   Paperclip,
-  Plus,
   RefreshCw,
-  Reply,
   Search,
   Send,
-  Settings2,
   Trash2,
   X,
 } from "lucide-react";
@@ -39,17 +30,7 @@ import { WorkspaceGmailCard } from "@/components/superadmin/WorkspaceGmailCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -61,7 +42,6 @@ import { appHead } from "@/components/app/app-head";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { sortMessagesNewestFirst } from "@/lib/mail-order";
-import { MailReplyWindow } from "@/components/superadmin/MailReplyWindow";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -73,8 +53,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  createMailbox,
-  deleteMailDraft,
   getAttachmentUrl,
   getMailboxes,
   getMailMessages,
@@ -82,15 +60,10 @@ import {
   getThreads,
   previewMailPurge,
   purgeMailThreads,
-  replyMail,
   restoreMailThreads,
-  saveMailDraft,
-  sendMail,
   setMailThreadRead,
   setMailThreadStatus,
   trashMailThreads,
-  updateMailbox,
-  uploadMailAttachment,
 } from "@/lib/mail-center.functions";
 import type {
   MailAttachment,
@@ -104,13 +77,12 @@ export const Route = createFileRoute("/_authenticated/superadmin/mail")({
   component: SuperadminMailPage,
 });
 
-type Folder = "open" | "archived" | "spam" | "trash" | "sent" | "draft";
+type Folder = "open" | "archived" | "spam" | "trash" | "sent";
 type ThreadFolder = "open" | "archived" | "spam" | "trash";
 
 const FOLDERS: { id: Folder; label: string; icon: typeof Inbox }[] = [
   { id: "open", label: "Primite", icon: Inbox },
   { id: "sent", label: "Trimise", icon: Send },
-  { id: "draft", label: "Ciorne", icon: Mail },
   { id: "archived", label: "Arhivate", icon: Archive },
   { id: "spam", label: "Spam", icon: AlertOctagon },
   { id: "trash", label: "Coș", icon: Trash2 },
@@ -325,15 +297,6 @@ function sanitizeMailHtml(html: string, showImages: boolean): { html: string; bl
   return { html: clean, blocked: blockedImageCount };
 }
 
-function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
-    reader.onerror = () => reject(new Error("read failed"));
-    reader.readAsDataURL(file);
-  });
-}
-
 /* ------------------------------------------------------------------ */
 /* Filtre de căutare                                                   */
 /* ------------------------------------------------------------------ */
@@ -460,16 +423,12 @@ function SuperadminMailPage() {
     queryFn: () => loadMailboxes(),
   });
   const mailboxes = useMemo(() => mailboxesQuery.data?.mailboxes ?? [], [mailboxesQuery.data]);
-  const status = mailboxesQuery.data?.status;
 
   const [mailboxId, setMailboxId] = useState<string | null>(null);
   const [folder, setFolder] = useState<Folder>("open");
   const [page, setPage] = useState(0);
   const [selectedThread, setSelectedThread] = useState<string | null>(null);
-  const [composeOpen, setComposeOpen] = useState(false);
-  const [manageOpen, setManageOpen] = useState(false);
   const [filters, setFilters] = useState<MailFilters>(EMPTY_FILTERS);
-  const [editingDraft, setEditingDraft] = useState<MailMessage | null>(null);
 
   // Aleg implicit prima căsuță activă, ca lista să nu pornească goală.
   useEffect(() => {
@@ -487,7 +446,7 @@ function SuperadminMailPage() {
       <>
         <PageHeader
           title="Email platformă"
-          description="Căsuța de email a platformei, prin Mailgun."
+          description="Arhiva căsuței de e-mail a platformei."
         />
         <QueryError error={mailboxesQuery.error} onRetry={() => mailboxesQuery.refetch()} />
       </>
@@ -498,39 +457,22 @@ function SuperadminMailPage() {
     <>
       <PageHeader
         title="Email platformă"
-        description="Trimite și primește emailuri pe domeniul propriu, doar pentru Superadmin."
+        description="Arhiva căsuței de e-mail a platformei, doar pentru Superadmin."
         actions={
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={refreshAll}>
-              <RefreshCw className="mr-1.5 h-4 w-4" /> Reîmprospătează
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setManageOpen(true)}>
-              <Settings2 className="mr-1.5 h-4 w-4" /> Căsuțe
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => setComposeOpen(true)}
-              disabled={!mailboxes.some((m) => m.is_active)}
-            >
-              <Plus className="mr-1.5 h-4 w-4" /> Email nou
-            </Button>
-          </div>
+          <Button variant="outline" size="sm" onClick={refreshAll}>
+            <RefreshCw className="mr-1.5 h-4 w-4" /> Reîmprospătează
+          </Button>
         }
       />
 
-      {status && !status.mailgun_configured && (
-        <div className="mb-4 flex items-start gap-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm">
-          <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-          <div>
-            <p className="font-medium">Mailgun nu este configurat complet.</p>
-            <p className="text-muted-foreground">
-              Lipsesc: {status.missing.join(", ") || "—"}. Endpointuri de configurat în Mailgun:{" "}
-              <code className="text-xs">{status.inbound_endpoint}</code> și{" "}
-              <code className="text-xs">{status.events_endpoint}</code>
-            </p>
-          </div>
-        </div>
-      )}
+      <div className="mb-4 flex items-start gap-2 rounded-xl border border-border bg-muted/40 p-3 text-sm">
+        <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+        <p className="text-muted-foreground">
+          Această căsuță este o arhivă, doar pentru citire: din această pagină nu se mai trimit și nu se mai
+          primesc e-mailuri. Mesajele și atașamentele păstrate rămân aici. Pentru corespondența platformei
+          folosește contul Gmail Habitoo de mai jos.
+        </p>
+      </div>
 
       <WorkspaceGmailCard />
 
@@ -540,12 +482,7 @@ function SuperadminMailPage() {
         <EmptyState
           icon={Mail}
           title="Nicio căsuță configurată"
-          description="Adaugă prima căsuță de email (ex. contact@domeniul-tău) ca să poți primi și trimite mesaje."
-          action={
-            <Button size="sm" onClick={() => setManageOpen(true)}>
-              <Plus className="mr-1.5 h-4 w-4" /> Adaugă căsuță
-            </Button>
-          }
+          description="Arhiva nu are nicio căsuță de e-mail."
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
@@ -600,7 +537,7 @@ function SuperadminMailPage() {
 
           {/* Listă + detaliu */}
           <div className="min-w-0 space-y-3">
-            {folder !== "sent" && folder !== "draft" && !selectedThread && (
+            {folder !== "sent" && !selectedThread && (
               <MailSearchBar
                 filters={filters}
                 onChange={(next) => {
@@ -615,17 +552,6 @@ function SuperadminMailPage() {
                 page={page}
                 setPage={setPage}
                 onOpenThread={setSelectedThread}
-              />
-            ) : folder === "draft" ? (
-              <DraftsList
-                mailboxId={mailboxId}
-                page={page}
-                setPage={setPage}
-                onEdit={(draft) => {
-                  setEditingDraft(draft);
-                  setComposeOpen(true);
-                }}
-                onChanged={refreshAll}
               />
             ) : selectedThread ? (
               <ThreadView
@@ -648,27 +574,6 @@ function SuperadminMailPage() {
         </div>
       )}
 
-      <ComposeDialog
-        open={composeOpen}
-        onOpenChange={(open) => {
-          setComposeOpen(open);
-          if (!open) setEditingDraft(null);
-        }}
-        mailboxes={mailboxes.filter((m) => m.is_active)}
-        defaultMailboxId={mailboxId}
-        draft={editingDraft}
-        onSent={() => {
-          setComposeOpen(false);
-          setEditingDraft(null);
-          refreshAll();
-        }}
-      />
-      <MailboxesDialog
-        open={manageOpen}
-        onOpenChange={setManageOpen}
-        mailboxes={mailboxes}
-        onChanged={refreshAll}
-      />
     </>
   );
 }
@@ -1060,130 +965,6 @@ function SentList({
 }
 
 /* ------------------------------------------------------------------ */
-/* Ciorne                                                             */
-/* ------------------------------------------------------------------ */
-
-function DraftsList({
-  mailboxId,
-  page,
-  setPage,
-  onEdit,
-  onChanged,
-}: {
-  mailboxId: string | null;
-  page: number;
-  setPage: (p: number) => void;
-  onEdit: (draft: MailMessage) => void;
-  onChanged: () => void;
-}) {
-  const load = useServerFn(getMailMessages);
-  const remove = useServerFn(deleteMailDraft);
-  const [deleting, setDeleting] = useState<string | null>(null);
-
-  const query = useQuery({
-    queryKey: ["mail", "drafts", mailboxId, page],
-    queryFn: () => load({ data: { mailboxId, direction: "outbound", status: "draft", page } }),
-    enabled: !!mailboxId,
-  });
-
-  const drop = async (draftId: string) => {
-    setDeleting(draftId);
-    try {
-      const res = await remove({ data: { draftId } });
-      if (res.error) toast.error(res.error);
-      else {
-        toast.success("Ciorna a fost ștearsă.");
-        onChanged();
-      }
-    } finally {
-      setDeleting(null);
-    }
-  };
-
-  if (query.isError) return <QueryError error={query.error} onRetry={() => query.refetch()} />;
-  if (query.isLoading) return <InlineLoading label="Se încarcă ciornele…" />;
-
-  const drafts = query.data?.messages ?? [];
-  if (!drafts.length) {
-    return (
-      <EmptyState
-        icon={Mail}
-        title="Nicio ciornă"
-        description="Mesajele salvate din fereastra de compunere apar aici, pregătite pentru continuare."
-      />
-    );
-  }
-
-  return (
-    <div className="space-y-2">
-      <div className="overflow-hidden rounded-xl border border-border bg-surface">
-        {drafts.map((d, i) => (
-          <div
-            key={d.id}
-            className={cn("flex items-center gap-3 px-4 py-3", i > 0 && "border-t border-border")}
-          >
-            <button
-              type="button"
-              className="flex min-w-0 flex-1 items-center gap-3 text-left"
-              onClick={() => onEdit(d)}
-            >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                <Mail className="h-4 w-4" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-foreground">
-                  {d.to_emails.length ? `Către: ${d.to_emails.join(", ")}` : "Fără destinatar"}
-                </span>
-                <span className="block truncate text-sm text-muted-foreground">
-                  {d.subject || "(fără subiect)"}
-                </span>
-                {d.text_body && (
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {d.text_body}
-                  </span>
-                )}
-              </span>
-            </button>
-            <span className="shrink-0 text-xs text-muted-foreground">
-              {formatDateTime(d.created_at)}
-            </span>
-            <Button variant="outline" size="sm" onClick={() => onEdit(d)}>
-              Continuă
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label="Șterge ciorna"
-              disabled={deleting === d.id}
-              onClick={() => void drop(d.id)}
-            >
-              {deleting === d.id ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />
-              )}
-            </Button>
-          </div>
-        ))}
-      </div>
-      <div className="flex items-center justify-end gap-2">
-        <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>
-          Anterior
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={drafts.length < 50}
-          onClick={() => setPage(page + 1)}
-        >
-          Următor
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /* Conversație deschisă                                                */
 /* ------------------------------------------------------------------ */
 
@@ -1197,10 +978,6 @@ function ThreadView({
   onChanged: () => void;
 }) {
   const load = useServerFn(getThread);
-  const reply = useServerFn(replyMail);
-  const [replyTarget, setReplyTarget] = useState<MailMessage | null>(null);
-  const staged = useStagedAttachments();
-  const replyFileRef = useRef<HTMLInputElement | null>(null);
   const markRead = useServerFn(setMailThreadRead);
   const setStatus = useServerFn(setMailThreadStatus);
   const getUrl = useServerFn(getAttachmentUrl);
@@ -1338,27 +1115,9 @@ function ThreadView({
             message={m}
             attachments={attachments.filter((a) => a.message_id === m.id)}
             onDownload={downloadAttachment}
-            onReply={() => setReplyTarget(m)}
           />
         ))}
       </div>
-      {replyTarget && <MailReplyWindow
-        target={replyTarget}
-        threadId={threadId}
-        subject={thread.subject || "(fără subiect)"}
-        attachmentIds={staged.items.map((item) => item.id)}
-        uploading={staged.uploading}
-        attachments={staged.items.map((item) => (
-          <span key={item.id} className="flex min-w-0 items-center gap-1 rounded bg-muted px-2 py-1 text-xs">
-            <span className="max-w-48 truncate">{item.filename}</span>
-            <Button variant="ghost" size="icon" className="h-7 w-7" disabled={staged.uploading} aria-label={`Elimină ${item.filename}`} onClick={() => staged.remove(item.id)}><X className="h-3 w-3" /></Button>
-          </span>
-        ))}
-        picker={<AttachmentPicker staged={staged} inputRef={replyFileRef} showItems={false} />}
-        onSend={(data) => reply({ data })}
-        onClose={() => { setReplyTarget(null); staged.reset(); }}
-        onSent={() => { void query.refetch(); onChanged(); }}
-      />}
     </div>
   );
 }
@@ -1367,12 +1126,10 @@ export function MessageCard({
   message,
   attachments,
   onDownload,
-  onReply,
 }: {
   message: MailMessage;
   attachments: MailAttachment[];
   onDownload: (id: string) => void;
-  onReply: () => void;
 }) {
   const inbound = message.direction === "inbound";
   const [showImages, setShowImages] = useState(false);
@@ -1415,7 +1172,6 @@ export function MessageCard({
           <span className="text-xs text-muted-foreground">
             {formatDateTime(message.received_at ?? message.sent_at ?? message.created_at)}
           </span>
-          <Button variant="ghost" size="sm" onClick={onReply}><Reply className="mr-1.5 h-4 w-4" />Răspunde</Button>
         </div>
       </header>
 
@@ -1478,468 +1234,3 @@ export function MessageCard({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Răspuns                                                             */
-/* ------------------------------------------------------------------ */
-
-function useStagedAttachments() {
-  const upload = useServerFn(uploadMailAttachment);
-  const [items, setItems] = useState<{ id: string; filename: string; size: number }[]>([]);
-  const [uploading, setUploading] = useState(false);
-
-  const addFiles = async (files: FileList | null) => {
-    if (!files?.length) return;
-    setUploading(true);
-    try {
-      for (const file of Array.from(files)) {
-        const dataBase64 = await fileToBase64(file);
-        const res = await upload({
-          data: {
-            filename: file.name,
-            contentType: file.type || "application/octet-stream",
-            dataBase64,
-          },
-        });
-        if (res.error || !res.upload)
-          toast.error(res.error ?? `Fișierul ${file.name} nu a putut fi încărcat.`);
-        else
-          setItems((prev) => [
-            ...prev,
-            { id: res.upload!.id, filename: file.name, size: file.size },
-          ]);
-      }
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  return {
-    items,
-    uploading,
-    addFiles,
-    remove: (id: string) => setItems((p) => p.filter((i) => i.id !== id)),
-    reset: () => setItems([]),
-  };
-}
-
-function AttachmentPicker({
-  staged,
-  inputRef,
-  showItems = true,
-}: {
-  staged: ReturnType<typeof useStagedAttachments>;
-  inputRef: React.RefObject<HTMLInputElement | null>;
-  showItems?: boolean;
-}) {
-  return (
-    <div className="space-y-2">
-      <input
-        ref={inputRef}
-        type="file"
-        multiple
-        className="hidden"
-        onChange={(e) => {
-          void staged.addFiles(e.target.files);
-          e.target.value = "";
-        }}
-      />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={staged.uploading}
-          onClick={() => inputRef.current?.click()}
-        >
-          {staged.uploading ? (
-            <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-          ) : (
-            <Paperclip className="mr-1.5 h-4 w-4" />
-          )}
-          Atașează
-        </Button>
-        {showItems && staged.items.map((i) => (
-          <span
-            key={i.id}
-            className="flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs"
-          >
-            <span className="max-w-40 truncate">{i.filename}</span>
-            <button
-              type="button"
-              aria-label={`Elimină ${i.filename}`}
-              onClick={() => staged.remove(i.id)}
-            >
-              <Trash2 className="h-3 w-3 text-muted-foreground hover:text-destructive" />
-            </button>
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Email nou                                                           */
-/* ------------------------------------------------------------------ */
-
-function ComposeDialog({
-  open,
-  onOpenChange,
-  mailboxes,
-  defaultMailboxId,
-  draft,
-  onSent,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  mailboxes: MailMailbox[];
-  defaultMailboxId: string | null;
-  /** Ciornă deschisă pentru continuare; `null` = email nou. */
-  draft: MailMessage | null;
-  onSent: () => void;
-}) {
-  const send = useServerFn(sendMail);
-  const saveDraft = useServerFn(saveMailDraft);
-  const dropDraft = useServerFn(deleteMailDraft);
-  const [mailboxId, setMailboxId] = useState<string>("");
-  const [to, setTo] = useState("");
-  const [cc, setCc] = useState("");
-  const [subject, setSubject] = useState("");
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-  const [savingDraft, setSavingDraft] = useState(false);
-  const draftIdRef = useRef<string | null>(null);
-  const staged = useStagedAttachments();
-  const fileRef = useRef<HTMLInputElement | null>(null);
-  const sendKeyRef = useRef(crypto.randomUUID());
-
-  useEffect(() => {
-    if (open) {
-      setMailboxId(
-        (mailboxes.find((m) => m.id === (draft?.mailbox_id ?? defaultMailboxId)) ?? mailboxes[0])
-          ?.id ?? "",
-      );
-      setTo(draft?.to_emails.join(", ") ?? "");
-      setCc(draft?.cc_emails.join(", ") ?? "");
-      setSubject(draft?.subject ?? "");
-      setText(draft?.text_body ?? "");
-      draftIdRef.current = draft?.id ?? null;
-      sendKeyRef.current = crypto.randomUUID();
-    }
-  }, [open, mailboxes, defaultMailboxId, draft]);
-
-  const split = (value: string) =>
-    value
-      .split(/[;,]/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-  const submit = async () => {
-    const recipients = split(to);
-    if (!mailboxId) {
-      toast.error("Alege căsuța expeditor.");
-      return;
-    }
-    if (!recipients.length) {
-      toast.error("Adaugă cel puțin un destinatar.");
-      return;
-    }
-    if (!subject.trim()) {
-      toast.error("Adaugă un subiect.");
-      return;
-    }
-    if (!text.trim() && !staged.items.length) {
-      toast.error("Scrie un mesaj sau atașează un fișier.");
-      return;
-    }
-
-    setSending(true);
-    try {
-      const res = await send({
-        data: {
-          mailboxId,
-          to: recipients,
-          cc: split(cc),
-          subject: subject.trim(),
-          text: text.trim() || null,
-          sendKey: sendKeyRef.current,
-          attachmentIds: staged.items.map((i) => i.id),
-        },
-      });
-      if (!res.ok) {
-        toast.error(res.error ?? "Emailul nu a putut fi trimis.");
-        sendKeyRef.current = crypto.randomUUID();
-        return;
-      }
-      // Ciorna a devenit un mesaj trimis, deci nu mai are ce căuta în dosar.
-      if (draftIdRef.current) {
-        await dropDraft({ data: { draftId: draftIdRef.current } });
-        draftIdRef.current = null;
-      }
-      toast.success("Email trimis.");
-      setTo("");
-      setCc("");
-      setSubject("");
-      setText("");
-      staged.reset();
-      onSent();
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const keepAsDraft = async () => {
-    if (!mailboxId) {
-      toast.error("Alege căsuța expeditor.");
-      return;
-    }
-    setSavingDraft(true);
-    try {
-      const res = await saveDraft({
-        data: {
-          draftId: draftIdRef.current,
-          mailboxId,
-          to: split(to),
-          cc: split(cc),
-          subject: subject.trim(),
-          text: text.trim() || null,
-        },
-      });
-      if (res.error || !res.draftId) {
-        toast.error(res.error ?? "Ciorna nu a putut fi salvată.");
-        return;
-      }
-      draftIdRef.current = res.draftId;
-      toast.success("Ciorna a fost salvată.");
-      onSent();
-    } finally {
-      setSavingDraft(false);
-    }
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{draft ? "Continuă ciorna" : "Email nou"}</DialogTitle>
-          <DialogDescription>Trimite un email dintr-o căsuță a platformei.</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>De la</Label>
-              <Select value={mailboxId} onValueChange={setMailboxId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Alege căsuța" />
-                </SelectTrigger>
-                <SelectContent>
-                  {mailboxes.map((m) => (
-                    <SelectItem key={m.id} value={m.id}>
-                      {m.display_name ? `${m.display_name} <${m.address}>` : m.address}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="compose-to">Către</Label>
-              <Input
-                id="compose-to"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-                placeholder="client@exemplu.ro, alt@exemplu.ro"
-              />
-            </div>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="compose-cc">CC (opțional)</Label>
-              <Input
-                id="compose-cc"
-                value={cc}
-                onChange={(e) => setCc(e.target.value)}
-                placeholder="coleg@exemplu.ro"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="compose-subject">Subiect</Label>
-              <Input
-                id="compose-subject"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                placeholder="Subiectul emailului"
-              />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="compose-body">Mesaj</Label>
-            <Textarea
-              id="compose-body"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              rows={8}
-              placeholder="Scrie mesajul…"
-            />
-          </div>
-          <AttachmentPicker staged={staged} inputRef={fileRef} />
-        </div>
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={sending || savingDraft}
-          >
-            Renunță
-          </Button>
-          <Button variant="outline" onClick={keepAsDraft} disabled={sending || savingDraft}>
-            {savingDraft ? (
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-            ) : (
-              <Mail className="mr-1.5 h-4 w-4" />
-            )}
-            Salvează ciorna
-          </Button>
-          <Button onClick={submit} disabled={sending || savingDraft}>
-            {sending ? (
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-            ) : (
-              <Send className="mr-1.5 h-4 w-4" />
-            )}
-            Trimite
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Administrare căsuțe                                                 */
-/* ------------------------------------------------------------------ */
-
-function MailboxesDialog({
-  open,
-  onOpenChange,
-  mailboxes,
-  onChanged,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  mailboxes: MailMailbox[];
-  onChanged: () => void;
-}) {
-  const create = useServerFn(createMailbox);
-  const update = useServerFn(updateMailbox);
-  const [address, setAddress] = useState("");
-  const [displayName, setDisplayName] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  const add = async () => {
-    if (!address.trim()) {
-      toast.error("Adaugă adresa de email.");
-      return;
-    }
-    setSaving(true);
-    try {
-      const res = await create({
-        data: {
-          address: address.trim(),
-          displayName: displayName.trim() || null,
-          scope: "platform",
-          isActive: true,
-        },
-      });
-      if (res.error) toast.error(res.error);
-      else {
-        toast.success("Căsuța a fost creată.");
-        setAddress("");
-        setDisplayName("");
-        onChanged();
-      }
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const toggle = async (mailbox: MailMailbox, active: boolean) => {
-    const res = await update({ data: { mailboxId: mailbox.id, isActive: active } });
-    if (res.error) toast.error(res.error);
-    else {
-      toast.success(active ? "Căsuța a fost activată." : "Căsuța a fost dezactivată.");
-      onChanged();
-    }
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Căsuțe de email</DialogTitle>
-          <DialogDescription>
-            Adresele de pe care platforma trimite și primește emailuri. Fiecare adresă trebuie să
-            existe și în Mailgun.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-2">
-          {mailboxes.map((m) => (
-            <div
-              key={m.id}
-              className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2.5"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{m.address}</p>
-                {m.display_name && (
-                  <p className="truncate text-xs text-muted-foreground">{m.display_name}</p>
-                )}
-              </div>
-              <Badge variant="outline" className="text-[11px]">
-                {m.scope === "platform" ? "Platformă" : "Agenție"}
-              </Badge>
-              <Switch
-                checked={m.is_active}
-                onCheckedChange={(v) => toggle(m, v)}
-                aria-label={`Activează ${m.address}`}
-              />
-            </div>
-          ))}
-          {!mailboxes.length && (
-            <p className="text-sm text-muted-foreground">Nicio căsuță configurată încă.</p>
-          )}
-        </div>
-
-        <div className="space-y-3 rounded-lg border border-dashed border-border p-3">
-          <p className="text-sm font-medium">Căsuță nouă</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="mb-address">Adresă</Label>
-              <Input
-                id="mb-address"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="contact@domeniu.ro"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="mb-name">Nume afișat (opțional)</Label>
-              <Input
-                id="mb-name"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Habitoo"
-              />
-            </div>
-          </div>
-          <Button size="sm" onClick={add} disabled={saving}>
-            {saving ? (
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-            ) : (
-              <Plus className="mr-1.5 h-4 w-4" />
-            )}
-            Adaugă căsuța
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}

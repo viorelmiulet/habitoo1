@@ -48,7 +48,7 @@ describe("host policy", () => {
     expect(decideEdge(req("https://crm.habitoo.ro/")).kind).toBe("pass");
   });
   it("app, auth, api, media rămân pe crm", () => {
-    for (const p of ["/app", "/app/properties", "/login", "/auth/callback", "/api/public/feed/properstar/index/k.xml", "/api/public/mailgun/events", "/assets/a.webp", "/oferta/1"]) {
+    for (const p of ["/app", "/app/properties", "/login", "/auth/callback", "/api/public/feed/properstar/index/k.xml", "/api/public/cron/chat-email", "/assets/a.webp", "/oferta/1"]) {
       expect(decideEdge(req(`https://crm.habitoo.ro${p}`)).kind).toBe("pass");
     }
   });

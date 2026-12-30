@@ -3,9 +3,9 @@ import { parseHouseraEvent } from "./events";
 import { ingestPulledHouseraEvent } from "./events.server";
 import { createHouseraClient, resetHouseraRateState } from "./client.server";
 import { HOUSERA_NO_LEADS_READ } from "./leads.server";
-import { sendEmail } from "@/lib/mailgun.server";
+import { sendServiceEmail as sendEmail } from "@/lib/service-email.server";
 
-vi.mock("@/lib/mailgun.server", () => ({ sendEmail: vi.fn(async () => ({ ok: true })) }));
+vi.mock("@/lib/service-email.server", () => ({ sendServiceEmail: vi.fn(async () => ({ ok: true, status: "sent" })) }));
 
 type Row = Record<string, unknown>;
 const UNIQUE: Record<string, string[]> = {
@@ -180,7 +180,7 @@ describe("H12 notificări Housera", () => {
     await ingestPulledHouseraEvent(admin, "org", ev("e1", "lead.created"), { client: c, now });
     expect(t.notifications!.filter((n) => n.user_id === "agent-x")).toHaveLength(1);
     expect(mail).toHaveBeenCalledTimes(1);
-    expect(mail.mock.calls[0]![0]).toMatchObject({ to: ["ana@agentie.ro"] });
+    expect(mail.mock.calls[0]![0]).toMatchObject({ to: "ana@agentie.ro", label: "portal-lead" });
     expect(String(mail.mock.calls[0]![0].text)).toContain(`/app/leads?lead=${t.leads![0]!.id}`);
     expect(String(mail.mock.calls[0]![0].subject)).toContain("Housera.ro");
   });

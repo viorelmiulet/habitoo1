@@ -1,22 +1,10 @@
 /**
  * NW4 — rezultatele newsletterului: livrare, apăsarea butonului, dezabonări.
- * Reguli pure, fără rețea: ce eveniment Mailgun contează, cum răspunde adresa butonului și cum se afișează cifrele.
+ * Reguli pure, fără rețea: cum răspunde adresa butonului și cum se afișează cifrele.
  * Nu măsurăm deschiderile și nu păstrăm adresa IP sau browserul celui care apasă.
  */
 import { PUBLIC_SITE_URL } from "@/lib/host";
 import { CLICK_CODE_RE } from "./content";
-
-/** Urmărirea Mailgun este oprită explicit: fără pixel de deschidere, fără rescrierea linkurilor. */
-export const ANNOUNCEMENT_TRACKING = { opens: false, clicks: false } as const;
-
-export type AnnouncementEventKind = "delivered" | "failed" | "complained";
-/** Numai rezultatele definitive ajung la destinatarul newsletterului; restul (acceptat, eșec trecător, deschis) nu. */
-export function announcementEventKind(type: string): AnnouncementEventKind | null {
-  if (type === "delivered") return "delivered";
-  if (type === "permanent_fail" || type === "failed") return "failed";
-  if (type === "complained") return "complained";
-  return null;
-}
 
 /* ---- Adresa butonului ---- */
 

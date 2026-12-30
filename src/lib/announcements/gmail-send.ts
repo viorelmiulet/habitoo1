@@ -1,5 +1,5 @@
 /**
- * NW6 — newsletterul pleacă prin Gmail-ul platformei (contact@…), nu prin Mailgun.
+ * NW6 — newsletterul pleacă prin Gmail-ul platformei (contact@…).
  * Reguli pure, fără rețea: ce antete trec, cum se citește răspunsul Gmail și ce vede superadminul.
  * Un rezultat necunoscut nu se reia niciodată singur, ca nimeni să nu primească același newsletter de două ori.
  */

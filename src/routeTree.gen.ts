@@ -194,8 +194,6 @@ import { Route as ApiPublicJobsIndexnowOffersRouteImport } from './routes/api/pu
 import { Route as ApiPublicJobsPartnerApiSyncRouteImport } from './routes/api/public/jobs/partner-api-sync'
 import { Route as ApiPublicJobsPartnerWebhooksRouteImport } from './routes/api/public/jobs/partner-webhooks'
 import { Route as ApiPublicListingsUpsertRouteImport } from './routes/api/public/listings/upsert'
-import { Route as ApiPublicMailgunEventsRouteImport } from './routes/api/public/mailgun/events'
-import { Route as ApiPublicMailgunInboundRouteImport } from './routes/api/public/mailgun/inbound'
 import { Route as ApiPublicMarketListingsUpsertRouteImport } from './routes/api/public/market-listings/upsert'
 import { Route as ApiPublicMetaDataDeletionRouteImport } from './routes/api/public/meta/data-deletion'
 import { Route as ApiPublicMetaDeauthorizeRouteImport } from './routes/api/public/meta/deauthorize'
@@ -1466,16 +1464,6 @@ const ApiPublicJobsPartnerWebhooksRoute =
 const ApiPublicListingsUpsertRoute = ApiPublicListingsUpsertRouteImport.update({
   id: '/api/public/listings/upsert',
   path: '/api/public/listings/upsert',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicMailgunEventsRoute = ApiPublicMailgunEventsRouteImport.update({
-  id: '/api/public/mailgun/events',
-  path: '/api/public/mailgun/events',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicMailgunInboundRoute = ApiPublicMailgunInboundRouteImport.update({
-  id: '/api/public/mailgun/inbound',
-  path: '/api/public/mailgun/inbound',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicMarketListingsUpsertRoute =
@@ -3065,8 +3053,6 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/partner-api-sync': typeof ApiPublicJobsPartnerApiSyncRoute
   '/api/public/jobs/partner-webhooks': typeof ApiPublicJobsPartnerWebhooksRoute
   '/api/public/listings/upsert': typeof ApiPublicListingsUpsertRoute
-  '/api/public/mailgun/events': typeof ApiPublicMailgunEventsRoute
-  '/api/public/mailgun/inbound': typeof ApiPublicMailgunInboundRoute
   '/api/public/market-listings/upsert': typeof ApiPublicMarketListingsUpsertRoute
   '/api/public/meta/data-deletion': typeof ApiPublicMetaDataDeletionRoute
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
@@ -3492,8 +3478,6 @@ export interface FileRoutesByTo {
   '/api/public/jobs/partner-api-sync': typeof ApiPublicJobsPartnerApiSyncRoute
   '/api/public/jobs/partner-webhooks': typeof ApiPublicJobsPartnerWebhooksRoute
   '/api/public/listings/upsert': typeof ApiPublicListingsUpsertRoute
-  '/api/public/mailgun/events': typeof ApiPublicMailgunEventsRoute
-  '/api/public/mailgun/inbound': typeof ApiPublicMailgunInboundRoute
   '/api/public/market-listings/upsert': typeof ApiPublicMarketListingsUpsertRoute
   '/api/public/meta/data-deletion': typeof ApiPublicMetaDataDeletionRoute
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
@@ -3925,8 +3909,6 @@ export interface FileRoutesById {
   '/api/public/jobs/partner-api-sync': typeof ApiPublicJobsPartnerApiSyncRoute
   '/api/public/jobs/partner-webhooks': typeof ApiPublicJobsPartnerWebhooksRoute
   '/api/public/listings/upsert': typeof ApiPublicListingsUpsertRoute
-  '/api/public/mailgun/events': typeof ApiPublicMailgunEventsRoute
-  '/api/public/mailgun/inbound': typeof ApiPublicMailgunInboundRoute
   '/api/public/market-listings/upsert': typeof ApiPublicMarketListingsUpsertRoute
   '/api/public/meta/data-deletion': typeof ApiPublicMetaDataDeletionRoute
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
@@ -4358,8 +4340,6 @@ export interface FileRouteTypes {
     | '/api/public/jobs/partner-api-sync'
     | '/api/public/jobs/partner-webhooks'
     | '/api/public/listings/upsert'
-    | '/api/public/mailgun/events'
-    | '/api/public/mailgun/inbound'
     | '/api/public/market-listings/upsert'
     | '/api/public/meta/data-deletion'
     | '/api/public/meta/deauthorize'
@@ -4785,8 +4765,6 @@ export interface FileRouteTypes {
     | '/api/public/jobs/partner-api-sync'
     | '/api/public/jobs/partner-webhooks'
     | '/api/public/listings/upsert'
-    | '/api/public/mailgun/events'
-    | '/api/public/mailgun/inbound'
     | '/api/public/market-listings/upsert'
     | '/api/public/meta/data-deletion'
     | '/api/public/meta/deauthorize'
@@ -5217,8 +5195,6 @@ export interface FileRouteTypes {
     | '/api/public/jobs/partner-api-sync'
     | '/api/public/jobs/partner-webhooks'
     | '/api/public/listings/upsert'
-    | '/api/public/mailgun/events'
-    | '/api/public/mailgun/inbound'
     | '/api/public/market-listings/upsert'
     | '/api/public/meta/data-deletion'
     | '/api/public/meta/deauthorize'
@@ -5580,8 +5556,6 @@ export interface RootRouteChildren {
   ApiPublicJobsPartnerApiSyncRoute: typeof ApiPublicJobsPartnerApiSyncRoute
   ApiPublicJobsPartnerWebhooksRoute: typeof ApiPublicJobsPartnerWebhooksRoute
   ApiPublicListingsUpsertRoute: typeof ApiPublicListingsUpsertRoute
-  ApiPublicMailgunEventsRoute: typeof ApiPublicMailgunEventsRoute
-  ApiPublicMailgunInboundRoute: typeof ApiPublicMailgunInboundRoute
   ApiPublicMarketListingsUpsertRoute: typeof ApiPublicMarketListingsUpsertRoute
   ApiPublicMetaDataDeletionRoute: typeof ApiPublicMetaDataDeletionRoute
   ApiPublicMetaDeauthorizeRoute: typeof ApiPublicMetaDeauthorizeRoute
@@ -7004,20 +6978,6 @@ declare module '@tanstack/react-router' {
       path: '/api/public/listings/upsert'
       fullPath: '/api/public/listings/upsert'
       preLoaderRoute: typeof ApiPublicListingsUpsertRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/mailgun/events': {
-      id: '/api/public/mailgun/events'
-      path: '/api/public/mailgun/events'
-      fullPath: '/api/public/mailgun/events'
-      preLoaderRoute: typeof ApiPublicMailgunEventsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/mailgun/inbound': {
-      id: '/api/public/mailgun/inbound'
-      path: '/api/public/mailgun/inbound'
-      fullPath: '/api/public/mailgun/inbound'
-      preLoaderRoute: typeof ApiPublicMailgunInboundRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/market-listings/upsert': {
@@ -10090,8 +10050,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsPartnerApiSyncRoute: ApiPublicJobsPartnerApiSyncRoute,
   ApiPublicJobsPartnerWebhooksRoute: ApiPublicJobsPartnerWebhooksRoute,
   ApiPublicListingsUpsertRoute: ApiPublicListingsUpsertRoute,
-  ApiPublicMailgunEventsRoute: ApiPublicMailgunEventsRoute,
-  ApiPublicMailgunInboundRoute: ApiPublicMailgunInboundRoute,
   ApiPublicMarketListingsUpsertRoute: ApiPublicMarketListingsUpsertRoute,
   ApiPublicMetaDataDeletionRoute: ApiPublicMetaDataDeletionRoute,
   ApiPublicMetaDeauthorizeRoute: ApiPublicMetaDeauthorizeRoute,

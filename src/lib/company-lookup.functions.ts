@@ -77,7 +77,7 @@ export const syncOrganizationFromCui = createServerFn({ method: "POST" })
     const { syncOrgFromAnaf } = await import("@/lib/company-lookup.server");
     const { status, changed } = await syncOrgFromAnaf(supabaseAdmin, orgId, context.userId);
     // La fiecare deschidere a aplicației: reîncearcă automat cererile Imospot netrimise
-    // (date completate între timp, Mailgun căzut, cereri vechi `pending`).
+    // (date completate între timp, serviciul de e-mail căzut, cereri vechi `pending`).
     const { retryPendingImospotRequests } = await import("@/lib/portals/imospot-key-request.server");
     await retryPendingImospotRequests(orgId, context.userId).catch(() => undefined);
     if (status !== "verified") return { status, changed };

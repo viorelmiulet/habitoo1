@@ -91,7 +91,7 @@ export const sendOutreachTest = createServerFn({ method: "POST" }).middleware([r
       loadCampaign: async (id) => { const { data: c } = await db.from("outreach_campaigns").select("list_id,name,subject,body_text,sender_name,footer_text,status").eq("id", id).maybeSingle(); return c ? { ...c, status: c.status === "ready" ? "ready" as const : "draft" as const } : null; },
       firstRecipient: async (listId) => { const { data: r } = await db.from("outreach_recipients").select("agency_name,city,unsubscribe_token").eq("list_id", listId).order("created_at").order("id").limit(1).maybeSingle(); return r; },
       take: async (id, to) => { const { data: ok, error } = await db.rpc("outreach_test_send_take", { _campaign_id: id, _to: to }); if (error) throw new Error("Trimiterea de test nu a putut fi înregistrată."); return ok === true; },
-      // Gmail of the platform (contact@habitoo.ro) only — no Mailgun fallback for outreach.
+      // Gmail of the platform (contact@habitoo.ro) only — outreach has no other transport.
       send: async (msg) => { const { sendWorkspaceGmail } = await import("./gmail/gmail-workspace.server"); return sendWorkspaceGmail(msg); },
     }, data.campaignId, data.to);
   });
