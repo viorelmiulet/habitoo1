@@ -3,10 +3,10 @@
  * următoare, „Toate funcțiile”, listele și graficul. Primesc doar date gata pregătite; regulile sunt în
  * `src/lib/home-frame.ts`, iar forma, culorile și mișcarea în regulile `hb-*` din `src/styles.css`.
  */
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { HbIcon, type HbGlyph } from "@/components/icons/HbIcon";
-import { AiRobot } from "@/components/app/ai-bubble/AiRobot";
+import { MyHabi, endHabiJoy, useHabiJoy } from "@/components/habi/habi-look-context";
 import { CountUp } from "@/components/motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NO_FIGURE, RETRY_LABEL, callUrl, chartSummary, clock, known, routeUrl, viewingLine, type ChartBar, type HomeAgendaItem, type HomeViewing, type QuickItem } from "@/lib/home-frame";
@@ -267,15 +267,27 @@ export function WeekChart({ title, note, bars, state, onRetry }: { title: string
   );
 }
 
+/** Cât ține bucuria lui Habi pe Acasă: două sărituri de 0,6 s. */
+export const HABI_JOY_MS = 1400;
+
 /** Habi lângă salut: robotul mic și o propunere scurtă; apăsarea deschide conversația. */
 export function HabiHint({ text, onOpen }: { text: string; onOpen: () => void }) {
+  // După „Așa îl vreau”, Habi se bucură o singură dată, apoi așteaptă.
+  const joy = useHabiJoy();
+  useEffect(() => {
+    if (!joy) return;
+    const timer = setTimeout(endHabiJoy, HABI_JOY_MS);
+    return () => clearTimeout(timer);
+  }, [joy]);
   return (
-    <button type="button" className="hb-habi hb-h" data-testid="home-habi" onClick={onOpen} aria-label={`Deschide Habi – asistentul AI. ${text}`} aria-haspopup="dialog">
-      <span className="habi-seat" aria-hidden>
-        <AiRobot className="h-7 w-auto" />
+    <>
+      <span className="hb-habi-bot" aria-hidden>
+        <MyHabi key={joy ? "ok" : "hi"} state={joy ? "ok" : "hi"} />
       </span>
-      <span className="line-clamp-2 min-w-0">{text}</span>
-    </button>
+      <button type="button" className="hb-habi hb-h" data-testid="home-habi" onClick={onOpen} aria-label={`Deschide Habi – asistentul AI. ${text}`} aria-haspopup="dialog">
+        {text}
+      </button>
+    </>
   );
 }
 
@@ -283,7 +295,7 @@ export function HabiHint({ text, onOpen }: { text: string; onOpen: () => void })
 export function HomeLayout({ title, sub, figures, left, right, aside }: { title: string; sub: ReactNode; figures: ReactNode; left: ReactNode; right: ReactNode; aside?: ReactNode }) {
   return (
     <section className="hb-home" data-testid="home-frame">
-      <div className="hb-hello">
+      <div className="hb-hello" data-habi={aside ? "" : undefined}>
         <h1 className="hb-h1">{title}</h1>
         {aside}
         <p className="hb-sub">{sub}</p>

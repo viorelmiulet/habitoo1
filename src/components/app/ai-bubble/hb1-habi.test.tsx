@@ -228,7 +228,7 @@ describe("HB1 — bula nu stă peste bara de salvare sau peste „+”", () => {
     const css = readFileSync("src/styles.css", "utf8");
     const rule = css.match(/\n\.ai-agent-bubble \{[^}]*\}/)?.[0] ?? "";
     expect(rule).toContain("bottom: max(calc(env(safe-area-inset-bottom) + 4.5rem), var(--habi-lift, 0px))");
-    expect(rule).toContain("background: var(--card)");
+    expect(rule).toContain("background: var(--habi-b2)");
     expect(rule).toContain("color: var(--foreground)");
     expect(rule).not.toMatch(/#0B1220|#EAF0FF|rgba\(91, 228, 255/);
     expect(css).not.toContain("body:has([data-bottom-save-bar]) .ai-agent-bubble");

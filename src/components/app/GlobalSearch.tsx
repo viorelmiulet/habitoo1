@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { announceGuideContext } from "@/lib/onboarding-tour";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { AiRobot } from "@/components/app/ai-bubble/AiRobot";
+import { MyHabi } from "@/components/habi/habi-look-context";
 import { openAssistantWith, useAssistantAvailable } from "@/components/app/ai-bubble/assistant-store";
 
 type Result =
@@ -392,7 +392,7 @@ export function GlobalSearch({ compact = false }: { compact?: boolean } = {}) {
             className={cn("sticky bottom-0 -mb-1 bg-popover pb-1", (results.length > 0 || status) && "mt-1 border-t border-border pt-1")}
             habi
           >
-            <AiRobot className="h-5 w-auto shrink-0" />
+            <MyHabi full={false} still className="h-6 w-auto shrink-0" />
             <span className="min-w-0 truncate">Întreabă Habi: „{typed}”</span>
           </SearchRow>
         ) : null}

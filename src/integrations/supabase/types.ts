@@ -15009,6 +15009,39 @@ export type Database = {
           },
         ]
       }
+      user_habi_looks: {
+        Row: {
+          chosen_at: string
+          color: string | null
+          face: string | null
+          model: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chosen_at?: string
+          color?: string | null
+          face?: string | null
+          model?: string | null
+          user_id: string
+        }
+        Update: {
+          chosen_at?: string
+          color?: string | null
+          face?: string | null
+          model?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_habi_looks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_notes: {
         Row: {
           content: string

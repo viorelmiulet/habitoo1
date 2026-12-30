@@ -6,6 +6,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { clearImpersonationId, getImpersonationId } from "@/lib/impersonation-client";
 import { clearAgencyLeadsView } from "@/lib/agency-leads-view";
 import { getImpersonationSession } from "@/lib/impersonation.functions";
+import { HABI_SILENT, habiChoiceFromRow, type HabiChoice } from "@/lib/habi/habi-look";
 
 export type AppRole = "superadmin" | "agency_admin" | "agent";
 
@@ -34,6 +35,8 @@ export type CurrentUser = {
   registration: Tables<"agency_registration_requests"> | null;
   /** Prezent doar când un superadmin lucrează temporar în contul altcuiva. */
   impersonation: ImpersonationContext | null;
+  /** Cum arată Habi pentru utilizatorul conectat; privat, nu se citește pentru altcineva. */
+  habi: HabiChoice;
 };
 
 
@@ -93,13 +96,15 @@ export async function fetchCurrentUser(): Promise<CurrentUser | null> {
           realEmail: session.realEmail,
           realName: session.realName,
         },
+        // Superadminul în contul altcuiva vede Habi standard și nu e întrebat nimic.
+        habi: HABI_SILENT,
       };
     }
   }
 
 
 
-  const [{ data: profile }, { data: roleRows }, { data: blockedRaw }, { data: registration }] =
+  const [{ data: profile }, { data: roleRows }, { data: blockedRaw }, { data: registration }, habiRow] =
     await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       supabase.from("user_roles").select("role").eq("user_id", user.id),
@@ -109,6 +114,8 @@ export async function fetchCurrentUser(): Promise<CurrentUser | null> {
         .select("*")
         .eq("user_id", user.id)
         .maybeSingle(),
+      // Citită odată cu utilizatorul, ca bula și meniul să nu arate întâi robotul standard.
+      supabase.from("user_habi_looks").select("model, color, face, chosen_at").eq("user_id", user.id).maybeSingle(),
     ]);
 
   let organization: Tables<"organizations"> | null = null;
@@ -149,6 +156,7 @@ export async function fetchCurrentUser(): Promise<CurrentUser | null> {
 
     registration: registration ?? null,
     impersonation: null,
+    habi: habiRow.error ? HABI_SILENT : habiChoiceFromRow(habiRow.data),
   };
 
 }

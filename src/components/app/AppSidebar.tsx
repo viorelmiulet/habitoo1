@@ -1,3 +1,4 @@
+import { MyHabi } from "@/components/habi/habi-look-context";
 import { Fragment } from "react";
 import { Link, useRouterState, type LinkProps } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
@@ -290,7 +291,7 @@ export function AppSidebar({
                       }}
                       className="hb-n hb-h"
                     >
-                      <HbIcon glyph="habi" size="s" />
+                      <span className="hb-ic-habi" aria-hidden><MyHabi full={false} still /></span>
                       {mini ? null : <span>{HABI_LABEL}</span>}
                     </button>
                   </CollapsedTip>

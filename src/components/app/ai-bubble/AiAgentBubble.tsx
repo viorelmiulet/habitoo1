@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useAiFeatures } from "@/hooks/use-ai-features";
 import { assistantPageContext, isLegacyAssistantPath } from "@/lib/ai/assistant/assistant";
 import { AiAssistantPanel } from "./AiAssistantPanel";
-import { AiRobot } from "./AiRobot";
+import { MyHabi } from "@/components/habi/habi-look-context";
 import { bubbleLift, measureBars } from "./bubble-lift";
 import { HabiRing, HabiTyping } from "./HabiMotion";
 import { rememberAssistantPage, setAssistantAvailable, setAssistantOpen, useAssistantBusy, useAssistantOpen } from "./assistant-store";
@@ -75,17 +75,16 @@ export function AiAgentBubble() {
         data-busy={busy ? "true" : "false"}
         onClick={() => setAssistantOpen(true)}
         ref={ref}
-        className="ai-agent-bubble lift flex size-14 items-center justify-center gap-2 text-sm md:size-auto md:h-12 md:pl-1.5 md:pr-4"
+        className="ai-agent-bubble lift flex size-[60px] items-center justify-center text-base md:size-auto md:h-[60px]"
       >
         {/* Salută o singură dată, la încărcare: animația CSS are un număr fix de repetări. */}
         {/* În așteptare bula „respiră”; cât lucrează Habi, un inel se rotește în jurul robotului. */}
         <span aria-hidden className="habi-breath" />
-        <span className="habi-seat relative grid size-11 shrink-0 place-items-center md:size-9">
+        <span className="habi-seat relative grid shrink-0 place-items-center">
           {busy ? <HabiRing /> : null}
-          <AiRobot hand waving thinking={busy} className="h-8 w-auto md:h-7" />
+          <MyHabi full={false} state={busy ? "think" : "idle"} />
         </span>
-        {busy ? <HabiTyping className="hidden md:inline" /> : <span className="hidden md:inline">Habi – asistentul AI</span>}
-        <span aria-hidden className="ai-agent-bubble-dot hidden size-2 rounded-full md:inline-block" />
+        {busy ? <HabiTyping className="hidden md:inline" /> : <span className="hidden md:inline">Întreabă-l pe Habi</span>}
       </Button>
       <AiAssistantPanel open={open} onOpenChange={setAssistantOpen} page={page} />
     </>

@@ -4,7 +4,6 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { readFileSync } from "node:fs";
 import { TYPED_MAX_MS, typedDuration, typedVisible, typedWords, VoiceWave } from "@/components/motion";
-import { AiRobot, BLINK_MAX_MS, BLINK_MIN_MS } from "./AiRobot";
 import { TypedAnswer } from "./HabiMotion";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -75,30 +74,6 @@ describe("răspunsurile lui Habi, cuvânt cu cuvânt", () => {
     advance(150); // 1,5 s plus un cadru
     expect(host.textContent).toBe(LONG);
     expect(showAll()).toBeUndefined();
-  });
-});
-
-describe("robotul clipește rar, la intervale aleatoare", () => {
-  const robot = () => host.querySelector('[data-testid="ai-robot"]')!;
-  it("clipește după un interval între limite și revine; la mișcare redusă nu clipește", () => {
-    vi.spyOn(Math, "random").mockReturnValue(0.5);
-    mount(<AiRobot />);
-    const wait = BLINK_MIN_MS + (BLINK_MAX_MS - BLINK_MIN_MS) / 2;
-    advance(wait - 1);
-    expect(robot().hasAttribute("data-blink")).toBe(false);
-    advance(1);
-    expect(robot().getAttribute("data-blink")).toBe("true");
-    vi.mocked(Math.random).mockReturnValue(0);
-    advance(400);
-    expect(robot().hasAttribute("data-blink")).toBe(false);
-    advance(BLINK_MIN_MS);
-    expect(robot().getAttribute("data-blink")).toBe("true");
-
-    act(() => root!.unmount());
-    reduced = true;
-    mount(<AiRobot />);
-    advance(BLINK_MAX_MS * 3);
-    expect(robot().hasAttribute("data-blink")).toBe(false);
   });
 });
 

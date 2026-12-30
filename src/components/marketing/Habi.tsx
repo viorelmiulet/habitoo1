@@ -1,13 +1,14 @@
-import { AiRobot } from "@/components/app/ai-bubble/AiRobot";
+import { Habi } from "@/components/habi/Habi";
+import { HABI_STANDARD } from "@/lib/habi/habi-look";
 import { cn } from "@/lib/utils";
 
 /**
- * Habi pe site-ul public (SP4): robotul existent (`AiRobot`), nedesenat din nou, în culorile lui fixe din model.
- * Salută o dată, la apariție, și clipește; cu „reducere mișcare” stă nemișcat (regulile `.ai-robot` și `.sp-rb`).
+ * Habi pe site-ul public: mereu cel standard (Clasic, auriu, fața închisă), același desen ca în platformă (HB2).
+ * Site-ul nu citește alegerea niciunui cont. Salută o dată, la apariție; cu „reducere mișcare” stă nemișcat.
  * Este decorativ: textul de lângă el spune ce trebuie spus.
  */
 export function HabiRobot({ variant = "full", className }: { variant?: "full" | "head"; className?: string }) {
-  return <AiRobot variant={variant} waving={variant === "full"} className={cn("sp-rb", className)} />;
+  return <Habi look={HABI_STANDARD} full={variant === "full"} state={variant === "full" ? "hi" : "idle"} className={cn("sp-rb", className)} />;
 }
 
 /** Habi mic, o singură dată pe pagină, lângă un text scurt; duce la secțiunea lui de pe pagina principală. */

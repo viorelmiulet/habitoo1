@@ -87,6 +87,7 @@ import {
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { announceGuideContext } from "@/lib/onboarding-tour";
+import { MyHabiSection } from "@/components/habi/MyHabiSettings";
 import { ContractNumberSeriesSettings } from "@/components/app/contracts/ContractNumberSeriesSettings";
 
 const TAB_ICONS: Record<SettingsTab, LucideIcon> = {
@@ -443,6 +444,7 @@ function SettingsPage() {
                 />
               ) : null}
             </SettingsCard>
+            <MyHabiSection own={Boolean(user?.organization) && !user?.impersonation} />
             <div className="mt-6">
               <SettingsCard title="Emailuri de la Habitoo" description="Alege dacă primești pe email noutățile Habitoo.">
                 <NewsEmailPreferenceCard />

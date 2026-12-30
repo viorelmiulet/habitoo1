@@ -30,7 +30,8 @@ import {
   managerApprovalView,
 } from "@/components/app/ai/AssistantApprovalCard";
 import { LISTING_CHECK_EVENT } from "@/components/app/listing-check-event";
-import { AiRobot } from "./AiRobot";
+import { MyHabi } from "@/components/habi/habi-look-context";
+import type { HabiState } from "@/lib/habi/habi-look";
 import { HabiRing, HabiTyping, TypedAnswer } from "./HabiMotion";
 import { setAssistantBusy, takeAssistantDraft, useAssistantDraft } from "./assistant-store";
 import {
@@ -229,6 +230,8 @@ export function AiAssistantPanel({
       setError("Serviciul AI nu a putut finaliza cererea. Datele CRM nu au fost modificate."),
   });
 
+  const [hello, setHello] = useState(true);
+  const [joy, setJoy] = useState(false);
   const decision = useMutation({
     mutationFn: async (input: { pending: Pending; approved: boolean }): Promise<Outcome> => {
       const data = { runId: input.pending.run.id, approved: input.approved };
@@ -247,7 +250,8 @@ export function AiAssistantPanel({
         pending: managerApprovalView(result.run) ? { source: "manager", run: result.run } : null,
       };
     },
-    onSuccess: (outcome) => {
+    onSuccess: (outcome, input) => {
+      setJoy(input.approved && !outcome.error);
       setEntries((prev) => [...prev, ...outcome.entries.map((entry) => ({ ...entry, fresh: true }))]);
       setPending(outcome.pending ?? null);
       setError(outcome.error ?? null);
@@ -310,6 +314,9 @@ export function AiAssistantPanel({
   });
 
   const busy = turn.isPending || decision.isPending || openConversation.isPending;
+  // Habi salută o dată la deschidere, se gândește cât lucrează și se bucură după o acțiune aprobată și terminată.
+  if (busy && hello) setHello(false);
+  const habiState: HabiState = busy ? "think" : joy ? "ok" : hello ? "hi" : "idle";
 
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: "end" });
@@ -326,6 +333,7 @@ export function AiAssistantPanel({
   function submit(message: string, forced?: AssistantRoute) {
     const text = message.trim();
     if (text === "" || busy) return;
+    setJoy(false);
     const route = forced ?? routeAssistantMessage(text, page);
     if (route.kind === "listing_check") {
       onOpenChange(false);
@@ -368,7 +376,7 @@ export function AiAssistantPanel({
           <SheetTitle className="flex items-center gap-3 text-base">
             <span className="relative grid size-14 shrink-0 place-items-center">
               {busy ? <HabiRing /> : null}
-              <AiRobot variant="full" waving thinking={busy} className="h-14 w-auto" />
+              <MyHabi key={habiState} state={habiState} className="h-14 w-auto" />
             </span>
             Habi – asistentul AI
           </SheetTitle>
@@ -467,7 +475,7 @@ export function AiAssistantPanel({
             <>
               {entries.length === 0 && !approval ? (
                 <div data-testid="assistant-empty" className="flex flex-col items-center gap-4 py-6 text-center">
-                  <AiRobot variant="full" waving className="h-32 w-auto" />
+                  <MyHabi state="hi" className="h-32 w-auto" />
                   <p className="text-base font-semibold">Salut, sunt Habi. Cu ce te ajut?</p>
                   <p className="text-sm text-muted-foreground">
                     Întreabă despre proprietăți, clienți, lead-uri, cereri, ACP și activități sau

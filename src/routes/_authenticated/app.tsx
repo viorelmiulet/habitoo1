@@ -1,5 +1,5 @@
 import { WhatsappPanelHost } from "@/components/app/whatsapp/WhatsappPanelHost";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { createFileRoute, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,6 +23,9 @@ import { AiCreditsBanner } from "@/components/app/ai/AiCreditsBanner";
 import { usePresenceHeartbeat } from "@/hooks/use-presence-heartbeat";
 import { PageTransition } from "@/components/motion";
 import { AiAgentBubble } from "@/components/app/ai-bubble/AiAgentBubble";
+import { ChooseHabi, habiAnsweredLocally } from "@/components/habi/ChooseHabi";
+import { HabiLookProvider } from "@/components/habi/habi-look-context";
+import { mustChooseHabi } from "@/lib/habi/habi-look";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => appHead("Habitoo CRM — aplicație"),
@@ -32,7 +35,8 @@ export const Route = createFileRoute("/_authenticated/app")({
 function AppLayout() {
   const { data: user, isLoading, isError, refetch } = useCurrentUser();
   usePresenceHeartbeat(Boolean(user) && !user?.impersonation);
-  const { features } = useAiFeatures();
+  const { features, isLoading: featuresLoading, isEnabled } = useAiFeatures();
+  const [habiAnswered, setHabiAnswered] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const pathname = useLocation({ select: (location) => location.pathname });
@@ -81,6 +85,21 @@ function AppLayout() {
     return <CompleteUserProfile user={user} />;
   }
 
+  // „Alege-ți asistentul”: o singură dată, după pașii obligatorii, numai pe Acasă și cu asistentul pornit.
+  if (
+    mustChooseHabi({
+      asked: user.habi.asked,
+      answeredHere: habiAnswered || habiAnsweredLocally(user.userId),
+      assistantOn: isEnabled("ai_assistant"),
+      assistantLoading: featuresLoading,
+      impersonating: Boolean(user.impersonation),
+      hasAgency: Boolean(user.organization),
+      pathname,
+    })
+  ) {
+    return <ChooseHabi userId={user.userId} onDone={() => setHabiAnswered(true)} />;
+  }
+
   // Funcțiile AI sunt activate individual per agenție; cele oprite nu apar în meniu.
   // „Date piață” se adaugă doar pentru SuperAdmin.
   // Paginile platformei se deschid din meniul contului („Panou platformă”), ca în modelul aprobat.
@@ -90,6 +109,7 @@ function AppLayout() {
   );
 
   return (
+    <HabiLookProvider look={user.habi.look}>
     <AppShell user={user} groups={groups} variant="agency">
       {user.role === "agency_admin" && !user.impersonation && user.organization?.ai_enabled ? <AiCreditsBanner /> : null}
       <PageTransition pageKey={pathname}><Outlet /></PageTransition>
@@ -98,5 +118,6 @@ function AppLayout() {
       <WhatsappPanelHost />
       {user.role === "agency_admin" && !user.impersonation ? <CompanyAnafSync org={user.organization} /> : null}
     </AppShell>
+    </HabiLookProvider>
   );
 }

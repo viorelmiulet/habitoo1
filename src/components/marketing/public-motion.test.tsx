@@ -110,17 +110,17 @@ describe("mișcarea redusă pe site-ul public", () => {
     const baseReduced = base.slice(base.indexOf("@media (prefers-reduced-motion: reduce)"));
     expect(baseReduced).toMatch(/\.marquee__track[^{]*\{ animation: none !important; \}/);
     expect(baseReduced).toMatch(/\.anim-in[^{]*\{ animation: none !important; \}/);
-    for (const selector of [".hero-grid__lines", ".hero-ticker__list", ".hero-demo__pulse", ".hero-demo__pulse::after", ".hero-robot .ai-robot-arm"]) {
+    for (const selector of [".hero-grid__lines", ".hero-ticker__list", ".hero-demo__pulse", ".hero-demo__pulse::after"]) {
       expect(reducedCss).toMatch(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[^{]*\\{ animation: none; \\}`));
     }
     expect(reducedCss).toMatch(/\.hero-demo__bar-fill \{ transition: none; \}/);
     expect(reducedCss).toContain(".portal-bands .marquee__track { flex-wrap: wrap;");
-    expect(css).toContain(".ai-robot, .ai-robot * { animation: none !important; }");
+    expect(css).toContain(".habi-svg, .habi-svg * { animation: none !important; transition: none !important; }");
   });
 
   it("animațiile publice folosesc doar tokenurile și doar transform/opacity", () => {
     const frames = [...publicCss.matchAll(/@keyframes [\w-]+ \{((?:[^{}]*\{[^{}]*\})+)\s*\}/g)];
-    expect(frames.length).toBe(19);
+    expect(frames.length).toBe(18);
     for (const frame of frames) {
       const props = [...frame[1]!.matchAll(/([\w-]+)\s*:/g)].map((m) => m[1]);
       expect(props.filter((p) => p !== "transform" && p !== "opacity")).toEqual([]);

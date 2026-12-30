@@ -139,7 +139,7 @@ describe("SP4: capturile din interfața nouă", () => {
   });
 
   it("imaginile de distribuire sunt refăcute pentru fiecare pagină cu captură", () => {
-    expect(SHARE_IMAGE_VERSION).toBe("sp4");
+    expect(SHARE_IMAGE_VERSION).toBe("hb2");
     for (const path of ["/", ...SHOT_PAGES]) expect(existsSync(`public/assets/page-og/${publicCoverFile(path)}`), path).toBe(true);
   });
 });
@@ -149,8 +149,10 @@ describe("SP4: Habi la vedere", () => {
     const page = mount(<HomeContent dynamic={[]} />);
     expect(page.querySelectorAll("h1")).toHaveLength(1);
     const edge = page.querySelector(".sp-hero .sp-hc")!;
-    expect(edge.querySelector('[data-testid="ai-robot"]')?.getAttribute("data-variant")).toBe("full");
-    expect(edge.querySelector('[data-testid="ai-robot"]')?.getAttribute("data-waving")).toBe("true");
+    expect(edge.querySelector('[data-testid="habi"]')?.getAttribute("data-full")).toBe("true");
+    expect(edge.querySelector('[data-testid="habi"]')?.getAttribute("data-state")).toBe("hi");
+    // HB2: pe site Habi este mereu cel standard, auriu.
+    expect(edge.querySelector('[data-testid="habi"]')?.getAttribute("data-color")).toBe("aur");
     expect(edge.querySelector(".sp-say")?.textContent).toBe("Salut, sunt Habi!");
     const cover = edge.querySelector(".sp-cv")!;
     expect(cover.classList.contains("sp-cv--duo")).toBe(true);
@@ -158,7 +160,7 @@ describe("SP4: Habi la vedere", () => {
     expect(cover.querySelector(".sp-win")).not.toBeNull();
     expect(cover.querySelector("img.sp-ph")).not.toBeNull();
     // Robotul este în coloana copertei, nu în cea cu titlul și butoanele.
-    expect(page.querySelector(".sp-hero > div:first-child")?.querySelector('[data-testid="ai-robot"]')).toBeNull();
+    expect(page.querySelector(".sp-hero > div:first-child")?.querySelector('[data-testid="habi"]')).toBeNull();
   });
 
   it("secțiunile vin în ordinea din model, iar portalurile nu mai stau pe banda bleumarin", () => {
@@ -203,20 +205,20 @@ describe("SP4: Habi la vedere", () => {
   it("pe celelalte pagini despre AI apare o singură dată, mic; pe paginile de funcții deloc", () => {
     const mobile = mount(<MobileAppPage />);
     expect(mobile.querySelectorAll("[data-habi-note]")).toHaveLength(1);
-    expect(mobile.querySelectorAll('[data-testid="ai-robot"]')).toHaveLength(1);
-    expect(mobile.querySelector('[data-testid="ai-robot"]')?.getAttribute("data-variant")).toBe("head");
+    expect(mobile.querySelectorAll('[data-testid="habi"]')).toHaveLength(1);
+    expect(mobile.querySelector('[data-testid="habi"]')?.getAttribute("data-full")).toBe("false");
     expect(readFileSync("src/routes/preturi.tsx", "utf8").match(/\bhabi="/g)).toHaveLength(1);
     act(() => root?.unmount());
     const feature = mount(<FeaturePageView page={featurePageBySlug("proprietati")!} />);
-    expect(feature.querySelectorAll('[data-testid="ai-robot"]')).toHaveLength(0);
+    expect(feature.querySelectorAll('[data-testid="habi"]')).toHaveLength(0);
     expect(feature.querySelector(".sp-cv--shot .sp-win")?.getAttribute("style")).toContain("pro-l.webp");
   });
 
   it("cu „reducere mișcare” robotul și capturile stau nemișcate", () => {
     const block = css.slice(css.indexOf("SP4 — site-ul public"));
     expect(block).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.sp-win, \.sp-ph, \.sp-rb, \.sp-rb \* \{ animation: none !important; \}/);
-    // Robotul își păstrează culorile lui din model în ambele teme și nu plutește pe site.
-    expect(block).toContain("--color-navy: #13273a");
-    expect(block).toContain(".sp-rb.ai-robot, .sp-rb .ai-robot-bulb { animation: none; }");
+    // Robotul nu plutește pe site, iar cu „reducere mișcare” nu se mișcă deloc (HB2).
+    expect(block).toContain(".sp-rb.habi-svg .bob { animation: none; }");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce) { .habi-svg, .habi-svg * { animation: none !important; transition: none !important; } }");
   });
 });

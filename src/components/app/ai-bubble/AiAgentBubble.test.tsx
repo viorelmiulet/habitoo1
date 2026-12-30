@@ -137,7 +137,7 @@ describe("bula asistentului AI", () => {
     await mount(<AiAgentBubble />);
     expect(bubble()?.getAttribute("aria-label")).toBe("Deschide Habi – asistentul AI");
     expect(bubble()?.getAttribute("title")).toBe("Deschide Habi – asistentul AI");
-    expect(bubble()?.textContent).toContain("Habi – asistentul AI");
+    expect(bubble()?.textContent).toContain("Întreabă-l pe Habi");
     await act(async () => {
       bubble()?.click();
     });

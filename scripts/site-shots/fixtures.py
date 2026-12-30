@@ -4,6 +4,8 @@ UID, ORG = gen.UID, gen.ORG
 NOW = "2027-01-14T10:20:00+02:00"
 EMPTY = {"organization_ai_features", "whatsapp_connections", "impersonation_requests", "subscription_requests", "agency_registration_requests", "onboarding_guide_settings", "onboarding_guide_progress", "account_deletion_jobs", "portal_bulk_jobs", "ai_credit_usage"}
 TABLES = {
+    # HB2: utilizatorul din capturi a răspuns deja la „Alege-ți asistentul” și are Habi standard, auriu.
+    "user_habi_looks": [{"model": None, "color": None, "face": None, "chosen_at": "2026-12-30T05:00:00Z"}],
     "profiles": [{"id": UID, "organization_id": ORG, "full_name": "Ana Exemplu", "email": "ana@agentia-exemplu.test", "phone": "0700000001", "avatar_url": None, "is_active": True, "created_at": "2026-01-01T00:00:00Z"}],
     "user_roles": [{"role": "agency_admin", "user_id": UID}],
     "organizations": [{"id": ORG, "name": "Agenția Exemplu", "plan": "pro", "is_demo": False, "status": "active", "created_at": "2026-01-01T00:00:00Z", "email": "contact@agentia-exemplu.test", "phone": "0700000002", "material_address": "Str. Exemplu nr. 10", "company_status": "active", "company_verified_at": "2026-12-20T00:00:00Z", "cui": "12345678", "legal_name": "Agenția Exemplu SRL", "slug": "agentia-exemplu", "max_users": 10, "max_properties": 1000, "city": "Orașul Exemplu", "postal_code": "010101", "county": "Județul Exemplu", "subscription_status": "active", "subscription_expires_at": "2027-12-31T00:00:00Z", "ai_enabled": True}],

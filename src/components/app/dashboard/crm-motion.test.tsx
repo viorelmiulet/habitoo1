@@ -238,7 +238,7 @@ describe("mișcare redusă și durate", () => {
     expect(crmReduced).toContain(".row-hover, .live-bar__fill { transition: none; }");
     expect(crmReduced).toContain(".row-hover:hover, .row-hover:focus-within { transform: none; }");
     expect(crmReduced).toMatch(/\[data-app-shell\] \*[^{]*\{ animation-duration: \.01ms !important; animation-iteration-count: 1 !important; transition-duration: \.01ms !important; \}/);
-    expect(css).toContain(".ai-robot, .ai-robot * { animation: none !important; }");
+    expect(css).toContain(".habi-svg, .habi-svg * { animation: none !important; transition: none !important; }");
   });
 
   it("animă doar transform și opacity, iar tranziția între pagini folosește durata scurtă", () => {

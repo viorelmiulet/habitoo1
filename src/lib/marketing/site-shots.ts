@@ -4,7 +4,7 @@
  * (tema luminoasă și cea întunecată), `<cheie>.webp` pentru telefon. După refacerea lor se schimbă versiunea de mai jos,
  * ca browserele și mesageriile să nu păstreze imaginea veche.
  */
-export const SITE_SHOT_VERSION = "1";
+export const SITE_SHOT_VERSION = "2";
 
 /** Ecranele platformei web; cheia este desenul (`HbGlyph`) al paginii care arată captura. */
 export const WEB_SHOTS = ["hom", "pro", "lea", "ans", "cli", "cer", "mat", "act", "cal", "obi", "rap", "con", "usr", "col", "com", "acp", "own", "web", "ext"] as const;
