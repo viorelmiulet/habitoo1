@@ -99,7 +99,7 @@ export default function ContractScreen() {
         })
         .catch((error: unknown) => {
           if (mode === "first") setProblem(contractLoadProblem(error, "contract"));
-          else toast.show({ message: problemText(error, "Contractul nu a putut fi reîncărcat.") });
+          else toast.error(problemText(error, "Contractul nu a putut fi reîncărcat."));
         })
         .finally(() => setRefreshing(false));
     },
@@ -192,7 +192,7 @@ export default function ContractScreen() {
         if (outcome.signed) success();
         toast.show({ message: outcome.message });
       })
-      .catch((error: unknown) => toast.show({ message: problemText(error, "Contractul nu a putut fi reîncărcat.") }));
+      .catch((error: unknown) => toast.error(problemText(error, "Contractul nu a putut fi reîncărcat.")));
   };
 
   const review = (verified: boolean) =>
@@ -235,7 +235,7 @@ export default function ContractScreen() {
     );
 
   const shareLink = (link: ContractLink) => {
-    void Share.share({ message: linkShareText(contract?.title ?? "Contract", link) }).catch(() => toast.show({ message: "Linkul nu a putut fi distribuit. Ține apăsat pe el ca să îl copiezi." }));
+    void Share.share({ message: linkShareText(contract?.title ?? "Contract", link) }).catch(() => toast.error("Linkul nu a putut fi distribuit. Ține apăsat pe el ca să îl copiezi."));
   };
 
   const sending = contract ? sendState(contract, selected, busy === "send") : null;

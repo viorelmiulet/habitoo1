@@ -1,3 +1,4 @@
+import { ToastLift } from "@/components/ui/Toast";
 import { router } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
@@ -173,6 +174,7 @@ export default function ArgusFiltersScreen() {
         <Range name="Suprafață utilă" unit="m²" min={draft.surfaceMin} max={draft.surfaceMax} onMin={(surfaceMin) => patch({ surfaceMin })} onMax={(surfaceMax) => patch({ surfaceMax })} />
       </ScrollView>
       <View className="gap-[8px] border-t border-border bg-background px-[20px] pt-[12px]" style={{ paddingBottom: insets.bottom + 12 }}>
+        <ToastLift />
         {problem ? (
           <Text accessibilityRole="alert" className="font-ms text-[14px] leading-[19px] text-destructive">
             {problem}

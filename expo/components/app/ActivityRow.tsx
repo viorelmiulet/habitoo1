@@ -33,7 +33,7 @@ export function ActivityRow({ activity, now, showDay, showAgent }: { activity: A
           action: { label: "Anulează", onPress: () => void store.saveActivity(activity.id, { status: "planned" }).catch(() => undefined) },
         }),
       )
-      .catch((error: unknown) => toast.show({ message: problemText(error, "Activitatea nu a putut fi salvată") }));
+      .catch((error: unknown) => toast.error(problemText(error, "Activitatea nu a putut fi salvată")));
   };
 
   return (

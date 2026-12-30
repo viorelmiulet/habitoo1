@@ -6,7 +6,7 @@ import { Icon, type IconName } from "@/components/app/Icon";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastHost } from "@/components/ui/Toast";
 import { PLATFORM_LINK_FAILED, type PlatformHome, type PlatformLink, reasonMissing } from "@/lib/platform";
 import { call, whatsapp } from "@/lib/screen";
 import { problemText, useStore } from "@/lib/store";
@@ -26,7 +26,7 @@ export function useOpenPlatformLink(): (link: PlatformLink) => void {
   const toast = useToast();
   return useCallback(
     (link: PlatformLink) => {
-      const failed = () => toast.show({ message: PLATFORM_LINK_FAILED });
+      const failed = () => toast.error(PLATFORM_LINK_FAILED);
       if (lastLinks) {
         Linking.openURL(lastLinks[link]).catch(failed);
         return;
@@ -36,7 +36,7 @@ export function useOpenPlatformLink(): (link: PlatformLink) => void {
           rememberPlatformLinks(home.links);
           return Linking.openURL(home.links[link]);
         })
-        .catch((error: unknown) => toast.show({ message: problemText(error, PLATFORM_LINK_FAILED) }));
+        .catch((error: unknown) => toast.error(problemText(error, PLATFORM_LINK_FAILED)));
     },
     [fetchPlatformHome, toast],
   );
@@ -129,6 +129,8 @@ export function DecideModal({ ask, busy, onConfirm, onCancel }: { ask: DecideAsk
           </View>
         </View>
       </KeyboardAvoidingView>
+      {/* Deasupra acestei ferestre, ca mesajele să nu rămână ascunse sub ea. */}
+      <ToastHost edge="top" open={ask !== null} />
     </Modal>
   );
 }
@@ -167,8 +169,8 @@ export function ContactActions({ name, phone, email, none }: { name: string; pho
   return (
     <View className="flex-row gap-[8px]">
       {phone ? <ContactAction icon="phone" label="Sună" said={`Sună pe ${name}`} onPress={() => call(phone)} /> : null}
-      {email ? <ContactAction icon="mail" label="Email" said={`Scrie un email lui ${name}`} onPress={() => Linking.openURL(`mailto:${email}`).catch(() => toast.show({ message: "Aplicația de email nu a putut fi deschisă" }))} /> : null}
-      {canWrite ? <ContactAction icon="chat" label="WhatsApp" said={`Scrie pe WhatsApp lui ${name}`} onPress={() => void whatsapp(phone).then((opened) => (opened ? undefined : toast.show({ message: "WhatsApp nu a putut fi deschis" })))} /> : null}
+      {email ? <ContactAction icon="mail" label="Email" said={`Scrie un email lui ${name}`} onPress={() => Linking.openURL(`mailto:${email}`).catch(() => toast.error("Aplicația de email nu a putut fi deschisă"))} /> : null}
+      {canWrite ? <ContactAction icon="chat" label="WhatsApp" said={`Scrie pe WhatsApp lui ${name}`} onPress={() => void whatsapp(phone).then((opened) => (opened ? undefined : toast.error("WhatsApp nu a putut fi deschis")))} /> : null}
     </View>
   );
 }

@@ -6,7 +6,7 @@ import { tickViewing, todayParts, VIEWING_NOT_SAVED, VIEWING_TICKED, VIEWING_UND
 
 const NOW = new Date(2026, 11, 29, 12, 0);
 const viewing = (id: string, hour: number, done = false, day = 29): Viewing => ({ id, at: new Date(2026, 11, day, hour, 0), title: "Vizionare", done, property: null, person: null });
-type Shown = { message: string; action?: { label: string; onPress: () => void } };
+type Shown = { message: string; kind?: "error"; action?: { label: string; onPress: () => void } };
 
 function deps(fail = false) {
   const calls: [string, boolean][] = [];
@@ -63,7 +63,7 @@ describe("ecranul „Astăzi”", () => {
   test("o salvare eșuată spune asta și nu oferă anulare", async () => {
     const t = deps(true);
     await tickViewing("v1", true, t.deps);
-    expect(t.shown).toEqual([{ message: VIEWING_NOT_SAVED }]);
+    expect(t.shown).toEqual([{ message: VIEWING_NOT_SAVED, kind: "error" }]);
   });
 });
 

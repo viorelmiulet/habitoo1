@@ -91,7 +91,7 @@ export default function RequestScreen() {
         if (undoTo === undefined) return;
         toast.show({ message: "Stare schimbată", action: undoTo ? { label: "Anulează", onPress: () => changeStatus(undoTo) } : undefined });
       })
-      .catch((error: unknown) => toast.show({ message: problemText(error, "Starea nu a putut fi schimbată") }))
+      .catch((error: unknown) => toast.error(problemText(error, "Starea nu a putut fi schimbată")))
       .finally(() => setPending(null));
   };
 

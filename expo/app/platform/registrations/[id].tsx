@@ -9,7 +9,7 @@ import { ContactActions, type DecideAsk, DecideModal, PlatformLine, PlatformNote
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { readable } from "@/lib/layout";
 import type { OwnerProblem } from "@/lib/owner-listings";
 import type { PlatformDecision, PlatformRegistration } from "@/lib/platform";
@@ -71,7 +71,7 @@ export default function RegistrationScreen() {
         setAsking(null);
         if (result.done) toast.show({ message: result.message });
       })
-      .catch((error: unknown) => toast.show({ message: problemText(error, "Cererea nu a putut fi rezolvată. Încearcă din nou.") }))
+      .catch((error: unknown) => toast.error(problemText(error, "Cererea nu a putut fi rezolvată. Încearcă din nou.")))
       .finally(() => {
         sending.current = false;
         setBusy(false);
@@ -129,6 +129,7 @@ export default function RegistrationScreen() {
           </ScrollView>
           {canDecide ? (
             <View className="flex-row gap-[10px] border-t border-border bg-background px-[18px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+              <ToastLift />
               <Button variant="tinted" className="min-h-[52px] flex-1" disabled={busy} onPress={() => setAsking("reject")}>
                 Respinge
               </Button>

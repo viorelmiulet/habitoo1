@@ -40,7 +40,7 @@ export default function StatsScreen() {
         })
         .catch((error: unknown) => {
           if (mine !== turn.current) return;
-          if (mode === "refresh") toast.show({ message: problemText(error, "Cifrele nu au putut fi reîmprospătate.") });
+          if (mode === "refresh") toast.error(problemText(error, "Cifrele nu au putut fi reîmprospătate."));
           else if (mode === "first") setProblem(platformProblem(error, "Statisticile nu au putut fi încărcate"));
         })
         .finally(() => {

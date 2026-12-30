@@ -47,7 +47,7 @@ export default function PortalsScreen() {
         setAsking(null);
         if (result.done) toast.show({ message: result.message });
       })
-      .catch((error: unknown) => toast.show({ message: problemText(error, "Cererea nu a putut fi rezolvată. Încearcă din nou.") }))
+      .catch((error: unknown) => toast.error(problemText(error, "Cererea nu a putut fi rezolvată. Încearcă din nou.")))
       .finally(() => {
         sending.current = false;
         setBusy(false);
@@ -73,7 +73,7 @@ export default function PortalsScreen() {
               note={already?.id === item.id ? already.message : null}
               busy={busy}
               onDecide={(decision) => setAsking({ row: item, decision })}
-              onSite={(url) => Linking.openURL(url).catch(() => toast.show({ message: PLATFORM_LINK_FAILED }))}
+              onSite={(url) => Linking.openURL(url).catch(() => toast.error(PLATFORM_LINK_FAILED))}
             />
           </Rise>
         )}

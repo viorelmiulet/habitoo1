@@ -53,7 +53,7 @@ export default function DevelopmentsScreen() {
         })
         .catch((error: unknown) => {
           if (mine !== turn.current) return;
-          if (mode === "refresh") toast.show({ message: ownerActionProblem(error, "Lista nu a putut fi reîmprospătată.") });
+          if (mode === "refresh") toast.error(ownerActionProblem(error, "Lista nu a putut fi reîmprospătată."));
           else if (mode === "first") setProblem(developmentLoadProblem(error, "list"));
         })
         .finally(() => {
@@ -92,7 +92,7 @@ export default function DevelopmentsScreen() {
         setLoaded((was) => (was ? { ...page, developments: mergeById(was.developments, page.developments) } : was));
       })
       .catch((error: unknown) => {
-        if (mine === turn.current) toast.show({ message: ownerActionProblem(error, "Următoarele ansambluri nu au putut fi încărcate.") });
+        if (mine === turn.current) toast.error(ownerActionProblem(error, "Următoarele ansambluri nu au putut fi încărcate."));
       })
       .finally(() => setLoadingMore(false));
   };

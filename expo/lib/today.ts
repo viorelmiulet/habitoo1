@@ -30,7 +30,7 @@ export function todayParts(viewings: readonly Viewing[], now: Date): TodayParts 
 export interface TickDeps {
   setViewingDone: (id: string, done: boolean) => Promise<unknown>;
   /** Shows a short message, with an action when there is one. */
-  show: (toast: { message: string; action?: { label: string; onPress: () => void } }) => void;
+  show: (toast: { message: string; kind?: "error"; action?: { label: string; onPress: () => void } }) => void;
   /** The CRM's sentence for a failure, or the fallback. */
   problemText: (error: unknown, fallback: string) => string;
 }
@@ -46,5 +46,5 @@ export function tickViewing(id: string, done: boolean, deps: TickDeps): Promise<
       if (!done) return;
       deps.show({ message: VIEWING_TICKED, action: { label: VIEWING_UNDO, onPress: () => void deps.setViewingDone(id, false).catch(() => undefined) } });
     })
-    .catch((error: unknown) => deps.show({ message: deps.problemText(error, VIEWING_NOT_SAVED) }));
+    .catch((error: unknown) => deps.show({ message: deps.problemText(error, VIEWING_NOT_SAVED), kind: "error" }));
 }

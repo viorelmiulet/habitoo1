@@ -9,7 +9,7 @@ import { SearchField } from "@/components/app/SearchField";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { allocateLabel, DEVELOPMENT_ALLOCATE_NOTE, DEVELOPMENT_ALLOCATE_TITLE, DEVELOPMENT_CONFIRM, type DevelopmentCandidate, toggleCandidate } from "@/lib/developments";
 import { success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
@@ -148,6 +148,7 @@ export default function DevelopmentAllocateScreen() {
         }}
       />
       <View className="gap-[8px] border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+        <ToastLift />
         {problem ? (
           <Text accessibilityRole="alert" className="font-ms text-[14px] leading-[19px] text-destructive">
             {problem}

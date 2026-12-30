@@ -12,7 +12,7 @@ import { OwnerProblemView } from "@/components/app/OwnerProblemView";
 import { SkeletonBlock } from "@/components/app/Skeleton";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import {
   addSecond,
   applyContact,
@@ -178,7 +178,7 @@ export default function NewContractScreen() {
         change((s) => applyProperty(s, form, prefill));
         setOpen(null);
       })
-      .catch((error: unknown) => toast.show({ message: problemText(error, "Proprietatea nu a putut fi citită. Încearcă din nou.") }))
+      .catch((error: unknown) => toast.error(problemText(error, "Proprietatea nu a putut fi citită. Încearcă din nou.")))
       .finally(() => setPicking(false));
   };
   const pickContact = (id: string, target: PartyKey, linkable: boolean) => {
@@ -190,7 +190,7 @@ export default function NewContractScreen() {
         change((s) => applyContact(s, form, target, contact, linkable));
         setOpen(null);
       })
-      .catch((error: unknown) => toast.show({ message: problemText(error, "Contactul nu a putut fi citit. Încearcă din nou.") }))
+      .catch((error: unknown) => toast.error(problemText(error, "Contactul nu a putut fi citit. Încearcă din nou.")))
       .finally(() => setPicking(false));
   };
 
@@ -542,6 +542,7 @@ export default function NewContractScreen() {
             ) : null}
           </ScrollView>
           <View className="flex-row gap-[8px] border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 10 }}>
+            <ToastLift />
             {index > 0 ? (
               <Button variant="tinted" className="min-h-[52px] flex-1" disabled={creating} onPress={() => go(index - 1)}>
                 Înapoi

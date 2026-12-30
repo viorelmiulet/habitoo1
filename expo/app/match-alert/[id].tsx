@@ -40,7 +40,7 @@ export default function MatchAlertScreen() {
         })
         .catch((error: unknown) => {
           const message = problemText(error, "Mesajul nu a putut fi pregătit. Verifică internetul și încearcă din nou.");
-          if (regenerate) toast.show({ message });
+          if (regenerate) toast.error(message);
           else setFailed(message);
         })
         .finally(() => setBusy(null));
@@ -51,7 +51,7 @@ export default function MatchAlertScreen() {
   useEffect(() => load(false), [load]);
 
   const open = (url: string | null) => {
-    if (url) Linking.openURL(url).catch(() => toast.show({ message: "Aplicația nu a putut fi deschisă" }));
+    if (url) Linking.openURL(url).catch(() => toast.error("Aplicația nu a putut fi deschisă"));
   };
 
   const markSent = () => {
@@ -65,7 +65,7 @@ export default function MatchAlertScreen() {
         router.back();
       })
       .catch((error: unknown) => {
-        toast.show({ message: problemText(error, "Potrivirea nu a putut fi marcată") });
+        toast.error(problemText(error, "Potrivirea nu a putut fi marcată"));
         setBusy(null);
       });
   };
@@ -102,7 +102,7 @@ export default function MatchAlertScreen() {
             <Input value={text} onChangeText={setText} multiline accessibilityLabel="Mesaj către client" className="min-h-[160px]" textAlignVertical="top" />
             <View className="flex-row flex-wrap gap-stack">
               {writable ? (
-                <Button variant="tinted" className="min-h-[48px] flex-1" onPress={() => void whatsapp(draft.phone, text).then((opened) => (opened ? undefined : toast.show({ message: WHATSAPP_NOT_OPENED })))}>
+                <Button variant="tinted" className="min-h-[48px] flex-1" onPress={() => void whatsapp(draft.phone, text).then((opened) => (opened ? undefined : toast.error(WHATSAPP_NOT_OPENED)))}>
                   WhatsApp
                 </Button>
               ) : null}

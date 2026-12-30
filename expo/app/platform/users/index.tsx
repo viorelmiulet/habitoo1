@@ -52,7 +52,7 @@ export default function UsersScreen() {
         setAsking(null);
         if (result.done) toast.show({ message: result.message });
       })
-      .catch((error: unknown) => toast.show({ message: problemText(error, "Contul nu a putut fi schimbat. Încearcă din nou.") }))
+      .catch((error: unknown) => toast.error(problemText(error, "Contul nu a putut fi schimbat. Încearcă din nou.")))
       .finally(() => {
         sending.current = false;
         setBusy(false);

@@ -82,7 +82,7 @@ export default function FloorPlannerScreen() {
         })
         .catch((error: unknown) => {
           if (mine !== turn.current) return;
-          if (mode === "refresh") toast.show({ message: ownerActionProblem(error, "Planurile nu au putut fi reîmprospătate.") });
+          if (mode === "refresh") toast.error(ownerActionProblem(error, "Planurile nu au putut fi reîmprospătate."));
           else if (mode === "first") setProblem(mediaLoadProblem(error, "plans"));
         })
         .finally(() => {
@@ -145,7 +145,7 @@ export default function FloorPlannerScreen() {
       .finally(() => setStage(null));
   };
 
-  const open = (url: string) => void openMedia(url).catch(() => toast.show({ message: "Imaginea nu a putut fi deschisă." }));
+  const open = (url: string) => void openMedia(url).catch(() => toast.error("Imaginea nu a putut fi deschisă."));
   const share = (plan: FloorPlan) => {
     if (plan.outputUrl) void Share.share({ message: mediaShareText(FLOOR_PLAN_RESULT, plan.outputUrl) }).catch(() => undefined);
   };
@@ -159,7 +159,7 @@ export default function FloorPlannerScreen() {
         setSelectedId(null);
         toast.show({ message: answer.message });
       })
-      .catch((error: unknown) => toast.show({ message: ownerActionProblem(error, "Planul nu a putut fi șters.") }))
+      .catch((error: unknown) => toast.error(ownerActionProblem(error, "Planul nu a putut fi șters.")))
       .finally(() => {
         setDeleting(false);
         setToDelete(null);

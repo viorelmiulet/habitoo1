@@ -1,3 +1,4 @@
+import { ToastHost } from "@/components/ui/Toast";
 import { Modal, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -143,6 +144,8 @@ export function SignHere({ party, stage, problem, onOpen, onCancel, onBack }: { 
           )}
         </View>
       </View>
+      {/* Deasupra acestei ferestre, ca mesajele să nu rămână ascunse sub ea. */}
+      <ToastHost edge="top" />
     </Modal>
   );
 }

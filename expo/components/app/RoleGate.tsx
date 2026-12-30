@@ -27,7 +27,7 @@ export function RoleGate({ signedIn }: { signedIn: boolean }) {
   const leave = () => {
     setLeaving(true);
     leaveThisPhone()
-      .catch(() => toast.show({ message: "Nu am putut ieși din cont" }))
+      .catch(() => toast.error("Nu am putut ieși din cont"))
       .finally(() => setLeaving(false));
   };
 

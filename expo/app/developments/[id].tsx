@@ -10,7 +10,7 @@ import { OwnerProblemView } from "@/components/app/OwnerProblemView";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { DEVELOPMENT_ALLOCATE_SHORT, DEVELOPMENT_ALLOCATE_TITLE, DEVELOPMENT_BACKGROUND_NOTE, DEVELOPMENT_POLL_MS, developmentBusy, type DevelopmentDetail, type DevelopmentUnit, mergeById, unitsTotal } from "@/lib/developments";
 import { readable } from "@/lib/layout";
 import type { OwnerProblem } from "@/lib/owner-listings";
@@ -93,7 +93,7 @@ export default function DevelopmentScreen() {
         setUnits((was) => (was ? { units: mergeById(was.units, page.units), total: page.total, nextOffset: page.nextOffset } : was));
       })
       .catch((error: unknown) => {
-        if (mine === turn.current) toast.show({ message: ownerActionProblem(error, "Următoarele unități nu au putut fi încărcate.") });
+        if (mine === turn.current) toast.error(ownerActionProblem(error, "Următoarele unități nu au putut fi încărcate."));
       })
       .finally(() => setLoadingMore(false));
   };
@@ -192,6 +192,7 @@ export default function DevelopmentScreen() {
       )}
       {detail ? (
         <View className="flex-row gap-[10px] border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+          <ToastLift />
           <Button className="min-h-[52px] flex-1" onPress={() => router.push({ pathname: "/developments/portals", params: { id } })}>
             Portaluri
           </Button>

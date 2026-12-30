@@ -74,7 +74,7 @@ export function ArgusList() {
         })
         .catch((error: unknown) => {
           if (mine !== turn.current) return;
-          if (mode === "refresh") toast.show({ message: problemText(error, "Lista nu a putut fi reîmprospătată.") });
+          if (mode === "refresh") toast.error(problemText(error, "Lista nu a putut fi reîmprospătată."));
           else setProblem(argusProblem(error, "list"));
         })
         .finally(() => {
@@ -101,7 +101,7 @@ export function ArgusList() {
         setLoaded((was) => (was ? { listings: mergeOwnerPage(was.listings, page.listings), total: page.total, hasMore: page.hasMore, page: next } : was));
       })
       .catch((error: unknown) => {
-        if (mine === turn.current) toast.show({ message: problemText(error, "Următoarele anunțuri nu au putut fi încărcate.") });
+        if (mine === turn.current) toast.error(problemText(error, "Următoarele anunțuri nu au putut fi încărcate."));
       })
       .finally(() => setLoadingMore(false));
   };

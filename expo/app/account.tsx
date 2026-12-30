@@ -57,14 +57,14 @@ export default function AccountScreen() {
   const open = (pick: "webAppUrl" | "privacyUrl") => {
     getMobileLinks()
       .then((links) => Linking.openURL(links[pick]))
-      .catch(() => toast.show({ message: "Pagina nu a putut fi deschisă" }));
+      .catch(() => toast.error("Pagina nu a putut fi deschisă"));
   };
 
   const leave = () => {
     setLeaving(true);
     leaveThisPhone().catch(() => {
       setLeaving(false);
-      toast.show({ message: "Nu am putut ieși din cont" });
+      toast.error("Nu am putut ieși din cont");
     });
   };
 

@@ -11,7 +11,7 @@ import { Toggle } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { type AiOverview, applyProposal, creditsLine, creditsWord, DEFAULT_CHOICE, type DescriptionChoice, LENGTHS, type Proposal, takeTexts, TONES } from "@/lib/ai";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
@@ -232,7 +232,7 @@ export default function PropertyTextScreen() {
               </Text>
             ) : null}
           </ScrollView>
-          <View className="bg-background px-margin pt-stack" style={{ paddingBottom: insets.bottom + space.stack }}>
+          <View className="bg-background px-margin pt-stack" style={{ paddingBottom: insets.bottom + space.stack }}><ToastLift />
             <View style={readable} className="gap-stack">
               {problem ? (
                 <Text accessibilityRole="alert" className="font-m text-[15px] leading-[20px] text-destructive">

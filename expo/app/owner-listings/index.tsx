@@ -74,7 +74,7 @@ export default function OwnerListingsScreen() {
         .catch((error: unknown) => {
           if (mine !== turn.current) return;
           // A refresh that fails keeps the list already on screen and says why.
-          if (mode === "refresh") toast.show({ message: ownerActionProblem(error, "Lista nu a putut fi reîmprospătată.") });
+          if (mode === "refresh") toast.error(ownerActionProblem(error, "Lista nu a putut fi reîmprospătată."));
           else setProblem(ownerLoadProblem(error, "list"));
         })
         .finally(() => {
@@ -110,7 +110,7 @@ export default function OwnerListingsScreen() {
         setLoaded((was) => (was ? { listings: mergeOwnerPage(was.listings, page.listings), total: page.total, newToday: page.newToday, hasMore: page.hasMore, page: next } : was));
       })
       .catch((error: unknown) => {
-        if (mine === turn.current) toast.show({ message: ownerActionProblem(error, "Următoarele anunțuri nu au putut fi încărcate.") });
+        if (mine === turn.current) toast.error(ownerActionProblem(error, "Următoarele anunțuri nu au putut fi încărcate."));
       })
       .finally(() => setLoadingMore(false));
   };

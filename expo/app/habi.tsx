@@ -1,3 +1,4 @@
+import { ToastLift } from "@/components/ui/Toast";
 import { router, useLocalSearchParams } from "expo-router";
 import { TopBar, TopBarButton, TopBarTitle } from "@/components/app/TopBar";
 import { SymbolView } from "expo-symbols";
@@ -220,7 +221,7 @@ export default function HabiScreen() {
             }
             renderItem={({ item }) => <Bubble message={item} />}
           />
-          <View className="bg-card px-margin pt-stack" style={{ paddingBottom: insets.bottom + space.stack }}>
+          <View className="bg-card px-margin pt-stack" style={{ paddingBottom: insets.bottom + space.stack }}><ToastLift />
             <View style={readable}>
               {approval ? (
                 <View className="mb-stack gap-stack rounded-card bg-background p-inset" accessibilityLabel={`${approval.badge}: ${approval.title}`}>

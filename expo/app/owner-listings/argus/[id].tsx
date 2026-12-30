@@ -50,7 +50,7 @@ export default function ArgusListingScreen() {
   useEffect(load, [load]);
 
   const open = (url: string | null) => {
-    if (url) Linking.openURL(url).catch(() => toast.show({ message: "Pagina nu a putut fi deschisă" }));
+    if (url) Linking.openURL(url).catch(() => toast.error("Pagina nu a putut fi deschisă"));
   };
 
   /** The only place the owner's phone is asked for, and only when the agent taps. */
@@ -168,7 +168,7 @@ export default function ArgusListingScreen() {
                   <Input value={draft} onChangeText={setDraft} multiline accessibilityLabel="Ciornă mesaj de abordare" placeholderTextColor={chrome.placeholder} className="min-h-[140px] bg-card text-[15px] leading-[21px]" textAlignVertical="top" />
                   <View className="flex-row gap-[8px]">
                     {whatsappNumber(firstPhone) ? (
-                      <Button variant="tinted" className="min-h-[48px] flex-1" onPress={() => void whatsapp(firstPhone, draft).then((opened) => (opened ? undefined : toast.show({ message: WHATSAPP_NOT_OPENED })))}>
+                      <Button variant="tinted" className="min-h-[48px] flex-1" onPress={() => void whatsapp(firstPhone, draft).then((opened) => (opened ? undefined : toast.error(WHATSAPP_NOT_OPENED)))}>
                         WhatsApp
                       </Button>
                     ) : null}

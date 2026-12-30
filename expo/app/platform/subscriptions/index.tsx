@@ -56,7 +56,7 @@ export default function SubscriptionsScreen() {
         })
         .catch((error: unknown) => {
           if (mine !== turn.current) return;
-          if (mode === "refresh") toast.show({ message: problemText(error, "Cererile nu au putut fi reîmprospătate.") });
+          if (mode === "refresh") toast.error(problemText(error, "Cererile nu au putut fi reîmprospătate."));
           else if (mode === "first") setProblem(platformLoadProblem(error, "requests"));
         })
         .finally(() => {
@@ -88,7 +88,7 @@ export default function SubscriptionsScreen() {
         if (result.done) toast.show({ message: result.message });
         load("quiet");
       })
-      .catch((error: unknown) => toast.show({ message: problemText(error, "Cererea nu a putut fi rezolvată. Încearcă din nou.") }))
+      .catch((error: unknown) => toast.error(problemText(error, "Cererea nu a putut fi rezolvată. Încearcă din nou.")))
       .finally(() => {
         sending.current = false;
         setBusy(false);

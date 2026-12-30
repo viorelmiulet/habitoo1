@@ -50,7 +50,7 @@ export default function CommissionReportScreen() {
         })
         .catch((error: unknown) => {
           if (mine !== turn.current) return;
-          if (mode === "refresh") toast.show({ message: ownerActionProblem(error, "Raportul nu a putut fi reîmprospătat.") });
+          if (mode === "refresh") toast.error(ownerActionProblem(error, "Raportul nu a putut fi reîmprospătat."));
           else setProblem(resultsLoadProblem(error, "commissionReport"));
         })
         .finally(() => {

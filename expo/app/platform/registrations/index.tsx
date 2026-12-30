@@ -42,7 +42,7 @@ export default function RegistrationsScreen() {
         })
         .catch((error: unknown) => {
           if (mine !== turn.current) return;
-          if (mode === "refresh") toast.show({ message: problemText(error, "Cererile nu au putut fi reîmprospătate.") });
+          if (mode === "refresh") toast.error(problemText(error, "Cererile nu au putut fi reîmprospătate."));
           else if (mode === "first") setProblem(platformLoadProblem(error, "requests"));
         })
         .finally(() => {

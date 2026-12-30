@@ -89,7 +89,7 @@ export default function StudioScreen() {
         })
         .catch((error: unknown) => {
           if (mine !== turn.current) return;
-          if (mode === "refresh") toast.show({ message: ownerActionProblem(error, "Rezultatele nu au putut fi reîmprospătate.") });
+          if (mode === "refresh") toast.error(ownerActionProblem(error, "Rezultatele nu au putut fi reîmprospătate."));
           else if (mode === "first") setProblem(mediaLoadProblem(error, "studio"));
         })
         .finally(() => {
@@ -153,7 +153,7 @@ export default function StudioScreen() {
       .finally(() => setStage(null));
   };
 
-  const open = (url: string) => void openMedia(url).catch(() => toast.show({ message: "Rezultatul nu a putut fi deschis." }));
+  const open = (url: string) => void openMedia(url).catch(() => toast.error("Rezultatul nu a putut fi deschis."));
   const share = (item: StudioItem) => {
     if (item.outputUrl) void Share.share({ message: mediaShareText(item.kindLabel, item.outputUrl) }).catch(() => undefined);
   };
@@ -166,7 +166,7 @@ export default function StudioScreen() {
         setStudio((was) => (was ? { ...was, items: withoutItem(was.items, item.id) } : was));
         toast.show({ message: answer.message });
       })
-      .catch((error: unknown) => toast.show({ message: ownerActionProblem(error, "Rezultatul nu a putut fi șters.") }))
+      .catch((error: unknown) => toast.error(ownerActionProblem(error, "Rezultatul nu a putut fi șters.")))
       .finally(() => {
         setDeleting(false);
         setToDelete(null);

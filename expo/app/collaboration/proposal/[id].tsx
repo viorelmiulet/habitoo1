@@ -13,7 +13,7 @@ import { useNow } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { COLLAB_MESSAGE_MAX, collabMessageToSend, collabPrice, type CollabThread, collabTime, proposalAgency, proposalClient } from "@/lib/collaboration";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
@@ -50,7 +50,7 @@ export default function CollaborationProposalScreen() {
           setThread(next);
         })
         .catch((error: unknown) => {
-          if (mode === "refresh") toast.show({ message: ownerActionProblem(error, "Discuția nu a putut fi reîmprospătată.") });
+          if (mode === "refresh") toast.error(ownerActionProblem(error, "Discuția nu a putut fi reîmprospătată."));
           else setProblem(collabLoadProblem(error, "proposal"));
         })
         .finally(() => setRefreshing(false));
@@ -75,7 +75,7 @@ export default function CollaborationProposalScreen() {
         setBody("");
         setThread(next);
       })
-      .catch((error: unknown) => toast.show({ message: ownerActionProblem(error, "Mesajul nu a putut fi trimis. Încearcă din nou.") }))
+      .catch((error: unknown) => toast.error(ownerActionProblem(error, "Mesajul nu a putut fi trimis. Încearcă din nou.")))
       .finally(() => {
         lock.current = false;
         setSending(false);
@@ -91,7 +91,7 @@ export default function CollaborationProposalScreen() {
         success();
         setThread(next);
       })
-      .catch((error: unknown) => toast.show({ message: ownerActionProblem(error, "Starea nu a putut fi schimbată. Încearcă din nou.") }))
+      .catch((error: unknown) => toast.error(ownerActionProblem(error, "Starea nu a putut fi schimbată. Încearcă din nou.")))
       .finally(() => setChanging(false));
   };
 
@@ -166,6 +166,7 @@ export default function CollaborationProposalScreen() {
             )}
           />
           <View className="flex-row items-end gap-[8px] border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 10 }}>
+            <ToastLift />
             <Input
               value={body}
               onChangeText={setBody}

@@ -91,7 +91,7 @@ export default function CollaborationScreen() {
         })
         .catch((error: unknown) => {
           if (mine !== turn.current) return;
-          if (mode === "refresh") toast.show({ message: ownerActionProblem(error, "Lista nu a putut fi reîmprospătată.") });
+          if (mode === "refresh") toast.error(ownerActionProblem(error, "Lista nu a putut fi reîmprospătată."));
           else setProblem(collabLoadProblem(error, "offers"));
         })
         .finally(() => {
@@ -111,7 +111,7 @@ export default function CollaborationScreen() {
           setProposals(lists);
         })
         .catch((error: unknown) => {
-          if (mode === "refresh") toast.show({ message: ownerActionProblem(error, "Lista nu a putut fi reîmprospătată.") });
+          if (mode === "refresh") toast.error(ownerActionProblem(error, "Lista nu a putut fi reîmprospătată."));
           else setProposalsProblem(collabLoadProblem(error, "proposals"));
         })
         .finally(() => setRefreshing(false));
@@ -152,7 +152,7 @@ export default function CollaborationScreen() {
         setLoaded((was) => (was ? { offers: mergeCollabOffers(was.offers, page.offers), total: page.total, nextOffset: page.nextOffset } : was));
       })
       .catch((error: unknown) => {
-        if (mine === turn.current) toast.show({ message: ownerActionProblem(error, "Următoarele oferte nu au putut fi încărcate.") });
+        if (mine === turn.current) toast.error(ownerActionProblem(error, "Următoarele oferte nu au putut fi încărcate."));
       })
       .finally(() => setLoadingMore(false));
   };

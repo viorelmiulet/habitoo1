@@ -93,10 +93,10 @@ export function LeadAiSection({ leadId, name, phone }: { leadId: string; name: s
   const body = text.trim();
   const mail = mailLink(state?.email, "", body);
   // The proposed answer goes to WhatsApp on the phone, ready in the message field; the agent presses Send there.
-  const sendWhatsapp = () => void whatsapp(phone, body).then((opened) => (opened ? undefined : toast.show({ message: WHATSAPP_NOT_OPENED })));
+  const sendWhatsapp = () => void whatsapp(phone, body).then((opened) => (opened ? undefined : toast.error(WHATSAPP_NOT_OPENED)));
 
   const sendMail = () => {
-    if (mail) void Linking.openURL(mail).catch(() => toast.show({ message: "Emailul nu a putut fi deschis" }));
+    if (mail) void Linking.openURL(mail).catch(() => toast.error("Emailul nu a putut fi deschis"));
   };
   const share = () => void Share.share({ message: body }).catch(() => undefined);
   // The one filled button: WhatsApp when the lead has a number it can be written to, otherwise email, otherwise the phone's share sheet.

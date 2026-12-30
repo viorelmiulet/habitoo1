@@ -10,7 +10,7 @@ import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { DateField } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import type { OwnerProblem } from "@/lib/owner-listings";
@@ -46,7 +46,7 @@ export default function CommissionScreen() {
           setProblem(null);
         })
         .catch((error: unknown) => {
-          if (mode === "refresh") toast.show({ message: ownerActionProblem(error, "Comisionul nu a putut fi reîmprospătat.") });
+          if (mode === "refresh") toast.error(ownerActionProblem(error, "Comisionul nu a putut fi reîmprospătat."));
           else setProblem(resultsLoadProblem(error, "commission"));
         })
         .finally(() => setRefreshing(false));
@@ -129,6 +129,7 @@ export default function CommissionScreen() {
           </ScrollView>
           {detail.editable ? (
             <View className="border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+              <ToastLift />
               <Button className="min-h-[52px]" onPress={() => router.push({ pathname: "/commissions/edit", params: { id: detail.id } })}>
                 {COMMISSION_EDIT}
               </Button>

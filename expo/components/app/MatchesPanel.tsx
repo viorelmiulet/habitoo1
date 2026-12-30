@@ -76,7 +76,7 @@ export function MatchesPanel({ header, padding }: { header: ReactNode; padding: 
         if (undo) toast.show({ message: "Potrivire ignorată", action: { label: "Anulează", onPress: () => void store.setMatchAlertStatus(alert.id, "new").then(load, load) } });
       })
       .catch((error: unknown) => {
-        toast.show({ message: problemText(error, "Potrivirea nu a putut fi schimbată") });
+        toast.error(problemText(error, "Potrivirea nu a putut fi schimbată"));
         load();
       });
   };
@@ -89,7 +89,7 @@ export function MatchesPanel({ header, padding }: { header: ReactNode; padding: 
         setRows((list) => (list ? list.map((row) => (row.kind === "pair" && row.pair === pair ? { ...row, pair: { ...pair, saved: true } } : row)) : list));
         toast.show({ message: "Lead salvat", action: { label: "Deschide", onPress: () => router.push(`/lead/${lead.id}`) } });
       })
-      .catch((error: unknown) => toast.show({ message: problemText(error, "Lead-ul nu a putut fi salvat") }));
+      .catch((error: unknown) => toast.error(problemText(error, "Lead-ul nu a putut fi salvat")));
   };
 
   return (

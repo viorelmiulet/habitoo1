@@ -1,3 +1,4 @@
+import { ToastLift } from "@/components/ui/Toast";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -170,6 +171,7 @@ export function PickList<T extends { value: string; label: string; note?: string
         }}
       />
       <View className="border-t border-border bg-background px-[20px] pt-[12px]" style={{ paddingBottom: insets.bottom + 12 }}>
+        <ToastLift />
         <Button className="min-h-[52px]" onPress={onDone}>
           Gata
         </Button>

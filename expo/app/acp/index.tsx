@@ -12,7 +12,7 @@ import { SearchField } from "@/components/app/SearchField";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { ACP_EMPTY_NOTE, ACP_EMPTY_TITLE, ACP_LIST_TITLE, ACP_NEW, type AcpPage, acpTotal } from "@/lib/acp";
 import { mergeById } from "@/lib/developments";
 import { readable } from "@/lib/layout";
@@ -52,7 +52,7 @@ export default function AcpListScreen() {
         })
         .catch((error: unknown) => {
           if (mine !== turn.current) return;
-          if (mode === "refresh") toast.show({ message: ownerActionProblem(error, "Lista nu a putut fi reîmprospătată.") });
+          if (mode === "refresh") toast.error(ownerActionProblem(error, "Lista nu a putut fi reîmprospătată."));
           else if (mode === "first") setProblem(acpLoadProblem(error, "list"));
         })
         .finally(() => {
@@ -90,7 +90,7 @@ export default function AcpListScreen() {
         setLoaded((was) => (was ? { ...page, analyses: mergeById(was.analyses, page.analyses) } : was));
       })
       .catch((error: unknown) => {
-        if (mine === turn.current) toast.show({ message: ownerActionProblem(error, "Următoarele analize nu au putut fi încărcate.") });
+        if (mine === turn.current) toast.error(ownerActionProblem(error, "Următoarele analize nu au putut fi încărcate."));
       })
       .finally(() => setLoadingMore(false));
   };
@@ -146,6 +146,7 @@ export default function AcpListScreen() {
       )}
       {problem ? null : (
         <View className="border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+          <ToastLift />
           <Button className="min-h-[52px]" onPress={startNew}>
             {ACP_NEW}
           </Button>

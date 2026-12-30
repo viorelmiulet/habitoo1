@@ -14,7 +14,7 @@ import { SkeletonRows } from "@/components/app/Skeleton";
 import { TopBar } from "@/components/app/TopBar";
 import { useNow } from "@/components/native";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { PICKABLE_STAGES, type Stage, stageLabel } from "@/lib/data";
 import { tick } from "@/lib/haptics";
 import { agoWords } from "@/lib/home";
@@ -121,7 +121,7 @@ export default function LeadScreen() {
             : undefined,
         }),
       )
-      .catch((error: unknown) => toast.show({ message: problemText(error, "Etapa nu a putut fi schimbată") }));
+      .catch((error: unknown) => toast.error(problemText(error, "Etapa nu a putut fi schimbată")));
   };
 
   const saveNote = () => {
@@ -131,7 +131,7 @@ export default function LeadScreen() {
     store
       .addNote(lead.id, text)
       .then(() => setNote(""))
-      .catch((error: unknown) => toast.show({ message: problemText(error, "Notița nu a putut fi salvată") }))
+      .catch((error: unknown) => toast.error(problemText(error, "Notița nu a putut fi salvată")))
       .finally(() => setSaving(false));
   };
 
@@ -313,6 +313,7 @@ export default function LeadScreen() {
       </ScrollView>
 
       <View className="border-t border-border px-[20px] pt-[10px]" style={{ paddingBottom: keyboardUp ? 10 : Math.max(insets.bottom - 8, 10), backgroundColor: chrome.bar }}>
+        <ToastLift />
         <View style={readable} className="flex-row items-end gap-[8px]">
           <TextInput
             className="max-h-[132px] min-h-[48px] flex-1 rounded-[14px] bg-background px-[14px] py-[13.5px] font-m text-[15px] leading-[21px] text-foreground"

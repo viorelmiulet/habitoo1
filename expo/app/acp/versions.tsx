@@ -9,7 +9,7 @@ import { OwnerProblemView } from "@/components/app/OwnerProblemView";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { ACP_CREATING, ACP_OPEN, acpLock, type AcpVersions } from "@/lib/acp";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
@@ -56,10 +56,11 @@ export default function AcpVersionsScreen() {
     createAcpVersion(id)
       .then((answer) => {
         if (answer.ok) success();
-        toast.show({ message: answer.message });
+        if (answer.ok) toast.show({ message: answer.message });
+        else toast.error(answer.message);
         router.replace({ pathname: "/acp/[id]", params: { id: answer.id } });
       })
-      .catch((error: unknown) => toast.show({ message: ownerActionProblem(error, "Recalcularea nu a putut fi finalizată.") }))
+      .catch((error: unknown) => toast.error(ownerActionProblem(error, "Recalcularea nu a putut fi finalizată.")))
       .finally(() => {
         lock.current.free();
         setSending(false);
@@ -120,6 +121,7 @@ export default function AcpVersionsScreen() {
       )}
       {data ? (
         <View className="border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+          <ToastLift />
           <Button className="min-h-[52px]" disabled={sending} accessibilityState={{ disabled: sending, busy: sending }} onPress={recalculate}>
             {sending ? ACP_CREATING : data.newVersionLabel}
           </Button>

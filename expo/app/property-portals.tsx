@@ -10,7 +10,7 @@ import { SkeletonRows } from "@/components/app/Skeleton";
 import { Empty } from "@/components/app/Empty";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastHost } from "@/components/ui/Toast";
 import { success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { extraChecks, type Portal, portalActiveLine, portalAnnouncement, portalChecks, portalGrid, portalInitials, portalLock, portalLogos, portalPending, portalPendingLine, portalSlots, portalStateView, portalTicked, portalToggle, type PropertyPortals, type PublishingExtra, publishingExtras, publishSummary } from "@/lib/listing";
@@ -243,6 +243,8 @@ export default function PropertyPortalsScreen() {
             </Button>
           </View>
         </View>
+        {/* Deasupra acestei ferestre, ca mesajele să nu rămână ascunse sub ea. */}
+        <ToastHost edge="top" open={details !== null} />
       </Modal>
     </View>
   );

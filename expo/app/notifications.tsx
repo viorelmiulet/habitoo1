@@ -119,7 +119,7 @@ export default function NotificationsScreen() {
       setItems(before);
       setPortal(portalBefore);
       setDays(daysBefore);
-      toast.show({ message: problemText(error, "Notificarea nu a putut fi marcată ca citită") });
+      toast.error(problemText(error, "Notificarea nu a putut fi marcată ca citită"));
     });
   };
 
@@ -127,7 +127,7 @@ export default function NotificationsScreen() {
     if (!notice.read) markRead(notice);
     const route = noticeRoute(notice.opens) ?? collabNoticeRoute(notice) ?? ticketNoticeRoute(notice) ?? platformNoticeRoute(notice, isPlatformAdmin);
     if (route) router.push(route as Href);
-    else if (notice.webUrl) Linking.openURL(notice.webUrl).catch(() => toast.show({ message: "Pagina nu a putut fi deschisă" }));
+    else if (notice.webUrl) Linking.openURL(notice.webUrl).catch(() => toast.error("Pagina nu a putut fi deschisă"));
   };
 
   // The app filters too, so the lists are right with a server that does not know `filter` yet.

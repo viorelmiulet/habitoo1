@@ -11,7 +11,7 @@ import { OwnerProblemView } from "@/components/app/OwnerProblemView";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { ACP_REPORT, ACP_RERUNNING, ACP_TITLE, ACP_VERSIONS, type AcpComparable, type AcpDetail, acpLock, type AcpOverride, acpReviewLabel, acpTone } from "@/lib/acp";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
@@ -61,9 +61,10 @@ export default function AcpScreen() {
     work()
       .then((answer) => {
         if (answer.ok) success();
-        toast.show({ message: answer.message });
+        if (answer.ok) toast.show({ message: answer.message });
+        else toast.error(answer.message);
       })
-      .catch((error: unknown) => toast.show({ message: ownerActionProblem(error, fallback) }))
+      .catch((error: unknown) => toast.error(ownerActionProblem(error, fallback)))
       .then(() => load(true))
       .finally(() => {
         lock.current.free();
@@ -72,7 +73,7 @@ export default function AcpScreen() {
   };
 
   const override = (comparable: AcpComparable, value: AcpOverride) => run("override", () => setAcpComparable(id, comparable.key, value), "Comparabilul nu a putut fi actualizat.");
-  const open = (url: string) => void Linking.openURL(url).catch(() => toast.show({ message: "Anunțul nu a putut fi deschis." }));
+  const open = (url: string) => void Linking.openURL(url).catch(() => toast.error("Anunțul nu a putut fi deschis."));
 
   const header = detail ? (
     <View className="gap-[14px] pb-[12px]">
@@ -215,6 +216,7 @@ export default function AcpScreen() {
       )}
       {detail ? (
         <View className="flex-row gap-[10px] border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+          <ToastLift />
           <Button className="min-h-[52px] flex-1" onPress={() => router.push({ pathname: "/acp/report", params: { id, title: detail.title } })}>
             {ACP_REPORT}
           </Button>

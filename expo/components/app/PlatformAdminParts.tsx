@@ -1,3 +1,4 @@
+import { ToastHost } from "@/components/ui/Toast";
 import { useRef } from "react";
 import { ActivityIndicator, FlatList, type ListRenderItem, Modal, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -136,6 +137,8 @@ export function ChoiceSheet({ title, choices, onPick, onCancel }: { title: strin
           </Button>
         </View>
       </View>
+      {/* Deasupra acestei ferestre, ca mesajele să nu rămână ascunse sub ea. */}
+      <ToastHost edge="top" open={title !== null} />
     </Modal>
   );
 }

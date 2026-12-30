@@ -50,7 +50,7 @@ export default function ReportsScreen() {
         })
         .catch((error: unknown) => {
           if (mine !== turn.current) return;
-          if (mode === "refresh") toast.show({ message: ownerActionProblem(error, "Rapoartele nu au putut fi reîmprospătate.") });
+          if (mode === "refresh") toast.error(ownerActionProblem(error, "Rapoartele nu au putut fi reîmprospătate."));
           else setProblem(resultsLoadProblem(error, "reports"));
         })
         .finally(() => {

@@ -12,7 +12,7 @@ import { Kpi, KpiGrid, WebNote } from "@/components/app/ResultParts";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { sendLock, type TeamMemberDetail } from "@/lib/admin";
 import { contractDate } from "@/lib/contracts";
 import { success } from "@/lib/haptics";
@@ -61,7 +61,7 @@ export default function TeamMemberScreen() {
         setAsking(false);
       });
   };
-  const contact = (url: string) => Linking.openURL(url).catch(() => toast.show({ message: "Nu am putut deschide aplicația pentru contact." }));
+  const contact = (url: string) => Linking.openURL(url).catch(() => toast.error("Nu am putut deschide aplicația pentru contact."));
 
   return (
     <View className="flex-1 bg-background">
@@ -104,6 +104,7 @@ export default function TeamMemberScreen() {
           </ScrollView>
           {action ? (
             <View className="gap-[8px] border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+              <ToastLift />
               {failed ? (
                 <Text accessibilityRole="alert" className="font-ms text-[14px] leading-[19px] text-destructive">
                   {failed}

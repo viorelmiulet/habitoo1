@@ -12,7 +12,7 @@ import { useNow } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import {
@@ -79,7 +79,7 @@ export default function OwnerListingScreen() {
   useEffect(load, [load]);
 
   const open = (url: string | null) => {
-    if (url) Linking.openURL(url).catch(() => toast.show({ message: "Pagina nu a putut fi deschisă" }));
+    if (url) Linking.openURL(url).catch(() => toast.error("Pagina nu a putut fi deschisă"));
   };
 
   const send = () => {
@@ -92,7 +92,7 @@ export default function OwnerListingScreen() {
         setComment("");
         setComments((all) => [...(all ?? []), added]);
       })
-      .catch((error: unknown) => toast.show({ message: ownerActionProblem(error, "Comentariul nu a putut fi salvat. Reîncearcă.") }))
+      .catch((error: unknown) => toast.error(ownerActionProblem(error, "Comentariul nu a putut fi salvat. Reîncearcă.")))
       .finally(() => setSending(false));
   };
 
@@ -112,7 +112,7 @@ export default function OwnerListingScreen() {
         toast.show({ message: importDone(result) });
         openDraftProperty(result.propertyId);
       })
-      .catch((error: unknown) => toast.show({ message: ownerActionProblem(error, "Importul nu a putut fi finalizat. Reîncearcă.") }))
+      .catch((error: unknown) => toast.error(ownerActionProblem(error, "Importul nu a putut fi finalizat. Reîncearcă.")))
       .finally(() => {
         importLock.current = false;
         setImporting(false);
@@ -198,7 +198,7 @@ export default function OwnerListingScreen() {
               <Input value={draft} onChangeText={setDraft} multiline accessibilityLabel="Ciornă mesaj de abordare" placeholderTextColor={chrome.placeholder} className="min-h-[140px] bg-card text-[15px] leading-[21px]" textAlignVertical="top" />
               <View className="flex-row gap-[8px]">
                 {whatsappNumber(listing.phone) ? (
-                  <Button variant="tinted" className="min-h-[48px] flex-1" onPress={() => void whatsapp(listing.phone, draft).then((opened) => (opened ? undefined : toast.show({ message: WHATSAPP_NOT_OPENED })))}>
+                  <Button variant="tinted" className="min-h-[48px] flex-1" onPress={() => void whatsapp(listing.phone, draft).then((opened) => (opened ? undefined : toast.error(WHATSAPP_NOT_OPENED)))}>
                     WhatsApp
                   </Button>
                 ) : null}
@@ -279,6 +279,7 @@ export default function OwnerListingScreen() {
             )}
           />
           <View className="flex-row items-end gap-[8px] border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 10 }}>
+            <ToastLift />
             <Input
               value={comment}
               onChangeText={setComment}

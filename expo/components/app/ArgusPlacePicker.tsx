@@ -1,3 +1,4 @@
+import { ToastLift } from "@/components/ui/Toast";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -132,6 +133,7 @@ export function ArgusPlacePicker({ kind, countyId, cityId, value, onChange, onDo
       )}
       {many ? (
         <View className="border-t border-border bg-background px-[20px] pt-[12px]" style={{ paddingBottom: insets.bottom + 12 }}>
+          <ToastLift />
           <Button className="min-h-[52px]" onPress={onDone}>
             {value.length === 0 ? "Gata" : value.length === 1 ? "Gata · o zonă aleasă" : `Gata · ${value.length} zone alese`}
           </Button>

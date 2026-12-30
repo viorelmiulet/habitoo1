@@ -13,7 +13,7 @@ import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { ticketTime } from "@/lib/admin";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
@@ -121,13 +121,13 @@ export default function PlatformTicketScreen() {
         setAsking(null);
         if (result.done) toast.show({ message: result.message });
       })
-      .catch((error: unknown) => toast.show({ message: problemText(error, "Starea nu a putut fi schimbată. Încearcă din nou.") }))
+      .catch((error: unknown) => toast.error(problemText(error, "Starea nu a putut fi schimbată. Încearcă din nou.")))
       .finally(() => {
         changing.current = false;
         setBusy(false);
       });
   };
-  const open = (url: string) => void openMedia(url).catch(() => toast.show({ message: "Imaginea nu a putut fi deschisă." }));
+  const open = (url: string) => void openMedia(url).catch(() => toast.error("Imaginea nu a putut fi deschisă."));
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
@@ -172,6 +172,7 @@ export default function PlatformTicketScreen() {
             renderItem={({ item }) => <TicketBubble message={{ ...item, staff: !item.staff }} onOpenImage={open} />}
           />
           <View className="gap-[8px] border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+            <ToastLift />
             {ticket.canReply ? (
               <>
                 <Input

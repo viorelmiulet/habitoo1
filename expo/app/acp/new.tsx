@@ -11,7 +11,7 @@ import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { ACP_CREATE, ACP_CREATING, ACP_NEW, ACP_PROPERTY_NOTE, type AcpForm, acpLock, type AcpProperty, acpSourcesInput, toggleAcpSource } from "@/lib/acp";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
@@ -147,6 +147,7 @@ export default function AcpNewScreen() {
         )}
       />
       <View className="gap-[8px] border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+        <ToastLift />
         {problem ? (
           <Text accessibilityRole="alert" className="font-ms text-[14px] leading-[19px] text-destructive">
             {problem}

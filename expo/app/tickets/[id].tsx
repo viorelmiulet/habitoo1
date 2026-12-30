@@ -11,7 +11,7 @@ import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { type AdminRequest, adminRequest, answeredAdminRequest, replyPayload, replyProblem, sendLock, TICKET_REPLY_SEND, TICKET_SENDING, TICKET_UPLOADING, type Ticket, type TicketImage, ticketTime } from "@/lib/admin";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
@@ -95,7 +95,7 @@ export default function TicketScreen() {
       });
   };
   const sending = stage !== null;
-  const open = (url: string) => void openMedia(url).catch(() => toast.show({ message: "Imaginea nu a putut fi deschisă." }));
+  const open = (url: string) => void openMedia(url).catch(() => toast.error("Imaginea nu a putut fi deschisă."));
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
@@ -135,6 +135,7 @@ export default function TicketScreen() {
             renderItem={({ item }) => <TicketBubble message={item} onOpenImage={open} />}
           />
           <View className="gap-[8px] border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+            <ToastLift />
             {ticket.canReply ? (
               <>
                 {attach ? <TicketImages images={images} limits={ticket.limits} disabled={sending} onChange={setImages} /> : null}

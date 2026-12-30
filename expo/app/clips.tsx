@@ -45,7 +45,7 @@ export default function ClipsScreen() {
         })
         .catch((error: unknown) => {
           if (mine !== turn.current) return;
-          if (mode === "refresh") toast.show({ message: ownerActionProblem(error, "Clipurile nu au putut fi reîmprospătate.") });
+          if (mode === "refresh") toast.error(ownerActionProblem(error, "Clipurile nu au putut fi reîmprospătate."));
           else if (mode === "first") setProblem(mediaLoadProblem(error, "clips"));
         })
         .finally(() => {
@@ -71,7 +71,7 @@ export default function ClipsScreen() {
         setLoaded((was) => (was ? { ...page, clips: mergeById(was.clips, page.clips) } : was));
       })
       .catch((error: unknown) => {
-        if (mine === turn.current) toast.show({ message: ownerActionProblem(error, "Următoarele clipuri nu au putut fi încărcate.") });
+        if (mine === turn.current) toast.error(ownerActionProblem(error, "Următoarele clipuri nu au putut fi încărcate."));
       })
       .finally(() => setLoadingMore(false));
   };

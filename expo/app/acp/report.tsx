@@ -11,7 +11,7 @@ import { OwnerProblemView } from "@/components/app/OwnerProblemView";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { ACP_GENERATING, ACP_OPEN, ACP_SHARE, acpLock, acpOtherReportsLine, type AcpReport, type AcpReports, acpReportsOf, acpShareText, acpTone } from "@/lib/acp";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
@@ -60,9 +60,10 @@ export default function AcpReportScreen() {
     generateAcpReport(version, appendix)
       .then((answer) => {
         if (answer.ok) success();
-        toast.show({ message: answer.message });
+        if (answer.ok) toast.show({ message: answer.message });
+        else toast.error(answer.message);
       })
-      .catch((error: unknown) => toast.show({ message: ownerActionProblem(error, "Raportul nu a putut fi generat.") }))
+      .catch((error: unknown) => toast.error(ownerActionProblem(error, "Raportul nu a putut fi generat.")))
       .then(() => load(true))
       .finally(() => {
         lock.current.free();
@@ -79,7 +80,7 @@ export default function AcpReportScreen() {
         if (share) await Share.share({ message: acpShareText(title || report.title, url) }).catch(() => undefined);
         else await Linking.openURL(url);
       })
-      .catch((error: unknown) => toast.show({ message: ownerActionProblem(error, "Raportul nu a putut fi deschis.") }))
+      .catch((error: unknown) => toast.error(ownerActionProblem(error, "Raportul nu a putut fi deschis.")))
       .finally(() => setOpening(null));
   };
 
@@ -151,6 +152,7 @@ export default function AcpReportScreen() {
       )}
       {data ? (
         <View className="border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+          <ToastLift />
           <Button className="min-h-[52px]" disabled={sending} accessibilityState={{ disabled: sending, busy: sending }} onPress={generate}>
             {sending ? ACP_GENERATING : data.generateLabel}
           </Button>

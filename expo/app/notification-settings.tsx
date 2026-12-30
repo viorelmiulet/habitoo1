@@ -45,7 +45,7 @@ export default function NotificationSettingsScreen() {
         reportReminderPermission("granted");
         setRemindersWanted(true);
       })
-      .catch(() => toast.show({ message: "Mementourile nu au putut fi pornite" }))
+      .catch(() => toast.error("Mementourile nu au putut fi pornite"))
       .finally(() => setAsking(false));
   };
 
@@ -87,7 +87,7 @@ export default function NotificationSettingsScreen() {
         {reminders.settings ? (
           <Pressable
             accessibilityRole="button"
-            onPress={() => Linking.openSettings().catch(() => toast.show({ message: "Setările nu au putut fi deschise" }))}
+            onPress={() => Linking.openSettings().catch(() => toast.error("Setările nu au putut fi deschise"))}
             className="h-[48px] flex-row items-center justify-center gap-[8px] rounded-[14px] bg-secondary active:opacity-80"
           >
             <Icon name="sliders" size={18} color={colors.foreground} weight={2} />

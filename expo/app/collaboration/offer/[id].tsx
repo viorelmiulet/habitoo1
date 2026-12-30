@@ -12,7 +12,7 @@ import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { useNow } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import {
   COLLAB_IMPORT_NOTE,
   COLLAB_IMPORT_POINTS,
@@ -199,6 +199,7 @@ export default function CollaborationOfferScreen() {
             </View>
           </ScrollView>
           <View className="border-t border-border bg-background px-[20px] pt-[12px]" style={{ paddingBottom: insets.bottom + 12 }}>
+            <ToastLift />
             <Button className="min-h-[52px]" onPress={() => router.push({ pathname: "/collaboration/propose", params: { offerId: offer.id, title: offer.title, agency: offer.agencyName, commission: offer.commissionPercent === null ? "" : String(offer.commissionPercent) } })}>
               Propune unui client
             </Button>

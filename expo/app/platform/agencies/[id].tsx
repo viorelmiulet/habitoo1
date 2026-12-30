@@ -73,7 +73,7 @@ export default function AgencyScreen() {
         setAsking(null);
         if (result.done) toast.show({ message: result.message });
       })
-      .catch((error: unknown) => toast.show({ message: problemText(error, "Agenția nu a putut fi schimbată. Încearcă din nou.") }))
+      .catch((error: unknown) => toast.error(problemText(error, "Agenția nu a putut fi schimbată. Încearcă din nou.")))
       .finally(() => {
         sending.current = false;
         setBusy(false);

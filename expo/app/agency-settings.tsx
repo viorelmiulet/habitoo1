@@ -12,7 +12,7 @@ import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { type AgencySettings, sendLock, SETTINGS_DIRTY, SETTINGS_LOGO_CHANGE, SETTINGS_LOGO_PICK, SETTINGS_NO_CHANGE, SETTINGS_SAVE, SETTINGS_SAVING, SETTINGS_TITLE, settingsChanges, type SettingsDraft, settingsDraft, type SettingsField, TICKET_OLD_APP } from "@/lib/admin";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
@@ -176,6 +176,7 @@ export default function AgencySettingsScreen() {
           </ScrollView>
           {settings.canEdit ? (
             <View className="gap-[8px] border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+              <ToastLift />
               <Text accessibilityRole={failed ? "alert" : "text"} accessibilityLiveRegion="polite" className={failed ? "font-ms text-[14px] leading-[19px] text-destructive" : "font-m text-[14px] leading-[19px] text-muted-foreground"}>
                 {failed ?? (saving ? SETTINGS_SAVING : dirty ? SETTINGS_DIRTY : SETTINGS_NO_CHANGE)}
               </Text>

@@ -14,7 +14,7 @@ import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { useNow } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import {
   activeContractFilters,
   clearContractFilters,
@@ -70,7 +70,7 @@ export default function ContractsScreen() {
         .catch((error: unknown) => {
           if (mine !== turn.current) return;
           // A refresh that fails keeps the list already on screen and says why.
-          if (mode === "refresh") toast.show({ message: problemText(error, "Lista nu a putut fi reîmprospătată.") });
+          if (mode === "refresh") toast.error(problemText(error, "Lista nu a putut fi reîmprospătată."));
           else if (mode === "first") setProblem(contractLoadProblem(error, "list"));
         })
         .finally(() => {
@@ -197,6 +197,7 @@ export default function ContractsScreen() {
       )}
       {problem ? null : (
         <View className="border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 10 }}>
+          <ToastLift />
           <View style={readable}>
             <Button className="min-h-[52px]" onPress={() => router.push("/contracts/new")}>
               Contract nou

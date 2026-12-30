@@ -1,3 +1,4 @@
+import { ToastHost } from "@/components/ui/Toast";
 import { useRef } from "react";
 import { Modal, Pressable, View } from "react-native";
 
@@ -152,6 +153,8 @@ export function ConfirmModal({ question, warning, confirm, busy, busyLabel, onCo
           </Button>
         </View>
       </View>
+      {/* Deasupra acestei ferestre, ca mesajele să nu rămână ascunse sub ea. */}
+      <ToastHost edge="top" open={question !== null} />
     </Modal>
   );
 }

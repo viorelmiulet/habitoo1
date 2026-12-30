@@ -10,7 +10,7 @@ import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { type CollabClient, COLLAB_CLIENT_NOTE, COLLAB_PROPOSAL_MESSAGE_MAX, collabCommission, proposeProblem } from "@/lib/collaboration";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
@@ -149,6 +149,7 @@ export default function CollaborationProposeScreen() {
         }}
       />
       <View className="gap-[8px] border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+        <ToastLift />
         <Input
           value={message}
           onChangeText={setMessage}

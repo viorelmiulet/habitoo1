@@ -10,7 +10,7 @@ import { OwnerProblemView } from "@/components/app/OwnerProblemView";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { TICKET_NEW, type Tickets, TICKETS_TITLE } from "@/lib/admin";
 import { readable } from "@/lib/layout";
 import type { OwnerProblem } from "@/lib/owner-listings";
@@ -42,7 +42,7 @@ export default function TicketsScreen() {
         })
         .catch((error: unknown) => {
           if (mine !== turn.current) return;
-          if (mode === "refresh") toast.show({ message: adminActionProblem(error, "Tichetele nu au putut fi reîmprospătate.") });
+          if (mode === "refresh") toast.error(adminActionProblem(error, "Tichetele nu au putut fi reîmprospătate."));
           else if (mode === "first") setProblem(adminLoadProblem(error, "tickets"));
         })
         .finally(() => {
@@ -88,6 +88,7 @@ export default function TicketsScreen() {
           />
           {some ? (
             <View className="border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+              <ToastLift />
               <Button className="min-h-[52px]" onPress={add}>
                 {TICKET_NEW}
               </Button>

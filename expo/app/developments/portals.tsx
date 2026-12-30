@@ -12,7 +12,7 @@ import { PortalLogos } from "@/components/app/PortalLogos";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import {
   cardAnnouncement,
   cardTicked,
@@ -301,6 +301,7 @@ export default function DevelopmentPortalsScreen() {
       )}
       {data?.canEdit && data.cards.length > 0 ? (
         <View className="gap-[6px] border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+          <ToastLift />
           {failed ? (
             <Text accessibilityRole="alert" className="font-ms text-[14px] leading-[19px] text-destructive">
               {failed}

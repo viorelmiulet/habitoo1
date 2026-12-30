@@ -10,7 +10,7 @@ import { GoalCard, Kpi, KpiGrid, ResultSkeleton, WebNote } from "@/components/ap
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { readable } from "@/lib/layout";
 import type { OwnerProblem } from "@/lib/owner-listings";
 import { GOAL_ADD, type Goals, GOALS_TITLE } from "@/lib/results";
@@ -42,7 +42,7 @@ export default function GoalsScreen() {
         })
         .catch((error: unknown) => {
           if (mine !== turn.current) return;
-          if (mode === "refresh") toast.show({ message: ownerActionProblem(error, "Obiectivele nu au putut fi reîmprospătate.") });
+          if (mode === "refresh") toast.error(ownerActionProblem(error, "Obiectivele nu au putut fi reîmprospătate."));
           else if (mode === "first") setProblem(resultsLoadProblem(error, "goals"));
         })
         .finally(() => {
@@ -125,6 +125,7 @@ export default function GoalsScreen() {
           />
           {goals?.canManage ? (
             <View className="border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+              <ToastLift />
               <Button className="min-h-[52px]" onPress={add}>
                 {GOAL_ADD}
               </Button>

@@ -13,7 +13,7 @@ import { SearchField } from "@/components/app/SearchField";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useToast, ToastLift } from "@/components/ui/Toast";
 import { type Team, TEAM_INVITE, TEAM_SEARCH, TEAM_TITLE, teamShown } from "@/lib/admin";
 import { readable } from "@/lib/layout";
 import type { OwnerProblem } from "@/lib/owner-listings";
@@ -48,7 +48,7 @@ export default function TeamScreen() {
         })
         .catch((error: unknown) => {
           if (mine !== turn.current) return;
-          if (mode === "refresh") toast.show({ message: adminActionProblem(error, "Agenții nu au putut fi reîmprospătați.") });
+          if (mode === "refresh") toast.error(adminActionProblem(error, "Agenții nu au putut fi reîmprospătați."));
           else if (mode === "first") setProblem(adminLoadProblem(error, "team"));
         })
         .finally(() => {
@@ -134,6 +134,7 @@ export default function TeamScreen() {
           />
           {team ? (
             <View className="border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 12 }}>
+              <ToastLift />
               <Button className="min-h-[52px]" disabled={!team.canInvite} onPress={() => router.push("/team/invite")}>
                 {TEAM_INVITE}
               </Button>
