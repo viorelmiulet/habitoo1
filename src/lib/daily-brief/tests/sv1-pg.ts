@@ -22,7 +22,7 @@ export function sv1PgBin(): string | null {
   return null;
 }
 
-export type Sv1Pg = { session: () => postgres.Sql; stop: () => Promise<void> };
+export type Sv1Pg = { session: (max?: number) => postgres.Sql; stop: () => Promise<void> };
 
 /** Pornește clusterul; PostgreSQL refuză să ruleze ca root, deci acolo rulează ca utilizatorul fără drepturi. */
 export function startSv1Pg(bin: string): Sv1Pg {
@@ -40,8 +40,8 @@ export function startSv1Pg(bin: string): Sv1Pg {
   run("pg_ctl", ["-D", data, "-o", `-p ${port} -c listen_addresses=127.0.0.1 -c fsync=off -c unix_socket_directories=`, "-l", join(dir, "log"), "-w", "start"]);
   const sessions: postgres.Sql[] = [];
   return {
-    session: () => {
-      const sql = postgres({ host: "127.0.0.1", port, user: "postgres", password: "", database: "postgres", ssl: false, max: 1, onnotice: () => undefined });
+    session: (max = 1) => {
+      const sql = postgres({ host: "127.0.0.1", port, user: "postgres", password: "", database: "postgres", ssl: false, max, onnotice: () => undefined });
       sessions.push(sql);
       return sql;
     },

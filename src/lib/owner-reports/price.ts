@@ -3,8 +3,18 @@ import { normalizePropertyType } from '@/lib/market/normalize';
 export type PriceSubject = { id: string; type: string | null; transaction: string | null; city: string | null; area: number | null; rooms: number | null; currency: string };
 export type PriceComparable = PriceSubject & { title: string; price: number; source: string; url: string | null };
 export type PriceEstimate = { status: 'insufficient'; comparables: []; criteria: string[] } | { status: 'ready'; min: number; max: number; median: number; currency: string; comparables: PriceComparable[]; criteria: string[] };
-const key = (s: string | null) => (s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-const transaction = (s: string | null) => /rent|inchiri|chirie/.test(key(s)) ? 'rent' : /sale|vanz|vânz/.test(key(s)) ? 'sale' : key(s);
+/** Aceleași rezultate, ținute minte pe text: aceleași câteva valori se repetă la mii de comparabile. */
+function memo<T>(compute: (s: string | null) => T): (s: string | null) => T {
+  const seen = new Map<string | null, T>();
+  return (s) => {
+    if (seen.has(s)) return seen.get(s) as T;
+    if (seen.size > 2000) seen.clear();
+    const value = compute(s); seen.set(s, value); return value;
+  };
+}
+const key = memo((s) => (s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim());
+const transaction = memo((s) => /rent|inchiri|chirie/.test(key(s)) ? 'rent' : /sale|vanz|vânz/.test(key(s)) ? 'sale' : key(s));
+const propertyType = memo((s) => normalizePropertyType(s));
 
 /** Asking prices only. Never infer missing currency, geography or surface. */
 export function estimatePrice(subject: PriceSubject, rows: PriceComparable[]): PriceEstimate {
@@ -14,7 +24,7 @@ export function estimatePrice(subject: PriceSubject, rows: PriceComparable[]): P
     const identity = c.url || c.id;
     if (c.id === subject.id || seen.has(c.id) || seen.has(identity) || c.source.toLowerCase().includes('facebook')) return false;
     if (!subject.type || !subject.transaction || !subject.city || !subject.area || !c.area || !Number.isFinite(c.price) || c.price <= 0) return false;
-    if (!normalizePropertyType(subject.type) || normalizePropertyType(c.type) !== normalizePropertyType(subject.type) || transaction(c.transaction) !== transaction(subject.transaction) || key(c.city) !== key(subject.city) || c.currency !== subject.currency) return false;
+    if (!propertyType(subject.type) || propertyType(c.type) !== propertyType(subject.type) || transaction(c.transaction) !== transaction(subject.transaction) || key(c.city) !== key(subject.city) || c.currency !== subject.currency) return false;
     if (c.area < subject.area * .75 || c.area > subject.area * 1.25 || (c.rooms !== null && subject.rooms !== null && Math.abs(c.rooms - subject.rooms) > 1)) return false;
     seen.add(c.id); seen.add(identity); return true;
   });

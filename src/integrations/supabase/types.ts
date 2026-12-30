@@ -17266,6 +17266,24 @@ export type Database = {
         }
         Returns: boolean
       }
+      home_actions_visible: {
+        Args: { _ids: string[]; _org: string; _scope: string }
+        Returns: string[]
+      }
+      home_active_properties: {
+        Args: { _agent?: string; _org: string }
+        Returns: Json
+      }
+      home_lead_event_summary: { Args: { _org: string }; Returns: Json }
+      home_price_pool: {
+        Args: { _city: string; _max_surface: number; _min_surface: number }
+        Returns: Json
+      }
+      home_properties_with_recent_leads: {
+        Args: { _org: string; _since: string }
+        Returns: Json
+      }
+      home_publication_summary: { Args: { _org: string }; Returns: Json }
       housera_lead_status_for_stage: {
         Args: { _stage: string }
         Returns: string

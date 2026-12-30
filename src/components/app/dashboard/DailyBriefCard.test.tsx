@@ -45,13 +45,14 @@ describe('Top acțiuni grupat pe tip',()=>{
   await click(group(host,'new_lead'),'Vezi toate');
   expect(group(host,'new_lead').querySelectorAll('li')).toHaveLength(7);
   expect([...group(host,'new_lead').querySelectorAll('li')].map(li=>li.textContent?.match(/Lead \d/)?.[0])).toEqual(rows.map(r=>r.title));
-  expect(mocks.load).toHaveBeenCalledTimes(1);
+  // Doar cele două citiri de la deschidere: lista păstrată și lista nouă.
+  expect(mocks.load.mock.calls.map(c=>c[0])).toEqual([{data:{cached:true}},{data:{}}]);
  });
  it('„Ignoră toate” ignoră doar grupul ales, o singură dată, apoi recitește lista',async()=>{
   mocks.load.mockResolvedValue({data:data(mixed),sentence:null});mocks.ignoreGroup.mockImplementation(async()=>{mocks.load.mockResolvedValue({data:data(rows),sentence:null});return {ok:true,ignored:3};});
   const host=await render();await click(group(host,'map'),'Ignoră toate');
   await act(async()=>{await new Promise(resolve=>setTimeout(resolve,30));});
-  expect(mocks.ignoreGroup).toHaveBeenCalledExactlyOnceWith({data:{kind:'map'}});
+  expect(mocks.ignoreGroup).toHaveBeenCalledExactlyOnceWith({data:{kind:'map',actionIds:['map:0','map:1','map:2']}});
   expect(mocks.save).not.toHaveBeenCalled();
   expect(mocks.load).toHaveBeenLastCalledWith({data:{refresh:true}});
   expect(headers(host)).toEqual(['Lead-uri necontactate (7)']);
@@ -75,5 +76,81 @@ describe('Home actions controls',()=>{
   expect(mocks.load).toHaveBeenLastCalledWith({data:{refresh:true}});
   expect(headers(host)).toEqual([]);
   expect(host.textContent).toContain('Nimic de rezolvat acum.');
+ });
+});
+
+describe('TA1 — listă imediată, încărcare parțială și rânduri care dispar pe loc',()=>{
+ const later=<T,>()=>{let resolve!:(v:T)=>void;let reject!:(e:Error)=>void;const promise=new Promise<T>((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
+ const settle=()=>act(async()=>{await new Promise(resolve=>setTimeout(resolve,30));});
+ it('arată imediat lista de azi păstrată, marcată „Se actualizează…”, apoi o înlocuiește cu cea nouă',async()=>{
+  const fresh=later<{data:ActionData;sentence:null}>();
+  mocks.load.mockImplementation(({data:input}:{data:{cached?:boolean}})=>input.cached?Promise.resolve({data:data(rows.slice(0,3)),sentence:null}):fresh.promise);
+  const host=await render();
+  expect(headers(host)).toEqual(['Lead-uri necontactate (3)']);
+  expect(host.textContent).toContain('Se actualizează…');
+  expect(host.querySelector('[data-testid="home-actions-skeleton"]')).toBeNull();
+  await act(async()=>{fresh.resolve({data:data(rows),sentence:null});await new Promise(resolve=>setTimeout(resolve,30));});
+  expect(headers(host)).toEqual(['Lead-uri necontactate (7)']);
+  expect(host.textContent).not.toContain('Se actualizează…');
+ });
+ it('fără listă păstrată arată scheletul, iar eroarea nu ascunde lista păstrată',async()=>{
+  const fresh=later<{data:ActionData;sentence:null}>();
+  mocks.load.mockImplementation(({data:input}:{data:{cached?:boolean}})=>input.cached?Promise.resolve(null):fresh.promise);
+  const host=await render();
+  expect(host.querySelector('[data-testid="home-actions-skeleton"]')).not.toBeNull();
+  expect(host.textContent).not.toContain('Se actualizează…');
+  act(()=>root?.unmount());root=null;document.body.innerHTML='';
+  mocks.load.mockImplementation(({data:input}:{data:{cached?:boolean}})=>input.cached?Promise.resolve({data:data(rows.slice(0,2)),sentence:null}):Promise.reject(new Error('timeout')));
+  const failed=await render();
+  expect(headers(failed)).toEqual(['Lead-uri necontactate (2)']);
+  expect(failed.querySelector('[role="alert"]')?.textContent).toContain('Acțiunile nu au putut fi actualizate');
+ });
+ it('o încărcare parțială arată acțiunile găsite, nota scurtă și „Reîncearcă”',async()=>{
+  mocks.load.mockImplementation(({data:input}:{data:{cached?:boolean;refresh?:boolean}})=>Promise.resolve(input.cached?null:{data:{...data(rows.slice(0,4)),...(input.refresh?{}:{partial:true})},sentence:null}));
+  const host=await render();
+  expect(headers(host)).toEqual(['Lead-uri necontactate (4)']);
+  const note=host.querySelector('[data-testid="home-actions-partial"]');
+  expect(note?.textContent).toContain('O parte din acțiuni nu s-a putut încărca.');
+  expect(host.querySelector('[role="alert"]')).toBeNull();
+  await click(note as HTMLElement,'Reîncearcă');
+  expect(mocks.load).toHaveBeenLastCalledWith({data:{refresh:true}});
+  expect(host.querySelector('[data-testid="home-actions-partial"]')).toBeNull();
+ });
+ it.each(['Ignoră','Amână 1 zi'])('„%s”: rândul dispare înainte de răspunsul serverului și revine dacă salvarea eșuează',async(label)=>{
+  mocks.load.mockImplementation(({data:input}:{data:{cached?:boolean}})=>Promise.resolve(input.cached?null:{data:data(),sentence:null}));
+  const pending=later<{ok:true}>();mocks.save.mockReturnValue(pending.promise);
+  const host=await render();await click(host,'Lead-uri necontactate');
+  const first=host.querySelector('li');if(!first)throw new Error('Acțiune lipsă');
+  await click(first,label);
+  expect(host.querySelector('li')?.textContent).toContain('Lead 1');
+  expect(headers(host)).toEqual(['Lead-uri necontactate (6)']);
+  // Lista nu este recitită cât timp salvarea e în curs.
+  expect(mocks.load.mock.calls.some(c=>c[0].data.refresh)).toBe(false);
+  await act(async()=>{pending.reject(new Error('refuzat'));await new Promise(resolve=>setTimeout(resolve,30));});
+  expect(host.querySelector('li')?.textContent).toContain('Lead 0');
+  expect(headers(host)).toEqual(['Lead-uri necontactate (7)']);
+  expect(host.querySelector('[role="alert"]')).not.toBeNull();
+  expect(mocks.load.mock.calls.some(c=>c[0].data.refresh)).toBe(false);
+ });
+ it('două rânduri ignorate repede rămân ascunse chiar dacă o listă mai veche sosește între timp',async()=>{
+  mocks.load.mockImplementation(({data:input}:{data:{cached?:boolean}})=>Promise.resolve(input.cached?null:{data:data(),sentence:null}));
+  mocks.save.mockResolvedValue({ok:true});
+  const host=await render();await click(host,'Lead-uri necontactate');
+  const items=host.querySelectorAll('li');
+  await click(items[0] as HTMLElement,'Ignoră');
+  await click(host.querySelector('li') as HTMLElement,'Ignoră');
+  await settle();
+  expect(mocks.save.mock.calls.map(c=>c[0].data.actionId)).toEqual(['lead:0','lead:1']);
+  // Serverul întoarce încă lista veche (mock), dar rândurile ignorate nu reapar.
+  expect(host.querySelector('li')?.textContent).toContain('Lead 2');
+  expect(headers(host)).toEqual(['Lead-uri necontactate (5)']);
+ });
+ it('„Ignoră toate”: grupul dispare imediat și revine dacă salvarea eșuează',async()=>{
+  mocks.load.mockImplementation(({data:input}:{data:{cached?:boolean}})=>Promise.resolve(input.cached?null:{data:data(mixed),sentence:null}));
+  const pending=later<{ok:true;ignored:number}>();mocks.ignoreGroup.mockReturnValue(pending.promise);
+  const host=await render();await click(group(host,'map'),'Ignoră toate');
+  expect(headers(host)).toEqual(['Lead-uri necontactate (7)']);
+  await act(async()=>{pending.reject(new Error('refuzat'));await new Promise(resolve=>setTimeout(resolve,30));});
+  expect(headers(host)).toEqual(['Lead-uri necontactate (7)','Anunțuri particulari noi (3)']);
  });
 });

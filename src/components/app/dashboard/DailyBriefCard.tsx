@@ -21,19 +21,27 @@ export function DailyBriefCard({userId,organizationId}:{userId:string;organizati
  const toggle=(set:ReadonlySet<ActionKind>,kind:ActionKind,on:boolean)=>{const next=new Set(set);if(on)next.add(kind);else next.delete(kind);return next;};
  const load=useServerFn(getDailyBrief);const save=useServerFn(setHomeActionPreference);const ignoreGroup=useServerFn(ignoreHomeActionGroup);const client=useQueryClient();
  const filter=agent==='all'?{}:{agentId:agent};const key=['daily-brief',userId,organizationId,briefDate(new Date()),agent];
+ // Lista calculată cel mai recent azi apare imediat; cea nouă o înlocuiește când sosește.
+ const kept=useQuery({queryKey:[...key,'kept'],queryFn:()=>load({data:{cached:true}}),enabled:agent==='all',staleTime:Infinity,gcTime:0,retry:false});
  const query=useQuery({queryKey:key,queryFn:()=>load({data:filter}),staleTime:60000,retry:false});
  const refresh=useMutation({mutationFn:()=>load({data:{...filter,refresh:true}}),onSuccess:data=>client.setQueryData(key,data)});
- const preference=useMutation({mutationFn:(v:{actionId:string;mode:'snooze'|'ignore'})=>save({data:{...v,...filter}}),onSuccess:()=>refresh.mutate()});
- const ignoreAll=useMutation({mutationFn:(kind:ActionKind)=>ignoreGroup({data:{kind,...filter}}),onSuccess:()=>refresh.mutate()});
- const data=query.data?.data;const actions=data?.actions??[];const groups=groupHomeActions(actions);
- const busy=preference.isPending||ignoreAll.isPending||refresh.isPending;
+ // Rândul dispare imediat; dacă salvarea eșuează, revine. Lista se reîmprospătează în fundal.
+ const [hidden,setHidden]=useState<ReadonlySet<string>>(new Set());
+ const hide=(ids:string[],on:boolean)=>setHidden(prev=>{const next=new Set(prev);for(const id of ids){if(on)next.add(id);else next.delete(id);}return next;});
+ const preference=useMutation({mutationFn:(v:{actionId:string;mode:'snooze'|'ignore'})=>save({data:{...v,...filter}}),onMutate:v=>hide([v.actionId],true),onError:(_e,v)=>hide([v.actionId],false),onSuccess:()=>refresh.mutate()});
+ const ignoreAll=useMutation({mutationFn:(v:{kind:ActionKind;ids:string[]})=>ignoreGroup({data:{kind:v.kind,actionIds:v.ids,...filter}}),onMutate:v=>hide(v.ids,true),onError:(_e,v)=>hide(v.ids,false),onSuccess:()=>refresh.mutate()});
+ const shown=query.data??(agent==='all'?kept.data:null)??null;
+ const updating=!query.data&&!!shown&&query.isPending;
+ const waiting=!shown&&(query.isPending||(agent==='all'&&kept.isPending&&!query.isError));
+ const data=shown?.data;const actions=(data?.actions??[]).filter(a=>!hidden.has(a.id));const groups=groupHomeActions(actions);
  return <section id="home-actions" aria-label="Top acțiuni" className="hb-panel min-w-0">
- <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-lg font-semibold"><CalendarCheck className="size-5 text-gold-dark"/>Top acțiuni</h2><div className="flex flex-wrap gap-2">
+ <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-lg font-semibold"><CalendarCheck className="size-5 text-gold-dark"/>Top acțiuni{updating?<span role="status" className="text-xs font-normal text-muted-foreground">Se actualizează…</span>:null}</h2><div className="flex flex-wrap gap-2">
  {data?.isAdmin?<Select value={agent} onValueChange={setAgent}><SelectTrigger className="w-52" aria-label="Filtrează după agent"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Toată agenția</SelectItem>{data.agents.map(a=><SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select>:null}
- <Button variant="outline" size="sm" disabled={query.isPending||refresh.isPending} onClick={()=>refresh.mutate()}><RefreshCw className="size-4"/>Actualizează</Button></div></div>
- {query.isPending?<div className="mt-4 space-y-2" role="status" aria-busy="true" data-testid="home-actions-skeleton"><span className="sr-only">Se încarcă…</span>{[0,1,2,3].map(i=><Skeleton key={i} className="h-9"/>)}</div>:null}
+ <Button variant="outline" size="sm" disabled={waiting||refresh.isPending} onClick={()=>refresh.mutate()}><RefreshCw className="size-4"/>Actualizează</Button></div></div>
+ {waiting?<div className="mt-4 space-y-2" role="status" aria-busy="true" data-testid="home-actions-skeleton"><span className="sr-only">Se încarcă…</span>{[0,1,2,3].map(i=><Skeleton key={i} className="h-9"/>)}</div>:null}
  {query.isError||refresh.isError||preference.isError||ignoreAll.isError?<p role="alert" className="mt-3 text-sm text-destructive">Acțiunile nu au putut fi actualizate. Încearcă din nou.</p>:null}
- {query.data?.sentence?<p className="mt-3 flex items-start gap-2 text-sm"><Sparkles className="mt-0.5 size-4 shrink-0 text-gold-dark"/>{query.data.sentence}</p>:null}
+ {data?.partial?<p role="status" data-testid="home-actions-partial" className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground"><span>O parte din acțiuni nu s-a putut încărca.</span><Button variant="outline" size="sm" className={ROW_BUTTON} disabled={refresh.isPending} onClick={()=>refresh.mutate()}>Reîncearcă</Button></p>:null}
+ {shown?.sentence?<p className="mt-3 flex items-start gap-2 text-sm"><Sparkles className="mt-0.5 size-4 shrink-0 text-gold-dark"/>{shown.sentence}</p>:null}
  {data&&!actions.length?<p className="mt-4 text-sm text-muted-foreground">Nimic de rezolvat acum.</p>:null}
  <Stagger className="mt-4 divide-y divide-border">{groups.map((group,index)=>{
   const isOpen=open.has(group.kind);const isFull=full.has(group.kind);const panel=`home-actions-${group.kind}`;
@@ -45,7 +53,7 @@ export function DailyBriefCard({userId,organizationId}:{userId:string;organizati
     </button>
     <div className="flex shrink-0 gap-1">
      <Button variant="ghost" size="sm" className={ROW_BUTTON} aria-label={`Vezi toate: ${group.label}`} onClick={()=>{setOpen(toggle(open,group.kind,true));setFull(toggle(full,group.kind,true));}}>Vezi toate</Button>
-     <Button variant="ghost" size="sm" className={ROW_BUTTON} aria-label={`Ignoră toate: ${group.label}`} disabled={busy} onClick={()=>ignoreAll.mutate(group.kind)}><X className="size-3.5"/>Ignoră toate</Button>
+     <Button variant="ghost" size="sm" className={ROW_BUTTON} aria-label={`Ignoră toate: ${group.label}`} onClick={()=>ignoreAll.mutate({kind:group.kind,ids:group.actions.map(a=>a.id)})}><X className="size-3.5"/>Ignoră toate</Button>
     </div>
    </div>
    {isOpen?<div id={panel} className="pb-2 pl-6">
@@ -53,8 +61,8 @@ export function DailyBriefCard({userId,organizationId}:{userId:string;organizati
      <p className="min-w-0 truncate text-sm" title={`${a.title} · ${a.reason}`}><span className="font-medium">{a.title}</span><span className="text-muted-foreground"> · {a.reason}</span></p>
      <div className="flex shrink-0 items-center gap-1">
       <Button asChild variant="outline" size="sm" className={ROW_BUTTON}><Link to={a.to} search={a.search as never}>{a.button}</Link></Button>
-      <Button variant="ghost" size="sm" className={ROW_BUTTON} aria-label="Amână 1 zi" disabled={busy} onClick={()=>preference.mutate({actionId:a.id,mode:'snooze'})}><Clock className="size-3.5"/><span className="max-sm:sr-only">Amână 1 zi</span></Button>
-      <Button variant="ghost" size="sm" className={ROW_BUTTON} aria-label="Ignoră" disabled={busy} onClick={()=>preference.mutate({actionId:a.id,mode:'ignore'})}><X className="size-3.5"/><span className="max-sm:sr-only">Ignoră</span></Button>
+      <Button variant="ghost" size="sm" className={ROW_BUTTON} aria-label="Amână 1 zi" onClick={()=>preference.mutate({actionId:a.id,mode:'snooze'})}><Clock className="size-3.5"/><span className="max-sm:sr-only">Amână 1 zi</span></Button>
+      <Button variant="ghost" size="sm" className={ROW_BUTTON} aria-label="Ignoră" onClick={()=>preference.mutate({actionId:a.id,mode:'ignore'})}><X className="size-3.5"/><span className="max-sm:sr-only">Ignoră</span></Button>
      </div>
     </li>)}</ol>
     {group.actions.length>GROUP_PREVIEW&&isFull?<Button className={cn('mt-1',ROW_BUTTON)} variant="ghost" size="sm" onClick={()=>setFull(toggle(full,group.kind,false))}>Arată primele {GROUP_PREVIEW}</Button>:null}
