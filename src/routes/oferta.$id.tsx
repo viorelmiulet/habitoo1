@@ -85,7 +85,7 @@ function OfferPage() {
   return (
     <PublicLayout>
       <Section>
-        <Container className="space-y-8">
+        <Container className="sp-offerpage space-y-8">
           {/* Același fir ca în JSON-LD (offerBreadcrumbItems). */}
           <nav aria-label="Fir de navigare">
             <ol className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">

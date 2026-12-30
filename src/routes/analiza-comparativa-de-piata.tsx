@@ -1,4 +1,3 @@
-import { publicPagePhotos } from "@/components/marketing/public-page-photos";
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { PublicLayout } from "@/components/marketing/PublicLayout";
@@ -20,7 +19,6 @@ const statisticsQuery = queryOptions({
 export const Route = createFileRoute("/analiza-comparativa-de-piata")({
   loader: ({ context }) => context.queryClient.ensureQueryData(statisticsQuery),
   head: ({ loaderData }) => publicHead({
-    ogImage: publicPagePhotos.acp.ogImage,
     path: PUBLIC_ACP_PATH,
     title: PUBLIC_ACP_TITLE,
     description: PUBLIC_ACP_DESCRIPTION,

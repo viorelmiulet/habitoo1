@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Suspense, act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -132,7 +133,8 @@ describe("cuprinsul fără numerotare dublă", () => {
 
   it("intrările fără număr rămân numerotate automat de listă", () => {
     const all = items();
-    expect(all[0]?.parentElement?.className).toContain("list-decimal");
+    expect(all[0]?.parentElement?.tagName).toBe("OL");
+    expect(readFileSync("src/styles.css", "utf8")).toContain(".sp-art .article-toc ol { margin: 10px 0 0; padding-left: 22px; list-style: decimal;");
     for (const index of [0, 3, 4]) expect(all[index]?.hasAttribute("class")).toBe(false);
     expect(hasOwnNumber("2026 pe scurt")).toBe(false);
     expect(hasOwnNumber("1.Fără spațiu")).toBe(false);
@@ -148,7 +150,7 @@ describe("ordinea și breadcrumb-ul", () => {
   it("breadcrumb-ul vizibil are aceleași elemente ca JSON-LD", async () => {
     const value = post();
     const { doc } = await render(value);
-    const visible = texts(doc, 'nav[aria-label="Fir de navigare"] li').map((text) => text.replace(/›$/, "").trim());
+    const visible = texts(doc, 'nav[aria-label="Fir de navigare"] li').map((text) => text.replace(/\/$/, "").trim());
     expect(visible).toEqual(["Acasă", "Blog", "Organizare", "Articol fictiv despre organizare"]);
     expect(visible).toEqual(blogBreadcrumbJsonLd(value).itemListElement.map((item) => item.name));
     expect([...doc.querySelectorAll('nav[aria-label="Fir de navigare"] a')].map((a) => a.getAttribute("href"))).toEqual(["/", "/blog", "/blog"]);
@@ -160,7 +162,7 @@ describe("ordinea și breadcrumb-ul", () => {
 
   it("breadcrumb → titlu → autor și Distribuie → copertă → Pe scurt → Cuprins → corp → notă → întrebări → îndemn → înrudite", async () => {
     const { html } = await render(post());
-    const marks = ['aria-label="Fir de navigare"', "<h1", "de Echipa Habitoo", "Distribuie", "Copertă pentru", 'aria-label="Pe scurt"', 'aria-label="Cuprins"', 'class="blog-prose', "text informativ fictiv.", "Întrebări frecvente", "Gata să-ți organizezi agenția?", "Articole înrudite"];
+    const marks = ['aria-label="Fir de navigare"', "<h1", "de Echipa Habitoo", "Distribuie", 'class="sp-cv', 'aria-label="Pe scurt"', 'aria-label="Cuprins"', 'class="blog-prose', "text informativ fictiv.", "Întrebări frecvente", "Gata să-ți organizezi agenția?", "Articole înrudite"];
     const at = marks.map((mark) => html.indexOf(mark));
     expect(at.every((index) => index >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);

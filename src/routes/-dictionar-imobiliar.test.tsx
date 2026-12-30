@@ -11,7 +11,6 @@ vi.mock("@tanstack/react-router", async (orig) => {
   return { ...actual, Link, useLocation: () => ({ pathname: "/dictionar-imobiliar" }) };
 });
 vi.mock("@/components/marketing/PublicLayout", () => ({ PublicLayout: ({ children }: { children: unknown }) => <main>{children as never}</main> }));
-vi.mock("@/components/marketing/CtaBand", () => ({ CtaBand: () => null }));
 
 import { buildLlmsTxt, buildSitemapXml } from "@/lib/blog-discovery";
 import { footerColumns } from "@/components/marketing/public-nav";
@@ -22,7 +21,7 @@ import { BLOG_ARTICLES_2026_12 } from "@/lib/marketing/blog-articles-2026-12";
 import { BLOG_SUMMARY_POINTS } from "@/lib/marketing/blog-summary-points";
 import { contentModified } from "@/lib/marketing/content-revisions";
 import { featurePageBySlug } from "@/lib/marketing/feature-pages";
-import { GLOSSARY, GLOSSARY_DESCRIPTION, GLOSSARY_INTRO, GLOSSARY_META_TITLE, GLOSSARY_NOTE, glossaryAnchor } from "@/lib/marketing/glossary";
+import { GLOSSARY, GLOSSARY_DESCRIPTION, GLOSSARY_INTRO, GLOSSARY_META_TITLE, GLOSSARY_NOTE, glossaryAnchor, matchesGlossarySearch } from "@/lib/marketing/glossary";
 import { buildLlmsFullTxt } from "@/lib/marketing/llms-full";
 import { isMarketingPath } from "@/lib/marketing/public-http";
 import { Route } from "@/routes/dictionar-imobiliar";
@@ -60,9 +59,22 @@ describe("/dictionar-imobiliar (SSR)", () => {
     expect(anchors.slice(0, 4)).toEqual(["agent-imobiliar", "analiza-comparativa-de-piata-acp", "ansamblu-rezidential", "antecontract-precontract"]);
   });
 
-  it("indexul de sus duce la fiecare ancoră", () => {
-    const index = html.slice(html.indexOf("data-glossary-index"), html.indexOf("data-glossary-terms"));
-    expect([...index.matchAll(/href="#([^"]+)"/g)].map((match) => match[1])).toEqual(GLOSSARY.map((item) => glossaryAnchor(item.term)));
+  it("are căutarea din model și coperta, iar un link vechi spre un termen găsește ancora lui", () => {
+    expect(html).toMatch(/<input[^>]*class="sp-q"[^>]*placeholder="Caută un termen"[^>]*aria-label="Caută un termen"/);
+    expect(html.match(/class="sp-cv"/g)).toHaveLength(1);
+    // Ancorele folosite până acum în linkuri, neschimbate.
+    for (const anchor of ["antecontract-precontract", "carte-funciara", "comision-imobiliar", "releveu", "suprafata-utila"]) expect(html, anchor).toContain(`<h2 id="${anchor}"`);
+    expect(html).not.toMatch(/<article[^>]*hidden/);
+  });
+
+  it("căutarea potrivește cu și fără diacritice, în nume și în definiție", () => {
+    const found = (query: string) => GLOSSARY.filter((item) => matchesGlossarySearch(item, query)).map((item) => item.term);
+    expect(found("")).toHaveLength(GLOSSARY.length);
+    expect(found("suprafata")).toEqual(found("Suprafață"));
+    expect(found("suprafata")).toEqual(expect.arrayContaining(["Suprafață construită", "Suprafață utilă"]));
+    expect(found("ARVUNA")).toContain("Arvună");
+    expect(found("carte funciara")).toContain("Carte funciară");
+    expect(found("zzzz")).toEqual([]);
   });
 
   it("JSON-LD are DefinedTermSet cu aceleași texte, WebPage și breadcrumb", () => {

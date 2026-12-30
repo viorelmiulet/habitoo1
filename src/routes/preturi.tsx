@@ -7,7 +7,6 @@ import { faqPageJsonLd, type FaqItem } from "@/components/marketing/FaqSection";
 import { Block, EndBand, PageHero, PublicPage, Questions } from "@/components/marketing/PageParts";
 import { pageJsonLd, planOffersJsonLd } from "@/components/marketing/structured-data";
 import { publicHead } from "@/components/marketing/public-head";
-import { publicPagePhotos } from "@/components/marketing/public-page-photos";
 import { PAGE_COVERS } from "@/lib/marketing/page-covers";
 import { PLAN_LABELS, PRICING_INTRO, agentLimitAnswer, annualDiscountAnswer, capitalized, planCardPrice, publicPlanSeats, type Cycle, type PlanKey } from "@/lib/marketing/plan-copy";
 import { cn } from "@/lib/utils";
@@ -22,7 +21,6 @@ const DESCRIPTION =
 export const Route = createFileRoute("/preturi")({
   head: () =>
     publicHead({
-      ogImage: publicPagePhotos.pricing.ogImage,
       path: "/preturi",
       title: TITLE,
       description: DESCRIPTION,

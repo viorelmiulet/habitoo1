@@ -18,10 +18,13 @@ const EXCEPTIONS: Record<string, string> = {
   "dezabonare-noutati.$token.tsx": "dezabonare de la noutăți: un singur card de confirmare, fără meniul public și fără secțiuni sub primul ecran",
 };
 
-/** Paginile din SP2, după vederile `fn`, `int` și `pr` din docs/model-site.html. */
+/** Paginile din SP2 și SP3, după vederile `fn`, `int`, `pr`, `bl` și `dz` din docs/model-site.html. */
 const MODEL_PAGES = [
   "functionalitati.tsx", "functionalitati_.$slug.tsx", "integrari.tsx", "integrari_.$slug.tsx", "preturi.tsx", "anunturi-proprietari.tsx",
   "analiza-comparativa-de-piata.tsx", "colaborare-intre-agentii.tsx", "comisioane-agenti-imobiliari.tsx", "import-proprietati.tsx", "extensie-chrome.tsx", "aplicatie-mobila.tsx",
+  "blog.index.tsx", "blog.$slug.tsx", "dictionar-imobiliar.tsx", "despre.tsx", "intrebari-frecvente.tsx", "comparatie.index.tsx",
+  "comparatie.cost-crm-pe-agentie-vs-pe-agent.tsx", "alternative.tsx", "agentii.index.tsx", "agentii.$slug.tsx", "termeni.tsx",
+  "politica-de-confidentialitate.tsx", "stergere-date.tsx",
 ];
 
 /** Sursa paginii împreună cu componentele de pagină pe care le importă (un nivel). */
@@ -85,8 +88,10 @@ describe("rutele publice folosesc formatul comun de animații", () => {
   });
 
   it("cardurile publice numite în cerere se ridică la hover, cu umbra neascunsă", () => {
-    expect(read("src/components/blog/BlogCard.tsx")).toContain('<div className="lift h-full rounded-[20px]"><article');
-    expect(read("src/components/marketing/ProfileOfferList.tsx")).toMatch(/className="lift rounded-\[22px\] border/);
+    // Cardurile de articol și de ofertă din profil urmează modelul: fără contur, cu ridicarea în regulile `.sp-thumb` și `.sp-ocard`.
+    expect(read("src/components/blog/BlogCard.tsx")).toContain('className={cn("sp-thumb", big && "sp-big")}');
+    expect(read("src/components/marketing/ProfileOfferList.tsx")).toContain('className="sp-ocard"');
+    expect(read("src/styles.css")).toContain(".sp-ocard:hover { transform: translateY(-2px); }");
     expect(read("src/components/marketing/FaqSection.tsx")).toContain('className="lift rounded-[20px]"');
     expect(read("src/components/marketing/OfferAgentCard.tsx")).toContain('className="lift rounded-xl');
     expect(read(`${ROUTES}/oferta.$id.tsx`)).toContain('<dl className="lift grid');

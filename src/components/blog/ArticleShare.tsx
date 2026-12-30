@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Share2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 export const SHARE_LABEL = "Distribuie";
 export const SHARE_COPIED_LABEL = "Link copiat";
@@ -22,8 +21,8 @@ export function ArticleShare({ url, title }: { url: string; title: string }) {
     return () => clearTimeout(timer);
   }, [copied]);
   return (
-    <Button type="button" variant="outline" className="min-h-11 shrink-0 rounded-full" onClick={() => { void shareArticle(url, title).then((done) => { if (done) setCopied(true); }); }}>
+    <button type="button" className="sp-gh sp-share" onClick={() => { void shareArticle(url, title).then((done) => { if (done) setCopied(true); }); }}>
       <Share2 aria-hidden /> <span aria-live="polite">{copied ? SHARE_COPIED_LABEL : SHARE_LABEL}</span>
-    </Button>
+    </button>
   );
 }

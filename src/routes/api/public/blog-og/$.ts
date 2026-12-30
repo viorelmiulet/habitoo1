@@ -1,6 +1,5 @@
-// Imaginea de distribuire (PNG 1200×630) a unui articol publicat. Dacă imaginea
-// lipsește, redirecționează către coperta articolului sau, fără copertă, către
-// imaginea generală a site-ului.
+// Imaginea de distribuire (PNG 1200×630) a unui articol publicat fără copertă aleasă în cod.
+// Dacă imaginea salvată lipsește, redirecționează către imaginea de distribuire a blogului.
 import { createFileRoute } from "@tanstack/react-router";
 import { blogShareFallbackUrl } from "@/lib/blog-share-image";
 
@@ -23,7 +22,7 @@ export const Route = createFileRoute("/api/public/blog-og/$")({
         if (!data) {
           return new Response(null, {
             status: 302,
-            headers: { location: blogShareFallbackUrl("https://www.habitoo.ro", post.cover_image_url) },
+            headers: { location: blogShareFallbackUrl("https://www.habitoo.ro") },
           });
         }
         return new Response(data, {

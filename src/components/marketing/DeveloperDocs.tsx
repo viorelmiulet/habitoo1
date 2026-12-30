@@ -157,7 +157,7 @@ export function DeveloperDocs() {
       <div className="min-w-0 pb-12">
         <header className="border-b border-border py-10 sm:py-14">
           <p className="mb-4 flex items-center gap-2 text-sm font-semibold text-gold-dark"><Code2 className="size-5" /> Habitoo / Dezvoltatori</p>
-          <h1 className="max-w-3xl text-3xl font-bold leading-tight text-navy sm:text-4xl">API Habitoo pentru portaluri imobiliare</h1>
+          <h2 className="max-w-3xl text-3xl font-bold leading-tight text-navy sm:text-4xl">API Habitoo pentru portaluri imobiliare</h2>
           <p className="mt-5 max-w-2xl leading-7 text-muted-foreground">Anunțuri, ansambluri, agenți, fotografii și lead-uri. Un contract comun pentru agențiile care aleg portalul tău.</p>
           <div className="mt-7 flex flex-wrap items-center gap-4"><Button asChild className="btn-lift"><a href="/dezvoltatori/openapi.json" target="_blank" rel="noopener noreferrer"><Download /> Descarcă OpenAPI</a></Button><span className="text-xs text-muted-foreground">Versiunea {apiSpec.info.version}</span></div>
         </header>

@@ -41,12 +41,15 @@ describe("/blog (SSR)", () => {
     expect(new Set(h3).size).toBe(h3.length);
   });
 
-  it("păstrează grila, filtrele și butonul, iar coperțile au dimensiuni", () => {
+  it("păstrează grila, filtrele și butonul, iar fiecare card are coperta lui desenată, fără poză", () => {
     expect(html).toContain("Încarcă mai multe");
     expect(html).toContain('aria-label="Filtrează după categorie"');
-    const images = html.match(/<img[^>]*coperta-\d+\.webp[^>]*>/g) ?? [];
-    expect(images.length).toBeGreaterThan(0);
-    for (const image of images) expect(image).toMatch(/width="1600"[^>]*height="900"[^>]*decoding="async"/);
+    // Primul articol este cel mare, urmat de nouă în grilă; fiecare are o copertă desenată în cod.
+    expect(html.match(/<article class="sp-thumb sp-big"/g)).toHaveLength(1);
+    expect(html.match(/<article class="sp-thumb"/g)).toHaveLength(9);
+    expect(html.match(/class="sp-cv"[^>]*role="img"/g)).toHaveLength(10);
+    expect(html).not.toMatch(/<img[^>]*coperta-\d+\.webp/);
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
   });
 });
 

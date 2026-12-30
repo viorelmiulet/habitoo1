@@ -58,10 +58,11 @@ describe("/intrebari-frecvente (SSR)", () => {
       const first = group.faqs[0];
       if (first) expect(html.indexOf(`>${group.title}</h2>`)).toBeLessThan(html.indexOf(first.a.slice(0, 20)));
     }
-    const regions = html.match(/role="region"/g) ?? [];
-    const hiddenPanels = html.match(/data-state="closed"[^>]*role="region"[^>]*data-\[state=closed\]:invisible/g) ?? [];
-    expect(regions).toHaveLength(allFaqs.length);
-    expect(hiddenPanels).toHaveLength(allFaqs.length);
+    // Lista care se deschide din model: câte un `details` închis pe întrebare, cu răspunsul în el.
+    expect(html.match(/<details>/g)).toHaveLength(allFaqs.length);
+    expect(html).not.toMatch(/<details[^>]*\sopen/);
+    expect(html.match(/<summary><h3/g)).toHaveLength(allFaqs.length);
+    expect(html.match(/class="sp-cv"/g)).toHaveLength(1);
   });
 
   it("are data de modificare 2026-12-25", () => {

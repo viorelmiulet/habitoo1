@@ -17,7 +17,7 @@ describe("SEA2 — imaginea de distribuire a paginilor publice", () => {
   it("lista conține paginile noi, inclusiv /dictionar-imobiliar", () => {
     for (const path of ["/comparatie", "/comparatie/cost-crm-pe-agentie-vs-pe-agent", "/alternative", "/integrari/vand-ro", "/integrari/cauta-ro", "/integrari/propri-ro", "/dictionar-imobiliar"]) {
       expect(PUBLIC_COVER_PATHS.has(path)).toBe(true);
-      expect(content(publicHead({ path, title: "T", description: "D" }), "og:image")).toEqual([`${SITE_URL}/assets/page-og/${publicCoverFile(path)}?v=rd2`]);
+      expect(content(publicHead({ path, title: "T", description: "D" }), "og:image")).toEqual([`${SITE_URL}/assets/page-og/${publicCoverFile(path)}?v=sp3`]);
     }
     expect(existsSync("public/assets/page-og/dictionar-imobiliar.jpg")).toBe(true);
   });
@@ -36,6 +36,6 @@ describe("SEA2 — imaginea de distribuire a paginilor publice", () => {
   });
 
   it("coperta proprie are prioritate față de ogImage", () => {
-    expect(content(publicHead({ path: "/alternative", title: "T", description: "D", ogImage: OG_IMAGE_URL }), "og:image")).toEqual([`${SITE_URL}/assets/page-og/alternative.jpg?v=rd2`]);
+    expect(content(publicHead({ path: "/alternative", title: "T", description: "D", ogImage: OG_IMAGE_URL }), "og:image")).toEqual([`${SITE_URL}/assets/page-og/alternative.jpg?v=sp3`]);
   });
 });

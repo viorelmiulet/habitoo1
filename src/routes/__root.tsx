@@ -10,7 +10,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import {
   STALE_EVENT,
   handleStaleVersion,
@@ -30,6 +30,8 @@ import { getCurrentHostname } from "@/lib/current-host";
 import { getCrmUrl, isCrmPath, isPublicHostname } from "@/lib/host";
 import { CRM_THEME_BOOTSTRAP } from "@/hooks/theme-bootstrap";
 
+const PublicNotFound = lazy(() => import("@/components/marketing/PublicNotFound"));
+
 function NotFoundComponent() {
   const links = [
     { to: "/", label: "Pagina principală" },
@@ -37,6 +39,9 @@ function NotFoundComponent() {
     { to: "/preturi", label: "Prețuri" },
     { to: "/blog", label: "Blog" },
   ] as const;
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  // Pe site-ul public, pagina lipsă primește cadrul lui (antet, subsol, culori); în platformă rămâne cea simplă.
+  if (!isCrmPath(pathname)) return <Suspense fallback={null}><PublicNotFound /></Suspense>;
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">

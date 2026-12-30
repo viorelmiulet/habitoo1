@@ -74,12 +74,12 @@ export function ArticleToc({ toc }: { toc: readonly { id: string; text: string }
   }, [toc]);
   if (!toc.length) return null;
   return (
-    <nav aria-label="Cuprins" className="article-toc mt-8 rounded-2xl border border-border p-6">
-      <p className="font-semibold text-navy">{tocHeading(toc.length)}</p>
-      <ol className="mt-3 list-decimal space-y-2 pl-5">
+    <nav aria-label="Cuprins" className="article-toc">
+      <p className="article-toc__title">{tocHeading(toc.length)}</p>
+      <ol>
         {toc.map((item) => (
           <li key={item.id} className={hasOwnNumber(item.text) ? "list-none" : undefined}>
-            <a className="toc-link text-gold-dark hover:underline" href={`#${item.id}`} {...(current === item.id ? { "aria-current": "location" as const } : {})}>
+            <a className="toc-link" href={`#${item.id}`} {...(current === item.id ? { "aria-current": "location" as const } : {})}>
               {item.text}
             </a>
           </li>

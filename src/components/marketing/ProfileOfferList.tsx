@@ -12,7 +12,7 @@ export function ProfileOfferList({ offers, pageHref }: { offers: ProfileOffers; 
     <div className="space-y-6">
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {offers.items.map((o) => (
-          <li key={o.slug} className="lift rounded-[22px] border border-border bg-card shadow-soft">
+          <li key={o.slug} className="sp-ocard">
             <Link to="/oferta/$id" params={{ id: o.slug }} className="block">
               <div className="aspect-[4/3] w-full overflow-hidden rounded-t-[21px] bg-muted">
                 {o.imageId ? <img src={`/api/public/sites/v1/media/${o.imageId}`} alt={o.title} loading="lazy" className="size-full object-cover" /> : null}

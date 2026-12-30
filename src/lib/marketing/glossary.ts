@@ -63,3 +63,13 @@ export function glossaryJsonLd(site: string) {
 export function glossaryMarkdown(): string {
   return [GLOSSARY_INTRO, ...GLOSSARY.map(item => `### ${item.term}\n\n${item.definition}`), GLOSSARY_NOTE].join("\n\n");
 }
+
+/** Aceeași cheie ca la căutarea de portaluri: fără diacritice, fără majuscule, fără spații. */
+const glossarySearchKey = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+/** Un termen se potrivește când numele sau definiția lui conține textul căutat, fără diacritice și fără majuscule. */
+export function matchesGlossarySearch(item: { term: string; definition: string }, query: string): boolean {
+  const key = glossarySearchKey(query);
+  return !key || glossarySearchKey(item.term).includes(key) || glossarySearchKey(item.definition).includes(key);
+}
+

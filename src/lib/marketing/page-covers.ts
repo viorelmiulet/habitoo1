@@ -156,6 +156,60 @@ export const PAGE_COVERS: Record<string, PageCover> = {
     first: { title: "Un preț pe agenție", rows: [row("usr", "Conturi", "după plan"), row("habi", "Habi", "Inclus")] },
     second: { rows: [row("abo", "Perioada gratuită", "90 de zile")] },
   },
+  "/dictionar-imobiliar": {
+    glyph: "jur",
+    label: "Exemplu: doi termeni din dicționar, Decomandat și Releveu, cu explicația lor pe scurt.",
+    first: { title: "Decomandat", note: "Fiecare cameră are intrare din hol." },
+    second: { title: "Releveu", note: "Desenul la scară al locuinței." },
+  },
+  "/despre": {
+    glyph: "age",
+    label: "Exemplu: o agenție care lucrează într-un singur sistem, cu echipa, portofoliul și lead-urile legate.",
+    first: { title: "O agenție, un singur sistem", rows: [row("usr", "Echipa", "Roluri"), row("pro", "Portofoliu", "Legat")] },
+    second: { rows: [row("lea", "Lead-uri", "Cu istoric")] },
+  },
+  "/contact": {
+    glyph: "env",
+    label: "Exemplu: o solicitare de demonstrație trimisă, cu pașii care urmează.",
+    first: { title: "Solicitare trimisă", note: "Vreau o demonstrație", rows: [row("cal", "Demonstrație", "Programată")] },
+    second: { rows: [row("tic", "Răspuns", "Pe email")] },
+  },
+  "/intrebari-frecvente": {
+    glyph: "tic",
+    label: "Exemplu: întrebări grupate pe subiecte, de la portaluri și prețuri la import și cont.",
+    first: { title: "Întrebări pe subiecte", rows: [row("por", "Portaluri"), row("abo", "Prețuri și probă")] },
+    second: { rows: [row("inb", "Import din alt CRM")] },
+  },
+  "/comparatie": {
+    glyph: "rec",
+    label: "Exemplu: listă de verificare pentru alegerea unui CRM imobiliar, cu puncte bifate.",
+    first: { title: "Listă de verificare", rows: [row("por", "Publicare pe portaluri", "Verificat"), row("usr", "Roluri în echipă", "Verificat")] },
+    second: { rows: [row("abo", "Preț pe agenție", "De comparat")] },
+  },
+  "/comparatie/cost-crm-pe-agentie-vs-pe-agent": {
+    glyph: "cos",
+    label: "Exemplu de calcul: costul pe an cu preț pe agent, alături de un preț pe agenție.",
+    first: { title: "Calcul de cost", note: "Exemplu cu 6 agenți", rows: [row("usr", "Preț pe agent", "Pe an")] },
+    second: { rows: [row("age", "Preț pe agenție", "Pe an")] },
+  },
+  "/alternative": {
+    glyph: "inb",
+    label: "Exemplu de mutare din alt CRM: proprietăți aduse, echipa invitată și portalurile de reactivat.",
+    first: { title: "Mutarea din alt CRM", rows: [row("pro", "Proprietăți aduse", "128"), row("usr", "Echipa invitată", "5")] },
+    second: { rows: [row("por", "Portaluri", "De reactivat")] },
+  },
+  "/agentii": {
+    glyph: "pin",
+    label: "Exemplu: lista agențiilor partenere, cu numele, orașul și ofertele publice ale fiecăreia.",
+    first: { title: "Agenție parteneră", note: "Nume, logo și oraș", rows: [row("pro", "Oferte publice")] },
+    second: { rows: [row("col", "Colaborare între agenții")] },
+  },
+  "/dezvoltatori": {
+    glyph: "set",
+    label: "Exemplu: o cheie de test pentru Partner API și feedul pentru site-ul agenției.",
+    first: { title: "Partner API", note: "Cheie de test", rows: [row("api", "Anunțuri", "JSON")] },
+    second: { rows: [row("fee", "Feed pentru site", "Cu token")] },
+  },
 };
 
 export function pageCover(path: string): PageCover | undefined {

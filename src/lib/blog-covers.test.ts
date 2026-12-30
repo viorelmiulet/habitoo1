@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { blogCoverUrl } from "@/lib/blog";
 import { blogShareFallbackUrl, blogShareImageUrl } from "@/lib/blog-share-image";
@@ -26,13 +27,8 @@ describe("coperțile articolelor de blog", () => {
     expect(head.meta.find((m) => m["name"] === "twitter:image")?.["content"]).toBe(expected);
   });
 
-  it("fără imagine de distribuire salvată, se folosește coperta articolului", () => {
-    expect(blogShareFallbackUrl(SITE, "covers/articol.webp")).toBe(`${SITE}/api/public/blog-media/covers/articol.webp`);
-    expect(blogShareFallbackUrl(SITE, "https://cdn.exemplu.ro/a.jpg")).toBe("https://cdn.exemplu.ro/a.jpg");
-  });
-
-  it("fără copertă sau cu o copertă SVG rămâne imaginea generală a site-ului", () => {
-    expect(blogShareFallbackUrl(SITE, null)).toBe(`${SITE}/assets/og-cover.jpg`);
-    expect(blogShareFallbackUrl(SITE, "/assets/blog/crm-ghid.svg")).toBe(`${SITE}/assets/og-cover.jpg`);
+  it("fără imagine de distribuire salvată, se folosește imaginea blogului, făcută tot dintr-o copertă", () => {
+    expect(blogShareFallbackUrl(SITE)).toBe(`${SITE}/assets/page-og/blog.jpg`);
+    expect(existsSync("public/assets/page-og/blog.jpg")).toBe(true);
   });
 });

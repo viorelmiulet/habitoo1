@@ -54,7 +54,7 @@ describe("SP2 — fiecare pagină din sitemap are locul și coperta ei", () => {
     for (const path of Object.keys(PAGE_COVERS)) {
       const slug = path.match(/^\/functionalitati\/(.+)$/)?.[1];
       if (slug) expect(FEATURE_PAGES.some((page) => page.slug === slug), path).toBe(true);
-      else expect(existsSync(`src/routes${path}.tsx`), path).toBe(true);
+      else expect([`${path}.tsx`, `${path}.index.tsx`, `/${path.slice(1).replaceAll("/", ".")}.tsx`].some((file) => existsSync(`src/routes${file}`)), path).toBe(true);
     }
   });
 

@@ -66,19 +66,23 @@ afterEach(() => {
 });
 
 describe("lista de articole", () => {
-  it("cardul are ridicarea pe wrapperul exterior și zoomul în interiorul ramei", () => {
+  it("cardul este un singur link, cu coperta desenată în cod, titlul și timpul de citire", () => {
     const html = renderToStaticMarkup(<BlogCard post={post()} />);
-    expect(html).toMatch(/^<div class="lift h-full rounded-\[20px\]"><article class="[^"]*overflow-hidden/);
-    expect(html).toMatch(/class="ds-cover-frame block"><span class="cover-zoom"><img /);
+    expect(html).toMatch(/^<article class="sp-thumb"><a href="\/blog\/articol-fictiv" class="sp-thumb__link"><div class="sp-cv"/);
+    expect(html.match(/<a /g)).toHaveLength(1);
+    expect(html).not.toContain("<img");
     expect(html).toContain("Articol fictiv despre organizare");
-    expect(html).toContain('href="/blog/articol-fictiv"');
+    expect(html).toContain("4 min de citit");
+    // Doar articolul mare arată și rezumatul.
+    expect(html).not.toContain("Rezumat fictiv al articolului.");
+    expect(renderToStaticMarkup(<BlogCard post={post()} big />)).toContain("Rezumat fictiv al articolului.");
   });
 
-  it("zoomul este doar transform și se oprește la mișcare redusă", () => {
-    expect(rule(".cover-zoom > *")).toBe(".cover-zoom > * { transition: transform var(--dur-slow) var(--ease-out); }");
-    expect(publicCss).toContain(".lift:hover .cover-zoom > *, .lift:has(:focus-visible) .cover-zoom > * { transform: scale(1.04); }");
-    expect(reducedCss).toContain(".cover-zoom > *, .toc-link::before { transition: none; }");
-    expect(reducedCss).toContain(".lift:hover .cover-zoom > *, .lift:has(:focus-visible) .cover-zoom > * { transform: none; }");
+  it("la trecerea peste card se schimbă doar culoarea titlului; cardurile copertei se opresc la mișcare redusă", () => {
+    expect(css).toContain(".sp-thumb__link:hover h2 { color: var(--sp-gt); }");
+    expect(css).not.toContain(".cover-zoom");
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\n  \.sp-fr, \.sp-gb, \.sp-fg a \{ animation: none !important;/);
+    expect(reducedCss).toContain(".toc-link::before { transition: none; }");
   });
 });
 
@@ -96,13 +100,13 @@ describe("articol — HTML de server", () => {
     const html = await render();
     for (const part of ["Articol fictiv despre organizare", "Text fictiv unu.", "Text fictiv doi.", "Text fictiv trei.", "Pe scurt", "Rezumat fictiv al articolului.", "Articole înrudite", "Al doilea articol fictiv", "Al treilea articol fictiv"]) expect(html).toContain(part);
     expect(html).toContain('<h2 id="prima-sectiune">Prima secțiune</h2>');
-    expect(html).toMatch(/<nav aria-label="Cuprins"[^>]*><p[^>]*>Cuprins – 3 secțiuni<\/p><ol[^>]*><li><a class="toc-link text-gold-dark hover:underline" href="#prima-sectiune">Prima secțiune<\/a><\/li>/);
+    expect(html).toMatch(/<nav aria-label="Cuprins"[^>]*><p[^>]*>Cuprins – 3 secțiuni<\/p><ol[^>]*><li><a class="toc-link" href="#prima-sectiune">Prima secțiune<\/a><\/li>/);
     expect(html).not.toContain('aria-current="location"'); // breadcrumb-ul își marchează pagina curentă; cuprinsul nu marchează nimic pe server
     expect(html).not.toContain("anim-wait");
   });
 
   it("bara de citire e decorativă și pornește goală", async () => {
-    expect(await render()).toContain('<article><span aria-hidden="true" class="read-bar"><span class="read-bar__fill"></span></span><header');
+    expect(await render()).toContain('<article class="sp-art sp-art--toc"><span aria-hidden="true" class="read-bar"><span class="read-bar__fill"></span></span><header');
   });
 
   it.each([1280, 1279, 390])("cuprinsul este lateral sticky doar de la 1280px (%ipx)", async (width) => {
@@ -127,7 +131,7 @@ async def check():
         }''')))
         await browser.close()
 asyncio.run(check())
-`], { input: JSON.stringify({ width, html, css: publicCss }), encoding: "utf8", timeout: 12000 });
+`], { input: JSON.stringify({ width, html, css }), encoding: "utf8", timeout: 12000 });
     const layout = JSON.parse(result) as { position: string; count: number; navLeft: number; mainRight: number; mainWidth: number; proseLimit: string; inFlow: number };
     expect(layout.count).toBe(1);
     if (width >= 1280) {

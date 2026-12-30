@@ -96,11 +96,14 @@ describe("/despre — HTML de server", () => {
     expect(html).not.toContain("anim-in");
   });
 
-  it("linia dintre pași este desenată complet și pașii au întârzieri pe rând", () => {
-    expect(html.match(/class="about-line"/g)).toHaveLength(3);
-    expect(html.match(/class="draw-line /g)).toHaveLength(3);
-    expect(html).not.toContain("draw-line--in");
-    expect([...html.matchAll(/<li class="relative" style="--delay:(\d+)ms"/g)].map((m) => m[1])).toEqual(["0", "210", "420", "0", "210"]);
+  it("pașii sunt lista numerotată din model, cu coperta paginii sus, fără apariție la derulare", () => {
+    expect(html.match(/<ol class="sp-st sp-st-3"/g)).toHaveLength(1);
+    const steps = html.slice(html.indexOf('<ol class="sp-st sp-st-3"'));
+    expect(steps.slice(0, steps.indexOf("</ol>")).match(/<li>/g)).toHaveLength(3);
+    expect(html.match(/class="sp-cv"/g)).toHaveLength(1);
+    expect(html).not.toContain("draw-line");
+    expect(html).not.toContain("data-motion=\"reveal\"");
+    expect(source).not.toMatch(/PipelineMock|PublicPhotoHeading|<Reveal|<Stagger/);
   });
 
   it("numără doar portalurile și nu arată persoane", () => {
@@ -126,29 +129,21 @@ describe("/despre — HTML de server", () => {
 });
 
 describe("/despre — după încărcare", () => {
-  it("sub ecran, linia și etapele așteaptă derularea; pe ecran, linia se trasează", async () => {
+  it("sub ecran nimic nu așteaptă derularea: textele sunt vizibile de la început", async () => {
     top = 5000;
     await mount();
-    expect(host.querySelectorAll(".about-line .draw-line.anim-wait")).toHaveLength(3);
-    act(() => root?.unmount());
-    root = createRoot(host);
-    top = 0;
-    await mount();
-    expect(host.querySelectorAll(".about-line .draw-line--in")).toHaveLength(3);
-    expect(host.querySelector(".anim-wait")).toBeNull();
+    // Doar numărul de portaluri își așteaptă rândul la numărat; restul paginii nu are apariție la derulare.
+    expect(host.querySelector(".anim-wait:not([data-count-up])")).toBeNull();
+    expect(host.querySelectorAll("ol.sp-st > li")).toHaveLength(3);
   });
 
-  it("la mișcare redusă linia e desenată complet și nimic nu se animă", async () => {
+  it("la mișcare redusă numărul de portaluri apare direct și nimic nu se animă", async () => {
     reduced = true;
     top = 5000;
     await mount();
-    expect(host.querySelectorAll(".about-line .draw-line")).toHaveLength(3);
     expect(host.querySelector("[data-count-up]")?.getAttribute("data-motion")).toBe("static");
     expect(host.querySelector("[data-count-up]")?.textContent).toBe(String(PORTAL_COUNT));
-    expect(host.querySelector(".draw-line--in")).toBeNull();
     expect(host.querySelector(".anim-wait")).toBeNull();
     expect(host.querySelector(".anim-in")).toBeNull();
-    for (const part of TEXTS) expect(text(host.innerHTML)).toContain(part);
-    expect(motionCss).toMatch(/\.draw-line__mover, \.draw-line__inner \{ animation: none !important; \}/);
   });
 });

@@ -1,12 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { PublicLayout } from "@/components/marketing/PublicLayout";
+import { PageCover } from "@/components/marketing/Cover";
+import { CrmLink } from "@/components/marketing/CrmLink";
+import { EndBand, MoreLinks, PageHero, PublicPage, Questions, Split } from "@/components/marketing/PageParts";
+import { PAGE_COVERS } from "@/lib/marketing/page-covers";
 import { publicHead, SITE_URL } from "@/components/marketing/public-head";
 import { pageJsonLd } from "@/components/marketing/structured-data";
-import { FaqSection } from "@/components/marketing/FaqSection";
-import { Container, Section, SectionHeading } from "@/components/marketing/Section";
-import { CtaBand } from "@/components/marketing/CtaBand";
 import { listPublicPartners } from "@/lib/public-partners.functions";
 import { getPublicDynamicFeedPortals } from "@/lib/dynamic-feed-portals.functions";
 import { type PublicPartner } from "@/lib/public-partners";
@@ -62,28 +60,15 @@ export const Route = createFileRoute("/agentii/")({
 function PartnerCard({ partner }: { partner: PublicPartner }) {
   const body = (
     <>
-      <div className="flex aspect-square w-full max-w-36 items-center justify-center overflow-hidden ds-plate border p-3">
+      <span className="sp-ag__logo ds-plate">
         <PublicAgencyLogo name={partner.name} logoUrl={partner.logoUrl} className="size-full object-contain" />
-      </div>
-      <p className="w-full break-words text-sm font-semibold text-navy sm:text-base">{partner.name}</p>
+      </span>
+      <span className="sp-ag__name">{partner.name}</span>
     </>
   );
-
   return (
-    <li className="min-w-0">
-      {partner.slug ? (
-        <Link
-          to="/agentii/$slug"
-          params={{ slug: partner.slug }}
-          className="flex min-w-0 flex-col items-center gap-3 rounded-[22px] border border-border bg-card p-4 text-center shadow-soft sm:p-5 lift"
-        >
-          {body}
-        </Link>
-      ) : (
-        <div className="flex min-w-0 flex-col items-center gap-3 rounded-[22px] border border-border bg-card p-4 text-center shadow-soft sm:p-5">
-          {body}
-        </div>
-      )}
+    <li>
+      {partner.slug ? <Link to="/agentii/$slug" params={{ slug: partner.slug }} className="sp-ag">{body}</Link> : <div className="sp-ag">{body}</div>}
     </li>
   );
 }
@@ -91,114 +76,65 @@ function PartnerCard({ partner }: { partner: PublicPartner }) {
 function PartnersPage() {
   const { partners, dynamic } = Route.useLoaderData();
   return (
-    <PublicLayout homeHeader footerDescription="Agențiile imobiliare care lucrează cu Habitoo CRM.">
-      <section className="mk-page-hero border-b">
-        <Container className="py-14 sm:py-20">
-          <SectionHeading
-            as="h1"
-            eyebrow="Agenții partenere"
-            title="Agențiile partenere Habitoo"
-            text="Agențiile imobiliare care lucrează zilnic în Habitoo CRM: își publică anunțurile pe portaluri, colaborează cu alte agenții și își urmăresc lead-urile și comisioanele din același sistem."
-          />
-          {partners.length > 0 ? (
-            <p className="mt-6 text-center font-mono text-sm ds-text-2">
-              {partners.length} {partners.length === 1 ? "agenție parteneră" : "agenții partenere"} Habitoo.
-            </p>
-          ) : null}
-        </Container>
-      </section>
-
-      <Section className="py-12 sm:py-14 lg:py-16">
-        <Container>
+    <PublicPage footerDescription="Agențiile imobiliare care lucrează cu Habitoo CRM.">
+      <PageHero
+        path={PUBLIC_PARTNER_AGENCIES_PATH}
+        title="Agențiile partenere Habitoo"
+        text="Agențiile imobiliare care lucrează zilnic în Habitoo CRM: își publică anunțurile pe portaluri, colaborează cu alte agenții și își urmăresc lead-urile și comisioanele din același sistem."
+        note={partners.length > 0 ? `${partners.length} ${partners.length === 1 ? "agenție parteneră" : "agenții partenere"} Habitoo.` : undefined}
+        cover={<PageCover cover={PAGE_COVERS[PUBLIC_PARTNER_AGENCIES_PATH]!} />}
+      />
+      <section className="sp-sec-top0">
+        <div className="sp-w">
           {partners.length === 0 ? (
-            <div className="rounded-2xl border border-border bg-card px-6 py-12 sm:px-10">
-              <h2 className="font-display text-2xl font-semibold text-navy">
-                Lista se completează pe măsură ce agențiile își deschid contul în Habitoo.
-              </h2>
-              <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
+            <div className="sp-box">
+              <h2>Lista se completează pe măsură ce agențiile își deschid contul în Habitoo.</h2>
+              <p>
                 O agenție reală apare aici automat când își deschide contul — fără dosar de
                 înscriere, fără aprobare și fără taxă de listare. Spune-ne ce cauți și îți spunem ce agenții
                 partenere lucrează în zona ta, sau creează contul agenției tale și intri în listă imediat.
               </p>
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-                <Button asChild className="btn-lift h-11 px-6">
-                  <Link to="/contact">Scrie-ne ce cauți</Link>
-                </Button>
-                <Button asChild variant="outline" className="h-11 px-6">
-                  <Link to="/register">Creează agenția</Link>
-                </Button>
+              <div className="sp-act">
+                <Link to="/contact" className="sp-gb">Scrie-ne ce cauți</Link>
+                <CrmLink to="/register" className="sp-gh">Creează agenția</CrmLink>
               </div>
             </div>
           ) : (
-            <ul className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
+            <ul className="sp-ags">
               {partners.map((p) => <PartnerCard key={p.name + (p.logoUrl ?? "")} partner={p} />)}
             </ul>
           )}
-        </Container>
-      </Section>
-
-      <Section tone="muted">
-        <Container className="max-w-3xl">
-          <SectionHeading
-            align="left"
-            eyebrow="Programul de parteneriat"
-            title="Ce înseamnă să lucrezi în Habitoo"
-          />
-          {partnerProgramSections(dynamic).map((section, index) => (
-            <section
-              key={section.title}
-              className={index === 0 ? "mt-8" : "mt-10 border-t border-border pt-8"}
-            >
-              <SectionHeading align="left" title={section.title} text={section.text} />
-              {section.to && section.linkLabel ? (
-                <Button asChild variant="link" className="mt-3 h-auto whitespace-normal px-0 text-left">
-                  <Link to={section.to}>{section.linkLabel}<ArrowRight className="shrink-0" /></Link>
-                </Button>
-              ) : null}
+        </div>
+      </section>
+      <Split title="Ce înseamnă să lucrezi în Habitoo">
+        <div className="sp-parts">
+          {partnerProgramSections(dynamic).map((section) => (
+            <section key={section.title}>
+              <h3>{section.title}</h3>
+              <p>{section.text}</p>
+              {section.to && section.linkLabel ? <Link to={section.to} className="sp-link">{section.linkLabel}</Link> : null}
             </section>
           ))}
-        </Container>
-      </Section>
-
-      <Section>
-        <Container className="max-w-3xl">
-          <SectionHeading
-            align="left"
-            eyebrow="Cum apare o agenție în listă"
-            title="Regulile listei, scrise explicit"
-          />
-          <ul className="mt-8 space-y-6">
-            {partnerListingRules.map((rule) => (
-              <li key={rule.title}>
-                <h3 className="text-base font-semibold text-navy">{rule.title}</h3>
-                <p className="mt-1 text-base leading-relaxed text-muted-foreground">{rule.text}</p>
-              </li>
-            ))}
-          </ul>
-        </Container>
-      </Section>
-
-      <FaqSection title="Întrebări despre lista agențiilor partenere" items={partnerAgenciesFaq} />
-
-      <Section tone="muted" className="py-12 sm:py-14 lg:py-14">
-        <Container className="max-w-3xl">
-          <SectionHeading align="left" title="Continuă cu" />
-          <nav aria-label="Continuă cu" className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
-            {([
-              { to: "/integrari", label: "Portaluri conectate" },
-              { to: "/colaborare-intre-agentii", label: "Colaborare între agenții" },
-              { to: "/preturi", label: "Prețuri" },
-              { to: "/contact", label: "Contact" },
-            ] as const).map((link) => (
-              <Button key={link.to} asChild variant="link" className="h-auto whitespace-normal px-0 text-left">
-                <Link to={link.to}>{link.label}<ArrowRight className="shrink-0" /></Link>
-              </Button>
-            ))}
-          </nav>
-        </Container>
-      </Section>
-
-      <CtaBand />
-    </PublicLayout>
+        </div>
+      </Split>
+      <Split title="Regulile listei, scrise explicit">
+        <ul className="sp-parts">
+          {partnerListingRules.map((rule) => (
+            <li key={rule.title}>
+              <h3>{rule.title}</h3>
+              <p>{rule.text}</p>
+            </li>
+          ))}
+        </ul>
+      </Split>
+      <Questions title="Întrebări despre lista agențiilor partenere" items={partnerAgenciesFaq} />
+      <MoreLinks title="Continuă cu" links={[
+        { href: "/integrari", label: "Portaluri conectate" },
+        { href: "/colaborare-intre-agentii", label: "Colaborare între agenții" },
+        { href: "/preturi", label: "Prețuri" },
+        { href: "/contact", label: "Contact" },
+      ]} />
+      <EndBand />
+    </PublicPage>
   );
 }

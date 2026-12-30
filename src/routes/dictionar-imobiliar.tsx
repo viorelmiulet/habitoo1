@@ -1,13 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CtaBand } from "@/components/marketing/CtaBand";
-import { PublicLayout } from "@/components/marketing/PublicLayout";
-import { Container, SectionHeading } from "@/components/marketing/Section";
+import { useState } from "react";
+import { PageCover } from "@/components/marketing/Cover";
+import { EndBand, PageHero, PublicPage } from "@/components/marketing/PageParts";
+import { PAGE_COVERS } from "@/lib/marketing/page-covers";
 import { pageJsonLd } from "@/components/marketing/structured-data";
 import { SITE_URL } from "@/components/marketing/public-identity";
 import { publicHead } from "@/components/marketing/public-head";
 import {
   GLOSSARY, GLOSSARY_DESCRIPTION, GLOSSARY_INTRO, GLOSSARY_META_TITLE, GLOSSARY_NOTE, GLOSSARY_PATH, GLOSSARY_TITLE,
-  glossaryAnchor, glossaryJsonLd, type GlossaryLinkPath,
+  glossaryAnchor, glossaryJsonLd, matchesGlossarySearch, type GlossaryLinkPath,
 } from "@/lib/marketing/glossary";
 
 export const Route = createFileRoute("/dictionar-imobiliar")({
@@ -24,65 +25,38 @@ export const Route = createFileRoute("/dictionar-imobiliar")({
   component: GlossaryPage,
 });
 
-const LINK_CLASS = "font-medium text-primary underline-offset-4 hover:underline";
-
 /** Paginile de funcții și articolele sunt rute cu parametru; restul sunt rute fixe. */
 function GlossaryLink({ to, label }: { to: GlossaryLinkPath; label: string }) {
-  if (to.startsWith("/functionalitati/")) return <Link to="/functionalitati/$slug" params={{ slug: to.slice("/functionalitati/".length) }} className={LINK_CLASS}>{label}</Link>;
-  if (to.startsWith("/blog/")) return <Link to="/blog/$slug" params={{ slug: to.slice("/blog/".length) }} className={LINK_CLASS}>{label}</Link>;
-  return <Link to={to as Exclude<GlossaryLinkPath, `/functionalitati/${string}` | `/blog/${string}`>} className={LINK_CLASS}>{label}</Link>;
+  if (to.startsWith("/functionalitati/")) return <Link to="/functionalitati/$slug" params={{ slug: to.slice("/functionalitati/".length) }} className="sp-link">{label}</Link>;
+  if (to.startsWith("/blog/")) return <Link to="/blog/$slug" params={{ slug: to.slice("/blog/".length) }} className="sp-link">{label}</Link>;
+  return <Link to={to as Exclude<GlossaryLinkPath, `/functionalitati/${string}` | `/blog/${string}`>} className="sp-link">{label}</Link>;
 }
 
 function GlossaryPage() {
+  const [query, setQuery] = useState("");
+  const shown = GLOSSARY.filter((item) => matchesGlossarySearch(item, query)).length;
   return (
-    <PublicLayout footerDescription="CRM imobiliar pentru agențiile din România, într-o singură platformă.">
-      <section className="mk-page-hero border-b">
-        <Container className="py-16 sm:py-20 lg:py-24">
-          <SectionHeading as="h1" title={GLOSSARY_TITLE} text={GLOSSARY_INTRO} />
-        </Container>
-      </section>
-
-      <section className="py-12 sm:py-16">
-        <Container className="max-w-3xl">
-          <nav aria-label="Termenii din dicționar" data-glossary-index>
-            <ul className="flex flex-wrap gap-2">
-              {GLOSSARY.map((item) => (
-                <li key={item.term}>
-                  <a
-                    href={`#${glossaryAnchor(item.term)}`}
-                    className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-medium text-navy transition-colors hover:border-primary hover:text-primary"
-                  >
-                    {item.term}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <div className="mt-12 divide-y divide-border border-t border-border" data-glossary-terms>
+    <PublicPage footerDescription="CRM imobiliar pentru agențiile din România, într-o singură platformă.">
+      <PageHero path={GLOSSARY_PATH} title={GLOSSARY_TITLE} text={GLOSSARY_INTRO} actions={null} cover={<PageCover cover={PAGE_COVERS[GLOSSARY_PATH]!} />} />
+      <section className="sp-sec-top0">
+        <div className="sp-w">
+          <input className="sp-q" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Caută un termen" aria-label="Caută un termen" />
+          <p className="sr-only" role="status">{query ? `${shown} din ${GLOSSARY.length} termeni` : ""}</p>
+          {/* Toți termenii rămân în pagină (și în HTML-ul de la server); căutarea doar îi ascunde pe cei nepotriviți. */}
+          <div className="sp-dz" data-glossary-terms>
             {GLOSSARY.map((item) => (
-              <article key={item.term} className="py-8">
-                <h2 id={glossaryAnchor(item.term)} className="scroll-mt-28 text-xl font-semibold tracking-tight text-navy sm:text-2xl">
-                  {item.term}
-                </h2>
-                <p className="mt-3 text-base leading-relaxed text-muted-foreground">{item.definition}</p>
-                {item.link ? (
-                  <p className="mt-3 text-sm">
-                    <GlossaryLink to={item.link.to} label={item.link.label} />
-                  </p>
-                ) : null}
+              <article key={item.term} hidden={!matchesGlossarySearch(item, query)}>
+                <h2 id={glossaryAnchor(item.term)}>{item.term}</h2>
+                <p>{item.definition}</p>
+                {item.link ? <p className="sp-dz__link"><GlossaryLink to={item.link.to} label={item.link.label} /></p> : null}
               </article>
             ))}
           </div>
-
-          <p className="mt-8 text-sm text-muted-foreground" data-glossary-note>{GLOSSARY_NOTE}</p>
-        </Container>
+          {shown === 0 ? <p className="sp-none">Niciun termen nu se potrivește.</p> : null}
+          <p className="sp-dz__note" data-glossary-note>{GLOSSARY_NOTE}</p>
+        </div>
       </section>
-
-      <CtaBand
-        title="Testează Habitoo cu agenția ta."
-        text="Creează agenția în câteva minute, invită echipa și publică primele anunțuri pe portaluri dintr-un singur loc."
-      />
-    </PublicLayout>
+      <EndBand title="Testează Habitoo cu agenția ta." text="Creează agenția în câteva minute, invită echipa și publică primele anunțuri pe portaluri dintr-un singur loc." />
+    </PublicPage>
   );
 }

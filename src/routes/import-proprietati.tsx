@@ -3,7 +3,6 @@ import { ModulePageView } from "@/components/marketing/ModulePageView";
 import { publicHead, SITE_URL } from "@/components/marketing/public-head";
 import { pageJsonLd } from "@/components/marketing/structured-data";
 import { faqPageJsonLd } from "@/components/marketing/FaqSection";
-import { publicPagePhotos } from "@/components/marketing/public-page-photos";
 import {
   PUBLIC_PROPERTY_IMPORT_PATH,
   PUBLIC_PROPERTY_IMPORT_TITLE,
@@ -18,7 +17,6 @@ export const Route = createFileRoute("/import-proprietati")({
     path: PUBLIC_PROPERTY_IMPORT_PATH,
     title: PUBLIC_PROPERTY_IMPORT_TITLE,
     description: PUBLIC_PROPERTY_IMPORT_DESCRIPTION,
-    ogImage: publicPagePhotos.propertyImport.ogImage,
     jsonLd: [
       ...pageJsonLd({ path: PUBLIC_PROPERTY_IMPORT_PATH, name: "Import proprietăți", description: PUBLIC_PROPERTY_IMPORT_DESCRIPTION }),
       {

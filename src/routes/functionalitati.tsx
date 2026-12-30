@@ -4,7 +4,6 @@ import { PageCover } from "@/components/marketing/Cover";
 import { Benefits, Block, EndBand, MoreLinks, PageHero, PublicPage } from "@/components/marketing/PageParts";
 import { pageJsonLd } from "@/components/marketing/structured-data";
 import { publicHead, SITE_URL } from "@/components/marketing/public-head";
-import { publicPagePhotos } from "@/components/marketing/public-page-photos";
 import { FEATURE_CATEGORIES, FEATURE_ENTRIES, featureHref } from "@/lib/marketing/feature-pages";
 import { featureGlyph, PAGE_COVERS } from "@/lib/marketing/page-covers";
 import { portalsLabel, publicPortalCount, withPublicPortalCount } from "@/lib/portals/integration-pages";
@@ -33,7 +32,6 @@ export const Route = createFileRoute("/functionalitati")({
   loader: () => getPublicDynamicFeedPortals(),
   head: () =>
     publicHead({
-      ogImage: publicPagePhotos.features.ogImage,
       path: "/functionalitati",
       title: TITLE,
       description: DESCRIPTION,

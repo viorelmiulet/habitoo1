@@ -67,6 +67,7 @@ export function PageHero({ path, crumbs, title, heading, text, above, actions, n
   /** Paragraful de sub titlu când pagina nu are răspuns scurt. */
   text?: string;
   above?: ReactNode;
+  /** Butoanele de sub paragraf; `null` le scoate de tot (dicționarul, paginile fără îndemn sus). */
   actions?: ReactNode;
   note?: string;
   cover: ReactNode;
@@ -83,7 +84,7 @@ export function PageHero({ path, crumbs, title, heading, text, above, actions, n
           <h1 className={cn(title.length > 60 && "sp-h1-long")}>{heading ?? title}</h1>
           {answer ? <p data-public-answer><strong className="sr-only">Pe scurt: </strong>{answer}</p> : text ? <p>{text}</p> : null}
           {children}
-          <div className="sp-act">{actions ?? <StartActions />}</div>
+          {actions === null ? null : <div className="sp-act">{actions ?? <StartActions />}</div>}
           {note || (answer && modified) ? (
             <small>
               {note}

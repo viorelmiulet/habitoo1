@@ -1,14 +1,11 @@
-import { PublicPhotoHeading } from "@/components/marketing/PublicPhotoHeading";
-import { publicPagePhotos, publicPhotoHead } from "@/components/marketing/public-page-photos";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, CalendarCheck, Info, MailCheck, MessageSquare, Sparkles } from "lucide-react";
+import { Info } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
@@ -27,10 +24,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { navyButton } from "@/components/marketing/PublicHeader";
-import { PublicLayout } from "@/components/marketing/PublicLayout";
-import { Container, Section, SectionHeading } from "@/components/marketing/Section";
+import { HbIcon } from "@/components/icons/HbIcon";
+import type { HbGlyph } from "@/components/icons/hb-glyphs";
 import { ContactChannels } from "@/components/marketing/ContactChannels";
+import { PageCover } from "@/components/marketing/Cover";
+import { PageHero, PublicPage } from "@/components/marketing/PageParts";
+import { PAGE_COVERS } from "@/lib/marketing/page-covers";
 import { pageJsonLd } from "@/components/marketing/structured-data";
 import { GOOGLE_PROFILE_URL } from "@/components/marketing/public-identity";
 import { publicHead } from "@/components/marketing/public-head";
@@ -61,7 +60,6 @@ export const Route = createFileRoute("/contact")({
   validateSearch: (search) => searchSchema.parse(search),
   head: () =>
     publicHead({
-      ...publicPhotoHead(publicPagePhotos.contact),
       path: "/contact",
       title: TITLE,
       description: DESCRIPTION,
@@ -85,19 +83,19 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-const nextSteps = [
+const nextSteps: { glyph: HbGlyph; title: string; text: string }[] = [
   {
-    icon: MailCheck,
+    glyph: "env",
     title: "Confirmăm solicitarea",
     text: "Revenim către tine pentru a stabili un moment potrivit.",
   },
   {
-    icon: CalendarCheck,
+    glyph: "cal",
     title: "Programăm demonstrația",
     text: "O sesiune ghidată, pe un scenariu apropiat de activitatea agenției tale.",
   },
   {
-    icon: Sparkles,
+    glyph: "age",
     title: "Îți configurăm agenția",
     text: "După aprobarea cererii de înscriere, te ajutăm să pornești cu echipa, proprietățile și cererile tale.",
   },
@@ -145,29 +143,18 @@ function ContactPage() {
   }
 
   return (
-    <PublicLayout>
-      <section className="mk-page-hero relative overflow-hidden border-b">
-        <div
-          aria-hidden
-          className="mk-dots pointer-events-none absolute inset-0 [mask-image:radial-gradient(60%_60%_at_50%_0%,black,transparent)]"
-        />
-        <Container className="relative py-16 sm:py-20">
-          <PublicPhotoHeading photo={publicPagePhotos.contact}>
-          <SectionHeading
-            align="left"
-            as="h1"
-            eyebrow="Contact"
-            title="Hai să vorbim despre agenția ta"
-            text="Solicită o demonstrație sau pune-ne orice întrebare despre Habitoo CRM. Îți răspundem cu o prezentare adaptată felului în care lucrează echipa ta."
-          />
-          </PublicPhotoHeading>
-        </Container>
-      </section>
-
-      <Section className="pt-12 sm:pt-16">
-        <Container className="grid gap-12 lg:grid-cols-12">
-          <Reveal className="lg:col-span-7">
-            <div className="panel p-6 sm:p-8">
+    <PublicPage>
+      <PageHero
+        path="/contact"
+        title="Hai să vorbim despre agenția ta"
+        text="Solicită o demonstrație sau pune-ne orice întrebare despre Habitoo CRM. Îți răspundem cu o prezentare adaptată felului în care lucrează echipa ta."
+        actions={null}
+        cover={<PageCover cover={PAGE_COVERS["/contact"]!} />}
+      />
+      <section className="sp-sec-top0">
+        <div className="sp-w sp-contact">
+          <Reveal>
+            <div className="sp-card">
               {error ? (
                 <Alert variant="destructive" className="mb-6">
                   <Info className="size-4" />
@@ -177,16 +164,14 @@ function ContactPage() {
               ) : null}
 
               {submitted ? (
-                <div className="lift rounded-2xl border border-border bg-muted/40 p-6" role="status">
+                <div className="sp-sent" role="status">
                   <div className="flex items-start gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success/12 text-success">
-                      <MessageSquare className="size-5" />
-                    </span>
+                    <HbIcon glyph="env" size="m" />
                     <div className="min-w-0 flex-1">
-                      <h2 className="text-lg font-semibold text-navy">
+                      <h2>
                         Solicitarea ta a fost trimisă <SuccessCheck className="text-success" />
                       </h2>
-                      <p className="mt-1 text-sm text-muted-foreground">
+                      <p>
                         Am primit mesajul tău și revenim în cel mai scurt timp la {submitted.email}.
                         Iată ce ne-ai trimis:
                       </p>
@@ -213,20 +198,8 @@ function ContactPage() {
                         </div>
                       </dl>
                       <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-                        <Button
-                          variant="outline"
-                          onClick={() => {
-                            setSubmitted(null);
-                            form.reset({ ...form.getValues(), message: "" });
-                          }}
-                        >
-                          Trimite alt mesaj
-                        </Button>
-                        <Button asChild className={navyButton}>
-                          <CrmLink to="/register">
-                            Înscrie agenția <ArrowRight />
-                          </CrmLink>
-                        </Button>
+                        <button type="button" className="sp-gh" onClick={() => { setSubmitted(null); form.reset({ ...form.getValues(), message: "" }); }}>Trimite alt mesaj</button>
+                        <CrmLink to="/register" className="sp-gb">Înscrie agenția</CrmLink>
                       </div>
                     </div>
                   </div>
@@ -347,58 +320,46 @@ function ContactPage() {
                         </FormItem>
                       )}
                     />
-                    <Button
-                      type="submit"
-                      size="lg"
-                      disabled={form.formState.isSubmitting}
-                      className={`${navyButton} h-12 w-full sm:w-auto`}
-                    >
-                      {form.formState.isSubmitting ? "Se trimite..." : "Trimite solicitarea"}{" "}
-                      <ArrowRight />
-                    </Button>
+                    <button type="submit" disabled={form.formState.isSubmitting} className="sp-gb">
+                      {form.formState.isSubmitting ? "Se trimite..." : "Trimite solicitarea"}
+                    </button>
                   </form>
                 </Form>
               )}
             </div>
           </Reveal>
 
-          <aside className="lg:col-span-5">
-            <div className="lg:sticky lg:top-28">
-              <h2 className="text-xl font-semibold text-navy">Ce urmează după ce ne scrii</h2>
-              <ol className="mt-6 space-y-5">
+          <aside>
+            <div className="sp-contact__side">
+              <h2>Ce urmează după ce ne scrii</h2>
+              <ol className="sp-next">
                 {nextSteps.map((s, i) => (
-                  <li key={s.title} className="flex gap-4">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-navy text-navy-foreground">
-                      <s.icon className="size-5" />
-                    </span>
+                  <li key={s.title} className="hb-h">
+                    <HbIcon glyph={s.glyph} size="m" />
                     <div>
-                      <h3 className="font-sans text-sm font-semibold text-navy">
+                      <h3>
                         {i + 1}. {s.title}
                       </h3>
-                      <p className="mt-1 text-sm text-muted-foreground">{s.text}</p>
+                      <p>{s.text}</p>
                     </div>
                   </li>
                 ))}
               </ol>
               <ContactChannels />
-              <a href={GOOGLE_PROFILE_URL} target="_blank" rel="noopener noreferrer" className="mt-4 inline-block text-sm text-muted-foreground underline transition-colors hover:text-foreground">
+              <a href={GOOGLE_PROFILE_URL} target="_blank" rel="noopener noreferrer" className="sp-link sp-review">
                 Lasă-ne o recenzie pe Google
               </a>
-              <div className="lift mt-6 rounded-2xl border border-border bg-card p-5">
-                <p className="text-sm font-semibold text-navy">Preferi să începi singur?</p>
-                <p className="mt-1 text-sm text-muted-foreground">
+              <div className="sp-card sp-card--sm">
+                <h3>Preferi să începi singur?</h3>
+                <p>
                   Poți crea contul acum. Confirmi emailul dacă ți se solicită, completezi datele firmei și trimiți cererea de înscriere. Echipa Habitoo verifică datele și îți activează accesul după aprobare; atunci încep cele 90 de zile gratuite, fără card bancar.
                 </p>
-                <Button asChild variant="link" className="mt-2 h-auto px-0">
-                  <CrmLink to="/register">
-                    Înscrie agenția <ArrowRight />
-                  </CrmLink>
-                </Button>
+                <CrmLink to="/register" className="sp-link">Înscrie agenția</CrmLink>
               </div>
             </div>
           </aside>
-        </Container>
-      </Section>
-    </PublicLayout>
+        </div>
+      </section>
+    </PublicPage>
   );
 }
