@@ -239,7 +239,14 @@ describe("celelalte schimbări de sesiune se bazează numai pe gardă", () => {
     stack.guard(false);
     expect(stack.shown).toEqual(["sign-in"]);
     expect(stack.canGoBack()).toBe(false);
-    for (const file of ["app/account.tsx", "components/app/RoleGate.tsx", "app/sign-in.tsx"]) expect(read(file)).not.toMatch(/router\.(back|replace|dismiss)/);
+    // Ieșirea din cont nu navighează: închide sesiunea și lasă garda să schimbe ecranele.
+    for (const file of ["app/account.tsx", "components/app/RoleGate.tsx"]) {
+      const source = read(file);
+      const leave = source.slice(source.indexOf("const leave = () => {"), source.indexOf("  };", source.indexOf("const leave = () => {")));
+      expect(leave).toContain("leaveThisPhone()");
+      expect(leave).not.toContain("router.");
+    }
+    expect(read("app/sign-in.tsx")).not.toMatch(/router\.(back|replace|dismiss)/);
   });
 });
 
