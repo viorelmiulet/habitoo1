@@ -74,23 +74,74 @@ export function habiPastel(color: HabiColor, dark: boolean): string {
   return `#${mixed.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
+// ── The name ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The same rules as the site and the database (compared in lib/habi-name.test.ts): 2–16 letters, space or hyphen, a letter first. */
+export const HABI_DEFAULT_NAME = "Habi";
+export const HABI_NAME_MIN = 2;
+export const HABI_NAME_MAX = 16;
+export const HABI_NAME_SUGGESTIONS = [HABI_DEFAULT_NAME, "Max", "Sofia", "Robi"] as const;
+export const HABI_NAME_ERRORS = {
+  short: "Scrie cel puțin 2 litere.",
+  long: "Cel mult 16 caractere.",
+  letters: "Folosește doar litere, spațiu sau cratimă.",
+} as const;
+const HABI_NAME_SHAPE = /^\p{L}[\p{L} -]*$/u;
+
+/** A letter typed as base + accent counts once; a phone without the conversion keeps what was typed. */
+function composed(text: string): string {
+  try {
+    return text.normalize("NFC");
+  } catch {
+    return text;
+  }
+}
+
+export type HabiNameCheck = { ok: true; name: string } | { ok: false; error: string };
+
+/** What the agent typed → the name that is saved, or the message under the field. */
+export function checkHabiName(input: unknown): HabiNameCheck {
+  const name = typeof input === "string" ? composed(input).trim() : "";
+  const length = [...name].length;
+  if (length < HABI_NAME_MIN) return { ok: false, error: HABI_NAME_ERRORS.short };
+  if (!HABI_NAME_SHAPE.test(name)) return { ok: false, error: HABI_NAME_ERRORS.letters };
+  if (length > HABI_NAME_MAX) return { ok: false, error: HABI_NAME_ERRORS.long };
+  return { ok: true, name };
+}
+
+/** A missing, empty or unfit value is „Habi”. */
+export function habiNameOr(input: unknown): string {
+  const check = checkHabiName(input);
+  return check.ok ? check.name : HABI_DEFAULT_NAME;
+}
+
+/** What is sent to the CRM: `null` for „Habi”. */
+export function habiNameColumn(name: string): string | null {
+  return name === HABI_DEFAULT_NAME ? null : name;
+}
+
 // ── What the phone keeps ────────────────────────────────────────────────────────────────────────────────────────
 
 /** What the CRM says with the profile; missing on a server older than the field. */
-export type ServerHabi = { m?: unknown; c?: unknown; f?: unknown; asked?: unknown } | null | undefined;
+export type ServerHabi = { m?: unknown; c?: unknown; f?: unknown; asked?: unknown; name?: unknown } | null | undefined;
 
 /** What the phone knows about the signed-in account's Habi. */
 export type MyHabi = {
   look: HabiLook;
+  /** The name the account gave its assistant; „Habi” when none, and always on a server older than the field. */
+  name: string;
+  /** The CRM told this phone the name at least once: only then can a name be chosen and sent. */
+  named: boolean;
   /** The account already answered „Alege-ți asistentul”, here or on the site. */
   asked: boolean;
   /** The CRM has told this phone about the choice at least once; false on an older server, where nothing can be saved. */
   known: boolean;
 };
 
-export const HABI_UNKNOWN: MyHabi = { look: HABI_STANDARD, asked: false, known: false };
+export const HABI_UNKNOWN: MyHabi = { look: HABI_STANDARD, name: HABI_DEFAULT_NAME, named: false, asked: false, known: false };
 
-type Kept = { u?: unknown; m?: unknown; c?: unknown; f?: unknown; asked?: unknown; here?: unknown };
+/** `n`: the name, written only when the CRM knows about names. */
+type Kept = { u?: unknown; m?: unknown; c?: unknown; f?: unknown; n?: unknown; asked?: unknown; here?: unknown };
 
 function kept(raw: string | null | undefined, userId: string | null | undefined): Kept | null {
   if (!raw || !userId) return null;
@@ -106,23 +157,24 @@ function kept(raw: string | null | undefined, userId: string | null | undefined)
 export function readHabi(raw: string | null | undefined, userId: string | null | undefined): MyHabi {
   const value = kept(raw, userId);
   if (!value) return HABI_UNKNOWN;
-  return { look: habiLookOr(value), asked: value.asked === true || value.here === true, known: true };
+  return { look: habiLookOr(value), name: habiNameOr(value.n), named: typeof value.n === "string", asked: value.asked === true || value.here === true, known: true };
 }
 
 /** What is written on the phone, with the account it belongs to. `here`: answered on this phone while the save did not get through. */
-export function writeHabi(userId: string, look: HabiLook, asked: boolean, here = false): string {
-  return JSON.stringify({ u: userId, m: look.m, c: look.c, f: look.f, asked, ...(here ? { here: true } : {}) });
+export function writeHabi(userId: string, look: HabiLook, asked: boolean, here = false, name?: string): string {
+  return JSON.stringify({ u: userId, m: look.m, c: look.c, f: look.f, ...(name === undefined ? {} : { n: habiNameOr(name) }), asked, ...(here ? { here: true } : {}) });
 }
 
 /**
  * What to keep after the CRM answered with the profile. A server without the field changes nothing (standard Habi on
- * a phone that never heard of a choice). An answer given on this phone that never reached the CRM is not asked again.
+ * a phone that never heard of a choice), and an answer without the name (a server older than names) is „Habi” with
+ * nothing to choose. An answer given on this phone that never reached the CRM is not asked again.
  */
 export function keepServerHabi(raw: string | null, userId: string, server: ServerHabi): string | null {
   if (!server || typeof server !== "object") return raw;
   const before = kept(raw, userId);
   const here = before?.here === true && server.asked !== true;
-  return writeHabi(userId, habiLookOr(server), server.asked === true || here, here);
+  return writeHabi(userId, habiLookOr(server), server.asked === true || here, here, typeof server.name === "string" ? server.name : undefined);
 }
 
 // ── „Alege-ți asistentul” ───────────────────────────────────────────────────────────────────────────────────────
@@ -153,17 +205,29 @@ export function mustChooseHabi(input: {
   return (input.pathname.replace(/\/+$/, "") || "/") === HABI_CHOOSE_PATH;
 }
 
-export type HabiSave = { kind: "look"; look: HabiLook; first: boolean } | { kind: "standard" } | { kind: "later" };
+/** `name`: already checked with `checkHabiName`; left out, the saved name stays (and nothing about names is sent). */
+export type HabiSave = { kind: "look"; look: HabiLook; first: boolean; name?: string } | { kind: "standard"; name?: string } | { kind: "later" };
 
-/** What the phone shows at once for a save, before the CRM answers. */
+/** What the phone shows at once for a save, before the CRM answers. A name is shown only where the CRM knows about names. */
 export function habiAfterSave(save: HabiSave, before: MyHabi): MyHabi {
-  if (save.kind === "look") return { look: save.look, asked: true, known: true };
-  if (save.kind === "standard") return { look: HABI_STANDARD, asked: true, known: true };
-  return { look: before.look, asked: true, known: true };
+  const { named } = before;
+  if (save.kind === "later") return { look: before.look, name: before.name, named, asked: true, known: true };
+  const name = named && save.name !== undefined ? habiNameOr(save.name) : before.name;
+  return { look: save.kind === "look" ? save.look : HABI_STANDARD, name, named, asked: true, known: true };
+}
+
+/** What `saveMobileHabiLook` gets: the name only where the CRM knows about names, so an older server is sent what it always was. */
+export function habiSaveRequest(save: HabiSave, named: boolean): { kind: "look" | "standard" | "later"; m?: HabiModel; c?: HabiColor; f?: HabiFace; first?: boolean; name?: string | null } {
+  if (save.kind === "later") return { kind: "later" };
+  const name = named && save.name !== undefined ? { name: habiNameColumn(habiNameOr(save.name)) } : {};
+  return save.kind === "look" ? { kind: "look", m: save.look.m, c: save.look.c, f: save.look.f, first: save.first, ...name } : { kind: "standard", ...name };
 }
 
 export const HABI_CHOOSE_TITLE = "Alege-ți asistentul";
 export const HABI_CHOOSE_HINT = "Îl schimbi oricând din Cont.";
+/** Where a name can be chosen as well. */
+export const HABI_CHOOSE_HINT_NAMED = "Numele și aspectul se schimbă oricând din Cont.";
+export const HABI_NAME_HEADING = "Numele";
 export const HABI_CHOOSE_YES = "Așa îl vreau";
 export const HABI_CHOOSE_RANDOM = "Surprinde-mă";
 export const HABI_CHOOSE_LATER = "Îl aleg mai târziu";
@@ -178,6 +242,10 @@ export const HABI_SAVE_RETRY = "Alegerea nu a putut fi salvată. Verifică inter
 
 /** What Habi says on the choosing screen, as in the model. */
 export const HABI_SAYS = "Salut! Sunt Habi, asistentul tău. Cum vrei să arăt?";
+/** With the name section: what it says at every letter. A field that is empty or unfit shows „Habi”. */
+export function habiChooseSay(typed: string): string {
+  return `Salut! Sunt ${habiNameOr(typed)}. Cum vrei să mă cheme și cum să arăt?`;
+}
 
 // ── Motion, as the model's keyframes ────────────────────────────────────────────────────────────────────────────
 

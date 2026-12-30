@@ -7,7 +7,7 @@ import { HABI_COLORS, HABI_MOTION, HABI_STANDARD, type HabiLook, habiMoves, habi
 import { useHabiJoy, useMyHabi } from "@/lib/habi-look-store";
 import { TOUR_ARMS, TOUR_MOTION, tourGaze, type TourPoint } from "@/lib/habi-tour";
 import { useReduceMotion } from "@/lib/motion";
-import { useStore } from "@/lib/store";
+import { useAccountId } from "@/lib/store";
 import { useAppColorScheme } from "@/lib/theme";
 
 // Habi, the assistant's only drawing on the phone: 6 models, 8 colours, 2 faces, whole or the head alone. The paths,
@@ -362,7 +362,8 @@ function Moving({ width, height, viewBox, k, box, state, dy, star, E, shadow, be
 
 /** The signed-in account's Habi; glad for a moment after a save or a finished action. */
 export function MyHabi({ state = "idle", full = false, still, point, width }: { state?: HabiState; full?: boolean; still?: boolean; point?: TourPoint; width: number }) {
-  const { look } = useMyHabi(useStore().profile?.userId);
+  // By the session's account while the CRM has not answered: without internet, the last look and name known.
+  const { look } = useMyHabi(useAccountId());
   const joy = useHabiJoy();
   return <Habi look={look} state={joy && !point ? "ok" : state} full={full} still={still} point={point} width={width} />;
 }

@@ -59,7 +59,7 @@ export function rememberServerHabi(userId: string, server: ServerHabi): void {
 /** Shown at once, before the CRM answers; `here` marks an answer that did not reach it. */
 export function rememberHabiSave(userId: string, save: HabiSave, here = false): void {
   const next = habiAfterSave(save, readHabi(saved.raw, userId));
-  keep(writeHabi(userId, next.look, next.asked, here));
+  keep(writeHabi(userId, next.look, next.asked, here, next.named ? next.name : undefined));
 }
 
 /** Puts back what was shown before a save that failed. */

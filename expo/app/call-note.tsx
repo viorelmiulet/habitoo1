@@ -17,6 +17,8 @@ import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { type CallEntity, problemText, useStore } from "@/lib/store";
 import { space, useThemeColors } from "@/lib/theme";
+import { HABI_TEXT, habiCallNoteIntro } from "@/lib/habi-texts";
+import { useHabiNamed } from "@/lib/use-habi-name";
 
 type Params = { kind?: string; id?: string; name?: string };
 const NEW = "new";
@@ -28,6 +30,7 @@ const NEW = "new";
 export default function CallNoteScreen() {
   const params = useLocalSearchParams<Params>();
   const store = useStore();
+  const named = useHabiNamed();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -120,7 +123,7 @@ export default function CallNoteScreen() {
       ) : (
         <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[readable, { padding: space.margin, paddingBottom: insets.bottom + space.group, gap: space.item }]}>
           <Text variant="caption" className="text-[15px] leading-[20px]">
-            Scrie sau dictează ce ați vorbit{who}. Habi propune activitatea, pasul următor și cererea; nimic nu se salvează fără tine.
+            {named(habiCallNoteIntro(who))}
           </Text>
           <Input
             value={text}
@@ -140,12 +143,12 @@ export default function CallNoteScreen() {
             </Text>
           ) : null}
           <Button variant={note ? "ghost" : "default"} className="min-h-[52px]" disabled={busy !== null || text.trim().length < CALL_NOTE_MIN} onPress={analyze}>
-            {busy === "analyze" ? "Habi citește notița…" : `${note ? "Analizează din nou" : "Analizează notița"} · ${creditsWord(ai.callNoteCost)}`}
+            {busy === "analyze" ? named(HABI_TEXT.callNoteBusy) : `${note ? "Analizează din nou" : "Analizează notița"} · ${creditsWord(ai.callNoteCost)}`}
           </Button>
           <Text variant="caption">{creditsLine(ai)}</Text>
 
           {busy === "analyze" && !note ? <View className="h-[160px] rounded-card bg-muted" accessibilityLabel="Se analizează notița" /> : null}
-          {empty ? <Text className="font-m">Habi nu a găsit nimic de propus în notiță. Adaugă detalii și analizează din nou.</Text> : null}
+          {empty ? <Text className="font-m">{named(HABI_TEXT.callNoteEmpty)}</Text> : null}
 
           {note?.activity ? (
             <>

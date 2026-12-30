@@ -61,7 +61,7 @@ def portals():
     return json.loads(made.replace(f"{APP}{ROOT}/src/", f"{APP}/src/"))
 MOCK = {
     "/api/public/version": lambda q: {"allowed": True, "updateAvailable": False},
-    "/api/public/mobile/me": lambda q: {"userId": ID(1), "name": "Ana Exemplu", "email": "ana@example.com", "agencyName": "Agenția Exemplu", "isAdmin": False, "isPlatformAdmin": False, "hasAgency": True, "habi": {"m": "classic", "c": "gold", "f": "dark", "asked": True}},
+    "/api/public/mobile/me": lambda q: {"userId": ID(1), "name": "Ana Exemplu", "email": "ana@example.com", "agencyName": "Agenția Exemplu", "isAdmin": False, "isPlatformAdmin": False, "hasAgency": True, "habi": {"m": "cls", "c": "aur", "f": "d", "asked": True, "name": "Habi"}},
     "/api/public/mobile/inbox-counts": lambda q: {"notifications": 6, "whatsapp": 0, "whatsappConnected": False, "newLeads": 2, "oldestNewLeadAt": None, "newMatches": 0, "toSign": 1},
     "/api/public/mobile/activities": lambda q: {"activities": [a for a in ACTIVITIES if not q.get("from") or q["from"] <= a["at"][:10] + "T23" and a["at"][:10] <= q.get("to", "9")], "hasMore": False},
     f"/api/public/mobile/properties/{ID(101)}/portals": lambda q: portals(),
@@ -71,6 +71,8 @@ MOCK = {
     "/api/public/mobile/properties": lambda q: {"properties": [], "hasMore": False},
     "/api/public/mobile/viewings": lambda q: {"viewings": []},
 }
+
+HABI_KEPT = {"u": ID(1), "m": "cls", "c": "aur", "f": "d", "n": "Habi", "asked": True}
 
 # ---------- ce nu are voie să apară ----------
 FORBIDDEN_TEXT = ["Reîncearcă", "Încearcă din nou", "Alege-ți asistentul", "Vrei un tur?", "Prima dată aici?", "Turul cu Habi", "nu s-a încărcat", "nu a putut fi", "Nu am putut", "Nu am găsit", "Sesiunea a expirat", "A apărut o eroare", "Eroare", "Se încarcă"]
@@ -133,6 +135,9 @@ async def open_screen(browser, key, width, height, scale):
     name, _title, path, data, theme, step, ready = SHOTS[key]
     ctx = await browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=scale, color_scheme=theme, locale="ro-RO", timezone_id="Europe/Bucharest", reduced_motion="reduce")
     init = f"localStorage.setItem('habitoo.appearance', '{theme}');"
+    # Alegerea asistentului, așa cum o ține telefonul după ce a vorbit cu CRM-ul: Habi standard, cu numele „Habi”.
+    # Cu ea, „Asistentul meu” arată și secțiunea „Numele” (NU2), ca în aplicația reală.
+    init += f"localStorage.setItem('habitoo.habi', {json.dumps(json.dumps(HABI_KEPT))});"
     if data == "mock": init += f"localStorage.setItem({json.dumps(session_key())}, {json.dumps(json.dumps(SESSION))});"
     await ctx.add_init_script(init)
     page = await ctx.new_page(); await page.clock.set_fixed_time(NOW)

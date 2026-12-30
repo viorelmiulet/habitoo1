@@ -1,14 +1,14 @@
 import { usePathname } from "expo-router";
-import { useEffect, useState } from "react";
-import { BackHandler, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, type ScrollViewInstance, StyleSheet, type TextInputInstance, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Habi } from "@/components/app/Habi";
-import { HabiButton, HabiPicker } from "@/components/app/HabiPicker";
+import { HabiButton, HabiNameField, HabiPicker } from "@/components/app/HabiPicker";
 import { Text } from "@/components/ui/Text";
 import { ToastLift, useToast } from "@/components/ui/Toast";
-import { HABI_CHOOSE_HINT, HABI_CHOOSE_LATER, HABI_CHOOSE_RANDOM, HABI_CHOOSE_TITLE, HABI_CHOOSE_YES, HABI_SAVE_ERROR, HABI_SAYS, HABI_STANDARD, type HabiLook, type HabiState, mustChooseHabi, randomHabiLook } from "@/lib/habi-look";
-import { celebrateHabi, useLaunch, useMyHabi } from "@/lib/habi-look-store";
+import { checkHabiName, HABI_CHOOSE_HINT, HABI_CHOOSE_HINT_NAMED, HABI_CHOOSE_LATER, HABI_CHOOSE_RANDOM, HABI_CHOOSE_TITLE, HABI_CHOOSE_YES, HABI_SAVE_ERROR, HABI_DEFAULT_NAME, HABI_SAYS, HABI_STANDARD, habiChooseSay, type HabiLook, type HabiState, mustChooseHabi, randomHabiLook } from "@/lib/habi-look";
+import { celebrateHabi, myHabi, useLaunch, useMyHabi } from "@/lib/habi-look-store";
 import { READABLE_WIDTH } from "@/lib/layout";
 import { useRemindersWanted } from "@/lib/reminders-store";
 import { useStore } from "@/lib/store";
@@ -19,7 +19,8 @@ const SIDE = 16;
 /**
  * „Alege-ți asistentul”, once per account, in front of Acasă: the rule is `mustChooseHabi` (lib/habi-look.ts). Once
  * it is on screen it stays until answered; every way out (a choice, „Îl aleg mai târziu”, the back button, a save
- * that fails) leads to Acasă and it is not asked again.
+ * that fails) leads to Acasă and it is not asked again. Where the CRM knows about names, „Numele” is its first section:
+ * a name that does not pass the rules is not saved, its message stands under the field and the field gets the focus.
  */
 export function ChooseHabiGate({ signedIn }: { signedIn: boolean }) {
   const store = useStore();
@@ -77,7 +78,16 @@ function ChooseHabi({ onDone }: { onDone: () => void }) {
   const width = Math.min(windowWidth, READABLE_WIDTH) - SIDE * 2;
   const [look, setLook] = useState<HabiLook>(HABI_STANDARD);
   const [state, setState] = useState<HabiState>("hi");
+  // Whether a name can be chosen is settled when the screen opens; „Surprinde-mă” and „Îl aleg mai târziu” leave it alone.
+  const [named] = useState(() => myHabi(store.profile?.userId).named);
+  const [name, setName] = useState<string>(HABI_DEFAULT_NAME);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const field = useRef<TextInputInstance>(null);
+  const fieldTop = useRef(0);
   const { saveHabi } = store;
+  // The field stands under the robot: brought to the top of what the keyboard leaves free.
+  const showField = () => setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, fieldTop.current - 12), animated: true }), 250);
 
   const later = () => {
     onDone();
@@ -85,9 +95,16 @@ function ChooseHabi({ onDone }: { onDone: () => void }) {
     saveHabi({ kind: "later" }, true).catch(() => undefined);
   };
   const yes = () => {
+    const check = named ? checkHabiName(name) : null;
+    if (check && !check.ok) {
+      setNameError(check.error);
+      field.current?.focus();
+      showField();
+      return;
+    }
     onDone();
     celebrateHabi();
-    saveHabi({ kind: "look", look, first: true }, true).catch(() => toast.error(HABI_SAVE_ERROR));
+    saveHabi({ kind: "look", look, first: true, ...(check ? { name: check.name } : {}) }, true).catch(() => toast.error(HABI_SAVE_ERROR));
   };
 
   useEffect(() => {
@@ -100,19 +117,33 @@ function ChooseHabi({ onDone }: { onDone: () => void }) {
   }, []);
 
   return (
-    <View accessibilityViewIsModal style={StyleSheet.absoluteFill} className="bg-background">
-      <ScrollView contentContainerStyle={{ paddingTop: Math.max(22, insets.top + 12), paddingHorizontal: SIDE, paddingBottom: 24, alignItems: "center" }}>
+    <KeyboardAvoidingView accessibilityViewIsModal behavior={Platform.OS === "ios" ? "padding" : "height"} style={[StyleSheet.absoluteFill, { flex: 1 }]} className="bg-background">
+      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: Math.max(22, insets.top + 12), paddingHorizontal: SIDE, paddingBottom: 24, alignItems: "center" }}>
         <View style={{ width }}>
           <View className="items-center gap-[26px]">
             <Habi look={look} state={state} width={170} />
             <View className="rounded-[22px] bg-card px-[24px] py-[16px]">
-              <Text className="text-center font-ms text-[19px] leading-[25.65px] text-foreground">{HABI_SAYS}</Text>
+              <Text className="text-center font-ms text-[19px] leading-[25.65px] text-foreground">{named ? habiChooseSay(name) : HABI_SAYS}</Text>
             </View>
           </View>
           <Text accessibilityRole="header" className="mt-[20px] font-mx tracking-[-0.7px] text-[28px] leading-[30.8px] text-foreground">
             {HABI_CHOOSE_TITLE}
           </Text>
-          <Text className="mb-[26px] mt-[10px] font-m text-[16px] leading-[23.2px] text-muted-foreground">{HABI_CHOOSE_HINT}</Text>
+          <Text className="mb-[26px] mt-[10px] font-m text-[16px] leading-[23.2px] text-muted-foreground">{named ? HABI_CHOOSE_HINT_NAMED : HABI_CHOOSE_HINT}</Text>
+          {named ? (
+            <View onLayout={(event) => (fieldTop.current = event.nativeEvent.layout.y)}>
+              <HabiNameField
+                value={name}
+                error={nameError}
+                inputRef={field}
+                onFocus={showField}
+                onChange={(next) => {
+                  setName(next);
+                  setNameError(null);
+                }}
+              />
+            </View>
+          ) : null}
           <HabiPicker
             look={look}
             width={width}
@@ -144,6 +175,6 @@ function ChooseHabi({ onDone }: { onDone: () => void }) {
           </HabiButton>
         </View>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

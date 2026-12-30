@@ -23,6 +23,7 @@ import { BAR_ITEMS } from "@/lib/tabs";
 import { brand, useAppColorScheme, useChrome, useThemeColors } from "@/lib/theme";
 import { useWorkspace } from "@/lib/use-workspace";
 import { cn } from "@/lib/utils";
+import { useHabiNamed } from "@/lib/use-habi-name";
 
 // „Turul cu Habi” on the phone, as the approved model draws its „Telefon” variant (docs/model-tur.md): the first
 // screen with the five parts, the highlight around an icon, the account's own Habi under it pointing up, or above the
@@ -148,6 +149,7 @@ type Shown = { part: number; step: number; box: TourBox };
 function TourLayer({ parts, done, firstName, canAsk, onPartSeen, onLater }: { parts: TourPart[]; done: ReadonlySet<TourPartId>; firstName: string; canAsk: boolean; onPartSeen: (part: TourPartId) => void; onLater: () => void }) {
   const tour = useTour();
   const insets = useSafeAreaInsets();
+  const named = useHabiNamed();
   const reduceMotion = useReduceMotion();
   const paint = TOUR_PAINT[useAppColorScheme() === "dark" ? "dark" : "light"];
   const colors = useThemeColors();
@@ -326,7 +328,7 @@ function TourLayer({ parts, done, firstName, canAsk, onPartSeen, onLater }: { pa
   const said = tour.view === "break" && part ? (() => {
     const after = parts[tour.part + 1];
     return after ? tourSaid(tourCopy.partDone(part.title), tourCopy.partNext(after.title, after.steps.length)) : "";
-  })() : tour.view === "step" && shownStep && shown?.part === tour.part && shown.step === tour.step ? tourSaid(shownStep.title, shownStep.text) : "";
+  })() : tour.view === "step" && shownStep && shown?.part === tour.part && shown.step === tour.step ? tourSaid(named(shownStep.title), shownStep.text) : "";
   useEffect(() => {
     if (said) AccessibilityInfo.announceForAccessibility(said);
   }, [said]);
@@ -407,7 +409,7 @@ function TourLayer({ parts, done, firstName, canAsk, onPartSeen, onLater }: { pa
                       <Text className="font-m text-[14px] leading-[19px] text-muted-foreground">{parts[shown.part]?.title}</Text>
                       <Pips at={shown.step} of={parts[shown.part]?.steps.length ?? 0} gold={brand.brass} />
                     </View>
-                    <Title>{shownStep.title}</Title>
+                    <Title>{named(shownStep.title)}</Title>
                     <Body>{shownStep.text}</Body>
                     <Row>
                       {shown.part > 0 || shown.step > 0 ? (
@@ -421,7 +423,7 @@ function TourLayer({ parts, done, firstName, canAsk, onPartSeen, onLater }: { pa
                       {canAsk ? (
                         <Pressable
                           accessibilityRole="button"
-                          onPress={() => router.push({ pathname: "/habi", params: { home: "1", tour: shownStep.title } })}
+                          onPress={() => router.push({ pathname: "/habi", params: { home: "1", tour: named(shownStep.title) } })}
                           className="min-h-[44px] justify-center px-[8px] active:opacity-70"
                         >
                           <Text className="font-ms text-[16px] leading-[22px] text-brass-text">{tourCopy.ask}</Text>

@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 
-import type { HabiSave } from "./habi-look";
+import { type HabiSave, habiSaveRequest, readHabi } from "./habi-look";
 import { forgetHabi, habiRaw, rememberHabiSave, rememberServerHabi, restoreHabi } from "./habi-look-store";
 import type { TourServer } from "./habi-tour";
 import { forgetTour } from "./habi-tour-store";
@@ -563,6 +563,15 @@ export type CallEntity = { kind: "contact" | "lead"; id: string };
 export type ActivityFilter = { from?: string; to?: string; status?: ActivityStatus; mine?: boolean; newestFirst?: boolean; offset?: number };
 
 const StoreContext = createContext<Store | null>(null);
+/** The signed-in account, known from the session before the CRM answers and when it cannot (no internet). */
+const AccountContext = createContext<string | null>(null);
+
+/** The account whose things are kept on this phone: the profile's once the CRM answered, else the session's. */
+export function useAccountId(): string | null {
+  const store = useContext(StoreContext);
+  const session = useContext(AccountContext);
+  return store?.profile?.userId ?? session;
+}
 
 const NO_FILTER: PropertyFilter = { q: "", deal: null };
 
@@ -966,11 +975,12 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     async (save: HabiSave, first = false) => {
       if (!habiUser) throw new Error("no profile");
       const before = habiRaw();
+      const { named } = readHabi(before, habiUser);
       // Shown at once; the CRM's answer follows.
       rememberHabiSave(habiUser, save);
       if (isSampleData()) return;
       try {
-        const answer = await saveMobileHabiLook(save.kind === "look" ? { kind: "look", m: save.look.m, c: save.look.c, f: save.look.f, first: save.first } : { kind: save.kind });
+        const answer = await saveMobileHabiLook(habiSaveRequest(save, named));
         rememberServerHabi(habiUser, answer);
       } catch (error) {
         restoreHabi(before);
@@ -2201,7 +2211,11 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchCommissions, fetchCommission, fetchCommissionForm, saveCommission, setCommissionStatus, fetchCommissionReport, fetchGoals, saveGoal, fetchTeam, fetchTeamMember, setTeamMemberActive, inviteAgent, fetchAgencySettings, saveAgencySettings, fetchTickets, fetchPlatformHome, fetchPlatformRegistrations, fetchPlatformRegistration, decidePlatformRegistration, fetchPlatformSubscriptions, decidePlatformSubscription, fetchTicket, createTicket, replyTicket, fetchReports, fetchStudio, startStudio, refreshStudioItem, deleteStudioItem, fetchFloorPlans, startFloorPlan, fetchFloorPlan, deleteFloorPlan, fetchClips, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, streamHabi, stopHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, inboxReady, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, saveHabi, fetchHabiTour, markHabiTour, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
-  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+  return (
+    <AccountContext.Provider value={userId}>
+      <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
+    </AccountContext.Provider>
+  );
 }
 
 export function useStore(): Store {

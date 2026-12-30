@@ -16,6 +16,8 @@ import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { problemText, useStore } from "@/lib/store";
 import { space, useThemeColors } from "@/lib/theme";
+import { HABI_TEXT, habiAutofillPhotos } from "@/lib/habi-texts";
+import { useHabiNamed } from "@/lib/use-habi-name";
 
 /**
  * „Anunț din poze și voce”: Habi proposes values for the listing's empty fields from its saved photos and from
@@ -24,6 +26,7 @@ import { space, useThemeColors } from "@/lib/theme";
 export default function PropertyAutofillScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const store = useStore();
+  const named = useHabiNamed();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -98,7 +101,7 @@ export default function PropertyAutofillScreen() {
       ) : (
         <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[readable, { padding: space.margin, paddingBottom: insets.bottom + space.group, gap: space.item }]}>
           <Text variant="caption" className="text-[15px] leading-[20px]">
-            Spune sau scrie ce știi despre proprietate. Habi propune valori doar pentru câmpurile goale; în anunț ajunge numai ce bifezi și salvezi.
+            {named(HABI_TEXT.autofillIntro)}
           </Text>
           <Input
             value={text}
@@ -119,7 +122,7 @@ export default function PropertyAutofillScreen() {
             </Text>
           ) : null}
           <Button variant={proposal ? "ghost" : "default"} className="min-h-[52px]" disabled={busy !== null || (!withPhotos && !text.trim())} onPress={propose}>
-            {busy === "propose" ? "Habi citește anunțul…" : `${proposal ? "Cere din nou propuneri" : "Propune valori"} · ${creditsWord(ai.autofillCost)}`}
+            {busy === "propose" ? named(HABI_TEXT.autofillBusy) : `${proposal ? "Cere din nou propuneri" : "Propune valori"} · ${creditsWord(ai.autofillCost)}`}
           </Button>
           <Text variant="caption">{creditsLine(ai)}</Text>
 
@@ -128,7 +131,7 @@ export default function PropertyAutofillScreen() {
           {proposal ? (
             <>
               <Text variant="caption" className="text-[15px] leading-[20px]">
-                {proposal.photosUsed > 0 ? `Habi s-a uitat la ${proposal.photosUsed === 1 ? "o poză" : `${proposal.photosUsed} poze`}.` : "Habi a lucrat fără poze."}
+                {proposal.photosUsed > 0 ? named(habiAutofillPhotos(proposal.photosUsed)) : named(HABI_TEXT.autofillNoPhotos)}
               </Text>
               {nothing ? <Text className="font-m">Nicio valoare nouă de propus. Adaugă mai multe detalii și cere din nou.</Text> : null}
 

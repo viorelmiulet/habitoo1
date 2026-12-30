@@ -1,9 +1,11 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { Pressable, View } from "react-native";
+import type { Ref } from "react";
+import { Keyboard, Pressable, type TextInputInstance, View } from "react-native";
 
 import { Habi } from "@/components/app/Habi";
+import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { HABI_COLOR_KEYS, HABI_COLORS, HABI_FACE_KEYS, HABI_FACES, HABI_MODEL_KEYS, HABI_MODELS, type HabiLook } from "@/lib/habi-look";
+import { HABI_COLOR_KEYS, HABI_COLORS, HABI_FACE_KEYS, HABI_FACES, HABI_MODEL_KEYS, HABI_MODELS, HABI_NAME_HEADING, HABI_NAME_MAX, HABI_NAME_SUGGESTIONS, type HabiLook, habiNameOr } from "@/lib/habi-look";
 import { ICON_GRADIENT } from "@/lib/home-icons";
 import { brand, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -18,6 +20,66 @@ function Heading({ children, first }: { children: string; first?: boolean }) {
     <Text accessibilityRole="header" className={cn("mb-[12px] font-mx text-[17px] leading-[24px] text-foreground", first ? "mt-0" : "mt-[26px]")}>
       {children}
     </Text>
+  );
+}
+
+/**
+ * „Numele”, the first section of „Alege-ți asistentul” and „Asistentul meu”: the field and the four suggestions. The
+ * rules are `checkHabiName`'s; the screen checks at saving and passes the message, which stands under the field.
+ * „Gata” on the keyboard closes it. Rendered only where the CRM knows about names.
+ */
+export function HabiNameField({ value, onChange, error, disabled, inputRef, onFocus }: { value: string; onChange: (next: string) => void; error: string | null; disabled?: boolean; inputRef?: Ref<TextInputInstance>; onFocus?: () => void }) {
+  const colors = useThemeColors();
+  const chosen = habiNameOr(value);
+  return (
+    <View className="mb-[26px]">
+      <Heading first>{HABI_NAME_HEADING}</Heading>
+      <Input
+        ref={inputRef}
+        testID="habi-name"
+        value={value}
+        onChangeText={onChange}
+        onFocus={onFocus}
+        editable={!disabled}
+        // Room to type one too many, so the message says why; the rule itself is checked at saving.
+        maxLength={HABI_NAME_MAX * 2}
+        autoCapitalize="words"
+        autoCorrect={false}
+        autoComplete="off"
+        returnKeyType="done"
+        submitBehavior="blurAndSubmit"
+        onSubmitEditing={() => Keyboard.dismiss()}
+        accessibilityLabel={HABI_NAME_HEADING}
+        accessibilityHint={error ?? undefined}
+        aria-invalid={error ? true : undefined}
+        className="min-h-[50px] rounded-[16px] border-[2px] bg-card px-[16px] py-[11px] font-ms text-[17px] leading-[23px]"
+        style={{ borderColor: error ? colors.destructive : "transparent" }}
+      />
+      {error ? (
+        <Text testID="habi-name-error" accessibilityRole="alert" accessibilityLiveRegion="polite" className="mt-[8px] font-ms text-[15px] leading-[21px] text-destructive">
+          {error}
+        </Text>
+      ) : null}
+      <View accessibilityLabel="Sugestii de nume" className="mt-[12px] flex-row flex-wrap gap-[8px]">
+        {HABI_NAME_SUGGESTIONS.map((name) => {
+          const on = name === chosen && value.trim() === name;
+          return (
+            <Pressable
+              key={name}
+              accessibilityRole="button"
+              accessibilityLabel={name}
+              accessibilityState={{ selected: on, disabled }}
+              disabled={disabled}
+              onPress={() => onChange(name)}
+              className={cn("min-h-[44px] min-w-[44px] items-center justify-center rounded-[14px] border-[2px] px-[16px] active:opacity-80", on ? "bg-secondary" : "bg-card")}
+              style={{ borderColor: on ? brand.brass : "transparent" }}
+            >
+              <Text className="font-ms text-[15px] leading-[21px] text-foreground">{name}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 

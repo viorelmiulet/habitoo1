@@ -57,11 +57,13 @@ import { space, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { tourCopy, tourQuestion } from "@/lib/habi-tour";
 import { roLabel } from "@/lib/words";
+import { HABI_FIXED, HABI_TEXT, habiNamedFixed } from "@/lib/habi-texts";
+import { useHabiNamed } from "@/lib/use-habi-name";
 
 /** `tour` is the option „Turul cu Habi” stood at when „Am o întrebare” opened this conversation. */
 type Params = { propertyId?: string; leadId?: string; contactId?: string; home?: string; tour?: string };
 
-const NO_ANSWER = "Habi nu a putut răspunde. Verifică internetul și încearcă din nou.";
+const NO_ANSWER = HABI_TEXT.noAnswer;
 
 /**
  * Habi – asistentul AI as a conversation, with the site's own rules: it answers from the agent's data and,
@@ -70,6 +72,8 @@ const NO_ANSWER = "Habi nu a putut răspunde. Verifică internetul și încearc�
 export default function HabiScreen() {
   const params = useLocalSearchParams<Params>();
   const store = useStore();
+  const named = useHabiNamed();
+  const fixed = (text: string) => habiNamedFixed(text, HABI_FIXED, named(HABI_TEXT.speaker));
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const context = useMemo(
@@ -131,7 +135,7 @@ export default function HabiScreen() {
         setFailed(
           problemText(
             error,
-            "Habi nu a putut fi deschis. Verifică internetul și încearcă din nou.",
+            HABI_TEXT.notOpened,
           ),
         ),
       );
@@ -305,8 +309,8 @@ export default function HabiScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       className="bg-background"
     >
-      <TopBar icon="habi" title="Habi – asistentul AI" compact={compact}>
-        <TopBarTitle>Habi – asistentul AI</TopBarTitle>
+      <TopBar icon="habi" title={named(HABI_TEXT.full)} compact={compact}>
+        <TopBarTitle>{named(HABI_TEXT.full)}</TopBarTitle>
         {start?.enabled ? (
           history ? (
             <TopBarButton
@@ -323,12 +327,12 @@ export default function HabiScreen() {
         ) : null}
       </TopBar>
       {failed ? (
-        <LoadError message={failed} onRetry={load} />
+        <LoadError message={named(failed)} onRetry={load} />
       ) : !start ? (
         <SkeletonRows className="mt-inset" count={4} />
       ) : !start.enabled ? (
         <Empty
-          title="Habi nu este pornit"
+          title={named(HABI_TEXT.off)}
           description={start.message ?? "Administratorul agenției îl poate porni de pe site."}
           action={{ label: "Înapoi", onPress: () => router.back() }}
         />
@@ -381,8 +385,8 @@ export default function HabiScreen() {
               history.waiting.length === 0 ? (
                 <Empty
                   title="Nicio conversație încă"
-                  description="Conversațiile tale cu Habi apar aici."
-                  action={{ label: "Scrie-i lui Habi", onPress: () => setHistory(null) }}
+                  description={named(HABI_TEXT.historyEmpty)}
+                  action={{ label: named(HABI_TEXT.write), onPress: () => setHistory(null) }}
                 />
               ) : undefined
             }
@@ -390,13 +394,13 @@ export default function HabiScreen() {
             renderItem={({ item }) => (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Deschide conversația ${item.title}`}
+                accessibilityLabel={`Deschide conversația ${fixed(item.title)}`}
                 disabled={busy === "open"}
                 className="min-h-[52px] justify-center bg-card px-inset py-stack active:bg-secondary"
                 onPress={() => openConversation(item.id)}
               >
                 <Text className="font-ms" numberOfLines={2}>
-                  {item.title}
+                  {fixed(item.title)}
                 </Text>
                 <Text variant="caption">{dayAndMonth(new Date(item.updatedAt))}</Text>
               </Pressable>
@@ -443,12 +447,12 @@ export default function HabiScreen() {
                     <View
                       testID="habi-status"
                       accessible
-                      accessibilityLabel={live.status}
+                      accessibilityLabel={named(live.status)}
                       className="flex-row items-center gap-[8px]"
                     >
                       <MyHabi state="think" width={48} />
                       <Text variant="caption" className="flex-1 text-[15px] leading-[20px]">
-                        {live.status}
+                        {named(live.status)}
                       </Text>
                     </View>
                   ) : null}
@@ -551,9 +555,9 @@ export default function HabiScreen() {
                   onChangeText={setText}
                   multiline
                   maxLength={HABI_MAX_TEXT}
-                  placeholder="Scrie-i lui Habi…"
+                  placeholder={named(HABI_TEXT.field)}
                   placeholderTextColor={colors.mutedForeground}
-                  accessibilityLabel="Mesaj pentru Habi"
+                  accessibilityLabel={named(HABI_TEXT.fieldSaid)}
                   onFocus={() => setFocused(true)}
                   onBlur={() => setFocused(false)}
                   className="max-h-[132px] flex-1"
@@ -601,11 +605,14 @@ function Separator() {
 }
 
 function Bubble({ message }: { message: HabiMessage }) {
+  const named = useHabiNamed();
+  // The model's answer and the agent's own words are never touched: only what the app or the CRM wrote in their place.
+  const content = message.mine ? message.content : message.failed ? named(message.content) : habiNamedFixed(message.content, HABI_FIXED, named(HABI_TEXT.speaker));
   return (
     <View className={cn("flex-row", message.mine ? "justify-end" : "justify-start")}>
       <View
         accessible={!message.copyable}
-        accessibilityLabel={`${message.mine ? "Tu" : "Habi"}: ${message.content}`}
+        accessibilityLabel={`${message.mine ? "Tu" : named(HABI_TEXT.speaker)}: ${content}`}
         className={cn(
           "max-w-[88%] rounded-card px-item py-stack",
           message.mine ? "bg-brass/20" : "bg-card",
@@ -616,7 +623,7 @@ function Bubble({ message }: { message: HabiMessage }) {
           selectable
           className={cn("font-m text-[17px] leading-[24px]", message.failed && "text-destructive")}
         >
-          {message.content}
+          {content}
         </Text>
         {message.warnings.map((warning) => (
           <Text key={warning} variant="caption" className="mt-inline">

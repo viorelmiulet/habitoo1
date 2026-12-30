@@ -27,6 +27,7 @@ import { HABI_MINE, habiLookName } from "@/lib/habi-look";
 import { tourCopy, tourForAccount } from "@/lib/habi-tour";
 import { askForTour } from "@/lib/habi-tour-store";
 import { useMyHabi } from "@/lib/habi-look-store";
+import { useHabiNamed } from "@/lib/use-habi-name";
 
 /** A small name above a group, as the model writes them. */
 function GroupLabel({ children }: { children: string }) {
@@ -57,6 +58,7 @@ export default function AccountScreen() {
   };
   // „Asistentul meu”: for an agency account, once the CRM has told the phone about the choice.
   const habi = useMyHabi(profile?.userId);
+  const named = useHabiNamed();
   const native = Platform.OS === "ios" || Platform.OS === "android";
   const reminders = remindersPlate(remindersView({ wanted: useRemindersWanted(), native, permission: useReminderPermission() }), native);
 
@@ -133,7 +135,7 @@ export default function AccountScreen() {
                 {/* Acasă comes back in front, and the tour opens on it. */}
                 <SettingRow
                   icon="sparkles"
-                  label={tourCopy.menu}
+                  label={named(tourCopy.menu)}
                   onPress={() => {
                     askForTour();
                     router.dismissTo("/");

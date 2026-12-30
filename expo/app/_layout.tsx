@@ -31,6 +31,7 @@ import { FONT_WAIT_MS, fontsSettled } from "../lib/font-gate";
 import { useHabiReady } from "../lib/habi-look-store";
 import { font, fontFiles, navigationThemes, useAppColorScheme, useThemeColors } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
+import { HABI_TEXT } from "@/lib/habi-texts";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
 declare const document: {
@@ -159,7 +160,7 @@ export default function RootLayout() {
                         <Stack.Screen name="property-text" options={{ headerShown: true, title: "Titlu și descriere" }} />
                         <Stack.Screen name="property-check" options={{ headerShown: true, title: "Verificarea anunțului" }} />
                         <Stack.Screen name="property-autofill" options={{ headerShown: true, title: "Anunț din poze și voce" }} />
-                        <Stack.Screen name="habi" options={{ title: "Habi – asistentul AI" }} />
+                        <Stack.Screen name="habi" options={{ title: HABI_TEXT.full }} />
                         <Stack.Screen name="call-note" options={{ headerShown: true, title: "Notiță de apel" }} />
                         <Stack.Screen name="notifications" options={{ title: "Notificări" }} />
                         <Stack.Screen name="today" options={{ title: "Astăzi" }} />

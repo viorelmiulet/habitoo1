@@ -49,7 +49,7 @@ describe("ales pe web, apoi deschis pe telefon și invers", () => {
   test("alegerea făcută pe site apare pe telefon și nu mai e cerută", () => {
     const raw = afterProfile(null, ANA, { m: "pis", c: "vio", f: "l", asked: true });
     const habi = readHabi(raw, ANA);
-    expect(habi).toEqual({ look: { m: "pis", c: "vio", f: "l" }, asked: true, known: true });
+    expect(habi).toEqual({ look: { m: "pis", c: "vio", f: "l" }, name: "Habi", named: false, asked: true, known: true });
     expect(onHome(habi)).toBe(false);
   });
 
@@ -71,7 +71,7 @@ describe("ales pe web, apoi deschis pe telefon și invers", () => {
 
   test("„Îl aleg mai târziu” păstrează standardul și nu mai întreabă", () => {
     const later = habiAfterSave({ kind: "later" }, readHabi(afterProfile(null, ANA, { m: "cls", c: "aur", f: "d", asked: false }), ANA));
-    expect(later).toEqual({ look: HABI_STANDARD, asked: true, known: true });
+    expect(later).toEqual({ look: HABI_STANDARD, name: "Habi", named: false, asked: true, known: true });
     expect(habiAfterSave({ kind: "standard" }, { look: { m: "pis", c: "vio", f: "l" }, asked: true, known: true }).look).toEqual(HABI_STANDARD);
   });
 });
@@ -95,7 +95,7 @@ describe("server vechi și valori necunoscute", () => {
     expect(habiLookOr({ m: "cls", c: "curcubeu", f: "d" })).toEqual(HABI_STANDARD);
     expect(habiLookOr({ m: "cls", c: "aur", f: "__unknown__" })).toEqual(HABI_STANDARD);
     expect(habiLookOr(null)).toEqual(HABI_STANDARD);
-    expect(readHabi(afterProfile(null, ANA, { m: "dragon", c: "aur", f: "d", asked: true }), ANA)).toEqual({ look: HABI_STANDARD, asked: true, known: true });
+    expect(readHabi(afterProfile(null, ANA, { m: "dragon", c: "aur", f: "d", asked: true }), ANA)).toEqual({ look: HABI_STANDARD, name: "Habi", named: false, asked: true, known: true });
     expect(readHabi("{stricat", ANA)).toEqual(HABI_UNKNOWN);
     expect(readHabi(JSON.stringify({ u: ANA, m: 7, c: null }), ANA).look).toEqual(HABI_STANDARD);
   });
@@ -139,7 +139,7 @@ describe("deconectare și alt cont pe același telefon", () => {
     expect(readHabi(ana, BOGDAN)).toEqual(HABI_UNKNOWN);
     expect(readHabi(ana, null)).toEqual(HABI_UNKNOWN);
     const bogdan = afterProfile(ana, BOGDAN, { m: "cls", c: "aur", f: "d", asked: false });
-    expect(readHabi(bogdan, BOGDAN)).toEqual({ look: HABI_STANDARD, asked: false, known: true });
+    expect(readHabi(bogdan, BOGDAN)).toEqual({ look: HABI_STANDARD, name: "Habi", named: false, asked: false, known: true });
     expect(readHabi(bogdan, ANA)).toEqual(HABI_UNKNOWN);
   });
 

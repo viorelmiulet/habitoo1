@@ -23,10 +23,13 @@ import { price } from "@/lib/schedule";
 import { call } from "@/lib/screen";
 import { problemText, useStore } from "@/lib/store";
 import { space, useThemeColors } from "@/lib/theme";
+import { HABI_TEXT } from "@/lib/habi-texts";
+import { useHabiNamed } from "@/lib/use-habi-name";
 
 export default function PropertyScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const store = useStore();
+  const named = useHabiNamed();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -164,7 +167,7 @@ export default function PropertyScreen() {
           <NavRow label="Titlu și descriere" detail="Scrie cu AI" onPress={() => router.push({ pathname: "/property-text", params: { id: property.id } })} />
           <NavRow label="Verificarea anunțului" detail="Notă și sugestii" onPress={() => router.push({ pathname: "/property-check", params: { id: property.id } })} />
           <NavRow label="Anunț din poze și voce" detail="Completează cu AI" onPress={() => router.push({ pathname: "/property-autofill", params: { id: property.id } })} />
-          <NavRow label="Întreabă-l pe Habi" onPress={() => router.push({ pathname: "/habi", params: { propertyId: property.id } })} />
+          <NavRow label={named(HABI_TEXT.ask)} onPress={() => router.push({ pathname: "/habi", params: { propertyId: property.id } })} />
           <NavRow
             label="Poze"
             detail={detail ? (detail.photoUrls.length === 0 ? "Nicio poză" : detail.photoUrls.length === 1 ? "O poză" : `${detail.photoUrls.length} poze`) : null}

@@ -14,6 +14,8 @@ import { problemText, useStore } from "@/lib/store";
 import { useWaitingTones } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { WHATSAPP_NOT_OPENED, whatsappNumber } from "@/lib/whatsapp";
+import { HABI_TEXT } from "@/lib/habi-texts";
+import { useHabiNamed } from "@/lib/use-habi-name";
 
 const SOURCES: { value: "lead" | "note"; label: string }[] = [
   { value: "lead", label: "Ultimul mesaj" },
@@ -27,6 +29,7 @@ const SOURCES: { value: "lead" | "note"; label: string }[] = [
  */
 export function LeadAiSection({ leadId, name, phone }: { leadId: string; name: string; phone: string | null }) {
   const store = useStore();
+  const named = useHabiNamed();
   const toast = useToast();
   const { fetchAiOverview, fetchLeadAi } = store;
   const [ai, setAi] = useState<AiOverview | null>(null);
@@ -132,7 +135,7 @@ export function LeadAiSection({ leadId, name, phone }: { leadId: string; name: s
           <View className="flex-row items-center gap-[6px]">
             <Icon name="sparkles" size={16} color={teal.icon} weight={2} />
             <Text accessibilityRole="header" className="font-mb text-[13px] leading-[18px]" style={{ color: teal.icon }}>
-              Habi îți propune un răspuns
+              {named(HABI_TEXT.reply)}
             </Text>
           </View>
           {editing ? (
@@ -238,7 +241,7 @@ export function LeadAiSection({ leadId, name, phone }: { leadId: string; name: s
           <View className="flex-row items-center gap-[6px]">
             <Icon name="sparkles" size={16} color={teal.icon} weight={2} />
             <Text accessibilityRole="header" className="font-mb text-[13px] leading-[18px]" style={{ color: teal.icon }}>
-              Habi – asistentul AI
+              {named(HABI_TEXT.full)}
             </Text>
           </View>
           {again}

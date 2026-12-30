@@ -11,6 +11,7 @@ import { HOME_ICON_OF } from "@/lib/home-icons";
 import { EASE, ENTER, enterDelay, PRESS_MS, PRESS_SCALE } from "@/lib/icon-motion";
 import { initials } from "@/lib/schedule";
 import { useChrome, useThemeColors } from "@/lib/theme";
+import { useHabiNamed } from "@/lib/use-habi-name";
 
 const TABULAR = { fontVariant: ["tabular-nums" as const] };
 
@@ -92,6 +93,8 @@ export function FigureCell({ value, label, said, divided, link, onPress }: { val
  */
 export function GridCell({ iconKey, label, name, width, enter, link, tour, onPress }: { iconKey: string; label: string; name: string; width: number; enter: number | null; link?: boolean; /** „Turul cu Habi” may point at it (the agency's grid). */ tour?: boolean; onPress: () => void }) {
   const { clock, play } = useIconClock();
+  // The account's own name for its assistant, under its own Habi.
+  const named = useHabiNamed();
   const pressed = useSharedValue(1);
   const arrived = useSharedValue(enter === null ? 1 : 0);
   useEffect(() => {
@@ -112,7 +115,7 @@ export function GridCell({ iconKey, label, name, width, enter, link, tour, onPre
       <Pressable
         ref={tour ? tourRef("grid", iconKey) : undefined}
         accessibilityRole={link ? "link" : "button"}
-        accessibilityLabel={name}
+        accessibilityLabel={iconKey === "habi" ? named(name) : name}
         onPressIn={() => squeeze(PRESS_SCALE)}
         onPressOut={() => squeeze(1)}
         onPress={() => {
@@ -124,7 +127,7 @@ export function GridCell({ iconKey, label, name, width, enter, link, tour, onPre
       >
         {/* „Habi” shows the account's own Habi, in the same square as the other tiles. */}
         <Animated.View style={press}>{iconKey === "habi" ? <HabiTile /> : art ? <HomeIcon id={art} clock={clock} /> : null}</Animated.View>
-        <Text className="self-stretch text-center font-mb text-[12px] leading-[14.39px] text-foreground">{label}</Text>
+        <Text className="self-stretch text-center font-mb text-[12px] leading-[14.39px] text-foreground">{iconKey === "habi" ? named(label) : label}</Text>
       </Pressable>
     </Animated.View>
   );

@@ -390,7 +390,7 @@ describe("accesibilitate, Înapoi și „Reducere mișcare”", () => {
 describe("„Am o întrebare”", () => {
   test("deschide conversația cu Habi, cu opțiunea ca subiect, și nu apare când asistentul e oprit", () => {
     const layer = read("components/app/HabiTour.tsx");
-    expect(layer).toContain('router.push({ pathname: "/habi", params: { home: "1", tour: shownStep.title } })');
+    expect(layer).toContain('router.push({ pathname: "/habi", params: { home: "1", tour: named(shownStep.title) } })');
     expect(layer).toContain("canAsk={overview?.assistantEnabled === true}");
     const habi = read("app/habi.tsx");
     expect(habi).toContain("run(about ? tourQuestion(about, body) : body)");
