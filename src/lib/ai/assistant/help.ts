@@ -8,6 +8,17 @@ import { accessibleGuides, implementedGuides, stepsForUser, type GuideDefinition
 
 export type HelpGuide = { id: string; title: string; group: string; path: string; steps: { title: string; text: string }[] };
 
+/** Tipul sursei cu care un ghid ajunge în conversație. */
+export const HELP_SOURCE_TYPE = "guide" as const;
+/** Ghidurile din care s-a răspuns, ca surse ale mesajului. */
+export function helpSources(guides: HelpGuide[]): { type: typeof HELP_SOURCE_TYPE; id: string; label: string }[] {
+  return guides.map((guide) => ({ type: HELP_SOURCE_TYPE, id: guide.id, label: guide.title }));
+}
+/** Ghidurile unui mesaj primit, pentru butonul „Arată-mi”. */
+export function guidesOfMessage(sources: readonly { type: string; id: string; label: string }[] | undefined): { id: string; label: string }[] {
+  return (sources ?? []).filter((source) => source.type === HELP_SOURCE_TYPE && source.id !== "").map((source) => ({ id: source.id, label: source.label }));
+}
+
 const APP_ROLE = { agent: "agent", admin: "agency_admin", superadmin: "superadmin" } as const;
 
 /** Litere mici, fără diacritice și fără semne: „Brașov” și „brasov” devin același text. */

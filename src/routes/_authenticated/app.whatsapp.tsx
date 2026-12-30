@@ -31,8 +31,10 @@ function WhatsappPage() {
         description="Conversațiile tale cu clienții, inclusiv numerele care nu sunt încă în CRM."
       />
       {/* Conectarea stă aici: fluxul cu cod QR fără conexiune, rândul cu numărul și meniul când există una. */}
-      <WhatsappConnectionCard />
-      <WhatsappInbox selected={numar ?? null} onSelect={(phone) => void navigate({ to: ".", search: phone ? { numar: phone } : {}, resetScroll: false })} />
+      <div data-tour="whatsapp-connection"><WhatsappConnectionCard /></div>
+      <div data-tour="whatsapp-inbox">
+        <WhatsappInbox selected={numar ?? null} onSelect={(phone) => void navigate({ to: ".", search: phone ? { numar: phone } : {}, resetScroll: false })} />
+      </div>
     </div>
   );
 }

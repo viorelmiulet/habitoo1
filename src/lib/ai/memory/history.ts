@@ -29,7 +29,7 @@ export type AiConversationHistory = {
   references: AiSource[];
 };
 
-const SOURCE_TYPES = ["property", "contact", "lead", "acp", "prospect"] as const;
+const SOURCE_TYPES = ["property", "contact", "lead", "acp", "prospect", "guide"] as const;
 
 function clip(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
@@ -97,6 +97,8 @@ export function buildConversationHistory(rows: AiHistoryRow[]): AiConversationHi
   const seen = new Set<string>();
   for (let index = rows.length - 1; index >= 0 && references.length < AI_HISTORY_REFERENCES_MAX; index -= 1) {
     for (const source of rows[index]?.sources ?? []) {
+      // Un ghid de pagină nu este o înregistrare găsită: nu intră în ce i se amintește modelului.
+      if (source.type === "guide") continue;
       const key = `${source.type}:${source.id}`;
       if (seen.has(key) || references.length >= AI_HISTORY_REFERENCES_MAX) continue;
       seen.add(key);

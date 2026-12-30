@@ -50,6 +50,9 @@ import {
 import { rememberConversation, rememberedConversation } from "./current-conversation";
 import { useHabiTour } from "@/components/app/habi-tour/tour-context";
 import { isTourRequest } from "@/lib/habi-tour/tour";
+import { GUIDE_SHOW_LABEL } from "@/lib/onboarding-tour";
+import { guidesOfMessage } from "@/lib/ai/assistant/help";
+import { useOnboardingTour } from "@/components/app/page-guide-context";
 import { openHabiStream, stopHabiStream } from "@/lib/ai/assistant/habi-stream-client";
 import { setAssistantBusy, takeAssistantDraft, useAssistantDraft } from "./assistant-store";
 import {
@@ -87,6 +90,8 @@ type Entry = {
   note?: string;
   /** Textul pus în clipboard de butonul „Copiază”. */
   copy?: string;
+  /** Ghidurile de pagină din care a răspuns Habi; cel care poate fi arătat primește butonul „Arată-mi”. */
+  guides?: { id: string; label: string }[];
 };
 
 type Pending = { source: "crm"; run: CrmAgentRun } | { source: "manager"; run: ManagerRun };
@@ -117,6 +122,7 @@ export function AiAssistantPanel({
 }) {
   const queryClient = useQueryClient();
   const tour = useHabiTour();
+  const pageGuides = useOnboardingTour();
   const send = useServerFn(sendAiMessage);
   const fetchConversations = useServerFn(listAiConversations);
   const fetchConversation = useServerFn(getAiConversation);
@@ -258,7 +264,7 @@ export function AiAssistantPanel({
     if (response.conversationId) setConversationId(response.conversationId);
     if (response.status !== "ok") return { entries: [], error: response.message ?? CHAT_ERROR, retry: response.stopped !== true };
     return {
-      entries: [{ role: "assistant", content: response.answer, warnings: response.warnings }],
+      entries: [{ role: "assistant", content: response.answer, warnings: response.warnings, guides: guidesOfMessage(response.sources) }],
       ...(response.stopped ? {} : { pending: response.run?.status === "suspended" ? { source: "crm" as const, run: response.run } : null }),
     };
   }
@@ -335,7 +341,7 @@ export function AiAssistantPanel({
         return;
       }
       setConversationId(input.id);
-      setEntries(rows.map((row) => ({ role: row.role, content: row.content })));
+      setEntries(rows.map((row) => ({ role: row.role, content: row.content, ...(row.role === "assistant" ? { guides: guidesOfMessage(row.sources) } : {}) })));
       setPending(null);
       setError(null);
       setShowHistory(false);
@@ -611,6 +617,24 @@ export function AiAssistantPanel({
                       Copiază
                     </Button>
                   ) : null}
+                  {(entry.guides ?? []).filter((guide) => pageGuides.canLaunch(guide.id)).slice(0, 2).map((guide, _i, shown) => (
+                    // Habi arată pe ecran ce tocmai a explicat: ghidul pornește după ce fereastra se închide.
+                    <Button
+                      key={guide.id}
+                      variant="outline"
+                      size="sm"
+                      className="mt-2 mr-2"
+                      data-testid="habi-show-guide"
+                      data-guide-id={guide.id}
+                      aria-label={`${GUIDE_SHOW_LABEL}: ${guide.label}`}
+                      onClick={() => {
+                        onOpenChange(false);
+                        setTimeout(() => pageGuides.launch(guide.id), 0);
+                      }}
+                    >
+                      {shown.length > 1 ? `${GUIDE_SHOW_LABEL}: ${guide.label}` : GUIDE_SHOW_LABEL}
+                    </Button>
+                  ))}
                   {(entry.warnings ?? []).map((warning) => (
                     <Badge key={warning} variant="secondary" className="mt-2 mr-2">
                       {warning}

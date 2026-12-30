@@ -12,7 +12,7 @@ import type { AiActor, AiSource } from "../gateway/types";
 import type { AiToolExecution } from "./executors.server";
 import { activityKindLabels, propertyStatusLabels, propertyTypeLabels } from "@/lib/labels";
 import { publicOfferLink } from "@/lib/marketing/offer-link";
-import { foldText, helpIndexFor, searchHelp } from "../assistant/help";
+import { foldText, helpIndexFor, helpSources, searchHelp } from "../assistant/help";
 
 type Db = SupabaseClient<Database>;
 type Row = Record<string, unknown>;
@@ -465,7 +465,8 @@ async function help(_db: Db, actor: AiActor, args: Row, capability: string): Pro
         ? { found: false, note: "Nu există documentație Habitoo despre asta. Nu inventa pași." }
         : { found: true, guides: found.map((guide) => ({ title: guide.title, section: guide.group, page: guide.path, steps: guide.steps.map((step) => ({ title: step.title, text: step.text })) })) },
     summary: found.length === 0 ? "Nicio documentație găsită" : `Ghiduri: ${found.map((guide) => guide.title).join(", ")}`,
-    sources: [],
+    // Ghidurile folosite ajung în conversație, unde butonul „Arată-mi” îl pornește pe cel al paginii.
+    sources: helpSources(found),
   };
 }
 

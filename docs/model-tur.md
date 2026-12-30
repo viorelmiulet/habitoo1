@@ -1,7 +1,7 @@
 # Modelul aprobat „Turul cu Habi” (TR1)
 
 Aprobat de proprietar la 30 decembrie 2026. Codul de mai jos este modelul, copiat neschimbat din cererea TR1.
-Varianta web (`dev=='web'`) este reprodusă în `src/components/app/habi-tour/`; partea de telefon (`tel`) și ghidurile de pagină (`PG`) rămân pentru pașii următori.
+Varianta web (`dev=='web'`) este reprodusă în `src/components/app/habi-tour/`; ghidurile de pagină folosesc aceeași prezentare din TR2 (`src/components/app/OnboardingTour.tsx`), cu textele din `PG` pentru Acasă, Proprietăți și Lead-uri; partea de telefon (`tel`) rămâne pentru pașii următori.
 Textele din `T`, `N`, `CH`, `PG` sunt aprobate cuvânt cu cuvânt.
 
 CODUL MODELULUI APROBAT „Turul cu Habi” — CSS:

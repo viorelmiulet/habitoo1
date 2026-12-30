@@ -18,7 +18,8 @@ export type AiActor = {
 };
 
 export type AiSource = {
-  type: "property" | "contact" | "lead" | "acp" | "prospect";
+  /** `guide`: ghidul de pagină din care Habi a luat pașii; conversația îl poate porni cu „Arată-mi”. */
+  type: "property" | "contact" | "lead" | "acp" | "prospect" | "guide";
   id: string;
   label: string;
 };

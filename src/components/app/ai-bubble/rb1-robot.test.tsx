@@ -27,7 +27,7 @@ import { AiAgentBubble, resetHabiGreeting } from "./AiAgentBubble";
 import { assistantShown, readAssistantSeen, rememberAssistantSeen } from "./assistant-shown";
 import { BUBBLE_GAP } from "./bubble-lift";
 import { resetAssistantStore, setAssistantBusy, setAssistantOpen } from "./assistant-store";
-import { resetHabiTourStore, setHabiTourActive } from "@/components/app/habi-tour/tour-store";
+import { resetHabiTourStore, setHabiHint, setHabiTourActive, setPageGuideActive } from "@/components/app/habi-tour/tour-store";
 import { defaultAiFeatureMap, emptyAiFeatureMap } from "@/lib/ai/features/keys";
 import { Habi } from "@/components/habi/Habi";
 import { HabiLookProvider } from "@/components/habi/habi-look-context";
@@ -305,6 +305,45 @@ describe("TR1 — în timpul turului cu Habi", () => {
     expect(robot()?.getAttribute("data-touring")).toBe("true");
     expect(readFileSync("src/styles.css", "utf8")).toContain('html[data-habi-tour] .habi-bub, .habi-bub[data-touring="true"] { visibility: hidden; }');
     act(() => setHabiTourActive(false));
+    expect(robot()?.getAttribute("data-touring")).toBeNull();
+  });
+});
+
+describe("TR2 — replica de primă deschidere a unei pagini", () => {
+  afterEach(() => resetHabiTourStore());
+  it("robotul spune „Prima dată aici? Îți arăt.”, o aude și cititorul de ecran, iar apăsarea pornește ghidul, nu conversația", async () => {
+    const start = vi.fn();
+    await mount(<AiAgentBubble owner={USER} />);
+    await settle();
+    expect(robot()?.querySelector(".habi-bub-say")?.textContent).toBe("Cu ce te ajut?");
+    expect(document.querySelector('[data-testid="habi-hint-status"]')?.textContent).toBe("");
+    act(() => setHabiHint({ text: "Prima dată aici? Îți arăt.", start }));
+    expect(robot()?.getAttribute("data-hint")).toBe("true");
+    expect(robot()?.querySelector(".habi-bub-say")?.textContent).toBe("Prima dată aici? Îți arăt.");
+    expect(document.querySelector('[data-testid="habi-hint-status"]')?.getAttribute("role")).toBe("status");
+    expect(document.querySelector('[data-testid="habi-hint-status"]')?.textContent).toBe("Prima dată aici? Îți arăt.");
+    // Numele butonului rămâne cel de la RB1.
+    expect(robot()?.getAttribute("aria-label")).toBe("Deschide Habi – asistentul AI");
+    act(() => robot()?.click());
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(robot()?.getAttribute("data-open")).toBe("false");
+    // După ce replica a dispărut, robotul deschide din nou conversația.
+    act(() => setHabiHint(null));
+    expect(robot()?.getAttribute("data-hint")).toBeNull();
+    act(() => robot()?.click());
+    expect(robot()?.getAttribute("data-open")).toBe("true");
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it("replica se vede fără mouse și pe telefon; cât Habi arată o pagină, robotul din colț e ascuns", async () => {
+    const css = readFileSync("src/styles.css", "utf8");
+    expect(css).toContain('.habi-bub[data-hint="true"] .habi-bub-say { display: block; opacity: 1; transform: none; }');
+    expect(css.indexOf('.habi-bub[data-hint="true"] .habi-bub-say')).toBeGreaterThan(css.indexOf("(hover: none) { .habi-bub-say { display: none; } }"));
+    await mount(<AiAgentBubble owner={USER} />);
+    await settle();
+    act(() => setPageGuideActive(true));
+    expect(robot()?.getAttribute("data-touring")).toBe("true");
+    act(() => setPageGuideActive(false));
     expect(robot()?.getAttribute("data-touring")).toBeNull();
   });
 });

@@ -158,7 +158,7 @@ export function FloorPlannerPanel() {
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-        <Card>
+        <Card data-tour="floor-plan-upload">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Upload className="size-4" aria-hidden /> Schița apartamentului</CardTitle>
             <p className="text-sm text-muted-foreground">JPG, PNG sau WebP, cel mult 10 MB. O schiță clară, fotografiată drept, dă cel mai bun rezultat.</p>
@@ -195,7 +195,7 @@ export function FloorPlannerPanel() {
             </div>
             {fileError ? <p role="alert" data-testid="floor-plan-file-error" className="text-sm text-destructive">{fileError}</p> : null}
 
-            <Button type="button" className="min-h-11 w-full" disabled={!file || busy} onClick={() => { if (file) generate.mutate({ kind: "file", file }); }}>
+            <Button type="button" data-tour="floor-plan-generate" className="min-h-11 w-full" disabled={!file || busy} onClick={() => { if (file) generate.mutate({ kind: "file", file }); }}>
               {busy ? <Loader2 className="mr-2 size-4 animate-spin" aria-hidden /> : <Sparkles className="mr-2 size-4" aria-hidden />}
               Generează planul 3D{creditsLabel(cost.data)}
             </Button>
@@ -274,7 +274,7 @@ export function FloorPlannerPanel() {
         </Card>
       </div>
 
-      <Card>
+      <Card data-tour="floor-plan-history">
         <CardHeader><CardTitle>Istoric</CardTitle></CardHeader>
         <CardContent>
           {plans.isError ? (

@@ -4,7 +4,7 @@
  * Turul doar arată: nu salvează, nu trimite, nu publică și nu șterge nimic, iar clicurile din pagină sunt oprite cât rulează.
  * Regulile (părți, texte, poziții, pornire) sunt în `src/lib/habi-tour/tour.ts`; progresul stă pe server, pe părți.
  */
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,11 +17,8 @@ import { HB_GLYPHS } from "@/components/icons/hb-glyphs";
 import { MyHabi } from "@/components/habi/habi-look-context";
 import { useOnboardingTour } from "@/components/app/OnboardingTour";
 import { setAssistantOpen, useAssistantAvailable } from "@/components/app/ai-bubble/assistant-store";
-import { rememberConversation, rememberedConversation } from "@/components/app/ai-bubble/current-conversation";
 import { getGuideProgress } from "@/lib/onboarding.functions";
 import { claimHabiTour, markHabiTour } from "@/lib/habi-tour/habi-tour.functions";
-import { sendAiMessage } from "@/lib/ai/ai.functions";
-import { getMyAiCredits } from "@/lib/ai/credits/credits.functions";
 import {
   TOUR_ID,
   TOUR_ROW_ID,
@@ -32,7 +29,6 @@ import {
   tourOffer,
   tourPartProgressId,
   tourPartsDone,
-  tourQuestion,
   tourRobotSize,
   tourStepCount,
   optionsLabel,
@@ -44,8 +40,10 @@ import {
 } from "@/lib/habi-tour/tour";
 import { HabiTourContext, type HabiTourApi } from "./tour-context";
 import { setHabiTourActive, useHabiTourRequests } from "./tour-store";
+import { isOnScreen, windowOpen } from "./dom";
+import { useTourGuard } from "./use-tour-guard";
+import { useTourAsk } from "./use-tour-ask";
 
-type Ask = { kind: "none" } | { kind: "form" } | { kind: "wait" } | { kind: "answer"; text: string };
 type Phase =
   | { kind: "off" }
   | { kind: "welcome"; end: boolean }
@@ -63,19 +61,9 @@ const MENU_SHEET_BELOW = 768;
 const MISSING_AFTER_MS = 1600;
 const TICK_MS = 150;
 
-function visible(el: Element): boolean {
-  const rect = el.getBoundingClientRect();
-  return rect.width > 0 && rect.height > 0;
-}
 /** Opțiunea de pe ecran: rândul din meniul vizibil (lat, restrâns sau mobil) ori elementul din bara de sus. */
 export function findTourTarget(key: string): HTMLElement | null {
-  return Array.from(document.querySelectorAll<HTMLElement>(`[data-tour-key="${key}"]`)).find(visible) ?? null;
-}
-/** O fereastră, un meniu sau un ghid deschis: turul nu pornește singur peste ele. */
-function windowOpen(): boolean {
-  return Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"], [role="menu"], [data-guide]')).some(
-    (el) => !el.closest("[data-habi-tour-layer]") && el.getAttribute("data-state") !== "closed",
-  );
+  return Array.from(document.querySelectorAll<HTMLElement>(`[data-tour-key="${key}"]`)).find(isOnScreen) ?? null;
 }
 function sameLayout(a: Layout | null, b: Layout): boolean {
   if (!a || a.for !== b.for || a.robot.p !== b.robot.p) return false;
@@ -113,8 +101,6 @@ export function HabiTourProvider({
   const load = useServerFn(getGuideProgress);
   const claim = useServerFn(claimHabiTour);
   const mark = useServerFn(markHabiTour);
-  const send = useServerFn(sendAiMessage);
-  const loadCredits = useServerFn(getMyAiCredits);
 
   // Cadrul dă funcții noi la fiecare desenare; turul le ține într-o referință ca efectele lui să nu repornească.
   const menu = useRef({ open: openMenu, close: closeMenu });
@@ -128,7 +114,6 @@ export function HabiTourProvider({
   const firstName = (user.profile?.full_name ?? "").trim().split(/\s+/)[0] ?? "";
 
   const [phase, setPhase] = useState<Phase>({ kind: "off" });
-  const [ask, setAsk] = useState<Ask>({ kind: "none" });
   const [layout, setLayout] = useState<Layout | null>(null);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
@@ -150,6 +135,8 @@ export function HabiTourProvider({
   const on = phase.kind === "welcome" || phase.kind === "step" || phase.kind === "break";
   const current = phase.kind === "step" || phase.kind === "page" ? parts[phase.part]?.steps[phase.step] : undefined;
   const phaseKey = phase.kind === "step" ? `step:${phase.part}:${phase.step}` : phase.kind === "break" ? `break:${phase.part}` : phase.kind;
+  const asking = useTourAsk({ on, at: phaseKey, subject: phase.kind === "step" ? (current?.title ?? null) : null });
+  const ask = asking.ask;
 
   /* ---------- progresul ---------- */
   const remember = useCallback(
@@ -179,7 +166,6 @@ export function HabiTourProvider({
   }, []);
   const stop = useCallback(() => {
     setPhase({ kind: "off" });
-    setAsk({ kind: "none" });
     setLayout(null);
     restoreMenu();
     const back = returnFocus.current;
@@ -195,13 +181,11 @@ export function HabiTourProvider({
       returnFocus.current = focused instanceof HTMLElement && focused !== document.body ? focused : null;
     }
     setAssistantOpen(false);
-    setAsk({ kind: "none" });
     setLayout(null);
     setPhase({ kind: "welcome", end });
   }, []);
   const goTo = useCallback((part: number, step: number, dir: 1 | -1 = 1) => {
     direction.current = dir;
-    setAsk({ kind: "none" });
     setPhase({ kind: "step", part, step });
   }, []);
 
@@ -216,13 +200,11 @@ export function HabiTourProvider({
     save(tourPartProgressId(part.id), true);
     if (now.part >= list.length - 1) {
       save(TOUR_ID, true);
-      setAsk({ kind: "none" });
-      setLayout(null);
+        setLayout(null);
       restoreMenu();
       setPhase({ kind: "welcome", end: true });
       return;
     }
-    setAsk({ kind: "none" });
     setPhase({ kind: "break", part: now.part });
   }, [goTo, restoreMenu, save, stop]);
   const prev = useCallback(() => {
@@ -281,15 +263,16 @@ export function HabiTourProvider({
   }, [eligible, openWelcome, requests, total]);
 
   // Robotul din colț nu se vede cât rulează turul: el este ghidul.
+  const guiding = on || phase.kind === "page";
   useEffect(() => {
-    setHabiTourActive(on);
-    if (!on) return;
+    setHabiTourActive(guiding);
+    if (!guiding) return;
     document.documentElement.setAttribute("data-habi-tour", "");
     return () => {
       document.documentElement.removeAttribute("data-habi-tour");
       setHabiTourActive(false);
     };
-  }, [on]);
+  }, [guiding]);
   useEffect(() => () => restoreMenu(), [restoreMenu]);
   useEffect(() => {
     setPhase({ kind: "off" });
@@ -305,12 +288,15 @@ export function HabiTourProvider({
     }
     const resume = () => {
       const now = phaseRef.current;
-      if (now.kind === "page") goTo(now.part, now.step);
+      if (now.kind !== "page") return;
+      // „×” în ghidul paginii oprește tot turul; altfel se continuă de la aceeași opțiune.
+      if (pageGuideSeen.current && guides.exit() === "stopped") stop();
+      else goTo(now.part, now.step);
     };
     if (pageGuideSeen.current) return resume();
     const timer = setTimeout(resume, 4000);
     return () => clearTimeout(timer);
-  }, [goTo, guides.guideActive, phase.kind]);
+  }, [goTo, guides, guides.guideActive, phase.kind, stop]);
   const showPage = useCallback(() => {
     const now = phaseRef.current;
     const step = now.kind === "step" ? partsRef.current[now.part]?.steps[now.step] : undefined;
@@ -319,7 +305,7 @@ export function HabiTourProvider({
     restoreMenu();
     setLayout(null);
     setPhase({ kind: "page", part: now.part, step: now.step });
-    if (!guides.launchAt(step.to)) goTo(now.part, now.step);
+    if (!guides.launchAt(step.to, { fromTour: true })) goTo(now.part, now.step);
   }, [goTo, guides, restoreMenu]);
 
   /* ---------- locul zonei, al robotului și al replicii ---------- */
@@ -387,11 +373,12 @@ export function HabiTourProvider({
   useLayoutEffect(() => {
     if (phase.kind !== "step" && phase.kind !== "break") return;
     let found = place();
-    const startedAt = Date.now();
+    let waited = 0;
     const timer = setInterval(() => {
       found = place() || found;
       // O opțiune care lipsește de pe ecran se sare, fără eroare.
-      if (!found && phaseRef.current.kind === "step" && Date.now() - startedAt > MISSING_AFTER_MS) {
+      waited += TICK_MS;
+      if (!found && phaseRef.current.kind === "step" && waited > MISSING_AFTER_MS) {
         clearInterval(timer);
         // Înapoi peste o opțiune lipsă; de la prima opțiune, `prev` întoarce direcția și turul merge înainte.
         if (direction.current === -1) prev();
@@ -409,16 +396,6 @@ export function HabiTourProvider({
   }, [next, phase.kind, phaseKey, place, prev, ask.kind]);
 
   /* ---------- tastatura, focusul și clicurile din pagină ---------- */
-  const focusSay = useCallback(() => {
-    const say = sayRef.current;
-    if (!say) return;
-    const target = say.querySelector<HTMLElement>("input") ?? say.querySelector<HTMLElement>("[data-primary]") ?? say.querySelector<HTMLElement>("button");
-    target?.focus({ preventScroll: true });
-  }, []);
-  useEffect(() => {
-    if (on) focusSay();
-  }, [ask.kind, focusSay, on, phaseKey]);
-
   const jumpTo = useCallback(
     (key: string) => {
       const list = partsRef.current;
@@ -429,106 +406,28 @@ export function HabiTourProvider({
     },
     [goTo],
   );
-  useEffect(() => {
-    if (!on) return;
-    const inside = (target: EventTarget | null) => target instanceof Node && !!layerRef.current?.contains(target);
-    // Turul nu părăsește pagina: orice apăsare din afara replicii este oprită; pe o opțiune, Habi merge la ea.
-    const block = (event: Event) => {
-      if (inside(event.target)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.type !== "click" || !(event.target instanceof Element)) return;
-      const option = event.target.closest<HTMLElement>("[data-tour-key]");
-      const optionKey = option?.getAttribute("data-tour-key");
-      if (optionKey) jumpTo(optionKey);
-    };
-    const onKey = (event: KeyboardEvent) => {
+  useTourGuard({
+    on,
+    layerRef,
+    sayRef,
+    focusKey: `${phaseKey}:${ask.kind}`,
+    onEscape: () => {
       const now = phaseRef.current;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        if (now.kind === "welcome" && !now.end) later();
-        else stop();
-        return;
-      }
-      if (event.key === "Tab") {
-        // Focusul rămâne în replică.
-        const items = Array.from(sayRef.current?.querySelectorAll<HTMLElement>("button, input, a[href]") ?? []).filter((el) => !el.hasAttribute("disabled"));
-        const first = items[0];
-        const last = items[items.length - 1];
-        if (!first || !last) return;
-        const active = document.activeElement;
-        event.stopPropagation();
-        if (!inside(active)) {
-          event.preventDefault();
-          first.focus({ preventScroll: true });
-        } else if (event.shiftKey && active === first) {
-          event.preventDefault();
-          last.focus({ preventScroll: true });
-        } else if (!event.shiftKey && active === last) {
-          event.preventDefault();
-          first.focus({ preventScroll: true });
-        }
-        return;
-      }
-      const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
-      if (typing) return;
-      if (!inside(event.target)) {
-        // Tastele nu ajung la pagina de dedesubt cât rulează turul.
-        event.stopPropagation();
-        if (event.key === "Enter" || event.key === " ") event.preventDefault();
-      }
-      if (now.kind !== "step" && now.kind !== "break") return;
-      if (event.key === "ArrowRight") {
-        event.preventDefault();
-        if (now.kind === "break") goTo(now.part + 1, 0);
-        else next();
-      } else if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        prev();
-      }
-    };
-    const onFocus = (event: FocusEvent) => {
-      if (!inside(event.target)) focusSay();
-    };
-    const mouse = ["pointerdown", "mousedown", "click", "dblclick", "contextmenu"] as const;
-    for (const type of mouse) window.addEventListener(type, block, true);
-    window.addEventListener("keydown", onKey, true);
-    document.addEventListener("focusin", onFocus);
-    return () => {
-      for (const type of mouse) window.removeEventListener(type, block, true);
-      window.removeEventListener("keydown", onKey, true);
-      document.removeEventListener("focusin", onFocus);
-    };
-  }, [focusSay, goTo, jumpTo, later, next, on, prev, stop]);
-
-  /* ---------- „Am o întrebare” ---------- */
-  const credits = useQuery({ queryKey: ["ai-credits", "mine"], queryFn: () => loadCredits(), enabled: on && habi, staleTime: 60_000 });
-  // Asistent oprit sau credite terminate: butonul nu apare. Textele turului sunt fixe și nu consumă credite.
-  const canAsk = habi && !(credits.data && credits.data.used >= credits.data.limit);
-  const question = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const text = String(new FormData(event.currentTarget).get("q") ?? "").trim();
-    if (text === "" || !current || ask.kind !== "form") return;
-    const at = phaseKey;
-    setAsk({ kind: "wait" });
-    let answer: string = tourCopy.askFailed;
-    try {
-      const conversationId = rememberedConversation();
-      const known = conversationId && /^[0-9a-f-]{36}$/i.test(conversationId) ? conversationId : null;
-      const response = await send({
-        data: { message: tourQuestion(current.title, text), conversationId: known, newConversationId: known ? null : crypto.randomUUID(), propertyId: null, leadId: null, contactId: null, home: false, shortcut: null },
-      });
-      if (response.conversationId) rememberConversation(response.conversationId);
-      if (response.status === "ok") answer = [response.answer, response.run?.status === "suspended" ? tourCopy.askProposal : ""].filter(Boolean).join("\n\n");
-      else if (response.message) answer = response.message;
-      void queryClient.invalidateQueries({ queryKey: ["ai", "conversations"] });
-      void queryClient.invalidateQueries({ queryKey: ["ai-credits", "mine"] });
-    } catch {
-      // Rămâne mesajul fix; turul continuă.
-    }
-    if (phaseRef.current.kind === "step" && `step:${phaseRef.current.part}:${phaseRef.current.step}` === at) setAsk({ kind: "answer", text: answer });
-  };
+      if (now.kind === "welcome" && !now.end) later();
+      else stop();
+    },
+    onNext: () => {
+      const now = phaseRef.current;
+      if (now.kind === "break") goTo(now.part + 1, 0);
+      else if (now.kind === "step") next();
+    },
+    onPrev: () => {
+      const now = phaseRef.current;
+      if (now.kind === "step" || now.kind === "break") prev();
+    },
+    // Turul nu părăsește pagina: pe o opțiune apăsată, Habi merge la ea.
+    onOption: jumpTo,
+  });
 
   /* ---------- rândul de pe Acasă și ce văd celelalte părți ---------- */
   const api = useMemo<HabiTourApi>(
@@ -552,7 +451,7 @@ export function HabiTourProvider({
   const sayStyle = placed && layout ? { left: layout.say.x, top: layout.say.y } : { left: 0, top: 0, opacity: 0, animation: "none", pointerEvents: "none" as const };
   const hasBack = phase.kind === "step" && (phase.part > 0 || phase.step > 0);
   const hasPage = phase.kind === "step" && !!current?.to && guides.hasGuideAt(current.to);
-  const askButton = ask.kind === "none" && canAsk ? <button type="button" className="tr-lk" onClick={() => setAsk({ kind: "form" })}>{tourCopy.ask}</button> : null;
+  const askButton = ask.kind === "none" && asking.canAsk ? <button type="button" className="tr-lk" onClick={asking.open}>{tourCopy.ask}</button> : null;
   const started = done.size > 0;
 
   return (
@@ -622,7 +521,7 @@ export function HabiTourProvider({
                       <h2 id={titleId}>{current.title}</h2>
                       <p id={textId}>{current.text}</p>
                       {ask.kind === "form" ? (
-                        <form className="tr-ask" onSubmit={(event) => void question(event)}>
+                        <form className="tr-ask" onSubmit={(event) => void asking.submit(event)}>
                           <input name="q" aria-label={tourCopy.askLabel} placeholder={tourCopy.askHint} maxLength={500} autoComplete="off" />
                           <button type="submit" className="hb-gb">{tourCopy.askSend}</button>
                         </form>

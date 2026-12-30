@@ -10,7 +10,7 @@ import { AiAssistantPanel } from "./AiAssistantPanel";
 import { MyHabi } from "@/components/habi/habi-look-context";
 import { bubbleLift, measureBars } from "./bubble-lift";
 import { assistantShown, readAssistantSeen, rememberAssistantSeen } from "./assistant-shown";
-import { useHabiTourActive } from "@/components/app/habi-tour/tour-store";
+import { useHabiHint, useHabiTourActive } from "@/components/app/habi-tour/tour-store";
 import { rememberAssistantPage, setAssistantAvailable, setAssistantOpen, useAssistantBusy, useAssistantOpen } from "./assistant-store";
 
 /** Habi salută o singură dată la intrarea în platformă, nu la fiecare pagină sau remontare. */
@@ -27,6 +27,8 @@ export function AiAgentBubble({ owner }: { /** Utilizatorul conectat; ține mint
   const busy = useAssistantBusy();
   // În timpul turului robotul din colț nu se vede: el este ghidul.
   const touring = useHabiTourActive();
+  // La prima deschidere a unei pagini robotul propune ghidul ei, o singură dată (TR2); apăsat atunci, îl pornește.
+  const hint = useHabiHint();
   const { pathname, href } = location;
 
   useEffect(() => {
@@ -110,14 +112,20 @@ export function AiAgentBubble({ owner }: { /** Utilizatorul conectat; ține mint
         data-open={open ? "true" : "false"}
         data-busy={busy ? "true" : "false"}
         data-touring={touring ? "true" : undefined}
-        onClick={() => setAssistantOpen(true)}
+        data-hint={hint ? "true" : undefined}
+        onClick={() => {
+          if (hint) hint.start();
+          else setAssistantOpen(true);
+        }}
         ref={ref}
         className="habi-bub"
       >
         {/* Salutul e o animație CSS cu număr fix de repetări; apoi robotul doar clipește și plutește. */}
         <MyHabi state={busy ? "think" : wave ? "hi" : "idle"} />
-        <span aria-hidden className="habi-bub-say">Cu ce te ajut?</span>
+        <span aria-hidden className="habi-bub-say">{hint ? hint.text : "Cu ce te ajut?"}</span>
       </button>
+      {/* Cititorul de ecran aude propunerea o dată; numele butonului rămâne același. */}
+      <span role="status" className="sr-only" data-testid="habi-hint-status">{hint ? hint.text : ""}</span>
       <i ref={restRef} aria-hidden data-habi-rest className="habi-bub-rest" />
       <AiAssistantPanel open={open} onOpenChange={setAssistantOpen} page={page} />
     </>

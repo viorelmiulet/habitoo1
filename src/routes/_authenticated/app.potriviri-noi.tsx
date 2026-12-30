@@ -18,14 +18,14 @@ function ActiveMatchesPage() {
   return (
     <>
       <PageHeader title="Potriviri noi" description="Te anunțăm când o proprietate nouă sau mai ieftină se potrivește cu o cerere. Tu decizi ce trimiți clientului." />
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrează după stare">
+      <div data-tour="active-matches-filters" className="flex flex-wrap gap-2" role="group" aria-label="Filtrează după stare">
         {FILTERS.map((f) => (
           <Button key={f} size="sm" variant={status === f ? "default" : "outline"} onClick={() => setStatus(f)}>
             {f === "all" ? "Toate" : STATUS_LABEL[f]}
           </Button>
         ))}
       </div>
-      <ActiveMatchAlertList status={status} />
+      <div data-tour="active-matches-list"><ActiveMatchAlertList status={status} /></div>
     </>
   );
 }

@@ -570,7 +570,7 @@ function LeadsPage() {
 
             <AgencyLeadsSwitch view={leadsView} />
             {leadCreated.has() ? <SuccessCheck className="size-5 text-success" /> : null}
-            <Button size="sm" onClick={openCreate}>
+            <Button size="sm" data-tour="lead-add" onClick={openCreate}>
               + Lead nou
             </Button>
           </>

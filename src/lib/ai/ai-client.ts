@@ -24,6 +24,8 @@ export type AIResponseLike = {
   answer: string;
   warnings: string[];
   conversationId: string | null;
+  /** Ce a folosit Habi pentru răspuns; ghidurile de aici primesc butonul „Arată-mi”. */
+  sources?: { type: string; id: string; label: string }[];
   message?: string;
   /** Acțiunea propusă în acest răspuns, care așteaptă aprobarea. */
   run?: import("./agents/crm/runtime.server").CrmRunView;

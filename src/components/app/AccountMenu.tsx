@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { Compass, FlaskConical, HelpCircle, LifeBuoy, ListChecks, LogOut, Settings, ShieldCheck, UserRound } from "lucide-react";
+import { Compass, FlaskConical, HelpCircle, LifeBuoy, LogOut, Settings, ShieldCheck, UserRound } from "lucide-react";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -46,6 +47,7 @@ export function AccountMenu({
   const tour = useOnboardingTour();
   const habiTour = useHabiTour();
   const wantTour = useRef(false);
+  const wantGuide = useRef(false);
   const [supportOpen, setSupportOpen] = useState(false);
 
   return (
@@ -62,6 +64,11 @@ export function AccountMenu({
         className="w-64"
         // Turul pornește după ce meniul s-a închis și focusul a revenit pe cercul contului: de acolo îl ia și acolo îl întoarce.
         onCloseAutoFocus={() => {
+          if (wantGuide.current) {
+            wantGuide.current = false;
+            setTimeout(tour.start, 0);
+            return;
+          }
           if (!wantTour.current) return;
           wantTour.current = false;
           setTimeout(habiTour.open, 0);
@@ -112,12 +119,15 @@ export function AccountMenu({
         ) : null}
         {tour.available ? (
           <>
-            <DropdownMenuItem disabled={!tour.hasCurrent} onSelect={tour.start} data-tour="guide-restart">
-              <Compass /> Ghid: reia ghidul paginii
+            {/* Ghidul paginii pornește după ce meniul s-a închis, ca focusul să rămână în replica lui Habi. */}
+            <DropdownMenuItem disabled={!tour.hasCurrent} onSelect={() => { wantGuide.current = true; }} data-tour="guide-restart">
+              <Compass /> Arată-mi pagina
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={tour.openLibrary}>
-              <ListChecks /> Ghid: toate ghidurile
-            </DropdownMenuItem>
+            {tour.autoStart === null ? null : (
+              <DropdownMenuCheckboxItem checked={tour.autoStart} onCheckedChange={(checked) => tour.setAutoStart(checked === true)} onSelect={(event) => event.preventDefault()} data-tour="guide-auto">
+                Habi îmi propune ghidul paginilor noi
+              </DropdownMenuCheckboxItem>
+            )}
           </>
         ) : null}
         {isPlatform ? null : (

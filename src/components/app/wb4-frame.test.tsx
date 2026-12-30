@@ -8,7 +8,7 @@ import { createRoot } from "react-dom/client";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const tour = vi.hoisted(() => ({ available: true, hasCurrent: true, start: vi.fn(), openLibrary: vi.fn() }));
+const tour = vi.hoisted(() => ({ available: true, hasCurrent: true, start: vi.fn(), autoStart: true as boolean | null, setAutoStart: vi.fn() }));
 
 vi.mock("@tanstack/react-router", async () => {
   const React = await import("react");
@@ -120,8 +120,10 @@ describe("WB4 — Ghid și Suport stau în meniul contului, cu numele scris", ()
   it("agenție: cele două intrări de ghid și „Suport”, lângă cele de până acum", async () => {
     const items = await openAccount("agency");
     const names = labels(items);
-    expect(names).toContain("Ghid: reia ghidul paginii");
-    expect(names).toContain("Ghid: toate ghidurile");
+    // TR2: lista „Ghidurile tale” a dispărut; rămân ghidul paginii deschise și alegerea replicii de primă deschidere.
+    expect(names).toContain("Arată-mi pagina");
+    expect(names).toContain("Habi îmi propune ghidul paginilor noi");
+    expect(names.some((name) => name.includes("toate ghidurile"))).toBe(false);
     expect(names).toContain("Suport");
     for (const kept of ["Profil și agenție", "Utilizatori și roluri", "Ajutor", "Deconectare"]) expect(names).toContain(kept);
     // Ghidul „Primii pași” arată spre cercul auriu, unde stă acum Ghidul.
@@ -140,11 +142,19 @@ describe("WB4 — Ghid și Suport stau în meniul contului, cu numele scris", ()
     await pick("Suport");
     expect(document.querySelector('[data-testid="support-dialog"]')).not.toBeNull();
     const again = await openAccount("agency");
-    const guide = again.find((el) => el.textContent?.trim() === "Ghid: toate ghidurile")!;
+    const auto = again.find((el) => el.textContent?.trim() === "Habi îmi propune ghidul paginilor noi")!;
+    expect(auto.getAttribute("aria-checked")).toBe("true");
+    await act(async () => {
+      auto.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    expect(tour.setAutoStart).toHaveBeenCalledWith(false);
+    // Ghidul paginii pornește după ce meniul s-a închis.
+    const guide = [...document.querySelectorAll<HTMLElement>('[role="menu"] [role^="menuitem"]')].find((el) => el.textContent?.trim() === "Arată-mi pagina")!;
     await act(async () => {
       guide.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     });
-    expect(tour.openLibrary).toHaveBeenCalledTimes(1);
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
+    expect(tour.start).toHaveBeenCalledTimes(1);
   });
 
   it("platformă: fără „Suport” (acolo se răspunde la tichete); fără ghiduri când nu sunt disponibile", async () => {

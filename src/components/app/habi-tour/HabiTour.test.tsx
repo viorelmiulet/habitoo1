@@ -25,6 +25,8 @@ const mock = vi.hoisted(() => ({
   guideActive: false,
   guidePaths: ["/app/properties"],
   launched: [] as string[],
+  launchOptions: [] as unknown[],
+  exit: "done" as "done" | "stopped",
   asks: [] as { message: string }[],
   credits: { used: 3, limit: 300 } as { used: number; limit: number } | null,
   answer: { status: "ok", answer: "Aici vezi tot ce ai de făcut azi.", warnings: [], conversationId: null } as Record<string, unknown>,
@@ -64,13 +66,14 @@ vi.mock("@/components/app/OnboardingTour", () => ({
     available: true,
     hasCurrent: false,
     start: () => {},
-    openLibrary: () => {},
     guideActive: mock.guideActive,
     hasGuideAt: (path: string) => mock.guidePaths.includes(path),
-    launchAt: (path: string) => {
+    launchAt: (path: string, options?: unknown) => {
       mock.launched.push(path);
+      mock.launchOptions.push(options);
       return true;
     },
+    exit: () => mock.exit,
   }),
 }));
 
@@ -169,7 +172,7 @@ async function walk(): Promise<string[]> {
 }
 
 beforeEach(() => {
-  Object.assign(mock, { path: "/app", auto: true, claims: 0, marks: [], guideActive: false, guidePaths: ["/app/properties"], launched: [], asks: [], credits: { used: 3, limit: 300 }, menu: { opens: 0, closes: 0 } });
+  Object.assign(mock, { path: "/app", auto: true, claims: 0, marks: [], guideActive: false, guidePaths: ["/app/properties"], launched: [], launchOptions: [], exit: "done", asks: [], credits: { used: 3, limit: 300 }, menu: { opens: 0, closes: 0 } });
   mock.answer = { status: "ok", answer: "Aici vezi tot ce ai de făcut azi.", warnings: [], conversationId: null };
   mock.records.clear();
   clicks.length = 0;
@@ -562,8 +565,11 @@ describe("„Am o întrebare” și „Arată pagina”", () => {
     expect(title()).toBe("Proprietăți");
     await press("Arată pagina");
     expect(mock.launched).toEqual(["/app/properties"]);
+    // Ghidul paginii știe că vine din tur: ultimul lui buton este „Înapoi la meniu”.
+    expect(mock.launchOptions).toEqual([{ fromTour: true }]);
     expect(say()).toBeNull();
-    expect(habiTourActive()).toBe(false);
+    // Robotul din colț rămâne ascuns cât Habi arată pagina.
+    expect(habiTourActive()).toBe(true);
 
     // Ghidul paginii rulează, apoi se încheie: turul revine la aceeași opțiune.
     mock.guideActive = true;
@@ -574,6 +580,18 @@ describe("„Am o întrebare” și „Arată pagina”", () => {
     await draw();
     await wait(20);
     expect(title()).toBe("Proprietăți");
+
+    // „×” în ghidul paginii oprește tot turul.
+    await press("Arată pagina");
+    mock.guideActive = true;
+    await draw();
+    await wait(20);
+    mock.exit = "stopped";
+    mock.guideActive = false;
+    await draw();
+    await wait(20);
+    expect(say()).toBeNull();
+    expect(habiTourActive()).toBe(false);
   });
 
   it("turul scrie pe server numai propriul progres", async () => {

@@ -168,6 +168,10 @@ export const tourCopy = {
   prev: "Înapoi",
   stop: "Oprește turul",
   page: "Arată pagina",
+  /** Ghidul unei pagini (TR2): ultimul buton, venit din tur sau pornit singur, și închiderea. */
+  pageBack: "Înapoi la meniu",
+  pageDone: "Am înțeles",
+  pageStop: "Închide ghidul",
   ask: "Am o întrebare",
   askLabel: "Întrebarea ta",
   askHint: "Ce vrei să știi?",
@@ -337,6 +341,19 @@ export function placeTour(input: {
   }
   bx = Math.max(12, Math.min(bx, W - sw - 12));
   by = Math.max(12, Math.min(by, H - sh - 12));
+  // Pe ecran lat, lângă un element mare (o secțiune de pagină) replica ar putea ajunge peste el: se mută deasupra,
+  // dedesubt sau lângă el, în primul loc liber; elementul arătat nu se acoperă.
+  if (!nar && boxesOverlap({ x: bx, y: by, w: sw, h: sh }, spot)) {
+    const fit = (px: number, py: number) => ({ x: Math.max(12, Math.min(px, W - sw - 12)), y: Math.max(12, Math.min(py, H - sh - 12)) });
+    const free = [fit(bx, spot.y - sh - 10), fit(bx, spot.y + spot.h + 10), fit(spot.x - sw - 12, by), fit(spot.x + spot.w + 12, by), fit(spot.x + spot.w + 12, spot.y), fit(spot.x - sw - 12, spot.y)]
+      .filter((place) => !boxesOverlap({ ...place, w: sw, h: sh }, spot));
+    const robot = { x, y, w, h };
+    const best = free.find((place) => !boxesOverlap({ ...place, w: sw, h: sh }, robot)) ?? free[0];
+    if (best) {
+      bx = best.x;
+      by = best.y;
+    }
+  }
   return { spot, robot: { x, y, w, h, p }, say: { x: bx, y: by } };
 }
 
