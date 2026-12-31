@@ -3347,6 +3347,13 @@
       "when": 1798709340165,
       "tag": "0477_ip5_review_demo_ring",
       "breakpoints": true
+    },
+    {
+      "idx": 478,
+      "version": "7",
+      "when": 1798728980371,
+      "tag": "0478_da4_dealalert_public_description",
+      "breakpoints": true
     }
   ]
 }

@@ -24,6 +24,7 @@ import {
 } from "@/lib/portals/registry";
 import { PORTAL_ERROR_MESSAGE } from "@/lib/portals/errors";
 import { isActivationNoticePortal } from "@/lib/portals/activation-notice";
+import { portalActivationConsent } from "@/lib/portals/activation-consent";
 import { vrexaConnectionEnv, type VrexaEnv } from "@/lib/portals/vrexa/config";
 
 export class AgencyPortalAccessError extends Error {
@@ -149,7 +150,8 @@ export async function loadAgencyPortalSetup(organizationId: string, portalId: st
     feedUrl: feedBase ? `${feedBase}.json` : null,
     feedUrlCsv: feedBase ? `${feedBase}.csv` : null,
     feedKeyHint: feedBase ? "La final adaugă ?api_key= urmat de cheia iMove salvată mai sus." : null,
-    instructions: definition.id === "homepitch" || definition.id === "imove" ? (definition.notes ?? null) : null,
+    instructions: portalActivationConsent(definition.id, row?.activated === true)
+      ?? (definition.id === "homepitch" || definition.id === "imove" ? (definition.notes ?? null) : null),
     connection: {
       activated: row?.activated === true,
       status: derivePortalConnectionStatus({
