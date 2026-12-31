@@ -48,7 +48,7 @@ beforeEach(async () => {
   db = new PGlite();
   await db.exec(setup);
   // Aceleași migrări ca în producție: mecanismul mvaimobiliare, debifarea la înscriere, apoi BF2.
-  for (const m of ["0350_mva_durable_withdrawals", "0351_mva_withdraw_queue_snapshot", "0380_portal_deselect_at_enqueue", "0382_publish_enqueue_lock_order", "0479_bf2_latest_portal_choice_wins"]) await db.exec(migration(m));
+  for (const m of ["0350_mva_durable_withdrawals", "0351_mva_withdraw_queue_snapshot", "0380_portal_deselect_at_enqueue", "0382_publish_enqueue_lock_order", "0479_bf2_latest_portal_choice_wins", "0480_bf3_mva_latest_choice_wins", "0481_bf3_mva_queued_choice_cleanup"]) await db.exec(migration(m));
 });
 afterEach(async () => { await db.close(); });
 
@@ -229,14 +229,7 @@ describe("BF2 — schimbări rapide și cereri simultane", () => {
   });
 });
 
-describe("BF2 — mvaimobiliare rămâne pe mecanismul lui", () => {
-  it("un job deja activ nu schimbă bifa și nu primește alegere mai nouă", async () => {
-    await db.exec(`INSERT INTO portal_publish_jobs(organization_id,property_id,portal_key,enabled,requested_by,status) VALUES('${ORG}','${PROP}','mvaimobiliare',true,'${AGENT}','running')`);
-    expect(await start(false, {}, "mvaimobiliare")).toEqual({ queued: [], covered: [], later_off: [], later_on: [] });
-    expect(await publication("mvaimobiliare")).toEqual({ enabled: true, status: "synced" });
-    expect(await jobs("mvaimobiliare")).toEqual([expect.objectContaining({ status: "running", enabled: true, next_choice_enabled: null })]);
-  });
-
+describe("BF2 — mecanismul mvaimobiliare rămâne în picioare (regula comună: BF3, bf3-mva-latest-choice.test.ts)", () => {
   it("debifarea fără job activ: enabled=false și un job de retragere cu referința păstrată", async () => {
     expect((await start(false, {}, "mvaimobiliare")).queued).toEqual(["mvaimobiliare"]);
     expect(await publication("mvaimobiliare")).toEqual({ enabled: false, status: "disabled" });

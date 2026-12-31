@@ -35,6 +35,25 @@ async function defaultPromotedLimit(input: { organizationId: string; propertyId:
   return limits.ensurePromotionWithinLimit(await limits.promotionLimitDeps(), { ...input, serviceKey: PROMOTED_FLAG_SERVICE, typeLabel: "Promovat" });
 }
 
+/**
+ * Preferința imoradar24 a anunțului. Pe un rând existent se schimbă numai preferința;
+ * `enabled` se scrie doar la crearea rândului, ca nebifat.
+ */
+export async function saveImoradarPreference(admin: Admin, input: { organizationId: string; propertyId: string; actorId: string; optOut: boolean; exists: boolean }): Promise<boolean> {
+  const update = async () => {
+    const { error } = await admin.from("portal_publications").update({ imoradar_opt_out: input.optOut, updated_by: input.actorId })
+      .eq("organization_id", input.organizationId).eq("property_id", input.propertyId).eq("portal_key", "imobiliare_ro");
+    return Boolean(error);
+  };
+  if (input.exists) return update();
+  const { error } = await admin.from("portal_publications").insert({
+    organization_id: input.organizationId, property_id: input.propertyId, portal_key: "imobiliare_ro",
+    enabled: false, imoradar_opt_out: input.optOut, created_by: input.actorId, updated_by: input.actorId,
+  });
+  // Rândul a apărut între timp (altă cerere): rămâne cum este, doar preferința se actualizează.
+  return error ? update() : false;
+}
+
 /** Răspunsul `start_portal_publish_jobs_detailed`: chei de portal pe fiecare rezultat. */
 type EnqueueAnswer = { queued?: string[]; covered?: string[]; later_off?: string[]; later_on?: string[] };
 
@@ -79,10 +98,8 @@ export async function enqueuePublishJobsForOrg(input: EnqueueInput) {
     if (!definition) continue;
     const name = portalDisplayName(definition.id as PortalId);
     const wasEnabled = previous.get(definition.id) ?? false;
-    // BF2: un portal deja debifat mai poate avea o publicare în coadă sau în lucru; baza de date hotărăște.
-    // mvaimobiliare are mecanismul lui de retragere și rămâne neschimbat.
+    // BF2/BF3: un portal deja debifat mai poate avea o publicare în coadă sau în lucru; baza de date hotărăște.
     const onlyIfActive = !wanted.enabled && !wasEnabled;
-    if (onlyIfActive && definition.id === "mvaimobiliare") continue;
 
     if (wanted.enabled && demoRefusal) {
       results.push({ portalId: definition.id, portalName: name, queued: false, message: demoRefusal });
@@ -195,15 +212,12 @@ export async function enqueuePublishJobsForOrg(input: EnqueueInput) {
       }
       if (p.portalId === "imobiliare_ro" && typeof p.wanted.imobiliarePromotions?.promote_imoradar === "boolean") {
         // Persist the explicit per-listing preference with publication, not on checkbox clicks.
-        const { error: preferenceError } = await admin.from("portal_publications").upsert({
-          organization_id: input.organizationId,
-          property_id: input.data.propertyId,
-          portal_key: p.portalId,
-          enabled: p.wasEnabled,
-          imoradar_opt_out: !p.wanted.imobiliarePromotions.promote_imoradar,
-          created_by: input.actorId,
-          updated_by: input.actorId,
-        }, { onConflict: "organization_id,property_id,portal_key" });
+        // BF3: only the preference is written; the tick of an existing row is never touched.
+        const preferenceError = await saveImoradarPreference(admin, {
+          organizationId: input.organizationId, propertyId: input.data.propertyId, actorId: input.actorId,
+          optOut: !p.wanted.imobiliarePromotions.promote_imoradar,
+          exists: (publications ?? []).some((row: { portal_key: string }) => row.portal_key === p.portalId),
+        });
         if (preferenceError) console.error("[portal-publish] imoradar preference could not be persisted");
       }
       results.push({ portalId: p.portalId, portalName: p.name, queued: true, message: null });
