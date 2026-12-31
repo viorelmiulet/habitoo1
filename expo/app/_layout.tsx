@@ -146,6 +146,7 @@ export default function RootLayout() {
                         <Stack.Screen name="property/[id]" />
                         <Stack.Screen name="lead/[id]" options={{ title: "Lead" }} />
                         <Stack.Screen name="account" options={{ title: "Cont" }} />
+                        <Stack.Screen name="delete-account" options={{ title: "Șterge contul" }} />
                         <Stack.Screen name="notification-settings" options={{ title: "Setări notificări" }} />
                         <Stack.Screen name="my-habi" options={{ title: "Asistentul meu" }} />
                         <Stack.Screen name="contact/[id]" options={{ headerShown: true, title: "" }} />

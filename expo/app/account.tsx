@@ -11,6 +11,7 @@ import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { getMobileLinks } from "@/lib/api.gen";
+import { ACCOUNT_DELETION, accountDeletionShown } from "@/lib/account-deletion";
 import { APPEARANCE_HINT, APPEARANCE_OPTIONS } from "@/lib/appearance";
 import { setAppearance, useAppearance } from "@/lib/appearance-store";
 import { readable } from "@/lib/layout";
@@ -149,6 +150,12 @@ export default function AccountScreen() {
             <SettingRow icon="globe" label="Deschide Habitoo în browser" link onPress={() => open("webAppUrl")} />
             <View className="ml-[48px] h-[1px] bg-border" />
             <SettingRow icon="lock" label="Politica de confidențialitate" link onPress={() => open("privacyUrl")} />
+            {accountDeletionShown(Platform.OS) ? (
+              <>
+                <View className="ml-[48px] h-[1px] bg-border" />
+                <SettingRow icon="lock" label={ACCOUNT_DELETION.row} onPress={() => router.push("/delete-account")} />
+              </>
+            ) : null}
           </View>
         </View>
 

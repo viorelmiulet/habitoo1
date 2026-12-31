@@ -38,6 +38,25 @@ test("the sign-in screen shows the tag beside the name, with brass ground and na
   expect(tag).toContain("font-mx text-[14px]");
 });
 
-test("the iOS bundle identifier is unchanged", () => {
-  expect(config.ios.bundleIdentifier).toBe("app.habitoocrm.wjwzm5");
+// IP1: aplicația nu există încă în App Store Connect; după creare identificatorul rămâne definitiv.
+test("the iOS bundle identifier is the one approved for App Store Connect", () => {
+  expect(config.ios.bundleIdentifier).toBe("ro.habitoo.crm");
+  expect(config.slug).toBe("p0ed0592c57ac4230b7c4f4a2bb5746c5");
+  expect(config.scheme).toBe("p0ed0592c57ac4230b7c4f4a2bb5746c5");
+});
+
+test("the iOS build declares that it uses only exempt encryption", () => {
+  expect(config.ios.infoPlist.ITSAppUsesNonExemptEncryption).toBe(false);
+  // Only the system's own encryption is in the app: no encryption library in its packages.
+  const packages = Object.keys(JSON.parse(readFileSync(join(import.meta.dir, "..", "package.json"), "utf8")).dependencies);
+  expect(packages.filter((name) => /crypto-js|aes-js|tweetnacl|libsodium|node-forge|openpgp|jsencrypt|react-native-rsa|quick-crypto/.test(name))).toEqual([]);
+});
+
+test("camera and photos say what they are for, and nothing else is asked for", () => {
+  const picker = config.plugins.find((plugin: unknown) => Array.isArray(plugin) && plugin[0] === "expo-image-picker")[1];
+  expect(picker.photosPermission.length).toBeGreaterThan(40);
+  expect(picker.cameraPermission.length).toBeGreaterThan(40);
+  expect(picker.microphonePermission).toBe(false);
+  const asked = Object.keys(config.ios.infoPlist).filter((key) => key.endsWith("UsageDescription"));
+  expect(asked).toEqual([]);
 });
