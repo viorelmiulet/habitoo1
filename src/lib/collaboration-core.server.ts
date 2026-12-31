@@ -29,7 +29,8 @@ import {
   collaborationModeration,
   collaborationNotificationLink,
   collaborationReportTicket,
-  requireNotReviewDemo,
+  collaborationPartnerVisible,
+  requireCollaborationRing,
   requireParticipation,
   type CollaborationActor as Actor,
   type CollaborationFilters,
@@ -40,6 +41,7 @@ import {
   type CollaborationReportReason,
   type CreateCollaborationProposalInput,
 } from "./collaboration";
+import { reviewDemoTicketSubject } from "./review-demo";
 
 /** Bucketul de media al proprietăților (constantă locală: fără import de client browser). */
 const MEDIA_BUCKET = "property-media";
@@ -69,7 +71,9 @@ export async function loadActor(context: { userId: string }): Promise<Actor> {
     userId: context.userId,
     organizationId,
     reviewDemo: org?.review_demo === true,
-    collaborationEnabled: org?.collaboration_enabled !== false && org?.review_demo !== true,
+    // IP5: o agenție demonstrativă participă mereu, dar numai în cercul agențiilor demonstrative; setarea ei rămâne oprită
+    // în baza de date, ca nicio altă citire (statistici, analize, liste) să nu o ia drept participantă.
+    collaborationEnabled: org?.review_demo === true ? true : org?.collaboration_enabled !== false,
     collaborationDefaultCommissionPercent: org?.collab_default_commission_percent ?? null,
   };
 }
@@ -109,9 +113,9 @@ async function participatingOrgIds(
   const map = new Map<string, { name: string; city: string | null; logoPath?: string | null }>();
   for (const org of data ?? []) {
     if (blocked.has(org.id)) continue;
-    if (org.collaboration_enabled === false) continue;
-    // IP4: ofertele unei agenții demonstrative nu apar altor agenții, orice ar spune setarea ei.
-    if (org.review_demo === true) continue;
+    // IP4, IP5: ofertele unei agenții demonstrative apar numai altei agenții demonstrative, iar ale unei agenții
+    // obișnuite numai agențiilor obișnuite, orice ar spune setările.
+    if (!collaborationPartnerVisible(actor, org)) continue;
     if (org.archived_at) continue;
     if (org.status !== "active" && org.status !== "trial") continue;
     map.set(org.id, { name: org.name, city: displayLocality(org.city), logoPath: org.logo_path });
@@ -631,6 +635,12 @@ async function loadProposal(
 const otherOrganization = (row: { owner_organization_id: string; requester_organization_id: string }, actor: Actor) =>
   row.owner_organization_id === actor.organizationId ? row.requester_organization_id : row.owner_organization_id;
 
+/** IP5: marcajul celeilalte agenții. O citire eșuată oprește acțiunea. */
+async function isDemoOrganization(organizationId: string): Promise<boolean> {
+  const { isReviewDemoOrg } = await import("@/lib/review-demo.server");
+  return isReviewDemoOrg(organizationId, await loadAdmin());
+}
+
 export async function getCollaborationProposalCore(userId: string, data: { id: string }): Promise<CollaborationProposalDetail> {
     const actor = await loadActor({ userId });
     const row = await loadProposal(actor, data.id);
@@ -685,8 +695,8 @@ export async function getCollaborationProposalCore(userId: string, data: { id: s
 
 export async function postCollaborationMessageCore(userId: string, data: { id: string; body: string }): Promise<{ ok: true }> {
     const actor = await loadActor({ userId });
-    requireNotReviewDemo(actor);
     const row = await loadProposal(actor, data.id);
+    requireCollaborationRing(actor, await isDemoOrganization(otherOrganization(row, actor)));
     if ((await collaborationBlocks(actor.organizationId)).any.has(otherOrganization(row, actor))) throw new Error(COLLAB_BLOCKED);
     const admin = await loadAdmin();
 
@@ -731,6 +741,8 @@ export async function postCollaborationMessageCore(userId: string, data: { id: s
 export async function setCollaborationProposalStatusCore(userId: string, data: { id: string; status: CollaborationProposalStatus }): Promise<{ ok: true }> {
     const actor = await loadActor({ userId });
     const row = await loadProposal(actor, data.id);
+    // IP5: starea unei propuneri vechi cu o agenție din afara cercului nu se mai schimbă (cealaltă agenție ar fi anunțată).
+    requireCollaborationRing(actor, await isDemoOrganization(otherOrganization(row, actor)));
     const admin = await loadAdmin();
 
     const { error } = await admin
@@ -805,10 +817,12 @@ export async function reportCollaborationProposalCore(
     reporterAgency: mineIsOwner ? base!.ownerAgencyName : base!.requesterAgencyName,
   });
   const { createTicketCore } = await import("@/lib/support.server");
+  // IP5: raportarea făcută dintr-un cont demonstrativ ajunge în SuperAdmin ca tichet marcat „[demo]” și nu trimite e-mail.
+  const demo = actor.reviewDemo === true;
   const created = await createTicketCore(
     context as Parameters<typeof createTicketCore>[0],
-    { subject: ticket.subject, body: ticket.body, category: "other", contextPath: ticket.contextPath },
-    data.requestId ? { id: data.requestId } : {},
+    { subject: reviewDemoTicketSubject(demo, ticket.subject), body: ticket.body, category: "other", contextPath: ticket.contextPath },
+    { ...(data.requestId ? { id: data.requestId } : {}), ...(demo ? { skipEmail: true } : {}) },
   );
   if (!created.repeated) {
     await auditAndNotify({

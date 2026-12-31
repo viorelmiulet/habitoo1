@@ -6,6 +6,8 @@ vi.mock('@tanstack/react-start',()=>({createServerFn:()=>{const b={middleware:()
 vi.mock('@/lib/org-access',()=>({requireActiveOrgAuth:{}}));
 // ML1 — trimiterea prin funcția comună (Lovable Emails) este simulată: niciun e-mail real nu pleacă.
 vi.mock('./service-email.server',()=>({sendServiceEmail:mocks.send}));
+// IP4 — marcajul de agenție demonstrativă se citește cu clientul de serviciu; aici agenția inventată nu este marcată.
+vi.mock('@/integrations/supabase/client.server',()=>({supabaseAdmin:{from:()=>{const b:any={select:()=>b,eq:()=>b,maybeSingle:async()=>({data:{review_demo:false},error:null})};return b;}}}));
 import { offerSendReason,offerMessage,offerChannelUrl,offerPhone } from './offer-client';
 import { sendOfferClient,previewOfferClientSend } from './offer-client.functions';
 const property={id:'614b08b7-704f-4b90-8787-8b670118bcbe',organization_id:'org',status:'active',publish_status:'published',deleted_at:null,title:'Apartament Militari',price:100000,currency:'EUR',transaction_kind:'sale',city:'București',district:'Militari',property_type:'apartment',rooms:2,archived_at:null,public_slug:'apartament-2-camere-militari-bucuresti-hb-1',public_link:'https://www.habitoo.ro/oferta/apartament-2-camere-militari-bucuresti-hb-1'};

@@ -71,7 +71,7 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id")({
           const { id, ...fields } = input;
           const { data: before, error: readError } = await supabase
             .from("properties")
-            .select("id,organization_id,commission,street_arrangement")
+            .select("id,organization_id,commission,street_arrangement,internal_notes")
             .eq("id", id)
             .is("deleted_at", null)
             .maybeSingle();
@@ -79,7 +79,12 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id")({
           if (!before) throw apiError(404, "Proprietatea nu a fost găsită.");
           const problem = propertySaveProblem(fields, before.street_arrangement);
           if (problem) throw apiError(400, problem);
-          const patch = propertyColumns(fields, before.street_arrangement);
+          const patch: Record<string, unknown> = propertyColumns(fields, before.street_arrangement);
+          // IP5: un cont demonstrativ nu vede nota internă cu linkul anunțului de origine; salvarea lui nu o șterge.
+          const { reviewDemoHidesNote } = await import("@/lib/review-demo");
+          if (before.internal_notes && reviewDemoHidesNote(await (await import("@/lib/review-demo.server")).isReviewDemoOrg(before.organization_id), before.internal_notes)) {
+            delete patch["internal_notes"];
+          }
           const { withDeadlockRetry } = await import("@/lib/db-deadlock");
           // SV1: la o blocare scurtă scrierea se reîncearcă singură o dată; apoi telefonul primește mesajul fix.
           const { writePropertyWithRetry, PROPERTY_NOT_SAVED_MESSAGE } = await import("@/lib/property-save");

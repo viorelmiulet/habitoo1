@@ -148,7 +148,12 @@ export default function CollaborationProposalScreen() {
             <AnchoredMenu
               open={menuOpen}
               onClose={() => setMenuOpen(false)}
-              items={menu.map((item) => ({ label: item.label, destructive: item.destructive, onPress: () => router.push({ pathname: "/collaboration/moderation", params: { id, mode: item.mode } }) }))}
+              items={menu.map((item) => ({
+                label: item.label,
+                destructive: item.destructive,
+                // IP5: a locked row (blocking, for an agent) only says who can do it.
+                onPress: () => (item.locked ? toast.show({ message: item.locked }) : router.push({ pathname: "/collaboration/moderation", params: { id, mode: item.mode } })),
+              }))}
             />
           </Pressable>
         ) : null}

@@ -27,7 +27,7 @@ export function ReviewDemoReset({ organizationId }: { organizationId: string }) 
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
-        Agenție demonstrativă pentru verificarea din magazinele de aplicații: date inventate, fără publicare pe portaluri, colaborare, mesaje către clienți, feeduri sau pagini publice.
+        Agenție demonstrativă pentru verificarea din magazinele de aplicații: date inventate, fără publicare pe portaluri, mesaje către clienți, feeduri sau pagini publice. În Colaborare lucrează numai cu agenția ei pereche, „Agenția Model (demo)”.
       </p>
       <Button variant="outline" className="h-11" disabled={reset.isPending} onClick={() => setAsking(true)}>
         <RotateCcw className="size-4" aria-hidden />

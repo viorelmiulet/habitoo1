@@ -1,3 +1,4 @@
+import { countsAsDemoAgency } from "@/lib/review-demo";
 /** One declarative rule drives both the browser decision and the migration SQL. */
 export const AGENCY_INACTIVITY_RULE = {
   statuses: { suspended: "Suspendată", cancelled: "Anulată" },
@@ -8,7 +9,7 @@ export type AgencyInactiveReason = "suspended" | "cancelled" | "expired";
 export type AgencyStatsScope = "active" | "inactive";
 export type AgencyAccessState = {
   status: string; subscription_expires_at: string | null;
-  archived_at?: string | null; is_demo?: boolean | null;
+  archived_at?: string | null; is_demo?: boolean | null; review_demo?: boolean | null;
 };
 
 export function agencyInactiveReason(org: AgencyAccessState, now = Date.now()): AgencyInactiveReason | null {
@@ -24,7 +25,7 @@ export function agencyInactiveLabel(reason: AgencyInactiveReason): string {
 }
 
 export function agenciesInScope<T extends AgencyAccessState>(orgs: T[], scope: AgencyStatsScope = "active", includeDemo = false, now = Date.now()): T[] {
-  return orgs.filter((o) => !o.archived_at && (includeDemo || !o.is_demo) &&
+  return orgs.filter((o) => !o.archived_at && (includeDemo || !countsAsDemoAgency(o)) &&
     (agencyInactiveReason(o, now) !== null) === (scope === "inactive"));
 }
 

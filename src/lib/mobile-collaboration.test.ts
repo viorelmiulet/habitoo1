@@ -589,3 +589,100 @@ describe("IP3 — raportare și blocare între agenții", () => {
     expect(ip3.ticket.mock.calls[0]![1].body).toContain("Agenția raportată: Agenția Mea");
   });
 });
+
+describe("IP5 — agențiile demonstrative colaborează numai între ele", () => {
+  const D = { org: id(950), partner: id(951), agent: id(20), admin: id(21), tech: id(22), offer: id(70), mine: id(71), contact: id(220) };
+  beforeEach(() => {
+    Object.assign(orgOf, { [D.agent]: D.org, [D.admin]: D.org, [D.tech]: D.partner });
+    // Ca în baza reală: agențiile demonstrative au setarea de colaborare oprită și se sprijină pe marcaj.
+    mocks.tables["organizations"]!.push(
+      { id: D.org, name: "Agenția Demonstrativă", city: null, status: "active", archived_at: null, collaboration_enabled: false, review_demo: true, collab_default_commission_percent: null, logo_path: null },
+      { id: D.partner, name: "Agenția Model (demo)", city: "Orașul Exemplu", status: "active", archived_at: null, collaboration_enabled: false, review_demo: true, collab_default_commission_percent: null, logo_path: null },
+    );
+    mocks.tables["profiles"]!.push({ id: D.agent, organization_id: D.org, full_name: "Agent Demo" }, { id: D.admin, organization_id: D.org, full_name: "Admin Demo" }, { id: D.tech, organization_id: D.partner, full_name: "Agent Model (demo)" });
+    mocks.tables["user_roles"]!.push({ user_id: D.admin, organization_id: D.org, role: "agency_admin" });
+    mocks.tables["properties"]!.push(
+      property(D.offer, D.partner, { title: "Apartament de exemplu", assigned_to: D.tech }),
+      property(D.mine, D.org, { title: "Anunțul agentului demo", assigned_to: D.agent }),
+    );
+    mocks.tables["contacts"]!.push({ id: D.contact, organization_id: D.org, first_name: "Ioana", last_name: "Exemplu", phone: "+1 202 555 0101" });
+  });
+  const demoPropose = () => mobileCollabPropose(as(D.agent), D.agent, { offerId: D.offer, kind: "contact", clientId: D.contact, message: "Mesaj de exemplu." });
+  const REVIEW_DEMO = "Aceasta este o agenție demonstrativă. Colaborează numai cu altă agenție demonstrativă, nu cu agenții reale.";
+
+  it("agentul demo vede numai ofertele agenției pereche, iar agențiile obișnuite nu văd nimic de la agențiile demonstrative", async () => {
+    expect(titles(await mobileCollabOffers(as(D.agent), D.agent, {}))).toEqual(["Apartament de exemplu"]);
+    const overview = CollaborationOverview.parse(await mobileCollaboration(D.agent));
+    expect(overview.notice).toBeNull();
+    expect(overview.agencies.map((a) => a.name)).toEqual(["Agenția Model (demo)"]);
+    // Agenția obișnuită: aceleași oferte ca înainte, fără cele demonstrative, nici în listă, nici în filtre, nici la deschidere directă.
+    const real = titles(await mobileCollabOffers(as(U.me), U.me, {}));
+    expect(real).not.toContain("Apartament de exemplu");
+    expect(real).not.toContain("Anunțul agentului demo");
+    expect(real).toEqual(expect.arrayContaining(["Apartament 2 camere fictiv", "Garsonieră de închiriat"]));
+    expect((await mobileCollaboration(U.me)).agencies.map((a) => a.name)).not.toContain("Agenția Model (demo)");
+    expect(await refused(mobileCollabOffer(as(U.me), U.me, D.offer))).toEqual({ status: 404, message: MOBILE_COLLAB_OFFER_GONE });
+    expect(await refused(mobileCollabOffer(as(D.agent), D.agent, P.flat))).toEqual({ status: 404, message: MOBILE_COLLAB_OFFER_GONE });
+  });
+
+  it("cele două agenții demonstrative își trimit propuneri și mesaje; nicio agenție obișnuită nu este anunțată", async () => {
+    const { id: pid } = await demoPropose();
+    expect((await mobileCollabMessage(D.tech, pid, "Răspuns de exemplu.")).messages.map((m) => m.body)).toEqual(["Răspuns de exemplu."]);
+    expect((await mobileCollabMessage(D.agent, pid, "Mulțumesc.")).messages).toHaveLength(2);
+    const thread = CollaborationProposalDetail.parse(await mobileCollabStatus(D.tech, pid, "accepted"));
+    expect(thread.status).toBe("accepted");
+    expect(notes().every((n) => [D.org, D.partner].includes(n.organization_id))).toBe(true);
+    expect(notes().map((n) => n.user_id).every((user) => [D.agent, D.admin, D.tech].includes(user))).toBe(true);
+  });
+
+  it("o agenție demonstrativă nu poate propune nimic unei agenții obișnuite, și invers", async () => {
+    mocks.tables["contacts"]!.push({ id: id(221), organization_id: ORG.mine, first_name: "Client", last_name: "Obișnuit" });
+    expect(await refused(mobileCollabPropose(as(D.agent), D.agent, { offerId: P.flat, kind: "contact", clientId: D.contact }))).toEqual({ status: 409, message: COLLAB_OFFER_UNAVAILABLE });
+    expect(await refused(mobileCollabPropose(as(U.me), U.me, { offerId: D.offer, kind: "contact", clientId: id(221) }))).toEqual({ status: 409, message: COLLAB_OFFER_UNAVAILABLE });
+    expect(mocks.tables["collaboration_proposals"]).toHaveLength(0);
+    expect(notes()).toHaveLength(0);
+  });
+
+  it("într-o propunere veche cu o agenție obișnuită nu se mai scrie și nu se mai schimbă starea, în niciun sens", async () => {
+    mocks.tables["collaboration_proposals"]!.push({ id: id(6000), property_id: P.flat, owner_organization_id: ORG.partner, requester_organization_id: D.org, requester_user_id: D.agent, client_label: "Client Exemplu", message: null, status: "pending", contact_id: null, lead_id: null, created_at: "2026-12-01T10:00:00+00:00", updated_at: "2026-12-01T10:00:00+00:00" });
+    expect(await refused(mobileCollabMessage(D.agent, id(6000), "Mesaj nou"))).toEqual({ status: 409, message: REVIEW_DEMO });
+    expect(await refused(mobileCollabStatus(D.agent, id(6000), "closed"))).toEqual({ status: 409, message: REVIEW_DEMO });
+    expect(await refused(mobileCollabMessage(U.partnerAgent, id(6000), "Mesaj nou"))).toEqual({ status: 409, message: COLLAB_OFFER_UNAVAILABLE });
+    expect(await refused(mobileCollabStatus(U.partnerAgent, id(6000), "accepted"))).toEqual({ status: 409, message: COLLAB_OFFER_UNAVAILABLE });
+    expect(mocks.tables["collaboration_messages"]).toHaveLength(0);
+    expect(mocks.tables["collaboration_proposals"]![0]!["status"]).toBe("pending");
+    expect(notes()).toHaveLength(0);
+  });
+
+  it("agentul demo are meniul cu „Raportează” și află scurt cine poate bloca; administratorul are blocarea", async () => {
+    const { id: pid } = await demoPropose();
+    const agent = CollaborationProposalDetail.parse(await mobileCollabThread(D.agent, pid));
+    expect(agent.moderation).toMatchObject({ canBlock: false, canUnblock: false, blockNote: "Blochează agenția: doar administratorul", agencyName: "Agenția Model (demo)" });
+    expect(agent.moderation?.reasons.length).toBeGreaterThan(0);
+    const admin = CollaborationProposalDetail.parse(await mobileCollabThread(D.admin, pid));
+    expect(admin.moderation).toMatchObject({ canBlock: true, blockNote: null });
+  });
+
+  it("raportarea din contul demo este un tichet marcat „[demo]”, fără e-mail; a unei agenții obișnuite rămâne ca înainte", async () => {
+    const { id: pid } = await demoPropose();
+    ip3.ticket.mockResolvedValue({ ok: true, ticketId: id(7100), repeated: false });
+    const sent = await mobileCollabReport(as(D.agent), D.agent, { id: pid, reason: "spam", requestId: id(7100) });
+    expect(sent).toEqual({ ticketId: id(7100), message: COLLAB_REPORT_SENT, repeated: false });
+    const [, ticket, extra] = ip3.ticket.mock.calls[0]!;
+    expect(ticket.subject).toBe("[demo] Raportare în Colaborare: Mesaje nedorite sau spam");
+    expect(ticket.body).toContain("Agenția raportată: Agenția Model (demo)");
+    expect(ticket.body).toContain("Raportează: Agenția Demonstrativă");
+    expect(extra).toEqual({ id: id(7100), skipEmail: true });
+
+    const { id: real } = await mobileCollabPropose(as(U.me), U.me, { offerId: P.flat, kind: "contact", clientId: CONTACT.mine });
+    await mobileCollabReport(as(U.me), U.me, { id: real, reason: "spam", requestId: id(7101) });
+    const [, realTicket, realExtra] = ip3.ticket.mock.calls[1]!;
+    expect(realTicket.subject).toBe("Raportare în Colaborare: Mesaje nedorite sau spam");
+    expect(realExtra).toEqual({ id: id(7101) });
+  });
+
+  it("importul unei oferte în portofoliu rămâne oprit pentru contul demo, cu propoziția lui", async () => {
+    expect(await refused(mobileCollabImport(as(D.agent), D.agent, D.offer, true))).toEqual({ status: 409, message: "Aceasta este o agenție demonstrativă. Importul unei oferte din Colaborare în portofoliu este oprit." });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+});

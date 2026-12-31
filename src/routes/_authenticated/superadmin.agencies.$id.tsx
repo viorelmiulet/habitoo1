@@ -14,7 +14,7 @@ import { StatusBadge } from "@/components/app/StatusBadge";
 import { UserAvatar } from "@/components/app/UserAvatar";
 import { AgencyLogo, useAgencyLogoUrls } from "@/components/superadmin/AgencyLogo";
 import { ReviewDemoReset } from "@/components/superadmin/ReviewDemoReset";
-import { REVIEW_DEMO_BADGE } from "@/lib/review-demo";
+import { REVIEW_DEMO_BADGE, REVIEW_DEMO_PARTNER_BADGE, REVIEW_DEMO_PARTNER_EXPLAIN } from "@/lib/review-demo";
 import { AgencyAiToggle, AgencyHeaderActions, AgencyPublicCatalogToggle, AgencySubscriptionControls } from "@/components/superadmin/AgencyAdminActions";
 import { BackLink, DetailCard, DetailNotFound, DetailRow } from "@/components/superadmin/SuperadminUi";
 import { listPlatformUsers } from "@/lib/superadmin-users.functions";
@@ -83,7 +83,7 @@ function AgencyDetail({ org }: { org: Tables<"organizations"> }) {
               <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
               {org.company_status === "inactiva" ? <StatusBadge tone="danger">Firmă inactivă (ANAF)</StatusBadge> : null}
               {org.is_demo ? <StatusBadge tone="warning">DEMO / QA</StatusBadge> : null}
-              {org.review_demo ? <StatusBadge tone="warning">{REVIEW_DEMO_BADGE}</StatusBadge> : null}
+              {org.review_demo ? <StatusBadge tone="warning">{org.review_demo_partner_of ? REVIEW_DEMO_PARTNER_BADGE : REVIEW_DEMO_BADGE}</StatusBadge> : null}
               {keepsLegacyPrice(org.plan, org.legacy_price_plan) ? <StatusBadge tone="neutral">Preț păstrat</StatusBadge> : null}
               {org.ai_enabled ? <StatusBadge tone="info">AI</StatusBadge> : null}
             </div>
@@ -122,7 +122,12 @@ function AgencyDetail({ org }: { org: Tables<"organizations"> }) {
 
         {org.review_demo ? (
           <DetailCard title="Date demo" description="Numai pentru agenția demonstrativă." className="xl:col-span-2">
-            <ReviewDemoReset organizationId={org.id} />
+            {org.review_demo_partner_of ? (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">{REVIEW_DEMO_PARTNER_EXPLAIN}</p>
+                <Link to="/superadmin/agencies/$id" params={{ id: org.review_demo_partner_of }} className="text-sm font-medium text-primary underline-offset-4 hover:underline">Deschide agenția demonstrativă</Link>
+              </div>
+            ) : <ReviewDemoReset organizationId={org.id} />}
           </DetailCard>
         ) : null}
 

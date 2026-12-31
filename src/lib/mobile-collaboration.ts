@@ -15,7 +15,7 @@ export const MOBILE_COLLAB_NOT_PARTICIPATING = {
 /** IP4: agenția demonstrativă nu poate porni colaborarea, deci nu este trimisă la Setări. */
 export const MOBILE_COLLAB_REVIEW_DEMO = {
   title: "Colaborarea este oprită în agenția demonstrativă",
-  text: "Aceasta este o agenție demonstrativă, cu date de exemplu. Ofertele altor agenții nu se văd aici, iar anunțurile ei nu apar la alte agenții.",
+  text: "Aceasta este o agenție demonstrativă, cu date de exemplu. Ofertele agențiilor reale nu se văd aici, iar anunțurile ei nu apar la agențiile reale.",
 };
 export const MOBILE_COLLAB_IMPORT_UNCONFIRMED = "Confirmă importul ofertei în portofoliu.";
 export const MOBILE_COLLAB_CLIENT_MISSING = "Clientul ales nu mai există sau nu îl poți vedea.";

@@ -133,6 +133,7 @@ import { PropertyLocationMap } from "@/components/app/PropertyLocationMap";
 import { PropertyMapClient } from "@/components/app/PropertyMapClient";
 import { APPROX_RADIUS_M, publicCoords } from "@/lib/geo";
 import { useCurrentUser } from "@/hooks/use-session";
+import { reviewDemoHidesNote } from "@/lib/review-demo";
 import { DeletePropertyDialog, canDeleteProperty } from "@/components/app/DeletePropertyDialog";
 import { brandingFromOrg, buildPresentationHtml } from "@/lib/materials";
 import { PropertySheetTemplatePicker } from "@/components/app/PropertySheetTemplatePicker";
@@ -356,6 +357,8 @@ function PropertyDetailContent() {
   });
 
   const property = data?.property;
+  // IP5: un cont demonstrativ nu vede nota internă cu linkul anunțului de origine, iar salvarea lui nu o șterge.
+  const hideInternalNote = reviewDemoHidesNote(user?.organization?.review_demo, property?.internal_notes);
   const canReassign = Boolean(user?.isAdmin || user?.isSuperadmin);
   const { data: developmentList = [] } = useQuery({ ...developmentsOptions(), enabled: Boolean(data?.property?.development_id) });
   const { data: orgMembers = [] } = useQuery({
@@ -577,7 +580,7 @@ function PropertyDetailContent() {
       lng: coords?.lng ?? null,
       location_precise: locationPrecise,
       description: draft.description || null,
-      internal_notes: draft.internal_notes || null,
+      ...(hideInternalNote ? {} : { internal_notes: draft.internal_notes || null }),
       // HS2c: comisionul se salvează doar dacă formularul l-a încărcat; gol = fără comision propriu.
       ...(draft.commission === undefined ? {} : { commission: commissionFieldValue(draft.commission) }),
       ...details,
@@ -1394,7 +1397,7 @@ function PropertyDetailContent() {
               >
 
 
-              <FormSection
+              {hideInternalNote ? null : <FormSection
                 title="Note interne"
                 description="Nu se publică pe site sau pe portaluri."
               >
@@ -1407,7 +1410,7 @@ function PropertyDetailContent() {
                     onChange={(e) => setDraft((d) => ({ ...d, internal_notes: e.target.value }))}
                   />
                 </div>
-              </FormSection>
+              </FormSection>}
               </PropertyFormLayout>
 
               <div data-bottom-save-bar className={FORM_ACTIONS_BAR}>
@@ -1445,7 +1448,7 @@ function PropertyDetailContent() {
                     {property.description || "Nu există descriere."}
                   </p>
                   {property.description ? <Button type="button" variant="link" className="mt-3 p-0" onClick={() => setDescriptionExpanded((value) => !value)}>{descriptionExpanded ? "Restrânge descrierea" : "Citește toată descrierea"}</Button> : null}
-                  {property.internal_notes ? (
+                  {property.internal_notes && !hideInternalNote ? (
                     <div className="mt-5 rounded-xl bg-muted p-4 text-sm">
                       <p className="font-bold">Note interne (vizibile doar în CRM)</p>
                       <p className="mt-1 whitespace-pre-line text-muted-foreground">{property.internal_notes}</p>

@@ -4,6 +4,8 @@ vi.mock('@tanstack/react-start',()=>({createServerFn:()=>{const b={middleware:()
 vi.mock('./org-access',()=>({requireActiveOrgAuth:{}}));
 // ML1 — oferta către colaborator nu mai pleacă pe e-mail; dacă ar pleca, ar trece pe aici.
 vi.mock('./service-email.server',()=>({sendServiceEmail:mocks.send}));
+// IP4 — marcajul de agenție demonstrativă se citește cu clientul de serviciu; aici agenția inventată nu este marcată.
+vi.mock('@/integrations/supabase/client.server',()=>({supabaseAdmin:{from:()=>{const b:any={select:()=>b,eq:()=>b,maybeSingle:async()=>({data:{review_demo:false},error:null})};return b;}}}));
 import {sendCollaboratorOffer,previewCollaboratorOfferSend} from './neutral-offer.functions';
 import {neutralOfferUrl,COLLABORATOR_CHANNELS,COLLABORATOR_EMAIL_RETIRED} from './neutral-offer';
 const code='a'.repeat(48),userId='11111111-1111-4111-8111-111111111111';

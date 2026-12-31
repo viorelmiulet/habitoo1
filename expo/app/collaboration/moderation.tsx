@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { COLLAB_REPORT_NOTE, type CollabModerationMode, collabMenu, collabModerationCopy, collabReportInput, type CollabThread } from "@/lib/collaboration";
+import { COLLAB_REPORT_NOTE, type CollabModerationMode, collabMenuAllows, collabModerationCopy, collabReportInput, type CollabThread } from "@/lib/collaboration";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { ownerActionProblem, useStore } from "@/lib/store";
@@ -51,7 +51,7 @@ export default function CollaborationModerationScreen() {
   useEffect(load, [load]);
 
   const moderation = thread?.moderation ?? null;
-  const allowed = collabMenu(thread).some((item) => item.mode === mode);
+  const allowed = collabMenuAllows(thread, mode);
   const copy = collabModerationCopy(mode, moderation?.agencyName ?? "agenția");
   const report = moderation && mode === "report" ? collabReportInput(moderation, reason, details) : null;
   const ready = mode === "report" ? report !== null : allowed;

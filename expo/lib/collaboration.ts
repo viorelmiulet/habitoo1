@@ -311,11 +311,14 @@ export interface CollabMenuItem {
   mode: CollabModerationMode;
   label: string;
   destructive: boolean;
+  /** IP5: the action belongs to someone else (the agency's administrator); the row only says so. */
+  locked?: string;
 }
 
 /**
  * The discreet menu of a proposal. An older server sends no `moderation`, so there is no menu. Everyone can report;
- * only the agency's administrator blocks and unblocks, and the server decides who that is.
+ * only the agency's administrator blocks and unblocks, and the server decides who that is. An agent sees the block row
+ * too (IP5), marked `locked` with the server's short sentence: tapping it explains instead of blocking.
  */
 export function collabMenu(thread: Pick<CollabThread, "moderation"> | null): CollabMenuItem[] {
   const m = thread?.moderation;
@@ -323,15 +326,23 @@ export function collabMenu(thread: Pick<CollabThread, "moderation"> | null): Col
   return [
     { mode: "report", label: "Raportează", destructive: false },
     ...(m.canBlock ? [{ mode: "block" as const, label: "Blochează agenția", destructive: true }] : []),
+    ...(!m.canBlock && !m.canUnblock && !m.blocked && m.blockNote ? [{ mode: "block" as const, label: m.blockNote, destructive: false, locked: COLLAB_BLOCK_ADMIN_ONLY }] : []),
     ...(m.canUnblock ? [{ mode: "unblock" as const, label: "Deblochează agenția", destructive: false }] : []),
   ];
 }
 
 /** Whether new messages can be written: never while a block stands between the two agencies. */
+/** Whether this person may carry out a menu action: a locked row never counts. */
+export function collabMenuAllows(thread: Pick<CollabThread, "moderation"> | null, mode: CollabModerationMode): boolean {
+  return collabMenu(thread).some((item) => item.mode === mode && !item.locked);
+}
+
 export function collabCanWrite(thread: Pick<CollabThread, "moderation">): boolean {
   return thread.moderation?.blocked !== true;
 }
 
+/** What a locked block row answers when tapped. */
+export const COLLAB_BLOCK_ADMIN_ONLY = "Doar administratorul agenției poate bloca sau debloca o agenție.";
 export const COLLAB_REPORT_NOTE = "Raportarea ajunge la echipa Habitoo ca tichet, cu motivul ales și legătura spre această propunere. Cealaltă agenție nu este anunțată.";
 export const COLLAB_BLOCK_POINTS = [
   "Propunerile și mesajele noi dintre cele două agenții se opresc, în ambele sensuri.",

@@ -114,6 +114,8 @@ export async function mobileCollabImport(db: Db, userId: string, id: string, con
   const { importCollaborationOfferCore } = await import("@/lib/collaboration-import");
   let result;
   try {
+    // IP5: agenția demonstrativă nu importă oferte; primește propoziția ei.
+    await (await import("@/lib/review-demo.server")).assertReviewDemoAllowsUser(userId, "import");
     result = await importCollaborationOfferCore(db as unknown as Parameters<typeof importCollaborationOfferCore>[0], id);
   } catch (problem) {
     // Importul aruncă doar propoziții scrise pentru agent (refuzul explicat sau textul general).

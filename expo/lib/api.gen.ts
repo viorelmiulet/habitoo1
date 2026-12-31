@@ -2109,6 +2109,7 @@ export interface GetMobileCollaborationProposalOutput {
     canUnblock: boolean;
     agencyName: string;
     notice: string | null;
+    blockNote?: string | null;
     reasons: {
       value: string;
       label: string;
@@ -5262,6 +5263,7 @@ export interface PostMobileCollaborationMessageOutput {
     canUnblock: boolean;
     agencyName: string;
     notice: string | null;
+    blockNote?: string | null;
     reasons: {
       value: string;
       label: string;
@@ -6203,6 +6205,7 @@ export interface SetMobileCollaborationBlockOutput {
     canUnblock: boolean;
     agencyName: string;
     notice: string | null;
+    blockNote?: string | null;
     reasons: {
       value: string;
       label: string;
@@ -6260,6 +6263,7 @@ export interface SetMobileCollaborationProposalStatusOutput {
     canUnblock: boolean;
     agencyName: string;
     notice: string | null;
+    blockNote?: string | null;
     reasons: {
       value: string;
       label: string;

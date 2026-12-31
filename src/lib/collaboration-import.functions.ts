@@ -8,8 +8,11 @@ import { loadCollaborationImportStates, loadPropertyCollaborationImport, type Im
 export const importCollaborationOffer = createServerFn({ method: "POST" })
   .middleware([requireActiveOrgAuth])
   .inputValidator((data: unknown) => z.object({ offerId: z.string().uuid() }).parse(data))
-  .handler(async ({ context, data }): Promise<CollaborationImportResult> =>
-    importCollaborationOfferCore(context.supabase as unknown as Parameters<typeof importCollaborationOfferCore>[0], data.offerId));
+  .handler(async ({ context, data }): Promise<CollaborationImportResult> => {
+    // IP5: agenția demonstrativă vede ofertele agenției pereche, dar nu le importă în portofoliu.
+    await (await import("@/lib/review-demo.server")).assertReviewDemoAllowsUser((context as { userId: string }).userId, "import");
+    return importCollaborationOfferCore(context.supabase as unknown as Parameters<typeof importCollaborationOfferCore>[0], data.offerId);
+  });
 
 /** Importurile active ale agenției mele pentru ofertele afișate: cine a importat, când și anunțul rezultat. */
 export const getCollaborationImportStates = createServerFn({ method: "POST" })

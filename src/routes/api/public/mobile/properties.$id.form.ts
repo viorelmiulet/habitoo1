@@ -23,6 +23,11 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id/form")({
           if (!data) throw apiError(404, "Proprietatea nu a fost găsită.");
           const row = data as unknown as Record<string, unknown>;
           const values = propertyFormValues(row);
+          // IP5: un cont demonstrativ nu vede nota internă cu linkul anunțului de origine (nota rămâne în baza de date).
+          if (values.internalNotes) {
+            const [{ reviewDemoVisibleNote }, { isReviewDemoOrg }] = await Promise.all([import("@/lib/review-demo"), import("@/lib/review-demo.server")]);
+            values.internalNotes = reviewDemoVisibleNote(await isReviewDemoOrg(data.organization_id), values.internalNotes);
+          }
           const { data: owner } = values.ownerContactId
             ? await supabase.from("contacts").select("first_name,last_name").eq("id", values.ownerContactId).maybeSingle()
             : { data: null };

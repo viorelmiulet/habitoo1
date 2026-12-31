@@ -1,4 +1,4 @@
-# Trimiterea aplicației Habitoo în App Store (IP1, IP2, IP3, IP4)
+# Trimiterea aplicației Habitoo în App Store (IP1, IP2, IP3, IP4, IP5)
 
 Stare la 31 decembrie 2026 (IP3): aplicația **există** în App Store Connect cu identificatorul `ro.habitoo.crm`, iar prima versiune este în TestFlight; acești pași i-a făcut proprietarul din Lovable. Versiunea aceea a fost urcată cu numărul 1.0, pus de editor la încărcare; în proiect, `expo/app.json` are din nou **2.0.2**, la fel ca aplicația din Google Play, deci următoarea urcare pleacă cu 2.0.2. Din proiect nu s-a construit și nu s-a urcat nimic. Documentul spune ce se completează la fiecare pas. Din IP2 (31 decembrie 2026) aplicația cere acordul înainte de a trimite date la un AI extern și șterge contul din aplicație, fără tichet; versiunea din `expo/app.json` este 2.0.2. Locurile marcate `[DE COMPLETAT]` se completează de proprietar; aici nu se scriu parole.
 
@@ -70,11 +70,28 @@ Ce este oprit pentru agenția demonstrativă, de server, cu o propoziție clară
 | Oprit | De ce |
 | --- | --- |
 | Publicarea, programarea și promovarea pe orice portal; activarea portalurilor și a feedurilor; postarea pe Facebook și Instagram | Anunțurile de probă nu trebuie să ajungă la public sau la un portal |
-| Colaborarea cu alte agenții: oferte, propuneri, mesaje, import, linkuri pentru colaboratori; chatul cu agenți din alte agenții | Verificatorul nu trebuie să poată scrie unor agenții reale |
+| Colaborarea cu agențiile reale: oferte, propuneri, mesaje, linkuri pentru colaboratori; chatul cu agenți din alte agenții; importul unei oferte din Colaborare în portofoliu | Verificatorul nu trebuie să poată scrie unor agenții reale |
 | E-mailurile, SMS-urile și mesajele WhatsApp către clienți: „Trimite oferta”, raportul către proprietar, WhatsApp din platformă, e-mailul cu contractul semnat | Nimic nu pleacă din greșeală către o persoană reală |
 | Pornirea semnării la distanță („Trimite la semnat”) | Linkurile de semnare ar pleca pe e-mail |
 
-Merg: „Semnează pe loc” (semnarea pe ecran), retragerea unui anunț de pe un portal, Habi și funcțiile cu AI (după acord), tichetele către echipa Habitoo și tot restul aplicației. Ofertele agenției nu apar altor agenții, iar anunțurile ei nu apar în niciun feed, în API-ul de partener sau pe o pagină publică de ofertă, oricare ar fi bifele salvate.
+Merg: „Semnează pe loc” (semnarea pe ecran), retragerea unui anunț de pe un portal, Habi și funcțiile cu AI (după acord), tichetele către echipa Habitoo, Colaborarea cu agenția pereche (mai jos) și tot restul aplicației. Ofertele agenției nu apar altor agenții, iar anunțurile ei nu apar în niciun feed, în API-ul de partener sau pe o pagină publică de ofertă, oricare ar fi bifele salvate.
+
+### Colaborarea pentru verificator (IP5, 31 decembrie 2026)
+
+Apple cere să vadă mesajele dintre utilizatori și raportarea lor. De aceea agenția demonstrativă are o **agenție pereche**, „Agenția Model (demo)”, marcată la fel:
+- nu are firmă, CUI, telefon sau e-mail și nu apare în nicio listă publică; în statisticile din SuperAdmin apare numai cu agențiile de probă incluse, la fel ca „Test portal”;
+- nu are niciun cont în care se poate intra. Mesajele ei sunt semnate de „Agent Model (demo)”, un nume cu adresa `agent.model@example.com`, fără utilizator și fără parolă;
+- are 4 oferte de colaborare inventate („…, exemplu”), nepublicate, cu câte două fotografii generice.
+
+Agențiile demonstrative colaborează **numai între ele**: își văd ofertele, își trimit propuneri și mesaje, se pot raporta și bloca. Către și dinspre orice agenție reală totul rămâne oprit, pe server. Agent Demo găsește în „Colaborare”:
+- la „Trimise”, o propunere a lui pentru „Apartament 2 camere luminos, exemplu”, cu 4 mesaje;
+- la „Primite”, o propunere a agenției pereche pentru un anunț al lui, cu 3 mesaje.
+
+În meniul „…” al propunerii, Agent Demo vede „Raportează” și rândul „Blochează agenția: doar administratorul”. Blocarea o face administratorul agenției (`contact@habitoo.ro`). O raportare făcută din contul demo apare în SuperAdmin → Suport ca tichet cu „[demo]” la începutul subiectului și nu trimite e-mail în căsuța platformei.
+
+„Refă datele demo” reface și aceste date: ofertele, cele două propuneri cu mesajele lor (ce a scris verificatorul între timp dispare) și ridică o blocare dintre cele două agenții. Tichetele deschise prin raportare rămân; se închid de mână.
+
+Notele interne ale anunțurilor: într-un cont demonstrativ, nota internă care conține un link (de exemplu către anunțul de origine al unui anunț importat) nu se afișează și nu se pierde la salvare. La 31 decembrie 2026, cele 10 anunțuri ale lui Agent Demo nu aveau nicio notă internă.
 
 Două limite de știut:
 - butoanele „WhatsApp” și de apel de pe telefon deschid aplicația WhatsApp sau telefonul verificatorului, nu trec prin server; de aceea contactele au numere care nu aparțin nimănui;
@@ -89,106 +106,37 @@ Din IP2, „Șterge contul” chiar închide contul, și pentru Agent Demo, ca p
 
 ### Notes (în engleză, de lipit ca atare)
 
+Câmpul „Notes” din App Store Connect acceptă cel mult 4.000 de caractere. Textul de mai jos are 3522 de caractere, cu spații cu tot; un test (`src/lib/review-demo/app-store-notes.test.ts`) îl oprește la 3.600, ca să rămână loc pentru un rând adăugat de mână. Se lipește tot ce este între cele două linii de marcaj, fără ele.
+
 ```text
-Habitoo is a CRM for real estate agencies in Romania. The app is a companion to the Habitoo web
-platform: agents use it to work with their existing agency account. The interface is in Romanian.
+Habitoo is a CRM for real estate agencies in Romania, a companion to the Habitoo web platform. The interface is in Romanian. Agencies create their accounts on the website and add their own agents; there is no sign-up, no purchase and no payment link in the app.
 
-SIGN IN
-Accounts are created by agencies on the Habitoo website and each agency adds its own agents. There
-is no sign-up in the app and nothing is sold in the app: no in-app purchases, no subscriptions and
-no links to payment pages. Please sign in with the demo account above.
-
-THE DEMO ACCOUNT
-The demo account is an agent of a demonstration agency. Its leads, clients, requests, viewings and
-contracts are fictional and are marked as such: names like "Ioana Exemplu" ("exemplu" = example),
-e-mail addresses at example.com, phone numbers from the reserved +1 202 555 01xx range, no personal
-ID numbers. There is a viewing in the calendar every day, so the agenda is never empty.
-To keep this data away from real people, the server refuses the following for the demonstration
-agency and shows a clear message instead ("Aceasta este o agenție demonstrativă. ..."):
-- publishing, scheduling and promoting listings on external property portals;
-- collaboration with other agencies (offers, proposals, messages) and chat with their agents;
-- e-mails, SMS and WhatsApp messages sent to clients from the platform;
-- sending a contract for remote signature by e-mail.
-Everything else works as in a real agency, including signing a contract on screen ("Semnează pe
-loc"), the AI assistant "Habi" and the other AI functions (after the consent screen), adding and
-editing leads, clients, viewings, listings and contracts.
+DEMO ACCOUNT
+Sign in with the account above: an agent of a demonstration agency. Its leads, clients, viewings and contracts are fictional and marked as such (names like "Ioana Exemplu", example.com e-mails, reserved +1 202 555 01xx phones, no ID numbers). The properties are sample listings. The calendar has a viewing every day.
+To keep this data away from real people, the server refuses for this agency, with a clear message: publishing or promoting listings on property portals, e-mail/SMS/WhatsApp to clients, remote contract signing, and any contact with real agencies. Everything else works, including on-screen signing ("Semnează pe loc") and the AI functions.
 
 WHAT TO TRY
-1. "Acasă" (Home): today's figures (new leads, viewings today, contracts to sign) and the grid of
-   functions.
-2. "Lead-uri" (Leads): open a lead, move it to the next stage, add a note.
-3. "Proprietăți" (Properties): open a property, see its photos and details.
-4. "+" in the tab bar: add a lead or a contact.
-5. "Contracte" (Contracts) in the Home grid: open a contract and its PDF.
-6. "Habi" in the Home grid: the AI assistant. It answers from the agency's own data and only
-   proposes actions; nothing is saved or sent until the user taps "Aprobă" (Approve).
-7. "Calendar": the viewings of the day and of the following weeks.
-8. "Colaborare" (Collaboration) in the Home grid: in the demo account it shows a notice that
-   collaboration is turned off for the demonstration agency (see below).
+1. "Acasă" (Home): today's figures and the grid of functions.
+2. "Lead-uri": open a lead, move it to the next stage, add a note.
+3. "Proprietăți": open a listing, see its photos and details.
+4. "Calendar": the viewings of the day.
+5. "Contracte" (Home grid): open a contract and its PDF.
+6. "Habi" (Home grid): the AI assistant. It only proposes actions; nothing is saved until "Aprobă".
 
-MESSAGES BETWEEN AGENCIES, REPORTING AND BLOCKING
-"Colaborare" is a closed network of real estate agencies that use Habitoo. Every agency account
-is approved by the Habitoo team after its company is checked in the public tax registry. An agent
-can propose a client for another agency's listing; the two agencies then exchange text messages
-inside that proposal. Only the two agencies see the proposal and its messages. There are no public
-profiles, no public posts, no comments and no direct messages outside a proposal.
-On the proposal screen, the "..." button at the top right opens a menu with:
-- "Raportează" (Report): the user picks a reason and can add details. The report reaches the
-  Habitoo team as a support ticket with the reason and a link to the proposal; the team reviews it
-  and can suspend the reported agency. The reported agency is not notified.
-- "Blochează agenția" (Block agency): available to the agency administrator. It stops new
-  proposals and new messages between the two agencies, in both directions, and hides each
-  agency's listings from the other. Earlier proposals and messages stay visible. The same menu
-  then offers "Deblochează agenția" (Unblock agency).
-The block is enforced on the server, so it also applies on the website and in older app versions.
-In a real agency: Home > "Colaborare" > "Trimise" or "Primite" > open a proposal > "...".
-The demo account cannot reach other agencies, so it has no proposals to open: collaboration is
-turned off for the demonstration agency so that a reviewer cannot write to real agencies. We can
-provide a screen recording of the report and block flow, or enable a second test agency, on request.
+MESSAGES, REPORTING AND BLOCKING
+"Colaborare" (Home grid) is a closed network of agencies that use Habitoo; each agency is approved by our team after a check in the public tax registry. An agent proposes a client for another agency's listing, and the two agencies exchange text messages inside that proposal. Only they see it. There are no public profiles, posts or comments.
+The demo agency is paired with a second demonstration agency, "Agenția Model (demo)", so you can try this without reaching real agencies: Home > "Colaborare" > "Trimise" or "Primite" > open a proposal, read and send messages, then tap "..." (top right):
+- "Raportează" (Report): pick a reason, add details. The report reaches our team as a support ticket with a link to the proposal; we review it and can suspend the agency. The reported agency is not notified.
+- "Blochează agenția" (Block agency): for the agency administrator; an agent is told who can do it. It stops new proposals and messages both ways and hides each agency's listings from the other. History stays visible; the same menu lifts the block. Enforced on the server.
+
+THIRD-PARTY AI AND CONSENT (5.1.2(i))
+Habi, ID document reading, listing texts, summaries, "Studio AI" and "Floor Planner" send data to Google (Gemini), Mistral AI and fal. Before the first use the app shows "Acord pentru AI": what is sent, to whom and why, with "Accept" / "Nu acum". Without consent nothing is sent and the rest of the app works; the server refuses too. Withdraw: "Cont" > "Acord pentru AI" > "Retrage acordul".
+
+ACCOUNT DELETION (5.1.1(v))
+"Cont" (initials, top right of Home) > "Șterge contul". The user re-enters the password and confirms; access closes at once on all devices and personal data is deleted within 30 days. Agency business records stay with the agency. If you delete the demo account, we will restore it.
 
 PERMISSIONS
-- Camera and Photos are requested only when the user adds photos to a listing or photographs an ID
-  document for a contract. The ID photo is read once and is not stored.
-- Notifications are requested only if the user turns on viewing reminders in "Setări notificări".
-  They are local reminders.
-- The app does not use location, contacts, the microphone or tracking.
-
-THIRD-PARTY AI AND CONSENT (GUIDELINE 5.1.2(i))
-Some functions send data to third-party AI services: the assistant "Habi", reading an ID document
-for a contract, listing descriptions and text correction, filling a listing from text and photos,
-lead and client summaries, "Studio AI" and "Floor Planner".
-Before the first use of any of them the app shows the screen "Acord pentru AI" (AI consent). It
-states what data is sent, who receives it (Google - Gemini, Mistral AI, fal) and for what purpose,
-with the buttons "Accept" and "Nu acum" (Not now) and a link to the privacy policy.
-- Without consent nothing is sent to any AI service and the rest of the app works normally; a
-  contract can be filled in by hand.
-- The consent is stored per user with its date and the version of the text, and the server also
-  refuses AI requests from this app without it.
-- The user can withdraw it at any time: "Cont" (Account) > "Acord pentru AI" > "Retrage acordul".
-To see it: open "Habi" from the Home grid and send a message, or open "Cont" > "Acord pentru AI".
-
-ACCOUNT DELETION (GUIDELINE 5.1.1(v))
-"Cont" (Account: the initials at the top right of Home) > "Șterge contul" (Delete account). The
-deletion is started and completed inside the app; no support request is involved.
-1. The screen explains the consequences and the deadline.
-2. The user types the account password again and ticks the confirmation.
-3. On confirmation, access is closed immediately on all devices and the app signs out. The personal
-   data of the account is deleted within 30 days; the user receives an e-mail on confirmation and
-   another when the deletion is complete.
-The agency's business records (listings, clients, leads, contracts) belong to the agency and pass
-to the agency administrator. If the user is the only administrator of an agency, the screen says
-that the request closes the whole agency and asks the user to type the agency's name; the agency's
-data is then deleted by the Habitoo team after verification, within the same 30 days. Records that
-the law requires us to keep (for example accounting documents) are kept for the legal period, and
-the screen says so.
-Account deletion works for the demo account exactly as for any agent. If you delete it during
-review we will restore it; please tell us if you need it again.
-
-SIGN-IN METHODS
-Email and password only on iPhone. No third-party sign-in is offered on iOS.
-
-ENCRYPTION
-The app uses only HTTPS and the encryption provided by iOS (ITSAppUsesNonExemptEncryption = NO).
+Camera and Photos: only when adding listing photos or photographing an ID for a contract (read once, not stored). Notifications: only if viewing reminders are turned on. No location, contacts, microphone or tracking. Sign-in on iPhone: e-mail and password only. Encryption: HTTPS only (ITSAppUsesNonExemptEncryption = NO).
 ```
 
 ## 6. Clasificarea de vârstă (Age Rating)
@@ -293,6 +241,6 @@ De știut: capturile au fost făcute în previzualizarea din browser a aplicați
 
 1. Făcut: `ro.habitoo.crm` este înregistrat, aplicația există în App Store Connect, prima versiune este în TestFlight.
 2. Publică site-ul (regulile de raportare și blocare stau pe server), apoi din Lovable: Publish → App Store → „Upload to TestFlight”, ca în TestFlight să ajungă versiunea 2.0.2, cu meniul din „Colaborare”. O urcare nu publică aplicația.
-3. Făcut (IP4): agenția demo este „Test portal”, marcată ca demonstrativă, cu datele inventate pe contul `contact+apple@habitoo.ro`. Rămâne de scris parola în App Store Connect și, chiar înainte de trimitere, „Refă datele demo”. Colaborarea este oprită pentru agenția demo, deci verificatorul nu poate deschide o propunere: meniul „Raportează” / „Blochează agenția” este descris în note, iar la cerere se trimite o înregistrare a ecranului.
+3. Făcut (IP4, IP5): agenția demo este „Test portal”, marcată ca demonstrativă, cu datele inventate pe contul `contact+apple@habitoo.ro` și cu agenția pereche „Agenția Model (demo)” pentru mesaje, raportare și blocare. Rămâne de scris parola în App Store Connect și, chiar înainte de trimitere, „Refă datele demo”.
 4. Completează în App Store Connect: categoria, vârsta (16+, „Messaging and Chat” Yes, „User-Generated Content” No), App Privacy, notele pentru verificator și capturile de la punctul 10.
 5. Trimite la verificare din App Store Connect.

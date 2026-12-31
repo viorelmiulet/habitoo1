@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 import { placeChoiceSchema } from "./search-places";
-import { REVIEW_DEMO_COLLABORATION } from "./review-demo";
+import { REVIEW_DEMO_COLLABORATION, reviewDemoRingAllows } from "./review-demo";
 
 export type CollaborationProposalStatus =
   "pending" | "accepted" | "viewing" | "declined" | "closed";
@@ -37,6 +37,8 @@ export const COLLAB_PROPOSAL_MISSING = "Propunerea nu există sau nu îți este 
 export const COLLAB_BLOCKED = "Colaborarea cu această agenție este oprită. Propunerile și mesajele noi nu mai pot fi trimise.";
 export const COLLAB_BLOCKED_IMPORT = "Colaborarea cu această agenție este oprită. Oferta nu mai poate fi importată.";
 export const COLLAB_BLOCK_ADMIN_ONLY = "Doar administratorul agenției poate bloca sau debloca o agenție.";
+/** IP5: ce citește un agent în meniul propunerii, în locul acțiunii de blocare. */
+export const COLLAB_BLOCK_ADMIN_NOTE = "Blochează agenția: doar administratorul";
 export const COLLAB_BLOCK_FAILED = "Blocarea nu a putut fi schimbată. Încearcă din nou.";
 export const COLLAB_REPORT_SENT = "Raportarea a ajuns la echipa Habitoo ca tichet. Îți răspundem în tichet.";
 export const COLLAB_REPORT_DETAILS_MAX = 1000;
@@ -71,6 +73,8 @@ export type CollaborationModeration = {
   /** Cealaltă agenție a propunerii. */
   agencyName: string;
   notice: string | null;
+  /** IP5: pentru cine nu este administrator, meniul spune scurt cine poate bloca. `null` pentru administrator. */
+  blockNote: string | null;
 };
 
 export function collaborationModeration(input: { mine: boolean; theirs: boolean; isAdmin: boolean; agencyName: string }): CollaborationModeration {
@@ -81,6 +85,7 @@ export function collaborationModeration(input: { mine: boolean; theirs: boolean;
     canBlock: input.isAdmin && !input.mine,
     canUnblock: input.isAdmin && input.mine,
     agencyName: input.agencyName,
+    blockNote: input.isAdmin ? null : COLLAB_BLOCK_ADMIN_NOTE,
     notice: !blocked
       ? null
       : input.mine
@@ -114,17 +119,26 @@ export type CollaborationActor = {
   organizationId: string;
   collaborationEnabled: boolean;
   collaborationDefaultCommissionPercent: number | null;
-  /** IP4: agenție demonstrativă — fără colaborare cu alte agenții, în niciun sens. */
+  /** IP4, IP5: agenție demonstrativă — colaborează numai cu altă agenție demonstrativă. */
   reviewDemo?: boolean;
 };
 
-/** IP4: refuzul agenției demonstrative, cu propoziția ei; restul regulilor rămân neschimbate. */
-export function requireNotReviewDemo(actor: Pick<CollaborationActor, "reviewDemo">) {
-  if (actor.reviewDemo === true) throw new Error(REVIEW_DEMO_COLLABORATION);
+/**
+ * IP5: cele două agenții ale unei oferte, propuneri sau discuții sunt amândouă demonstrative sau niciuna.
+ * Agenția demonstrativă primește propoziția ei; cea obișnuită află doar că oferta nu este disponibilă.
+ */
+export function requireCollaborationRing(actor: Pick<CollaborationActor, "reviewDemo">, otherIsDemo: boolean) {
+  if (reviewDemoRingAllows(actor.reviewDemo, otherIsDemo)) return;
+  throw new Error(actor.reviewDemo === true ? REVIEW_DEMO_COLLABORATION : COLLAB_OFFER_UNAVAILABLE);
+}
+
+/** IP5: o agenție vede în Colaborare numai agențiile din același cerc; setarea de participare contează doar între agențiile obișnuite. */
+export function collaborationPartnerVisible(actor: Pick<CollaborationActor, "reviewDemo">, org: { review_demo?: boolean | null; collaboration_enabled?: boolean | null }): boolean {
+  if (!reviewDemoRingAllows(actor.reviewDemo, org.review_demo)) return false;
+  return actor.reviewDemo === true ? true : org.collaboration_enabled !== false;
 }
 
 export function requireParticipation(actor: CollaborationActor) {
-  requireNotReviewDemo(actor);
   if (!actor.collaborationEnabled) {
     throw new Error(COLLAB_NOT_PARTICIPATING);
   }

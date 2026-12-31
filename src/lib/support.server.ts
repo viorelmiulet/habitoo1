@@ -236,7 +236,8 @@ export async function startTicketImageCore(context: SupportContext, input: { tic
 export async function createTicketCore(
   context: SupportContext,
   data: { subject: string; body: string; category: SupportCategory; contextPath?: string | undefined },
-  extra: { id?: string; images?: number } = {},
+  /** `skipEmail` (IP5): tichetul unui cont demonstrativ nu trimite e-mail în căsuța platformei. */
+  extra: { id?: string; images?: number; skipEmail?: boolean } = {},
 ): Promise<{ ok: true; ticketId: string; repeated: boolean }> {
   const actor = await loadActor(context);
   const admin = await loadAdmin();
@@ -307,8 +308,10 @@ export async function createTicketCore(
   }
 
   // Email în căsuța platformei; nu aruncă și nu schimbă rezultatul: tichetul e deja salvat.
-  const { notifySupportTicketCreated } = await import("@/lib/support-ticket-email.server");
-  await notifySupportTicketCreated(ticketId);
+  if (extra.skipEmail !== true) {
+    const { notifySupportTicketCreated } = await import("@/lib/support-ticket-email.server");
+    await notifySupportTicketCreated(ticketId);
+  }
 
   return { ok: true as const, ticketId, repeated: false };
 }

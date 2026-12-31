@@ -8743,6 +8743,7 @@ export type Database = {
           registered_county: string | null
           registered_seat: string | null
           review_demo: boolean
+          review_demo_partner_of: string | null
           slug: string
           status: Database["public"]["Enums"]["org_status"]
           storia_auto_republish: boolean
@@ -8833,6 +8834,7 @@ export type Database = {
           registered_county?: string | null
           registered_seat?: string | null
           review_demo?: boolean
+          review_demo_partner_of?: string | null
           slug: string
           status?: Database["public"]["Enums"]["org_status"]
           storia_auto_republish?: boolean
@@ -8918,6 +8920,7 @@ export type Database = {
           registered_county?: string | null
           registered_seat?: string | null
           review_demo?: boolean
+          review_demo_partner_of?: string | null
           slug?: string
           status?: Database["public"]["Enums"]["org_status"]
           storia_auto_republish?: boolean
@@ -8938,7 +8941,15 @@ export type Database = {
           watermark_position?: string
           watermark_scale_percent?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "organizations_review_demo_partner_of_fkey"
+            columns: ["review_demo_partner_of"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       outreach_campaigns: {
         Row: {
@@ -18896,6 +18907,10 @@ export type Database = {
         }
         Returns: Json
       }
+      review_demo_collab_reset: {
+        Args: { _actor?: string; _agent: string; _org: string }
+        Returns: Json
+      }
       review_demo_id: { Args: { _key: string; _org: string }; Returns: string }
       review_demo_message: { Args: { _kind: string }; Returns: string }
       review_demo_rental_body: {
@@ -18913,6 +18928,14 @@ export type Database = {
       review_demo_reset: {
         Args: { _actor?: string; _agent: string; _org: string }
         Returns: Json
+      }
+      review_demo_reset_all: {
+        Args: { _actor?: string; _agent: string; _org: string }
+        Returns: Json
+      }
+      review_demo_ring_allows: {
+        Args: { _a: string; _b: string }
+        Returns: boolean
       }
       ro_normalize_name: { Args: { _v: string }; Returns: string }
       ro_phone_key: { Args: { _raw: string }; Returns: string }

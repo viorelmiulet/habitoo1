@@ -1,8 +1,9 @@
 /** Reguli pure pentru statisticile SuperAdmin (aceleași ca în RPC-urile `superadmin_*_stats`). */
 import { computeCompleteness, completenessInputFromRow } from "@/lib/property-completeness";
+import { countsAsDemoAgency } from "@/lib/review-demo";
 
 export type StatsListing = { status: string; deleted_at: string | null; organization_id: string; assigned_to: string | null };
-export type StatsOrg = { id: string; is_demo: boolean | null };
+export type StatsOrg = { id: string; is_demo: boolean | null; review_demo?: boolean | null };
 
 /** Anunțuri „active / total”, fără cele șterse. */
 export function listingsRatio(rows: StatsListing[]) {
@@ -11,7 +12,7 @@ export function listingsRatio(rows: StatsListing[]) {
 }
 
 export function visibleOrgs<T extends StatsOrg>(orgs: T[], includeDemo: boolean): T[] {
-  return includeDemo ? orgs : orgs.filter((o) => !o.is_demo);
+  return includeDemo ? orgs : orgs.filter((o) => !countsAsDemoAgency(o));
 }
 
 export function activeByAgent(rows: StatsListing[]): Map<string | null, number> {

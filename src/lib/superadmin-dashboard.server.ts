@@ -34,9 +34,9 @@ type ConnHealth = { id: string; organizationId: string; organizationName: string
 
 /** Starea fiecărei conexiuni activate (agenții non-demo): erori de conectare sau de configurare a platformei. */
 async function loadConnectionHealth(admin: Admin): Promise<ConnHealth[]> {
-  const { data: orgRows, error } = await admin.from("organizations").select("id,name,is_demo");
+  const { data: orgRows, error } = await admin.from("organizations").select("id,name,is_demo,review_demo");
   if (error) throw new Error(`Interogările dashboardului au eșuat — organizații: ${error.message}`);
-  const orgs = new Map((orgRows ?? []).filter((o) => !o.is_demo).map((o) => [o.id, o.name]));
+  const orgs = new Map((orgRows ?? []).filter((o) => !(o.is_demo || o.review_demo)).map((o) => [o.id, o.name]));
   const { data: conns, error: cErr } = await admin
     .from("portal_connections")
     .select("id,organization_id,portal,status,last_sync_status,last_sync_error")
@@ -77,10 +77,10 @@ async function loadConnectionHealth(admin: Admin): Promise<ConnHealth[]> {
 async function buildTodo(admin: Admin, health: ConnHealth[]): Promise<SuperadminTodo> {
   const { data: orgRows, error: orgErr } = await admin
     .from("organizations")
-    .select("id,name,is_demo,status,archived_at,is_trial,subscription_term,subscription_expires_at");
+    .select("id,name,is_demo,review_demo,status,archived_at,is_trial,subscription_term,subscription_expires_at");
   if (orgErr) throw new Error(`Interogările dashboardului au eșuat — organizații: ${orgErr.message}`);
   const orgs = orgRows ?? [];
-  const demoIds = orgs.filter((o) => o.is_demo).map((o) => o.id);
+  const demoIds = orgs.filter((o) => o.is_demo || o.review_demo).map((o) => o.id);
   // Rândurile fără agenție (ex. cereri de înscriere noi) rămân incluse.
   const notDemo = <T extends { or: (f: string) => T }>(q: T): T =>
     demoIds.length ? q.or(`organization_id.is.null,organization_id.not.in.(${demoIds.join(",")})`) : q;
@@ -102,7 +102,7 @@ async function buildTodo(admin: Admin, health: ConnHealth[]): Promise<Superadmin
   const now = Date.now();
   const alerts: (SubscriptionAlert & { kind: "expiring" | "expired" })[] = [];
   for (const o of orgs) {
-    if (o.is_demo || o.status !== "active" || o.archived_at) continue;
+    if (o.is_demo || o.review_demo || o.status !== "active" || o.archived_at) continue;
     const c = classifyExpiry(o.subscription_expires_at, now);
     if (!c) continue;
     alerts.push({
@@ -159,10 +159,10 @@ async function buildWeek(admin: Admin, lastLogin: Map<string, string | null>): P
   const now = Date.now();
   const since = new Date(now - 7 * 86_400_000).toISOString();
   const prev = new Date(now - 14 * 86_400_000).toISOString();
-  const { data: orgRows, error } = await admin.from("organizations").select("id,is_demo,status,archived_at,is_trial");
+  const { data: orgRows, error } = await admin.from("organizations").select("id,is_demo,review_demo,status,archived_at,is_trial");
   if (error) throw new Error(`Interogările dashboardului au eșuat — organizații: ${error.message}`);
   const orgs = orgRows ?? [];
-  const demoIds = orgs.filter((o) => o.is_demo).map((o) => o.id);
+  const demoIds = orgs.filter((o) => o.is_demo || o.review_demo).map((o) => o.id);
   const realOrg = <T extends { not: (c: string, o: string, v: string) => T; filter: (c: string, o: string, v: string) => T }>(q: T): T =>
     demoIds.length ? q.not("organization_id", "in", `(${demoIds.join(",")})`) : q;
   const count = (from: string, to?: string) => {
@@ -182,7 +182,7 @@ async function buildWeek(admin: Admin, lastLogin: Map<string, string | null>): P
 
   const ids = (members.data ?? []).map((m) => m.id);
   const since7 = now - 7 * 86_400_000;
-  const active = orgs.filter((o) => !o.is_demo && o.status === "active" && !o.archived_at);
+  const active = orgs.filter((o) => !(o.is_demo || o.review_demo) && o.status === "active" && !o.archived_at);
   return {
     activeAgencies: active.length,
     trialAgencies: active.filter((o) => o.is_trial).length,
@@ -210,9 +210,9 @@ async function loadLastLogins(admin: Admin): Promise<Map<string, string | null>>
 async function buildAgencyRows(admin: Admin, lastLogin: Map<string, string | null>, health: ConnHealth[]): Promise<AgencyRow[]> {
   const { data: orgRows, error } = await admin
     .from("organizations")
-    .select("id,name,plan,is_demo,status,archived_at,is_trial,subscription_term,subscription_expires_at");
+    .select("id,name,plan,is_demo,review_demo,status,archived_at,is_trial,subscription_term,subscription_expires_at");
   if (error) throw new Error(`Interogările dashboardului au eșuat — agenții: ${error.message}`);
-  const orgs = (orgRows ?? []).filter((o) => !o.is_demo && o.status === "active" && !o.archived_at);
+  const orgs = (orgRows ?? []).filter((o) => !(o.is_demo || o.review_demo) && o.status === "active" && !o.archived_at);
   const head = { count: "exact" as const, head: true };
   const stats = await Promise.all(
     orgs.map(async (o) => {
@@ -244,9 +244,9 @@ async function buildAgencyRows(admin: Admin, lastLogin: Map<string, string | nul
 
 /** Secțiunea „Portaluri”: câte un card pe portal cu conexiuni activate la agenții non-demo. */
 async function buildPortalCards(admin: Admin, health: ConnHealth[]): Promise<PortalCard[]> {
-  const { data: orgRows, error } = await admin.from("organizations").select("id,is_demo");
+  const { data: orgRows, error } = await admin.from("organizations").select("id,is_demo,review_demo");
   if (error) throw new Error(`Interogările dashboardului au eșuat — organizații: ${error.message}`);
-  const demoIds = (orgRows ?? []).filter((o) => o.is_demo).map((o) => o.id);
+  const demoIds = (orgRows ?? []).filter((o) => o.is_demo || o.review_demo).map((o) => o.id);
   const byPortal = new Map<string, { orgs: Set<string>; failing: Set<string>; config: Set<string> }>();
   for (const h of health) {
     const g = byPortal.get(h.portal) ?? { orgs: new Set<string>(), failing: new Set<string>(), config: new Set<string>() };

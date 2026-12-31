@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/portals/publish-schedule.server", () => ({ cancelActiveSchedules: async () => undefined }));
 vi.mock("@/lib/portals/slots.server", () => ({ ensurePortalSlotAvailable: async () => ({ ok: true }) }));
 
-import { requireNotReviewDemo, requireParticipation, COLLAB_NOT_PARTICIPATING } from "@/lib/collaboration";
+import { COLLAB_BLOCK_ADMIN_NOTE, COLLAB_NOT_PARTICIPATING, COLLAB_OFFER_UNAVAILABLE, collaborationModeration, collaborationPartnerVisible, requireCollaborationRing, requireParticipation } from "@/lib/collaboration";
 import { MOBILE_COLLAB_NOT_PARTICIPATING, MOBILE_COLLAB_REVIEW_DEMO, toMobileCollabOverview } from "@/lib/mobile-collaboration";
 import { enqueuePublishJobsForOrg } from "@/lib/portals/publish-enqueue.server";
 import {
-  REVIEW_DEMO_MESSAGES, REVIEW_DEMO_READ_FAILED, REVIEW_DEMO_RESET_NO_AGENT, REVIEW_DEMO_RESET_NOT_MARKED,
-  isReviewDemoRefusal, reviewDemoRefusalFor, reviewDemoResetSummary,
+  REVIEW_DEMO_MESSAGES, REVIEW_DEMO_PHOTOS_MISSING, REVIEW_DEMO_READ_FAILED, REVIEW_DEMO_RESET_NO_AGENT, REVIEW_DEMO_RESET_NOT_MARKED, REVIEW_DEMO_RESET_PARTNER,
+  countsAsDemoAgency, isReviewDemoRefusal, reviewDemoHidesNote, reviewDemoRefusalFor, reviewDemoResetSummary, reviewDemoRingAllows, reviewDemoTicketSubject, reviewDemoVisibleNote,
 } from "@/lib/review-demo";
 import { resetReviewDemoCore, type ReviewDemoResetDeps } from "@/lib/review-demo-reset.server";
 import { REVIEW_DEMO_SIGNATURES, reviewDemoSignaturePath } from "@/lib/review-demo-signatures";
@@ -120,12 +120,44 @@ describe("IP4 — publicarea pe portaluri", () => {
 describe("IP4 — Colaborarea", () => {
   const actor = { userId: "u", organizationId: REAL, collaborationEnabled: true, collaborationDefaultCommissionPercent: null };
 
-  it("agenția marcată este refuzată cu propoziția ei; cea nemarcată trece sau primește refuzul de dinainte", () => {
-    expect(() => requireParticipation({ ...actor, organizationId: DEMO, collaborationEnabled: false, reviewDemo: true })).toThrow(REVIEW_DEMO_MESSAGES.collaboration);
-    expect(() => requireNotReviewDemo({ reviewDemo: true })).toThrow(REVIEW_DEMO_MESSAGES.collaboration);
+  it("IP5: două agenții colaborează numai dacă sunt amândouă demonstrative sau niciuna", () => {
+    expect(reviewDemoRingAllows(true, true)).toBe(true);
+    expect(reviewDemoRingAllows(false, false)).toBe(true);
+    expect(reviewDemoRingAllows(null, undefined)).toBe(true);
+    expect(reviewDemoRingAllows(true, false)).toBe(false);
+    expect(reviewDemoRingAllows(undefined, true)).toBe(false);
+    // Agenția demonstrativă primește propoziția ei; cea obișnuită află doar că oferta nu este disponibilă.
+    expect(() => requireCollaborationRing({ reviewDemo: true }, false)).toThrow(REVIEW_DEMO_MESSAGES.collaboration);
+    expect(() => requireCollaborationRing({ reviewDemo: false }, true)).toThrow(COLLAB_OFFER_UNAVAILABLE);
+    expect(() => requireCollaborationRing({}, true)).toThrow(COLLAB_OFFER_UNAVAILABLE);
+    expect(() => requireCollaborationRing({ reviewDemo: true }, true)).not.toThrow();
+    expect(() => requireCollaborationRing({ reviewDemo: false }, false)).not.toThrow();
+  });
+
+  it("IP5: fiecare agenție vede numai agențiile din cercul ei; setarea de participare contează doar între cele obișnuite", () => {
+    const demo = { reviewDemo: true };
+    const real = { reviewDemo: false };
+    // Agențiile demonstrative au setarea oprită în baza de date și totuși se văd între ele.
+    expect(collaborationPartnerVisible(demo, { review_demo: true, collaboration_enabled: false })).toBe(true);
+    expect(collaborationPartnerVisible(demo, { review_demo: false, collaboration_enabled: true })).toBe(false);
+    expect(collaborationPartnerVisible(real, { review_demo: true, collaboration_enabled: true })).toBe(false);
+    expect(collaborationPartnerVisible(real, { review_demo: false, collaboration_enabled: true })).toBe(true);
+    expect(collaborationPartnerVisible(real, { collaboration_enabled: null })).toBe(true);
+    expect(collaborationPartnerVisible(real, { review_demo: false, collaboration_enabled: false })).toBe(false);
+  });
+
+  it("participarea: agenția demonstrativă nu mai este refuzată, iar cea obișnuită primește refuzul de dinainte", () => {
+    expect(() => requireParticipation({ ...actor, organizationId: DEMO, collaborationEnabled: true, reviewDemo: true })).not.toThrow();
     expect(() => requireParticipation(actor)).not.toThrow();
-    expect(() => requireNotReviewDemo({ reviewDemo: false })).not.toThrow();
     expect(() => requireParticipation({ ...actor, collaborationEnabled: false })).toThrow(COLLAB_NOT_PARTICIPATING);
+  });
+
+  it("IP5: agentul vede în meniu cine poate bloca; administratorul vede acțiunea, fără notă", () => {
+    const agent = collaborationModeration({ mine: false, theirs: false, isAdmin: false, agencyName: "Agenția Model (demo)" });
+    expect(agent).toMatchObject({ canBlock: false, canUnblock: false, blockNote: COLLAB_BLOCK_ADMIN_NOTE });
+    expect(COLLAB_BLOCK_ADMIN_NOTE).toBe("Blochează agenția: doar administratorul");
+    expect(collaborationModeration({ mine: false, theirs: false, isAdmin: true, agencyName: "Agenția Model (demo)" })).toMatchObject({ canBlock: true, blockNote: null });
+    expect(collaborationModeration({ mine: true, theirs: false, isAdmin: true, agencyName: "Agenția Model (demo)" })).toMatchObject({ canUnblock: true, blockNote: null });
   });
 
   it("pe telefon, agenția marcată vede de ce nu are oferte, fără trimiterea la Setări", () => {
@@ -171,6 +203,30 @@ describe("IP4 — „Refă datele demo” din SuperAdmin", () => {
     expect(reviewDemoResetSummary(result)).toBe("Datele demo au fost refăcute: 10 anunțuri pe agentul demo, 12 lead-uri, 8 contacte, 5 cereri, 69 de vizionări, 2 contracte.");
   });
 
+  it("IP5: refuză agenția pereche înainte de orice scriere", async () => {
+    const d = deps({ isPartner: async () => true });
+    await expect(resetReviewDemoCore(d.deps, { organizationId: DEMO, actorId: "platforma" })).rejects.toThrow(REVIEW_DEMO_RESET_PARTNER);
+    expect(d.calls).toEqual([]);
+  });
+
+  it("IP5: spune și ce s-a refăcut în Colaborare, iar fotografiile lipsă sunt spuse, nu ascunse", async () => {
+    const collaboration = { partnerId: "agentia-pereche", offers: 4, proposals: 2, messages: 7, blocksRemoved: 1 };
+    const asked: string[] = [];
+    const ok = deps({
+      reset: async () => ({ properties: 10, leads: 12, contacts: 8, requests: 5, viewings: 69, contracts: 2, signedContractId: null, cancelledDeletionUsers: [], collaboration }),
+      isPartner: async () => false,
+      offerPhotosPresent: async (partner) => { asked.push(partner); return true; },
+    });
+    const result = await resetReviewDemoCore(ok.deps, { organizationId: DEMO, actorId: "platforma" });
+    expect(asked).toEqual(["agentia-pereche"]);
+    expect(result.collaboration).toEqual({ offers: 4, proposals: 2, messages: 7, blocksRemoved: 1 });
+    expect(result.warnings).toEqual([]);
+    expect(reviewDemoResetSummary(result)).toBe("Datele demo au fost refăcute: 10 anunțuri pe agentul demo, 12 lead-uri, 8 contacte, 5 cereri, 69 de vizionări, 2 contracte. În Colaborare: 4 oferte ale agenției pereche, 2 propuneri cu 7 mesaje, blocarea dintre agenții ridicată.");
+
+    const missing = deps({ reset: async () => ({ signedContractId: null, cancelledDeletionUsers: [], collaboration }), offerPhotosPresent: async () => false });
+    expect((await resetReviewDemoCore(missing.deps, { organizationId: DEMO, actorId: "platforma" })).warnings).toEqual([REVIEW_DEMO_PHOTOS_MISSING]);
+  });
+
   it("anulează cererea de ștergere: contul poate intra din nou, iar o problemă este spusă, nu ascunsă", async () => {
     const ok = deps({ reset: async () => ({ leads: 12, cancelledDeletionUsers: ["agent-demo"], signedContractId: null }) });
     const result = await resetReviewDemoCore(ok.deps, { organizationId: DEMO, actorId: "platforma" });
@@ -193,5 +249,33 @@ describe("IP4 — „Refă datele demo” din SuperAdmin", () => {
   it("semnăturile de exemplu sunt două imagini PNG, puse în folderul agenției demonstrative", () => {
     expect(REVIEW_DEMO_SIGNATURES.map((s) => reviewDemoSignaturePath(DEMO, s.file))).toEqual([`${DEMO}/demo/semnatura-proprietar.png`, `${DEMO}/demo/semnatura-chirias.png`]);
     for (const signature of REVIEW_DEMO_SIGNATURES) expect(atob(signature.base64).slice(1, 4)).toBe("PNG");
+  });
+});
+
+describe("IP5 — notele interne, tichetele și statisticile agențiilor demonstrative", () => {
+  it("nota internă cu linkul anunțului de origine nu se vede într-un cont demonstrativ; restul notelor și celelalte agenții rămân neschimbate", () => {
+    const withLink = "Preluat din https://portal-inventat.example/anunt/123\nProprietarul preferă seara.";
+    expect(reviewDemoHidesNote(true, withLink)).toBe(true);
+    expect(reviewDemoHidesNote(true, "vezi www.portal-inventat.example/anunt")).toBe(true);
+    expect(reviewDemoVisibleNote(true, withLink)).toBe("");
+    expect(reviewDemoVisibleNote(true, "Proprietarul preferă seara.")).toBe("Proprietarul preferă seara.");
+    expect(reviewDemoVisibleNote(true, null)).toBe("");
+    // O agenție obișnuită își vede nota întreagă.
+    expect(reviewDemoHidesNote(false, withLink)).toBe(false);
+    expect(reviewDemoVisibleNote(false, withLink)).toBe(withLink);
+    expect(reviewDemoVisibleNote(undefined, withLink)).toBe(withLink);
+  });
+
+  it("raportarea dintr-un cont demonstrativ poartă marcajul „[demo]”; a unei agenții obișnuite rămâne cum era", () => {
+    expect(reviewDemoTicketSubject(true, "Raportare în Colaborare: Alt motiv")).toBe("[demo] Raportare în Colaborare: Alt motiv");
+    expect(reviewDemoTicketSubject(false, "Raportare în Colaborare: Alt motiv")).toBe("Raportare în Colaborare: Alt motiv");
+    expect(reviewDemoTicketSubject(true, "x".repeat(200))).toHaveLength(160);
+  });
+
+  it("în statistici, agenția demonstrativă se numără ca una de probă", () => {
+    expect(countsAsDemoAgency({ is_demo: false, review_demo: true })).toBe(true);
+    expect(countsAsDemoAgency({ is_demo: true })).toBe(true);
+    expect(countsAsDemoAgency({ is_demo: false, review_demo: false })).toBe(false);
+    expect(countsAsDemoAgency({})).toBe(false);
   });
 });

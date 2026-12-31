@@ -222,6 +222,26 @@ test("datele demonstrative: filtre, import repetat fără al doilea anunț, prop
 
 // ---------- IP3: Raportează and Blochează agenția ----------
 
+test("IP5: an agent sees who can block, as a locked row that never opens the block screen", async () => {
+  const { collabMenu, collabMenuAllows, COLLAB_BLOCK_ADMIN_ONLY } = await import("./collaboration");
+  const moderation = { blocked: false, blockedByMyAgency: false, canBlock: false, canUnblock: false, agencyName: "Agenția Model (demo)", notice: null, blockNote: "Blochează agenția: doar administratorul", reasons: [{ value: "spam", label: "Mesaje nedorite sau spam" }], detailsMax: 1000 };
+  expect(collabMenu({ moderation })).toEqual([
+    { mode: "report", label: "Raportează", destructive: false },
+    { mode: "block", label: "Blochează agenția: doar administratorul", destructive: false, locked: COLLAB_BLOCK_ADMIN_ONLY },
+  ]);
+  expect(collabMenuAllows({ moderation }, "report")).toBe(true);
+  expect(collabMenuAllows({ moderation }, "block")).toBe(false);
+  // The administrator gets the real action and no note.
+  const admin = { ...moderation, canBlock: true, blockNote: null };
+  expect(collabMenu({ moderation: admin }).map((i) => [i.label, i.locked])).toEqual([["Raportează", undefined], ["Blochează agenția", undefined]]);
+  expect(collabMenuAllows({ moderation: admin }, "block")).toBe(true);
+  // While a block stands, an agent has only reporting: nothing to explain about blocking again.
+  expect(collabMenu({ moderation: { ...moderation, blocked: true } }).map((i) => i.label)).toEqual(["Raportează"]);
+  // An older server sends no note: the menu is the one from before.
+  const { blockNote: _none, ...older } = moderation;
+  expect(collabMenu({ moderation: older }).map((i) => i.label)).toEqual(["Raportează"]);
+});
+
 test("IP3: the menu shows Raportează to everyone and blocking only where the server allows it", async () => {
   const { collabMenu, collabCanWrite } = await import("./collaboration");
   const moderation = { blocked: false, blockedByMyAgency: false, canBlock: false, canUnblock: false, agencyName: "Agenția Model", notice: null, reasons: [{ value: "spam", label: "Mesaje nedorite sau spam" }], detailsMax: 1000 };

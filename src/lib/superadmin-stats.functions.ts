@@ -61,7 +61,7 @@ export const getAgencyStats = createServerFn({ method: "GET" })
       const { readGraceAgencyStats } = await import("@/lib/operational-agency-stats.server");
       const now = Date.now();
       const orgs = (await readCompleteRows((from, to) => supabaseAdmin.from("organizations").select("*").order("id").range(from, to)))
-        .filter(org => !isPartnerApiSandboxAgency(org.id) && isOperationalAgency(org, now) && (data.includeDemo || !org.is_demo));
+        .filter(org => !isPartnerApiSandboxAgency(org.id) && isOperationalAgency(org, now) && (data.includeDemo || !(org.is_demo || org.review_demo)));
       const eligible = new Set(orgs.map(org => org.id));
       agencies = agencies.filter(org => eligible.has(org.id));
       const existing = new Set(agencies.map(org => org.id));

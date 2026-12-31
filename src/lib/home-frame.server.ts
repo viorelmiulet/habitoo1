@@ -125,9 +125,9 @@ export async function readHomeFrame(supabase: Db, input: HomeFrameInput): Promis
 
 /** Acasă platformă. `admin` este clientul de serviciu; apelantul a fost deja verificat ca SuperAdmin. */
 export async function readPlatformHome(admin: Db, days: string[], portalName: (portal: string) => string): Promise<PlatformHomeData> {
-  const { data: orgs, error } = await admin.from("organizations").select("id,name,is_demo");
+  const { data: orgs, error } = await admin.from("organizations").select("id,name,is_demo,review_demo");
   if (error) return {};
-  const demoIds = (orgs ?? []).filter((row) => row.is_demo).map((row) => row.id);
+  const demoIds = (orgs ?? []).filter((row) => row.is_demo || row.review_demo).map((row) => row.id);
   const names = new Map((orgs ?? []).map((row) => [row.id, row.name]));
   const real = <T extends { or: (filter: string) => T }>(query: T): T =>
     demoIds.length ? query.or(`organization_id.is.null,organization_id.not.in.(${demoIds.join(",")})`) : query;

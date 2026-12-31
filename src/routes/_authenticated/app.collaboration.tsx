@@ -148,7 +148,8 @@ function CollaborationPage() {
   const fetchFacets = useServerFn(getCollaborationFacets);
   const fetchProposals = useServerFn(listCollaborationProposals);
 
-  const participating = user?.organization?.collaboration_enabled !== false;
+  // IP5: o agenție demonstrativă participă mereu, dar numai în cercul agențiilor demonstrative (regula e pe server).
+  const participating = user?.organization?.review_demo === true || user?.organization?.collaboration_enabled !== false;
 
   const facets = useQuery({
     queryKey: ["collab-facets"],
@@ -769,6 +770,7 @@ function ThreadDialog({ id, onClose }: { id: string | null; onClose: () => void 
                   <DropdownMenuItem onSelect={() => setReporting(true)}>Raportează</DropdownMenuItem>
                   {moderation.canBlock ? <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setBlockAsk("block")}>Blochează agenția</DropdownMenuItem> : null}
                   {moderation.canUnblock ? <DropdownMenuItem onSelect={() => setBlockAsk("unblock")}>Deblochează agenția</DropdownMenuItem> : null}
+                  {!moderation.canBlock && !moderation.canUnblock && !moderation.blocked && moderation.blockNote ? <DropdownMenuItem disabled>{moderation.blockNote}</DropdownMenuItem> : null}
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : null}

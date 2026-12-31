@@ -1267,6 +1267,8 @@ export const CollaborationProposalDetail = CollaborationProposalSummary.extend({
       canUnblock: z.boolean(),
       agencyName: z.string(),
       notice: z.string().nullable(),
+      /** IP5: pentru un agent, propoziția scurtă despre cine poate bloca; `null` pentru administrator. Lipsește la un server mai vechi. */
+      blockNote: z.string().nullable().optional(),
       reasons: z.array(z.object({ value: z.string(), label: z.string() })),
       detailsMax: z.number(),
     })
