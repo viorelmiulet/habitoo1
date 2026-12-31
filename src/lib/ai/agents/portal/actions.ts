@@ -107,28 +107,60 @@ export type PortalSnapshot = {
 const fold = (value: string) =>
   value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-/** Numele scurt al unui portal: „Storia.ro” → „storia”, „OLX.ro (cont prepaid)” → „olx”. */
-const shortName = (name: string) => fold(name.replace(/\(.*?\)/g, "")).replace(/\b(ro|com|md|net)\b/g, "").replace(/\s+/g, " ").trim();
+/** Numele scurt al unui portal: „Storia.ro” → „storia”, „OLX.ro (cont prepaid)” → „olx”, „dealalert.ai” → „dealalert”. */
+const shortName = (name: string) => fold(name.replace(/\(.*?\)/g, "")).replace(/\b(ro|com|md|net|ai)\b/g, "").replace(/\s+/g, " ").trim();
+/** Fără spații: „deal alert” și „DealAlert” sunt același nume. */
+const compact = (value: string) => value.replace(/ /g, "");
+
+export type PortalName = { id: string; name: string };
+
+/** Portalurile din listă care se potrivesc cu un nume spus de om: întâi potrivirea exactă, apoi începutul unui cuvânt. */
+function matchPortals<T extends PortalName>(raw: string, portals: readonly T[]): T[] {
+  const text = fold(raw);
+  const short = shortName(raw);
+  if (text === "") return [];
+  const exact = portals.filter(
+    (portal) =>
+      portal.id === raw || fold(portal.id) === text || fold(portal.name) === text || shortName(portal.name) === short ||
+      compact(fold(portal.name)) === compact(text) || (short !== "" && compact(shortName(portal.name)) === compact(short)),
+  );
+  if (exact.length > 0) return exact;
+  return portals.filter((portal) => short !== "" && shortName(portal.name).split(" ").some((part) => part === short || (short.length >= 4 && part.startsWith(short))));
+}
+
+/** HP3: portalul este activat la agenție, dar starea lui nu a ajuns la Habi. Nu este „neactivat”. */
+export const portalStateUnreadable = (name: string) => `${name} este activat la agenție, dar starea lui nu a putut fi citită acum, așa că nu am făcut nimic. Încearcă din nou peste puțin timp.`;
+export const portalNotYetAvailable = (name: string) => `Publicarea pe ${name} nu este încă disponibilă.`;
+
+/** Lista portalurilor activate, adăugată la mesajul unui portal neactivat (HP3). */
+const activatedList = (portals: readonly PortalName[]) => (portals.length > 0 ? ` Portalurile activate acum: ${portals.map((portal) => portal.name).join(", ")}.` : "");
 
 /**
- * Portalurile numite în cerere („Storia”, „olx”, „imobiliare”), găsite printre cele ale agenției. Un nume care nu se
- * potrivește sau se potrivește cu mai multe oprește propunerea, cu un mesaj care spune ce s-a înțeles.
+ * Portalurile numite în cerere („Storia”, „olx”, „deal alert”, „căută.ro”), găsite printre cele ale agenției. Un nume
+ * care nu se potrivește sau se potrivește cu mai multe oprește propunerea, cu un mesaj care spune ce s-a înțeles și ce
+ * portaluri are agenția. `other` sunt portalurile activate care nu se pot folosi acum: cele a căror stare nu a putut
+ * fi citită și cele încă indisponibile; un nume potrivit acolo primește motivul lui, nu „neactivat”.
  */
-export function resolvePortals(wanted: readonly string[], portals: readonly { id: string; name: string }[]): { ok: true; ids: string[] } | { ok: false; message: string } {
+export function resolvePortals(
+  wanted: readonly string[],
+  portals: readonly PortalName[],
+  other: { unreadable?: readonly PortalName[]; soon?: readonly PortalName[] } = {},
+): { ok: true; ids: string[] } | { ok: false; message: string; unreadable?: true } {
   const ids: string[] = [];
   for (const raw of wanted) {
-    const text = fold(raw);
-    const short = shortName(raw);
-    if (text === "") continue;
-    const exact = portals.filter((portal) => portal.id === raw || fold(portal.id) === text || fold(portal.name) === text || shortName(portal.name) === short);
-    const partial = exact.length > 0 ? exact : portals.filter((portal) => short !== "" && shortName(portal.name).split(" ").some((part) => part === short || (short.length >= 4 && part.startsWith(short))));
-    if (partial.length === 0) {
-      return { ok: false, message: `„${raw.slice(0, 40)}” nu este printre portalurile activate ale agenției. Portalurile se activează din Setări → Portaluri, de către administrator.` };
+    if (fold(raw) === "") continue;
+    const found = matchPortals(raw, portals);
+    if (found.length === 0) {
+      const unreadable = matchPortals(raw, other.unreadable ?? [])[0];
+      if (unreadable) return { ok: false, message: portalStateUnreadable(unreadable.name), unreadable: true };
+      const soon = matchPortals(raw, other.soon ?? [])[0];
+      if (soon) return { ok: false, message: portalNotYetAvailable(soon.name) };
+      return { ok: false, message: `„${raw.slice(0, 40)}” nu este printre portalurile activate ale agenției. Portalurile se activează din Setări → Portaluri, de către administrator.${activatedList(portals)}` };
     }
-    if (partial.length > 1) {
-      return { ok: false, message: `„${raw.slice(0, 40)}” se potrivește cu mai multe portaluri: ${partial.map((portal) => portal.name).join(", ")}. Întreabă utilizatorul pe care îl vrea.` };
+    if (found.length > 1) {
+      return { ok: false, message: `„${raw.slice(0, 40)}” se potrivește cu mai multe portaluri: ${found.map((portal) => portal.name).join(", ")}. Întreabă utilizatorul pe care îl vrea.` };
     }
-    const id = (partial[0] as { id: string }).id;
+    const id = (found[0] as PortalName).id;
     if (!ids.includes(id)) ids.push(id);
   }
   return ids.length > 0 ? { ok: true, ids } : { ok: false, message: "Nu am înțeles pe ce portal. Întreabă utilizatorul." };

@@ -103,6 +103,7 @@ export type AiToolName =
   | "get_property_portals"
   | "list_portal_schedules"
   | "count_portal_listings"
+  | "list_agency_portals"
   | "list_activities"
   | "find_developments"
   | "find_contracts"
@@ -140,7 +141,7 @@ function objectSchema(
 
 const PORTAL_PARAMS = {
   propertyIds: { type: "array", items: { type: "string" }, description: "ID-urile anunțurilor (cel mult 10): anunțul deschis sau cele găsite prin instrumente" },
-  portals: { type: "array", items: { type: "string" }, description: "Portalurile, cu numele din cerere: „Storia”, „OLX”, „Imobiliare.ro”" },
+  portals: { type: "array", items: { type: "string" }, description: "Portalurile, cu numele din cerere, așa cum le-a spus utilizatorul: „Storia”, „OLX”, „Imobiliare.ro”, „deal alert”, „cauta.ro”" },
 };
 
 export const AI_TOOLS: readonly AiToolDefinition[] = [
@@ -1004,6 +1005,16 @@ export const AI_TOOLS: readonly AiToolDefinition[] = [
       includeDevelopmentUnits: { type: "boolean", description: "Numără și unitățile din ansambluri" },
       limit: { type: "integer", description: "Maximum 20 de rânduri" },
     }),
+  },
+  {
+    name: "list_agency_portals",
+    description:
+      "Portalurile activate ale agenției, cu numele lor, inclusiv cele adăugate recent. Singura sursă pentru „ce portaluri am active”, „pe ce portaluri pot publica”. Nu numără anunțuri. Doar citește.",
+    capability: "read:portals",
+    category: "habi",
+    kind: "read",
+    schema: z.object({}),
+    parameters: objectSchema({}),
   },
   {
     name: "list_activities",

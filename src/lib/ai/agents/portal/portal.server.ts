@@ -161,8 +161,19 @@ async function prepare(db: unknown, actor: AiActor, tool: string, args: unknown,
   const loaded = await loadPortalSnapshots(db, actor, propertyIds);
   if (!loaded.ok) return loaded;
   const available = new Map(loaded.snapshots.flatMap((snapshot) => snapshot.portals.map((portal) => [portal.id, { id: portal.id, name: portal.name }] as const)));
-  const resolved = resolvePortals(data["portals"] as string[], [...available.values()]);
-  if (!resolved.ok) return { ok: false, message: resolved.message, code: "invalid_input" };
+  let resolved = resolvePortals(data["portals"] as string[], [...available.values()]);
+  if (!resolved.ok) {
+    // HP3: un portal activat care lipsește din starea citită nu este „neactivat”: starea lui nu a putut fi citită.
+    const { loadAgencyPortals } = await import("./agency-portals.server");
+    const agency = await loadAgencyPortals(loaded.scope.organizationId).catch(() => null);
+    if (agency) {
+      resolved = resolvePortals(data["portals"] as string[], [...available.values()], {
+        unreadable: [...agency.unreadable, ...agency.active.filter((portal) => !available.has(portal.id))],
+        soon: agency.soon,
+      });
+    }
+    if (!resolved.ok) return { ok: false, message: resolved.message, code: resolved.unreadable ? "failed" : "invalid_input" };
+  }
 
   const scheduledAt = tool === "portal_schedule" ? romaniaScheduleMoment(String(data["date"]), String(data["time"])) : null;
   const plan = planPortalAction(tool, loaded.snapshots, resolved.ids, { scheduledAt, now });

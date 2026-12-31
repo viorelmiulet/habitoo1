@@ -489,6 +489,10 @@ export async function runHabiTool(actor: AiActor, name: string, args: Row, capab
       const { countPortalListings } = await import("../agents/portal/reads.server");
       return countPortalListings(client, actor, args, capability);
     }
+    case "list_agency_portals": {
+      const { listAgencyPortals } = await import("../agents/portal/reads.server");
+      return listAgencyPortals(actor, capability);
+    }
     case "list_activities":
       return listActivities(client, actor, args, capability);
     case "find_developments":

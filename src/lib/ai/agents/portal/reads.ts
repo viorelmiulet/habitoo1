@@ -6,7 +6,7 @@
 import { bucharestLocalToUtc, utcToBucharestParts } from "@/lib/portals/publish-schedule";
 import { portalStateBucket, type PortalSelectionState } from "@/lib/portals/portal-state";
 
-export const PORTAL_READ_TOOLS = ["list_portal_schedules", "count_portal_listings"] as const;
+export const PORTAL_READ_TOOLS = ["list_portal_schedules", "count_portal_listings", "list_agency_portals"] as const;
 
 /** Până la această oră a României, „mâine” poate însemna și ziua care tocmai a început. */
 export const NIGHT_END_HOUR = 5;
@@ -148,3 +148,4 @@ export function countPortalStates(states: readonly (PortalSelectionState | undef
 
 export const SCHEDULES_UNREADABLE = "Publicările programate nu au putut fi citite acum, așa că nu pot spune câte sunt. Încearcă din nou.";
 export const PORTAL_COUNTS_UNREADABLE = "Starea anunțurilor pe portaluri nu a putut fi citită complet, așa că nu dau cifre parțiale. Încearcă din nou.";
+export const AGENCY_PORTALS_UNREADABLE = "Nu am putut citi acum portalurile activate ale agenției. Încearcă din nou peste puțin timp.";

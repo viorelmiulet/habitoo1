@@ -10,7 +10,9 @@ import type { Database } from "@/integrations/supabase/types";
 import type { AiActor } from "../../gateway/types";
 import type { AiToolExecution } from "../../tools/executors.server";
 import { resolvePortals } from "./actions";
+import type { AgencyPortals } from "./agency-portals.server";
 import {
+  AGENCY_PORTALS_UNREADABLE,
   PORTAL_COUNTS_UNREADABLE,
   SCHEDULES_UNREADABLE,
   SCHEDULE_STATUSES,
@@ -53,15 +55,10 @@ const limitOf = (args: Row, fallback: number, max: number): number => {
 };
 const propertyLink = (id: string) => `/app/properties/${id}`;
 
-/** Portalurile activate ale agenției, cu numele lor. O citire eșuată este eroare, nu „niciun portal”. */
-async function agencyPortals(organizationId: string): Promise<{ id: string; name: string }[]> {
-  const [{ supabaseAdmin }, { portalDisplayName }] = await Promise.all([import("@/integrations/supabase/client.server"), import("@/lib/portals/registry")]);
-  const { data, error } = await supabaseAdmin.from("portal_connections").select("portal, activated").eq("organization_id", organizationId);
-  if (error) throw new Unreadable();
-  return ((data ?? []) as { portal: string; activated: boolean | null }[])
-    .filter((row) => row.activated === true)
-    .map((row) => ({ id: row.portal, name: portalDisplayName(row.portal as never) }))
-    .sort((a, b) => a.name.localeCompare(b.name, "ro"));
+/** Portalurile agenției (HP3), cu cele adăugate din SuperAdmin. O citire eșuată este eroare, nu „niciun portal”. */
+async function agencyPortals(organizationId: string): Promise<AgencyPortals> {
+  const { loadAgencyPortals } = await import("./agency-portals.server");
+  return loadAgencyPortals(organizationId).catch(() => { throw new Unreadable(); });
 }
 
 type PropertyRow = { id: string; reference: string | null; title: string | null; assigned_to: string | null };
@@ -101,14 +98,15 @@ export async function listPortalSchedules(db: Db, actor: AiActor, args: Row, cap
   const limit = limitOf(args, 20, 30);
 
   try {
-    const portals = await agencyPortals(actor.organizationId);
+    const agency = await agencyPortals(actor.organizationId);
+    const portals = [...agency.active, ...agency.soon];
     const names = new Map(portals.map((portal) => [portal.id, portal.name]));
     let portalIds: string[] | null = null;
     const wanted = str(args["portal"]);
     if (wanted) {
-      if (portals.length === 0) return { ok: false, error: NO_PORTALS, code: "invalid_input" };
-      const resolved = resolvePortals([wanted], portals);
-      if (!resolved.ok) return { ok: false, error: resolved.message, code: "invalid_input" };
+      if (portals.length === 0 && agency.unreadable.length === 0) return { ok: false, error: NO_PORTALS, code: "invalid_input" };
+      const resolved = resolvePortals([wanted], portals, { unreadable: agency.unreadable });
+      if (!resolved.ok) return { ok: false, error: resolved.message, code: resolved.unreadable ? "failed" : "invalid_input" };
       portalIds = resolved.ids;
     }
 
@@ -194,13 +192,16 @@ export async function countPortalListings(db: Db, actor: AiActor, args: Row, cap
   const limit = limitOf(args, 10, 20);
 
   try {
-    const portals = await agencyPortals(actor.organizationId);
+    const agency = await agencyPortals(actor.organizationId);
+    const portals = [...agency.active, ...agency.soon];
+    // Un portal activat a cărui stare nu poate fi citită nu se numără ca zero și nu lipsește pe tăcute din total.
+    if (portals.length === 0 && agency.unreadable.length > 0) return { ok: false, error: PORTAL_COUNTS_UNREADABLE, code: "failed" };
     if (portals.length === 0) return { ok: false, error: NO_PORTALS, code: "invalid_input" };
     const wanted = str(args["portal"]);
     let chosen = portals;
     if (wanted) {
-      const resolved = resolvePortals([wanted], portals);
-      if (!resolved.ok) return { ok: false, error: resolved.message, code: "invalid_input" };
+      const resolved = resolvePortals([wanted], portals, { unreadable: agency.unreadable });
+      if (!resolved.ok) return { ok: false, error: resolved.message, code: resolved.unreadable ? "failed" : "invalid_input" };
       chosen = portals.filter((portal) => resolved.ids.includes(portal.id));
     }
     const portalIds = chosen.map((portal) => portal.id);
@@ -255,6 +256,7 @@ export async function countPortalListings(db: Db, actor: AiActor, args: Row, cap
         scope: `${agentId ? "Anunțurile agentului" : "Anunțurile pe care le vezi"} în lista Proprietăți cu filtrele ei implicite: fără arhivate${withUnits ? "" : " și fără unitățile din ansambluri"}.`,
         definitions: "Publicate = publicat sau preluat în feed, ca filtrul „Publicate” din lista Proprietăți. Nepublicate = restul fără eroare, ca filtrul „Nepublicate”; dintre ele, „în curs” așteaptă răspunsul portalului, iar „programate” au o publicare programată.",
         portals: rows,
+        ...(!wanted && agency.unreadable.length > 0 ? { notCounted: `Activate, dar necitite acum: ${agency.unreadable.map((portal) => portal.name).join(", ")}. Spune că starea lor nu a putut fi citită.` } : {}),
         ...(single && state
           ? {
               list: {
@@ -283,5 +285,32 @@ export async function countPortalListings(db: Db, actor: AiActor, args: Row, cap
   } catch (problem) {
     if (!(problem instanceof Unreadable)) console.error("[habi-portal] counts read failed", problem instanceof Error ? problem.message.slice(0, 200) : "");
     return { ok: false, error: PORTAL_COUNTS_UNREADABLE, code: "failed" };
+  }
+}
+
+/**
+ * `list_agency_portals` (HP3): portalurile activate ale agenției, cu numele afișat, inclusiv cele adăugate din
+ * SuperAdmin. O singură citire, fără numărători.
+ */
+export async function listAgencyPortals(actor: AiActor, capability: string): Promise<AiToolExecution> {
+  try {
+    const agency = await agencyPortals(actor.organizationId);
+    const portals = [...agency.active, ...agency.soon].sort((a, b) => a.name.localeCompare(b.name, "ro"));
+    return {
+      ok: true,
+      capability,
+      data: {
+        total: portals.length + agency.unreadable.length,
+        portals: portals.map((portal) => ({ name: portal.name, portalId: portal.id, ...(agency.soon.some((item) => item.id === portal.id) ? { note: "Publicarea nu este încă disponibilă." } : {}) })),
+        ...(agency.unreadable.length > 0 ? { activatedButUnreadable: agency.unreadable.map((portal) => portal.name), unreadableNote: "Sunt activate; numai starea lor nu a putut fi citită acum." } : {}),
+        ...(portals.length + agency.unreadable.length === 0 ? { note: NO_PORTALS } : {}),
+        where: "Portalurile se activează din Setări → Portaluri, de către administrator.",
+      },
+      summary: `${portals.length + agency.unreadable.length} portaluri activate`,
+      sources: [],
+    };
+  } catch (problem) {
+    if (!(problem instanceof Unreadable)) console.error("[habi-portal] agency portals read failed", problem instanceof Error ? problem.message.slice(0, 200) : "");
+    return { ok: false, error: AGENCY_PORTALS_UNREADABLE, code: "failed" };
   }
 }
