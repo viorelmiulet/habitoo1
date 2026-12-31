@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Habitoo Partner API v1",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "description": "Contractul implementat P1–P5, inclusiv webhooks semnate și mediu demo izolat. Cheile se emit manual după solicitare; nu există emitere automată imediată."
   },
   "servers": [
@@ -6745,7 +6745,7 @@
     "/sandbox/simulate": {
       "post": {
         "summary": "Simulează o modificare demo",
-        "description": "Doar test; live primește 403. Generează eveniment în /changes. Corpul este limitat la 1.000 de caractere.",
+        "description": "Doar test; live primește 403. Generează eveniment în /changes și prin webhook. listing_update schimbă titlul primului anunț vizibil; listing_price_update îi schimbă prețul din offers[0].price, alternând între prețul inițial și unul cu 5% mai mic, și adaugă în răspuns previous_price, new_price și currency. Ambele actualizează updated_at. Corpul este limitat la 1.000 de caractere.",
         "security": [
           {
             "PartnerBearer": []
@@ -6819,6 +6819,24 @@
                     "agency_id": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "previous_price": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Numai la listing_price_update: prețul din offers[0].price înainte de simulare."
+                    },
+                    "new_price": {
+                      "type": "number",
+                      "description": "Numai la listing_price_update: prețul din offers[0].price după simulare."
+                    },
+                    "currency": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Numai la listing_price_update: moneda ofertei modificate."
                     }
                   },
                   "required": [
@@ -7268,6 +7286,22 @@
               "example": {
                 "action": "listing_update"
               }
+            }
+          }
+        },
+        "x-examples": {
+          "listing_price_update": {
+            "request": {
+              "action": "listing_price_update"
+            },
+            "response": {
+              "id": "a7b50000-0000-4000-8000-000000000100",
+              "type": "listing.upserted",
+              "seq": 2,
+              "agency_id": "a7b50000-0000-4000-8000-000000000001",
+              "previous_price": 80000,
+              "new_price": 76000,
+              "currency": "EUR"
             }
           }
         }
@@ -12386,6 +12420,7 @@
             "type": "string",
             "enum": [
               "listing_update",
+              "listing_price_update",
               "listing_withdraw",
               "listing_create",
               "agent_update",
@@ -12703,6 +12738,7 @@
     "Headerele de limită apar după identificarea portalului; la eșecul verificării limitei cererea este permisă și jurnalizată.",
     "Sandbox poate întoarce {not_found:true} cu HTTP 200 când datele demo/portalul nu sunt disponibile.",
     "Lead live: 201 nou / 200 deduplicat; test adaugă test:true și label:Test.",
-    "Anunțurile create suplimentar în sandbox devin tombstone după reset."
+    "Anunțurile create suplimentar în sandbox devin tombstone după reset.",
+    "Imaginile anunțurilor de test (/api/public/sandbox-photo/apartment, house, land) răspund direct cu 200 și image/jpeg, 1200 × 800, fără redirecționare."
   ]
 }

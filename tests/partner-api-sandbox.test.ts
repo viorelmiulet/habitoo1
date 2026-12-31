@@ -39,6 +39,16 @@ describe("P5 sandbox",()=>{
   it("live simulate is 403 with no mutation",async()=>{
     const run=vi.fn();expect((await handleSandbox(ctx("live"),"simulate",{action:"listing_update"},run)).status).toBe(403);expect(run).not.toHaveBeenCalled();
   });
+  it("SB1: listing_price_update este acceptată numai cu cheie de test, iar acțiunile necunoscute sunt respinse",async()=>{
+    const run=vi.fn(async()=>({id:"x",previous_price:80000,new_price:76000}));
+    const ok=await handleSandbox(ctx(),"simulate",{action:"listing_price_update"},run);
+    expect(ok.status).toBe(200);expect(run).toHaveBeenCalledWith("simulate","listing_price_update");expect(await ok.json()).toMatchObject({previous_price:80000,new_price:76000});
+    run.mockClear();
+    expect((await handleSandbox(ctx("live"),"simulate",{action:"listing_price_update"},run)).status).toBe(403);
+    expect((await handleSandbox(ctx(),"simulate",{action:"listing_price_update",price:1},run)).status).toBe(422);
+    expect((await handleSandbox(ctx(),"simulate",{action:"listing_price"},run)).status).toBe(422);
+    expect(run).not.toHaveBeenCalled();
+  });
   it("changes are isolated by the same test and live scope",async()=>{
     state.tables.partner_api_events=[{portal:"example",seq:1,type:"listing.upserted",entity_id:"demo",organization_id:SANDBOX_AGENCY_ID},{portal:"example",seq:2,type:"listing.upserted",entity_id:"real",organization_id:real}];
     const store=await supabaseReadStore(),url=new URL(`https://example.invalid/changes?cursor=${encodeCursor({s:0})}`);

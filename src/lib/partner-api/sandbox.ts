@@ -5,6 +5,9 @@ import type { PropertyRow } from "@/lib/site-feed/mapper";
 import { mapPartnerListing } from "./schema";
 export { SANDBOX_AGENCY_ID } from "./sandbox-identity";
 import { SANDBOX_AGENCY_ID } from "./sandbox-identity";
+/** Imaginile anunțurilor de test; adresele sunt stabile și servite direct de /api/public/sandbox-photo/$kind. */
+export const SANDBOX_PHOTO_KINDS = ["apartment", "house", "land"] as const;
+export const sandboxPhotoUrls = (origin: string) => ({ apartment: `${origin}/api/public/sandbox-photo/apartment`, house: `${origin}/api/public/sandbox-photo/house`, land: `${origin}/api/public/sandbox-photo/land` });
 export const sandboxId = (n: number) => `a7b50000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 export const sandboxAgents: PartnerAgent[] = [2,3].map((n,i)=>({id:sandboxId(n),agency_id:SANDBOX_AGENCY_ID,name:`Agent Demo ${i+1}`,first_name:"Agent",last_name:`Demo ${i+1}`,email:`agent${i+1}@example.invalid`,phone:"0000000000",photo_url:null,position:"Agent Demo"}));
 const SANDBOX_TYPES = ["apartment","studio","house","land","commercial","apartment","studio","villa","land","office","apartment","house"];
