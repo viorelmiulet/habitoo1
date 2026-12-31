@@ -15,6 +15,8 @@ import {
   Text,
 } from "@react-email/components";
 
+import { SOCIAL_CHANNELS } from "../../components/marketing/public-identity";
+
 // Stable public logo URL for email clients (PNG for maximum compatibility).
 export const LOGO_URL = "https://habitoo.ro/assets/habitoo-logo.png";
 export const SITE_URL = "https://habitoo.ro";
@@ -36,9 +38,28 @@ interface EmailLayoutProps {
   children: React.ReactNode;
   /** Optional footer note above the standard signature block. */
   note?: React.ReactNode;
+  /**
+   * Rândul cu paginile Habitoo din subsol (SOC1). Se oprește (`false`) la orice e-mail care ajunge
+   * la clienții unei agenții: ei nu sunt publicul paginilor Habitoo.
+   */
+  social?: boolean;
 }
 
-export const EmailLayout = ({ preview, heading, children, note }: EmailLayoutProps) => (
+/** Rândul discret „Facebook · Instagram · TikTok”: numai linkuri text, fără imagini sau urmărire. */
+export const SocialLinksRow = () => (
+  <Text style={socialRow}>
+    {SOCIAL_CHANNELS.map((channel, i) => (
+      <React.Fragment key={channel.key}>
+        {i > 0 ? " · " : null}
+        <Link href={channel.url} target="_blank" rel="noopener noreferrer" style={legalLink}>
+          {channel.name}
+        </Link>
+      </React.Fragment>
+    ))}
+  </Text>
+);
+
+export const EmailLayout = ({ preview, heading, children, note, social = true }: EmailLayoutProps) => (
   <Html lang="ro" dir="ltr">
     <Head>
       <style>{darkModeCss}</style>
@@ -72,6 +93,7 @@ export const EmailLayout = ({ preview, heading, children, note }: EmailLayoutPro
             habitoo.ro
           </Link>
         </Text>
+        {social ? <SocialLinksRow /> : null}
       </Container>
     </Body>
   </Html>
@@ -170,6 +192,7 @@ const legal = {
   lineHeight: "1.6",
   margin: "0 4px",
 };
+const socialRow = { ...legal, margin: "8px 4px 0" };
 const legalLink = { color: brand.faint, textDecoration: "underline" };
 // Rendered as a text child, which React may HTML-escape: keep this CSS free of >, &, and quotes.
 const darkModeCss = `

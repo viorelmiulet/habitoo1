@@ -2,6 +2,7 @@
  * „Tichetele mele”: un agent vede tichetele proprii, un administrator de
  * agenție vede toate tichetele agenției lui. Conversația continuă pe fir.
  */
+import { FollowHabitoo } from "@/components/app/FollowHabitoo";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -110,6 +111,7 @@ function MyTicketsPage() {
           </div>
         </div>
       )}
+      <FollowHabitoo />
     </div>
   );
 }

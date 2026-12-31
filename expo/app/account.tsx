@@ -22,6 +22,7 @@ import { useReminderPermission, useRemindersWanted } from "@/lib/reminders-store
 import { useStore } from "@/lib/store";
 import { leaveThisPhone } from "@/lib/sign-in-gate";
 import { PLATFORM_NAME } from "@/lib/platform";
+import { SOCIAL_CHANNELS, SOCIAL_FOLLOW_LABEL, socialChannelLabel } from "@/lib/social-channels";
 import { useWorkspace } from "@/lib/use-workspace";
 import { canSwitchWorkspace, switchRow } from "@/lib/workspace";
 import { setWorkspaceChoice } from "@/lib/workspace-store";
@@ -166,6 +167,27 @@ export default function AccountScreen() {
                 <SettingRow icon="lock" label={ACCOUNT_DELETION.row} onPress={() => router.push("/delete-account")} />
               </>
             ) : null}
+          </View>
+        </View>
+
+        <View className="gap-[8px]">
+          <GroupLabel>{SOCIAL_FOLLOW_LABEL}</GroupLabel>
+          <View className="overflow-hidden rounded-[20px] bg-card pl-[14px] pr-[12px]">
+            {SOCIAL_CHANNELS.map((channel, i) => (
+              <View key={channel.key}>
+                {i > 0 ? <View className="ml-[48px] h-[1px] bg-border" /> : null}
+                {/* The phone opens the page in the channel's own app when it is installed, else in the browser. */}
+                <SettingRow
+                  icon="globe"
+                  label={channel.name}
+                  said={socialChannelLabel(channel)}
+                  link
+                  onPress={() => {
+                    Linking.openURL(channel.url).catch(() => toast.error("Pagina nu a putut fi deschisă"));
+                  }}
+                />
+              </View>
+            ))}
           </View>
         </View>
 

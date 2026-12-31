@@ -18,6 +18,8 @@ const ContractSignedEmail = ({ partyName, contractTitle, agencyName, url }: Cont
       preview={`${title} a fost semnat de toate părțile`}
       heading="Contract semnat de toate părțile"
       note="Linkul este personal și permite doar citirea documentului. Nu îl trimite altcuiva."
+      // Ajunge la clienții agenției (părțile contractului): fără rândul cu paginile Habitoo.
+      social={false}
     >
       <Text style={paragraph}>Bună{partyName ? `, ${partyName}` : ""},</Text>
       <Text style={strongText}>

@@ -4,6 +4,7 @@
  * NW1 — o comunicare cu secțiuni (`sections.ts`) este un newsletter în designul 2.0; fără secțiuni, totul rămâne ca înainte.
  */
 import { PUBLIC_SITE_URL, CRM_URL } from "@/lib/host";
+import { SOCIAL_CHANNELS } from "@/components/marketing/public-identity";
 import {
   ANNOUNCEMENT_IMAGE_MAX_WIDTH, ANNOUNCEMENT_MATERIALS_MAX, announcementMediaMime, announcementMediaUrl, formatBytes,
   isAnnouncementImageMime, isAnnouncementMediaPath, isValidMaterial, materialTypeLabel, parseAnnouncementMaterials, type AnnouncementMaterial,
@@ -252,6 +253,14 @@ export function announcementErrors(c: AnnouncementContent): string[] {
 const SERVICE_FOOTER = "Primești acest mesaj pentru că agenția ta are cont Habitoo. Este un mesaj de serviciu despre funcționarea contului.";
 const NEWS_FOOTER = "Primești acest mesaj pentru că agenția ta are cont Habitoo.";
 
+/**
+ * SOC1 — rândul discret cu paginile Habitoo din subsolul newsletterului (cel cu secțiuni): numai linkuri text.
+ * Comunicările fără secțiuni rămân exact ca înainte de NW1, deci nu îl primesc.
+ */
+export const newsletterSocialHtml = (color: string, cls = "") =>
+  SOCIAL_CHANNELS.map((c) => `<a${cls ? ` class="${cls}"` : ""} href="${c.url}" target="_blank" rel="noopener noreferrer" style="color:${color};text-decoration:underline;">${c.name}</a>`).join(" · ");
+const SOCIAL_TEXT = SOCIAL_CHANNELS.map((c) => `${c.name}: ${c.url}`).join("\n");
+
 export type RenderedAnnouncement = { subject: string; html: string; text: string; headers: Record<string, string> };
 
 /**
@@ -428,12 +437,13 @@ function renderNewsletterEmail(c: AnnouncementContent, sections: AnnouncementSec
     `<tr><td class="nw-pad nw-card" bgcolor="${N.paper}" style="background-color:${N.paper};padding:32px 32px 28px;${NW_FONT}color:${N.ink};">` +
     sectionsHtml(rest, l) +
     `<p class="nw-muted" style="margin:0;text-align:center;font-size:14px;line-height:1.5;color:${N.muted};">${NEWSLETTER_REPLY_HINT}</p></td></tr>` +
-    `<tr><td class="nw-pad nw-foot nw-muted nw-round" align="center" bgcolor="${N.foot}" style="background-color:${N.foot};padding:22px 32px;border-radius:0 0 20px 20px;${NW_FONT}font-size:13px;line-height:1.6;color:${N.muted};text-align:center;">${footer}</td></tr>` +
+    `<tr><td class="nw-pad nw-foot nw-muted nw-round" align="center" bgcolor="${N.foot}" style="background-color:${N.foot};padding:22px 32px;border-radius:0 0 20px 20px;${NW_FONT}font-size:13px;line-height:1.6;color:${N.muted};text-align:center;">${footer}<br><br>${newsletterSocialHtml(N.muted, "nw-muted")}</td></tr>` +
     `</tbody></table></td></tr></tbody></table></body></html>`;
   const text = [
     announcementSectionsText(sections, { mediaBase: opts.mediaBase, link }),
     NEWSLETTER_REPLY_HINT,
     token ? `${NEWS_FOOTER} Dezabonare de la noutăți: ${unsubscribePageUrl(token, opts.clickCode)}` : isNewsCategory(c.category) ? NEWS_FOOTER : SERVICE_FOOTER,
+    SOCIAL_TEXT,
   ].filter(Boolean).join("\n\n");
   const headers: Record<string, string> = token
     ? { "List-Unsubscribe": `<${unsubscribeOneClickUrl(token, opts.clickCode)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }

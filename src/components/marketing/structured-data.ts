@@ -1,10 +1,10 @@
 import { PLAN_KEYS, PLAN_LABELS, PLAN_PRICES, annualBilledPrice, publicPlanSeats, type PlanKey } from "@/lib/marketing/plan-copy";
 import { planAnnualTotal } from "@/lib/plans";
-import { SITE_NAME, SITE_URL, LEGAL_NAME, COMPANY_TAX_ID, COMPANY_REGISTER_ID, FACEBOOK_URL, GOOGLE_PROFILE_URL } from "./public-identity";
+import { SITE_NAME, SITE_URL, LEGAL_NAME, COMPANY_TAX_ID, COMPANY_REGISTER_ID, GOOGLE_PROFILE_URL, SOCIAL_CHANNELS } from "./public-identity";
 import { CHROME_EXTENSION_URL } from "./chrome-extension-content";
 import { ANDROID_APP_URL } from "./mobile-app-content";
 import appScreenshot from "@/assets/mobile-app/aplicatie-habitoo-azi.webp.asset.json";
-export { FACEBOOK_URL, GOOGLE_PROFILE_URL } from "./public-identity";
+export { FACEBOOK_URL, INSTAGRAM_URL, TIKTOK_URL, GOOGLE_PROFILE_URL, SOCIAL_CHANNELS, socialChannelLabel } from "./public-identity";
 import { CONTACT_EMAIL, CONTACT_PHONE } from "./public-identity";
 export { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_DISPLAY, WHATSAPP_URL } from "./public-identity";
 
@@ -32,7 +32,7 @@ export function homeIdentityJsonLd(description: string): Ld[] {
       url: `${SITE_URL}/`,
       logo: { "@type": "ImageObject", url: `${SITE_URL}/assets/habitoo-logo.png`, width: 600, height: 286 },
       areaServed: { "@type": "Country", name: "România" },
-      sameAs: [FACEBOOK_URL, GOOGLE_PROFILE_URL, CHROME_EXTENSION_URL, ANDROID_APP_URL],
+      sameAs: [...SOCIAL_CHANNELS.map((c) => c.url), GOOGLE_PROFILE_URL, CHROME_EXTENSION_URL, ANDROID_APP_URL],
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer support",

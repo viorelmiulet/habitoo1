@@ -1,9 +1,11 @@
-import { Facebook, Mail, MessageCircle, Phone } from "lucide-react";
+import { Mail, MessageCircle, Phone } from "lucide-react";
+import { SocialIcon } from "./SocialIcon";
 import {
   CONTACT_EMAIL,
   CONTACT_PHONE,
   CONTACT_PHONE_DISPLAY,
-  FACEBOOK_URL,
+  SOCIAL_CHANNELS,
+  socialChannelLabel,
   WHATSAPP_URL,
 } from "./structured-data";
 
@@ -43,15 +45,18 @@ export function ContactChannels() {
           <MessageCircle className="icon-rise size-4" aria-hidden />
           Scrie-ne pe WhatsApp
         </a>
-        <a
-          href={FACEBOOK_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="icon-rise-host inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border px-4 text-sm font-medium text-navy transition-colors hover:bg-muted"
-        >
-          <Facebook className="icon-rise size-4" aria-hidden />
-          Habitoo pe Facebook
-        </a>
+        {SOCIAL_CHANNELS.map((channel) => (
+          <a
+            key={channel.key}
+            href={channel.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="icon-rise-host inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border px-4 text-sm font-medium text-navy transition-colors hover:bg-muted"
+          >
+            <SocialIcon channel={channel.key} className="icon-rise size-4" />
+            {socialChannelLabel(channel)}
+          </a>
+        ))}
       </div>
     </div>
   );
