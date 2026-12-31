@@ -7720,6 +7720,124 @@
       }
     },
     {
+      "name": "getMobileAccountDeletion",
+      "method": "GET",
+      "path": "/api/public/mobile/account-deletion",
+      "file": "src/routes/api/public/mobile/account-deletion.ts",
+      "summary": "Ce înseamnă „Șterge contul” pentru cel conectat: urmările, termenul și ce are de confirmat. Nu schimbă nimic.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "sole_admin",
+              "platform_admin",
+              "no_admin",
+              "unavailable"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "refusal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "intro": {
+            "type": "string"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kept": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deadline": {
+            "type": "string"
+          },
+          "passwordLabel": {
+            "type": "string"
+          },
+          "passwordHint": {
+            "type": "string"
+          },
+          "agency": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "hint": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "label",
+                  "hint"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirm": {
+            "type": "string"
+          },
+          "button": {
+            "type": "string"
+          },
+          "cancel": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "title",
+          "refusal",
+          "intro",
+          "points",
+          "kept",
+          "deadline",
+          "passwordLabel",
+          "passwordHint",
+          "agency",
+          "confirm",
+          "button",
+          "cancel"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileAcp",
       "method": "GET",
       "path": "/api/public/mobile/acp/$id",
@@ -8741,6 +8859,115 @@
           "series",
           "plan",
           "webNote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileAiConsent",
+      "method": "GET",
+      "path": "/api/public/mobile/ai-consent",
+      "file": "src/routes/api/public/mobile/ai-consent.ts",
+      "summary": "Acordul pentru AI al celui conectat și textul de arătat: ce date pleacă, cine le primește și pentru ce.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "required": {
+            "type": "boolean"
+          },
+          "accepted": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "intro": {
+            "type": "string"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "title",
+                "lines"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "providersTitle": {
+            "type": "string"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "receives": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "receives"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "accept": {
+            "type": "string"
+          },
+          "decline": {
+            "type": "string"
+          },
+          "withdraw": {
+            "type": "string"
+          },
+          "privacyLabel": {
+            "type": "string"
+          },
+          "privacyUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "required",
+          "accepted",
+          "version",
+          "status",
+          "title",
+          "intro",
+          "sections",
+          "providersTitle",
+          "providers",
+          "accept",
+          "decline",
+          "withdraw",
+          "privacyLabel",
+          "privacyUrl"
         ],
         "additionalProperties": false
       }
@@ -27166,6 +27393,71 @@
       }
     },
     {
+      "name": "requestMobileAccountDeletion",
+      "method": "POST",
+      "path": "/api/public/mobile/account-deletion",
+      "file": "src/routes/api/public/mobile/account-deletion.ts",
+      "summary": "Cere ștergerea contului celui conectat, cu parola scrisă din nou. Accesul se închide pe loc; datele se șterg la termen.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "agencyName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "confirmed": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "requestId",
+          "password",
+          "confirmed"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "done",
+          "title",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "requestMobileDevelopmentStoria",
       "method": "POST",
       "path": "/api/public/mobile/developments/$id/storia",
@@ -29483,6 +29775,132 @@
         "required": [
           "ok",
           "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "setMobileAiConsent",
+      "method": "POST",
+      "path": "/api/public/mobile/ai-consent",
+      "file": "src/routes/api/public/mobile/ai-consent.ts",
+      "summary": "Dă sau retrage acordul pentru AI al celui conectat. Acceptul este valabil numai pentru versiunea de azi a textului.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "accept": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "accept",
+          "version"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "required": {
+            "type": "boolean"
+          },
+          "accepted": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "intro": {
+            "type": "string"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "title",
+                "lines"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "providersTitle": {
+            "type": "string"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "receives": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "receives"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "accept": {
+            "type": "string"
+          },
+          "decline": {
+            "type": "string"
+          },
+          "withdraw": {
+            "type": "string"
+          },
+          "privacyLabel": {
+            "type": "string"
+          },
+          "privacyUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "required",
+          "accepted",
+          "version",
+          "status",
+          "title",
+          "intro",
+          "sections",
+          "providersTitle",
+          "providers",
+          "accept",
+          "decline",
+          "withdraw",
+          "privacyLabel",
+          "privacyUrl"
         ],
         "additionalProperties": false
       }
@@ -33513,6 +33931,7 @@
     "src/integrations/supabase/client.server.ts": "sha256:f864dbdb2bfb0b4ba0e902a5cf7fd04133781082779d5a60652662a00268a43b",
     "src/integrations/supabase/cron-auth.ts": "sha256:e16d7db0dfb60d40733a9fda53b2230828e5f997241d8523eaa5f597ec33d582",
     "src/lib/account-deletion.server.ts": "sha256:e66acc4fe545710d173a79a1b58484679b413b4bdd0c7bcf2b6508061b066e2b",
+    "src/lib/account-self-deletion.server.ts": "sha256:8eb2e89af679abaed54186a2ea7af480705a9f5fac33d2507f6543ccaaf915eb",
     "src/lib/acp/complexes.ts": "sha256:1abc0c89c7e92edc1815ddf2f4350dbdeae7b6fb281c345c10ee047377fc3636",
     "src/lib/acp/config.ts": "sha256:9c2caacb56567ed082c225e49b0ec792cdf4fbea8caf719a91e7a4fe59e1c781",
     "src/lib/acp/enrichment.server.ts": "sha256:6464e3dd62e08b28719e60c29ca639d8da5a0e2caf84083c61d7103d73f20d30",
@@ -33525,6 +33944,8 @@
     "src/lib/agency-settings.ts": "sha256:9abbb7124f83e32d9b287f85428793d7149c218d04aa010c4d707c3cffe35716",
     "src/lib/agency-site.functions.ts": "sha256:6210d6a655c78919648cfca3626210354c986c741b0ae547f3590d0c98d3bd2a",
     "src/lib/agency-team.ts": "sha256:4c124803d47a061556c20a5b14784779034b01216b233db991d14bb97287b401",
+    "src/lib/ai-consent.server.ts": "sha256:abff453b1353fb96e6735a5449de58dad594b513a48218c1b5b2b5d212cbef65",
+    "src/lib/ai-consent.ts": "sha256:89238094db189fec2533a5762a0a5187942602b53a3e6e837734a5d7f36524ed",
     "src/lib/ai/agents/marketing/facts.ts": "sha256:01dfd1ad1235648143e326af409817ebf97903e98f3add4b9c68f1b3d6f965d9",
     "src/lib/ai/agents/marketing/portal-description.server.ts": "sha256:9f854fee21d888488a799c400a02ccacc70f3e7041353c77d6be54722eda60e9",
     "src/lib/ai/agents/portal/actions.ts": "sha256:ad3681299940c6ab186d5cb1309ab0569e9c9aa1ebd9949b5c348577f1093262",
@@ -33860,6 +34281,7 @@
     "src/routes/api/public/blog-media/$.ts": "sha256:b393befdbf80b67409875e937cceddbd51055040ea16e0cf55151b4c937ad1db",
     "src/routes/api/public/blog-og/$.ts": "sha256:60da58129385adf9e060812d82b3540ba322905b04b97f0030587eaef68b69fb",
     "src/routes/api/public/catalog/v1/facebook[.]csv.ts": "sha256:7fae0e3641c02f085587e35eca4ed9732d50cafc9de50a574af4d2143a10199d",
+    "src/routes/api/public/cron/account-deletion-requests.ts": "sha256:4eb1bd97e3368a7a3aa568e855bb67842f99f1d17826f4a4bafcc7bf3f1cd435",
     "src/routes/api/public/cron/account-deletion.ts": "sha256:70a86c421cf68828ccde03a8868e3686705720d5efd4132e80425cd49669e487",
     "src/routes/api/public/cron/acp-enrich.ts": "sha256:1462d59bdf34c819d4338cdf12161615152639dfd43c76be5060ee1df59ba669",
     "src/routes/api/public/cron/active-match.ts": "sha256:5af58a9258f1bee0b87099787670653e50d93783fb85c506baa039d23ec0d9a5",
@@ -33921,7 +34343,7 @@
     "src/routes/api/public/feed/properstar/[index]/$indexKey.ts": "sha256:ce3a5c1aed131e8b00b39755c96d8814e7b755e822b080832762e1e3ace7d2f5",
     "src/routes/api/public/feed/properstar/agency/$officeId.ts": "sha256:4ea0553f9225368ece6844919fe9f8b46cbe39fa15dc618d4582149a52699d45",
     "src/routes/api/public/habi/stop.ts": "sha256:737425793525e1e5be5df20438813b724c2231ab77374eb05ad80a1099b32dd3",
-    "src/routes/api/public/habi/stream.ts": "sha256:c6c198609a99144ea157d6f1da51dafaf622528ed82f4eb84eee917af5222ba2",
+    "src/routes/api/public/habi/stream.ts": "sha256:02fc7be0d2460aa3c84f276df30d1ec6c49fdc40cddd716de8fa0bc7fae8601c",
     "src/routes/api/public/homepitch/v1/agents.me.ts": "sha256:5ac7daafbe0e44303d9079fc5daa3182861b1e510401bdf026399d86992dbca1",
     "src/routes/api/public/homepitch/v1/properties.$id.ts": "sha256:8a78aa07629bd350171dbb49ff36359d79a0a74c15ed5fc2d56ecefab1ac72d9",
     "src/routes/api/public/homepitch/v1/properties.ts": "sha256:f232d44d5158efaa83029f5dd29996e14bf45d8b322fd4765733c1a7d7baf9c1",
@@ -33934,9 +34356,10 @@
     "src/routes/api/public/meta/data-deletion.ts": "sha256:70fbff523ec8816c11f0eaf26f70a229a87399b7affe541cc9ae921b160378a1",
     "src/routes/api/public/meta/deauthorize.ts": "sha256:b1a8a11638911af15ffc9db9cd6d4d88242976549269a879bb7d0da5607ea64e",
     "src/routes/api/public/meta/oauth.callback.ts": "sha256:cded9ba9fe8533c807a7db11ef07063f43e630ea92ab485e6d200f7a97a93910",
+    "src/routes/api/public/mobile/account-deletion.ts": "sha256:ac40df2c54e1cfd7dc9657d9ed47b279eac31e22297e38f935d3b591bc566dd8",
     "src/routes/api/public/mobile/acp.$id.comparable.ts": "sha256:f412a46d16bedc76dbe626ffa45564ea8f6cd3faa286cb291e5c4368f23a5d07",
     "src/routes/api/public/mobile/acp.$id.reports.ts": "sha256:40b853c59b03cfa27233fa8832102e00b83de4a12037cce25312466b3c1e21df",
-    "src/routes/api/public/mobile/acp.$id.review.ts": "sha256:aefa46f8fcd08a40fb1c5b5b20236b341ec48537bd25b52dc654dc5e38a009da",
+    "src/routes/api/public/mobile/acp.$id.review.ts": "sha256:7462fbb2c29e90d8d599910762c961616f11774ce8a01defc4a2530dd83c5fd2",
     "src/routes/api/public/mobile/acp.$id.ts": "sha256:7062a37ebcb3b54edccecc91670cd3f0512d4a9e679316b8ea1ecc516bac85b7",
     "src/routes/api/public/mobile/acp.$id.versions.ts": "sha256:621f3f4ad503979f61f23589b27d7f271d12d248f41983ff02fb9e8ffc58d500",
     "src/routes/api/public/mobile/acp.form.ts": "sha256:a79284b013eeafd22628487b101905969cf30c2923dbfcd0c4ef11d63aeceefd",
@@ -33947,8 +34370,9 @@
     "src/routes/api/public/mobile/agency-settings.logo.ts": "sha256:2e88bfc41a9ae2097235e614028fddf12e20da64994dfd8e401bf0d821fac800",
     "src/routes/api/public/mobile/agency-settings.ts": "sha256:01e666064aa51f58028bfa2e46e79db977c30affd16d4db3a0804319cb52deee",
     "src/routes/api/public/mobile/agents.ts": "sha256:577ce903fa304ecacd55dd6b71501b3cff6e0bd6322ce1cb5934046e68e52bee",
-    "src/routes/api/public/mobile/ai.ts": "sha256:c940a2e0172f3d2893233cc0c7e8fff556771527bd0270214a6f7400254ec31a",
-    "src/routes/api/public/mobile/argus.listings.$id.approach.ts": "sha256:e090cfa610cfdff65398392b04540164dd421a09c0c1f07e9f284ee1a1621f75",
+    "src/routes/api/public/mobile/ai-consent.ts": "sha256:beea83a83b66028d144317eb5264b42d26e2d38051bc465dcc7678ff095a8142",
+    "src/routes/api/public/mobile/ai.ts": "sha256:71f0e4bf55b250d427989af18ae2d450e84ca588d6fb4d3f9931e1a75f98e49e",
+    "src/routes/api/public/mobile/argus.listings.$id.approach.ts": "sha256:36a6ba9c66b061258fd8f9efbd7a0987290e069328f9dd849bd98c6ec4ba0d56",
     "src/routes/api/public/mobile/argus.listings.$id.contact.ts": "sha256:638d611fdccc86f373f08159dfd925046df70fe3808501f7d54f19afbb74abf9",
     "src/routes/api/public/mobile/argus.listings.$id.ts": "sha256:839376004e09ab58a193804820dd066fb830d2a662f9fb3518b2e5ae4d502db9",
     "src/routes/api/public/mobile/argus.places.ts": "sha256:aa14585759c6f66845f94d51ec79d32e44fa9dc1da3ff7d695595e812dda5519",
@@ -33956,7 +34380,7 @@
     "src/routes/api/public/mobile/argus.ts": "sha256:24e8343b436126bf01433a1c5062cdc314398dc78770200a6f7bfe96876a4a3e",
     "src/routes/api/public/mobile/argus.types.ts": "sha256:416cc0e7ee5f423408a716bc23a96fe7f7c0b91ce69f6a510a712262db2b3387",
     "src/routes/api/public/mobile/call-note.request.ts": "sha256:c66adae94a2055ad9af5007c1baa22a3a048ddf0958c315b5f1de70cb5c7161e",
-    "src/routes/api/public/mobile/call-note.ts": "sha256:d79fa56cf5108baa1a83ca08f4e27615314188412055b2c5c7f65753e4d70aab",
+    "src/routes/api/public/mobile/call-note.ts": "sha256:6a209c41abcd8522b69416a38d8c8f34105f769f3cad29f5d2cdae40858fdeae",
     "src/routes/api/public/mobile/clips.ts": "sha256:a1cc39d68bf2b4b0db209e6facd92be8703371978a0561d08f923212d5823a8a",
     "src/routes/api/public/mobile/collaboration.clients.ts": "sha256:5828663b2aa252d6965d4a1d2285666fdb4a0449063193d1b72805c9be9585c7",
     "src/routes/api/public/mobile/collaboration.offers.$id.import.ts": "sha256:edf9c496451e313e092411b64f6fae74da9d9ae6d0950989b0085b8bc5c5ae45",
@@ -33971,15 +34395,15 @@
     "src/routes/api/public/mobile/commissions.form.ts": "sha256:426ceef0a73b40a052bd4a514aaa7d2d45cb9d220be1640cbe59b2217a2432b6",
     "src/routes/api/public/mobile/commissions.report.ts": "sha256:276bb25bd9e4f51125263df916f4a0359742a223b2bcc8cec2d3f4324e20f84b",
     "src/routes/api/public/mobile/commissions.ts": "sha256:8449da3185854d0d6c4a90a91fe988704746f6e2885aede289810a38b4020a4f",
-    "src/routes/api/public/mobile/contacts.$id.summary.ts": "sha256:e37205c9468e2a3b2c01bd1894e8e3e90bcdabddb1ea461cd52f2bad15a5d1aa",
+    "src/routes/api/public/mobile/contacts.$id.summary.ts": "sha256:625f2442f9692833b21e4e9bdc77b2e0bd24ec1f237ded4b8ce0a7e45631be95",
     "src/routes/api/public/mobile/contacts.$id.ts": "sha256:640283f270605a2cd01fd45772110035d3dd5244cd9a709f1b978192973b0ddc",
     "src/routes/api/public/mobile/contacts.deletion.preview.ts": "sha256:ded4b3d59799c2dd6283077d243c9ae27e90a904362b9249f08f60677b121cd5",
     "src/routes/api/public/mobile/contacts.deletion.ts": "sha256:4c227746d5bd42942b25bfd5886b7597a365659d1a7e60cfc35663f63c86c022",
     "src/routes/api/public/mobile/contacts.ts": "sha256:0b2f6e89fe2910c3261ef2230291cb995f24197cf6860149dd426308e65485a8",
     "src/routes/api/public/mobile/contract-form.check.ts": "sha256:47a620cd3f8a8335542a65d41eeee4943e70b69665cdf39ff26d7ece1babf157",
     "src/routes/api/public/mobile/contract-form.contact.ts": "sha256:1dfc31d00991ede030012a9b69a847957ae16ea93191151ebba08b552401abb8",
-    "src/routes/api/public/mobile/contract-form.create.ts": "sha256:2ba8c32ad45ef106ea0213341efdf1b2894a36d3f99faa382a7b26c189e3ee57",
-    "src/routes/api/public/mobile/contract-form.identity-scan.ts": "sha256:ff717ccb5d0fa9b994ba6b7adc27509be22e1f4aa3629f02518204b5bfbe3bbf",
+    "src/routes/api/public/mobile/contract-form.create.ts": "sha256:700d4823fa5823a7224bf94ff3150b6a161a9a76034a57e7243bb5a407c48884",
+    "src/routes/api/public/mobile/contract-form.identity-scan.ts": "sha256:f95d80990e700ea09cc2219cb6b543eda548e8c292ec28460a629480d499d4f9",
     "src/routes/api/public/mobile/contract-form.properties.ts": "sha256:3d2e55b51ce87c8c33111118f2df7f2140fa9f92dd94881e32ba798d3a73004c",
     "src/routes/api/public/mobile/contract-form.property.ts": "sha256:c15596dd1318b2b73d6ccc52ba27996371351cfa559c22c8e213e8250c6c2fa6",
     "src/routes/api/public/mobile/contract-form.ts": "sha256:8ccecbb1878943087e1eff30fb42ea4b19d51e60eac5c0aed356c247ea52d8db",
@@ -34001,7 +34425,7 @@
     "src/routes/api/public/mobile/developments.resync.ts": "sha256:b68d25712a844968010b1eb29fb7037988f12b0cc41b33249dae825b22bddb02",
     "src/routes/api/public/mobile/developments.ts": "sha256:21603a5bb33928648f6bc32f9729970b78059add78c59c3da143beabbb7bcb2e",
     "src/routes/api/public/mobile/floor-plans.$id.ts": "sha256:650c75bec3316a73a538f56ef84a98e0c9a46a9b6a5ff32279133a515cff564e",
-    "src/routes/api/public/mobile/floor-plans.ts": "sha256:e23cefc7ed56c7a39291a471bf278fc56cf8e74d9dd3eeaf80d27b7a6cbc5fa2",
+    "src/routes/api/public/mobile/floor-plans.ts": "sha256:06991d50039e29a58ed48e74443f40d6548b44e36abf5da3fe5331b1dcbd9e68",
     "src/routes/api/public/mobile/floor-plans.upload.ts": "sha256:f5537ba59f23b161b99d01b5c0d563072d141eb3aba99370f9350bc1df600fea",
     "src/routes/api/public/mobile/goals.ts": "sha256:5175cd88918641c0e8a183a2acbd055419d1d59a8e13b9734b04883f5426d038",
     "src/routes/api/public/mobile/google-sign-in.ts": "sha256:2ad8d02a4a2c1a5e7222ad8147da0cd036ce5be7bb0b4e432a61845bde807e3a",
@@ -34010,23 +34434,23 @@
     "src/routes/api/public/mobile/habi.conversation.ts": "sha256:b0b5d679035c56e5f73dc339c3d6b6ed9a4d7dae0590271fd88731150107451f",
     "src/routes/api/public/mobile/habi.decision.ts": "sha256:83a2b834bc1e485e9e27d870dc4923d407771e0ddcb232042ca6a947cedd3026",
     "src/routes/api/public/mobile/habi.history.ts": "sha256:78c56f957701c4fde1866f843d6e05695e9937a06f442a76ac82546e774abc22",
-    "src/routes/api/public/mobile/habi.ts": "sha256:a2e92e69cb1ecf4076cf478b0b19ccb01667f8f2e9fefce14e0a3f419ca2c133",
+    "src/routes/api/public/mobile/habi.ts": "sha256:b30137d299e413934f8f86f4632c564e6ae5549d0796180086b642ce87d5166f",
     "src/routes/api/public/mobile/inbox-counts.ts": "sha256:05ed66e2b6db760cf9368bae664b9733c00e2287270af592014c76f9ab2cefe0",
     "src/routes/api/public/mobile/leads.$id.ai.request.ts": "sha256:4b5ff59f5095ffeb2537f2fea79e31ea04d3c658ece2ee8c83459f76204cf09b",
-    "src/routes/api/public/mobile/leads.$id.ai.ts": "sha256:324435c68cc83b5211b8d409e2b6f569c0b00991408f397ed9486ae81f1e7789",
+    "src/routes/api/public/mobile/leads.$id.ai.ts": "sha256:e0a5399d6077d61d2bc33c36f71626841d00ce44be4850196f523c9ea0747272",
     "src/routes/api/public/mobile/leads.$id.notes.ts": "sha256:122c0d8bcb735c98c31e5634aca7637285ee5069da69f5fbe0814289f7620912",
     "src/routes/api/public/mobile/leads.$id.stage.ts": "sha256:b36dffaaf673e3bd7dcba672077ab02d8cd19b5a68827d616459d9886bb340ac",
     "src/routes/api/public/mobile/leads.$id.ts": "sha256:aa21348bfedbc83460389ad1b077dded18c952ba220d2400f7b68228a4418ce5",
     "src/routes/api/public/mobile/leads.ts": "sha256:48e154aba12f59f7f82a94a2680e1fb35de57ba572741442352746879ec10ced",
     "src/routes/api/public/mobile/links.ts": "sha256:c7e07efded42cfe96042b1fb784c6fdc66f9286a3217cbed5e6595c8ac291335",
     "src/routes/api/public/mobile/localities.ts": "sha256:7cea34d84bf7a1531993b0b4890783e00917c54b9142031c6df0849b06431c47",
-    "src/routes/api/public/mobile/match-alerts.$id.draft.ts": "sha256:f2db96408e93c3ca032c83e0cb0a2392f9874e96336e33557f4b53306785f237",
+    "src/routes/api/public/mobile/match-alerts.$id.draft.ts": "sha256:955e74d19bba7a0100cc5379819aa068cd7f50f01e18c0c823c926eaca321f23",
     "src/routes/api/public/mobile/match-alerts.$id.ts": "sha256:400b4a0da77ba42542b54750b1ed4055bacc03497e7b47eca57e7e95694e4382",
     "src/routes/api/public/mobile/match-alerts.ts": "sha256:2788019cb4ddb8696f10832a9935ac09f40792639d121b7b5588bddd6e6de4d6",
     "src/routes/api/public/mobile/matches.ts": "sha256:5cdbbd4b5bce598e4a506c63639806816f4e2f5747cb1335ea422abf447bef88",
     "src/routes/api/public/mobile/me.ts": "sha256:611a3c223302ee33ee098d723d748003f26dfcd8088f37c009fb0bc433eb7df4",
     "src/routes/api/public/mobile/notifications.ts": "sha256:85facb852d3003f31724c10bdc7003e959676338627e5292747c6ab68170a0a3",
-    "src/routes/api/public/mobile/owner-listings.$id.approach.ts": "sha256:80557e95cefd46ffa6db2cd8b716badd92b63b784de3661db7c3db931c7c7351",
+    "src/routes/api/public/mobile/owner-listings.$id.approach.ts": "sha256:f67f7ad01875d72ab339ad964c5506515a2806b20ce885315ec447d298f4cc53",
     "src/routes/api/public/mobile/owner-listings.$id.comments.ts": "sha256:8218a8f2fc04c8c911d5ad192444903801e5cc36f727523a4bcfc65a01f88fab",
     "src/routes/api/public/mobile/owner-listings.$id.import.ts": "sha256:4c51b17feacd914cd81774421e65723058db2d11896cc8a86fd1ecd135a631a0",
     "src/routes/api/public/mobile/owner-listings.$id.ts": "sha256:9fcb5f7f5ce6a0d088535d709efa524dfaeb1183d7ce525e5d505dab86cd6d51",
@@ -34047,14 +34471,14 @@
     "src/routes/api/public/mobile/platform.ts": "sha256:0e8eb6d63dab9375603113412fde2c32efeb41df6d73b18de406071f3e6a5aee",
     "src/routes/api/public/mobile/platform.users.$id.ts": "sha256:6728f271309ce9af8e928c49af5561b9f60d6b4729e7a9fed73f8fa9deba3731",
     "src/routes/api/public/mobile/platform.users.ts": "sha256:0f1b70040ca8642d8bfb0b2735886e96c7d610d07683577cce7bdc8ebc2c841f",
-    "src/routes/api/public/mobile/properties.$id.autofill.ts": "sha256:8f2973328d32409e37a15d78e37bb45ecb5d49f0b2b05dfcd47c5dc8fa508ebf",
-    "src/routes/api/public/mobile/properties.$id.check.ts": "sha256:72d6e9085dbd413b1972cd75e77a2d8954b262de96e495c586c6b39eeed6ddc1",
+    "src/routes/api/public/mobile/properties.$id.autofill.ts": "sha256:ee97f93de1b782346ed62c237970da434cc17903778be55f3cc2fc53a042fc8e",
+    "src/routes/api/public/mobile/properties.$id.check.ts": "sha256:e8a40b4f19690de3d26e291316c0e971423f0f0afeed9dbd0f29e9f35253937c",
     "src/routes/api/public/mobile/properties.$id.form.ts": "sha256:3854fcfb7cf84b77db4ea4fc2c0ad96cdfdc987dd358ffdd1667c2c8dfa5620e",
     "src/routes/api/public/mobile/properties.$id.photos.$photoId.ts": "sha256:2fa08ffa88d1f15b3b99b61fd1d5b44d44fb790e0cfe984076a08ac11b2dd1ca",
     "src/routes/api/public/mobile/properties.$id.photos.ts": "sha256:1d88dca6773ac03f0abcdc6d29d51c5bac12da278bb554e3749d61f8e2ee7c76",
     "src/routes/api/public/mobile/properties.$id.portals.ts": "sha256:ac864210693f281311926e7277c0c0081e8ad090f7c18543bbf874060c0508c4",
     "src/routes/api/public/mobile/properties.$id.status.ts": "sha256:540f248b5016ae07ab2e35aa2900aa6a4e6d5883f571dfd36242ca8af48c2303",
-    "src/routes/api/public/mobile/properties.$id.texts.ts": "sha256:73f6f223cc6f4f1cd38fa1b21db0a742031ff3414e13b7b4e45d7bfaa122798c",
+    "src/routes/api/public/mobile/properties.$id.texts.ts": "sha256:f82fbf21edf8153058a21946e5ea78454a03ce0c4a9b0e826e6686e05a17ad31",
     "src/routes/api/public/mobile/properties.$id.ts": "sha256:d8b15006adb79a971675d27d28c1a4b41faefd83dc01f5812d7badd1b8f1ed9f",
     "src/routes/api/public/mobile/properties.ts": "sha256:01bd407a607a8941f2e00e100bfb3044578939bcf67568ae4072377431ebb8d0",
     "src/routes/api/public/mobile/reports.ts": "sha256:cb57b21d0037f1069c3c117bfbd60f0531a705a0bf48ac8604c65a3241ef0d31",
@@ -34062,7 +34486,7 @@
     "src/routes/api/public/mobile/requests.ts": "sha256:816b270dc3468efd635dcd91f1e18ef4c227524a4cba8c0ffc36825869092ff8",
     "src/routes/api/public/mobile/sign-in-check.ts": "sha256:09e099b29bcd003971fdde425a7db3c58b72516d79e702d1622c1e49fcd88f18",
     "src/routes/api/public/mobile/studio.$id.ts": "sha256:b75d403469fbc515a3bb3607ba439ca67704a5e36670003074f7441be7aa4c2c",
-    "src/routes/api/public/mobile/studio.ts": "sha256:6eefa9b36dfafd68b995b23ee79af8adb6a6f504c1d870468dbd79278fdb239d",
+    "src/routes/api/public/mobile/studio.ts": "sha256:b8903ba2efd5f4697115605969e681f1d196a2ceba489520a67d4b37e546c269",
     "src/routes/api/public/mobile/studio.upload.ts": "sha256:9fb1b77f561ffd7ab5aba169f0d223e0d0f29d4939cb67bc483cc94746de4e1b",
     "src/routes/api/public/mobile/team.$id.ts": "sha256:28599b95c37adb2087ce1f2e88b68f05e321a7d24b949af94d59f8090def31c1",
     "src/routes/api/public/mobile/team.ts": "sha256:63935ae33eb882fe40c4720b0141bd99b10c3083a82f80e1a989628cd92242a3",

@@ -26,7 +26,8 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id/texts")(
         summary: "Propune un titlu și o descriere din datele salvate ale anunțului, cu aceleași verificări ca pe site; nu salvează nimic.",
         input: z.object({ id: z.uuid(), tone: DescriptionTone, length: DescriptionLength, withPrice: z.boolean(), withAddress: z.boolean(), withPhotos: z.boolean() }),
         output: DescriptionProposal,
-        handler: async ({ input, supabase, userId }) => {
+        handler: async ({ input, supabase, userId, request }) => {
+          await (await import("@/lib/ai-consent.server")).assertMobileAiConsent(request, supabase, userId);
           await assertMobileOrgActive(userId);
           const { data: row, error } = await supabase.from("properties").select("*").eq("id", input.id).is("deleted_at", null).maybeSingle();
           if (error) throw error;

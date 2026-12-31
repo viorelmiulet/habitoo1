@@ -1655,6 +1655,30 @@ export function generateMobileAcpReport(input: GenerateMobileAcpReportInput): Pr
   return api.post<GenerateMobileAcpReportOutput>(`/api/public/mobile/acp/${encodeURIComponent(String(id))}/reports`, rest);
 }
 
+export interface GetMobileAccountDeletionOutput {
+  state: "agent" | "sole_admin" | "platform_admin" | "no_admin" | "unavailable" | "__unknown__";
+  title: string;
+  refusal: string | null;
+  intro: string;
+  points: string[];
+  kept: string | null;
+  deadline: string;
+  passwordLabel: string;
+  passwordHint: string;
+  agency: {
+    name: string;
+    label: string;
+    hint: string;
+  } | null;
+  confirm: string;
+  button: string;
+  cancel: string;
+}
+/** Ce înseamnă „Șterge contul” pentru cel conectat: urmările, termenul și ce are de confirmat. Nu schimbă nimic. */
+export function getMobileAccountDeletion(): Promise<GetMobileAccountDeletionOutput> {
+  return api.get<GetMobileAccountDeletionOutput>(`/api/public/mobile/account-deletion`).then((data) => _knownEnums(data, {"props":{"state":{"enum":["agent","sole_admin","platform_admin","no_admin","unavailable"]}}}) as GetMobileAccountDeletionOutput);
+}
+
 export interface GetMobileAcpInput {
   id: string;
 }
@@ -1855,6 +1879,33 @@ export interface GetMobileAgencySettingsOutput {
 /** Datele agenției, contactul, sigla și seriile de numerotare a contractelor; doar pentru administratorul agenției. Fără chei, tokenuri sau date de plată. */
 export function getMobileAgencySettings(): Promise<GetMobileAgencySettingsOutput> {
   return api.get<GetMobileAgencySettingsOutput>(`/api/public/mobile/agency-settings`);
+}
+
+export interface GetMobileAiConsentOutput {
+  required: boolean;
+  accepted: boolean;
+  version: string;
+  status: string;
+  title: string;
+  intro: string;
+  sections: {
+    title: string;
+    lines: string[];
+  }[];
+  providersTitle: string;
+  providers: {
+    name: string;
+    receives: string;
+  }[];
+  accept: string;
+  decline: string;
+  withdraw: string;
+  privacyLabel: string;
+  privacyUrl: string;
+}
+/** Acordul pentru AI al celui conectat și textul de arătat: ce date pleacă, cine le primește și pentru ce. */
+export function getMobileAiConsent(): Promise<GetMobileAiConsentOutput> {
+  return api.get<GetMobileAiConsentOutput>(`/api/public/mobile/ai-consent`);
 }
 
 export interface GetMobileAiOverviewOutput {
@@ -5521,6 +5572,22 @@ export function replyMobileTicket(input: ReplyMobileTicketInput): Promise<ReplyM
   return api.post<ReplyMobileTicketOutput>(`/api/public/mobile/tickets/${encodeURIComponent(String(id))}`, rest);
 }
 
+export interface RequestMobileAccountDeletionInput {
+  requestId: string;
+  password: string;
+  agencyName?: string;
+  confirmed: true;
+}
+export interface RequestMobileAccountDeletionOutput {
+  done: boolean;
+  title: string | null;
+  message: string;
+}
+/** Cere ștergerea contului celui conectat, cu parola scrisă din nou. Accesul se închide pe loc; datele se șterg la termen. */
+export function requestMobileAccountDeletion(input: RequestMobileAccountDeletionInput): Promise<RequestMobileAccountDeletionOutput> {
+  return api.post<RequestMobileAccountDeletionOutput>(`/api/public/mobile/account-deletion`, input);
+}
+
 export interface RequestMobileDevelopmentStoriaInput {
   id: string;
   withdraw: boolean;
@@ -6016,6 +6083,37 @@ export interface SetMobileAcpComparableOutput {
 export function setMobileAcpComparable(input: SetMobileAcpComparableInput): Promise<SetMobileAcpComparableOutput> {
   const { id, ...rest } = input;
   return api.post<SetMobileAcpComparableOutput>(`/api/public/mobile/acp/${encodeURIComponent(String(id))}/comparable`, rest);
+}
+
+export interface SetMobileAiConsentInput {
+  accept: boolean;
+  version: string;
+}
+export interface SetMobileAiConsentOutput {
+  required: boolean;
+  accepted: boolean;
+  version: string;
+  status: string;
+  title: string;
+  intro: string;
+  sections: {
+    title: string;
+    lines: string[];
+  }[];
+  providersTitle: string;
+  providers: {
+    name: string;
+    receives: string;
+  }[];
+  accept: string;
+  decline: string;
+  withdraw: string;
+  privacyLabel: string;
+  privacyUrl: string;
+}
+/** Dă sau retrage acordul pentru AI al celui conectat. Acceptul este valabil numai pentru versiunea de azi a textului. */
+export function setMobileAiConsent(input: SetMobileAiConsentInput): Promise<SetMobileAiConsentOutput> {
+  return api.post<SetMobileAiConsentOutput>(`/api/public/mobile/ai-consent`, input);
 }
 
 export interface SetMobileCollaborationProposalStatusInput {

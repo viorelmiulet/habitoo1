@@ -16,8 +16,9 @@ test("Android build updates the existing Google Play app", () => {
   expect(config.android.versionCode).toBeGreaterThan(1789278001);
 });
 
-test("Google Play shows version 2.0.1 and the sign-in screen keeps the 2.0 tag", () => {
-  expect(config.version).toBe("2.0.1");
+// IP2: 2.0.2 is the first version that asks for the agreement for AI; the CRM tells it apart from 2.0.1 by this number.
+test("the app version is 2.0.2 and the sign-in screen keeps the 2.0 tag", () => {
+  expect(config.version).toBe("2.0.2");
   // One to three whole numbers: what the server's version check and both stores read.
   expect(config.version).toMatch(/^\d+(\.\d+){0,2}$/);
   expect(APP_VERSION_LABEL).toBe(config.version.split(".").slice(0, 2).join("."));

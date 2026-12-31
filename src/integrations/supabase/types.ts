@@ -84,6 +84,85 @@ export type Database = {
         }
         Relationships: []
       }
+      account_deletion_requests: {
+        Row: {
+          agency_name: string | null
+          cancel_note: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          confirm_email_at: string | null
+          deadline_at: string
+          email: string | null
+          execute_after: string
+          final_email_at: string | null
+          finished_at: string | null
+          full_name: string | null
+          id: string
+          job_id: string | null
+          kind: string
+          last_error: string | null
+          organization_id: string | null
+          previous_org_status: string | null
+          previous_suspended_reason: string | null
+          requested_at: string
+          source: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          agency_name?: string | null
+          cancel_note?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          confirm_email_at?: string | null
+          deadline_at: string
+          email?: string | null
+          execute_after: string
+          final_email_at?: string | null
+          finished_at?: string | null
+          full_name?: string | null
+          id?: string
+          job_id?: string | null
+          kind: string
+          last_error?: string | null
+          organization_id?: string | null
+          previous_org_status?: string | null
+          previous_suspended_reason?: string | null
+          requested_at?: string
+          source?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          agency_name?: string | null
+          cancel_note?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          confirm_email_at?: string | null
+          deadline_at?: string
+          email?: string | null
+          execute_after?: string
+          final_email_at?: string | null
+          finished_at?: string | null
+          full_name?: string | null
+          id?: string
+          job_id?: string | null
+          kind?: string
+          last_error?: string | null
+          organization_id?: string | null
+          previous_org_status?: string | null
+          previous_suspended_reason?: string | null
+          requested_at?: string
+          source?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       acp_ai_insights: {
         Row: {
           analysis_id: string
@@ -1375,6 +1454,34 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      ai_consents: {
+        Row: {
+          accepted_at: string | null
+          source: string
+          updated_at: string
+          user_id: string
+          version: string
+          withdrawn_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          source?: string
+          updated_at?: string
+          user_id: string
+          version: string
+          withdrawn_at?: string | null
+        }
+        Update: {
+          accepted_at?: string | null
+          source?: string
+          updated_at?: string
+          user_id?: string
+          version?: string
+          withdrawn_at?: string | null
+        }
+        Relationships: []
       }
       ai_conversations: {
         Row: {
@@ -16225,6 +16332,116 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      account_self_deletion_cancel: {
+        Args: { _actor: string; _id: string; _note: string }
+        Returns: {
+          agency_name: string | null
+          cancel_note: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          confirm_email_at: string | null
+          deadline_at: string
+          email: string | null
+          execute_after: string
+          final_email_at: string | null
+          finished_at: string | null
+          full_name: string | null
+          id: string
+          job_id: string | null
+          kind: string
+          last_error: string | null
+          organization_id: string | null
+          previous_org_status: string | null
+          previous_suspended_reason: string | null
+          requested_at: string
+          source: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "account_deletion_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      account_self_deletion_claim: {
+        Args: { _heir: string; _id: string }
+        Returns: {
+          agency_name: string | null
+          cancel_note: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          confirm_email_at: string | null
+          deadline_at: string
+          email: string | null
+          execute_after: string
+          final_email_at: string | null
+          finished_at: string | null
+          full_name: string | null
+          id: string
+          job_id: string | null
+          kind: string
+          last_error: string | null
+          organization_id: string | null
+          previous_org_status: string | null
+          previous_suspended_reason: string | null
+          requested_at: string
+          source: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "account_deletion_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      account_self_deletion_heir: { Args: { _user: string }; Returns: string }
+      account_self_deletion_kind: { Args: { _user: string }; Returns: string }
+      account_self_deletion_open: {
+        Args: {
+          _deadline_days: number
+          _execute_days: number
+          _id: string
+          _kind: string
+          _user: string
+        }
+        Returns: {
+          agency_name: string | null
+          cancel_note: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          confirm_email_at: string | null
+          deadline_at: string
+          email: string | null
+          execute_after: string
+          final_email_at: string | null
+          finished_at: string | null
+          full_name: string | null
+          id: string
+          job_id: string | null
+          kind: string
+          last_error: string | null
+          organization_id: string | null
+          previous_org_status: string | null
+          previous_suspended_reason: string | null
+          requested_at: string
+          source: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "account_deletion_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       acp_enrich_acquire: {
         Args: { _owner: string; _ttl_seconds: number }
         Returns: boolean
@@ -16500,6 +16717,10 @@ export type Database = {
         Returns: string
       }
       agent_can_create_development: { Args: { _org: string }; Returns: boolean }
+      ai_consent_set: {
+        Args: { _accept: boolean; _version: string }
+        Returns: Json
+      }
       ai_credit_limit: { Args: { p_org: string }; Returns: number }
       ai_credit_month: { Args: { p_at?: string }; Returns: string }
       ai_credit_refund_stale: {

@@ -22,6 +22,14 @@ import {
   updateMobileProperty,
   createMobileActivity,
   correctMobileListingText,
+  getMobileAiConsent,
+  setMobileAiConsent,
+  getMobileAccountDeletion,
+  requestMobileAccountDeletion,
+  type GetMobileAiConsentOutput,
+  type GetMobileAccountDeletionOutput,
+  type RequestMobileAccountDeletionInput,
+  type RequestMobileAccountDeletionOutput,
   analyzeMobileLead,
   confirmMobileLeadRequest,
   analyzeMobileCallNote,
@@ -229,6 +237,7 @@ import type { AgencyFilter, Page, PlatformAgency, PlatformAgencyAction, Platform
 import { samplePlatformAgencies, samplePlatformAgency, samplePlatformAgencyChange, samplePlatformPortalDecide, samplePlatformPortals, samplePlatformStats, samplePlatformTicket, samplePlatformTicketReply, samplePlatformTickets, samplePlatformTicketStatus, samplePlatformUserActive, samplePlatformUsers } from "./sample-platform-admin";
 import { samplePlatformHome, samplePlatformProfile, samplePlatformRegistration, samplePlatformRegistrationDecide, samplePlatformRegistrations, samplePlatformSubscriptionDecide, samplePlatformSubscriptions } from "./sample-platform";
 import { workspaceOf } from "./workspace";
+import { forgetAiConsent, rememberAiConsent, requireAiConsent, setAiConsentReader } from "./ai-consent-gate";
 import { workspaceChoice, workspaceChoiceReady } from "./workspace-store";
 import { habiEventBytes, HABI_STOPPED_NOTE, runHabiStream, savedHabiAnswer, type HabiStreamEvent, type HabiStreamOutcome } from "./habi-stream";
 import { isSamplePlatform, isSampleData, sampleAiOverview, sampleAutofill, sampleCallNote, sampleHabiStart, sampleHabiTurn, sampleCheck, sampleLeadAi, sampleArgusContact, sampleArgusListing, sampleArgusPage, sampleArgusPlaces, sampleArgusStatus, sampleArgusTypes, sampleOwnerComments, sampleOwnerListing, sampleOwnerPage, sampleOwnerPlaces, sampleSuggestions, sampleSummary, sampleNotices, sampleNoticePage, sampleContactDetail,
@@ -356,6 +365,14 @@ type Store = {
   fetchHabiTour: () => Promise<NonNullable<TourServer>>;
   /** The tour started, was put off, or a part was seen to the end. Changes nothing but the account's own progress. */
   markHabiTour: (mark: MarkMobileHabiTourInput) => Promise<NonNullable<TourServer>>;
+
+  /** The agreement for AI of the signed-in account, with the text the CRM wrote for it. */
+  fetchAiConsent: () => Promise<GetMobileAiConsentOutput>;
+  /** Gives or withdraws the agreement; `version` is the text the agent read. */
+  saveAiConsent: (accept: boolean, version: string) => Promise<GetMobileAiConsentOutput>;
+  /** „Șterge contul”: what it means for this account, then the request itself. Nothing is kept on the phone. */
+  fetchAccountDeletion: () => Promise<GetMobileAccountDeletionOutput>;
+  requestAccountDeletion: (input: RequestMobileAccountDeletionInput) => Promise<RequestMobileAccountDeletionOutput>;
 
   /** AI on a listing's title and description. A proposal is only shown; nothing is saved until the agent saves. */
   fetchAiOverview: () => Promise<AiOverview>;
@@ -1240,7 +1257,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     if (status === "sent") setAgendaVersion((n) => n + 1);
   }, []);
 
-  const matchAlertDraft = useCallback((id: string, regenerate: boolean) => prepareMobileMatchAlertDraft({ id, ...(regenerate ? { regenerate } : {}) }), []);
+  const matchAlertDraft = useCallback((id: string, regenerate: boolean) => requireAiConsent().then(() => prepareMobileMatchAlertDraft({ id, ...(regenerate ? { regenerate } : {}) })), []);
 
   const fetchMatches = useCallback(async (filter: { minScore?: number; requestId?: string; propertyId?: string; mine?: boolean }) => {
     if (isSampleData()) return [];
@@ -1515,6 +1532,24 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const fetchHabiTour = useCallback(async () => (isSampleData() ? { offer: false, done: [] } : getMobileHabiTour()), []);
   const markHabiTour = useCallback(async (mark: MarkMobileHabiTourInput) => (isSampleData() ? { offer: false, done: [] } : markMobileHabiTour(mark)), []);
   const fetchAiOverview = useCallback(async () => (isSampleData() ? sampleAiOverview : getMobileAiOverview()), []);
+  const fetchAiConsent = useCallback(async () => {
+    const answer = await getMobileAiConsent();
+    rememberAiConsent(answer);
+    return answer;
+  }, []);
+  const saveAiConsent = useCallback(async (accept: boolean, version: string) => {
+    const answer = await setMobileAiConsent({ accept, version });
+    rememberAiConsent(answer);
+    return answer;
+  }, []);
+  // The gate in front of the functions with AI reads the agreement through the same operation; another account starts unknown.
+  useEffect(() => {
+    forgetAiConsent();
+    setAiConsentReader(userId ? getMobileAiConsent : null);
+    return () => setAiConsentReader(null);
+  }, [userId]);
+  const fetchAccountDeletion = useCallback(() => getMobileAccountDeletion(), []);
+  const requestAccountDeletion = useCallback((input: RequestMobileAccountDeletionInput) => requestMobileAccountDeletion(input), []);
   const fetchPropertyTexts = useCallback(
     async (id: string) => {
       if (isSampleData()) return { title: propertyIndex[id]?.title ?? "", description: "" };
@@ -1522,8 +1557,8 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     },
     [propertyIndex],
   );
-  const proposeDescription = useCallback((id: string, choice: DescriptionChoice) => proposeMobilePropertyDescription({ id, ...choice }), []);
-  const correctText = useCallback((field: "title" | "description", text: string) => correctMobileListingText({ field, text }), []);
+  const proposeDescription = useCallback((id: string, choice: DescriptionChoice) => requireAiConsent().then(() => proposeMobilePropertyDescription({ id, ...choice })), []);
+  const correctText = useCallback((field: "title" | "description", text: string) => requireAiConsent().then(() => correctMobileListingText({ field, text })), []);
   const savePropertyTexts = useCallback(
     async (id: string, texts: { title: string; description: string }) => {
       await saveMobilePropertyTexts({ id, ...texts });
@@ -1533,9 +1568,9 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   );
 
   const fetchListingCheck = useCallback(async (id: string) => (isSampleData() ? sampleCheck : getMobileListingCheck({ id })), []);
-  const suggestListing = useCallback(async (id: string) => (isSampleData() ? sampleSuggestions : suggestMobileListing({ id })), []);
+  const suggestListing = useCallback(async (id: string) => (isSampleData() ? sampleSuggestions : requireAiConsent().then(() => suggestMobileListing({ id }))), []);
   const fetchLeadAi = useCallback(async (id: string): Promise<LeadAi> => (isSampleData() ? { insight: null, hasNote: false, email: null } : getMobileLeadAi({ id })), []);
-  const analyzeLead = useCallback(async (id: string, source: "lead" | "note") => (isSampleData() ? sampleLeadAi() : analyzeMobileLead({ id, source })), []);
+  const analyzeLead = useCallback(async (id: string, source: "lead" | "note") => (isSampleData() ? sampleLeadAi() : requireAiConsent().then(() => analyzeMobileLead({ id, source }))), []);
   const confirmLeadRequest = useCallback(
     async (id: string, insightId: string, fields: string[]): Promise<LeadAi> => {
       if (isSampleData()) {
@@ -1549,10 +1584,10 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     },
     [],
   );
-  const summarizeContact = useCallback(async (id: string) => (isSampleData() ? sampleSummary : (await summarizeMobileContact({ id })).summary), []);
+  const summarizeContact = useCallback(async (id: string) => (isSampleData() ? sampleSummary : (await requireAiConsent().then(() => summarizeMobileContact({ id }))).summary), []);
 
   const fetchHabi = useCallback(async (context: HabiContext) => (isSampleData() ? sampleHabiStart : getMobileHabi(context)), []);
-  const sendHabi = useCallback(async (context: HabiContext, message: string, conversationId: string | null) => (isSampleData() ? sampleHabiTurn : sendMobileHabiMessage({ ...context, message, conversationId })), []);
+  const sendHabi = useCallback(async (context: HabiContext, message: string, conversationId: string | null) => (isSampleData() ? sampleHabiTurn : requireAiConsent().then(() => sendMobileHabiMessage({ ...context, message, conversationId }))), []);
   const streamHabi = useCallback<Store["streamHabi"]>(async (context, message, ids, live) => {
     const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
     const target = ids.conversationId ?? ids.newConversationId;
@@ -1579,6 +1614,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
         onEvent: live.onEvent,
       });
     }
+    await requireAiConsent();
     const { openHabiStream } = await import("./habi-stream-phone");
     return runHabiStream<HabiTurn>({
       open: () => openHabiStream({ surface: "mobile", turnId: ids.turnId, ...context, message, conversationId: ids.conversationId, newConversationId: ids.newConversationId }, live.signal),
@@ -1621,7 +1657,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   );
   const fetchHabiHistory = useCallback(async (): Promise<HabiHistory> => (isSampleData() ? { conversations: [], waiting: [] } : getMobileHabiHistory()), []);
   const fetchHabiConversation = useCallback(async (id: string) => (isSampleData() ? [] : (await getMobileHabiConversation({ id })).messages), []);
-  const proposeAutofill = useCallback(async (id: string, text: string, withPhotos: boolean) => (isSampleData() ? sampleAutofill : proposeMobileAutofill({ id, text, withPhotos })), []);
+  const proposeAutofill = useCallback(async (id: string, text: string, withPhotos: boolean) => (isSampleData() ? sampleAutofill : requireAiConsent().then(() => proposeMobileAutofill({ id, text, withPhotos }))), []);
   const saveAutofill = useCallback(
     async (id: string, values: Record<string, Autofill["fields"][number]["value"]>, overrides: string[]) => {
       if (isSampleData()) return [];
@@ -1631,7 +1667,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     },
     [refreshProperty],
   );
-  const analyzeCallNote = useCallback(async (entity: CallEntity, text: string) => (isSampleData() ? sampleCallNote : analyzeMobileCallNote({ ...entity, text })), []);
+  const analyzeCallNote = useCallback(async (entity: CallEntity, text: string) => (isSampleData() ? sampleCallNote : requireAiConsent().then(() => analyzeMobileCallNote({ ...entity, text }))), []);
   const fetchCallRequests = useCallback(async (entity: CallEntity) => (isSampleData() ? [] : (await listMobileCallRequests(entity)).requests), []);
   const confirmCallRequest = useCallback(async (entity: CallEntity, requestId: string | null, text: string, values: Record<string, CallNote["changes"][number]["value"]>, fields: string[]) => {
     if (isSampleData()) return;
@@ -1656,6 +1692,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   }, []);
   const draftOwnerApproach = useCallback(async (id: string) => {
     if (isSampleData()) return "Bună ziua, am văzut anunțul dumneavoastră pentru apartamentul din Parcul Teilor. Sunt Ana Exemplu, de la Agenția Exemplu. Vă pot ajuta cu vânzarea?";
+    await requireAiConsent();
     return (await draftMobileOwnerApproach({ id })).text;
   }, []);
   const importOwnerListing = useCallback(
@@ -1740,6 +1777,8 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const fetchStudio = useCallback(async () => (isSampleData() ? sampleStudio() : getMobileStudio()), []);
   const startStudio = useCallback(async (input: { requestId: string; kind: string; prompt: string; photo: PickedPhoto | null }, onStage?: (stage: "upload" | "start") => void) => {
     if (isSampleData()) return sampleStudioStart({ requestId: input.requestId, kind: input.kind, prompt: input.prompt, photoUri: input.photo?.uri ?? null });
+    // Asked before the photo leaves the phone.
+    await requireAiConsent();
     let sourcePath: string | undefined;
     if (input.photo) {
       onStage?.("upload");
@@ -1756,6 +1795,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const fetchFloorPlans = useCallback(async () => (isSampleData() ? sampleFloorPlans() : listMobileFloorPlans()), []);
   const startFloorPlan = useCallback(async (input: { requestId: string; photo: PickedPhoto }, onStage?: (stage: "upload" | "start") => void) => {
     if (isSampleData()) return sampleFloorPlanStart({ requestId: input.requestId, photoUri: input.photo.uri });
+    await requireAiConsent();
     onStage?.("upload");
     const { path, uploadUrl } = await startMobileFloorPlanUpload();
     await sendPhoto(uploadUrl, input.photo);
@@ -1845,7 +1885,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const fetchAcp = useCallback(async (id: string) => (isSampleData() ? sampleAcp(id) : getMobileAcp({ id })), []);
   const rerunAcp = useCallback(async (id: string) => (isSampleData() ? sampleAcpRerun() : rerunMobileAcp({ id })), []);
   const setAcpComparable = useCallback(async (id: string, key: string, override: AcpOverride) => (isSampleData() ? sampleAcpOverride(key, override) : setMobileAcpComparable({ id, key, override })), []);
-  const reviewAcp = useCallback(async (id: string) => (isSampleData() ? sampleAcpReview() : reviewMobileAcpComparables({ id })), []);
+  const reviewAcp = useCallback(async (id: string) => (isSampleData() ? sampleAcpReview() : requireAiConsent().then(() => reviewMobileAcpComparables({ id }))), []);
   const fetchAcpVersions = useCallback(async (id: string) => (isSampleData() ? sampleAcpVersions(id) : listMobileAcpVersions({ id })), []);
   const createAcpVersion = useCallback(async (id: string) => (isSampleData() ? sampleAcpNewVersion() : createMobileAcpVersion({ id })), []);
   const fetchAcpReports = useCallback(async (id: string) => (isSampleData() ? sampleAcpReports(id) : listMobileAcpReports({ id })), []);
@@ -1912,11 +1952,11 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
     return found;
   }, []);
   const scanContractIdentity = useCallback(
-    async (ask: { contactId?: string; images: IdPhoto[]; certificate?: IdPhoto; docType?: DocType }) => (isSampleData() ? sampleContractScan() : readScan(await scanMobileContractIdentity(ask))),
+    async (ask: { contactId?: string; images: IdPhoto[]; certificate?: IdPhoto; docType?: DocType }) => (isSampleData() ? sampleContractScan() : readScan(await requireAiConsent().then(() => scanMobileContractIdentity(ask)))),
     [],
   );
   const checkContractDraft = useCallback(async (draft: ContractDraft) => (isSampleData() ? sampleContractCheck(draft) : checkMobileContractDraft(draft)), []);
-  const createContract = useCallback(async (draft: ContractDraft) => (isSampleData() ? sampleContractCreate(draft) : createMobileContract(draft)), []);
+  const createContract = useCallback(async (draft: ContractDraft) => (isSampleData() ? sampleContractCreate(draft) : (draft.secondLanguage ? requireAiConsent() : Promise.resolve()).then(() => createMobileContract(draft))), []);
   const saveContractInventory = useCallback(async (id: string, items: InventoryItem[]) => {
     if (isSampleData()) sampleContractInventory(id, items);
     else await updateMobileContractInventory({ id, items });
@@ -1973,6 +2013,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const fetchArgusTypes = useCallback(async () => (isSampleData() ? sampleArgusTypes() : argusAsk("types", async () => (await listMobileArgusPropertyTypes()).types)), [argusAsk]);
   const draftArgusApproach = useCallback(async (id: string) => {
     if (isSampleData()) return "Bună ziua, am văzut anunțul dumneavoastră pentru apartamentul din Parcul Teilor. Sunt Ana Exemplu, de la Agenția Exemplu. Vă pot ajuta cu vânzarea?";
+    await requireAiConsent();
     return (await draftMobileArgusApproach({ id })).text;
   }, []);
 
@@ -2061,6 +2102,10 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       fetchNotifications,
       markNotificationsRead,
       fetchAiOverview,
+      fetchAiConsent,
+      saveAiConsent,
+      fetchAccountDeletion,
+      requestAccountDeletion,
       fetchPropertyTexts,
       proposeDescription,
       correctText,
@@ -2208,7 +2253,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
       createContract,
       saveContractInventory,
     }),
-    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchCommissions, fetchCommission, fetchCommissionForm, saveCommission, setCommissionStatus, fetchCommissionReport, fetchGoals, saveGoal, fetchTeam, fetchTeamMember, setTeamMemberActive, inviteAgent, fetchAgencySettings, saveAgencySettings, fetchTickets, fetchPlatformHome, fetchPlatformRegistrations, fetchPlatformRegistration, decidePlatformRegistration, fetchPlatformSubscriptions, decidePlatformSubscription, fetchTicket, createTicket, replyTicket, fetchReports, fetchStudio, startStudio, refreshStudioItem, deleteStudioItem, fetchFloorPlans, startFloorPlan, fetchFloorPlan, deleteFloorPlan, fetchClips, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, streamHabi, stopHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, inboxReady, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, saveHabi, fetchHabiTour, markHabiTour, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
+    [developmentFilters, setDevelopmentFilters, fetchDevelopments, fetchDevelopment, saveDevelopment, fetchDevelopmentUnits, fetchDevelopmentPortals, saveDevelopmentPortals, resumeDevelopmentPortal, requestDevelopmentStoria, findDevelopmentCandidates, allocateDevelopmentUnits, resyncDevelopments, fetchCommissions, fetchCommission, fetchCommissionForm, saveCommission, setCommissionStatus, fetchCommissionReport, fetchGoals, saveGoal, fetchTeam, fetchTeamMember, setTeamMemberActive, inviteAgent, fetchAgencySettings, saveAgencySettings, fetchTickets, fetchPlatformHome, fetchPlatformRegistrations, fetchPlatformRegistration, decidePlatformRegistration, fetchPlatformSubscriptions, decidePlatformSubscription, fetchTicket, createTicket, replyTicket, fetchReports, fetchStudio, startStudio, refreshStudioItem, deleteStudioItem, fetchFloorPlans, startFloorPlan, fetchFloorPlan, deleteFloorPlan, fetchClips, fetchAcpList, fetchAcpForm, createAcp, fetchAcp, rerunAcp, setAcpComparable, reviewAcp, fetchAcpVersions, createAcpVersion, fetchAcpReports, generateAcpReport, openAcpReport, collabFilters, collabTab, collabOverview, fetchCollaboration, fetchCollabOffers, fetchCollabOffer, importCollabOffer, findCollabClients, fetchCollabProposals, proposeCollabClient, fetchCollabThread, sendCollabMessage, setCollabStatus, fetchContractForm, findContractProperties, fetchContractProperty, fetchContractContact, scanContractIdentity, checkContractDraft, createContract, saveContractInventory, contractFilters, fetchContracts, fetchContract, openContractDocument, sendContract, signContractHere, setContractReview, cancelContract, ownerTab, argusFilters, fetchArgusStatus, fetchArgusListings, fetchArgusListing, fetchArgusContact, fetchArgusPlaces, fetchArgusTypes, draftArgusApproach, ownerFilters, ownerSources, fetchOwnerListings, fetchOwnerListing, fetchOwnerPlaces, fetchOwnerComments, addOwnerComment, draftOwnerApproach, importOwnerListing, fetchHabi, sendHabi, streamHabi, stopHabi, decideHabi, fetchHabiHistory, fetchHabiConversation, proposeAutofill, saveAutofill, analyzeCallNote, fetchCallRequests, confirmCallRequest, fetchListingCheck, suggestListing, fetchLeadAi, analyzeLead, confirmLeadRequest, summarizeContact, fetchAiOverview, fetchAiConsent, saveAiConsent, fetchAccountDeletion, requestAccountDeletion, fetchPropertyTexts, proposeDescription, correctText, savePropertyTexts, inbox, inboxReady, waiting, refreshInbox, fetchNotifications, markNotificationsRead, fetchPropertyForm, saveProperty, setPropertyStatus, fetchPropertyPhotos, addPropertyPhoto, setPropertyCover, removePropertyPhoto, fetchPropertyPortals, publishProperty, findLocalities, findContacts, findLeads, fetchMatchAlerts, setMatchAlertStatus, matchAlertDraft, fetchMatches, saveMatchLead, agendaVersion, fetchActivities, activityIndex, saveActivity, removeActivity, fetchAgents, clientsState, clientsProblem, loadClients, contacts, contactQuery, contactsLoading, contactsMore, searchContacts, loadMoreContacts, contactDetails, loadContact, saveContact, requests, requestsMore, loadMoreRequests, requestDetails, loadRequest, saveRequest, state, problem, profile, reload, saveHabi, fetchHabiTour, markHabiTour, properties, propertyFilter, propertiesLoading, propertiesMore, searchProperties, loadMoreProperties, propertyDetails, propertyIndex, loadProperty, leads, leadsMore, loadMoreLeads, leadCounts, leadStage, chooseLeadStage, stageLeads, stageLeadsState, stageLeadsMore, loadMoreStageLeads, leadDetails, loadLead, addLead, removeLead, setStage, addNote, viewings, setViewingDone],
   );
 
   return (

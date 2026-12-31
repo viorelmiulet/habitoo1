@@ -33,7 +33,8 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id/check")(
         summary: "Sugestii AI pentru anunț, cu aceleași verificări ca pe site; doar propuneri, nimic nu se salvează.",
         input: z.object({ id: z.uuid() }),
         output: ListingSuggestions,
-        handler: async ({ input, supabase, userId }) => {
+        handler: async ({ input, supabase, userId, request }) => {
+          await (await import("@/lib/ai-consent.server")).assertMobileAiConsent(request, supabase, userId);
           await assertMobileOrgActive(userId);
           const { runAiListingSuggestions } = await import("@/lib/listing-check/ai-suggestions.server");
           const result = await runAiListingSuggestions(supabase as never, userId, input.id);

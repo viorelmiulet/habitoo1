@@ -19,6 +19,10 @@ export const Route = createFileRoute("/api/public/habi/stream")({
         if (!caller) return refuse(401, "Conectează-te din nou.");
         const input = HabiStreamInput.safeParse(await request.json().catch(() => null));
         if (!input.success) return refuse(400, "Cererea nu este validă.");
+        // IP2: o versiune nouă a aplicației de telefon trimite date la AI numai cu acordul celui conectat. Site-ul nu anunță platformă.
+        const consent = await import("@/lib/ai-consent.server");
+        const gate = await consent.aiConsentGate(consent.consentHeaders(request), { museOn: consent.museTextProviderOn, row: () => consent.readAiConsentRow(caller.db, caller.userId) }).catch(() => ({ allowed: false as const, message: "Acordul pentru AI nu a putut fi verificat. Încearcă din nou." }));
+        if (!gate.allowed) return refuse(403, gate.message);
         return habiStreamResponse(caller.db, caller.userId, input.data);
       },
     },

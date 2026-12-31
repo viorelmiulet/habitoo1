@@ -1,11 +1,18 @@
-import type { CreateMobileTicketInput } from "./api.gen";
+// IP2 — „Șterge contul”, on iPhone (App Store rule 5.1.1(v)). Pure: where the row shows, when the request may be sent
+// and what is sent. Every sentence about the consequences, the term and the agency is written by the CRM
+// (`getMobileAccountDeletion`); the phone never decides what kind of account this is and never deletes anything itself.
 
-/**
- * IP1 — „Șterge contul”: the App Store asks that an account can be asked to be deleted from inside the app.
- * Accounts are deleted only by the Habitoo team (the CRM's deletion job withdraws the listings and moves the
- * agency's data first), so the phone sends the request as a ticket in „Cont și acces” and the agent follows it
- * in „Tichetele mele”. The row stands in Cont on iPhone only: the Android app is not changed by this.
- */
+/** What the CRM says about deleting the signed-in account. Structural, so tests need no generated client. */
+export type AccountDeletionView = {
+  /** `agent` and `sole_admin` can ask; any other word, a newer CRM's included, cannot. */
+  state: string;
+  refusal: string | null;
+  agency: { name: string; label: string; hint: string } | null;
+};
+
+export type AccountDeletionForm = { password: string; agencyName: string; confirmed: boolean };
+
+/** The row stands in Cont on iPhone only: the Android app is not changed by this. */
 export function accountDeletionShown(os: string): boolean {
   return os === "ios";
 }
@@ -13,27 +20,28 @@ export function accountDeletionShown(os: string): boolean {
 export const ACCOUNT_DELETION = {
   row: "Șterge contul",
   title: "Șterge contul",
-  intro: "De aici ceri ștergerea contului tău Habitoo. Cererea ajunge la echipa Habitoo, care o confirmă în „Tichetele mele”.",
-  points: [
-    "După ștergere nu mai poți intra în Habitoo cu acest cont, nici în aplicație, nici pe site.",
-    "Ștergerea nu poate fi anulată.",
-    "Anunțurile, clienții și contractele pe care le ai în grijă aparțin agenției; echipa Habitoo stabilește cu agenția ta ce se întâmplă cu ele înainte de ștergere.",
-  ],
-  ask: "Cere ștergerea contului",
-  question: "Trimiți cererea de ștergere a contului?",
-  confirm: "Da, trimite cererea",
-  cancel: "Renunță",
-  sending: "Se trimite cererea…",
+  loadFailed: "Nu am putut citi datele contului. Încearcă din nou.",
   failed: "Cererea nu a putut fi trimisă. Încearcă din nou.",
-  doneTitle: "Cererea a fost trimisă",
-  done: "Echipa Habitoo îți răspunde în „Tichetele mele”. Până atunci contul rămâne activ.",
-  see: "Vezi cererea",
+  sending: "Se închide contul…",
+  leave: "Am înțeles",
+  keptTitle: "Ce se păstrează",
+  deadlineLabel: "Termen",
 } as const;
 
-export const ACCOUNT_DELETION_SUBJECT = "Cerere de ștergere a contului";
-export const ACCOUNT_DELETION_BODY = "Cer ștergerea contului meu Habitoo. Cererea a fost trimisă din aplicația de telefon, din Cont → „Șterge contul”.";
+const plain = (value: string) => value.normalize("NFKC").replace(/\s+/g, " ").trim().toLocaleLowerCase("ro");
 
-/** The ticket the request travels as. The same `requestId` sent again opens no second ticket. */
-export function accountDeletionTicket(requestId: string): CreateMobileTicketInput {
-  return { requestId, subject: ACCOUNT_DELETION_SUBJECT, body: ACCOUNT_DELETION_BODY, category: "account_access" };
+/** The agency's name was typed as it is written, whatever the capitals and extra spaces. The CRM checks it again. */
+export function agencyTyped(view: AccountDeletionView, typed: string): boolean {
+  return !view.agency || (plain(view.agency.name).length > 0 && plain(typed) === plain(view.agency.name));
+}
+
+/** The button works only when the account can be deleted from here, the password is written and each confirmation given. */
+export function canRequestDeletion(view: AccountDeletionView | null, form: AccountDeletionForm): boolean {
+  if (!view || view.refusal || (view.state !== "agent" && view.state !== "sole_admin")) return false;
+  return form.password.length > 0 && form.confirmed && agencyTyped(view, form.agencyName);
+}
+
+/** What travels. The same `requestId` sent again opens no second request; the password is never kept anywhere. */
+export function accountDeletionRequest(requestId: string, view: AccountDeletionView, form: AccountDeletionForm): { requestId: string; password: string; agencyName?: string; confirmed: true } {
+  return { requestId, password: form.password, ...(view.agency ? { agencyName: form.agencyName.trim() } : {}), confirmed: true };
 }

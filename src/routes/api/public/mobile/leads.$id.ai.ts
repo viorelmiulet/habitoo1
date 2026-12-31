@@ -21,7 +21,8 @@ export const Route = createFileRoute("/api/public/mobile/leads/$id/ai")({
         summary: "Analizează ultimul mesaj al lead-ului sau nota lui, cu același motor ca pe site; nu trimite nimic clientului și nu schimbă lead-ul.",
         input: z.object({ id: z.uuid(), source: z.enum(["lead", "note"]) }),
         output: LeadAi,
-        handler: async ({ input, supabase, userId }) => {
+        handler: async ({ input, supabase, userId, request }) => {
+          await (await import("@/lib/ai-consent.server")).assertMobileAiConsent(request, supabase, userId);
           await assertMobileOrgActive(userId);
           const { analyzeLeadForUser } = await import("@/lib/ai/lead-assist/manual.server");
           const result = await analyzeLeadForUser(supabase, userId, { leadId: input.id, source: input.source });

@@ -151,6 +151,7 @@ import { Route as ApiPublicAnnouncementsUnsubscribeRouteImport } from './routes/
 import { Route as ApiPublicBlogMediaSplatRouteImport } from './routes/api/public/blog-media/$'
 import { Route as ApiPublicBlogOgSplatRouteImport } from './routes/api/public/blog-og/$'
 import { Route as ApiPublicCronAccountDeletionRouteImport } from './routes/api/public/cron/account-deletion'
+import { Route as ApiPublicCronAccountDeletionRequestsRouteImport } from './routes/api/public/cron/account-deletion-requests'
 import { Route as ApiPublicCronAcpEnrichRouteImport } from './routes/api/public/cron/acp-enrich'
 import { Route as ApiPublicCronActiveMatchRouteImport } from './routes/api/public/cron/active-match'
 import { Route as ApiPublicCronAgencyAnnouncementsRouteImport } from './routes/api/public/cron/agency-announcements'
@@ -197,11 +198,13 @@ import { Route as ApiPublicListingsUpsertRouteImport } from './routes/api/public
 import { Route as ApiPublicMarketListingsUpsertRouteImport } from './routes/api/public/market-listings/upsert'
 import { Route as ApiPublicMetaDataDeletionRouteImport } from './routes/api/public/meta/data-deletion'
 import { Route as ApiPublicMetaDeauthorizeRouteImport } from './routes/api/public/meta/deauthorize'
+import { Route as ApiPublicMobileAccountDeletionRouteImport } from './routes/api/public/mobile/account-deletion'
 import { Route as ApiPublicMobileAcpRouteImport } from './routes/api/public/mobile/acp'
 import { Route as ApiPublicMobileActivitiesRouteImport } from './routes/api/public/mobile/activities'
 import { Route as ApiPublicMobileAgencySettingsRouteImport } from './routes/api/public/mobile/agency-settings'
 import { Route as ApiPublicMobileAgentsRouteImport } from './routes/api/public/mobile/agents'
 import { Route as ApiPublicMobileAiRouteImport } from './routes/api/public/mobile/ai'
+import { Route as ApiPublicMobileAiConsentRouteImport } from './routes/api/public/mobile/ai-consent'
 import { Route as ApiPublicMobileArgusRouteImport } from './routes/api/public/mobile/argus'
 import { Route as ApiPublicMobileCallNoteRouteImport } from './routes/api/public/mobile/call-note'
 import { Route as ApiPublicMobileClipsRouteImport } from './routes/api/public/mobile/clips'
@@ -1219,6 +1222,12 @@ const ApiPublicCronAccountDeletionRoute =
     path: '/api/public/cron/account-deletion',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicCronAccountDeletionRequestsRoute =
+  ApiPublicCronAccountDeletionRequestsRouteImport.update({
+    id: '/api/public/cron/account-deletion-requests',
+    path: '/api/public/cron/account-deletion-requests',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicCronAcpEnrichRoute = ApiPublicCronAcpEnrichRouteImport.update({
   id: '/api/public/cron/acp-enrich',
   path: '/api/public/cron/acp-enrich',
@@ -1484,6 +1493,12 @@ const ApiPublicMetaDeauthorizeRoute =
     path: '/api/public/meta/deauthorize',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileAccountDeletionRoute =
+  ApiPublicMobileAccountDeletionRouteImport.update({
+    id: '/api/public/mobile/account-deletion',
+    path: '/api/public/mobile/account-deletion',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileAcpRoute = ApiPublicMobileAcpRouteImport.update({
   id: '/api/public/mobile/acp',
   path: '/api/public/mobile/acp',
@@ -1511,6 +1526,12 @@ const ApiPublicMobileAiRoute = ApiPublicMobileAiRouteImport.update({
   path: '/api/public/mobile/ai',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileAiConsentRoute =
+  ApiPublicMobileAiConsentRouteImport.update({
+    id: '/api/public/mobile/ai-consent',
+    path: '/api/public/mobile/ai-consent',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileArgusRoute = ApiPublicMobileArgusRouteImport.update({
   id: '/api/public/mobile/argus',
   path: '/api/public/mobile/argus',
@@ -3010,6 +3031,7 @@ export interface FileRoutesByFullPath {
   '/api/public/blog-media/$': typeof ApiPublicBlogMediaSplatRoute
   '/api/public/blog-og/$': typeof ApiPublicBlogOgSplatRoute
   '/api/public/cron/account-deletion': typeof ApiPublicCronAccountDeletionRoute
+  '/api/public/cron/account-deletion-requests': typeof ApiPublicCronAccountDeletionRequestsRoute
   '/api/public/cron/acp-enrich': typeof ApiPublicCronAcpEnrichRoute
   '/api/public/cron/active-match': typeof ApiPublicCronActiveMatchRoute
   '/api/public/cron/agency-announcements': typeof ApiPublicCronAgencyAnnouncementsRoute
@@ -3056,11 +3078,13 @@ export interface FileRoutesByFullPath {
   '/api/public/market-listings/upsert': typeof ApiPublicMarketListingsUpsertRoute
   '/api/public/meta/data-deletion': typeof ApiPublicMetaDataDeletionRoute
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
+  '/api/public/mobile/account-deletion': typeof ApiPublicMobileAccountDeletionRoute
   '/api/public/mobile/acp': typeof ApiPublicMobileAcpRouteWithChildren
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
   '/api/public/mobile/agency-settings': typeof ApiPublicMobileAgencySettingsRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
+  '/api/public/mobile/ai-consent': typeof ApiPublicMobileAiConsentRoute
   '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
   '/api/public/mobile/call-note': typeof ApiPublicMobileCallNoteRouteWithChildren
   '/api/public/mobile/clips': typeof ApiPublicMobileClipsRoute
@@ -3435,6 +3459,7 @@ export interface FileRoutesByTo {
   '/api/public/blog-media/$': typeof ApiPublicBlogMediaSplatRoute
   '/api/public/blog-og/$': typeof ApiPublicBlogOgSplatRoute
   '/api/public/cron/account-deletion': typeof ApiPublicCronAccountDeletionRoute
+  '/api/public/cron/account-deletion-requests': typeof ApiPublicCronAccountDeletionRequestsRoute
   '/api/public/cron/acp-enrich': typeof ApiPublicCronAcpEnrichRoute
   '/api/public/cron/active-match': typeof ApiPublicCronActiveMatchRoute
   '/api/public/cron/agency-announcements': typeof ApiPublicCronAgencyAnnouncementsRoute
@@ -3481,11 +3506,13 @@ export interface FileRoutesByTo {
   '/api/public/market-listings/upsert': typeof ApiPublicMarketListingsUpsertRoute
   '/api/public/meta/data-deletion': typeof ApiPublicMetaDataDeletionRoute
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
+  '/api/public/mobile/account-deletion': typeof ApiPublicMobileAccountDeletionRoute
   '/api/public/mobile/acp': typeof ApiPublicMobileAcpRouteWithChildren
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
   '/api/public/mobile/agency-settings': typeof ApiPublicMobileAgencySettingsRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
+  '/api/public/mobile/ai-consent': typeof ApiPublicMobileAiConsentRoute
   '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
   '/api/public/mobile/call-note': typeof ApiPublicMobileCallNoteRouteWithChildren
   '/api/public/mobile/clips': typeof ApiPublicMobileClipsRoute
@@ -3866,6 +3893,7 @@ export interface FileRoutesById {
   '/api/public/blog-media/$': typeof ApiPublicBlogMediaSplatRoute
   '/api/public/blog-og/$': typeof ApiPublicBlogOgSplatRoute
   '/api/public/cron/account-deletion': typeof ApiPublicCronAccountDeletionRoute
+  '/api/public/cron/account-deletion-requests': typeof ApiPublicCronAccountDeletionRequestsRoute
   '/api/public/cron/acp-enrich': typeof ApiPublicCronAcpEnrichRoute
   '/api/public/cron/active-match': typeof ApiPublicCronActiveMatchRoute
   '/api/public/cron/agency-announcements': typeof ApiPublicCronAgencyAnnouncementsRoute
@@ -3912,11 +3940,13 @@ export interface FileRoutesById {
   '/api/public/market-listings/upsert': typeof ApiPublicMarketListingsUpsertRoute
   '/api/public/meta/data-deletion': typeof ApiPublicMetaDataDeletionRoute
   '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
+  '/api/public/mobile/account-deletion': typeof ApiPublicMobileAccountDeletionRoute
   '/api/public/mobile/acp': typeof ApiPublicMobileAcpRouteWithChildren
   '/api/public/mobile/activities': typeof ApiPublicMobileActivitiesRouteWithChildren
   '/api/public/mobile/agency-settings': typeof ApiPublicMobileAgencySettingsRouteWithChildren
   '/api/public/mobile/agents': typeof ApiPublicMobileAgentsRoute
   '/api/public/mobile/ai': typeof ApiPublicMobileAiRoute
+  '/api/public/mobile/ai-consent': typeof ApiPublicMobileAiConsentRoute
   '/api/public/mobile/argus': typeof ApiPublicMobileArgusRouteWithChildren
   '/api/public/mobile/call-note': typeof ApiPublicMobileCallNoteRouteWithChildren
   '/api/public/mobile/clips': typeof ApiPublicMobileClipsRoute
@@ -4297,6 +4327,7 @@ export interface FileRouteTypes {
     | '/api/public/blog-media/$'
     | '/api/public/blog-og/$'
     | '/api/public/cron/account-deletion'
+    | '/api/public/cron/account-deletion-requests'
     | '/api/public/cron/acp-enrich'
     | '/api/public/cron/active-match'
     | '/api/public/cron/agency-announcements'
@@ -4343,11 +4374,13 @@ export interface FileRouteTypes {
     | '/api/public/market-listings/upsert'
     | '/api/public/meta/data-deletion'
     | '/api/public/meta/deauthorize'
+    | '/api/public/mobile/account-deletion'
     | '/api/public/mobile/acp'
     | '/api/public/mobile/activities'
     | '/api/public/mobile/agency-settings'
     | '/api/public/mobile/agents'
     | '/api/public/mobile/ai'
+    | '/api/public/mobile/ai-consent'
     | '/api/public/mobile/argus'
     | '/api/public/mobile/call-note'
     | '/api/public/mobile/clips'
@@ -4722,6 +4755,7 @@ export interface FileRouteTypes {
     | '/api/public/blog-media/$'
     | '/api/public/blog-og/$'
     | '/api/public/cron/account-deletion'
+    | '/api/public/cron/account-deletion-requests'
     | '/api/public/cron/acp-enrich'
     | '/api/public/cron/active-match'
     | '/api/public/cron/agency-announcements'
@@ -4768,11 +4802,13 @@ export interface FileRouteTypes {
     | '/api/public/market-listings/upsert'
     | '/api/public/meta/data-deletion'
     | '/api/public/meta/deauthorize'
+    | '/api/public/mobile/account-deletion'
     | '/api/public/mobile/acp'
     | '/api/public/mobile/activities'
     | '/api/public/mobile/agency-settings'
     | '/api/public/mobile/agents'
     | '/api/public/mobile/ai'
+    | '/api/public/mobile/ai-consent'
     | '/api/public/mobile/argus'
     | '/api/public/mobile/call-note'
     | '/api/public/mobile/clips'
@@ -5152,6 +5188,7 @@ export interface FileRouteTypes {
     | '/api/public/blog-media/$'
     | '/api/public/blog-og/$'
     | '/api/public/cron/account-deletion'
+    | '/api/public/cron/account-deletion-requests'
     | '/api/public/cron/acp-enrich'
     | '/api/public/cron/active-match'
     | '/api/public/cron/agency-announcements'
@@ -5198,11 +5235,13 @@ export interface FileRouteTypes {
     | '/api/public/market-listings/upsert'
     | '/api/public/meta/data-deletion'
     | '/api/public/meta/deauthorize'
+    | '/api/public/mobile/account-deletion'
     | '/api/public/mobile/acp'
     | '/api/public/mobile/activities'
     | '/api/public/mobile/agency-settings'
     | '/api/public/mobile/agents'
     | '/api/public/mobile/ai'
+    | '/api/public/mobile/ai-consent'
     | '/api/public/mobile/argus'
     | '/api/public/mobile/call-note'
     | '/api/public/mobile/clips'
@@ -5513,6 +5552,7 @@ export interface RootRouteChildren {
   ApiPublicBlogMediaSplatRoute: typeof ApiPublicBlogMediaSplatRoute
   ApiPublicBlogOgSplatRoute: typeof ApiPublicBlogOgSplatRoute
   ApiPublicCronAccountDeletionRoute: typeof ApiPublicCronAccountDeletionRoute
+  ApiPublicCronAccountDeletionRequestsRoute: typeof ApiPublicCronAccountDeletionRequestsRoute
   ApiPublicCronAcpEnrichRoute: typeof ApiPublicCronAcpEnrichRoute
   ApiPublicCronActiveMatchRoute: typeof ApiPublicCronActiveMatchRoute
   ApiPublicCronAgencyAnnouncementsRoute: typeof ApiPublicCronAgencyAnnouncementsRoute
@@ -5559,11 +5599,13 @@ export interface RootRouteChildren {
   ApiPublicMarketListingsUpsertRoute: typeof ApiPublicMarketListingsUpsertRoute
   ApiPublicMetaDataDeletionRoute: typeof ApiPublicMetaDataDeletionRoute
   ApiPublicMetaDeauthorizeRoute: typeof ApiPublicMetaDeauthorizeRoute
+  ApiPublicMobileAccountDeletionRoute: typeof ApiPublicMobileAccountDeletionRoute
   ApiPublicMobileAcpRoute: typeof ApiPublicMobileAcpRouteWithChildren
   ApiPublicMobileActivitiesRoute: typeof ApiPublicMobileActivitiesRouteWithChildren
   ApiPublicMobileAgencySettingsRoute: typeof ApiPublicMobileAgencySettingsRouteWithChildren
   ApiPublicMobileAgentsRoute: typeof ApiPublicMobileAgentsRoute
   ApiPublicMobileAiRoute: typeof ApiPublicMobileAiRoute
+  ApiPublicMobileAiConsentRoute: typeof ApiPublicMobileAiConsentRoute
   ApiPublicMobileArgusRoute: typeof ApiPublicMobileArgusRouteWithChildren
   ApiPublicMobileCallNoteRoute: typeof ApiPublicMobileCallNoteRouteWithChildren
   ApiPublicMobileClipsRoute: typeof ApiPublicMobileClipsRoute
@@ -6679,6 +6721,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCronAccountDeletionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/account-deletion-requests': {
+      id: '/api/public/cron/account-deletion-requests'
+      path: '/api/public/cron/account-deletion-requests'
+      fullPath: '/api/public/cron/account-deletion-requests'
+      preLoaderRoute: typeof ApiPublicCronAccountDeletionRequestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/acp-enrich': {
       id: '/api/public/cron/acp-enrich'
       path: '/api/public/cron/acp-enrich'
@@ -7001,6 +7050,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMetaDeauthorizeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/account-deletion': {
+      id: '/api/public/mobile/account-deletion'
+      path: '/api/public/mobile/account-deletion'
+      fullPath: '/api/public/mobile/account-deletion'
+      preLoaderRoute: typeof ApiPublicMobileAccountDeletionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/acp': {
       id: '/api/public/mobile/acp'
       path: '/api/public/mobile/acp'
@@ -7034,6 +7090,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/mobile/ai'
       fullPath: '/api/public/mobile/ai'
       preLoaderRoute: typeof ApiPublicMobileAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/ai-consent': {
+      id: '/api/public/mobile/ai-consent'
+      path: '/api/public/mobile/ai-consent'
+      fullPath: '/api/public/mobile/ai-consent'
+      preLoaderRoute: typeof ApiPublicMobileAiConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/mobile/argus': {
@@ -10005,6 +10068,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicBlogMediaSplatRoute: ApiPublicBlogMediaSplatRoute,
   ApiPublicBlogOgSplatRoute: ApiPublicBlogOgSplatRoute,
   ApiPublicCronAccountDeletionRoute: ApiPublicCronAccountDeletionRoute,
+  ApiPublicCronAccountDeletionRequestsRoute:
+    ApiPublicCronAccountDeletionRequestsRoute,
   ApiPublicCronAcpEnrichRoute: ApiPublicCronAcpEnrichRoute,
   ApiPublicCronActiveMatchRoute: ApiPublicCronActiveMatchRoute,
   ApiPublicCronAgencyAnnouncementsRoute: ApiPublicCronAgencyAnnouncementsRoute,
@@ -10053,12 +10118,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMarketListingsUpsertRoute: ApiPublicMarketListingsUpsertRoute,
   ApiPublicMetaDataDeletionRoute: ApiPublicMetaDataDeletionRoute,
   ApiPublicMetaDeauthorizeRoute: ApiPublicMetaDeauthorizeRoute,
+  ApiPublicMobileAccountDeletionRoute: ApiPublicMobileAccountDeletionRoute,
   ApiPublicMobileAcpRoute: ApiPublicMobileAcpRouteWithChildren,
   ApiPublicMobileActivitiesRoute: ApiPublicMobileActivitiesRouteWithChildren,
   ApiPublicMobileAgencySettingsRoute:
     ApiPublicMobileAgencySettingsRouteWithChildren,
   ApiPublicMobileAgentsRoute: ApiPublicMobileAgentsRoute,
   ApiPublicMobileAiRoute: ApiPublicMobileAiRoute,
+  ApiPublicMobileAiConsentRoute: ApiPublicMobileAiConsentRoute,
   ApiPublicMobileArgusRoute: ApiPublicMobileArgusRouteWithChildren,
   ApiPublicMobileCallNoteRoute: ApiPublicMobileCallNoteRouteWithChildren,
   ApiPublicMobileClipsRoute: ApiPublicMobileClipsRoute,

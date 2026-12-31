@@ -2,6 +2,8 @@
 // Regula: mesajul în română scris de server se arată; altfel un text scurt, potrivit situației. Textul tehnic
 // („Request failed with status …”, „Internal error”, coduri, adrese) nu ajunge niciodată pe ecran.
 
+import { AI_CONSENT_NEEDED } from "./ai-consent";
+
 export type ProblemKind = "preview" | "offline" | "session" | "access" | "missing" | "conflict" | "invalid" | "busy" | "update" | "server" | "refused" | "unknown";
 
 /** The status of an answer from the CRM; `null` when the error is not one. Structural, so it needs no client import. */
@@ -73,6 +75,8 @@ export function serverSentence(error: unknown): string | null {
  * screen's own sentence, used when the situation says nothing more precise than „it did not work”.
  */
 export function problemText(error: unknown, fallback: string = PROBLEM_FALLBACK): string {
+  // The agent chose „Nu acum” on the agreement for AI: nothing was sent, and the screen says where to agree.
+  if (error && typeof error === "object" && (error as { name?: unknown }).name === "AiConsentNeededError") return AI_CONSENT_NEEDED;
   const sentence = serverSentence(error);
   if (sentence) return sentence;
   const kind = problemKind(error);

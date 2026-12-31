@@ -2,14 +2,16 @@
 // The stream is not one of the generated operations (it is not one JSON answer), so this is the one place that calls
 // the backend directly; when it cannot, the screen uses the `sendMobileHabiMessage` operation as before.
 import { fetch as streamFetch } from "expo/fetch";
+import { Platform } from "react-native";
 
 import { getAccessToken } from "./api-auth";
 import { HABI_STOP_PATH, HABI_STREAM_PATH, type HabiStreamOpen } from "./habi-stream";
-import { apiBaseUrl, isBackendAvailable } from "./lovable-api";
+import { apiBaseUrl, appVersion, isBackendAvailable } from "./lovable-api";
 
 async function headers(): Promise<Record<string, string> | null> {
   const token = await getAccessToken();
-  return token ? { "Content-Type": "application/json", Authorization: `Bearer ${token}` } : null;
+  // The version and platform travel as on every generated operation, so the CRM applies the same rules to the stream.
+  return token ? { "Content-Type": "application/json", Authorization: `Bearer ${token}`, "App-Version": appVersion(), "App-Platform": Platform.OS } : null;
 }
 
 type ByteStream = {

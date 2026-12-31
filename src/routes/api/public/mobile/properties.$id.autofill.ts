@@ -15,7 +15,8 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id/autofill
         summary: "„Anunț din poze și voce”: propune valori pentru câmpurile anunțului din pozele salvate și din ce a spus sau scris agentul, cu regulile de pe site. Nu salvează nimic.",
         input: z.object({ id: z.uuid(), text: z.string().max(4000), withPhotos: z.boolean() }),
         output: AutofillProposal,
-        handler: async ({ input, supabase, userId }) => {
+        handler: async ({ input, supabase, userId, request }) => {
+          await (await import("@/lib/ai-consent.server")).assertMobileAiConsent(request, supabase, userId);
           await assertMobileOrgActive(userId);
           const { data: row, error } = await supabase.from("properties").select("*").eq("id", input.id).is("deleted_at", null).maybeSingle();
           if (error) throw error;

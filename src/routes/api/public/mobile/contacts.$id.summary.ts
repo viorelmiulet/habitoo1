@@ -12,7 +12,8 @@ export const Route = createFileRoute("/api/public/mobile/contacts/$id/summary")(
         summary: "Rezumatul AI al unui contact, alcătuit doar din propoziții existente în istoricul lui; nu schimbă nimic în fișă.",
         input: z.object({ id: z.uuid() }),
         output: z.object({ summary: z.string() }),
-        handler: async ({ input, supabase, userId }) => {
+        handler: async ({ input, supabase, userId, request }) => {
+          await (await import("@/lib/ai-consent.server")).assertMobileAiConsent(request, supabase, userId);
           await assertMobileOrgActive(userId);
           const { summarizeContactForUser } = await import("@/lib/ai/client-assist/summary.server");
           const result = await summarizeContactForUser(supabase, userId, input.id);

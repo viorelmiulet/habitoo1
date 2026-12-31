@@ -57,7 +57,8 @@ export const Route = createFileRoute("/api/public/mobile/ai")({
         summary: "Corectează forma unui titlu sau a unei descrieri (diacritice, punctuație), fără să schimbe faptele; întoarce doar propunerea.",
         input: z.object({ field: z.enum(["title", "description"]), text: z.string().min(1).max(20_000) }),
         output: z.object({ text: z.string(), note: z.string().nullable() }),
-        handler: async ({ input, supabase, userId }) => {
+        handler: async ({ input, supabase, userId, request }) => {
+          await (await import("@/lib/ai-consent.server")).assertMobileAiConsent(request, supabase, userId);
           await assertMobileOrgActive(userId);
           const { correctListingTextForUser } = await import("@/lib/ai/text-correction/correction.server");
           const result = await correctListingTextForUser(supabase, userId, input.field, input.text);

@@ -128,6 +128,10 @@ const sections: LegalSection[] = [
             <td>Obligație legală</td>
           </tr>
           <tr>
+            <td>Funcțiile AI din aplicația de telefon</td>
+            <td>Consimțământ (revocabil oricând din aplicație)</td>
+          </tr>
+          <tr>
             <td>Comunicări comerciale</td>
             <td>Consimțământ (revocabil oricând)</td>
           </tr>
@@ -155,9 +159,144 @@ const sections: LegalSection[] = [
           prelucrare.
         </p>
         <p>
+          <strong>Furnizori de modele AI</strong> — Google (Gemini), Mistral AI și fal, numai când
+          folosești o funcție AI și numai datele de care are nevoie acea cerere. Detaliile sunt la
+          „Funcțiile cu inteligență artificială (AI)”.
+        </p>
+        <p>
           <strong>Autorități</strong> — când există o obligație legală.
         </p>
         <p>Nu vindem date cu caracter personal.</p>
+      </>
+    ),
+  },
+  {
+    id: "ai",
+    title: "Funcțiile cu inteligență artificială (AI)",
+    body: (
+      <>
+        <p>
+          Unele funcții ale platformei lucrează cu modele AI ale altor firme: asistentul Habi,
+          descrierile și corectarea textelor de anunț, completarea anunțului din text și poze,
+          analiza mesajelor de la lead-uri, rezumatul unui client, notița de apel, mesajele
+          pregătite pentru proprietari și clienți, verificarea AI din analiza de piață, citirea
+          actului de identitate și traducerea contractelor, Studio AI și Floor Planner.
+        </p>
+        <p>
+          <strong>Când pleacă date.</strong> Numai atunci când folosești tu una dintre aceste
+          funcții și numai datele de care are nevoie cererea ta. Agenția poate opri funcțiile AI
+          din setările ei.
+        </p>
+        <p>
+          <strong>Ce date pot pleca.</strong> Textul pe care îl scrii sau îl dictezi; datele din
+          CRM de care are nevoie cererea (anunțuri, lead-uri, clienți și activitățile lor, cu
+          nume, telefon și e-mail acolo unde apar); fotografiile și schițele pe care le alegi;
+          fotografia actului de identitate, când alegi citirea actului la un contract.
+        </p>
+        <p>
+          <strong>Cine le primește.</strong>
+        </p>
+        <ul>
+          <li>
+            <strong>Google (Gemini)</strong> — texte și date din CRM pentru răspunsuri și texte,
+            fotografia actului de identitate pentru citire, textul contractului pentru traducere,
+            fotografii și schițe pentru imagini și planuri.
+          </li>
+          <li>
+            <strong>Mistral AI</strong> — aceleași texte și date din CRM, numai când Gemini nu
+            răspunde. Contractele și actele de identitate nu ajung la Mistral AI.
+          </li>
+          <li>
+            <strong>fal (fal.ai)</strong> — fotografia aleasă în Studio AI, pentru îmbunătățire
+            sau pentru clipul video.
+          </li>
+        </ul>
+        <p>
+          Dacă adăugăm sau schimbăm un furnizor, actualizăm această listă, iar în aplicația de
+          telefon cerem din nou acordul.
+        </p>
+        <p>
+          <strong>Actele de identitate.</strong> Fotografia actului este citită numai ca să
+          completeze datele părții în contract. Habitoo nu păstrează fotografia după citire;
+          datele citite se păstrează criptat, în contract, și le vede numai cine are acces la acel
+          contract.
+        </p>
+        <p>
+          <strong>Acordul în aplicația de telefon.</strong> Înainte de prima folosire a unei
+          funcții AI, aplicația de telefon îți arată ce date pleacă, cine le primește și pentru ce,
+          și îți cere acordul. Fără acord nu pleacă nimic la AI, iar restul aplicației merge
+          normal; contractul se poate completa de mână. Reținem data acordului și versiunea
+          textului acceptat. Îl poți retrage oricând din Cont → „Acord pentru AI”.
+        </p>
+        <p>
+          <strong>Rolul nostru.</strong> Pentru datele clienților agenției, operatorul rămâne
+          agenția, iar Habitoo și furnizorii de mai sus le prelucrează la instrucțiunea ei, ca să
+          îți dea rezultatul cerut.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "aplicatia-de-telefon",
+    title: "Aplicația de telefon",
+    body: (
+      <>
+        <p>
+          Aplicația Habitoo pentru telefon folosește același cont și aceleași date ca platforma.
+          Ce este scris în această politică se aplică și ei.
+        </p>
+        <p>
+          <strong>Camera și fotografiile.</strong> Aplicația cere acces la cameră și la
+          fotografii numai când alegi tu să adaugi o poză: la un anunț, la un act de identitate
+          pentru contract, la un tichet de suport, în Studio AI sau în Floor Planner. Trimite
+          numai pozele pe care le alegi. Fotografia unui act de identitate este ștearsă de pe
+          telefon imediat după trimitere.
+        </p>
+        <p>
+          <strong>Notificările.</strong> Reamintirile pentru vizionări sunt programate pe telefon,
+          numai dacă le pornești din Cont.
+        </p>
+        <p>
+          <strong>Ce rămâne pe telefon.</strong> Sesiunea de autentificare și alegerile tale de
+          afișare (tema, reamintirile, asistentul). Datele de act și legăturile de semnare nu se
+          păstrează pe telefon.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "stergerea-contului",
+    title: "Ștergerea contului din aplicație",
+    body: (
+      <>
+        <p>
+          Din aplicația pentru iPhone îți poți șterge contul din Cont → „Șterge contul”. Îți
+          cerem parola din nou și o confirmare.
+        </p>
+        <p>
+          După confirmare, accesul se închide imediat pe toate dispozitivele, iar datele
+          personale ale contului (nume, e-mail, telefon, fotografie) se șterg în cel mult 30 de
+          zile. Primești un e-mail la confirmare și unul când ștergerea s-a încheiat. În aceste 30
+          de zile putem anula cererea, dacă ne scrii.
+        </p>
+        <p>
+          Anunțurile, clienții, lead-urile și contractele pe care le aveai în grijă aparțin
+          agenției: rămân la ea și trec la administratorul ei. Nu se șterg și nu se retrag de pe
+          portaluri când pleacă un agent.
+        </p>
+        <p>
+          Dacă ești singurul administrator al agenției, cererea închide toată agenția: accesul se
+          închide pentru toți agenții ei, iar ștergerea definitivă a agenției și a datelor ei o
+          face echipa Habitoo, după verificare, în același termen.
+        </p>
+        <p>
+          Documentele pe care legea ne obligă să le păstrăm, cum sunt documentele contabile, se
+          păstrează pe durata cerută de lege. Jurnalele de audit și securitate se păstrează cât
+          este scris la „Cât păstrăm datele”.
+        </p>
+        <p>
+          Dacă nu folosești aplicația pentru iPhone, ne poți cere ștergerea contului la <a href="mailto:contact@habitoo.ro" className="font-medium text-primary underline-offset-4 hover:underline">contact@habitoo.ro</a>.
+        </p>
       </>
     ),
   },
@@ -335,7 +474,7 @@ function PrivacyPage() {
       eyebrow="Legal"
       title="Politica de confidențialitate"
       intro="Ce date cu caracter personal prelucrăm, în ce scop și ce drepturi ai, conform GDPR."
-      lastUpdated="8 noiembrie 2026"
+      lastUpdated="31 decembrie 2026"
       sections={sections}
     />
   );

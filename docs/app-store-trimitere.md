@@ -1,6 +1,6 @@
-# Trimiterea aplicației Habitoo în App Store (IP1)
+# Trimiterea aplicației Habitoo în App Store (IP1, IP2)
 
-Stare la 31 decembrie 2026: aplicația **nu** a fost creată în App Store Connect, identificatorul nu a fost înregistrat la Apple și nu a fost construită sau urcată nicio versiune. Documentul spune ce se completează la fiecare pas. Locurile marcate `[DE COMPLETAT]` se completează de proprietar; aici nu se scriu parole.
+Stare la 31 decembrie 2026: aplicația **nu** a fost creată în App Store Connect, identificatorul nu a fost înregistrat la Apple și nu a fost construită sau urcată nicio versiune. Documentul spune ce se completează la fiecare pas. Din IP2 (31 decembrie 2026) aplicația cere acordul înainte de a trimite date la un AI extern și șterge contul din aplicație, fără tichet; versiunea din `expo/app.json` este 2.0.2. Locurile marcate `[DE COMPLETAT]` se completează de proprietar; aici nu se scriu parole.
 
 ## 1. „New App” în App Store Connect
 
@@ -40,7 +40,7 @@ Descrierea spune că este nevoie de un cont Habitoo existent și numește numai 
 - Support URL: `https://www.habitoo.ro/contact`
 - Marketing URL: de lăsat gol. Pagina `/aplicatie-mobila` arată și insigna Google Play, iar Apple nu acceptă trimiteri către alte magazine în fișă.
 
-De știut: politica de confidențialitate este cea generală a platformei. Nu pomenește separat aplicația de telefon, camera sau fotografiile. Apple cere doar o adresă publică valabilă; completarea textului este o hotărâre a proprietarului.
+Din IP2 politica de confidențialitate are secțiunile „Funcțiile cu inteligență artificială (AI)”, „Aplicația de telefon” și „Ștergerea contului din aplicație”. Textul nou trebuie văzut de un jurist înainte de trimitere.
 
 ## 5. App Review Information
 
@@ -50,6 +50,11 @@ De știut: politica de confidențialitate este cea generală a platformei. Nu po
 - Contact: `[DE COMPLETAT: nume, telefon, email]`
 
 Contul demo trebuie să fie al unei agenții de probă cu date inventate (lead-uri, proprietăți, o vizionare în ziua verificării, un contract), cu abonament valabil pe toată durata verificării. Dacă abonamentul agenției demo expiră, verificatorul vede numai ecranul de blocare.
+
+Din IP2, „Șterge contul” chiar închide contul. De aceea:
+- contul demo trebuie să fie un **agent** al agenției demo, nu singurul ei administrator; altfel o ștergere de probă a verificatorului oprește toată agenția demo;
+- dacă verificatorul șterge contul demo, cererea apare în SuperAdmin → Utilizatori, la „Cereri de ștergere a contului”, și se anulează de acolo cu „Anulează cererea”; contul redevine activ imediat. Fără anulare, contul se șterge după 29 de zile;
+- contul demo nu are dat acordul pentru AI: verificatorul trebuie să vadă ecranul de acord la prima funcție cu AI.
 
 ### Notes (în engleză, de lipit ca atare)
 
@@ -80,11 +85,36 @@ PERMISSIONS
   They are local reminders.
 - The app does not use location, contacts, the microphone or tracking.
 
-ACCOUNT DELETION
-"Cont" (Account: the initials at the top right of Home) > "Șterge contul" (Delete account). The user
-confirms and the request is sent to the Habitoo team, who delete the account; the user follows the
-request in "Tichetele mele" (My tickets). The agency's business records (listings, clients,
-contracts) belong to the agency, so the team settles them with the agency before deletion.
+THIRD-PARTY AI AND CONSENT (GUIDELINE 5.1.2(i))
+Some functions send data to third-party AI services: the assistant "Habi", reading an ID document
+for a contract, listing descriptions and text correction, filling a listing from text and photos,
+lead and client summaries, "Studio AI" and "Floor Planner".
+Before the first use of any of them the app shows the screen "Acord pentru AI" (AI consent). It
+states what data is sent, who receives it (Google - Gemini, Mistral AI, fal) and for what purpose,
+with the buttons "Accept" and "Nu acum" (Not now) and a link to the privacy policy.
+- Without consent nothing is sent to any AI service and the rest of the app works normally; a
+  contract can be filled in by hand.
+- The consent is stored per user with its date and the version of the text, and the server also
+  refuses AI requests from this app without it.
+- The user can withdraw it at any time: "Cont" (Account) > "Acord pentru AI" > "Retrage acordul".
+To see it: open "Habi" from the Home grid and send a message, or open "Cont" > "Acord pentru AI".
+
+ACCOUNT DELETION (GUIDELINE 5.1.1(v))
+"Cont" (Account: the initials at the top right of Home) > "Șterge contul" (Delete account). The
+deletion is started and completed inside the app; no support request is involved.
+1. The screen explains the consequences and the deadline.
+2. The user types the account password again and ticks the confirmation.
+3. On confirmation, access is closed immediately on all devices and the app signs out. The personal
+   data of the account is deleted within 30 days; the user receives an e-mail on confirmation and
+   another when the deletion is complete.
+The agency's business records (listings, clients, leads, contracts) belong to the agency and pass
+to the agency administrator. If the user is the only administrator of an agency, the screen says
+that the request closes the whole agency and asks the user to type the agency's name; the agency's
+data is then deleted by the Habitoo team after verification, within the same 30 days. Records that
+the law requires us to keep (for example accounting documents) are kept for the legal period, and
+the screen says so.
+The demo account is an agent of a demo agency. If you delete it during review we will restore it;
+please tell us if you need it again.
 
 SIGN-IN METHODS
 Email and password only on iPhone. No third-party sign-in is offered on iOS.
@@ -110,6 +140,7 @@ Rezultat așteptat: **4+**. Formularul Apple se schimbă din când în când; un
 Dedus din ce trimite aplicația de telefon către serverele Habitoo (ecranele din `expo/app`, operațiile din `src/routes/api/public/mobile`). Aplicația nu are reclame, nu are instrumente de analiză sau de raportare a erorilor de la terți și nu urmărește utilizatorul în alte aplicații.
 
 - **Data used to track you:** niciuna. „Tracking”: **No**.
+- **Date trimise unor terți:** din IP2 se declară că funcțiile cu AI trimit date la Google (Gemini), Mistral AI și fal, numai la cererea utilizatorului, numai după acordul lui din aplicație și numai pentru funcția cerută („App Functionality”). Nu sunt folosite pentru reclame sau urmărire. În formularul Apple, tipurile de date de mai jos rămân aceleași; trimiterea către un furnizor care lucrează numai pentru funcția cerută nu este „tracking”. Dacă formularul întreabă separat despre „third-party AI”, răspunsul este **Yes**, cu acord cerut în aplicație.
 - **Do you collect data from this app?** **Yes**.
 
 | Tip de date (Apple) | Se colectează | Ce anume | Legat de identitate | Scop |
@@ -120,7 +151,7 @@ Dedus din ce trimite aplicația de telefon către serverele Habitoo (ecranele di
 | Contact Info — Physical Address | Da | adresele proprietăților; adresa din contract | Da | App Functionality |
 | User Content — Photos or Videos | Da | fotografiile anunțurilor, imaginile din Studio AI și Floor Planner, imaginile atașate la tichete; fotografia actului este citită și nu se păstrează | Da | App Functionality |
 | User Content — Customer Support | Da | tichetele către echipa Habitoo | Da | App Functionality |
-| User Content — Other User Content | Da | notițe, lead-uri, cereri, contracte, conversația cu Habi | Da | App Functionality |
+| User Content — Other User Content | Da | notițe, lead-uri, cereri, contracte, conversația cu Habi, acordul pentru AI (data și versiunea textului), cererea de ștergere a contului | Da | App Functionality |
 | Identifiers — User ID | Da | identificatorul contului | Da | App Functionality |
 | Financial Info — Other Financial Info | Da | comisioanele trecute de agent | Da | App Functionality |
 | Sensitive Info | Nu | — | — | — |
@@ -133,6 +164,7 @@ Dedus din ce trimite aplicația de telefon către serverele Habitoo (ecranele di
 De hotărât de proprietar, pentru că ține de declarația lui, nu de cod:
 - CNP-ul, seria și numărul actului de identitate ajung la server când se creează un contract (nu rămân pe telefon). Apple nu are un tip „act de identitate”; l-am trecut la **Other User Content**. Dacă vrei o declarație mai prudentă, adaugă și **Other Data**.
 - Datele sunt ale agenției și ale clienților ei, introduse de agent. Declarația de mai sus le socotește „colectate”, fiindcă ajung pe serverele Habitoo.
+- Ce primește fiecare furnizor AI (din `src/lib/ai-consent.ts`, același text ca pe ecranul de acord): Google (Gemini) — texte și date din CRM, fotografia actului de identitate, fotografii și schițe; Mistral AI — aceleași texte și date din CRM, numai când Gemini nu răspunde, fără contracte și acte; fal — fotografia aleasă în Studio AI. Despre ce fac furnizorii cu datele (păstrare, antrenare, locul prelucrării) proiectul nu conține nicio dovadă: răspunsurile acelea se iau din contractele și documentația fiecărui furnizor.
 
 ## 8. Declarația de criptare
 
@@ -147,7 +179,8 @@ Dacă se adaugă vreodată o bibliotecă de criptare, valoarea trebuie revăzut�
 ## 9. Ce s-a verificat față de regulile Apple
 
 Reparat, pentru că ar fi dus la respingere:
-- **Ștergerea contului (5.1.1(v)).** Nu exista nicăieri în aplicație. Pe iPhone, în Cont, a apărut rândul „Șterge contul”: explică ce înseamnă, cere o confirmare și trimite cererea echipei Habitoo ca tichet la „Cont și acces”. Aplicația de Android nu are rândul.
+- **Ștergerea contului (5.1.1(v)).** Pe iPhone, în Cont, rândul „Șterge contul” explică urmările, cere parola din nou și o confirmare, apoi închide accesul pe loc, pe toate dispozitivele; datele personale ale contului se șterg în cel mult 30 de zile, cu un e-mail la confirmare și unul la final (IP2; în IP1 era doar un tichet). Singurul administrator confirmă separat, scriind numele agenției. Un cont de administrator al platformei nu se poate șterge din aplicație. Aplicația de Android nu are rândul.
+- **Acordul pentru AI (5.1.2(i)).** Înainte de prima trimitere de date la un AI extern apare ecranul „Acord pentru AI”, cu datele trimise, furnizorii pe nume și scopul; fără „Accept” nu pleacă nimic, iar serverul refuză și el cererile versiunilor noi fără acord. Acordul se retrage din Cont.
 
 Verificat, fără schimbări:
 - Permisiuni: camera și fotografiile au explicație; microfonul este oprit; notificările se cer numai la pornirea mementourilor; nu se cer locația sau agenda.
@@ -158,7 +191,8 @@ Verificat, fără schimbări:
 - Niciun ecran marcat „în curând” în cod. Nu am deschis fiecare ecran pe un iPhone; ecranul nou a fost verificat numai în previzualizarea din browser, cu date inventate.
 
 Doar de știut (nu duc sigur la respingere, deci nu au fost schimbate):
-- Cererea de ștergere este o cerere, nu o ștergere pe loc. Apple o acceptă de obicei când contul ține de o firmă; dacă verificatorul cere ștergere directă, trebuie hotărât ce se întâmplă cu anunțurile și clienții agentului.
+- Ștergerea definitivă a datelor unui cont de agent pornește singură în ziua 29, ca să se încheie în termenul de 30 de zile; a unei agenții întregi o face echipa Habitoo din SuperAdmin, după verificare.
+- Ecranele noi au fost verificate numai în previzualizarea din browser, nu pe un iPhone.
 - Când abonamentul agenției a expirat, aplicația arată propoziția de pe site, cu „Sună la … pentru activare”. Este text, fără link de plată.
 - La limita de conturi a planului, administratorul vede „Pentru mai multe conturi, alege planul …”. Este text, fără link și fără preț.
 - „Setări agenție” spune că abonamentul și plățile se fac pe site, fără link.
@@ -168,12 +202,12 @@ Doar de știut (nu duc sigur la respingere, deci nu au fost schimbate):
 
 În `expo/assets/app-store/` sunt 4 capturi, toate de 1290 × 2796 (mărimea de 6,9 inci cerută de Apple), făcute între 19 și 21 decembrie 2026, cu date inventate (Ioana Model, Mihai Demo, example.com, 0755 550 …).
 
-**Nu arată versiunea de azi.** Au fila „Azi” și bara de jos veche; din 29 decembrie prima pagină este „Acasă”, cu cele trei cifre și grila de pictograme, iar bara are „+” auriu în mijloc. Lipsesc și contractele, Habi și eticheta „2.0”. Trebuie refăcute înainte de trimitere; în IP1 nu au fost atinse.
+**Nu arată versiunea de azi.** Au fila „Azi” și bara de jos veche; din 29 decembrie prima pagină este „Acasă”, cu cele trei cifre și grila de pictograme, iar bara are „+” auriu în mijloc. Lipsesc și contractele, Habi și eticheta „2.0”. Trebuie refăcute înainte de trimitere; în IP1 și IP2 nu au fost atinse.
 
 ## 11. Ordinea pașilor rămași
 
 1. Înregistrează `ro.habitoo.crm` și creează aplicația cu valorile de la punctul 1.
-2. Pregătește agenția demo și completează contul la punctul 5.
+2. Pregătește agenția demo, cu un cont de agent pentru verificator, și completează contul la punctul 5.
 3. Reface capturile (punctul 10).
 4. Publică site-ul, apoi din Lovable: Publish → App Store → „Upload to TestFlight”. O urcare nu publică aplicația; trimiterea la verificare se face din App Store Connect.
 5. Completează în App Store Connect: categoria, vârsta, App Privacy, notele pentru verificator.

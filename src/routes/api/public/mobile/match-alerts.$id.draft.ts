@@ -12,7 +12,8 @@ export const Route = createFileRoute("/api/public/mobile/match-alerts/$id/draft"
         summary: "Mesajul pregătit pentru client la o potrivire (ciornă AI sau mesaj simplu). Nu trimite nimic.",
         input: z.object({ id: z.uuid(), regenerate: z.boolean().optional() }),
         output: MatchAlertDraft,
-        handler: async ({ input, supabase, userId }) => {
+        handler: async ({ input, supabase, userId, request }) => {
+          await (await import("@/lib/ai-consent.server")).assertMobileAiConsent(request, supabase, userId);
           const { readAlertDraft } = await import("@/lib/active-matching/alerts.server");
           const draft = await readAlertDraft(supabase, userId, { alertId: input.id, regenerate: input.regenerate });
           if (!draft.ok) throw apiError(404, draft.message ?? "Ciorna nu este disponibilă.");

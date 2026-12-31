@@ -16,6 +16,7 @@ import { roleLabels } from "@/lib/labels";
 import { listPlatformUsers } from "@/lib/superadmin-users.functions";
 import { userStatusBadge } from "@/lib/superadmin-status";
 import { ReassignUserDataSheet } from "@/components/superadmin/UserAdminActions";
+import { AccountDeletionRequests } from "@/components/superadmin/AccountDeletionRequests";
 import { appHead } from "@/components/app/app-head";
 import { AgencyLogo, useAgencyLogoUrls } from "@/components/superadmin/AgencyLogo";
 
@@ -76,6 +77,8 @@ function UsersPage() {
           </Button>
         }
       />
+
+      <AccountDeletionRequests />
 
       <div className="grid gap-3 rounded-[14px] border border-border bg-card p-4 md:grid-cols-4">
         <div className="relative md:col-span-2">

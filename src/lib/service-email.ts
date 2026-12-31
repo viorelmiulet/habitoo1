@@ -10,7 +10,7 @@ export const SERVICE_EMAIL_FROM_ADDRESS = "noreply@habitoo.ro";
 export const SERVICE_EMAIL_DEFAULT_NAME = "Habitoo CRM";
 
 /** Ce fel de e-mail este; apare în jurnalul serviciului, niciodată cu adrese. */
-export const SERVICE_EMAIL_LABELS = ["client-offer", "owner-report", "portal-lead", "portal-leads-recovered"] as const;
+export const SERVICE_EMAIL_LABELS = ["client-offer", "owner-report", "portal-lead", "portal-leads-recovered", "account-deletion"] as const;
 export type ServiceEmailLabel = (typeof SERVICE_EMAIL_LABELS)[number];
 
 export type ServiceEmailAttachment = { filename: string; contentType: string; data: Uint8Array };

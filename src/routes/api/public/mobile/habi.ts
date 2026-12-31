@@ -26,6 +26,7 @@ export const Route = createFileRoute("/api/public/mobile/habi")({
         input: HabiContext.extend({ message: z.string().trim().min(1).max(HABI_MAX_CHARS), conversationId: z.uuid().nullable().optional(), newConversationId: z.uuid().nullable().optional() }),
         output: HabiTurn,
         handler: async ({ input, supabase, userId, request }) => {
+          await (await import("@/lib/ai-consent.server")).assertMobileAiConsent(request, supabase, userId);
           await assertMobileOrgActive(userId);
           const [{ runMobileHabiTurn }, { phoneLinkBase }] = await Promise.all([import("@/lib/mobile-habi.server"), import("@/lib/mobile-links")]);
           return runMobileHabiTurn(supabase, userId, { ...input, linkBase: phoneLinkBase(request) });

@@ -12,6 +12,8 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { getMobileLinks } from "@/lib/api.gen";
 import { ACCOUNT_DELETION, accountDeletionShown } from "@/lib/account-deletion";
+import { AI_CONSENT_ROW, AI_CONSENT_ROW_VALUE } from "@/lib/ai-consent";
+import { useAiConsentKnown } from "@/lib/ai-consent-gate";
 import { APPEARANCE_HINT, APPEARANCE_OPTIONS } from "@/lib/appearance";
 import { setAppearance, useAppearance } from "@/lib/appearance-store";
 import { readable } from "@/lib/layout";
@@ -60,6 +62,8 @@ export default function AccountScreen() {
   // „Asistentul meu”: for an agency account, once the CRM has told the phone about the choice.
   const habi = useMyHabi(profile?.userId);
   const named = useHabiNamed();
+  // What the CRM last said about the agreement for AI; unknown until the screen or a function with AI asked.
+  const consent = useAiConsentKnown();
   const native = Platform.OS === "ios" || Platform.OS === "android";
   const reminders = remindersPlate(remindersView({ wanted: useRemindersWanted(), native, permission: useReminderPermission() }), native);
 
@@ -149,6 +153,12 @@ export default function AccountScreen() {
             <View className="ml-[48px] h-[1px] bg-border" />
             <SettingRow icon="globe" label="Deschide Habitoo în browser" link onPress={() => open("webAppUrl")} />
             <View className="ml-[48px] h-[1px] bg-border" />
+            {workspace === "agency" ? (
+              <>
+                <SettingRow icon="sparkles" label={AI_CONSENT_ROW} {...(consent ? { value: consent.accepted ? AI_CONSENT_ROW_VALUE.given : AI_CONSENT_ROW_VALUE.missing } : {})} onPress={() => router.push("/ai-consent")} />
+                <View className="ml-[48px] h-[1px] bg-border" />
+              </>
+            ) : null}
             <SettingRow icon="lock" label="Politica de confidențialitate" link onPress={() => open("privacyUrl")} />
             {accountDeletionShown(Platform.OS) ? (
               <>
