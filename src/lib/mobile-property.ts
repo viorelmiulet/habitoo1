@@ -124,7 +124,10 @@ export function photoPathBelongs(path: string, organizationId: string, propertyI
   return path.startsWith(`${organizationId}/${propertyId}/`) && !path.includes("..") && /\.jpe?g$/i.test(path);
 }
 
-/** Bifele trimise la coadă: portalurile programate pe site și cele neconfigurate nebifate rămân neatinse. */
+/**
+ * Bifele trimise la coadă: numai portalurile pe care telefonul le-a trimis în cerere. Un portal netrimis (apărut după
+ * ce ecranul a fost încărcat, sau necunoscut unei aplicații mai vechi) rămâne neatins, ca și cele programate pe site.
+ */
 export function portalSelections(
   cells: readonly { portalId: string; availability: string; selected: boolean; promotionFlag: boolean; promoted: boolean }[],
   wanted: readonly { portalId: string; enabled: boolean }[],
@@ -132,9 +135,9 @@ export function portalSelections(
 ): { portalId: string; enabled: boolean; promoted?: boolean }[] {
   const asked = new Map(wanted.map((item) => [item.portalId, item.enabled]));
   return cells
-    .filter((cell) => cell.availability === "available" && !scheduled.has(cell.portalId))
+    .filter((cell) => cell.availability === "available" && !scheduled.has(cell.portalId) && asked.has(cell.portalId))
     .map((cell) => {
-      const enabled = asked.get(cell.portalId) ?? cell.selected;
+      const enabled = asked.get(cell.portalId) === true;
       // Promovarea salvată se păstrează cât anunțul rămâne bifat: telefonul nu o schimbă.
       return { portalId: cell.portalId, enabled, ...(cell.promotionFlag ? { promoted: enabled && cell.promoted } : {}) };
     });

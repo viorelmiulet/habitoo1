@@ -107,7 +107,6 @@ describe("proprietăți din aplicația de telefon", () => {
       { portalId: "d", availability: "coming_soon", selected: false, promotionFlag: false, promoted: false },
     ];
     expect(portalSelections(cells, [{ portalId: "b", enabled: true }, { portalId: "d", enabled: true }], new Set(["c"]))).toEqual([
-      { portalId: "a", enabled: true, promoted: true },
       { portalId: "b", enabled: true },
     ]);
     expect(portalSelections(cells, [{ portalId: "a", enabled: false }], new Set())[0]).toEqual({ portalId: "a", enabled: false, promoted: false });

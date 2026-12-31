@@ -10,3 +10,22 @@ export async function withCompletePortalCatalog<T>(work: () => Promise<T>): Prom
   const { dynamicRegistryDefinitions } = await import("./dynamic-feed-portals.server");
   return withFeedDefinitions(await dynamicRegistryDefinitions(), work);
 }
+
+/**
+ * Rulează o cerere cu lista de portaluri potrivită adresei ei (`portalCatalogScope`). Chemată de `src/start.ts` pentru
+ * fiecare cerere, deci și pentru operațiile telefonului: MP4.
+ */
+export async function withRequestPortalCatalog<T>(pathname: string, next: () => T): Promise<Awaited<T>> {
+  const { portalCatalogScope } = await import("./portal-catalog-scope");
+  const scope = portalCatalogScope(pathname);
+  if (scope === "none") return await next();
+  const { withFeedDefinitions } = await import("./feed-registry-scope.server");
+  if (scope === "complete") {
+    const { dynamicRegistryDefinitions } = await import("./dynamic-feed-portals.server");
+    return await withFeedDefinitions(await dynamicRegistryDefinitions(), next);
+  }
+  // Paginile publice văd numai portalurile cu afișare publică.
+  const { loadPublicDynamicFeedPortals } = await import("./public-feed-portals.server");
+  const { publicRead } = await import("./public-read");
+  return await withFeedDefinitions(await publicRead("public_feed_registry", loadPublicDynamicFeedPortals, []), next);
+}
