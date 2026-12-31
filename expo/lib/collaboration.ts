@@ -302,3 +302,55 @@ export function mergeCollabOffers(current: readonly CollabOffer[], next: readonl
   const seen = new Set(current.map((o) => o.id));
   return [...current, ...next.filter((o) => !seen.has(o.id))];
 }
+
+// ---------- IP3: Raportează and Blochează agenția ----------
+
+export type CollabModeration = NonNullable<CollabThread["moderation"]>;
+export type CollabModerationMode = "report" | "block" | "unblock";
+export interface CollabMenuItem {
+  mode: CollabModerationMode;
+  label: string;
+  destructive: boolean;
+}
+
+/**
+ * The discreet menu of a proposal. An older server sends no `moderation`, so there is no menu. Everyone can report;
+ * only the agency's administrator blocks and unblocks, and the server decides who that is.
+ */
+export function collabMenu(thread: Pick<CollabThread, "moderation"> | null): CollabMenuItem[] {
+  const m = thread?.moderation;
+  if (!m) return [];
+  return [
+    { mode: "report", label: "Raportează", destructive: false },
+    ...(m.canBlock ? [{ mode: "block" as const, label: "Blochează agenția", destructive: true }] : []),
+    ...(m.canUnblock ? [{ mode: "unblock" as const, label: "Deblochează agenția", destructive: false }] : []),
+  ];
+}
+
+/** Whether new messages can be written: never while a block stands between the two agencies. */
+export function collabCanWrite(thread: Pick<CollabThread, "moderation">): boolean {
+  return thread.moderation?.blocked !== true;
+}
+
+export const COLLAB_REPORT_NOTE = "Raportarea ajunge la echipa Habitoo ca tichet, cu motivul ales și legătura spre această propunere. Cealaltă agenție nu este anunțată.";
+export const COLLAB_BLOCK_POINTS = [
+  "Propunerile și mesajele noi dintre cele două agenții se opresc, în ambele sensuri.",
+  "Ofertele nu se mai văd de la o agenție la cealaltă.",
+  "Istoricul rămâne vizibil.",
+  "Poți debloca agenția oricând, din același meniu.",
+];
+export const COLLAB_UNBLOCK_POINTS = ["Cele două agenții își văd din nou ofertele.", "Se pot trimite din nou propuneri și mesaje."];
+
+/** The words of the screen opened from the menu, with the other agency's name. */
+export function collabModerationCopy(mode: CollabModerationMode, agencyName: string) {
+  if (mode === "report") return { title: "Raportează propunerea", action: "Trimite raportarea", busy: "Se trimite…", points: [] as string[] };
+  if (mode === "block") return { title: `Blochezi ${agencyName}?`, action: "Blochează agenția", busy: "Se blochează…", points: COLLAB_BLOCK_POINTS };
+  return { title: `Deblochezi ${agencyName}?`, action: "Deblochează agenția", busy: "Se deblochează…", points: COLLAB_UNBLOCK_POINTS };
+}
+
+/** What is sent for a report: the reason is required and must be one the server offered; the details are cut to its limit. */
+export function collabReportInput(moderation: CollabModeration, reason: string | null, details: string): { reason: string; details?: string } | null {
+  if (!reason || !moderation.reasons.some((r) => r.value === reason)) return null;
+  const text = details.trim().slice(0, moderation.detailsMax);
+  return text ? { reason, details: text } : { reason };
+}

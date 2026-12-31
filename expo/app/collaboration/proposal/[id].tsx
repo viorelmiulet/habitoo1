@@ -1,9 +1,11 @@
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { FlatList, KeyboardAvoidingView, Platform, RefreshControl, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Choices } from "@/components/app/Choices";
+import { Icon } from "@/components/app/Icon";
+import { AnchoredMenu } from "@/components/native/AnchoredMenu";
 import { CollabStatus, CommissionBadge } from "@/components/app/CollabParts";
 import { SectionName } from "@/components/app/OwnerListingParts";
 import { OwnerProblemView } from "@/components/app/OwnerProblemView";
@@ -14,7 +16,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast, ToastLift } from "@/components/ui/Toast";
-import { COLLAB_MESSAGE_MAX, collabMessageToSend, collabPrice, type CollabThread, collabTime, proposalAgency, proposalClient } from "@/lib/collaboration";
+import { COLLAB_MESSAGE_MAX, collabCanWrite, collabMenu, collabMessageToSend, collabPrice, type CollabThread, collabTime, proposalAgency, proposalClient } from "@/lib/collaboration";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import type { OwnerProblem } from "@/lib/owner-listings";
@@ -39,6 +41,9 @@ export default function CollaborationProposalScreen() {
   const [sending, setSending] = useState(false);
   const [changing, setChanging] = useState(false);
   const lock = useRef(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  // IP3: Raportează and, for the agency's administrator, Blochează / Deblochează agenția. None with an older server.
+  const menu = collabMenu(thread);
 
   const load = useCallback(
     (mode: "first" | "refresh") => {
@@ -129,8 +134,24 @@ export default function CollaborationProposalScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
-      <TopBar>
+      <TopBar flush={menu.length > 0}>
         <TopBarTitle>Propunere</TopBarTitle>
+        {menu.length > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Mai multe opțiuni"
+            accessibilityState={{ expanded: menuOpen }}
+            onPress={() => setMenuOpen(true)}
+            className="h-[44px] w-[44px] items-center justify-center rounded-full active:opacity-60"
+          >
+            <Icon name="more" size={22} color={colors.mutedForeground} weight={2.2} />
+            <AnchoredMenu
+              open={menuOpen}
+              onClose={() => setMenuOpen(false)}
+              items={menu.map((item) => ({ label: item.label, destructive: item.destructive, onPress: () => router.push({ pathname: "/collaboration/moderation", params: { id, mode: item.mode } }) }))}
+            />
+          </Pressable>
+        ) : null}
       </TopBar>
       {problem && !thread ? (
         <OwnerProblemView problem={problem} onRetry={() => load("first")} />
@@ -165,6 +186,12 @@ export default function CollaborationProposalScreen() {
               </View>
             )}
           />
+          {!collabCanWrite(thread) ? (
+            <View accessibilityRole="summary" className="border-t border-border bg-background px-[20px] pt-[12px]" style={{ paddingBottom: insets.bottom + 12 }}>
+              <ToastLift />
+              <Text className="font-m text-[15px] leading-[21px] text-foreground">{thread.moderation?.notice ?? "Colaborarea cu această agenție este oprită."}</Text>
+            </View>
+          ) : (
           <View className="flex-row items-end gap-[8px] border-t border-border bg-background px-[20px] pt-[10px]" style={{ paddingBottom: insets.bottom + 10 }}>
             <ToastLift />
             <Input
@@ -181,6 +208,7 @@ export default function CollaborationProposalScreen() {
               {sending ? "Se trimite…" : "Trimite"}
             </Button>
           </View>
+          )}
         </>
       )}
     </KeyboardAvoidingView>

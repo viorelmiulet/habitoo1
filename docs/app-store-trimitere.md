@@ -1,8 +1,10 @@
-# Trimiterea aplicației Habitoo în App Store (IP1, IP2)
+# Trimiterea aplicației Habitoo în App Store (IP1, IP2, IP3)
 
-Stare la 31 decembrie 2026: aplicația **nu** a fost creată în App Store Connect, identificatorul nu a fost înregistrat la Apple și nu a fost construită sau urcată nicio versiune. Documentul spune ce se completează la fiecare pas. Din IP2 (31 decembrie 2026) aplicația cere acordul înainte de a trimite date la un AI extern și șterge contul din aplicație, fără tichet; versiunea din `expo/app.json` este 2.0.2. Locurile marcate `[DE COMPLETAT]` se completează de proprietar; aici nu se scriu parole.
+Stare la 31 decembrie 2026 (IP3): aplicația **există** în App Store Connect cu identificatorul `ro.habitoo.crm`, iar prima versiune este în TestFlight; acești pași i-a făcut proprietarul din Lovable. Versiunea aceea a fost urcată cu numărul 1.0, pus de editor la încărcare; în proiect, `expo/app.json` are din nou **2.0.2**, la fel ca aplicația din Google Play, deci următoarea urcare pleacă cu 2.0.2. Din proiect nu s-a construit și nu s-a urcat nimic. Documentul spune ce se completează la fiecare pas. Din IP2 (31 decembrie 2026) aplicația cere acordul înainte de a trimite date la un AI extern și șterge contul din aplicație, fără tichet; versiunea din `expo/app.json` este 2.0.2. Locurile marcate `[DE COMPLETAT]` se completează de proprietar; aici nu se scriu parole.
 
-## 1. „New App” în App Store Connect
+## 1. „New App” în App Store Connect (făcut)
+
+Aplicația a fost creată; valorile de mai jos rămân pentru verificare. Identificatorul nu se mai poate schimba.
 
 | Câmp | Valoare |
 | --- | --- |
@@ -30,7 +32,9 @@ Dacă numele „Habitoo CRM imobiliar AI” este refuzat ca deja folosit, rezerv
 | Subtitlu | 30 | 29 — „Lead-uri, anunțuri, contracte” |
 | Text promoțional | 170 | 141 |
 | Descriere | 4.000 | 2.122 |
-| Cuvinte cheie | 100, cu virgule | 100 |
+| Cuvinte cheie | 100, cu virgule | 99 |
+
+Cuvintele cheie (IP3), cu virgulă și fără spațiu: `agent,agentie,broker,clienti,vizionari,apartamente,case,terenuri,vanzare,chirie,proprietati,semnare`. Niciunul nu apare în titlu sau în subtitlu, nu există același cuvânt la singular și la plural și nu există nume de portaluri, mărci sau concurenți. Sunt scrise fără diacritice, ca cele 99 de caractere să fie și 99 de octeți: cu diacritice, unele verificări numără octeții și câmpul pare depășit. Nu am putut verifica aici dacă Apple caută la fel cu și fără diacritice; cuvintele nu se văd în fișă.
 
 Descrierea spune că este nevoie de un cont Habitoo existent și numește numai funcții care au ecran în aplicația de telefon. Nu conține prețuri, perioadă de probă, alte magazine, cifre despre utilizatori sau superlative; un test (`expo/lib/store-listing.test.ts`) verifică limitele și aceste reguli.
 
@@ -77,6 +81,25 @@ WHAT TO TRY
 5. "Contracte" (Contracts) in the Home grid: open a contract and its PDF.
 6. "Habi" in the Home grid: the AI assistant. It answers from the agency's own data and only
    proposes actions; nothing is saved or sent until the user taps "Aprobă" (Approve).
+7. "Colaborare" (Collaboration) in the Home grid: listings other agencies opened for
+   collaboration, the proposals sent and received, and the messages of a proposal.
+
+MESSAGES BETWEEN AGENCIES, REPORTING AND BLOCKING
+"Colaborare" is a closed network of real estate agencies that use Habitoo. Every agency account
+is approved by the Habitoo team after its company is checked in the public tax registry. An agent
+can propose a client for another agency's listing; the two agencies then exchange text messages
+inside that proposal. Only the two agencies see the proposal and its messages. There are no public
+profiles, no public posts, no comments and no direct messages outside a proposal.
+On the proposal screen, the "..." button at the top right opens a menu with:
+- "Raportează" (Report): the user picks a reason and can add details. The report reaches the
+  Habitoo team as a support ticket with the reason and a link to the proposal; the team reviews it
+  and can suspend the reported agency. The reported agency is not notified.
+- "Blochează agenția" (Block agency): available to the agency administrator. It stops new
+  proposals and new messages between the two agencies, in both directions, and hides each
+  agency's listings from the other. Earlier proposals and messages stay visible. The same menu
+  then offers "Deblochează agenția" (Unblock agency).
+The block is enforced on the server, so it also applies on the website and in older app versions.
+To see it: Home > "Colaborare" > "Trimise" or "Primite" > open a proposal > "...".
 
 PERMISSIONS
 - Camera and Photos are requested only when the user adds photos to a listing or photographs an ID
@@ -128,12 +151,12 @@ The app uses only HTTPS and the encryption provided by iOS (ITSAppUsesNonExemptE
 La toate întrebările despre conținut răspunsul este **None / No**: violență, conținut sexual sau nuditate, limbaj vulgar, alcool, tutun, droguri, jocuri de noroc (reale sau simulate), teme mature ori de groază, informații medicale, concursuri.
 
 - Unrestricted Web Access: **No** (aplicația deschide numai pagini Habitoo și linkul anunțului original).
-- User-generated content afișat public altor utilizatori: **No** (datele rămân în agenție; nu există profil public, comentarii sau mesaje între utilizatori în aplicație).
-- Messaging / chat între utilizatori: **No** (tichetele ajung numai la echipa Habitoo; WhatsApp se deschide în aplicația WhatsApp).
+- **Messaging and Chat: Yes** (IP3). În „Colaborare”, două agenții își scriu mesaje în propunerea unui client. Mesajele le văd numai cele două agenții. Din ecranul propunerii, orice utilizator poate raporta propunerea echipei Habitoo, iar administratorul agenției poate bloca cealaltă agenție.
+- **User-Generated Content: No** (IP3). Motivul: în aplicație nu există conținut publicat pentru public sau pentru toți utilizatorii — nu există profiluri publice, postări, comentarii, fotografii sau clipuri distribuite între utilizatori. Ofertele din „Colaborare” sunt anunțuri de lucru ale unor agenții verificate de echipa Habitoo, arătate numai celorlalte agenții din rețea, iar mesajele sunt private, între două agenții, și sunt declarate la „Messaging and Chat”. De știut: dacă Apple socotește ofertele din „Colaborare” drept conținut creat de utilizatori, măsurile cerute există deja (raportare, blocare, verificare de către echipa Habitoo), iar răspunsul se schimbă în „Yes” fără nicio modificare în aplicație.
 - Dacă formularul întreabă despre un asistent AI: **Yes** — Habi răspunde din datele agenției și propune acțiuni pe care utilizatorul le aprobă.
 - Made for Kids: **No**.
 
-Rezultat așteptat: **4+**. Formularul Apple se schimbă din când în când; unde apare o întrebare care nu este mai sus, se răspunde după ce face aplicația, nu după acest tabel.
+Vârsta aleasă de proprietar: **16+** (IP3). Răspunsurile de mai sus dau singure o vârstă mai mică; 16+ se alege la pasul în care Apple lasă dezvoltatorul să ridice vârsta față de cea calculată. Aplicația este un instrument de lucru pentru agenți imobiliari și are mesaje între agenții. Formularul Apple se schimbă din când în când; unde apare o întrebare care nu este mai sus, se răspunde după ce face aplicația, nu după acest tabel.
 
 ## 7. App Privacy
 
@@ -150,8 +173,9 @@ Dedus din ce trimite aplicația de telefon către serverele Habitoo (ecranele di
 | Contact Info — Phone Number | Da | telefonul agentului; telefoanele clienților | Da | App Functionality |
 | Contact Info — Physical Address | Da | adresele proprietăților; adresa din contract | Da | App Functionality |
 | User Content — Photos or Videos | Da | fotografiile anunțurilor, imaginile din Studio AI și Floor Planner, imaginile atașate la tichete; fotografia actului este citită și nu se păstrează | Da | App Functionality |
-| User Content — Customer Support | Da | tichetele către echipa Habitoo | Da | App Functionality |
-| User Content — Other User Content | Da | notițe, lead-uri, cereri, contracte, conversația cu Habi, acordul pentru AI (data și versiunea textului), cererea de ștergere a contului | Da | App Functionality |
+| User Content — Emails or Text Messages | Da | mesajele pe care agențiile și le scriu în propunerile din „Colaborare” și mesajul scris la o propunere (IP3) | Da | App Functionality |
+| User Content — Customer Support | Da | tichetele către echipa Habitoo, inclusiv raportările din „Colaborare” (motivul și detaliile scrise) | Da | App Functionality |
+| User Content — Other User Content | Da | notițe, lead-uri, cereri, contracte, conversația cu Habi, acordul pentru AI (data și versiunea textului), cererea de ștergere a contului, propunerile din „Colaborare” (numele clientului propus) și blocările dintre agenții | Da | App Functionality |
 | Identifiers — User ID | Da | identificatorul contului | Da | App Functionality |
 | Financial Info — Other Financial Info | Da | comisioanele trecute de agent | Da | App Functionality |
 | Sensitive Info | Nu | — | — | — |
@@ -161,7 +185,10 @@ Dedus din ce trimite aplicația de telefon către serverele Habitoo (ecranele di
 | Identifiers — Device ID | Nu | nu există notificări trimise de server și niciun identificator de reclame | — | — |
 | Usage Data, Diagnostics | Nu | fără analiză și fără raportare de erori în aplicație | — | — |
 
+Verificat din nou după cod la IP3 (`expo/package.json`, `expo/lib`, `expo/app`, `src/routes/api/public/mobile`): aplicația nu are nicio bibliotecă de analiză, de reclame sau de raportare a erorilor; nu cere și nu trimite un identificator de notificări (mementourile sunt locale); nu cere locația, agenda sau microfonul. Fiecare cerere către server poartă versiunea aplicației și platforma (iOS sau Android), fără identificator de dispozitiv.
+
 De hotărât de proprietar, pentru că ține de declarația lui, nu de cod:
+- Serverul ține jurnale de acces și de activitate ale contului (politica de confidențialitate le numește la „Date tehnice”). Declarația de mai sus nu le trece la „Usage Data” sau „Diagnostics”, fiindcă aplicația nu măsoară cum este folosită; o declarație mai prudentă adaugă **Usage Data — Product Interaction**, legat de identitate, scop „App Functionality”.
 - CNP-ul, seria și numărul actului de identitate ajung la server când se creează un contract (nu rămân pe telefon). Apple nu are un tip „act de identitate”; l-am trecut la **Other User Content**. Dacă vrei o declarație mai prudentă, adaugă și **Other Data**.
 - Datele sunt ale agenției și ale clienților ei, introduse de agent. Declarația de mai sus le socotește „colectate”, fiindcă ajung pe serverele Habitoo.
 - Ce primește fiecare furnizor AI (din `src/lib/ai-consent.ts`, același text ca pe ecranul de acord): Google (Gemini) — texte și date din CRM, fotografia actului de identitate, fotografii și schițe; Mistral AI — aceleași texte și date din CRM, numai când Gemini nu răspunde, fără contracte și acte; fal — fotografia aleasă în Studio AI. Despre ce fac furnizorii cu datele (păstrare, antrenare, locul prelucrării) proiectul nu conține nicio dovadă: răspunsurile acelea se iau din contractele și documentația fiecărui furnizor.
@@ -182,6 +209,8 @@ Reparat, pentru că ar fi dus la respingere:
 - **Ștergerea contului (5.1.1(v)).** Pe iPhone, în Cont, rândul „Șterge contul” explică urmările, cere parola din nou și o confirmare, apoi închide accesul pe loc, pe toate dispozitivele; datele personale ale contului se șterg în cel mult 30 de zile, cu un e-mail la confirmare și unul la final (IP2; în IP1 era doar un tichet). Singurul administrator confirmă separat, scriind numele agenției. Un cont de administrator al platformei nu se poate șterge din aplicație. Aplicația de Android nu are rândul.
 - **Acordul pentru AI (5.1.2(i)).** Înainte de prima trimitere de date la un AI extern apare ecranul „Acord pentru AI”, cu datele trimise, furnizorii pe nume și scopul; fără „Accept” nu pleacă nimic, iar serverul refuză și el cererile versiunilor noi fără acord. Acordul se retrage din Cont.
 
+- **Mesajele dintre agenții (1.2).** În „Colaborare”, ecranul propunerii are meniul „…” cu „Raportează” (tichet către echipa Habitoo, cu motivul ales și legătura spre propunere) și, pentru administratorul agenției, „Blochează agenția” / „Deblochează agenția” (IP3). Blocarea oprește propunerile și mesajele noi în ambele sensuri și ascunde ofertele; istoricul rămâne. Regula este în baza de date, deci se aplică și pe site și în aplicația de Android deja instalată, care primește propoziția „Colaborarea cu această agenție este oprită…” în locul unei erori.
+
 Verificat, fără schimbări:
 - Permisiuni: camera și fotografiile au explicație; microfonul este oprit; notificările se cer numai la pornirea mementourilor; nu se cer locația sau agenda.
 - Nicio trimitere către Android sau Google Play în ecrane.
@@ -200,14 +229,25 @@ Doar de știut (nu duc sigur la respingere, deci nu au fost schimbate):
 
 ## 10. Capturi de ecran pentru iPhone
 
-În `expo/assets/app-store/` sunt 4 capturi, toate de 1290 × 2796 (mărimea de 6,9 inci cerută de Apple), făcute între 19 și 21 decembrie 2026, cu date inventate (Ioana Model, Mihai Demo, example.com, 0755 550 …).
+În `expo/assets/app-store/` sunt 6 capturi noi (IP3, 31 decembrie 2026), toate de 1290 × 2796 (mărimea de 6,9 inci cerută de Apple), pe tema luminoasă, în ordinea din magazin:
 
-**Nu arată versiunea de azi.** Au fila „Azi” și bara de jos veche; din 29 decembrie prima pagină este „Acasă”, cu cele trei cifre și grila de pictograme, iar bara are „+” auriu în mijloc. Lipsesc și contractele, Habi și eticheta „2.0”. Trebuie refăcute înainte de trimitere; în IP1 și IP2 nu au fost atinse.
+| Fișier | Ecran |
+| --- | --- |
+| `screenshot-1.png` | Acasă: cele trei cifre ale zilei și grila de funcții |
+| `screenshot-2.png` | Un anunț: poza, prețul, datele și descrierea |
+| `screenshot-3.png` | Lead-uri, pe etapa „Contactați” |
+| `screenshot-4.png` | Un contract, cu părțile și starea semnăturilor |
+| `screenshot-5.png` | Habi, cu o întrebare și răspunsul lui |
+| `screenshot-6.png` | Calendarul, cu activitățile zilei |
+
+Sunt ecrane ale aplicației de azi, deschise în modul cu date inventate (`lovable-sample-data=1`): Ana Exemplu, Agenția Exemplu, Cristina Mostră, example.com, 0755 550 …. Nu apar persoane reale, contul proprietarului, sigle de portaluri sau nume de mărci; lista de lead-uri este arătată pe o etapă, pentru că pe cardurile lead-urilor noi butonul se numește „WhatsApp”. Fotografiile de imobile sunt cele generice din aplicație. Aceleași fișiere sunt și în Files, în colecția „App Store screenshots”.
+
+De știut: capturile au fost făcute în previzualizarea din browser a aplicației (Quick view), la 430 × 932 și densitate 3, nu pe un iPhone sau pe simulator, pentru că în acest pas nu s-a construit nicio versiune. De aceea sus nu apar ora și bateria.
 
 ## 11. Ordinea pașilor rămași
 
-1. Înregistrează `ro.habitoo.crm` și creează aplicația cu valorile de la punctul 1.
-2. Pregătește agenția demo, cu un cont de agent pentru verificator, și completează contul la punctul 5.
-3. Reface capturile (punctul 10).
-4. Publică site-ul, apoi din Lovable: Publish → App Store → „Upload to TestFlight”. O urcare nu publică aplicația; trimiterea la verificare se face din App Store Connect.
-5. Completează în App Store Connect: categoria, vârsta, App Privacy, notele pentru verificator.
+1. Făcut: `ro.habitoo.crm` este înregistrat, aplicația există în App Store Connect, prima versiune este în TestFlight.
+2. Publică site-ul (regulile de raportare și blocare stau pe server), apoi din Lovable: Publish → App Store → „Upload to TestFlight”, ca în TestFlight să ajungă versiunea 2.0.2, cu meniul din „Colaborare”. O urcare nu publică aplicația.
+3. Pregătește agenția demo, cu un cont de agent pentru verificator, și completează contul la punctul 5. Pentru ca verificatorul să vadă mesajele, agenția demo are nevoie de o propunere în „Colaborare” cu o a doua agenție de probă.
+4. Completează în App Store Connect: categoria, vârsta (16+, „Messaging and Chat” Yes, „User-Generated Content” No), App Privacy, notele pentru verificator și capturile de la punctul 10.
+5. Trimite la verificare din App Store Connect.

@@ -16,6 +16,9 @@ import { displayLocality } from "@/lib/locality-name";
 import { buildSearchPlaces, type SearchPlaceOption } from "./search-places";
 import { COLLABORATION_COPY_EXCLUSION, isDevelopmentCopy, PARTNER_OFFERS_PAGE_SIZE, PARTNER_OFFER_SORTS } from "@/lib/partner-offers";
 import {
+  COLLAB_BLOCKED,
+  COLLAB_BLOCK_ADMIN_ONLY,
+  COLLAB_BLOCK_FAILED,
   COLLAB_CONTACT_FOREIGN,
   COLLAB_LEAD_FOREIGN,
   COLLAB_NO_AGENCY,
@@ -23,7 +26,9 @@ import {
   COLLAB_PROPOSAL_MISSING,
   COLLAB_STATUS_LABELS,
   OFFERABLE_STATUSES,
+  collaborationModeration,
   collaborationNotificationLink,
+  collaborationReportTicket,
   requireParticipation,
   type CollaborationActor as Actor,
   type CollaborationFilters,
@@ -31,6 +36,7 @@ import {
   type CollaborationProposal,
   type CollaborationProposalDetail,
   type CollaborationProposalStatus,
+  type CollaborationReportReason,
   type CreateCollaborationProposalInput,
 } from "./collaboration";
 
@@ -66,7 +72,28 @@ export async function loadActor(context: { userId: string }): Promise<Actor> {
   };
 }
 
-/** Agențiile care participă la colaborare, fără agenția curentă. */
+/**
+ * IP3: blocările active ale unei agenții, în ambele sensuri. `mine` = agențiile blocate de ea, `theirs` = cele care au
+ * blocat-o. O citire eșuată oprește cererea: fără ea, o ofertă ascunsă ar putea apărea.
+ */
+export async function collaborationBlocks(organizationId: string): Promise<{ mine: Set<string>; theirs: Set<string>; any: Set<string> }> {
+  const admin = await loadAdmin();
+  const { data, error } = await admin
+    .from("collaboration_blocks")
+    .select("blocker_organization_id,blocked_organization_id")
+    .is("removed_at", null)
+    .or(`blocker_organization_id.eq.${organizationId},blocked_organization_id.eq.${organizationId}`);
+  if (error) throw error;
+  const mine = new Set<string>();
+  const theirs = new Set<string>();
+  for (const row of data ?? []) {
+    if (row.blocker_organization_id === organizationId) mine.add(row.blocked_organization_id);
+    else theirs.add(row.blocker_organization_id);
+  }
+  return { mine, theirs, any: new Set([...mine, ...theirs]) };
+}
+
+/** Agențiile care participă la colaborare, fără agenția curentă și fără cele cu o blocare activă, în oricare sens. */
 async function participatingOrgIds(
   actor: Actor,
 ): Promise<Map<string, { name: string; city: string | null; logoPath?: string | null }>> {
@@ -76,8 +103,10 @@ async function participatingOrgIds(
     .select("id,name,city,status,archived_at,collaboration_enabled,logo_path")
     .neq("id", actor.organizationId);
   if (error) throw error;
+  const blocked = (await collaborationBlocks(actor.organizationId)).any;
   const map = new Map<string, { name: string; city: string | null; logoPath?: string | null }>();
   for (const org of data ?? []) {
+    if (blocked.has(org.id)) continue;
     if (org.collaboration_enabled === false) continue;
     if (org.archived_at) continue;
     if (org.status !== "active" && org.status !== "trial") continue;
@@ -497,6 +526,9 @@ export async function createCollaborationProposalCore(userId: string, data: Crea
       .eq("id", data.propertyId)
       .maybeSingle();
     if (error) throw error;
+    if (property && property.organization_id !== actor.organizationId && (await collaborationBlocks(actor.organizationId)).any.has(property.organization_id)) {
+      throw new Error(COLLAB_BLOCKED);
+    }
     if (
       !property ||
       property.collaboration !== true ||
@@ -592,6 +624,9 @@ async function loadProposal(
   return data as ProposalRow & { contact_id: string | null; lead_id: string | null };
 }
 
+const otherOrganization = (row: { owner_organization_id: string; requester_organization_id: string }, actor: Actor) =>
+  row.owner_organization_id === actor.organizationId ? row.requester_organization_id : row.owner_organization_id;
+
 export async function getCollaborationProposalCore(userId: string, data: { id: string }): Promise<CollaborationProposalDetail> {
     const actor = await loadActor({ userId });
     const row = await loadProposal(actor, data.id);
@@ -616,12 +651,23 @@ export async function getCollaborationProposalCore(userId: string, data: { id: s
     ]);
     const nameById = new Map((profiles.data ?? []).map((p) => [p.id, p.full_name]));
     const orgById = new Map((orgs.data ?? []).map((o) => [o.id, o.name]));
+    const other = otherOrganization(row, actor);
+    const [blocks, adminRole] = await Promise.all([
+      collaborationBlocks(actor.organizationId),
+      admin.from("user_roles").select("user_id").eq("user_id", actor.userId).eq("organization_id", actor.organizationId).eq("role", "agency_admin").limit(1),
+    ]);
 
     return {
       ...base!,
       clientContactId: row.contact_id,
       clientLeadId: row.lead_id,
       canChangeStatus: true,
+      moderation: collaborationModeration({
+        mine: blocks.mine.has(other),
+        theirs: blocks.theirs.has(other),
+        isAdmin: (adminRole.data ?? []).length > 0,
+        agencyName: (row.owner_organization_id === actor.organizationId ? base!.requesterAgencyName : base!.ownerAgencyName),
+      }),
       messages: (messages ?? []).map((m) => ({
         id: m.id,
         body: m.body,
@@ -636,6 +682,7 @@ export async function getCollaborationProposalCore(userId: string, data: { id: s
 export async function postCollaborationMessageCore(userId: string, data: { id: string; body: string }): Promise<{ ok: true }> {
     const actor = await loadActor({ userId });
     const row = await loadProposal(actor, data.id);
+    if ((await collaborationBlocks(actor.organizationId)).any.has(otherOrganization(row, actor))) throw new Error(COLLAB_BLOCKED);
     const admin = await loadAdmin();
 
     const { error } = await admin.from("collaboration_messages").insert({
@@ -712,4 +759,60 @@ export async function setCollaborationProposalStatusCore(userId: string, data: {
       },
     });
     return { ok: true };
+}
+
+/* ------------------------------ IP3: raportare și blocare ------------------------------ */
+
+type UserClient = { rpc: (name: string, params: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }> };
+
+/**
+ * Blochează sau deblochează cealaltă agenție a propunerii. Regula (numai administratorul, numai propunerea agenției
+ * lui) e verificată în baza de date, cu identitatea celui care cere; aici refuzurile ei devin propoziții.
+ */
+export async function setCollaborationBlockCore(context: { supabase: unknown; userId: string }, data: { id: string; blocked: boolean }): Promise<CollaborationProposalDetail> {
+  const actor = await loadActor({ userId: context.userId });
+  await loadProposal(actor, data.id);
+  const { error } = await (context.supabase as UserClient).rpc("collaboration_block_set", { _proposal_id: data.id, _blocked: data.blocked });
+  if (error) {
+    if (error.code === "42501") throw new Error(COLLAB_BLOCK_ADMIN_ONLY);
+    if (error.code === "P0002") throw new Error(COLLAB_PROPOSAL_MISSING);
+    console.error("[collaboration-block]", error.code, error.message);
+    throw new Error(COLLAB_BLOCK_FAILED);
+  }
+  return getCollaborationProposalCore(context.userId, { id: data.id });
+}
+
+/** Raportarea unei propuneri: un tichet către echipa Habitoo, cu motivul și legătura spre propunere. Nu schimbă propunerea. */
+export async function reportCollaborationProposalCore(
+  context: { supabase: unknown; userId: string },
+  data: { id: string; reason: CollaborationReportReason; details?: string | undefined; requestId?: string | undefined },
+): Promise<{ ticketId: string; repeated: boolean }> {
+  const actor = await loadActor({ userId: context.userId });
+  const row = await loadProposal(actor, data.id);
+  const [base] = await mapProposals(actor, [row]);
+  const mineIsOwner = row.owner_organization_id === actor.organizationId;
+  const ticket = collaborationReportTicket({
+    reason: data.reason,
+    details: data.details,
+    proposalId: row.id,
+    propertyTitle: base!.propertyTitle,
+    reportedAgency: mineIsOwner ? base!.requesterAgencyName : base!.ownerAgencyName,
+    reporterAgency: mineIsOwner ? base!.ownerAgencyName : base!.requesterAgencyName,
+  });
+  const { createTicketCore } = await import("@/lib/support.server");
+  const created = await createTicketCore(
+    context as Parameters<typeof createTicketCore>[0],
+    { subject: ticket.subject, body: ticket.body, category: "other", contextPath: ticket.contextPath },
+    data.requestId ? { id: data.requestId } : {},
+  );
+  if (!created.repeated) {
+    await auditAndNotify({
+      organizationId: actor.organizationId,
+      actorId: actor.userId,
+      action: "collaboration_proposal_reported",
+      entityId: row.id,
+      values: { reason: data.reason, ticketId: created.ticketId, reportedOrganizationId: otherOrganization(row, actor) },
+    });
+  }
+  return { ticketId: created.ticketId, repeated: created.repeated };
 }

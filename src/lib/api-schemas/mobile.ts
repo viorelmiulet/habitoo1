@@ -1258,7 +1258,24 @@ export const CollaborationProposalDetail = CollaborationProposalSummary.extend({
   canChangeStatus: z.boolean(),
   /** Stările care se pot alege, în ordinea de pe site. */
   statuses: z.array(z.object({ value: CollaborationStatus, label: z.string() })),
+  /** IP3: raportarea și blocarea. Lipsește la un server mai vechi; atunci ecranul nu arată meniul. */
+  moderation: z
+    .object({
+      blocked: z.boolean(),
+      blockedByMyAgency: z.boolean(),
+      canBlock: z.boolean(),
+      canUnblock: z.boolean(),
+      agencyName: z.string(),
+      notice: z.string().nullable(),
+      reasons: z.array(z.object({ value: z.string(), label: z.string() })),
+      detailsMax: z.number(),
+    })
+    .optional(),
 });
+
+export const CollaborationReportAsk = z.object({ id: z.uuid(), reason: z.string().min(1).max(40), details: z.string().trim().max(1000).optional(), requestId: z.uuid() });
+export const CollaborationReported = z.object({ ticketId: z.uuid(), message: z.string(), repeated: z.boolean() });
+export const CollaborationBlockAsk = z.object({ id: z.uuid(), blocked: z.boolean() });
 
 // ---------- Ansambluri (MB7) ----------
 

@@ -25,6 +25,27 @@ test("IP1: cuvintele cheie sunt cuvinte simple, fără repetarea titlului sau a 
   expect(new Set(apple.keywords).size).toBe(apple.keywords.length);
 });
 
+// IP3: câmpul Apple are 100 de caractere; fără diacritice, ca numărul de caractere și cel de octeți să fie același.
+test("IP3: cuvintele cheie folosesc spațiul fără risipă", () => {
+  const joined = apple.keywords.join(",");
+  expect(joined.length).toBeLessThanOrEqual(100);
+  expect(new TextEncoder().encode(joined).length).toBe(joined.length);
+  // Aproape tot spațiul este folosit: niciun alt cuvânt util de cel puțin patru litere nu mai încape.
+  expect(joined.length).toBeGreaterThanOrEqual(95);
+  expect(joined).toMatch(/^[a-z]+(,[a-z]+)*$/);
+  const plain = (word: string) => word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const taken = `${apple.title} ${apple.subtitle}`.split(/[\s,-]+/).map(plain).filter((w) => w.length > 2);
+  for (const word of apple.keywords as string[]) {
+    // Niciun cuvânt din titlu sau subtitlu, nici cu altă terminație.
+    for (const used of taken) expect(word.slice(0, 5) === used.slice(0, 5) && used.length >= 5).toBe(false);
+    // Fără nume de portaluri, mărci sau concurenți.
+    expect(word).not.toMatch(/storia|olx|imobiliare|homezz|publi|lajumate|romimo|housera|zonata|facebook|whatsapp|google|apple|rebs|immoflux|crmrebs|habitoo|portal/);
+  }
+  // Fără același cuvânt la singular și la plural.
+  const stems = (apple.keywords as string[]).map((w) => w.replace(/(uri|i|e|a)$/, ""));
+  expect(new Set(stems).size).toBe(stems.length);
+});
+
 test("IP1: fișa Apple nu pomenește alte magazine, prețuri, perioade de probă, cifre despre utilizatori sau superlative", () => {
   expect(text).not.toMatch(/android|google|play store|magazin|huawei/i);
   expect(text).not.toMatch(/€|\blei\b|\bron\b|eur\b|preț|gratuit|gratis|abonament|probă|trial|reducere|ofert[ăa] de lansare/i);

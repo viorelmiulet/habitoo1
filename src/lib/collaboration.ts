@@ -32,6 +32,82 @@ export const COLLAB_CONTACT_FOREIGN = "Contactul selectat nu aparține agenției
 export const COLLAB_LEAD_FOREIGN = "Lead-ul selectat nu aparține agenției tale.";
 export const COLLAB_PROPOSAL_MISSING = "Propunerea nu există sau nu îți este accesibilă.";
 
+/* IP3: raportarea și blocarea între agenții. Regula blocării e în baza de date (`collaboration_blocks`, 0474). */
+export const COLLAB_BLOCKED = "Colaborarea cu această agenție este oprită. Propunerile și mesajele noi nu mai pot fi trimise.";
+export const COLLAB_BLOCKED_IMPORT = "Colaborarea cu această agenție este oprită. Oferta nu mai poate fi importată.";
+export const COLLAB_BLOCK_ADMIN_ONLY = "Doar administratorul agenției poate bloca sau debloca o agenție.";
+export const COLLAB_BLOCK_FAILED = "Blocarea nu a putut fi schimbată. Încearcă din nou.";
+export const COLLAB_REPORT_SENT = "Raportarea a ajuns la echipa Habitoo ca tichet. Îți răspundem în tichet.";
+export const COLLAB_REPORT_DETAILS_MAX = 1000;
+
+export const COLLAB_REPORT_REASONS = [
+  { value: "spam", label: "Mesaje nedorite sau spam" },
+  { value: "abuse", label: "Limbaj jignitor sau hărțuire" },
+  { value: "fake", label: "Ofertă sau informații false" },
+  { value: "conduct", label: "Nu respectă înțelegerea de colaborare" },
+  { value: "other", label: "Alt motiv" },
+] as const;
+export type CollaborationReportReason = (typeof COLLAB_REPORT_REASONS)[number]["value"];
+export const COLLAB_REPORT_REASON_IDS = COLLAB_REPORT_REASONS.map((r) => r.value) as [CollaborationReportReason, ...CollaborationReportReason[]];
+
+export const collaborationReportSchema = z.object({
+  id: z.string().uuid(),
+  reason: z.enum(COLLAB_REPORT_REASON_IDS),
+  details: z.string().trim().max(COLLAB_REPORT_DETAILS_MAX).optional(),
+  /** Cheia cererii: aceeași cheie trimisă de două ori deschide un singur tichet. */
+  requestId: z.string().uuid().optional(),
+});
+export const collaborationBlockSchema = z.object({ id: z.string().uuid(), blocked: z.boolean() });
+
+/** Ce vede un om pe ecranul propunerii despre blocare. Agenția blocată nu află cine a blocat. */
+export type CollaborationModeration = {
+  /** Există o blocare activă între cele două agenții, în oricare sens. */
+  blocked: boolean;
+  blockedByMyAgency: boolean;
+  /** Numai administratorul agenției. */
+  canBlock: boolean;
+  canUnblock: boolean;
+  /** Cealaltă agenție a propunerii. */
+  agencyName: string;
+  notice: string | null;
+};
+
+export function collaborationModeration(input: { mine: boolean; theirs: boolean; isAdmin: boolean; agencyName: string }): CollaborationModeration {
+  const blocked = input.mine || input.theirs;
+  return {
+    blocked,
+    blockedByMyAgency: input.mine,
+    canBlock: input.isAdmin && !input.mine,
+    canUnblock: input.isAdmin && input.mine,
+    agencyName: input.agencyName,
+    notice: !blocked
+      ? null
+      : input.mine
+        ? `Agenția ta a blocat ${input.agencyName}. Propunerile și mesajele noi sunt oprite în ambele sensuri, iar ofertele nu se mai văd între cele două agenții. Istoricul rămâne vizibil.`
+        : "Colaborarea cu această agenție este oprită. Nu se pot trimite propuneri sau mesaje noi. Istoricul rămâne vizibil.",
+  };
+}
+
+/** Tichetul unei raportări: subiectul și textul citite de echipa Habitoo, cu legătura spre propunere. */
+export function collaborationReportTicket(input: { reason: CollaborationReportReason; details?: string | undefined; proposalId: string; propertyTitle: string; reportedAgency: string; reporterAgency: string }) {
+  const label = COLLAB_REPORT_REASONS.find((r) => r.value === input.reason)?.label ?? "Alt motiv";
+  const link = collaborationNotificationLink(input.proposalId);
+  const details = input.details?.trim();
+  return {
+    subject: `Raportare în Colaborare: ${label}`.slice(0, 160),
+    body: [
+      "Raportare din Colaborare.",
+      `Motiv: ${label}`,
+      `Agenția raportată: ${input.reportedAgency}`,
+      `Raportează: ${input.reporterAgency}`,
+      `Propunerea: „${input.propertyTitle}” (${input.proposalId})`,
+      `Legătură: ${link}`,
+      ...(details ? [`Detalii: ${details}`] : []),
+    ].join("\n"),
+    contextPath: link,
+  };
+}
+
 export type CollaborationActor = {
   userId: string;
   organizationId: string;
@@ -158,4 +234,5 @@ export type CollaborationProposalDetail = CollaborationProposal & {
   canChangeStatus: boolean;
   clientContactId: string | null;
   clientLeadId: string | null;
+  moderation: CollaborationModeration;
 };

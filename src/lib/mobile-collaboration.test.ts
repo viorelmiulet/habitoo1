@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 type Row = Record<string, unknown>;
 const mocks = vi.hoisted(() => ({ active: vi.fn(), tables: {} as Record<string, Record<string, unknown>[]>, rpc: vi.fn(), seq: { n: 0 } }));
 vi.mock("@/lib/org-access.server", () => ({ assertOrgActive: mocks.active }));
+// IP3: raportarea deschide un tichet; în teste tichetul este simulat, deci nu pleacă nimic către echipa Habitoo.
+const ip3 = vi.hoisted(() => ({ ticket: vi.fn() }));
+vi.mock("@/lib/support.server", () => ({ createTicketCore: ip3.ticket }));
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const ORG = { mine: id(900), partner: id(901), third: id(902), out: id(903), suspended: id(904) };
@@ -86,10 +89,10 @@ function client(see: (table: string, row: Row) => boolean = () => true) {
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: client() }));
 
 import { CollaborationImportResult, CollaborationOfferDetail, CollaborationOfferPage, CollaborationOverview, CollaborationProposalDetail, CollaborationProposals, CollaborationStatus, Notification } from "./api-schemas/mobile";
-import { COLLAB_CONTACT_FOREIGN, COLLAB_NOT_PARTICIPATING, COLLAB_OFFER_UNAVAILABLE, COLLAB_PROPOSAL_MISSING } from "./collaboration";
+import { COLLAB_BLOCKED, COLLAB_BLOCK_ADMIN_ONLY, COLLAB_CONTACT_FOREIGN, COLLAB_NOT_PARTICIPATING, COLLAB_OFFER_UNAVAILABLE, COLLAB_PROPOSAL_MISSING, COLLAB_REPORT_REASONS, COLLAB_REPORT_SENT } from "./collaboration";
 import { COLLABORATION_IMPORT_FAILED_TEXT } from "./collaboration-import";
 import { MOBILE_COLLAB_CLIENT_MISSING, MOBILE_COLLAB_IMPORT_UNCONFIRMED, MOBILE_COLLAB_OFFER_GONE } from "./mobile-collaboration";
-import { mobileCollabClients, mobileCollabImport, mobileCollabMessage, mobileCollabOffer, mobileCollabOffers, mobileCollabPropose, mobileCollabProposals, mobileCollabStatus, mobileCollabThread, mobileCollaboration } from "./mobile-collaboration.server";
+import { mobileCollabBlock, mobileCollabReport, mobileCollabClients, mobileCollabImport, mobileCollabMessage, mobileCollabOffer, mobileCollabOffers, mobileCollabPropose, mobileCollabProposals, mobileCollabStatus, mobileCollabThread, mobileCollaboration } from "./mobile-collaboration.server";
 import { geographyKey } from "./private-listing-geography";
 import { notificationCollaboration, notificationOpens, notificationWebUrl } from "./mobile-inbox";
 
@@ -422,5 +425,167 @@ describe("MB6 — notificările de colaborare", () => {
     const base = { id: id(1), kind: "other", title: "Mesaj nou pe o colaborare", body: null, createdAt: "2026-12-28T10:00:00.000Z", read: false, opens: null, webUrl: "https://crm.test/app/collaboration" };
     expect(Notification.parse(base).collaboration).toBeUndefined();
     expect(Notification.parse({ ...base, collaboration: { proposalId: pid } }).collaboration).toEqual({ proposalId: pid });
+  });
+});
+
+describe("IP3 — raportare și blocare între agenții", () => {
+  const propose = () => mobileCollabPropose(as(U.me), U.me, { offerId: P.flat, kind: "contact", clientId: CONTACT.mine, message: "Clientul poate vizita sâmbătă." });
+  const block = (blocker: string, blocked: string) => (mocks.tables["collaboration_blocks"] ??= []).push({ id: id(8000 + mocks.tables["collaboration_blocks"]!.length), blocker_organization_id: blocker, blocked_organization_id: blocked, removed_at: null });
+  /** Ține locul regulii din baza de date (verificată separat pe migrare): numai administratorul agenției schimbă blocarea. */
+  const blockRule = (userId: string) => {
+    mocks.rpc.mockImplementation(async (name: string, args: Record<string, unknown>) => {
+      if (name !== "collaboration_block_set") throw new Error(`rpc neașteptat: ${name}`);
+      const org = orgOf[userId]!;
+      if (!(mocks.tables["user_roles"] ?? []).some((r) => r["user_id"] === userId && r["organization_id"] === org && r["role"] === "agency_admin")) return { data: null, error: { code: "42501", message: "refuz" } };
+      const proposal = (mocks.tables["collaboration_proposals"] ?? []).find((p) => p["id"] === args["_proposal_id"])!;
+      const other = String(proposal["owner_organization_id"] === org ? proposal["requester_organization_id"] : proposal["owner_organization_id"]);
+      const rows = (mocks.tables["collaboration_blocks"] ??= []);
+      const active = rows.find((b) => b["blocker_organization_id"] === org && b["blocked_organization_id"] === other && b["removed_at"] === null);
+      if (args["_blocked"] && !active) block(org, other);
+      if (!args["_blocked"] && active) active["removed_at"] = "2026-12-31T08:00:00+00:00";
+      return { data: { changed: true }, error: null };
+    });
+  };
+
+  it("ecranul propunerii primește meniul: toți pot raporta, numai administratorul agenției poate bloca", async () => {
+    const { id: pid } = await propose();
+    const agent = CollaborationProposalDetail.parse(await mobileCollabThread(U.me, pid));
+    expect(agent.moderation).toMatchObject({ blocked: false, blockedByMyAgency: false, canBlock: false, canUnblock: false, agencyName: "Agenția Parteneră", notice: null, detailsMax: 1000 });
+    expect(agent.moderation?.reasons).toEqual(COLLAB_REPORT_REASONS.map(({ value, label }) => ({ value, label })));
+    const admin = await mobileCollabThread(U.partnerAdmin, pid);
+    expect(admin.moderation).toMatchObject({ canBlock: true, canUnblock: false, agencyName: "Agenția Mea" });
+    // Agentul agenției partenere nu este administrator.
+    expect((await mobileCollabThread(U.partnerAgent, pid)).moderation).toMatchObject({ canBlock: false, canUnblock: false });
+  });
+
+  it("blocarea o face numai administratorul; agentul primește propoziția, nu o eroare", async () => {
+    const { id: pid } = await propose();
+    blockRule(U.me);
+    expect(await refused(mobileCollabBlock(as(U.me), U.me, pid, true))).toEqual({ status: 403, message: COLLAB_BLOCK_ADMIN_ONLY });
+    expect(mocks.tables["collaboration_blocks"] ?? []).toHaveLength(0);
+
+    blockRule(U.partnerAdmin);
+    const blocked = CollaborationProposalDetail.parse(await mobileCollabBlock(as(U.partnerAdmin), U.partnerAdmin, pid, true));
+    expect(mocks.rpc).toHaveBeenLastCalledWith("collaboration_block_set", { _proposal_id: pid, _blocked: true });
+    expect(blocked.moderation).toMatchObject({ blocked: true, blockedByMyAgency: true, canBlock: false, canUnblock: true });
+    expect(blocked.moderation?.notice).toContain("Agenția ta a blocat Agenția Mea");
+    // Istoricul rămâne: propunerea și mesajul ei se citesc mai departe.
+    expect(blocked).toMatchObject({ id: pid, message: "Clientul poate vizita sâmbătă.", clientLabel: "Ana Exemplu" });
+
+    const unblocked = await mobileCollabBlock(as(U.partnerAdmin), U.partnerAdmin, pid, false);
+    expect(unblocked.moderation).toMatchObject({ blocked: false, canBlock: true, canUnblock: false, notice: null });
+  });
+
+  it("a treia agenție nu poate bloca printr-o propunere care nu este a ei", async () => {
+    const { id: pid } = await propose();
+    mocks.tables["user_roles"]!.push({ user_id: U.thirdAgent, organization_id: ORG.third, role: "agency_admin" });
+    blockRule(U.thirdAgent);
+    expect(await refused(mobileCollabBlock(as(U.thirdAgent), U.thirdAgent, pid, true))).toEqual({ status: 404, message: COLLAB_PROPOSAL_MISSING });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("blocarea ascunde ofertele în ambele sensuri și lasă celelalte agenții neatinse", async () => {
+    mocks.tables["properties"]!.find((p) => p["id"] === P.mine)!["collaboration"] = true;
+    expect(titles(await mobileCollabOffers(as(U.partnerAgent), U.partnerAgent, {}))).toContain("Anunțul meu");
+    block(ORG.partner, ORG.mine);
+
+    expect(titles(await mobileCollabOffers(as(U.me), U.me, {}))).toEqual(["Garsonieră de închiriat", "Apartament al treilea"]);
+    expect(titles(await mobileCollabOffers(as(U.partnerAgent), U.partnerAgent, {}))).not.toContain("Anunțul meu");
+    expect(await refused(mobileCollabOffer(as(U.me), U.me, P.flat))).toEqual({ status: 404, message: MOBILE_COLLAB_OFFER_GONE });
+    expect(await refused(mobileCollabOffer(as(U.partnerAgent), U.partnerAgent, P.mine))).toEqual({ status: 404, message: MOBILE_COLLAB_OFFER_GONE });
+    // Nici în filtre nu mai apare agenția blocată.
+    expect((await mobileCollaboration(U.me)).agencies.map((a) => a.name)).toEqual(["A Treia Agenție"]);
+    // A treia agenție le vede pe amândouă, ca înainte.
+    expect(titles(await mobileCollabOffers(as(U.thirdAgent), U.thirdAgent, {}))).toEqual(expect.arrayContaining(["Apartament 2 camere fictiv", "Anunțul meu"]));
+  });
+
+  it("blocarea oprește propunerile și mesajele noi în ambele sensuri, cu un mesaj clar și pentru aplicația deja instalată", async () => {
+    const { id: pid } = await propose();
+    await mobileCollabMessage(U.partnerAgent, pid, "Putem sâmbătă la 11.");
+    mocks.tables["properties"]!.find((p) => p["id"] === P.mine)!["collaboration"] = true;
+    mocks.tables["contacts"]!.push({ id: id(202), organization_id: ORG.partner, first_name: "Client", last_name: "Partener" });
+    mocks.tables["notifications"]!.length = 0;
+    block(ORG.partner, ORG.mine);
+
+    // Aplicația instalată cheamă aceleași operații ca înainte și primește 409 cu propoziția, nu 500.
+    for (const attempt of [
+      () => mobileCollabMessage(U.me, pid, "Mai sunteți disponibili?"),
+      () => mobileCollabMessage(U.partnerAgent, pid, "Revin eu."),
+      () => mobileCollabPropose(as(U.me), U.me, { offerId: P.house, kind: "contact", clientId: CONTACT.mine }),
+      () => mobileCollabPropose(as(U.partnerAgent), U.partnerAgent, { offerId: P.mine, kind: "contact", clientId: id(202) }),
+    ]) {
+      expect(await refused(attempt())).toEqual({ status: 409, message: COLLAB_BLOCKED });
+    }
+    expect(mocks.tables["collaboration_proposals"]).toHaveLength(1);
+    expect(mocks.tables["collaboration_messages"]).toHaveLength(1);
+    expect(notes()).toHaveLength(0);
+
+    // Istoricul rămâne vizibil ambelor agenții; agenția blocată nu află cine a blocat.
+    const mine = CollaborationProposalDetail.parse(await mobileCollabThread(U.me, pid));
+    expect(mine.messages.map((m) => m.body)).toEqual(["Putem sâmbătă la 11."]);
+    expect(mine.moderation).toMatchObject({ blocked: true, blockedByMyAgency: false, canBlock: false, canUnblock: false });
+    expect(mine.moderation?.notice).toBe("Colaborarea cu această agenție este oprită. Nu se pot trimite propuneri sau mesaje noi. Istoricul rămâne vizibil.");
+    expect(mine.moderation?.notice).not.toContain("Agenția Parteneră");
+    expect((await mobileCollabProposals(U.me)).outgoing).toHaveLength(1);
+    expect((await mobileCollabProposals(U.partnerAgent)).incoming).toHaveLength(1);
+
+    // Cu a treia agenție se lucrează ca înainte.
+    await mobileCollabPropose(as(U.me), U.me, { offerId: P.thirdFlat, kind: "contact", clientId: CONTACT.mine });
+    expect(mocks.tables["collaboration_proposals"]).toHaveLength(2);
+  });
+
+  it("după deblocare, mesajele și ofertele revin", async () => {
+    const { id: pid } = await propose();
+    block(ORG.partner, ORG.mine);
+    expect(await refused(mobileCollabMessage(U.me, pid, "Bună ziua"))).toEqual({ status: 409, message: COLLAB_BLOCKED });
+    mocks.tables["collaboration_blocks"]![0]!["removed_at"] = "2026-12-31T08:00:00+00:00";
+    expect((await mobileCollabMessage(U.me, pid, "Bună ziua")).messages).toHaveLength(1);
+    expect(titles(await mobileCollabOffers(as(U.me), U.me, {}))).toContain("Apartament 2 camere fictiv");
+  });
+
+  it("raportarea ajunge ca tichet, cu motivul ales și legătura spre propunere, fără să schimbe propunerea", async () => {
+    const { id: pid } = await propose();
+    const before = JSON.stringify(mocks.tables["collaboration_proposals"]);
+    mocks.tables["notifications"]!.length = 0;
+    ip3.ticket.mockResolvedValue({ ok: true, ticketId: id(7001), repeated: false });
+
+    const sent = await mobileCollabReport(as(U.me), U.me, { id: pid, reason: "abuse", details: "  Mesaje jignitoare repetate.  ", requestId: id(7001) });
+    expect(sent).toEqual({ ticketId: id(7001), message: COLLAB_REPORT_SENT, repeated: false });
+    expect(ip3.ticket).toHaveBeenCalledTimes(1);
+    const [context, ticket, extra] = ip3.ticket.mock.calls[0]!;
+    expect(context).toMatchObject({ userId: U.me });
+    expect(ticket).toMatchObject({ subject: "Raportare în Colaborare: Limbaj jignitor sau hărțuire", category: "other", contextPath: `/app/collaboration?propunere=${pid}` });
+    expect(ticket.body).toContain("Motiv: Limbaj jignitor sau hărțuire");
+    expect(ticket.body).toContain("Agenția raportată: Agenția Parteneră");
+    expect(ticket.body).toContain("Raportează: Agenția Mea");
+    expect(ticket.body).toContain(`Legătură: /app/collaboration?propunere=${pid}`);
+    expect(ticket.body).toContain("Detalii: Mesaje jignitoare repetate.");
+    // Numele clientului și datele lui nu intră în tichet.
+    expect(ticket.body).not.toContain("Ana Exemplu");
+    expect(extra).toEqual({ id: id(7001) });
+    expect(mocks.tables["audit_logs"]).toContainEqual(expect.objectContaining({ action: "collaboration_proposal_reported", entity_id: pid, actor_id: U.me }));
+    // Propunerea rămâne neschimbată și agenția raportată nu este anunțată.
+    expect(JSON.stringify(mocks.tables["collaboration_proposals"])).toBe(before);
+    expect(notes()).toHaveLength(0);
+
+    // Aceeași cheie trimisă a doua oară: același tichet, fără a doua înregistrare în jurnal.
+    ip3.ticket.mockResolvedValue({ ok: true, ticketId: id(7001), repeated: true });
+    expect(await mobileCollabReport(as(U.me), U.me, { id: pid, reason: "abuse", requestId: id(7001) })).toMatchObject({ ticketId: id(7001), repeated: true });
+    expect((mocks.tables["audit_logs"] ?? []).filter((a) => a["action"] === "collaboration_proposal_reported")).toHaveLength(1);
+  });
+
+  it("raportarea cere un motiv din listă și o propunere a agenției mele", async () => {
+    const { id: pid } = await propose();
+    expect(await refused(mobileCollabReport(as(U.me), U.me, { id: pid, reason: "altceva", requestId: id(7002) }))).toEqual({ status: 400, message: "Alege motivul raportării." });
+    expect(await refused(mobileCollabReport(as(U.thirdAgent), U.thirdAgent, { id: pid, reason: "spam", requestId: id(7003) }))).toEqual({ status: 404, message: COLLAB_PROPOSAL_MISSING });
+    expect(ip3.ticket).not.toHaveBeenCalled();
+  });
+
+  it("și agenția care deține anunțul poate raporta, chiar și cu blocarea activă", async () => {
+    const { id: pid } = await propose();
+    block(ORG.partner, ORG.mine);
+    ip3.ticket.mockResolvedValue({ ok: true, ticketId: id(7004), repeated: false });
+    await mobileCollabReport(as(U.partnerAgent), U.partnerAgent, { id: pid, reason: "spam", requestId: id(7004) });
+    expect(ip3.ticket.mock.calls[0]![1].body).toContain("Agenția raportată: Agenția Mea");
   });
 });

@@ -81,7 +81,8 @@ const sections: LegalSection[] = [
         </p>
         <p>
           <strong>Comunicări:</strong> mesajele trimise prin formularul de contact sau prin sistemul
-          de tichete de suport.
+          de tichete de suport și mesajele pe care agențiile și le scriu în propunerile de
+          colaborare.
         </p>
         <p>
           <strong>Newsletterul Habitoo:</strong> când apeși butonul dintr-un newsletter trimis
@@ -151,7 +152,14 @@ const sections: LegalSection[] = [
         </p>
         <p>
           <strong>Alte agenții Habitoo</strong> — doar dacă activezi modulul de colaborare și doar
-          pentru proprietățile marcate explicit. Datele proprietarului nu sunt transmise.
+          pentru proprietățile marcate explicit. Datele proprietarului nu sunt transmise. Când
+          propui un client pe oferta altei agenții, agenția aceea vede numele clientului propus,
+          fără telefonul și e-mailul lui, numele agenției tale și al agentului care a făcut
+          propunerea și mesajele scrise în propunere. Mesajele unei propuneri sunt văzute numai de
+          cele două agenții; echipa Habitoo le poate citi ca să verifice o raportare. Orice
+          utilizator poate raporta o propunere echipei Habitoo, iar administratorul unei agenții
+          poate bloca altă agenție: propunerile și mesajele noi dintre ele se opresc, iar cele
+          vechi rămân vizibile.
         </p>
         <p>
           <strong>Furnizori de servicii</strong> — găzduire, bază de date, trimitere de emailuri.

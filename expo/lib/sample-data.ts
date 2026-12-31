@@ -7,7 +7,8 @@ import { Asset } from "expo-asset";
 import type { HabiStart, HabiTurn } from "./habi";
 import type { AiOverview, Autofill, CallNote, LeadAi, ListingCheck, Suggestions } from "./ai";
 import type { ClientRequest, Contact, ContactDetail } from "./clients";
-import type { Lead, Profile, Property, PropertyListItem, StageCounts } from "./data";
+import type { Lead, Profile, Property, PropertyDetail, PropertyListItem, StageCounts } from "./data";
+import type { Activity } from "./agenda";
 import type { ListMobileNotificationsOutput } from "./api.gen";
 import type { Notice } from "./inbox";
 import type { ArgusDetail, ArgusFilters, ArgusListing, ArgusPage, ArgusPlace, ArgusPlaceKind, ArgusPropertyType, ArgusStatus } from "./argus";
@@ -95,6 +96,42 @@ function onDay(now: Date, days: number, hours: number, minutes: number): Date {
   return date;
 }
 
+/** IP3: the made-up record of one property, so its screen is whole in a store screenshot. No portal is named. */
+export function samplePropertyDetail(propertyId: string): PropertyDetail | null {
+  const found = sampleProperties().find((p) => p.id === propertyId);
+  if (!found) return null;
+  const photos = [found.photoUrl, cover(require("../assets/sample-new-flat.jpg")), cover(require("../assets/sample-living-room.jpg"))].filter((url): url is string => Boolean(url));
+  return {
+    ...found,
+    year: 2019,
+    description: "Apartament luminos, cu living spre parc și bucătărie închisă. Două băi, balcon, loc de parcare. Aproape de școală și de transportul în comun.",
+    photoUrls: [...new Set(photos)],
+    owner: { name: "Daniel Exemplu", phone: "0755 550 120" },
+    portals: [],
+  };
+}
+
+/** IP3: the made-up agenda: the day's viewings, a call and a task, so the calendar is not empty in a store screenshot. */
+export function sampleActivities(filter: { from?: string; to?: string; status?: string; newestFirst?: boolean }, now = new Date()): { activities: Activity[]; hasMore: boolean } {
+  const me = { id: id(1), name: "Ana Exemplu" };
+  const viewings: Activity[] = sampleViewings(now).map((v) => ({
+    id: v.id, kind: "viewing", title: v.person ? `Vizionare cu ${v.person.name}` : "Vizionare", description: "", at: v.at.toISOString(), durationMinutes: 45, status: v.done ? "done" : "planned", assignedTo: me,
+    property: v.property ? { id: v.property.id, title: v.property.title } : null, lead: v.person?.leadId ? { id: v.person.leadId, name: v.person.name, phone: v.person.phone } : null, contact: null, request: null,
+  }));
+  const more: Activity[] = [
+    { id: id(211), kind: "call", title: "Sună proprietarul pentru acte", description: "", at: onDay(now, 0, 17, 30).toISOString(), durationMinutes: 15, status: "planned", assignedTo: me, property: null, lead: null, contact: { id: id(401), name: "Daniel Exemplu", phone: "0755 550 120" }, request: null },
+    { id: id(212), kind: "task", title: "Pregătește contractul de închiriere", description: "", at: onDay(now, 0, 18, 15).toISOString(), durationMinutes: 30, status: "planned", assignedTo: me, property: null, lead: null, contact: null, request: null },
+    { id: id(213), kind: "meeting", title: "Întâlnire la birou cu Maria Demo", description: "", at: onDay(now, -2, 11, 0).toISOString(), durationMinutes: 60, status: "done", assignedTo: me, property: null, lead: null, contact: null, request: null },
+    { id: id(214), kind: "followup", title: "Revenire către Paul Schiță", description: "", at: onDay(now, -5, 9, 30).toISOString(), durationMinutes: 15, status: "done", assignedTo: me, property: null, lead: null, contact: null, request: null },
+  ];
+  const from = filter.from ? Date.parse(filter.from) : -Infinity;
+  const to = filter.to ? Date.parse(filter.to) : Infinity;
+  const activities = [...viewings, ...more]
+    .filter((a) => Date.parse(a.at) >= from && Date.parse(a.at) <= to && (!filter.status || a.status === filter.status))
+    .sort((a, b) => (Date.parse(a.at) - Date.parse(b.at)) * (filter.newestFirst ? -1 : 1));
+  return { activities, hasMore: false };
+}
+
 export function sampleViewings(now = new Date()): Viewing[] {
   const [park, studio, house, flat] = sampleProperties();
   return [
@@ -116,6 +153,10 @@ export function sampleLeads(now = new Date()): Lead[] {
     { id: id(302), name: "Radu Test", phone: "0755 550 102", wants: "Garsonieră pentru închiriere pe termen lung", source: "Site-ul agenției", stage: "viewing", createdAt: ago(60 * 30), propertyId: id(102) },
     { id: id(308), name: "Maria Demo", phone: "0755 550 108", wants: "Casă cu grădină, 4 camere, buget 220.000 €", source: "Recomandare", stage: "contacted", createdAt: ago(60 * 49), propertyId: null },
     { id: id(309), name: "Paul Schiță", phone: "0755 550 109", wants: "Apartament 2 camere în bloc nou", source: "Vizită la birou", stage: "contacted", createdAt: ago(60 * 52), propertyId: null },
+    { id: id(310), name: "Irina Etalon", phone: "0755 550 111", wants: "Apartament 3 camere, etaj intermediar", source: "Site-ul agenției", stage: "contacted", createdAt: ago(60 * 55), propertyId: id(101) },
+    { id: id(311), name: "Sorin Tipar", phone: "0755 550 112", wants: "Teren pentru casă, minimum 500 mp", source: "Telefon", stage: "contacted", createdAt: ago(60 * 70), propertyId: null },
+    { id: id(312), name: "Alina Reper", phone: "0755 550 113", wants: "Chirie pe termen lung, 2 camere mobilate", source: "Recomandare", stage: "contacted", createdAt: ago(60 * 73), propertyId: id(102) },
+    { id: id(313), name: "Tudor Macheta", phone: "0755 550 114", wants: "Casă cu curte, buget 200.000 €", source: "Vizită la birou", stage: "contacted", createdAt: ago(60 * 74), propertyId: id(103) },
     { id: id(303), name: "Elena Probă", phone: "0755 550 103", wants: "Casă pentru familie, aproape de școală", source: "Telefon", stage: "qualified", createdAt: ago(60 * 75), propertyId: id(103) },
     { id: id(304), name: "Mihai Demo", phone: "0755 550 104", wants: "A făcut o ofertă de 92.000 €", source: "Site-ul agenției", stage: "offer", createdAt: ago(60 * 120), propertyId: id(104) },
     { id: id(305), name: "Andrei Schiță", phone: "0755 550 105", wants: "Negociază termenul de plată", source: "Recomandare", stage: "negotiation", createdAt: ago(60 * 170), propertyId: id(101) },
@@ -236,7 +277,7 @@ export const sampleHabiStart: HabiStart = {
 };
 
 export const sampleHabiTurn: HabiTurn = {
-  entries: [{ content: "Azi ai 2 vizionări și un lead nou fără răspuns. Începe cu vizionarea de la 16:00 din Aviatorilor.", warnings: [], note: null, copyable: false }],
+  entries: [{ content: "Azi mai ai 2 vizionări și 2 lead-uri noi care așteaptă primul răspuns. Începe cu Cristina Mostră: caută 2 camere lângă parc, până la 100.000 €.", warnings: [], note: null, copyable: false }],
   conversationId: null,
   approval: null,
   approvalTouched: false,
@@ -919,9 +960,29 @@ export function sampleCollabClients(q: string): CollabClient[] {
   return term ? all.filter((c) => c.label.toLowerCase().includes(term)) : all;
 }
 
+/** IP3: the made-up account is its agency's administrator, so the menu shows Raportează and Blochează agenția. */
+const SAMPLE_COLLAB_REASONS = [
+  { value: "spam", label: "Mesaje nedorite sau spam" }, { value: "abuse", label: "Limbaj jignitor sau hărțuire" }, { value: "fake", label: "Ofertă sau informații false" },
+  { value: "conduct", label: "Nu respectă înțelegerea de colaborare" }, { value: "other", label: "Alt motiv" },
+];
+function sampleModeration(agencyName: string, blocked: boolean): NonNullable<CollabThread["moderation"]> {
+  return {
+    blocked, blockedByMyAgency: blocked, canBlock: !blocked, canUnblock: blocked, agencyName,
+    notice: blocked ? `Agenția ta a blocat ${agencyName}. Propunerile și mesajele noi sunt oprite în ambele sensuri, iar ofertele nu se mai văd între cele două agenții. Istoricul rămâne vizibil.` : null,
+    reasons: SAMPLE_COLLAB_REASONS, detailsMax: 1000,
+  };
+}
+export function sampleCollabBlock(proposalId: string, blocked: boolean): CollabThread {
+  const thread = sampleCollabThread(proposalId);
+  return putThread({ ...thread, moderation: sampleModeration(thread.moderation?.agencyName ?? "Agenția Model", blocked) });
+}
+export function sampleCollabReport(): { ticketId: string; message: string } {
+  return { ticketId: id(990), message: "Raportarea a ajuns la echipa Habitoo ca tichet. Îți răspundem în tichet." };
+}
+
 let collabThreads: CollabThread[] | null = null;
 function sampleThreads(): CollabThread[] {
-  const base = { propertyCity: "Orașul Exemplu", propertyCurrency: "EUR", canChangeStatus: true, statuses: SAMPLE_COLLAB_STATUSES.map(({ value, label }) => ({ value, label })) };
+  const base = { propertyCity: "Orașul Exemplu", propertyCurrency: "EUR", canChangeStatus: true, statuses: SAMPLE_COLLAB_STATUSES.map(({ value, label }) => ({ value, label })), moderation: sampleModeration("Agenția Model", false) };
   collabThreads ??= [
     { ...base, id: id(951), propertyTitle: "Apartament 2 camere, Parcul Teilor", propertyPrice: 96000, commissionPercent: 1.5, status: "accepted", statusLabel: "Acceptată", statusTone: "success", clientLabel: "Ioana Model",
       message: "Clienta are creditul aprobat și poate vizita în weekend.", createdAt: ago(2, 9), updatedAt: ago(0, 9), ownerAgencyName: "Agenția Model", requesterAgencyName: "Agenția Exemplu", requesterAgentName: "Ana Exemplu",
@@ -940,7 +1001,7 @@ const SAMPLE_COLLAB_STATUSES = [
   { value: "pending", label: "În așteptare", tone: "info" }, { value: "accepted", label: "Acceptată", tone: "success" }, { value: "viewing", label: "Vizionare programată", tone: "primary" },
   { value: "declined", label: "Refuzată", tone: "danger" }, { value: "closed", label: "Închisă", tone: "neutral" },
 ] as const;
-const summary = ({ messages: _m, canChangeStatus: _c, statuses: _s, ...p }: CollabThread): CollabProposal => p;
+const summary = ({ messages: _m, canChangeStatus: _c, statuses: _s, moderation: _o, ...p }: CollabThread): CollabProposal => p;
 
 export function sampleCollabProposals(): CollabProposals {
   const all = sampleThreads().map(summary);
@@ -970,7 +1031,7 @@ export function sampleCollabPropose(offerId: string, client: CollabClient, messa
     id: id(953 + sampleThreads().length), propertyTitle: offer.title, propertyCity: "Orașul Exemplu", propertyPrice: offer.price, propertyCurrency: offer.currency, commissionPercent: offer.commissionPercent,
     status: "pending", statusLabel: "În așteptare", statusTone: "info", clientLabel: client.label, message: message.trim() || null, createdAt: now, updatedAt: now, ownerAgencyName: offer.agencyName,
     requesterAgencyName: "Agenția Exemplu", requesterAgentName: "Ana Exemplu", direction: "outgoing", messageCount: 0, photoUrl: offer.photoUrl, messages: [], canChangeStatus: true,
-    statuses: SAMPLE_COLLAB_STATUSES.map(({ value, label }) => ({ value, label })),
+    statuses: SAMPLE_COLLAB_STATUSES.map(({ value, label }) => ({ value, label })), moderation: sampleModeration(offer.agencyName, false),
   };
   collabThreads = [thread, ...sampleThreads()];
   offer.myProposals += 1;

@@ -3319,6 +3319,13 @@
       "when": 1798700704065,
       "tag": "0473_ip2_ai_consent_account_self_deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 474,
+      "version": "7",
+      "when": 1798704127666,
+      "tag": "0474_ip3_collaboration_blocks",
+      "breakpoints": true
     }
   ]
 }

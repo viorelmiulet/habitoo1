@@ -8,8 +8,10 @@ import { requireActiveOrgAuth } from "@/lib/org-access";
 import { collaborationCommissionSchema, resolveCollaborationCommission } from "@/lib/collaboration-commission";
 import {
   OFFERABLE_STATUSES,
+  collaborationBlockSchema,
   collaborationFiltersSchema,
   collaborationMessageSchema,
+  collaborationReportSchema,
   collaborationStatusSchema,
   createCollaborationProposalSchema,
   requireParticipation,
@@ -20,7 +22,7 @@ import {
 } from "./collaboration";
 import type { SearchPlaceOption } from "./search-places";
 
-export { COLLAB_STATUS_LABELS } from "./collaboration";
+export { COLLAB_REPORT_DETAILS_MAX, COLLAB_REPORT_REASONS, COLLAB_REPORT_SENT, COLLAB_STATUS_LABELS } from "./collaboration";
 export type {
   CollaborationFilters,
   CollaborationOffer,
@@ -96,6 +98,20 @@ export const setCollaborationProposalStatus = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => collaborationStatusSchema.parse(data))
   .handler(async ({ context, data }): Promise<{ ok: true }> =>
     (await core()).setCollaborationProposalStatusCore((context as AuthContext).userId, data));
+
+/** IP3: raportează propunerea echipei Habitoo, ca tichet. */
+export const reportCollaborationProposal = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((data: unknown) => collaborationReportSchema.parse(data))
+  .handler(async ({ context, data }): Promise<{ ticketId: string; repeated: boolean }> =>
+    (await core()).reportCollaborationProposalCore(context as AuthContext, data));
+
+/** IP3: blochează sau deblochează cealaltă agenție a propunerii (numai administratorul agenției). */
+export const setCollaborationBlock = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((data: unknown) => collaborationBlockSchema.parse(data))
+  .handler(async ({ context, data }): Promise<CollaborationProposalDetail> =>
+    (await core()).setCollaborationBlockCore(context as AuthContext, data));
 
 /* ========================================================================
  * COLABORAREA CA „PORTAL" ÎN FILA PUBLICARE A PROPRIETĂȚII

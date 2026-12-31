@@ -2102,6 +2102,19 @@ export interface GetMobileCollaborationProposalOutput {
     value: "pending" | "accepted" | "viewing" | "declined" | "closed" | "__unknown__";
     label: string;
   }[];
+  moderation?: {
+    blocked: boolean;
+    blockedByMyAgency: boolean;
+    canBlock: boolean;
+    canUnblock: boolean;
+    agencyName: string;
+    notice: string | null;
+    reasons: {
+      value: string;
+      label: string;
+    }[];
+    detailsMax: number;
+  };
 }
 /** O propunere a agenției, cu discuția ei și stările care se pot alege. */
 export function getMobileCollaborationProposal(input: GetMobileCollaborationProposalInput): Promise<GetMobileCollaborationProposalOutput> {
@@ -5242,6 +5255,19 @@ export interface PostMobileCollaborationMessageOutput {
     value: "pending" | "accepted" | "viewing" | "declined" | "closed" | "__unknown__";
     label: string;
   }[];
+  moderation?: {
+    blocked: boolean;
+    blockedByMyAgency: boolean;
+    canBlock: boolean;
+    canUnblock: boolean;
+    agencyName: string;
+    notice: string | null;
+    reasons: {
+      value: string;
+      label: string;
+    }[];
+    detailsMax: number;
+  };
 }
 /** Scrie un mesaj în discuția propunerii; întoarce discuția la zi. */
 export function postMobileCollaborationMessage(input: PostMobileCollaborationMessageInput): Promise<PostMobileCollaborationMessageOutput> {
@@ -5570,6 +5596,23 @@ export interface ReplyMobileTicketOutput {
 export function replyMobileTicket(input: ReplyMobileTicketInput): Promise<ReplyMobileTicketOutput> {
   const { id, ...rest } = input;
   return api.post<ReplyMobileTicketOutput>(`/api/public/mobile/tickets/${encodeURIComponent(String(id))}`, rest);
+}
+
+export interface ReportMobileCollaborationProposalInput {
+  id: string;
+  reason: string;
+  details?: string;
+  requestId: string;
+}
+export interface ReportMobileCollaborationProposalOutput {
+  ticketId: string;
+  message: string;
+  repeated: boolean;
+}
+/** Raportează propunerea echipei Habitoo, ca tichet cu motivul ales și legătura spre propunere. Aceeași cheie trimisă de două ori deschide un singur tichet. */
+export function reportMobileCollaborationProposal(input: ReportMobileCollaborationProposalInput): Promise<ReportMobileCollaborationProposalOutput> {
+  const { id, ...rest } = input;
+  return api.post<ReportMobileCollaborationProposalOutput>(`/api/public/mobile/collaboration/proposals/${encodeURIComponent(String(id))}/report`, rest);
 }
 
 export interface RequestMobileAccountDeletionInput {
@@ -6116,6 +6159,63 @@ export function setMobileAiConsent(input: SetMobileAiConsentInput): Promise<SetM
   return api.post<SetMobileAiConsentOutput>(`/api/public/mobile/ai-consent`, input);
 }
 
+export interface SetMobileCollaborationBlockInput {
+  id: string;
+  blocked: boolean;
+}
+export interface SetMobileCollaborationBlockOutput {
+  id: string;
+  propertyTitle: string;
+  propertyCity: string | null;
+  propertyPrice: number | null;
+  propertyCurrency: string;
+  commissionPercent: number | null;
+  status: "pending" | "accepted" | "viewing" | "declined" | "closed" | "__unknown__";
+  statusLabel: string;
+  statusTone: "info" | "success" | "primary" | "danger" | "neutral" | "__unknown__";
+  clientLabel: string;
+  message: string | null;
+  createdAt: string;
+  updatedAt: string;
+  ownerAgencyName: string;
+  requesterAgencyName: string;
+  requesterAgentName: string | null;
+  direction: "outgoing" | "incoming" | "__unknown__";
+  messageCount: number;
+  photoUrl: string | null;
+  messages: {
+    id: string;
+    body: string;
+    createdAt: string;
+    senderName: string | null;
+    agencyName: string;
+    mine: boolean;
+  }[];
+  canChangeStatus: boolean;
+  statuses: {
+    value: "pending" | "accepted" | "viewing" | "declined" | "closed" | "__unknown__";
+    label: string;
+  }[];
+  moderation?: {
+    blocked: boolean;
+    blockedByMyAgency: boolean;
+    canBlock: boolean;
+    canUnblock: boolean;
+    agencyName: string;
+    notice: string | null;
+    reasons: {
+      value: string;
+      label: string;
+    }[];
+    detailsMax: number;
+  };
+}
+/** Blochează sau deblochează cealaltă agenție a propunerii (numai administratorul agenției); întoarce discuția la zi. */
+export function setMobileCollaborationBlock(input: SetMobileCollaborationBlockInput): Promise<SetMobileCollaborationBlockOutput> {
+  const { id, ...rest } = input;
+  return api.post<SetMobileCollaborationBlockOutput>(`/api/public/mobile/collaboration/proposals/${encodeURIComponent(String(id))}/block`, rest).then((data) => _knownEnums(data, {"props":{"status":{"enum":["pending","accepted","viewing","declined","closed"]},"statusTone":{"enum":["info","success","primary","danger","neutral"]},"direction":{"enum":["outgoing","incoming"]},"statuses":{"items":{"props":{"value":{"enum":["pending","accepted","viewing","declined","closed"]}}}}}}) as SetMobileCollaborationBlockOutput);
+}
+
 export interface SetMobileCollaborationProposalStatusInput {
   id: string;
   status: "pending" | "accepted" | "viewing" | "declined" | "closed";
@@ -6153,6 +6253,19 @@ export interface SetMobileCollaborationProposalStatusOutput {
     value: "pending" | "accepted" | "viewing" | "declined" | "closed" | "__unknown__";
     label: string;
   }[];
+  moderation?: {
+    blocked: boolean;
+    blockedByMyAgency: boolean;
+    canBlock: boolean;
+    canUnblock: boolean;
+    agencyName: string;
+    notice: string | null;
+    reasons: {
+      value: string;
+      label: string;
+    }[];
+    detailsMax: number;
+  };
 }
 /** Schimbă starea propunerii, după regulile de pe site; întoarce propunerea la zi. */
 export function setMobileCollaborationProposalStatus(input: SetMobileCollaborationProposalStatusInput): Promise<SetMobileCollaborationProposalStatusOutput> {

@@ -332,8 +332,11 @@ async function collectCandidates(params: {
       .from("organizations")
       .select("id,name,status,archived_at,collaboration_enabled")
       .neq("id", actor.organizationId);
+    // IP3: ofertele unei agenții cu o blocare activă, în oricare sens, nu intră nici aici.
+    const blocked = (await (await import("@/lib/collaboration-core.server")).collaborationBlocks(actor.organizationId)).any;
     const participating = new Map<string, string>();
     for (const org of orgs ?? []) {
+      if (blocked.has(org.id)) continue;
       if (org.archived_at) continue;
       if (org.collaboration_enabled === false) continue;
       if (org.status !== "active" && org.status !== "trial") continue;

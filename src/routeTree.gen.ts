@@ -424,7 +424,9 @@ import { Route as ApiPublicExtensionV1ListingsIdFacebookPostsRouteImport } from 
 import { Route as ApiPublicMobileArgusListingsIdApproachRouteImport } from './routes/api/public/mobile/argus.listings.$id.approach'
 import { Route as ApiPublicMobileArgusListingsIdContactRouteImport } from './routes/api/public/mobile/argus.listings.$id.contact'
 import { Route as ApiPublicMobileCollaborationOffersIdImportRouteImport } from './routes/api/public/mobile/collaboration.offers.$id.import'
+import { Route as ApiPublicMobileCollaborationProposalsIdBlockRouteImport } from './routes/api/public/mobile/collaboration.proposals.$id.block'
 import { Route as ApiPublicMobileCollaborationProposalsIdMessagesRouteImport } from './routes/api/public/mobile/collaboration.proposals.$id.messages'
+import { Route as ApiPublicMobileCollaborationProposalsIdReportRouteImport } from './routes/api/public/mobile/collaboration.proposals.$id.report'
 import { Route as ApiPublicMobileCollaborationProposalsIdStatusRouteImport } from './routes/api/public/mobile/collaboration.proposals.$id.status'
 import { Route as ApiPublicMobileDevelopmentsIdPortalsResumeRouteImport } from './routes/api/public/mobile/developments.$id.portals.resume'
 import { Route as ApiPublicMobileLeadsIdAiRequestRouteImport } from './routes/api/public/mobile/leads.$id.ai.request'
@@ -2804,10 +2806,22 @@ const ApiPublicMobileCollaborationOffersIdImportRoute =
     path: '/import',
     getParentRoute: () => ApiPublicMobileCollaborationOffersIdRoute,
   } as any)
+const ApiPublicMobileCollaborationProposalsIdBlockRoute =
+  ApiPublicMobileCollaborationProposalsIdBlockRouteImport.update({
+    id: '/block',
+    path: '/block',
+    getParentRoute: () => ApiPublicMobileCollaborationProposalsIdRoute,
+  } as any)
 const ApiPublicMobileCollaborationProposalsIdMessagesRoute =
   ApiPublicMobileCollaborationProposalsIdMessagesRouteImport.update({
     id: '/messages',
     path: '/messages',
+    getParentRoute: () => ApiPublicMobileCollaborationProposalsIdRoute,
+  } as any)
+const ApiPublicMobileCollaborationProposalsIdReportRoute =
+  ApiPublicMobileCollaborationProposalsIdReportRouteImport.update({
+    id: '/report',
+    path: '/report',
     getParentRoute: () => ApiPublicMobileCollaborationProposalsIdRoute,
   } as any)
 const ApiPublicMobileCollaborationProposalsIdStatusRoute =
@@ -3316,7 +3330,9 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/argus/listings/$id/approach': typeof ApiPublicMobileArgusListingsIdApproachRoute
   '/api/public/mobile/argus/listings/$id/contact': typeof ApiPublicMobileArgusListingsIdContactRoute
   '/api/public/mobile/collaboration/offers/$id/import': typeof ApiPublicMobileCollaborationOffersIdImportRoute
+  '/api/public/mobile/collaboration/proposals/$id/block': typeof ApiPublicMobileCollaborationProposalsIdBlockRoute
   '/api/public/mobile/collaboration/proposals/$id/messages': typeof ApiPublicMobileCollaborationProposalsIdMessagesRoute
+  '/api/public/mobile/collaboration/proposals/$id/report': typeof ApiPublicMobileCollaborationProposalsIdReportRoute
   '/api/public/mobile/collaboration/proposals/$id/status': typeof ApiPublicMobileCollaborationProposalsIdStatusRoute
   '/api/public/mobile/developments/$id/portals/resume': typeof ApiPublicMobileDevelopmentsIdPortalsResumeRoute
   '/api/public/mobile/leads/$id/ai/request': typeof ApiPublicMobileLeadsIdAiRequestRoute
@@ -3744,7 +3760,9 @@ export interface FileRoutesByTo {
   '/api/public/mobile/argus/listings/$id/approach': typeof ApiPublicMobileArgusListingsIdApproachRoute
   '/api/public/mobile/argus/listings/$id/contact': typeof ApiPublicMobileArgusListingsIdContactRoute
   '/api/public/mobile/collaboration/offers/$id/import': typeof ApiPublicMobileCollaborationOffersIdImportRoute
+  '/api/public/mobile/collaboration/proposals/$id/block': typeof ApiPublicMobileCollaborationProposalsIdBlockRoute
   '/api/public/mobile/collaboration/proposals/$id/messages': typeof ApiPublicMobileCollaborationProposalsIdMessagesRoute
+  '/api/public/mobile/collaboration/proposals/$id/report': typeof ApiPublicMobileCollaborationProposalsIdReportRoute
   '/api/public/mobile/collaboration/proposals/$id/status': typeof ApiPublicMobileCollaborationProposalsIdStatusRoute
   '/api/public/mobile/developments/$id/portals/resume': typeof ApiPublicMobileDevelopmentsIdPortalsResumeRoute
   '/api/public/mobile/leads/$id/ai/request': typeof ApiPublicMobileLeadsIdAiRequestRoute
@@ -4178,7 +4196,9 @@ export interface FileRoutesById {
   '/api/public/mobile/argus/listings/$id/approach': typeof ApiPublicMobileArgusListingsIdApproachRoute
   '/api/public/mobile/argus/listings/$id/contact': typeof ApiPublicMobileArgusListingsIdContactRoute
   '/api/public/mobile/collaboration/offers/$id/import': typeof ApiPublicMobileCollaborationOffersIdImportRoute
+  '/api/public/mobile/collaboration/proposals/$id/block': typeof ApiPublicMobileCollaborationProposalsIdBlockRoute
   '/api/public/mobile/collaboration/proposals/$id/messages': typeof ApiPublicMobileCollaborationProposalsIdMessagesRoute
+  '/api/public/mobile/collaboration/proposals/$id/report': typeof ApiPublicMobileCollaborationProposalsIdReportRoute
   '/api/public/mobile/collaboration/proposals/$id/status': typeof ApiPublicMobileCollaborationProposalsIdStatusRoute
   '/api/public/mobile/developments/$id/portals/resume': typeof ApiPublicMobileDevelopmentsIdPortalsResumeRoute
   '/api/public/mobile/leads/$id/ai/request': typeof ApiPublicMobileLeadsIdAiRequestRoute
@@ -4612,7 +4632,9 @@ export interface FileRouteTypes {
     | '/api/public/mobile/argus/listings/$id/approach'
     | '/api/public/mobile/argus/listings/$id/contact'
     | '/api/public/mobile/collaboration/offers/$id/import'
+    | '/api/public/mobile/collaboration/proposals/$id/block'
     | '/api/public/mobile/collaboration/proposals/$id/messages'
+    | '/api/public/mobile/collaboration/proposals/$id/report'
     | '/api/public/mobile/collaboration/proposals/$id/status'
     | '/api/public/mobile/developments/$id/portals/resume'
     | '/api/public/mobile/leads/$id/ai/request'
@@ -5040,7 +5062,9 @@ export interface FileRouteTypes {
     | '/api/public/mobile/argus/listings/$id/approach'
     | '/api/public/mobile/argus/listings/$id/contact'
     | '/api/public/mobile/collaboration/offers/$id/import'
+    | '/api/public/mobile/collaboration/proposals/$id/block'
     | '/api/public/mobile/collaboration/proposals/$id/messages'
+    | '/api/public/mobile/collaboration/proposals/$id/report'
     | '/api/public/mobile/collaboration/proposals/$id/status'
     | '/api/public/mobile/developments/$id/portals/resume'
     | '/api/public/mobile/leads/$id/ai/request'
@@ -5473,7 +5497,9 @@ export interface FileRouteTypes {
     | '/api/public/mobile/argus/listings/$id/approach'
     | '/api/public/mobile/argus/listings/$id/contact'
     | '/api/public/mobile/collaboration/offers/$id/import'
+    | '/api/public/mobile/collaboration/proposals/$id/block'
     | '/api/public/mobile/collaboration/proposals/$id/messages'
+    | '/api/public/mobile/collaboration/proposals/$id/report'
     | '/api/public/mobile/collaboration/proposals/$id/status'
     | '/api/public/mobile/developments/$id/portals/resume'
     | '/api/public/mobile/leads/$id/ai/request'
@@ -8632,11 +8658,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileCollaborationOffersIdImportRouteImport
       parentRoute: typeof ApiPublicMobileCollaborationOffersIdRoute
     }
+    '/api/public/mobile/collaboration/proposals/$id/block': {
+      id: '/api/public/mobile/collaboration/proposals/$id/block'
+      path: '/block'
+      fullPath: '/api/public/mobile/collaboration/proposals/$id/block'
+      preLoaderRoute: typeof ApiPublicMobileCollaborationProposalsIdBlockRouteImport
+      parentRoute: typeof ApiPublicMobileCollaborationProposalsIdRoute
+    }
     '/api/public/mobile/collaboration/proposals/$id/messages': {
       id: '/api/public/mobile/collaboration/proposals/$id/messages'
       path: '/messages'
       fullPath: '/api/public/mobile/collaboration/proposals/$id/messages'
       preLoaderRoute: typeof ApiPublicMobileCollaborationProposalsIdMessagesRouteImport
+      parentRoute: typeof ApiPublicMobileCollaborationProposalsIdRoute
+    }
+    '/api/public/mobile/collaboration/proposals/$id/report': {
+      id: '/api/public/mobile/collaboration/proposals/$id/report'
+      path: '/report'
+      fullPath: '/api/public/mobile/collaboration/proposals/$id/report'
+      preLoaderRoute: typeof ApiPublicMobileCollaborationProposalsIdReportRouteImport
       parentRoute: typeof ApiPublicMobileCollaborationProposalsIdRoute
     }
     '/api/public/mobile/collaboration/proposals/$id/status': {
@@ -9133,14 +9173,20 @@ const ApiPublicMobileCollaborationOffersRouteWithChildren =
   )
 
 interface ApiPublicMobileCollaborationProposalsIdRouteChildren {
+  ApiPublicMobileCollaborationProposalsIdBlockRoute: typeof ApiPublicMobileCollaborationProposalsIdBlockRoute
   ApiPublicMobileCollaborationProposalsIdMessagesRoute: typeof ApiPublicMobileCollaborationProposalsIdMessagesRoute
+  ApiPublicMobileCollaborationProposalsIdReportRoute: typeof ApiPublicMobileCollaborationProposalsIdReportRoute
   ApiPublicMobileCollaborationProposalsIdStatusRoute: typeof ApiPublicMobileCollaborationProposalsIdStatusRoute
 }
 
 const ApiPublicMobileCollaborationProposalsIdRouteChildren: ApiPublicMobileCollaborationProposalsIdRouteChildren =
   {
+    ApiPublicMobileCollaborationProposalsIdBlockRoute:
+      ApiPublicMobileCollaborationProposalsIdBlockRoute,
     ApiPublicMobileCollaborationProposalsIdMessagesRoute:
       ApiPublicMobileCollaborationProposalsIdMessagesRoute,
+    ApiPublicMobileCollaborationProposalsIdReportRoute:
+      ApiPublicMobileCollaborationProposalsIdReportRoute,
     ApiPublicMobileCollaborationProposalsIdStatusRoute:
       ApiPublicMobileCollaborationProposalsIdStatusRoute,
   }

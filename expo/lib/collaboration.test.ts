@@ -219,3 +219,49 @@ test("datele demonstrative: filtre, import repetat fără al doilea anunț, prop
   expect(sampleCollabStatus(incoming.id, "declined")).toMatchObject({ status: "declined", statusLabel: "Refuzată", statusTone: "danger" });
   expect(sampleCollabProposals().incomingPending).toBe(0);
 });
+
+// ---------- IP3: Raportează and Blochează agenția ----------
+
+test("IP3: the menu shows Raportează to everyone and blocking only where the server allows it", async () => {
+  const { collabMenu, collabCanWrite } = await import("./collaboration");
+  const moderation = { blocked: false, blockedByMyAgency: false, canBlock: false, canUnblock: false, agencyName: "Agenția Model", notice: null, reasons: [{ value: "spam", label: "Mesaje nedorite sau spam" }], detailsMax: 1000 };
+  // An older server sends no `moderation`: no menu, and writing stays as it was.
+  expect(collabMenu({})).toEqual([]);
+  expect(collabMenu(null)).toEqual([]);
+  expect(collabCanWrite({})).toBe(true);
+  expect(collabMenu({ moderation }).map((i) => i.label)).toEqual(["Raportează"]);
+  expect(collabMenu({ moderation: { ...moderation, canBlock: true } })).toEqual([
+    { mode: "report", label: "Raportează", destructive: false },
+    { mode: "block", label: "Blochează agenția", destructive: true },
+  ]);
+  expect(collabMenu({ moderation: { ...moderation, blocked: true, blockedByMyAgency: true, canUnblock: true } }).map((i) => i.label)).toEqual(["Raportează", "Deblochează agenția"]);
+  // Blocked by the other agency: only reporting is left, and no new message can be written.
+  expect(collabMenu({ moderation: { ...moderation, blocked: true } }).map((i) => i.label)).toEqual(["Raportează"]);
+  expect(collabCanWrite({ moderation: { ...moderation, blocked: true } })).toBe(false);
+  expect(collabCanWrite({ moderation })).toBe(true);
+});
+
+test("IP3: a report needs a reason the server offered; the details are optional and cut to the limit", async () => {
+  const { collabReportInput, collabModerationCopy, COLLAB_BLOCK_POINTS } = await import("./collaboration");
+  const moderation = { blocked: false, blockedByMyAgency: false, canBlock: true, canUnblock: false, agencyName: "Agenția Model", notice: null, reasons: [{ value: "spam", label: "Mesaje nedorite sau spam" }, { value: "other", label: "Alt motiv" }], detailsMax: 10 };
+  expect(collabReportInput(moderation, null, "ceva")).toBeNull();
+  expect(collabReportInput(moderation, "inventat", "")).toBeNull();
+  expect(collabReportInput(moderation, "spam", "   ")).toEqual({ reason: "spam" });
+  expect(collabReportInput(moderation, "other", "  0123456789abc  ")).toEqual({ reason: "other", details: "0123456789" });
+  expect(collabModerationCopy("block", "Agenția Model")).toMatchObject({ title: "Blochezi Agenția Model?", action: "Blochează agenția", points: COLLAB_BLOCK_POINTS });
+  expect(COLLAB_BLOCK_POINTS.join(" ")).toContain("Istoricul rămâne vizibil.");
+  expect(collabModerationCopy("unblock", "Agenția Model").action).toBe("Deblochează agenția");
+  expect(collabModerationCopy("report", "Agenția Model").points).toEqual([]);
+});
+
+test("IP3: sample data blocks and unblocks, keeps the history and reports without a network", async () => {
+  const { sampleCollabBlock, sampleCollabReport, sampleCollabProposals, sampleCollabThread } = await import("./sample-data");
+  const proposal = sampleCollabProposals().outgoing[0]!;
+  const before = sampleCollabThread(proposal.id);
+  expect(before.moderation).toMatchObject({ blocked: false, canBlock: true });
+  const blocked = sampleCollabBlock(proposal.id, true);
+  expect(blocked.moderation).toMatchObject({ blocked: true, blockedByMyAgency: true, canBlock: false, canUnblock: true });
+  expect(blocked.messages).toEqual(before.messages);
+  expect(sampleCollabBlock(proposal.id, false).moderation).toMatchObject({ blocked: false, notice: null });
+  expect(sampleCollabReport().message).toContain("echipa Habitoo");
+});

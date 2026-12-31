@@ -5,13 +5,19 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { apiError } from "@/lib/api-route";
 import {
+  COLLAB_BLOCKED,
+  COLLAB_BLOCK_ADMIN_ONLY,
+  COLLAB_BLOCK_FAILED,
   COLLAB_CONTACT_FOREIGN,
   COLLAB_LEAD_FOREIGN,
   COLLAB_NO_AGENCY,
   COLLAB_NOT_PARTICIPATING,
   COLLAB_OFFER_UNAVAILABLE,
   COLLAB_PROPOSAL_MISSING,
+  COLLAB_REPORT_REASON_IDS,
+  COLLAB_REPORT_SENT,
   createCollaborationProposalSchema,
+  type CollaborationReportReason,
   type CollaborationProposalStatus,
 } from "@/lib/collaboration";
 import { assertMobileOrgActive } from "@/lib/mobile-api.server";
@@ -42,6 +48,10 @@ const REFUSALS: Record<string, number> = {
   [COLLAB_CONTACT_FOREIGN]: 400,
   [COLLAB_LEAD_FOREIGN]: 400,
   [COLLAB_PROPOSAL_MISSING]: 404,
+  // IP3: și aplicația deja instalată primește propoziția, nu o eroare de server.
+  [COLLAB_BLOCKED]: 409,
+  [COLLAB_BLOCK_ADMIN_ONLY]: 403,
+  [COLLAB_BLOCK_FAILED]: 409,
 };
 
 function refusal(problem: unknown): never {
@@ -188,6 +198,31 @@ export async function mobileCollabStatus(userId: string, id: string, status: Col
     const c = await core();
     await c.setCollaborationProposalStatusCore(userId, { id, status });
     return toMobileCollabThread(await c.getCollaborationProposalCore(userId, { id }));
+  } catch (problem) {
+    return refusal(problem);
+  }
+}
+
+/** IP3: raportarea unei propuneri ajunge ca tichet la echipa Habitoo; aceeași cheie nu deschide două tichete. */
+export async function mobileCollabReport(db: Db, userId: string, input: { id: string; reason: string; details?: string | undefined; requestId: string }) {
+  await assertMobileOrgActive(userId);
+  if (!(COLLAB_REPORT_REASON_IDS as readonly string[]).includes(input.reason)) throw apiError(400, "Alege motivul raportării.");
+  try {
+    const result = await (await core()).reportCollaborationProposalCore(
+      { supabase: db, userId },
+      { id: input.id, reason: input.reason as CollaborationReportReason, details: input.details?.trim() || undefined, requestId: input.requestId },
+    );
+    return { ticketId: result.ticketId, message: COLLAB_REPORT_SENT, repeated: result.repeated };
+  } catch (problem) {
+    return refusal(problem);
+  }
+}
+
+/** IP3: blocarea sau deblocarea celeilalte agenții; regula e în baza de date, cu identitatea celui care cere. */
+export async function mobileCollabBlock(db: Db, userId: string, id: string, blocked: boolean) {
+  await assertMobileOrgActive(userId);
+  try {
+    return toMobileCollabThread(await (await core()).setCollaborationBlockCore({ supabase: db, userId }, { id, blocked }));
   } catch (problem) {
     return refusal(problem);
   }

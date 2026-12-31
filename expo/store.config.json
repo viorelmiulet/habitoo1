@@ -8,17 +8,17 @@
         "description": "Habitoo este CRM-ul imobiliar în care agenții își țin lead-urile, clienții, proprietățile și contractele. Aplicația îți aduce pe telefon contul tău Habitoo, cu aceleași date ca pe site.\n\nPentru a folosi aplicația ai nevoie de un cont Habitoo existent. Intri cu emailul și parola de pe site; în aplicație nu se creează conturi.\n\nZIUA TA\n• Pe prima pagină vezi câte lead-uri noi ai, câte vizionări ai azi și câte contracte așteaptă semnătura.\n• „Astăzi” îți arată următoarea vizionare, programul zilei și ce te așteaptă.\n• Calendar cu vizionări și activități, pe care le adaugi și le bifezi din telefon.\n• Memento înaintea unei vizionări, dacă îl pornești.\n\nLEAD-URI ȘI CLIENȚI\n• Adaugi un lead cu numele, telefonul și ce caută.\n• Îl suni sau îi scrii pe WhatsApp direct din fișă.\n• Muți lead-ul dintr-o etapă în alta și adaugi notițe.\n• Cauți după nume, telefon sau ce caută.\n• Contacte, cereri și potriviri între cereri și proprietăți.\n\nPROPRIETĂȚI\n• Adaugi și editezi anunțuri, cu fotografii făcute pe loc sau alese din galerie.\n• Alegi portalurile activate de agenția ta și trimiți anunțul la publicare.\n• Verifici ce îi lipsește unui anunț înainte de publicare.\n• Ansambluri rezidențiale, anunțuri de la particulari și oferte de colaborare cu alte agenții.\n\nCONTRACTE\n• Creezi un contract pas cu pas, pornind de la proprietate și client.\n• Îl trimiți la semnat sau clientul semnează pe loc, pe telefonul tău.\n• Deschizi și distribui documentul PDF.\n\nRAPOARTE\n• Rezumatul activității pe perioada aleasă.\n• Comisioane și obiective.\n• Analiză comparativă de piață pentru o proprietate din portofoliu, cu raport PDF.\n\nHABI, ASISTENTUL AI\n• Îi scrii ce ai nevoie, iar el caută în datele tale și îți propune pașii următori.\n• Propune titlul și descrierea unui anunț sau răspunsul pentru un lead.\n• Nimic nu se salvează și nu pleacă fără aprobarea ta.\n\nȘI ÎNCĂ\n• Studio AI pentru fotografii și Floor Planner pentru planuri din schiță.\n• Notificări, tichete către echipa Habitoo și setările agenției.\n• Temă luminoasă sau întunecată.\n\nFiecare agent vede în aplicație ce vede și pe site. Administratorul agenției vede și echipa.",
         "keywords": [
           "agent",
-          "agenție",
-          "clienți",
-          "vizionare",
+          "agentie",
+          "broker",
+          "clienti",
+          "vizionari",
           "apartamente",
           "case",
-          "vânzare",
+          "terenuri",
+          "vanzare",
           "chirie",
-          "portaluri",
-          "broker",
-          "imobile",
-          "proprietăți"
+          "proprietati",
+          "semnare"
         ],
         "promoText": "Acum în aplicație: contracte cu semnare pe loc, Habi – asistentul AI și trimiterea anunțurilor la publicare pe portaluri, direct din telefon.",
         "privacyPolicyUrl": "https://www.habitoo.ro/politica-de-confidentialitate"

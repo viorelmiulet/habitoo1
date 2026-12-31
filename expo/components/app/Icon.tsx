@@ -44,6 +44,8 @@ const ICONS = {
   alert: [["p", "M12 4 2.8 19.5h18.4z"], ["p", "M12 10v4.5M12 17.2h.01"]],
   info: [["c", 12, 12, 9], ["p", "M12 11v5.5M12 7.8h.01"]],
   mic: [["r", 9, 3, 6, 11, 3], ["p", "M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"]],
+  // Three dots: the discreet menu of a screen.
+  more: [["p", "M5 12h.01M12 12h.01M19 12h.01"]],
   // The grid of Acasă: one drawing per function, so no two look alike.
   chart: [["p", "M4 20h16M7 16v-4M12 16V6M17 16v-7"]],
   trend: [["p", "M3 17l6-6 4 4 8-8"], ["p", "M15 7h6v6"]],

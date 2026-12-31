@@ -16,7 +16,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
-import { LayoutGrid, List, Building2, Handshake, Inbox, MessageCircle, Search, Send, X } from "lucide-react";
+import { LayoutGrid, List, Building2, Handshake, Inbox, MessageCircle, MoreHorizontal, Search, Send, X } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import { PageHeader } from "@/components/app/PageHeader";
 import { CardGridSkeleton } from "@/components/app/LoadingState";
@@ -41,12 +41,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-session";
 import { toastError } from "@/lib/errors";
 import { formatDateTime, formatMoney, formatNumber } from "@/lib/format";
 import { propertyTypeLabels, transactionLabels } from "@/lib/labels";
 import {
+  COLLAB_REPORT_DETAILS_MAX,
+  COLLAB_REPORT_REASONS,
+  COLLAB_REPORT_SENT,
   COLLAB_STATUS_LABELS,
   createCollaborationProposal,
   getCollaborationFacets,
@@ -55,6 +60,8 @@ import {
   listCollaborationOffers,
   listCollaborationProposals,
   postCollaborationMessage,
+  reportCollaborationProposal,
+  setCollaborationBlock,
   setCollaborationProposalStatus,
   type CollaborationOffer,
   type CollaborationProposalStatus,
@@ -682,6 +689,13 @@ function ThreadDialog({ id, onClose }: { id: string | null; onClose: () => void 
   const fetchProposal = useServerFn(getCollaborationProposal);
   const send = useServerFn(postCollaborationMessage);
   const changeStatus = useServerFn(setCollaborationProposalStatus);
+  const report = useServerFn(reportCollaborationProposal);
+  const setBlock = useServerFn(setCollaborationBlock);
+  // IP3: raportarea și blocarea, din meniul discret al propunerii.
+  const [reporting, setReporting] = useState(false);
+  const [reason, setReason] = useState<string>("");
+  const [details, setDetails] = useState("");
+  const [blockAsk, setBlockAsk] = useState<"block" | "unblock" | null>(null);
 
   const thread = useQuery({
     queryKey: ["collab-thread", id],
@@ -713,13 +727,52 @@ function ThreadDialog({ id, onClose }: { id: string | null; onClose: () => void 
     onError: (e: Error) => toastError(e),
   });
 
+  const sendReport = useMutation({
+    mutationFn: () => report({ data: { id: id as string, reason: reason as (typeof COLLAB_REPORT_REASONS)[number]["value"], details: details.trim() || undefined } }),
+    onSuccess: () => {
+      toast.success(COLLAB_REPORT_SENT);
+      setReporting(false);
+      setReason("");
+      setDetails("");
+    },
+    onError: (e: Error) => toastError(e),
+  });
+
+  const block = useMutation({
+    mutationFn: (blocked: boolean) => setBlock({ data: { id: id as string, blocked } }),
+    onSuccess: (_next, blocked) => {
+      toast.success(blocked ? "Agenția a fost blocată." : "Agenția a fost deblocată.");
+      setBlockAsk(null);
+      refresh();
+      queryClient.invalidateQueries({ queryKey: ["collab-offers"] });
+    },
+    onError: (e: Error) => toastError(e),
+  });
+
   const data = thread.data;
+  const moderation = data?.moderation;
 
   return (
     <Dialog open={Boolean(id)} onOpenChange={(open) => (!open ? onClose() : undefined)}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{data?.propertyTitle ?? "Colaborare"}</DialogTitle>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 pr-8">
+            <DialogTitle className="min-w-0">{data?.propertyTitle ?? "Colaborare"}</DialogTitle>
+            {moderation ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="size-8 shrink-0 text-muted-foreground" aria-label="Mai multe opțiuni">
+                    <MoreHorizontal className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => setReporting(true)}>Raportează</DropdownMenuItem>
+                  {moderation.canBlock ? <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setBlockAsk("block")}>Blochează agenția</DropdownMenuItem> : null}
+                  {moderation.canUnblock ? <DropdownMenuItem onSelect={() => setBlockAsk("unblock")}>Deblochează agenția</DropdownMenuItem> : null}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+          </div>
         </DialogHeader>
         {data ? (
           <div className="space-y-4">
@@ -794,7 +847,10 @@ function ThreadDialog({ id, onClose }: { id: string | null; onClose: () => void 
               )}
             </div>
 
-            <div data-bottom-save-bar className="space-y-2 bg-card max-sm:sticky max-sm:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-sm:z-10 max-sm:pt-2">
+            {moderation?.notice ? (
+              <p role="status" className="rounded-xl border border-border bg-muted p-3 text-sm text-foreground">{moderation.notice}</p>
+            ) : null}
+            <div data-bottom-save-bar hidden={moderation?.blocked === true} className="space-y-2 bg-card max-sm:sticky max-sm:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-sm:z-10 max-sm:pt-2">
               <Label htmlFor="collab-reply">Mesaj nou</Label>
               <Textarea
                 id="collab-reply"
@@ -812,11 +868,64 @@ function ThreadDialog({ id, onClose }: { id: string | null; onClose: () => void 
           <Button variant="outline" onClick={onClose}>
             Închide
           </Button>
-          <Button onClick={() => post.mutate()} disabled={post.isPending || !body.trim()}>
-            <Send className="size-4" /> Trimite mesajul
-          </Button>
+          {moderation?.blocked ? null : (
+            <Button onClick={() => post.mutate()} disabled={post.isPending || !body.trim()}>
+              <Send className="size-4" /> Trimite mesajul
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
+
+      <Dialog open={reporting} onOpenChange={(open) => (!open ? setReporting(false) : undefined)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Raportează propunerea</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Raportarea ajunge la echipa Habitoo ca tichet, cu motivul ales și legătura spre această propunere. {moderation?.agencyName ?? "Cealaltă agenție"} nu este anunțată.
+            </p>
+            <div className="space-y-2">
+              <Label htmlFor="collab-report-reason">Motiv</Label>
+              <Select value={reason} onValueChange={setReason}>
+                <SelectTrigger id="collab-report-reason"><SelectValue placeholder="Alege motivul" /></SelectTrigger>
+                <SelectContent>
+                  {COLLAB_REPORT_REASONS.map((r) => (
+                    <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="collab-report-details">Detalii (opțional)</Label>
+              <Textarea id="collab-report-details" rows={4} maxLength={COLLAB_REPORT_DETAILS_MAX} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Ce s-a întâmplat?" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReporting(false)}>Renunță</Button>
+            <Button onClick={() => sendReport.mutate()} disabled={!reason || sendReport.isPending}>Trimite raportarea</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={blockAsk !== null} onOpenChange={(open) => (!open ? setBlockAsk(null) : undefined)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{blockAsk === "unblock" ? `Deblochezi ${moderation?.agencyName ?? "agenția"}?` : `Blochezi ${moderation?.agencyName ?? "agenția"}?`}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {blockAsk === "unblock"
+                ? "Cele două agenții își vor vedea din nou ofertele și vor putea trimite propuneri și mesaje noi."
+                : "Propunerile și mesajele noi dintre cele două agenții se opresc, în ambele sensuri, iar ofertele nu se mai văd de la una la cealaltă. Istoricul rămâne vizibil. Poți debloca agenția oricând din acest meniu."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Renunță</AlertDialogCancel>
+            <AlertDialogAction disabled={block.isPending} onClick={(event) => { event.preventDefault(); block.mutate(blockAsk === "block"); }}>
+              {blockAsk === "unblock" ? "Deblochează agenția" : "Blochează agenția"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

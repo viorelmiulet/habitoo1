@@ -2504,6 +2504,62 @@ export type Database = {
         }
         Relationships: []
       }
+      collaboration_blocks: {
+        Row: {
+          blocked_organization_id: string
+          blocker_organization_id: string
+          created_at: string
+          created_by: string
+          id: string
+          proposal_id: string | null
+          removed_at: string | null
+          removed_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_organization_id: string
+          blocker_organization_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          proposal_id?: string | null
+          removed_at?: string | null
+          removed_by?: string | null
+        }
+        Update: {
+          blocked_organization_id?: string
+          blocker_organization_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          proposal_id?: string | null
+          removed_at?: string | null
+          removed_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collaboration_blocks_blocked_organization_id_fkey"
+            columns: ["blocked_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collaboration_blocks_blocker_organization_id_fkey"
+            columns: ["blocker_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collaboration_blocks_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "collaboration_proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       collaboration_import_images: {
         Row: {
           alt: string | null
@@ -17323,6 +17379,14 @@ export type Database = {
       collaboration_auto_activate: {
         Args: { _actor: string; _org: string; _source: string }
         Returns: number
+      }
+      collaboration_block_set: {
+        Args: { _blocked: boolean; _proposal_id: string }
+        Returns: Json
+      }
+      collaboration_blocked_between: {
+        Args: { _a: string; _b: string }
+        Returns: boolean
       }
       collaboration_import_image_done: {
         Args: { _image_id: string }

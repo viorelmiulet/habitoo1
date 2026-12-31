@@ -178,6 +178,7 @@ export default function RootLayout() {
                         <Stack.Screen name="collaboration/offer/[id]" options={{ title: "Ofertă" }} />
                         <Stack.Screen name="collaboration/propose" options={{ title: "Propune unui client" }} />
                         <Stack.Screen name="collaboration/proposal/[id]" options={{ title: "Propunere" }} />
+                        <Stack.Screen name="collaboration/moderation" options={{ title: "Raportează sau blochează" }} />
                         <Stack.Screen name="acp/index" options={{ title: "ACP" }} />
                         <Stack.Screen name="acp/new" options={{ title: "Analiză nouă" }} />
                         <Stack.Screen name="acp/[id]" options={{ title: "Analiză" }} />

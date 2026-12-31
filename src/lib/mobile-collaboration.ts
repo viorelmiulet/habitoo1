@@ -1,6 +1,6 @@
 // Colaborare pe telefon — partea fără server: ce primește aplicația din răspunsurile funcțiilor site-ului.
 // Fiecare formă numește câmpurile pe rând: un câmp nou al site-ului nu ajunge pe telefon până nu e adăugat aici.
-import { COLLAB_STATUSES, COLLAB_STATUS_LABELS, collaborationFiltersSchema, type CollaborationFilters, type CollaborationOffer, type CollaborationProposal, type CollaborationProposalDetail, type CollaborationProposalStatus } from "@/lib/collaboration";
+import { COLLAB_REPORT_DETAILS_MAX, COLLAB_REPORT_REASONS, COLLAB_STATUSES, COLLAB_STATUS_LABELS, collaborationFiltersSchema, type CollaborationFilters, type CollaborationOffer, type CollaborationProposal, type CollaborationProposalDetail, type CollaborationProposalStatus } from "@/lib/collaboration";
 import type { CollaborationImportResult, CollaborationImportState } from "@/lib/collaboration-import";
 import { propertyTypeLabels, transactionLabels } from "@/lib/labels";
 import { PARTNER_OFFERS_PAGE_SIZE, nextPartnerOfferOffset } from "@/lib/partner-offers";
@@ -183,6 +183,7 @@ export function toMobileCollabThread(d: CollaborationProposalDetail) {
     messages: d.messages.map((m) => ({ id: m.id, body: m.body, createdAt: iso(m.createdAt), senderName: m.senderName, agencyName: m.agencyName, mine: m.mine })),
     canChangeStatus: d.canChangeStatus,
     statuses: COLLAB_STATUSES.map((value) => ({ value, label: COLLAB_STATUS_LABELS[value] })),
+    moderation: { ...d.moderation, reasons: COLLAB_REPORT_REASONS.map(({ value, label }) => ({ value, label })), detailsMax: COLLAB_REPORT_DETAILS_MAX },
   };
 }
 

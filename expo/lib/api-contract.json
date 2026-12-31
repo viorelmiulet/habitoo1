@@ -10009,6 +10009,69 @@
               ],
               "additionalProperties": false
             }
+          },
+          "moderation": {
+            "type": "object",
+            "properties": {
+              "blocked": {
+                "type": "boolean"
+              },
+              "blockedByMyAgency": {
+                "type": "boolean"
+              },
+              "canBlock": {
+                "type": "boolean"
+              },
+              "canUnblock": {
+                "type": "boolean"
+              },
+              "agencyName": {
+                "type": "string"
+              },
+              "notice": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "detailsMax": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "blocked",
+              "blockedByMyAgency",
+              "canBlock",
+              "canUnblock",
+              "agencyName",
+              "notice",
+              "reasons",
+              "detailsMax"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -25966,6 +26029,69 @@
               ],
               "additionalProperties": false
             }
+          },
+          "moderation": {
+            "type": "object",
+            "properties": {
+              "blocked": {
+                "type": "boolean"
+              },
+              "blockedByMyAgency": {
+                "type": "boolean"
+              },
+              "canBlock": {
+                "type": "boolean"
+              },
+              "canUnblock": {
+                "type": "boolean"
+              },
+              "agencyName": {
+                "type": "string"
+              },
+              "notice": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "detailsMax": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "blocked",
+              "blockedByMyAgency",
+              "canBlock",
+              "canUnblock",
+              "agencyName",
+              "notice",
+              "reasons",
+              "detailsMax"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -27386,6 +27512,67 @@
         },
         "required": [
           "ticket",
+          "message",
+          "repeated"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "reportMobileCollaborationProposal",
+      "method": "POST",
+      "path": "/api/public/mobile/collaboration/proposals/$id/report",
+      "file": "src/routes/api/public/mobile/collaboration.proposals.$id.report.ts",
+      "summary": "Raportează propunerea echipei Habitoo, ca tichet cu motivul ales și legătura spre propunere. Aceeași cheie trimisă de două ori deschide un singur tichet.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id",
+          "reason",
+          "requestId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ticketId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "message": {
+            "type": "string"
+          },
+          "repeated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ticketId",
           "message",
           "repeated"
         ],
@@ -29906,6 +30093,324 @@
       }
     },
     {
+      "name": "setMobileCollaborationBlock",
+      "method": "POST",
+      "path": "/api/public/mobile/collaboration/proposals/$id/block",
+      "file": "src/routes/api/public/mobile/collaboration.proposals.$id.block.ts",
+      "summary": "Blochează sau deblochează cealaltă agenție a propunerii (numai administratorul agenției); întoarce discuția la zi.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "blocked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "blocked"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "propertyTitle": {
+            "type": "string"
+          },
+          "propertyCity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "propertyPrice": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "propertyCurrency": {
+            "type": "string"
+          },
+          "commissionPercent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "viewing",
+              "declined",
+              "closed"
+            ]
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "statusTone": {
+            "type": "string",
+            "enum": [
+              "info",
+              "success",
+              "primary",
+              "danger",
+              "neutral"
+            ]
+          },
+          "clientLabel": {
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          },
+          "ownerAgencyName": {
+            "type": "string"
+          },
+          "requesterAgencyName": {
+            "type": "string"
+          },
+          "requesterAgentName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "outgoing",
+              "incoming"
+            ]
+          },
+          "messageCount": {
+            "type": "number"
+          },
+          "photoUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "body": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                },
+                "senderName": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "agencyName": {
+                  "type": "string"
+                },
+                "mine": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "body",
+                "createdAt",
+                "senderName",
+                "agencyName",
+                "mine"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "canChangeStatus": {
+            "type": "boolean"
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "accepted",
+                    "viewing",
+                    "declined",
+                    "closed"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "moderation": {
+            "type": "object",
+            "properties": {
+              "blocked": {
+                "type": "boolean"
+              },
+              "blockedByMyAgency": {
+                "type": "boolean"
+              },
+              "canBlock": {
+                "type": "boolean"
+              },
+              "canUnblock": {
+                "type": "boolean"
+              },
+              "agencyName": {
+                "type": "string"
+              },
+              "notice": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "detailsMax": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "blocked",
+              "blockedByMyAgency",
+              "canBlock",
+              "canUnblock",
+              "agencyName",
+              "notice",
+              "reasons",
+              "detailsMax"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "propertyTitle",
+          "propertyCity",
+          "propertyPrice",
+          "propertyCurrency",
+          "commissionPercent",
+          "status",
+          "statusLabel",
+          "statusTone",
+          "clientLabel",
+          "message",
+          "createdAt",
+          "updatedAt",
+          "ownerAgencyName",
+          "requesterAgencyName",
+          "requesterAgentName",
+          "direction",
+          "messageCount",
+          "photoUrl",
+          "messages",
+          "canChangeStatus",
+          "statuses"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "setMobileCollaborationProposalStatus",
       "method": "POST",
       "path": "/api/public/mobile/collaboration/proposals/$id/status",
@@ -30138,6 +30643,69 @@
               ],
               "additionalProperties": false
             }
+          },
+          "moderation": {
+            "type": "object",
+            "properties": {
+              "blocked": {
+                "type": "boolean"
+              },
+              "blockedByMyAgency": {
+                "type": "boolean"
+              },
+              "canBlock": {
+                "type": "boolean"
+              },
+              "canUnblock": {
+                "type": "boolean"
+              },
+              "agencyName": {
+                "type": "string"
+              },
+              "notice": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "detailsMax": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "blocked",
+              "blockedByMyAgency",
+              "canBlock",
+              "canUnblock",
+              "agencyName",
+              "notice",
+              "reasons",
+              "detailsMax"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -33989,12 +34557,12 @@
     "src/lib/api-schemas/mobile-habi-tour.ts": "sha256:269409d0efb6663e6316842212eefd566811de0f90699ae78c79fa6c54f01dff",
     "src/lib/api-schemas/mobile-platform-admin.ts": "sha256:4deff4cfce2c55e1fbb6955fdf4eaa93ce9340a70f35fede36a4346337683000",
     "src/lib/api-schemas/mobile-platform.ts": "sha256:0e78f995e4375c99ea878066e2e4dc5e2e796f5edea95fb6b51bc6e13c4c7caf",
-    "src/lib/api-schemas/mobile.ts": "sha256:d9080f202b4ff1d0cd0482cc51e9da6bb9d4f5e6b810c51ab152398ec1bd502d",
+    "src/lib/api-schemas/mobile.ts": "sha256:42577d81b66b333576ad14c5e11087060d2f7f4e7c3b7910ebce4527c2be6acb",
     "src/lib/blog-share-image.ts": "sha256:ba228ccb5fe9f758e7f44485b107fbf08d0ccfe5d3774abec54b9134a6d1185b",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
     "src/lib/collaboration-import.server.ts": "sha256:655ec803f6a845275a313363a071b3b9d0968bb71892fd56675f27173228db78",
     "src/lib/collaboration-import.ts": "sha256:09eb42365f2677f54ec1f55d8ac2efa26b8509b346fdd7315422d4d55ffee6a6",
-    "src/lib/collaboration.functions.ts": "sha256:187457b79f65cde904d0a774c7b6adc26a08cb85c7039018a341f72d8fdf289b",
+    "src/lib/collaboration.functions.ts": "sha256:a50764a996919bff0fd7835a6f6266ccbc92fae31304fc50299a2d2e76eae8e7",
     "src/lib/collector/engine.server.ts": "sha256:f63ca9024b0d08bc7f4375ef987b5f9d2847e38696ce0d809863f08738ad3063",
     "src/lib/commissions-rates.server.ts": "sha256:00cbf4cd6f43d66d096334e258d5b92dcda4a120ca279a3eb2ce6670e7eb1d55",
     "src/lib/company-lookup.ts": "sha256:362ce7749ce407fed71932742b9b66d3adf5470d0b1dde3eb3a556bed1a2e8da",
@@ -34070,7 +34638,7 @@
     "src/lib/mobile-api.ts": "sha256:ee3958eef8a6ca99b955e7533d4812aa3bca7f0761d8ef15b4ae5b3ba3d14dc0",
     "src/lib/mobile-argus.server.ts": "sha256:ddff192a5c09381c2f72c4126edcc18e1cc3cbb4055aad85305f6233ec4f7ebc",
     "src/lib/mobile-autofill.ts": "sha256:e5f775d14cf61c91320d445babc19baeb1a675e7dc446df0dfd8df10f2ef993a",
-    "src/lib/mobile-collaboration.server.ts": "sha256:10686483ed92b4895e3fc12662463bfbd43bec358595a2772cf91810b9e19cd5",
+    "src/lib/mobile-collaboration.server.ts": "sha256:718f9410696d9ce2ba2a0995e5867bbb34b41a6c0147878dc1267272e66b2bed",
     "src/lib/mobile-contact-delete.server.ts": "sha256:6cc0c5da467204fb880ebaf3b2c6df5fa4f5fa6b239673f6695bb5ff7ecfcbaf",
     "src/lib/mobile-contract-new.server.ts": "sha256:4f7c09e08523f4168c04b2cb0384f379105fbb59795e623ab4ba2521d7bd9f66",
     "src/lib/mobile-contracts.server.ts": "sha256:3bb9bb7f107797f24ad8dacc7e7e2f1461e353c4da0cba45ec2f7dd0ed4e82b1",
@@ -34386,7 +34954,9 @@
     "src/routes/api/public/mobile/collaboration.offers.$id.import.ts": "sha256:edf9c496451e313e092411b64f6fae74da9d9ae6d0950989b0085b8bc5c5ae45",
     "src/routes/api/public/mobile/collaboration.offers.$id.ts": "sha256:b76c630fd96d01cecc53c6017568bef7f6bee4604e4c00b6f9e022346fdc4379",
     "src/routes/api/public/mobile/collaboration.offers.ts": "sha256:b479efec7c14b2a2103e4f53084870be84e31717ed55500ffab791bb868dc08d",
+    "src/routes/api/public/mobile/collaboration.proposals.$id.block.ts": "sha256:6b3513be53d7efa7f516ff87217ad3825af39abdd54389b544558be4590bf442",
     "src/routes/api/public/mobile/collaboration.proposals.$id.messages.ts": "sha256:08c9edeed4a84115367abd3fc4f115497ee3ed7a04861944f1881b6563ddf706",
+    "src/routes/api/public/mobile/collaboration.proposals.$id.report.ts": "sha256:763988da6fcdf782ef0ae436955c36a5a7de74ba1166066a6e93f7e814f6e0ac",
     "src/routes/api/public/mobile/collaboration.proposals.$id.status.ts": "sha256:039f1504e592d9bdbaa5782089280b3e56d88b9b119e492cdc45b205899bb356",
     "src/routes/api/public/mobile/collaboration.proposals.$id.ts": "sha256:03d2ae925d90660d89804fb5e14418c56f63f6726474686a7f2ef112ddffeece",
     "src/routes/api/public/mobile/collaboration.proposals.ts": "sha256:f59e413ab322c5d41ff5603a071b90740639cdf9f0b5b3137ee1d24e65ceced5",
