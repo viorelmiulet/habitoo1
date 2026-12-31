@@ -36,7 +36,6 @@ import {
   developmentPortalPlan,
   developmentRows,
   developmentSentence,
-  publishedPortalCounts,
   toMobileAllocation,
   toMobileDevelopment,
   toMobileDevelopmentPortals,
@@ -179,7 +178,7 @@ export async function mobileDevelopmentSave(db: Db, userId: string, id: string, 
 
 export async function mobileDevelopmentUnits(db: Db, userId: string, id: string, offset = 0) {
   await assertMobileOrgActive(userId);
-  await open(db, id);
+  const { row: development } = await open(db, id);
   const { data, error, count } = await db
     .from("properties")
     .select(UNIT_COLUMNS, { count: "exact" })
@@ -191,14 +190,15 @@ export async function mobileDevelopmentUnits(db: Db, userId: string, id: string,
   if (error) throw error;
   const rows = (data ?? []) as unknown as UnitRow[];
   const ids = rows.map((row) => row.id);
-  const [publications, covers] = await Promise.all([
-    ids.length ? db.from("portal_publications").select("property_id,portal_key,enabled,status").in("property_id", ids) : { data: [] },
+  // MP2: aceeași funcție ca tabelul de unități de pe site; la o citire eșuată textul este „–”, nu „Nepublicat”.
+  const { loadUnitPublishedPortals } = await import("@/lib/developments/unit-portals.server");
+  const [published, covers] = await Promise.all([
+    loadUnitPublishedPortals(db, development.organization_id, ids).catch(() => null),
     coverPhotos(db, ids),
   ]);
-  const published = publishedPortalCounts(publications.data ?? []);
   const total = count ?? rows.length;
   return {
-    units: rows.map((row) => toMobileUnit(row, published.get(row.id) ?? 0, covers.get(row.id) ?? null)),
+    units: rows.map((row) => toMobileUnit(row, published ? (published.get(row.id)?.length ?? 0) : null, covers.get(row.id) ?? null)),
     total,
     nextOffset: offset + rows.length < total && rows.length > 0 ? offset + rows.length : null,
   };

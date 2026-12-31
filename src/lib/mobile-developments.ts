@@ -197,7 +197,8 @@ export type UnitRow = {
 export const UNIT_COLUMNS =
   "id,title,reference,rooms,usable_surface,surface,floor,sale_price,rent_price,price,sale_currency,rent_currency,currency,status,development_withdrawn_at,cloned_from_property_id,created_at" as const;
 
-export function toMobileUnit(row: UnitRow, publishedPortals: number, photoUrl: string | null) {
+/** `publishedPortals` null = numărul nu a putut fi citit: textul este „–”, în afară de o unitate retrasă. */
+export function toMobileUnit(row: UnitRow, publishedPortals: number | null, photoUrl: string | null) {
   const surface = row.usable_surface ?? row.surface;
   const price = row.sale_price ?? row.rent_price ?? row.price;
   const facts = [
@@ -212,22 +213,10 @@ export function toMobileUnit(row: UnitRow, publishedPortals: number, photoUrl: s
     facts: facts || null,
     price: price == null ? null : `${amount(price)} ${row.sale_currency ?? row.rent_currency ?? row.currency ?? ""}`.trim(),
     statusLabel: propertyStatusLabels[row.status] ?? row.status,
-    publication: unitPublicationLabel(row.development_withdrawn_at, publishedPortals),
+    publication: publishedPortals === null && !row.development_withdrawn_at ? "–" : unitPublicationLabel(row.development_withdrawn_at, publishedPortals ?? 0),
     copy: Boolean(row.cloned_from_property_id),
     photoUrl,
   };
-}
-
-/** Pe câte portaluri e publicată fiecare unitate: aceeași numărătoare ca tabelul de pe site. */
-export function publishedPortalCounts(rows: readonly { property_id: string; portal_key: string; enabled: boolean; status: string }[]): Map<string, number> {
-  const sets = new Map<string, Set<string>>();
-  for (const row of rows) {
-    if (!row.enabled || !["published", "in_feed"].includes(row.status)) continue;
-    const set = sets.get(row.property_id) ?? new Set<string>();
-    set.add(row.portal_key);
-    sets.set(row.property_id, set);
-  }
-  return new Map([...sets].map(([id, set]) => [id, set.size]));
 }
 
 // ---------- lucrul din fundal ----------

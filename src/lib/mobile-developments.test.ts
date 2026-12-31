@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 type Row = Record<string, unknown>;
 const mocks = vi.hoisted(() => ({
   active: vi.fn(), tables: {} as Record<string, Record<string, unknown>[]>, rpc: vi.fn(),
-  selections: vi.fn(), states: vi.fn(), setSelections: vi.fn(), resume: vi.fn(), resync: vi.fn(), storia: vi.fn(), actor: vi.fn(),
+  selections: vi.fn(), states: vi.fn(), setSelections: vi.fn(), resume: vi.fn(), resync: vi.fn(), storia: vi.fn(), actor: vi.fn(), unitPortals: vi.fn(),
 }));
 vi.mock("@/lib/org-access.server", () => ({ assertOrgActive: mocks.active }));
 vi.mock("@/lib/developments/portal-cores.server", () => ({
@@ -14,6 +14,8 @@ vi.mock("@/lib/developments/portal-cores.server", () => ({
   setDevelopmentPortalSelectionsCore: mocks.setSelections, resumeDevelopmentPortalUnitsCore: mocks.resume,
 }));
 vi.mock("@/lib/developments/resync.server", () => ({ resyncDevelopmentsCore: mocks.resync }));
+// MP2: numărul de portaluri al unităților vine din funcția comună cu site-ul; regula ei are testul ei (`developments/unit-portals.test.ts`).
+vi.mock("@/lib/developments/unit-portals.server", () => ({ loadUnitPublishedPortals: mocks.unitPortals }));
 vi.mock("@/lib/portals/storia/development-publishing.server", () => ({ getDevelopmentPublishingCore: mocks.storia }));
 vi.mock("@/lib/developments/development-permissions.server", () => ({ readActorDevelopmentPermissions: mocks.actor }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
@@ -120,6 +122,7 @@ beforeEach(() => {
   for (const mock of Object.values(mocks)) if (typeof mock === "function") (mock as ReturnType<typeof vi.fn>).mockReset();
   mocks.active.mockResolvedValue(undefined);
   mocks.rpc.mockReturnValue({ data: null, error: null });
+  mocks.unitPortals.mockImplementation(async () => new Map([[id(1001), ["Portal Unu Fictiv", "Portal Doi Fictiv"]]]));
   mocks.actor.mockImplementation(async (_db: unknown, userId: string) => ({ unrestricted: userId === U.admin, canCreate: userId === U.admin, allowedPortals: userId === U.admin ? null : [] }));
   mocks.selections.mockResolvedValue(selections());
   mocks.states.mockResolvedValue({ portals: [status("imobiliare")] });
@@ -142,10 +145,6 @@ beforeEach(() => {
       { id: id(501), development_id: D.park, storage_path: "ansambluri/parc-1.jpg", is_primary: true, position: 1 },
     ],
     property_images: [{ property_id: id(1001), storage_path: "unitati/u1.jpg", url: null, is_primary: true, is_floor_plan: false, position: 1 }],
-    portal_publications: [
-      { property_id: id(1001), portal_key: "imobiliare", enabled: true, status: "published" }, { property_id: id(1001), portal_key: "homezz", enabled: true, status: "in_feed" },
-      { property_id: id(1001), portal_key: "storia", enabled: true, status: "error" }, { property_id: id(1002), portal_key: "imobiliare", enabled: false, status: "published" },
-    ],
     profiles: [{ id: U.agent, full_name: "Agent Fictiv" }, { id: U.colleague, full_name: "Coleg Fictiv" }],
     development_clone_jobs: [],
   };
@@ -233,6 +232,13 @@ describe("fișa și unitățile", () => {
     expect(first.units[1]).toMatchObject({ publication: "Nepublicat", copy: false, photoUrl: null });
     expect(first.units[4]!.statusLabel).toBe("Rezervat");
     expect(first.units[5]!.publication).toBe("Retras de pe portaluri");
+    expect(mocks.unitPortals).toHaveBeenCalledTimes(1);
+    expect(mocks.unitPortals.mock.calls[0]!.slice(1)).toEqual([ORG.mine, first.units.map((unit) => unit.id)]);
+    // O citire eșuată nu arată „Nepublicat”: textul este „–”, iar unitatea retrasă își păstrează textul.
+    mocks.unitPortals.mockRejectedValueOnce(new Error("citire eșuată"));
+    const unread = await mobileDevelopmentUnits(as(U.agent), U.agent, D.park);
+    expect(unread.units[0]!.publication).toBe("–");
+    expect(unread.units[5]!.publication).toBe("Retras de pe portaluri");
     const second = await mobileDevelopmentUnits(as(U.agent), U.agent, D.park, 24);
     expect(second.units.map((u) => u.reference)).toEqual(["HB-1025", "HB-1026", "HB-1027", "HB-1028", "HB-1029", "HB-1030"]);
     expect(second.nextOffset).toBeNull();

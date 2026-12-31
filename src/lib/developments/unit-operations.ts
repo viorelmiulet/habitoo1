@@ -1,4 +1,5 @@
 import type { PortalDefinition } from '@/lib/portals/registry';
+import { countLabel } from './resync-view';
 
 export type UnitOperation = 'withdraw' | 'republish' | 'remove';
 export const UNIT_OPERATION_STARTED = 'Operația a pornit în fundal. Te anunțăm când se termină.';
@@ -6,7 +7,7 @@ export type UnitOperationItem = { index: number; propertyId: string; reference?:
 export type UnitOperationJob = { id: string; organization_id: string; requested_by: string; operation: UnitOperation; attempts: number; total: number };
 export type UnitOperationResult = { succeeded: UnitOperationItem[]; failed: (UnitOperationItem & { reason: string })[] };
 export function unitPublicationLabel(withdrawnAt: string | null, portalCount: number) {
-  return withdrawnAt ? 'Retras de pe portaluri' : portalCount > 0 ? `Publicat pe ${portalCount} portaluri` : 'Nepublicat';
+  return withdrawnAt ? 'Retras de pe portaluri' : portalCount > 0 ? `Publicat pe ${countLabel(portalCount, 'portal', 'portaluri')}` : 'Nepublicat';
 }
 export type UnitOperationDb = {
   step: (id: string) => Promise<UnitOperationItem | null>;

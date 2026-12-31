@@ -24,6 +24,20 @@ export async function getDevelopmentPortalSelectionsCore(context:Ctx,data:{id:st
  const listed=[...eligible,...selections.filter(s=>s.enabled&&DEVELOPMENT_PARENT_ONLY_PORTAL_IDS.has(s.portal_key)&&!eligible.includes(s.portal_key)).map(s=>s.portal_key)];
  return {portals:definitions.filter(p=>listed.includes(p.id)).map(p=>({id:p.id,name:p.display_name,parentOnly:DEVELOPMENT_PARENT_ONLY_PORTAL_IDS.has(p.id)})),selections,activeJobs:(openJobs??[]).map(withChanges),job:lastJob?withChanges(lastJob):null,allowedPortals:agentAllowedDevelopmentPortals(eligible,actor.allowedPortals)};
 }
+/** MP2: pe câte portaluri e publicată fiecare unitate cerută; numără numai unitățile pe care apelantul le vede în acest ansamblu. */
+export async function getDevelopmentUnitPortalCountsCore(context:Ctx,data:{id:string;unitIds:string[]}):Promise<{counts:Record<string,number>}>{
+ const {data:d,error}=await context.supabase.from('developments').select('id,organization_id').eq('id',data.id).single();if(error||!d)throw new Error('Ansamblu inaccesibil.');
+ if(data.unitIds.length===0)return {counts:{}};
+ const {readCompleteRows}=await import('@/lib/site-feed/complete-read.server');const {loadUnitPublishedPortals,UNIT_PORTALS_CHUNK}=await import('./unit-portals.server');
+ const visible:string[]=[];
+ for(let from=0;from<data.unitIds.length;from+=UNIT_PORTALS_CHUNK){
+  const chunk=data.unitIds.slice(from,from+UNIT_PORTALS_CHUNK);
+  const rows=await readCompleteRows((a,b)=>context.supabase.from('properties').select('id').eq('development_id',d.id).is('deleted_at',null).in('id',chunk).order('id').range(a,b));
+  visible.push(...rows.map(row=>row.id));
+ }
+ const published=await loadUnitPublishedPortals(context.supabase,d.organization_id,visible);
+ return {counts:Object.fromEntries([...published].map(([unitId,names])=>[unitId,names.length]))};
+}
 export async function getDevelopmentPortalStatesCore(context:Ctx,data:{id:string}){
  const {readDevelopmentPortalStates}=await import('./portal-status.server');
  const states=await readDevelopmentPortalStates(context.supabase,data.id);

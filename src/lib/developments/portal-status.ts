@@ -117,14 +117,20 @@ export function summarizeStoriaDevelopment(input: {
       : input.developmentStatus === 'error' ? 'error' : 'unpublished',
   };
   for (const id of input.unitIds) {
-    const unitStatuses = statuses.get(id) ?? [];
-    if (unitStatuses.includes('error')) {
+    const bucket = storiaUnitBucket(statuses.get(id) ?? []);
+    if (bucket === 'error') {
       result.errors += 1;
       result.unpublished -= 1;
-    } else if (unitStatuses.includes('published')) {
+    } else if (bucket === 'published') {
       result.published += 1;
       result.unpublished -= 1;
     }
   }
   return result;
+}
+
+/** Storia state of one unit from its investment rows (sale and rent): an error wins, then a published row. */
+export function storiaUnitBucket(statuses: readonly string[]): PortalFilterBucket {
+  if (statuses.includes('error')) return 'error';
+  return statuses.includes('published') ? 'published' : 'unpublished';
 }

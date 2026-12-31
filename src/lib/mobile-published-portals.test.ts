@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Row = Record<string, unknown>;
+const catalog = vi.hoisted(() => ({ dynamic: [] as unknown[] }));
 const state = vi.hoisted(() => ({ tables: {} as Record<string, Row[]>, reads: [] as string[], org: "org-mea" }));
 
 function from(table: string) {
@@ -31,6 +32,8 @@ function from(table: string) {
 }
 
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from: (table: string) => from(table) } }));
+// Operațiile telefonului nu primesc lista portalurilor adăugate din SuperAdmin de la `src/start.ts`: o încarcă singure.
+vi.mock("@/lib/dynamic-feed-portals.server", () => ({ dynamicRegistryDefinitions: async () => catalog.dynamic }));
 vi.mock("@/lib/site-feed/mapper", () => ({ isPropertyFeedEligible: (row: Row) => row["status"] === "active" }));
 
 import { API_CONTRACT } from "@/lib/api-route";
@@ -55,6 +58,7 @@ const api = (id: string, name: string): PortalDefinition => ({
   directions: ["habitoo_to_portal"], authentication: ["query_parameter"], capabilities: ["feed_pull"], configuration_schema: { fields: [] },
 } as PortalDefinition);
 const DYNAMIC = [api("api-publicat", "Portal API Fictiv"), api("api-respins", "Portal Respins Fictiv"), api("api-verificare", "Portal În Verificare Fictiv")];
+catalog.dynamic = DYNAMIC;
 
 const property = (id: string, organization_id: string, over: Row = {}): Row => ({
   id, organization_id, title: `Apartament fictiv ${id.slice(0, 2)}`, description: "", district: null, city: "Orașul Fictiv", address: null, street: null, street_number: null,
@@ -123,7 +127,10 @@ const operation = (route: unknown, name: string): Operation => {
   if (!found) throw new Error(`operația ${name} lipsește`);
   return found;
 };
+/** Ca o funcție de server a site-ului, unde lista completă este deja pusă. */
 const run = <T,>(work: () => Promise<T>) => withFeedDefinitions(DYNAMIC, work);
+/** Ca o operație a telefonului: fără nicio listă pusă dinainte. */
+const phone = <T,>(work: () => Promise<T>) => work();
 
 describe("regula comună", () => {
   it("un portal este publicat exact când grupa stării de pe site este „Publicate”", async () => {
@@ -160,26 +167,28 @@ describe("regula comună", () => {
       }
     });
     expect(await loadPublishedPortals(ORG, [])).toEqual(new Map());
+    // Fără lista pusă dinainte (telefon), portalul adăugat din SuperAdmin apare tot.
+    expect((await phone(() => loadPublishedPortals(ORG, [P1]))).get(P1)).toEqual(EXPECTED);
   });
 });
 
 describe("fișa proprietății pe telefon", () => {
   it("„Publicat pe” conține portalurile publicate ca pe site, cu numele de pe site", async () => {
-    const detail = (await run(() => operation(DetailRoute, "getMobileProperty").handler({ input: { id: P1 }, supabase: caller(), userId: "agent" }))) as { portals: string[] };
+    const detail = (await phone(() => operation(DetailRoute, "getMobileProperty").handler({ input: { id: P1 }, supabase: caller(), userId: "agent" }))) as { portals: string[] };
     expect(detail.portals).toEqual(EXPECTED);
     expect(new Set(detail.portals).size).toBe(detail.portals.length);
   });
 
   it("un anunț fără portaluri publicate are lista goală, iar al altei agenții nu se deschide", async () => {
-    const empty = (await run(() => operation(DetailRoute, "getMobileProperty").handler({ input: { id: P3 }, supabase: caller(), userId: "agent" }))) as { portals: string[] };
+    const empty = (await phone(() => operation(DetailRoute, "getMobileProperty").handler({ input: { id: P3 }, supabase: caller(), userId: "agent" }))) as { portals: string[] };
     expect(empty.portals).toEqual([]);
-    await expect(run(() => operation(DetailRoute, "getMobileProperty").handler({ input: { id: FOREIGN }, supabase: caller(), userId: "agent" }))).rejects.toBeTruthy();
+    await expect(phone(() => operation(DetailRoute, "getMobileProperty").handler({ input: { id: FOREIGN }, supabase: caller(), userId: "agent" }))).rejects.toBeTruthy();
   });
 });
 
 describe("lista de proprietăți pe telefon", () => {
   it("numărul de portaluri al fiecărui rând urmează aceeași regulă, dintr-un singur lot", async () => {
-    const page = (await run(() => operation(ListRoute, "listMobileProperties").handler({ input: {}, supabase: caller(), userId: "agent" }))) as { properties: { id: string; portalCount: number }[] };
+    const page = (await phone(() => operation(ListRoute, "listMobileProperties").handler({ input: {}, supabase: caller(), userId: "agent" }))) as { properties: { id: string; portalCount: number }[] };
     expect(Object.fromEntries(page.properties.map((row) => [row.id, row.portalCount]))).toEqual({ [P1]: EXPECTED.length, [P2]: 0, [P3]: 0 });
     expect(state.reads.filter((read) => read === "portal_publications")).toHaveLength(1);
     expect(state.reads.filter((read) => read === "partner_api_publications")).toHaveLength(1);
@@ -188,7 +197,7 @@ describe("lista de proprietăți pe telefon", () => {
   it("agenția demonstrativă rămâne izolată: vede numai anunțurile ei", async () => {
     state.org = "alta-agentie";
     state.tables["portal_connections"]?.push({ organization_id: "alta-agentie", portal: "homedirect", status: "connected", activated: true });
-    const page = (await run(() => operation(ListRoute, "listMobileProperties").handler({ input: {}, supabase: caller(), userId: "demo" }))) as { properties: { id: string; portalCount: number }[] };
+    const page = (await phone(() => operation(ListRoute, "listMobileProperties").handler({ input: {}, supabase: caller(), userId: "demo" }))) as { properties: { id: string; portalCount: number }[] };
     expect(page.properties.map((row) => [row.id, row.portalCount])).toEqual([[FOREIGN, 1]]);
   });
 });
