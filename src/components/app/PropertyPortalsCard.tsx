@@ -1,5 +1,5 @@
 import { sortPromotionPortals } from "@/lib/promotion-portal-order";
-import { portalCardState, portalNoSlots, portalNoSlotsMessage, portalSlotLine, portalTickLock } from "@/lib/portals/portal-tick";
+import { PORTAL_WITHDRAW_ON_PUBLISH, portalCardState, portalNoSlots, portalNoSlotsMessage, portalSlotLine, portalTickLock, portalWithdrawPending } from "@/lib/portals/portal-tick";
 import { publicationLabels } from "@/lib/partner-api/feedback";
 import { houseraUnitLinkedLabel, HOUSERA_DRAFT_SENTENCES, HOUSERA_PENDING_SENTENCE } from "@/lib/portals/housera/status-view";
 import { feedNotPickedSentence } from "@/lib/portals/feed-pickup";
@@ -38,6 +38,8 @@ import { ChevronDown, ExternalLink, Loader2 } from "lucide-react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HomezzPromotionsPanel } from "@/components/app/HomezzPromotionsPanel";
 import { useServerFn } from "@tanstack/react-start";
+import { useTickDraft } from "@/hooks/use-tick-draft";
+import { idleSentTicks } from "@/lib/portals/tick-draft";
 import { toast } from "@/components/ui/sonner";
 import { SuccessCheck, useSuccessMarks } from "@/components/motion";
 import { publishJobCelebrates } from "@/lib/portals/publish-success";
@@ -190,6 +192,11 @@ export const PropertyPortalsCard = forwardRef<
   }
 >(function PropertyPortalsCard({ organizationId, propertyId, assignedTo, onCompleteMissing, onOpenMedia, editing, onPublish, publishPending, showPortalJournal = false, draft = false, onSelectionChange }, ref) {
   const queryClient = useQueryClient();
+  // BF1: bifele schimbate de agent stau într-o ciornă pe proprietate; recitirea listei nu le șterge.
+  const tickScope = `${organizationId ?? ""}:${propertyId}`;
+  const ticks = useTickDraft<boolean>(tickScope);
+  const promos = useTickDraft<boolean>(tickScope);
+  const extras = useTickDraft<boolean | string>(tickScope);
   const loadMatrix = useServerFn(getPropertiesPortalMatrix);
   const isSuperadmin = useCurrentUser().data?.isSuperadmin === true;
   const enqueueFn = useServerFn(enqueuePortalPublishJobs);
@@ -336,35 +343,31 @@ export const PropertyPortalsCard = forwardRef<
   /** Rândul apare doar dacă agenția participă la rețeaua de colaborare. */
   const collabVisible = collabRow?.participating === true;
 
-  const [collabChecked, setCollabChecked] = useState<boolean | null>(null);
-  const [collabPercent, setCollabPercent] = useState("");
-  const [collabTerms, setCollabTerms] = useState("");
+  const collabServerPercent =
+    collabRow?.commissionPercent !== null && collabRow?.commissionPercent !== undefined ? String(collabRow.commissionPercent) : "";
+  const collabChecked = extras.value<boolean>("collab", collabRow?.enabled ?? false);
+  const collabPercent = extras.value<string>("collabPercent", collabServerPercent);
+  const collabTerms = extras.value<string>("collabTerms", collabRow?.terms ?? "");
   /** Detaliile (comision + condiții) stau închise implicit; săgeata le deschide. */
   const [collabDetailsOpen, setCollabDetailsOpen] = useState(false);
   useEffect(() => {
     setCollabDetailsOpen(false);
   }, [propertyId]);
 
+  const reconcileExtras = extras.reconcile;
   useEffect(() => {
     if (!collabRow) return;
-    setCollabChecked(collabRow.enabled);
-    setCollabPercent(
-      collabRow.commissionPercent !== null ? String(collabRow.commissionPercent) : "",
-    );
-    setCollabTerms(collabRow.terms ?? "");
-  }, [collabRow]);
+    reconcileExtras({ collab: collabRow.enabled, collabPercent: collabServerPercent, collabTerms: collabRow.terms ?? "" }, collab.dataUpdatedAt);
+  }, [collabRow, collabServerPercent, collab.dataUpdatedAt, extras.state, reconcileExtras]);
 
   /** Un anunț importat din Colaborare nu poate fi oferit mai departe: bifa e înlocuită de explicație. */
   const collabLocked = usePropertyCollaborationImport(propertyId, !draft).data?.imported === true;
-  const collabValue = collabLocked ? false : (collabChecked ?? collabRow?.enabled ?? false);
+  const collabValue = collabLocked ? false : collabChecked;
   const collabDirty =
     collabVisible && !collabLocked &&
     (collabValue !== (collabRow?.enabled ?? false) ||
       (collabValue &&
-        (collabPercent.trim() !==
-          (collabRow?.commissionPercent !== null && collabRow?.commissionPercent !== undefined
-            ? String(collabRow.commissionPercent)
-            : "") ||
+        (collabPercent.trim() !== collabServerPercent ||
           collabTerms.trim() !== (collabRow?.terms ?? ""))));
   /** Comision lipsă când e activă: eroarea de validare deschide automat detaliile. */
   const collabCommissionMissing =
@@ -396,11 +399,10 @@ export const PropertyPortalsCard = forwardRef<
     queryFn: () => loadFb({ data: { ...(organizationId ? { organizationId } : {}), propertyId } }),
     enabled: !draft,
   });
-  const [fbChecked, setFbChecked] = useState<boolean | null>(null);
   useEffect(() => {
-    if (fb.data) setFbChecked(fb.data.enabled);
-  }, [fb.data]);
-  const fbValue = fbChecked ?? fb.data?.enabled ?? false;
+    if (fb.data) reconcileExtras({ fb: fb.data.enabled }, fb.dataUpdatedAt);
+  }, [fb.data, fb.dataUpdatedAt, extras.state, reconcileExtras]);
+  const fbValue = extras.value<boolean>("fb", fb.data?.enabled ?? false);
   const fbDirty = fb.data !== undefined && fbValue !== fb.data.enabled;
   const fbState = facebookListingState(fbValue, fb.data?.reason ?? null);
   const canEditFacebookCatalog = fb.data?.canEdit === true;
@@ -413,17 +415,17 @@ export const PropertyPortalsCard = forwardRef<
     queryFn: () => loadSite({ data: { ...(organizationId ? { organizationId } : {}), propertyId } }),
     enabled: !draft,
   });
-  const [siteChecked, setSiteChecked] = useState<boolean | null>(null);
   useEffect(() => {
-    if (site.data) setSiteChecked(site.data.enabled);
-  }, [site.data]);
+    if (site.data) reconcileExtras({ site: site.data.enabled }, site.dataUpdatedAt);
+  }, [site.data, site.dataUpdatedAt, extras.state, reconcileExtras]);
   const siteVisible = site.data?.available === true;
-  const siteValue = siteChecked ?? site.data?.enabled ?? false;
+  const siteValue = extras.value<boolean>("site", site.data?.enabled ?? false);
   const siteDirty = siteVisible && site.data !== undefined && siteValue !== site.data.enabled;
   const siteLabel = siteVisible ? agencySiteRowLabel(site.data!.displayName) : AGENCY_SITE_LABEL;
 
-  const [checked, setChecked] = useState<Record<string, boolean>>({});
-  const [promotedChecked, setPromotedChecked] = useState<Record<string, boolean>>({});
+  /** Ciorna peste valorile trimise și neconfirmate; portalurile lipsă urmează serverul. */
+  const checked = ticks.view;
+  const promotedChecked = promos.view;
   /** Bife de promovare trimise direct: portal → valoarea dinainte (pentru revenire la eroare). */
   const promoToggles = useRef(new Map<string, boolean>());
   const imobiliareToggle = useRef<string | null>(null);
@@ -432,12 +434,15 @@ export const PropertyPortalsCard = forwardRef<
   const [imobiliareSendingId, setImobiliareSendingId] = useState<string | null>(null);
   const [imobiliareToggleErrors, setImobiliareToggleErrors] = useState<Record<string, string>>({});
 
+  // O recitire a listei aduce datele serverului, dar nu rescrie bifele agentului: iese din ciornă doar ce
+  // este deja la fel pe server, iar o valoare trimisă rămâne pe ecran până o confirmă lista.
+  const reconcileTicks = ticks.reconcile;
+  const reconcilePromos = promos.reconcile;
   useEffect(() => {
     if (cells.length === 0) return;
-    setChecked(Object.fromEntries(cells.map((c) => [c.portalId, c.selected])));
-    // O bifă „Promovat” aflată în trimitere își păstrează valoarea până la rezultatul portalului.
-    setPromotedChecked((prev) => Object.fromEntries(cells.map((c) => [c.portalId, promoToggles.current.has(c.portalId) ? prev[c.portalId] ?? c.promoted : c.promoted])));
-  }, [cells]);
+    reconcileTicks(Object.fromEntries(cells.map((c) => [c.portalId, c.selected])), matrix.dataUpdatedAt);
+    reconcilePromos(Object.fromEntries(cells.map((c) => [c.portalId, c.promoted])), matrix.dataUpdatedAt);
+  }, [cells, matrix.dataUpdatedAt, ticks.state, promos.state, reconcileTicks, reconcilePromos]);
 
   /** „Promovat” e valabil doar cât timp „Publicat” e bifat. */
   const promotedValue = (c: PropertyPortalCell) =>
@@ -552,6 +557,7 @@ export const PropertyPortalsCard = forwardRef<
 
   /** Joburi văzute active în această pagină: la finalizare, mesaj pe portal. */
   const watchedJobs = useRef(new Set<string>());
+  const dropSentPromos = promos.dropSent;
   // Doar prezentare: bifa de succes pe cardul portalului, la o publicare reușită.
   const publishedNow = useSuccessMarks();
   const markPublished = publishedNow.mark;
@@ -574,7 +580,7 @@ export const PropertyPortalsCard = forwardRef<
         promoToggles.current.delete(job.portalId);
         const failure = promotionToggleFailure(job, name);
         if (failure) {
-          setPromotedChecked((prev) => ({ ...prev, [job.portalId]: before }));
+          dropSentPromos([job.portalId]);
           setPromoErrors((prev) => ({ ...prev, [job.portalId]: failure }));
         }
       }
@@ -604,7 +610,20 @@ export const PropertyPortalsCard = forwardRef<
         queryKey: ["property-portal-journal", organizationId, propertyId],
       });
     }
-  }, [jobs.data, cells, queryClient, organizationId, propertyId]);
+  }, [jobs.data, cells, queryClient, organizationId, propertyId, dropSentPromos]);
+
+  // Operațiunea unui portal trimis s-a încheiat: lista se recitește, iar abia citirea nouă înlocuiește bifa trimisă.
+  const releaseTicks = ticks.release;
+  const releasePromos = promos.release;
+  useEffect(() => {
+    const idleTicks = idleSentTicks(ticks.state, jobs.dataUpdatedAt, activePortals);
+    const idlePromos = idleSentTicks(promos.state, jobs.dataUpdatedAt, activePortals);
+    if (idleTicks.length === 0 && idlePromos.length === 0) return;
+    const now = Date.now();
+    releaseTicks(idleTicks, now);
+    releasePromos(idlePromos, now);
+    void queryClient.invalidateQueries({ queryKey: ["property-portals-selection", organizationId, propertyId] });
+  }, [jobs.dataUpdatedAt, activePortals, ticks.state, promos.state, releaseTicks, releasePromos, queryClient, organizationId, propertyId]);
 
   /**
    * Înscrie câte un job pe server pentru fiecare portal și revine imediat.
@@ -631,6 +650,12 @@ export const PropertyPortalsCard = forwardRef<
           syncExisting: true,
         },
       });
+      // Portalurile acceptate ies din ciornă și rămân afișate până le confirmă lista; cele refuzate rămân în ciornă.
+      const accepted = new Set(out.results.filter((r) => r.queued).map((r) => r.portalId));
+      const sent = selections.filter((selection) => accepted.has(selection.portalId));
+      const now = Date.now();
+      ticks.accept(Object.fromEntries(sent.map((selection) => [selection.portalId, selection.enabled])), now);
+      promos.accept(Object.fromEntries(sent.flatMap((selection) => ("promoted" in selection && selection.promoted !== undefined ? [[selection.portalId, selection.promoted === true]] : []))), now);
       enqueueFailures.current = out.results.filter((r) => !r.queued).map((r) => ({ portalId: r.portalId, portalName: r.portalName, ok: false, message: r.message }));
       // Formularul de proprietate nouă afișează singur portalurile refuzate.
       if (!draft) for (const message of new Set(out.results.filter((r) => !r.queued && r.message).map((r) => r.message as string))) toast.error(message);
@@ -638,13 +663,14 @@ export const PropertyPortalsCard = forwardRef<
       return out.results.filter((r) => r.queued).length;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [checked, promotedChecked, imobiliareChanges, imobiliareMode, propertyId, organizationId, enqueueFn, queryClient, scheduleByPortal, draft],
+    [checked, promotedChecked, imobiliareChanges, imobiliareMode, propertyId, organizationId, enqueueFn, queryClient, scheduleByPortal, draft, ticks.accept, promos.accept],
   );
 
   /** „Promovat” pe un anunț deja publicat: se aplică sau se retrage imediat, cu o singură cerere și fără confirmare. */
   const togglePromotedNow = async (cell: PropertyPortalCell, next: boolean) => {
     const before = promotedValue(cell) === true;
-    setPromotedChecked((prev) => ({ ...prev, [cell.portalId]: next }));
+    // Valoarea trimisă rămâne pe ecran până la rezultatul portalului; `Infinity` = cererea e încă pe drum.
+    promos.accept({ [cell.portalId]: next }, Number.POSITIVE_INFINITY);
     setPromoErrors((prev) => ({ ...prev, [cell.portalId]: "" }));
     setPromoSending((prev) => ({ ...prev, [cell.portalId]: true }));
     promoToggles.current.set(cell.portalId, before);
@@ -654,9 +680,13 @@ export const PropertyPortalsCard = forwardRef<
     });
     if (!sent.queued) {
       promoToggles.current.delete(cell.portalId);
-      setPromotedChecked((prev) => ({ ...prev, [cell.portalId]: before }));
+      // Refuz: bifa revine la starea dinainte, cu mesajul dedesubt.
+      promos.dropSent([cell.portalId]);
       setPromoErrors((prev) => ({ ...prev, [cell.portalId]: sent.message }));
-    } else void queryClient.invalidateQueries({ queryKey: jobsKey });
+    } else {
+      promos.accept({ [cell.portalId]: next }, Date.now());
+      void queryClient.invalidateQueries({ queryKey: jobsKey });
+    }
     setPromoSending((prev) => ({ ...prev, [cell.portalId]: false }));
   };
 
@@ -686,6 +716,7 @@ export const PropertyPortalsCard = forwardRef<
     if (siteDirty) {
       try {
         await saveSite({ data: { ...(organizationId ? { organizationId } : {}), propertyId, enabled: siteValue } });
+        extras.accept({ site: siteValue }, Date.now(), true);
         results.push({ portalId: AGENCY_SITE_PORTAL_KEY, portalName: siteLabel, ok: true, message: `${siteLabel}: ${agencySiteStatusLabel(siteValue).toLowerCase()}` });
       } catch (e) {
         results.push({ portalId: AGENCY_SITE_PORTAL_KEY, portalName: siteLabel, ok: false, message: e instanceof Error ? e.message : `${siteLabel}: salvarea a eșuat.` });
@@ -698,6 +729,7 @@ export const PropertyPortalsCard = forwardRef<
         await saveFb({
           data: { ...(organizationId ? { organizationId } : {}), propertyId, enabled: fbValue },
         });
+        extras.accept({ fb: fbValue }, Date.now(), true);
         results.push({
           portalId: "facebook_catalog",
           portalName: "Catalog Facebook",
@@ -739,6 +771,7 @@ export const PropertyPortalsCard = forwardRef<
             terms: collabValue ? collabTerms.trim() || null : null,
           },
         });
+        extras.accept({ collab: collabValue, collabPercent, collabTerms }, Date.now(), true);
         results.push({
           portalId: "habitoo_collaboration",
           portalName: "Colaborare Habitoo",
@@ -786,6 +819,7 @@ export const PropertyPortalsCard = forwardRef<
     propertyId,
     saveCollab,
     queryClient,
+    extras.accept,
   ]);
 
   const selectedKey = toSync.map((c) => c.portalId).join(",");
@@ -894,7 +928,7 @@ export const PropertyPortalsCard = forwardRef<
                     disabled={!editing || !canManage || !canEditFacebookCatalog || fb.isLoading}
                     aria-label="Catalog Facebook"
                     className="pointer-events-auto mt-0.5 size-6 rounded-full disabled:opacity-40 [&_svg]:size-4"
-                    onCheckedChange={(next) => setFbChecked(next === true)}
+                    onCheckedChange={(next) => extras.set("fb", next === true)}
                   />
                 </div>
                 <div className="relative z-10 mt-3 min-w-0 pointer-events-none">
@@ -950,7 +984,7 @@ export const PropertyPortalsCard = forwardRef<
                       disabled={!editing || site.isLoading}
                       aria-label={siteLabel}
                       className="pointer-events-auto mt-0.5 size-6 rounded-full disabled:opacity-40 [&_svg]:size-4"
-                      onCheckedChange={(next) => setSiteChecked(next === true)}
+                      onCheckedChange={(next) => extras.set("site", next === true)}
                     />
                   </div>
                   <p className="relative z-10 mt-3 text-xs text-muted-foreground pointer-events-none">
@@ -996,7 +1030,7 @@ export const PropertyPortalsCard = forwardRef<
                       disabled={!editing || !canManage}
                       aria-label="Colaborare Habitoo"
                       className="pointer-events-auto mt-0.5 size-6 rounded-full disabled:opacity-40 [&_svg]:size-4"
-                      onCheckedChange={(next) => setCollabChecked(next === true)}
+                      onCheckedChange={(next) => extras.set("collab", next === true)}
                     />
                   </div>
                   <div className="relative z-10 mt-3 pointer-events-none">
@@ -1059,7 +1093,7 @@ export const PropertyPortalsCard = forwardRef<
                               : "Ex. 1.5"
                           }
                           value={collabPercent}
-                          onChange={(e) => setCollabPercent(e.target.value)}
+                          onChange={(e) => extras.set("collabPercent", e.target.value)}
                         />
                         {collabPercent.trim() === "" &&
                         collabRow?.defaultCommissionPercent !== null &&
@@ -1091,7 +1125,7 @@ export const PropertyPortalsCard = forwardRef<
                           disabled={!editing || !canManage}
                           placeholder="Ex. vizionări doar cu agentul proprietății"
                           value={collabTerms}
-                          onChange={(e) => setCollabTerms(e.target.value)}
+                          onChange={(e) => extras.set("collabTerms", e.target.value)}
                         />
                        </div>
                        </div>
@@ -1146,6 +1180,8 @@ export const PropertyPortalsCard = forwardRef<
                 ? "În curând"
                 : busy
                 ? "Se sincronizează…"
+                : portalWithdrawPending({ selected: cell.selected, value, state: cell.state })
+                ? PORTAL_WITHDRAW_ON_PUBLISH
                 : latestOperationFailed && cell.state !== "needs_packet" && !unconfirmed
                   ? "Eroare la ultima publicare"
                   : feedNotPicked
@@ -1189,8 +1225,8 @@ export const PropertyPortalsCard = forwardRef<
                           if (next === true && cell.availability === "available" && !cell.configured) {
                             toast.error(`${cell.portalName} nu este configurat. Configurează portalul în Setări.`);
                           }
-                          setChecked((prev) => ({ ...prev, [cell.portalId]: next === true }));
-                          if (next !== true) setPromotedChecked((prev) => ({ ...prev, [cell.portalId]: false }));
+                          ticks.set(cell.portalId, next === true);
+                          if (next !== true) promos.set(cell.portalId, false);
                         }}
                       /> : null}
                     </div>
@@ -1351,7 +1387,7 @@ export const PropertyPortalsCard = forwardRef<
                             });
                             const r = out.results.find((x) => x.portalId === cell.portalId);
                             if (!r?.queued) throw new Error(r?.message ?? `${cell.portalName}: publicarea nu a putut porni.`);
-                            setChecked((prev) => ({ ...prev, [cell.portalId]: true }));
+                            ticks.accept({ [cell.portalId]: true }, Date.now());
                           }}
                           onChanged={refreshSchedules}
                         />
@@ -1371,7 +1407,7 @@ export const PropertyPortalsCard = forwardRef<
                               onCheckedChange={(next) => {
                                 // Anunț deja publicat: bifat = aplicat, debifat = retras, imediat. Altfel pleacă odată cu publicarea.
                                 if (cell.selected && cell.state === "published") void togglePromotedNow(cell, next === true);
-                                else setPromotedChecked((prev) => ({ ...prev, [cell.portalId]: next === true }));
+                                else promos.set(cell.portalId, next === true);
                               }}
                             />
                             Promovat

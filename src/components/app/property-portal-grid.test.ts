@@ -16,7 +16,7 @@ describe("grila de publicare", () => {
 
   it("folosește aceleași selecții și blochează bifele în afara editării", () => {
     expect(view).toContain('checked={value}');
-    expect(view).toContain('setChecked((prev) => ({ ...prev, [cell.portalId]: next === true }))');
+    expect(view).toContain('ticks.set(cell.portalId, next === true);');
     // Regula bifei e comună cu aplicația de telefon (portal-tick.ts).
     expect(view).toContain('editing: editing === true,\n                  canManage,');
     expect(rule).toContain('if (!input.editing) return "read_only";');

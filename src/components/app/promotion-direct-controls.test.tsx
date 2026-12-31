@@ -88,7 +88,7 @@ describe("cardurile de promovare nu mai au ferestre de confirmare", () => {
   it("bifa „Promovat” pleacă imediat pe anunțurile publicate și revine la eroare", () => {
     const source = readFileSync("src/components/app/PropertyPortalsCard.tsx", "utf8");
     expect(source).toContain('if (cell.selected && cell.state === "published") void togglePromotedNow(cell, next === true);');
-    expect(source).toContain("setPromotedChecked((prev) => ({ ...prev, [cell.portalId]: before }));");
+    expect(source).toContain("promos.dropSent([cell.portalId]);");
     expect(source).toContain("data-portal-promoted-error={cell.portalId}");
     expect(source).toContain('if (typeof next === "boolean" && imobiliarePublished) void toggleImobiliarePromotionNow(id, next);');
   });

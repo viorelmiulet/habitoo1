@@ -85,6 +85,12 @@ export function portalTickLock(input: {
   return null;
 }
 
+/** BF1 — portal debifat de agent, încă publicat: retragerea pleacă abia la „Publică”. */
+export const PORTAL_WITHDRAW_ON_PUBLISH = "Se retrage la următoarea apăsare pe „Publică”.";
+export function portalWithdrawPending(input: { selected: boolean; value: boolean; state: PropertyPortalCell["state"] }): boolean {
+  return input.selected && !input.value && (input.state === "published" || input.state === "in_feed");
+}
+
 /** Starea cardului unui portal: ce celulă se arată, dacă e o problemă și eticheta cu culoarea ei. */
 export function portalCardState(input: {
   cell: PropertyPortalCell;
