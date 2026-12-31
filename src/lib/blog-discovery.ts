@@ -4,7 +4,7 @@ import type { BlogStatus } from "@/lib/blog";
 import { PLAN_KEYS, PLAN_NAMES_LIST, planLlmsLine } from "@/lib/marketing/plan-copy";
 import { marketSourceName } from "@/lib/market/sources";
 import { countPhrase, thousands } from "@/lib/ro-numbers";
-import { SITE_NAME, LEGAL_NAME, COMPANY_TAX_ID, COMPANY_REGISTER_ID, GOOGLE_PROFILE_URL, SOCIAL_CHANNELS } from "@/components/marketing/public-identity";
+import { SITE_NAME, LEGAL_NAME, COMPANY_TAX_ID, COMPANY_REGISTER_ID, SOCIAL_CHANNELS } from "@/components/marketing/public-identity";
 import { ANDROID_APP_URL } from "@/components/marketing/mobile-app-content";
 import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY } from "@/components/marketing/structured-data";
 import { contentModified, CONTENT_MODIFIED } from "@/lib/marketing/content-revisions";
@@ -181,7 +181,6 @@ ${prices}
 - Contact: ${CONTACT_EMAIL}, ${CONTACT_PHONE_DISPLAY}
 - Site: ${BLOG_SITE_URL}
 ${SOCIAL_CHANNELS.map((c) => `- ${c.name}: ${c.url}`).join("\n")}
-- Google: ${GOOGLE_PROFILE_URL}
 - Piață: România - agenții imobiliare și agenți imobiliari
 
 ## Blog

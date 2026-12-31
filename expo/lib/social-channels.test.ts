@@ -15,6 +15,7 @@ describe("SOC1 — canalele Habitoo pe telefon", () => {
       "https://www.facebook.com/profile.php?id=61594347749722",
       "https://www.instagram.com/habitoo.crm.ai/",
       "https://www.tiktok.com/@habitoo.crm.imobil",
+      "https://maps.app.goo.gl/jHxfZnVFjqM9ca5r8",
     ]);
   });
 });

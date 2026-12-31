@@ -17,7 +17,7 @@ const SAME_AS = [
   "https://www.facebook.com/profile.php?id=61594347749722",
   "https://www.instagram.com/habitoo.crm.ai/",
   "https://www.tiktok.com/@habitoo.crm.imobil",
-  "https://share.google/iZtYGwvM9YTQjM0VT",
+  "https://maps.app.goo.gl/jHxfZnVFjqM9ca5r8",
   "https://chromewebstore.google.com/detail/habitoo-catch/halmjojklfjnnmjojpeboeaopkabmlee",
   "https://play.google.com/store/apps/details?id=com.rork.habitoocrm",
 ];

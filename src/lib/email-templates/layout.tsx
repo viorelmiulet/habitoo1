@@ -45,7 +45,7 @@ interface EmailLayoutProps {
   social?: boolean;
 }
 
-/** Rândul discret „Facebook · Instagram · TikTok”: numai linkuri text, fără imagini sau urmărire. */
+/** Rândul discret „Facebook · Instagram · TikTok · Google”: numai linkuri text, fără imagini sau urmărire. */
 export const SocialLinksRow = () => (
   <Text style={socialRow}>
     {SOCIAL_CHANNELS.map((channel, i) => (

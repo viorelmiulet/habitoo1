@@ -22,9 +22,9 @@ Telefon / WhatsApp: [0767 941 512](tel:+40767941512)
 
 Email: [contact@habitoo.ro](mailto:contact@habitoo.ro)
 
-[Scrie-ne pe WhatsApp](https://wa.me/40767941512) [Habitoo pe Facebook](https://www.facebook.com/profile.php?id=61594347749722) [Habitoo pe Instagram](https://www.instagram.com/habitoo.crm.ai/) [Habitoo pe TikTok](https://www.tiktok.com/@habitoo.crm.imobil)
+[Scrie-ne pe WhatsApp](https://wa.me/40767941512) [Habitoo pe Facebook](https://www.facebook.com/profile.php?id=61594347749722) [Habitoo pe Instagram](https://www.instagram.com/habitoo.crm.ai/) [Habitoo pe TikTok](https://www.tiktok.com/@habitoo.crm.imobil) [Habitoo pe Google](https://maps.app.goo.gl/jHxfZnVFjqM9ca5r8)
 
-[Lasă-ne o recenzie pe Google](https://share.google/iZtYGwvM9YTQjM0VT)
+[Lasă-ne o recenzie pe Google](https://maps.app.goo.gl/jHxfZnVFjqM9ca5r8)
 
 ### Preferi să începi singur?
 
