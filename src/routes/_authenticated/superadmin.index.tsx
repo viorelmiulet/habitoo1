@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { PlatformHome } from "@/components/app/home/PlatformHome";
 import { QueryError } from "@/components/app/QueryError";
-import { getSuperadminDashboard } from "@/lib/superadmin-dashboard.functions";
+import { getSuperadminDashboard, getSuperadminPortalCounts } from "@/lib/superadmin-dashboard.functions";
 import { appHead } from "@/components/app/app-head";
 import { AgenciesCard } from "@/components/app/SuperadminAgenciesCard";
 import { PortalsSection } from "@/components/app/SuperadminPortalsSection";
@@ -29,6 +29,12 @@ function SuperadminDashboard() {
     refetchOnWindowFocus: true,
     refetchOnMount: "always",
     staleTime: 15_000,
+  });
+  const loadCounts = useServerFn(getSuperadminPortalCounts);
+  const { data: portalCounts } = useQuery({
+    queryKey: ["superadmin", "dashboard", "portal-counts"],
+    queryFn: () => loadCounts({}),
+    staleTime: 60_000,
   });
 
 
@@ -53,7 +59,7 @@ function SuperadminDashboard() {
 
         <AgenciesCard rows={data?.agencies} loading={isLoading} />
 
-        <PortalsSection portals={data?.portals} todo={data?.todo} loading={isLoading} />
+        <PortalsSection portals={data?.portals} counts={portalCounts} todo={data?.todo} loading={isLoading} />
       </div>
     </div>
   );

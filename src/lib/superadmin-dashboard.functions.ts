@@ -14,7 +14,7 @@ import {
   type SuperadminTodo,
 } from "@/lib/superadmin-todo";
 import { AGENCY_ROW_LIMIT, buildAgencyRowsFrom, type AgencyRow } from "@/lib/superadmin-agencies";
-import { buildPortalCardsFrom, type PortalCard } from "@/lib/superadmin-portals";
+import { buildPortalCardsFrom, type PortalCard, type PortalPublishedFigure } from "@/lib/superadmin-portals";
 import { isActiveLogin, type SuperadminWeek } from "@/lib/superadmin-week";
 import { connectionFailureKind, portalHealth } from "@/lib/portal-connection-health";
 
@@ -47,4 +47,13 @@ export const getSuperadminDashboard = createServerFn({ method: "POST" })
     await assertSuperadmin(context as AuthContext);
     const { superadminDashboardCore } = await import("@/lib/superadmin-dashboard.server");
     return superadminDashboardCore();
+  });
+
+/** MP3: câte anunțuri sunt publicate pe fiecare portal, cu regula site-ului; citită separat de restul paginii. */
+export const getSuperadminPortalCounts = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<Record<string, PortalPublishedFigure>> => {
+    await assertSuperadmin(context as AuthContext);
+    const { superadminPortalCountsCore } = await import("@/lib/superadmin-portal-counts.server");
+    return superadminPortalCountsCore();
   });

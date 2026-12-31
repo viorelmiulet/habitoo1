@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { PortalLogo } from "@/components/app/PortalLogo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getPortalDefinition } from "@/lib/portals/registry";
-import { agenciesLabel, publishedLabel, type PortalCard } from "@/lib/superadmin-portals";
+import { agenciesLabel, publishedLabel, withPublishedCounts, type PortalCard, type PortalPublishedFigure } from "@/lib/superadmin-portals";
 import { connectionsLabel, portalHealthLabel, type PortalHealthState } from "@/lib/portal-connection-health";
 import type { SuperadminTodo } from "@/lib/superadmin-todo";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,9 @@ const stateCls: Record<PortalHealthState, string> = {
   integration: "bg-danger-tint text-destructive",
 };
 
-export function PortalsSection({ portals, todo, loading }: { portals: PortalCard[] | undefined; todo: SuperadminTodo | undefined; loading: boolean }) {
+export function PortalsSection({ portals: base, counts, todo, loading }: { portals: PortalCard[] | undefined; counts: Record<string, PortalPublishedFigure> | undefined; todo: SuperadminTodo | undefined; loading: boolean }) {
+  // Până sosește numărătoarea, sau dacă ea eșuează, cardurile arată „–” în locul numărului.
+  const portals = base && counts ? withPublishedCounts(base, counts) : base;
   return (
     <section className="min-w-0 rounded-[14px] border border-border bg-surface" data-testid="superadmin-portals">
       <header className="space-y-1 border-b border-border px-5 py-4">

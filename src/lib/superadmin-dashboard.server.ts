@@ -15,7 +15,7 @@ export async function superadminDashboardCore(): Promise<SuperadminDashboard> {
     buildTodo(admin, health),
     buildWeek(admin, lastLogin),
     buildAgencyRows(admin, lastLogin, health),
-    buildPortalCards(admin, health),
+    buildPortalCards(health),
   ]);
   return { todo, week, agencies, portals };
 }
@@ -243,10 +243,7 @@ async function buildAgencyRows(admin: Admin, lastLogin: Map<string, string | nul
 }
 
 /** Secțiunea „Portaluri”: câte un card pe portal cu conexiuni activate la agenții non-demo. */
-async function buildPortalCards(admin: Admin, health: ConnHealth[]): Promise<PortalCard[]> {
-  const { data: orgRows, error } = await admin.from("organizations").select("id,is_demo,review_demo");
-  if (error) throw new Error(`Interogările dashboardului au eșuat — organizații: ${error.message}`);
-  const demoIds = (orgRows ?? []).filter((o) => o.is_demo || o.review_demo).map((o) => o.id);
+function buildPortalCards(health: ConnHealth[]): PortalCard[] {
   const byPortal = new Map<string, { orgs: Set<string>; failing: Set<string>; config: Set<string> }>();
   for (const h of health) {
     const g = byPortal.get(h.portal) ?? { orgs: new Set<string>(), failing: new Set<string>(), config: new Set<string>() };
@@ -255,16 +252,10 @@ async function buildPortalCards(admin: Admin, health: ConnHealth[]): Promise<Por
     if (h.configMissing) g.config.add(h.organizationId);
     byPortal.set(h.portal, g);
   }
-  const head = { count: "exact" as const, head: true };
-  const counted = await Promise.all(
-    [...byPortal.entries()].map(async ([portal, g]) => {
-      let q = admin.from("portal_publications").select("id", head).eq("portal_key", portal).eq("enabled", true).eq("status", "synced");
-      if (demoIds.length) q = q.not("organization_id", "in", `(${demoIds.join(",")})`);
-      const { count, error: e } = await q;
-      if (e) throw new Error(`Interogările dashboardului au eșuat — publicări: ${e.message}`);
-      const failing = g.failing.size;
-      return { portal, agencies: g.orgs.size, published: count ?? 0, failingAgencies: failing, state: portalHealth(g.orgs.size, failing, false, g.config.size > 0) };
-    }),
-  );
+  // MP3: numărul de anunțuri publicate se citește separat (`superadminPortalCountsCore`), ca pagina să nu îl aștepte.
+  const counted = [...byPortal.entries()].map(([portal, g]) => {
+    const failing = g.failing.size;
+    return { portal, agencies: g.orgs.size, published: null, failingAgencies: failing, state: portalHealth(g.orgs.size, failing, false, g.config.size > 0) };
+  });
   return buildPortalCardsFrom(counted);
 }
