@@ -118,6 +118,8 @@ export async function readPropertyAgencySite(organizationId: string, propertyId:
 /** Scrie bifa, cu jurnalul ei; `inactive` când site-ul agenției nu este activ. */
 export async function writePropertyAgencySite(input: { organizationId: string; propertyId: string; enabled: boolean; actorId: string }): Promise<{ changed: boolean } | "inactive"> {
   const { admin, site } = await loadServer();
+  // IP4: anunțurile agenției demonstrative nu intră pe niciun site sau feed.
+  if (input.enabled) await (await import("@/lib/review-demo.server")).assertReviewDemoAllows(input.organizationId, "publish", admin);
   const row = await site.loadAgencySite(admin, input.organizationId);
   if (!row?.active) return "inactive";
   const { data: prop } = await admin

@@ -91,6 +91,8 @@ export async function facebookCatalogEditAllowed(scope: PublishingScope): Promis
 /** Scrie bifa, cu jurnalul ei; apelantul a verificat deja dreptul și accesul la anunț. */
 export async function writePropertyFacebookCatalog(input: { organizationId: string; propertyId: string; enabled: boolean; actorId: string }): Promise<void> {
   const { admin, optin } = await loadServer();
+  // IP4: anunțurile agenției demonstrative nu intră în niciun catalog.
+  if (input.enabled) await (await import("@/lib/review-demo.server")).assertReviewDemoAllows(input.organizationId, "publish", admin);
   const { data: prop } = await admin
     .from("properties")
     .select("id")

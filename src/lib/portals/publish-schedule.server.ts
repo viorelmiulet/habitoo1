@@ -77,6 +77,9 @@ export async function schedulePortalPublishCore(
 ): Promise<{ ok: true; id: string }> {
   const definition = getPortalDefinition(input.portalId);
   if (!definition) throw new Error("Portal necunoscut.");
+  // IP4: agenția demonstrativă nu programează publicări.
+  const { assertReviewDemoAllows } = await import("@/lib/review-demo.server");
+  await assertReviewDemoAllows(input.organizationId, "publish", admin);
   const name = portalDisplayName(definition.id as PortalId);
   if (!portalCanPublish(definition.id)) throw new Error(publishUnavailableMessage(definition.id));
   if (definition.status !== "available") throw new Error(`Integrarea ${name} nu este încă disponibilă.`);

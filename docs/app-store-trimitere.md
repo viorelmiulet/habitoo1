@@ -1,4 +1,4 @@
-# Trimiterea aplicației Habitoo în App Store (IP1, IP2, IP3)
+# Trimiterea aplicației Habitoo în App Store (IP1, IP2, IP3, IP4)
 
 Stare la 31 decembrie 2026 (IP3): aplicația **există** în App Store Connect cu identificatorul `ro.habitoo.crm`, iar prima versiune este în TestFlight; acești pași i-a făcut proprietarul din Lovable. Versiunea aceea a fost urcată cu numărul 1.0, pus de editor la încărcare; în proiect, `expo/app.json` are din nou **2.0.2**, la fel ca aplicația din Google Play, deci următoarea urcare pleacă cu 2.0.2. Din proiect nu s-a construit și nu s-a urcat nimic. Documentul spune ce se completează la fiecare pas. Din IP2 (31 decembrie 2026) aplicația cere acordul înainte de a trimite date la un AI extern și șterge contul din aplicație, fără tichet; versiunea din `expo/app.json` este 2.0.2. Locurile marcate `[DE COMPLETAT]` se completează de proprietar; aici nu se scriu parole.
 
@@ -49,15 +49,42 @@ Din IP2 politica de confidențialitate are secțiunile „Funcțiile cu intelige
 ## 5. App Review Information
 
 - Sign-in required: **Yes**
-- User name: `[DE COMPLETAT: emailul contului demo]`
+- User name: `contact+apple@habitoo.ro`
 - Password: `[DE COMPLETAT: parola contului demo — se scrie numai în App Store Connect]`
 - Contact: `[DE COMPLETAT: nume, telefon, email]`
 
-Contul demo trebuie să fie al unei agenții de probă cu date inventate (lead-uri, proprietăți, o vizionare în ziua verificării, un contract), cu abonament valabil pe toată durata verificării. Dacă abonamentul agenției demo expiră, verificatorul vede numai ecranul de blocare.
+### Contul demo (IP4, 31 decembrie 2026)
 
-Din IP2, „Șterge contul” chiar închide contul. De aceea:
-- contul demo trebuie să fie un **agent** al agenției demo, nu singurul ei administrator; altfel o ștergere de probă a verificatorului oprește toată agenția demo;
-- dacă verificatorul șterge contul demo, cererea apare în SuperAdmin → Utilizatori, la „Cereri de ștergere a contului”, și se anulează de acolo cu „Anulează cererea”; contul redevine activ imediat. Fără anulare, contul se șterge după 29 de zile;
+Contul `contact+apple@habitoo.ro` („Agent Demo”, rol agent) este în agenția de test „Test portal”, care are marcajul de **agenție demonstrativă**. Marcajul se vede în SuperAdmin → Agenții → „Test portal”, ca „Demo pentru verificare”. Regulile de mai jos țin de marcaj, nu de numele agenției. Agenția trebuie să aibă abonament valabil pe toată durata verificării; altfel verificatorul vede numai ecranul de blocare.
+
+Ce date are Agent Demo (toate inventate, scrise la 31 decembrie 2026):
+- 10 anunțuri din cele 99 ale agenției, trecute pe el (anunțuri fără nicio legătură cu un portal și nepublicate pe site);
+- 12 lead-uri în etape diferite (2 noi, 2 contactați, 2 calificați, 2 la vizionare, ofertă, negociere, câștigat, pierdut), 8 contacte, 5 cereri care se potrivesc cu anunțurile lui;
+- vizionări în fiecare zi, timp de 45 de zile de la data scrierii (una la 11:00 și, din două în două zile, una la 17:30), plus apeluri, întâlniri, sarcini, reveniri și notițe;
+- 2 contracte de închiriere: „Exemplu — Contract de închiriere, Str. Exemplului nr. 10” (în lucru) și „Exemplu — Contract de închiriere semnat, Str. Modelului nr. 20” (semnat, cu PDF).
+
+Cum se vede că sunt inventate: nume de tipul „Ioana Exemplu”, „Andrei Model”, „Maria Test”; adrese de e-mail `@example.com`; telefoane `+1 202 555 01xx` (interval rezervat, care nu aparține nimănui); fără CNP și fără acte; contractele au „Exemplu” în titlu, „(exemplu)” după fiecare nume și „(adresă de exemplu)” după fiecare adresă.
+
+Ce este oprit pentru agenția demonstrativă, de server, cu o propoziție clară în loc de eroare (și pe site, și în aplicația Android instalată):
+
+| Oprit | De ce |
+| --- | --- |
+| Publicarea, programarea și promovarea pe orice portal; activarea portalurilor și a feedurilor; postarea pe Facebook și Instagram | Anunțurile de probă nu trebuie să ajungă la public sau la un portal |
+| Colaborarea cu alte agenții: oferte, propuneri, mesaje, import, linkuri pentru colaboratori; chatul cu agenți din alte agenții | Verificatorul nu trebuie să poată scrie unor agenții reale |
+| E-mailurile, SMS-urile și mesajele WhatsApp către clienți: „Trimite oferta”, raportul către proprietar, WhatsApp din platformă, e-mailul cu contractul semnat | Nimic nu pleacă din greșeală către o persoană reală |
+| Pornirea semnării la distanță („Trimite la semnat”) | Linkurile de semnare ar pleca pe e-mail |
+
+Merg: „Semnează pe loc” (semnarea pe ecran), retragerea unui anunț de pe un portal, Habi și funcțiile cu AI (după acord), tichetele către echipa Habitoo și tot restul aplicației. Ofertele agenției nu apar altor agenții, iar anunțurile ei nu apar în niciun feed, în API-ul de partener sau pe o pagină publică de ofertă, oricare ar fi bifele salvate.
+
+Două limite de știut:
+- butoanele „WhatsApp” și de apel de pe telefon deschid aplicația WhatsApp sau telefonul verificatorului, nu trec prin server; de aceea contactele au numere care nu aparțin nimănui;
+- vizionările acoperă 45 de zile de la ultima refacere. Dacă verificarea întârzie, apasă „Refă datele demo” înainte de a trimite.
+
+„Refă datele demo” (SuperAdmin → Agenții → „Test portal” → „Date demo”) apare numai la agenția marcată și cere confirmare. Șterge și scrie din nou datele de mai sus, cu vizionări pe următoarele 45 de zile, reface documentul contractului semnat și anulează cererea de ștergere a contului, dacă există. Anunțurile agenției și ce a adăugat altcineva între timp rămân neatinse.
+
+Din IP2, „Șterge contul” chiar închide contul, și pentru Agent Demo, ca pentru orice agent. De aceea:
+- contul demo este un **agent** al agenției demo, nu singurul ei administrator; altfel o ștergere de probă a verificatorului ar opri toată agenția demo;
+- dacă verificatorul șterge contul demo, apasă „Refă datele demo”: cererea este anulată și contul poate intra din nou. Se poate anula și din SuperAdmin → Utilizatori, la „Cereri de ștergere a contului”. Fără anulare, contul se șterge după 29 de zile;
 - contul demo nu are dat acordul pentru AI: verificatorul trebuie să vadă ecranul de acord la prima funcție cu AI.
 
 ### Notes (în engleză, de lipit ca atare)
@@ -69,8 +96,22 @@ platform: agents use it to work with their existing agency account. The interfac
 SIGN IN
 Accounts are created by agencies on the Habitoo website and each agency adds its own agents. There
 is no sign-up in the app and nothing is sold in the app: no in-app purchases, no subscriptions and
-no links to payment pages. Please sign in with the demo account above. It belongs to a demo agency
-that holds only fictional leads, clients, properties and contracts.
+no links to payment pages. Please sign in with the demo account above.
+
+THE DEMO ACCOUNT
+The demo account is an agent of a demonstration agency. Its leads, clients, requests, viewings and
+contracts are fictional and are marked as such: names like "Ioana Exemplu" ("exemplu" = example),
+e-mail addresses at example.com, phone numbers from the reserved +1 202 555 01xx range, no personal
+ID numbers. There is a viewing in the calendar every day, so the agenda is never empty.
+To keep this data away from real people, the server refuses the following for the demonstration
+agency and shows a clear message instead ("Aceasta este o agenție demonstrativă. ..."):
+- publishing, scheduling and promoting listings on external property portals;
+- collaboration with other agencies (offers, proposals, messages) and chat with their agents;
+- e-mails, SMS and WhatsApp messages sent to clients from the platform;
+- sending a contract for remote signature by e-mail.
+Everything else works as in a real agency, including signing a contract on screen ("Semnează pe
+loc"), the AI assistant "Habi" and the other AI functions (after the consent screen), adding and
+editing leads, clients, viewings, listings and contracts.
 
 WHAT TO TRY
 1. "Acasă" (Home): today's figures (new leads, viewings today, contracts to sign) and the grid of
@@ -81,8 +122,9 @@ WHAT TO TRY
 5. "Contracte" (Contracts) in the Home grid: open a contract and its PDF.
 6. "Habi" in the Home grid: the AI assistant. It answers from the agency's own data and only
    proposes actions; nothing is saved or sent until the user taps "Aprobă" (Approve).
-7. "Colaborare" (Collaboration) in the Home grid: listings other agencies opened for
-   collaboration, the proposals sent and received, and the messages of a proposal.
+7. "Calendar": the viewings of the day and of the following weeks.
+8. "Colaborare" (Collaboration) in the Home grid: in the demo account it shows a notice that
+   collaboration is turned off for the demonstration agency (see below).
 
 MESSAGES BETWEEN AGENCIES, REPORTING AND BLOCKING
 "Colaborare" is a closed network of real estate agencies that use Habitoo. Every agency account
@@ -99,7 +141,10 @@ On the proposal screen, the "..." button at the top right opens a menu with:
   agency's listings from the other. Earlier proposals and messages stay visible. The same menu
   then offers "Deblochează agenția" (Unblock agency).
 The block is enforced on the server, so it also applies on the website and in older app versions.
-To see it: Home > "Colaborare" > "Trimise" or "Primite" > open a proposal > "...".
+In a real agency: Home > "Colaborare" > "Trimise" or "Primite" > open a proposal > "...".
+The demo account cannot reach other agencies, so it has no proposals to open: collaboration is
+turned off for the demonstration agency so that a reviewer cannot write to real agencies. We can
+provide a screen recording of the report and block flow, or enable a second test agency, on request.
 
 PERMISSIONS
 - Camera and Photos are requested only when the user adds photos to a listing or photographs an ID
@@ -136,8 +181,8 @@ that the request closes the whole agency and asks the user to type the agency's 
 data is then deleted by the Habitoo team after verification, within the same 30 days. Records that
 the law requires us to keep (for example accounting documents) are kept for the legal period, and
 the screen says so.
-The demo account is an agent of a demo agency. If you delete it during review we will restore it;
-please tell us if you need it again.
+Account deletion works for the demo account exactly as for any agent. If you delete it during
+review we will restore it; please tell us if you need it again.
 
 SIGN-IN METHODS
 Email and password only on iPhone. No third-party sign-in is offered on iOS.
@@ -248,6 +293,6 @@ De știut: capturile au fost făcute în previzualizarea din browser a aplicați
 
 1. Făcut: `ro.habitoo.crm` este înregistrat, aplicația există în App Store Connect, prima versiune este în TestFlight.
 2. Publică site-ul (regulile de raportare și blocare stau pe server), apoi din Lovable: Publish → App Store → „Upload to TestFlight”, ca în TestFlight să ajungă versiunea 2.0.2, cu meniul din „Colaborare”. O urcare nu publică aplicația.
-3. Pregătește agenția demo, cu un cont de agent pentru verificator, și completează contul la punctul 5. Pentru ca verificatorul să vadă mesajele, agenția demo are nevoie de o propunere în „Colaborare” cu o a doua agenție de probă.
+3. Făcut (IP4): agenția demo este „Test portal”, marcată ca demonstrativă, cu datele inventate pe contul `contact+apple@habitoo.ro`. Rămâne de scris parola în App Store Connect și, chiar înainte de trimitere, „Refă datele demo”. Colaborarea este oprită pentru agenția demo, deci verificatorul nu poate deschide o propunere: meniul „Raportează” / „Blochează agenția” este descris în note, iar la cerere se trimite o înregistrare a ecranului.
 4. Completează în App Store Connect: categoria, vârsta (16+, „Messaging and Chat” Yes, „User-Generated Content” No), App Privacy, notele pentru verificator și capturile de la punctul 10.
 5. Trimite la verificare din App Store Connect.

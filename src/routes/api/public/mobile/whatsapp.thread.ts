@@ -33,6 +33,7 @@ export const Route = createFileRoute("/api/public/mobile/whatsapp/thread")({
           // Numărul vine din fișa pe care agentul o poate citi, nu din telefon; conexiunea e mereu a apelantului.
           const conv = await m.loadWhatsappConversation(supabase, userId, target);
           try {
+            await m.assertWhatsappSendAllowed(userId);
             await m.sendWhatsappText(supabaseAdmin, { userId, phone: conv.phone, text: input.text });
           } catch (problem) {
             if (problem instanceof m.WhatsappSendError) throw apiError(400, problem.message);

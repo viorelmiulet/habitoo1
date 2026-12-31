@@ -166,7 +166,8 @@ export async function supabaseReadStore(): Promise<PartnerReadStore> {
       else {
         rows = rows.filter(r => !testIds.has(r.organization_id));
         if (rows.length) {
-          const demo = await db.from("organizations").select("id").in("id", rows.map(r => r.organization_id)).eq("is_demo", true);
+          // IP4: agențiile demonstrative (`review_demo`) rămân în afara API-ului de partener, ca cele DEMO/QA.
+          const demo = await db.from("organizations").select("id").in("id", rows.map(r => r.organization_id)).or("is_demo.eq.true,review_demo.eq.true");
           if (demo.error) throw demo.error; const d = new Set((demo.data ?? []).map(r => r.id)); rows = rows.filter(r => !d.has(r.organization_id));
         }
       }

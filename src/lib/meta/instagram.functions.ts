@@ -29,6 +29,8 @@ export const publishInstagramPost = createServerFn({ method: "POST" })
     if (!canPostForProperty({ role: await roleOf(ctx), userId: ctx.userId, assignedTo: p.assigned_to })) {
       throw new Error("Poți posta doar pentru proprietățile tale.");
     }
+    // IP4: agenția demonstrativă nu postează nimic în afara platformei.
+    await (await import("@/lib/review-demo.server")).assertReviewDemoAllows(p.organization_id, "publish");
     const kind = data.kind as IgPostKind;
     const capErr = core.validateInstagramCaption(data.caption);
     if (capErr) throw new Error(capErr);

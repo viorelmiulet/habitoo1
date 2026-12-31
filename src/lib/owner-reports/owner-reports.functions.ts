@@ -69,6 +69,9 @@ export const sendOwnerReportNow = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<{ ok: boolean; message?: string }> => {
     const r = await visibleReport(context.supabase as never, data.reportId);
     if (!r) return { ok: false, message: "Raportul nu este disponibil." };
+    // IP4: agenția demonstrativă nu trimite rapoarte către proprietari.
+    const demoRefusal = await (await import("@/lib/review-demo.server")).reviewDemoRefusal((r as { organization_id?: string }).organization_id ?? null, "message");
+    if (demoRefusal) return { ok: false, message: demoRefusal };
     const { createSendDeps } = await import("./deps.server");
     const { sendOwnerReport } = await import("./run.server");
     return sendOwnerReport(await createSendDeps(), r.id, { userId: context.userId, via: "email" });

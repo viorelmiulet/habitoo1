@@ -38,6 +38,8 @@ import { runMvaWithdrawalJob } from './withdraw.server';
 const setup = `
   CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
   CREATE TABLE properties(id uuid PRIMARY KEY, organization_id uuid, reference text, status text, publish_status text, deleted_at timestamptz, development_withdrawn_at timestamptz, created_by uuid, assigned_to uuid, updated_by uuid);
+  -- IP4: agenția inventată a testului, nemarcată ca demonstrativă (fără rând = nemarcată).
+  CREATE TABLE organizations(id uuid PRIMARY KEY, review_demo boolean NOT NULL DEFAULT false);
   CREATE TABLE portal_connections(organization_id uuid, portal text, portal_credentials_encrypted text);
   CREATE TABLE portal_publications(organization_id uuid, property_id uuid, portal_key text, enabled boolean, external_ref text, updated_by uuid, created_by uuid, status text DEFAULT 'synced', withdrawn_at timestamptz, promoted boolean DEFAULT false, imobiliare_mode text);
   CREATE TABLE portal_listings(organization_id uuid, property_id uuid, portal text, external_id text, status text);

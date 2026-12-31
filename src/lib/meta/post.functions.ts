@@ -126,6 +126,8 @@ export const publishMetaPost = createServerFn({ method: "POST" })
     if (!core.canPostForProperty({ role: await roleOf(ctx), userId: ctx.userId, assignedTo: p.assigned_to })) {
       throw new Error("Poți posta doar pentru proprietățile tale.");
     }
+    // IP4: agenția demonstrativă nu postează nimic în afara platformei.
+    await (await import("@/lib/review-demo.server")).assertReviewDemoAllows(p.organization_id, "publish");
     const offerLink = await offerLinkFor(ctx, p);
     if (!offerLink) throw new Error("Oferta nu este publică.");
     const kind = data.kind as MetaPostKind;

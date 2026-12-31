@@ -13,6 +13,8 @@ import { ListSkeleton } from "@/components/app/LoadingState";
 import { StatusBadge } from "@/components/app/StatusBadge";
 import { UserAvatar } from "@/components/app/UserAvatar";
 import { AgencyLogo, useAgencyLogoUrls } from "@/components/superadmin/AgencyLogo";
+import { ReviewDemoReset } from "@/components/superadmin/ReviewDemoReset";
+import { REVIEW_DEMO_BADGE } from "@/lib/review-demo";
 import { AgencyAiToggle, AgencyHeaderActions, AgencyPublicCatalogToggle, AgencySubscriptionControls } from "@/components/superadmin/AgencyAdminActions";
 import { BackLink, DetailCard, DetailNotFound, DetailRow } from "@/components/superadmin/SuperadminUi";
 import { listPlatformUsers } from "@/lib/superadmin-users.functions";
@@ -81,6 +83,7 @@ function AgencyDetail({ org }: { org: Tables<"organizations"> }) {
               <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
               {org.company_status === "inactiva" ? <StatusBadge tone="danger">Firmă inactivă (ANAF)</StatusBadge> : null}
               {org.is_demo ? <StatusBadge tone="warning">DEMO / QA</StatusBadge> : null}
+              {org.review_demo ? <StatusBadge tone="warning">{REVIEW_DEMO_BADGE}</StatusBadge> : null}
               {keepsLegacyPrice(org.plan, org.legacy_price_plan) ? <StatusBadge tone="neutral">Preț păstrat</StatusBadge> : null}
               {org.ai_enabled ? <StatusBadge tone="info">AI</StatusBadge> : null}
             </div>
@@ -116,6 +119,12 @@ function AgencyDetail({ org }: { org: Tables<"organizations"> }) {
           <div className="mt-4"><AgencyAiToggle org={org} /></div>
           <div className="mt-4"><AiBonusCreditsEditor organizationId={org.id} /></div>
         </DetailCard>
+
+        {org.review_demo ? (
+          <DetailCard title="Date demo" description="Numai pentru agenția demonstrativă." className="xl:col-span-2">
+            <ReviewDemoReset organizationId={org.id} />
+          </DetailCard>
+        ) : null}
 
         <DetailCard title="Echipă" description={`${members.length} membri`}>
           {users.isLoading ? <ListSkeleton rows={3} /> : members.length === 0 ? <p className="text-sm text-muted-foreground">Niciun membru.</p> : (

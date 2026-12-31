@@ -129,7 +129,7 @@ export async function openDatabase() {
     grant usage on schema auth to authenticated, anon, service_role; grant usage on schema public to authenticated, anon, service_role;
     create type public.property_status as enum ('draft','active','reserved','negotiation','sold','rented','expired','archived');
     create type public.transaction_kind as enum ('sale','rent');
-    create table public.organizations (id uuid primary key, name text);
+    create table public.organizations (id uuid primary key, name text, review_demo boolean not null default false);
     create table public.profiles (id uuid primary key, organization_id uuid, full_name text, is_active boolean not null default true);
     create table public.user_roles (user_id uuid not null, role text not null, organization_id uuid);
     create function public.current_org() returns uuid language sql stable security definer set search_path to 'public' as $$

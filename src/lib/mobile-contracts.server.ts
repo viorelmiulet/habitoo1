@@ -1,6 +1,7 @@
 // Operațiile „Contracte” ale aplicației de telefon. Fiecare verifică agenția activă, apoi cheamă nucleele pe care
 // le cheamă și pagina web (`contracts/core.server.ts`), prin clientul apelantului: RLS decide ce vede fiecare.
 // Adresele temporare și linkurile de semnare se întorc doar apelantului; nu se scriu în jurnal.
+import { isReviewDemoRefusal } from "@/lib/review-demo";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
@@ -30,6 +31,8 @@ async function ruled<T>(run: () => Promise<T>): Promise<T> {
     // CR4: refuzurile de stare (semnat de toți, deja anulat, stare schimbată, document final în pregătire).
     if ([core.CONTRACT_SIGNED_NOT_CANCELLABLE, core.CONTRACT_ALREADY_CANCELLED, core.CONTRACT_STATE_CHANGED, core.FINAL_PDF_PENDING].includes(message)) throw apiError(409, message);
     if ([core.CONTRACT_CANCELLED, COMPANY_STRUCK_OFF_SEND, TRANSLATION_NOT_VERIFIED, core.TRANSLATION_REVIEW_LOCKED, core.TRANSLATION_REVIEW_MISSING].includes(message)) throw apiError(409, message);
+    // IP4: agenția demonstrativă nu trimite contracte la semnat la distanță; și aplicația instalată primește propoziția.
+    if (isReviewDemoRefusal(message)) throw apiError(409, message);
     if (message === core.CONTRACT_DOCUMENT_INVALID) throw apiError(400, message);
     if (message === core.CONTRACTS_UNREADABLE) throw apiError(500, message);
     throw problem;

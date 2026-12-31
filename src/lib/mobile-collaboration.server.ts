@@ -1,5 +1,6 @@
 // Operațiile „Colaborare” ale aplicației de telefon. Fiecare verifică agenția activă, apoi cheamă aceeași funcție
 // ca pagina web (`collaboration-core.server.ts`, `collaboration-import.ts`); aici nu există o a doua regulă.
+import { REVIEW_DEMO_COLLABORATION } from "@/lib/review-demo";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
@@ -52,6 +53,8 @@ const REFUSALS: Record<string, number> = {
   [COLLAB_BLOCKED]: 409,
   [COLLAB_BLOCK_ADMIN_ONLY]: 403,
   [COLLAB_BLOCK_FAILED]: 409,
+  // IP4: agenția demonstrativă primește propoziția ei, și în aplicația deja instalată.
+  [REVIEW_DEMO_COLLABORATION]: 409,
 };
 
 function refusal(problem: unknown): never {

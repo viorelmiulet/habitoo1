@@ -15,6 +15,8 @@ async function actorProperty(ctx:Context,id:string){
  const {data:p,error}=await ctx.supabase.from('properties').select('id,organization_id,title,status,deleted_at,price,currency,city,district,collab_commission_percent').eq('id',id).is('deleted_at',null).maybeSingle();
  const {data:actor}=await ctx.supabase.from('profiles').select('organization_id,full_name,email').eq('id',ctx.userId).maybeSingle();
  if(error||!p||!actor||actor.organization_id!==p.organization_id)throw new Error('Proprietatea nu este disponibilă.');
+ // IP4: agenția demonstrativă nu trimite oferte colaboratorilor.
+ await (await import('@/lib/review-demo.server')).assertReviewDemoAllows(p.organization_id,'collaboration');
  const reason=neutralOfferReason(p);if(reason)throw new Error(reason);return {p,actor};
 }
 export const getCollaboratorOfferDraft=createServerFn({method:'GET'}).middleware([requireActiveOrgAuth]).inputValidator((v:unknown)=>propertyInput.parse(v)).handler(async({data,context})=>{

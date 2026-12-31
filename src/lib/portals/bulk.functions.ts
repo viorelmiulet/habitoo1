@@ -93,6 +93,11 @@ export const startPortalBulkJob = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { organizationId, superadmin, agentOnly } = await resolvePublishingOrg(context as never, data.organizationId);
     const admin = await loadAdmin();
+    // IP4: agenția demonstrativă nu bifează nimic în lot; un lot numai cu debifări trece.
+    if (data.items.some((item) => item.enabled)) {
+      const { assertReviewDemoAllows } = await import("@/lib/review-demo.server");
+      await assertReviewDemoAllows(organizationId, "publish", admin);
+    }
     const { readPortalRows } = await import("@/lib/portals/paginated-read.server");
     const [{ data: connections }, { data: limits }, { data: current }] = await Promise.all([
       readPortalRows(() => admin.from("portal_connections").select("portal,activated").eq("organization_id", organizationId)),

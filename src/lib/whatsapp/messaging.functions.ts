@@ -47,6 +47,7 @@ export const sendWhatsappTextMessage = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     return guarded(async (m) => {
       // Numărul vine din fișa pe care agentul o poate citi, nu din browser.
+      await m.assertWhatsappSendAllowed(ctx.userId);
       const conv = await m.loadWhatsappConversation(ctx.supabase, ctx.userId, data.target);
       const out = await m.sendWhatsappText(supabaseAdmin, { userId: ctx.userId, phone: conv.phone, text: data.text });
       return { ok: true as const, id: out.id };
@@ -62,6 +63,7 @@ export const sendWhatsappTemplateMessage = createServerFn({ method: "POST" })
     const ctx = context as unknown as Ctx;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     return guarded(async (m) => {
+      await m.assertWhatsappSendAllowed(ctx.userId);
       const conv = await m.loadWhatsappConversation(ctx.supabase, ctx.userId, data.target);
       const out = await m.sendWhatsappTemplate(supabaseAdmin, { userId: ctx.userId, phone: conv.phone, templateId: data.templateId, variables: data.variables });
       return { ok: true as const, id: out.id };

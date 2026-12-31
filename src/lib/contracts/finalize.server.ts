@@ -84,11 +84,14 @@ export async function finalizeSignedContract(contractId: string, options: { acto
     if (sendEmails && new Date(lastSignature).getTime() >= new Date(FINAL_EMAIL_SINCE).getTime()) {
       const { deliverFinalDocument } = await import("@/lib/contracts/final-email");
       const { realFinalEmailDeps } = await import("@/lib/contracts/final-email.server");
-      const { data: org } = await db.from("organizations").select("name").eq("id", contract.organization_id).maybeSingle();
-      await deliverFinalDocument(
-        { ...(await realFinalEmailDeps()), claim: async () => true },
-        { contract, agencyName: org?.name ?? "Agenție imobiliară", parties: everyone, allSigned: true },
-      );
+      const { data: org, error: orgError } = await db.from("organizations").select("name,review_demo").eq("id", contract.organization_id).maybeSingle();
+      // IP4: agenția demonstrativă nu trimite e-mailul final; nici când marcajul nu a putut fi citit nu pleacă nimic.
+      if (!orgError && org?.review_demo !== true) {
+        await deliverFinalDocument(
+          { ...(await realFinalEmailDeps()), claim: async () => true },
+          { contract, agencyName: org?.name ?? "Agenție imobiliară", parties: everyone, allSigned: true },
+        );
+      }
     }
     return { state: "final", becameSigned, path: contract.signed_document_path };
   } catch (error) {

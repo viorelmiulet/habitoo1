@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 import { placeChoiceSchema } from "./search-places";
+import { REVIEW_DEMO_COLLABORATION } from "./review-demo";
 
 export type CollaborationProposalStatus =
   "pending" | "accepted" | "viewing" | "declined" | "closed";
@@ -113,9 +114,17 @@ export type CollaborationActor = {
   organizationId: string;
   collaborationEnabled: boolean;
   collaborationDefaultCommissionPercent: number | null;
+  /** IP4: agenție demonstrativă — fără colaborare cu alte agenții, în niciun sens. */
+  reviewDemo?: boolean;
 };
 
+/** IP4: refuzul agenției demonstrative, cu propoziția ei; restul regulilor rămân neschimbate. */
+export function requireNotReviewDemo(actor: Pick<CollaborationActor, "reviewDemo">) {
+  if (actor.reviewDemo === true) throw new Error(REVIEW_DEMO_COLLABORATION);
+}
+
 export function requireParticipation(actor: CollaborationActor) {
+  requireNotReviewDemo(actor);
   if (!actor.collaborationEnabled) {
     throw new Error(COLLAB_NOT_PARTICIPATING);
   }

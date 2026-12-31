@@ -106,7 +106,7 @@ export async function listPortalIndexedAgencies(now: Date, portal: IndexPortal):
     readCompleteRows((from, to) => supabaseAdmin
       .from("organizations")
       .select(
-        "id, status, archived_at, name, legal_name, cui, email, phone, city, logo_url, logo_path, material_address, material_email, material_phone, material_website, updated_at",
+        "id, status, archived_at, name, legal_name, cui, email, phone, city, logo_url, logo_path, material_address, material_email, material_phone, material_website, updated_at, review_demo",
       ).order("id").range(from, to)),
     readCompleteRows((from, to) => supabaseAdmin
       .from("portal_connections")
@@ -127,12 +127,14 @@ export async function listPortalIndexedAgencies(now: Date, portal: IndexPortal):
   if (connections.some(c => c.activated && !orgIds.has(c.organization_id)) || pubs.some(p => !orgIds.has(p.organization_id))) {
     throw new Error("Indexed agency could not be read");
   }
+  // IP4: agențiile demonstrative ies din index după verificarea de mai sus, cu tot cu legăturile și bifele lor.
+  const demo = new Set(orgRows.filter((o) => (o as { review_demo?: boolean | null }).review_demo === true).map((o) => o.id));
   const { agencies, changes } = selectClickimobAgencies(
     {
-      orgs: orgRows.map((o) => ({ ...o, logo_url: indexLogoUrl(o) })),
-      connections,
-      selectedOrgs: pubs.map(p => p.organization_id),
-      states,
+      orgs: orgRows.filter((o) => !demo.has(o.id)).map((o) => ({ ...o, logo_url: indexLogoUrl(o) })),
+      connections: connections.filter((c) => !demo.has(c.organization_id)),
+      selectedOrgs: pubs.map(p => p.organization_id).filter((id) => !demo.has(id)),
+      states: states.filter((row) => !demo.has(row.organization_id)),
     },
     now,
   );

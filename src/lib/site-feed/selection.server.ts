@@ -4,6 +4,9 @@ import { readCompleteRows } from "./complete-read.server";
 /** Shared by the JSON list/detail and the XML inventory. */
 export async function selectedPropertyIdsForPortal(organizationId: string, portal: string): Promise<string[]> {
   const {supabaseAdmin} = await import("@/integrations/supabase/client.server");
+  // IP4: anunțurile unei agenții demonstrative nu intră în niciun feed, oricare ar fi bifele salvate.
+  const { isReviewDemoOrg } = await import("@/lib/review-demo.server");
+  if (await isReviewDemoOrg(organizationId, supabaseAdmin)) return [];
   const pubs = await readCompleteRows((from, to) => supabaseAdmin.from("portal_publications").select("property_id")
     .eq("organization_id", organizationId).eq("portal_key", portal).eq("enabled", true).order("property_id").range(from, to));
   const ids = [...new Set(pubs.map(row => row.property_id))];

@@ -23,6 +23,8 @@ async function loadActorProperty(context:Context,propertyId:string){
 }
 async function prepare(context:Context,data:Input){
  const loaded=await loadActorProperty(context,data.propertyId);
+ // IP4: agenția demonstrativă nu trimite oferte către clienți, pe niciun canal.
+ await (await import('@/lib/review-demo.server')).assertReviewDemoAllows(loaded.p.organization_id,'message');
  const reason=offerSendReason(loaded.p);if(reason) throw new Error(reason);
  let contactId=data.contactId??null,leadId=data.leadId??null;
  if(leadId){

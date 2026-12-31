@@ -29,6 +29,7 @@ import {
   collaborationModeration,
   collaborationNotificationLink,
   collaborationReportTicket,
+  requireNotReviewDemo,
   requireParticipation,
   type CollaborationActor as Actor,
   type CollaborationFilters,
@@ -61,13 +62,14 @@ export async function loadActor(context: { userId: string }): Promise<Actor> {
   }
   const { data: org } = await admin
     .from("organizations")
-    .select("collaboration_enabled,collab_default_commission_percent")
+    .select("collaboration_enabled,collab_default_commission_percent,review_demo")
     .eq("id", organizationId)
     .maybeSingle();
   return {
     userId: context.userId,
     organizationId,
-    collaborationEnabled: org?.collaboration_enabled !== false,
+    reviewDemo: org?.review_demo === true,
+    collaborationEnabled: org?.collaboration_enabled !== false && org?.review_demo !== true,
     collaborationDefaultCommissionPercent: org?.collab_default_commission_percent ?? null,
   };
 }
@@ -100,7 +102,7 @@ async function participatingOrgIds(
   const admin = await loadAdmin();
   const { data, error } = await admin
     .from("organizations")
-    .select("id,name,city,status,archived_at,collaboration_enabled,logo_path")
+    .select("id,name,city,status,archived_at,collaboration_enabled,logo_path,review_demo")
     .neq("id", actor.organizationId);
   if (error) throw error;
   const blocked = (await collaborationBlocks(actor.organizationId)).any;
@@ -108,6 +110,8 @@ async function participatingOrgIds(
   for (const org of data ?? []) {
     if (blocked.has(org.id)) continue;
     if (org.collaboration_enabled === false) continue;
+    // IP4: ofertele unei agenții demonstrative nu apar altor agenții, orice ar spune setarea ei.
+    if (org.review_demo === true) continue;
     if (org.archived_at) continue;
     if (org.status !== "active" && org.status !== "trial") continue;
     map.set(org.id, { name: org.name, city: displayLocality(org.city), logoPath: org.logo_path });
@@ -338,9 +342,9 @@ export async function getCollaborationOfferCore(userId: string, data: { id: stri
 }
 
 /** Orașele și tipurile disponibile în ofertele de colaborare, pentru filtre. */
-export async function getCollaborationFacetsCore(userId: string): Promise<{ places: SearchPlaceOption[]; cities: string[]; types: string[]; participating: boolean; agencies: { id: string; name: string }[] }> {
+export async function getCollaborationFacetsCore(userId: string): Promise<{ places: SearchPlaceOption[]; cities: string[]; types: string[]; participating: boolean; agencies: { id: string; name: string }[]; reviewDemo?: boolean }> {
       const actor = await loadActor({ userId });
-      if (!actor.collaborationEnabled) return { places: [], cities: [], types: [], participating: false, agencies: [] };
+      if (!actor.collaborationEnabled) return { places: [], cities: [], types: [], participating: false, agencies: [], ...(actor.reviewDemo ? { reviewDemo: true } : {}) };
       const agencies = await participatingOrgIds(actor);
       if (agencies.size === 0) return { places: [], cities: [], types: [], participating: true, agencies: [] };
       const admin = await loadAdmin();
@@ -681,6 +685,7 @@ export async function getCollaborationProposalCore(userId: string, data: { id: s
 
 export async function postCollaborationMessageCore(userId: string, data: { id: string; body: string }): Promise<{ ok: true }> {
     const actor = await loadActor({ userId });
+    requireNotReviewDemo(actor);
     const row = await loadProposal(actor, data.id);
     if ((await collaborationBlocks(actor.organizationId)).any.has(otherOrganization(row, actor))) throw new Error(COLLAB_BLOCKED);
     const admin = await loadAdmin();

@@ -37,6 +37,9 @@ async function defaultPromotedLimit(input: { organizationId: string; propertyId:
 
 export async function enqueuePublishJobsForOrg(input: EnqueueInput) {
   const admin = await input.loadAdmin();
+  // IP4: agenția demonstrativă nu bifează, nu programează și nu promovează nimic; retragerile trec mai departe.
+  const { reviewDemoRefusal } = await import("@/lib/review-demo.server");
+  const demoRefusal = await reviewDemoRefusal(input.organizationId, "publish", admin);
   const allowed = input.superadmin ? null : await input.activatedPortalIds(input.organizationId);
   const { data: publications } = await admin
     .from("portal_publications")
@@ -66,6 +69,10 @@ export async function enqueuePublishJobsForOrg(input: EnqueueInput) {
     const wasEnabled = previous.get(definition.id) ?? false;
     if (!wanted.enabled && !wasEnabled) continue;
 
+    if (wanted.enabled && demoRefusal) {
+      results.push({ portalId: definition.id, portalName: name, queued: false, message: demoRefusal });
+      continue;
+    }
     if (wanted.enabled && allowed !== null && !allowed.has(definition.id)) {
       results.push({ portalId: definition.id, portalName: name, queued: false, message: `${name} nu este activat pentru agenția ta.` });
       continue;

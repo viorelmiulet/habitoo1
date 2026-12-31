@@ -409,6 +409,12 @@ export async function withFeedAuth(
     return errorResponse(auth.status, auth.message);
   }
   try {
+    // IP4: o agenție demonstrativă nu are feed, site sau catalog, chiar cu o cheie validă.
+    const { isReviewDemoOrg } = await import("@/lib/review-demo.server");
+    if (await isReviewDemoOrg(auth.organizationId)) {
+      await logFeedAccess({ organizationId: auth.organizationId, tokenPrefix: auth.tokenPrefix, endpoint, method, status: 403, detail: "review_demo" });
+      return errorResponse(403, "This agency has no feed.");
+    }
     const { response, items, detail } = await handler(auth);
     await logFeedAccess({
       organizationId: auth.organizationId,

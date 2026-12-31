@@ -70,6 +70,9 @@ export const getPublicOffer = createServerFn({ method: "GET" })
     if (error) throw error;
     const property = rows?.[0];
     if (!property) return null;
+    // IP4: anunțurile unei agenții demonstrative nu au pagină publică.
+    const { isReviewDemoOrg } = await import("@/lib/review-demo.server");
+    if (await isReviewDemoOrg(property.organization_id, supabaseAdmin)) return null;
 
     const [images, org, agentRes] = await Promise.all([
       supabaseAdmin

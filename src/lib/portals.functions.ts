@@ -771,6 +771,11 @@ export async function applyPortalActivationForOrg(input: {
   if (!definition) throw new Error("Portal necunoscut.");
 
   const admin = await loadAdmin();
+  // IP4: agenția demonstrativă nu activează portaluri sau feeduri; dezactivarea rămâne posibilă.
+  if (activated) {
+    const { assertReviewDemoAllows } = await import("@/lib/review-demo.server");
+    await assertReviewDemoAllows(organizationId, "activation", admin);
+  }
   const { data: existing } = await admin
     .from("portal_connections")
     .select("settings")
@@ -1421,6 +1426,13 @@ export async function executeListingAction(input: {
   }
 
   const admin = await loadAdmin();
+  // IP4: nicio cerere de publicare sau actualizare nu pleacă spre un portal din agenția demonstrativă (nici din automatizări);
+  // refuzul nu se scrie ca eroare de portal și nu naște notificări. Retragerile rămân posibile.
+  if (action !== "withdraw") {
+    const { reviewDemoRefusal } = await import("@/lib/review-demo.server");
+    const demoRefusal = await reviewDemoRefusal(organizationId, "publish", admin);
+    if (demoRefusal) return { ok: false as const, code: "VALIDATION_ERROR", message: demoRefusal };
+  }
   const { data: property } = await admin
     .from("properties")
     .select("id, publish_status, status, deleted_at")
@@ -3319,6 +3331,11 @@ export async function applyPortalSelectionForOrg(input: {
     const { organizationId, superadmin, actorId, data } = input;
     const allowedPortals = superadmin ? null : await activatedPortalIds(organizationId);
     const admin = await loadAdmin();
+    // IP4: agenția demonstrativă nu bifează niciun portal; debifările (retragerile) trec.
+    if (data.selections.some((selection) => selection.enabled)) {
+      const { assertReviewDemoAllows } = await import("@/lib/review-demo.server");
+      await assertReviewDemoAllows(organizationId, "publish", admin);
+    }
 
     const { data: property } = await admin
       .from("properties")

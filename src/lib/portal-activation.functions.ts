@@ -230,6 +230,8 @@ export async function requestPortalActivationForSession(
   data: { portalId: string; note?: string | undefined },
 ) {
     const organizationId = await requireOrgAdminOrg(context);
+    // IP4: agenția demonstrativă nu cere activări: nicio cerere și niciun e-mail către un portal.
+    await (await import("@/lib/review-demo.server")).assertReviewDemoAllows(organizationId, "activation");
     const definition = getPortalDefinition(data.portalId);
     if (!definition) throw new Error("Portal necunoscut.");
     // Portalurile acoperite de o altă integrare nu se activează separat.
@@ -434,6 +436,8 @@ export async function selfActivatePortalForSession(
   if (input.organizationId && input.organizationId !== organizationId) {
     throw new PortalAccessError("Acces refuzat: poți activa portaluri doar pentru agenția ta.");
   }
+  // IP4: agenția demonstrativă nu activează portaluri.
+  await (await import("@/lib/review-demo.server")).assertReviewDemoAllows(organizationId, "activation");
   const definition = getPortalDefinition(input.portalId);
   if (!definition || isPortalCovered(input.portalId)) throw new Error("Portal necunoscut.");
   const mode = portalActivationMode(definition.id);

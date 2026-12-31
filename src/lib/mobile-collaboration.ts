@@ -12,6 +12,11 @@ export const MOBILE_COLLAB_NOT_PARTICIPATING = {
   title: "Agenția ta nu participă la Colaborare Habitoo",
   text: "Ofertele partenere nu sunt disponibile, iar proprietățile tale nu mai apar la celelalte agenții. Propunerile începute rămân aici, ca să poți continua discuțiile. Poți reactiva participarea de pe site, din Setări → Agenție.",
 };
+/** IP4: agenția demonstrativă nu poate porni colaborarea, deci nu este trimisă la Setări. */
+export const MOBILE_COLLAB_REVIEW_DEMO = {
+  title: "Colaborarea este oprită în agenția demonstrativă",
+  text: "Aceasta este o agenție demonstrativă, cu date de exemplu. Ofertele altor agenții nu se văd aici, iar anunțurile ei nu apar la alte agenții.",
+};
 export const MOBILE_COLLAB_IMPORT_UNCONFIRMED = "Confirmă importul ofertei în portofoliu.";
 export const MOBILE_COLLAB_CLIENT_MISSING = "Clientul ales nu mai există sau nu îl poți vedea.";
 export const MOBILE_COLLAB_OFFER_GONE = "Oferta nu mai este disponibilă pentru colaborare.";
@@ -77,10 +82,10 @@ export function mobileCollabFilters(input: MobileCollabFilters): CollaborationFi
   return parsed.data;
 }
 
-export function toMobileCollabOverview(facets: { places: SearchPlaceOption[]; types: string[]; participating: boolean; agencies: { id: string; name: string }[] }) {
+export function toMobileCollabOverview(facets: { places: SearchPlaceOption[]; types: string[]; participating: boolean; agencies: { id: string; name: string }[]; reviewDemo?: boolean }) {
   return {
     participating: facets.participating,
-    notice: facets.participating ? null : MOBILE_COLLAB_NOT_PARTICIPATING,
+    notice: facets.participating ? null : facets.reviewDemo ? MOBILE_COLLAB_REVIEW_DEMO : MOBILE_COLLAB_NOT_PARTICIPATING,
     intro: MOBILE_COLLAB_INTRO,
     types: facets.types.map((value) => ({ value, label: propertyTypeLabels[value] ?? value })),
     transactions: MOBILE_COLLAB_TRANSACTIONS,

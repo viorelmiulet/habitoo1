@@ -172,7 +172,8 @@ export async function writePropertyCollaboration(
   data: { propertyId: string; enabled: boolean; commissionPercent?: number | null | undefined; terms?: string | null | undefined; keepDetails?: boolean },
 ): Promise<{ ok: true; enabled: boolean }> {
   const actor = await loadActor(context);
-  requireParticipation(actor);
+  // IP4: în agenția demonstrativă bifa se poate doar scoate.
+  if (data.enabled || !actor.reviewDemo) requireParticipation(actor);
   const property = await loadOwnProperty(actor, data.propertyId);
   const keep = data.keepDetails === true;
 

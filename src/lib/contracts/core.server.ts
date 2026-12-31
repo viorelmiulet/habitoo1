@@ -368,6 +368,11 @@ export async function sendForSignatureCore(
   const inPerson = data.delivery === "in_person";
   const { contract, orgId, db } = await loadContract(ctx, data.id);
   if (contract.status === "cancelled") throw new Error(CONTRACT_CANCELLED);
+  // IP4: agenția demonstrativă nu pornește semnarea la distanță (linkuri trimise părților); semnarea pe ecran merge.
+  if (!inPerson) {
+    const { assertReviewDemoAllows } = await import("@/lib/review-demo.server");
+    await assertReviewDemoAllows(orgId, "remote_sign", db);
+  }
   // CR2: o ciornă nu pleacă la semnat dacă firma agenției apare radiată; contractele deja trimise se pot semna.
   if (contract.status === "draft") {
     const { data: company } = await db.from("organizations").select("company_status").eq("id", orgId).maybeSingle();

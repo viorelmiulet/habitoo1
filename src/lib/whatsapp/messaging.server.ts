@@ -32,12 +32,22 @@ type Fetch = typeof fetch;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
 
-export type WhatsappSendErrorKind = "not_connected" | "no_phone" | "window_expired" | "template_not_approved" | "variables" | "meta" | "network" | "save" | "rate_limited" | "gateway" | "templates_unavailable";
+export type WhatsappSendErrorKind = "not_connected" | "no_phone" | "window_expired" | "template_not_approved" | "variables" | "meta" | "network" | "save" | "rate_limited" | "gateway" | "templates_unavailable" | "review_demo";
 
 /** Eroare cu mesaj în română, sigur de arătat agentului. */
 export class WhatsappSendError extends Error {
   constructor(public kind: WhatsappSendErrorKind, message: string, public meta: MetaErrorInfo | null = null) {
     super(message);
+  }
+}
+
+/** IP4: agenția demonstrativă nu trimite mesaje WhatsApp către clienți; apelanții o verifică înaintea oricărei trimiteri. */
+export async function assertWhatsappSendAllowed(userId: string): Promise<void> {
+  const { assertReviewDemoAllowsUser } = await import("@/lib/review-demo.server");
+  try {
+    await assertReviewDemoAllowsUser(userId, "message");
+  } catch (problem) {
+    throw new WhatsappSendError("review_demo", problem instanceof Error ? problem.message : "Mesajul nu a putut fi trimis.");
   }
 }
 

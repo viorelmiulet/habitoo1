@@ -8742,6 +8742,7 @@ export type Database = {
           registered_city: string | null
           registered_county: string | null
           registered_seat: string | null
+          review_demo: boolean
           slug: string
           status: Database["public"]["Enums"]["org_status"]
           storia_auto_republish: boolean
@@ -8831,6 +8832,7 @@ export type Database = {
           registered_city?: string | null
           registered_county?: string | null
           registered_seat?: string | null
+          review_demo?: boolean
           slug: string
           status?: Database["public"]["Enums"]["org_status"]
           storia_auto_republish?: boolean
@@ -8915,6 +8917,7 @@ export type Database = {
           registered_city?: string | null
           registered_county?: string | null
           registered_seat?: string | null
+          review_demo?: boolean
           slug?: string
           status?: Database["public"]["Enums"]["org_status"]
           storia_auto_republish?: boolean
@@ -16934,6 +16937,7 @@ export type Database = {
         }[]
       }
       chat_open_conversation: { Args: { _other: string }; Returns: string }
+      chat_pair_allowed: { Args: { _a: string; _b: string }; Returns: boolean }
       chat_touch_presence: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -18072,6 +18076,7 @@ export type Database = {
       org_access_block_info: { Args: Record<PropertyKey, never>; Returns: Json }
       org_access_blocked: { Args: Record<PropertyKey, never>; Returns: string }
       org_active_accounts: { Args: { _org: string }; Returns: number }
+      org_is_review_demo: { Args: { _org: string }; Returns: boolean }
       org_public_slug_for: {
         Args: { _city: string; _id: string; _name: string }
         Returns: string
@@ -18889,6 +18894,24 @@ export type Database = {
           _eligible_portals: string[]
           _portal_key: string
         }
+        Returns: Json
+      }
+      review_demo_id: { Args: { _key: string; _org: string }; Returns: string }
+      review_demo_message: { Args: { _kind: string }; Returns: string }
+      review_demo_rental_body: {
+        Args: {
+          _landlord: string
+          _property: string
+          _rent: string
+          _rooms: string
+          _signed: string
+          _start: string
+          _tenant: string
+        }
+        Returns: string
+      }
+      review_demo_reset: {
+        Args: { _actor?: string; _agent: string; _org: string }
         Returns: Json
       }
       ro_normalize_name: { Args: { _v: string }; Returns: string }

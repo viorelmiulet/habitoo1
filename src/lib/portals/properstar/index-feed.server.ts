@@ -46,7 +46,8 @@ export type IndexDeps = {
 export async function listIndexedAgencies(now: Date): Promise<IndexedAgency[]> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const [{ data: orgs }, { data: connections }, { data: states }] = await Promise.all([
-    supabaseAdmin.from("organizations").select("id, name, status, archived_at"),
+    // IP4: agențiile demonstrative nu apar în index.
+    supabaseAdmin.from("organizations").select("id, name, status, archived_at").eq("review_demo", false),
     supabaseAdmin
       .from("portal_connections")
       .select("organization_id, activated, updated_at")
