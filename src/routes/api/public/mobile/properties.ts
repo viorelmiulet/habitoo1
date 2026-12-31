@@ -6,7 +6,7 @@ import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { floorLabel, ownLeadsFilter, searchTerm } from "@/lib/mobile-api";
 import { propertyColumns, propertySaveProblem } from "@/lib/mobile-property";
 import { assertMobileOrgActive, audit, coverPhotos, currentOrg, PROPERTY_COLUMNS, type PropertyRow, toPropertySummary } from "@/lib/mobile-api.server";
-import { portalDisplayName, type PortalId } from "@/lib/portals/registry";
+import { loadPublishedPortals } from "@/lib/mobile-published-portals.server";
 
 type Db = Parameters<typeof currentOrg>[0];
 type ListRow = PropertyRow & { reference: string | null; floor: number | null; floor_label: string | null; building_floors: number | null };
@@ -15,31 +15,11 @@ type ListRow = PropertyRow & { reference: string | null; floor: number | null; f
 const CHUNK = 1000;
 const MAX_CHUNKS = 5;
 
-/** Portalurile pe care e publicată fiecare proprietate din pagină, cu regula din fișă: bifat și sincronizat, portaluri diferite. O eroare dă 0. */
-async function portalCounts(supabase: Db, ids: string[]): Promise<Map<string, number>> {
-  const counts = new Map<string, number>();
-  if (ids.length === 0) return counts;
+/** MP1: pe câte portaluri e publicată fiecare proprietate din pagină, cu regula site-ului, într-un singur lot. O eroare dă 0. */
+async function portalCounts(org: string, ids: string[]): Promise<Map<string, number>> {
   try {
-    const names = new Map<string, Set<string>>();
-    for (let chunk = 0; chunk < MAX_CHUNKS; chunk++) {
-      const { data, error } = await supabase
-        .from("portal_publications")
-        .select("property_id,portal_key")
-        .in("property_id", ids)
-        .eq("enabled", true)
-        .eq("status", "synced")
-        .order("id", { ascending: true })
-        .range(chunk * CHUNK, chunk * CHUNK + CHUNK - 1);
-      if (error) return new Map();
-      for (const row of data ?? []) {
-        const set = names.get(row.property_id) ?? new Set<string>();
-        set.add(portalDisplayName(row.portal_key as PortalId) || row.portal_key);
-        names.set(row.property_id, set);
-      }
-      if ((data ?? []).length < CHUNK) break;
-    }
-    for (const [id, set] of names) counts.set(id, set.size);
-    return counts;
+    const published = await loadPublishedPortals(org, ids);
+    return new Map([...published].map(([id, names]) => [id, names.length]));
   } catch {
     return new Map();
   }
@@ -108,7 +88,7 @@ export const Route = createFileRoute("/api/public/mobile/properties")({
           if (error) throw error;
           const rows = ((data ?? []) as unknown as ListRow[]).slice(0, MOBILE_PAGE_SIZE);
           const ids = rows.map((row) => row.id);
-          const [covers, portals, leads] = await Promise.all([coverPhotos(supabase, ids), portalCounts(supabase, ids), newLeadCounts(supabase, org, userId, ids)]);
+          const [covers, portals, leads] = await Promise.all([coverPhotos(supabase, ids), portalCounts(org, ids), newLeadCounts(supabase, org, userId, ids)]);
           return {
             properties: rows.map((row) => ({
               ...toPropertySummary(row, covers.get(row.id) ?? null),

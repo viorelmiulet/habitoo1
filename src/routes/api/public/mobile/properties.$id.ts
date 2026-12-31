@@ -7,7 +7,7 @@ import { floorLabel } from "@/lib/mobile-api";
 import { propertyColumns, propertySaveProblem } from "@/lib/mobile-property";
 import { assertMobileOrgActive, audit, PROPERTY_COLUMNS, type PropertyRow, signPhotoPaths, toPropertySummary } from "@/lib/mobile-api.server";
 import { commissionChangeAudit } from "@/lib/property-commission";
-import { portalDisplayName, type PortalId } from "@/lib/portals/registry";
+import { loadPublishedPortals } from "@/lib/mobile-published-portals.server";
 
 const MAX_PHOTOS = 30;
 
@@ -22,13 +22,13 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id")({
         handler: async ({ input, supabase }) => {
           const { data, error } = await supabase
             .from("properties")
-            .select(`${PROPERTY_COLUMNS},reference,floor,floor_label,building_floors,build_year,owner_contact_id`)
+            .select(`${PROPERTY_COLUMNS},reference,floor,floor_label,building_floors,build_year,owner_contact_id,organization_id`)
             .eq("id", input.id)
             .is("deleted_at", null)
             .maybeSingle();
           if (error) throw error;
           if (!data) throw apiError(404, "Proprietatea nu a fost găsită.");
-          const [{ data: images }, { data: owner }, { data: publications }] = await Promise.all([
+          const [{ data: images }, { data: owner }, published] = await Promise.all([
             supabase
               .from("property_images")
               .select("storage_path,url,is_primary,position")
@@ -40,15 +40,14 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id")({
             data.owner_contact_id
               ? supabase.from("contacts").select("first_name,last_name,phone").eq("id", data.owner_contact_id).maybeSingle()
               : Promise.resolve({ data: null }),
-            supabase.from("portal_publications").select("portal_key").eq("property_id", input.id).eq("enabled", true).eq("status", "synced"),
+            // MP1: aceeași regulă ca pe site (publicat sau preluat prin feed/API); o citire eșuată lasă secțiunea goală.
+            loadPublishedPortals(data.organization_id, [input.id]).catch(() => new Map<string, string[]>()),
           ]);
           const paths = (images ?? []).map((image) => image.storage_path || image.url).filter((path): path is string => Boolean(path));
           const signed = await signPhotoPaths(supabase, paths);
           const photoUrls = paths.map((path) => signed.get(path)).filter((url): url is string => Boolean(url));
           const ownerName = owner ? `${owner.first_name} ${owner.last_name}`.trim() : "";
-          const portals = [...new Set((publications ?? []).map((row) => portalDisplayName(row.portal_key as PortalId) || row.portal_key))].sort((a, b) =>
-            a.localeCompare(b, "ro"),
-          );
+          const portals = published.get(input.id) ?? [];
           return {
             ...toPropertySummary(data as unknown as PropertyRow, photoUrls[0] ?? null),
             reference: data.reference,
