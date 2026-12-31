@@ -37,8 +37,8 @@ function fakeAdmin(tables: Record<string, Row[]>, claim: Row[] = []) {
   };
   // Coada atomică: start_portal_publish_jobs întoarce cheile portalurilor puse în coadă.
   const rpc = async (name: string, args?: { _jobs?: { portal_key: string }[] }) =>
-    name === "start_portal_publish_jobs"
-      ? { data: (args?._jobs ?? []).map((j) => j.portal_key), error: null }
+    name === "start_portal_publish_jobs_detailed"
+      ? { data: { queued: (args?._jobs ?? []).map((j) => j.portal_key) }, error: null }
       : { data: claim, error: null };
   return { from, rpc, inserts, updates };
 }

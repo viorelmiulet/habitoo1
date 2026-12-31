@@ -591,6 +591,8 @@ export const PropertyPortalsCard = forwardRef<
         if (!job.ok) setImobiliareToggleErrors((prev) => ({ ...prev, [id]: promotionToggleFailure(job, name) ?? "" }));
       }
       if (publishJobCelebrates(job)) markPublished(job.portalId);
+      // BF2: un job înlocuit de o alegere mai nouă nu este un rezultat de anunțat.
+      if (job.action === "cancelled") continue;
       if (job.ok && job.message?.includes("Avertisment:")) toast.warning(job.message);
       else if (job.ok) toast.success(`${name}: ${job.action === "withdrawn" ? "retras" : job.action === "updated" ? "actualizat" : "publicat"}`);
       else toast.error(job.message ? `${name}: ${job.message}` : `${name}: publicarea a eșuat.`);
@@ -659,6 +661,8 @@ export const PropertyPortalsCard = forwardRef<
       enqueueFailures.current = out.results.filter((r) => !r.queued).map((r) => ({ portalId: r.portalId, portalName: r.portalName, ok: false, message: r.message }));
       // Formularul de proprietate nouă afișează singur portalurile refuzate.
       if (!draft) for (const message of new Set(out.results.filter((r) => !r.queued && r.message).map((r) => r.message as string))) toast.error(message);
+      // BF2: alegerea e salvată, dar pornește după operațiunea aflată în lucru.
+      if (!draft) for (const message of new Set(out.results.filter((r) => r.queued && r.message).map((r) => r.message as string))) toast.info(message);
       void queryClient.invalidateQueries({ queryKey: jobsKey });
       return out.results.filter((r) => r.queued).length;
     },

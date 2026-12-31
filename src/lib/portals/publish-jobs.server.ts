@@ -107,6 +107,13 @@ export type PublishOutcome = {
   retryAfterMs?: number | null;
 };
 
+/** BF2: jobul preluat este contrazis de o alegere mai nouă a agentului, salvată pe rândul lui. */
+export function supersededByNewerChoice(job: Pick<PublishJobRow, "enabled" | "portal_key">, active: { next_choice_enabled?: boolean | null } | null | undefined): boolean {
+  if (job.portal_key === "mvaimobiliare") return false;
+  const next = active?.next_choice_enabled;
+  return typeof next === "boolean" && next !== job.enabled;
+}
+
 export type PublishApplyFn = (job: PublishJobRow) => Promise<PublishOutcome | null>;
 
 /** Pauza înainte de reluare (2 min … 6 h); după ultima pauză rămâne ultima valoare. */
@@ -276,9 +283,19 @@ export async function runPortalPublishWorker(
 
     for (const job of jobs) {
       if (job.claim_token) {
-        const { data: active, error: readError } = await admin.from("portal_publish_jobs").select("id").eq("id", job.id).eq("claim_token", job.claim_token).eq("status", "running").is("cancelled_at", null).maybeSingle();
+        const { data: active, error: readError } = await admin.from("portal_publish_jobs").select("id, next_choice_enabled").eq("id", job.id).eq("claim_token", job.claim_token).eq("status", "running").is("cancelled_at", null).maybeSingle();
         if (readError) throw new Error("Jobul nu a putut fi verificat.");
         if (!active) continue;
+        // BF2: agentul a ales invers între timp. Portalul nu mai este apelat; coada pornește singură alegerea nouă.
+        if (supersededByNewerChoice(job, active)) {
+          const { data: closed, error: closeError } = await admin.rpc("finish_portal_publish_job", {
+            _id: job.id, _token: job.claim_token, _status: "done", _ok: false, _action: "cancelled",
+            _message: "Înlocuit de o alegere mai nouă.", _retry_ms: 0,
+          });
+          if (closeError) throw new Error("Rezultatul publicării nu a putut fi salvat.");
+          if (closed) stats.done += 1;
+          continue;
+        }
       }
       let outcome: PublishOutcome | null = null;
       let thrown: unknown = undefined;

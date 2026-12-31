@@ -11306,6 +11306,10 @@ export type Database = {
           mva_withdraw_idstr: string | null
           mva_withdraw_requested_at: string | null
           next_attempt_at: string
+          next_choice_at: string | null
+          next_choice_by: string | null
+          next_choice_enabled: boolean | null
+          next_choice_job: Json | null
           ofera_intent: string | null
           operation: string
           organization_id: string
@@ -11340,6 +11344,10 @@ export type Database = {
           mva_withdraw_idstr?: string | null
           mva_withdraw_requested_at?: string | null
           next_attempt_at?: string
+          next_choice_at?: string | null
+          next_choice_by?: string | null
+          next_choice_enabled?: boolean | null
+          next_choice_job?: Json | null
           ofera_intent?: string | null
           operation?: string
           organization_id: string
@@ -11373,6 +11381,10 @@ export type Database = {
           mva_withdraw_idstr?: string | null
           mva_withdraw_requested_at?: string | null
           next_attempt_at?: string
+          next_choice_at?: string | null
+          next_choice_by?: string | null
+          next_choice_enabled?: boolean | null
+          next_choice_job?: Json | null
           ofera_intent?: string | null
           operation?: string
           organization_id?: string
@@ -17196,6 +17208,10 @@ export type Database = {
           mva_withdraw_idstr: string | null
           mva_withdraw_requested_at: string | null
           next_attempt_at: string
+          next_choice_at: string | null
+          next_choice_by: string | null
+          next_choice_enabled: boolean | null
+          next_choice_job: Json | null
           ofera_intent: string | null
           operation: string
           organization_id: string
@@ -19295,6 +19311,18 @@ export type Database = {
           _sync_existing: boolean
         }
         Returns: string[]
+      }
+      start_portal_publish_jobs_detailed: {
+        Args: {
+          _actor: string
+          _deselect_now?: boolean
+          _jobs: Json
+          _org: string
+          _property: string
+          _superadmin: boolean
+          _sync_existing: boolean
+        }
+        Returns: Json
       }
       start_portal_republish_batch: {
         Args: {

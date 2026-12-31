@@ -3354,6 +3354,13 @@
       "when": 1798728980371,
       "tag": "0478_da4_dealalert_public_description",
       "breakpoints": true
+    },
+    {
+      "idx": 479,
+      "version": "7",
+      "when": 1798730690055,
+      "tag": "0479_bf2_latest_portal_choice_wins",
+      "breakpoints": true
     }
   ]
 }

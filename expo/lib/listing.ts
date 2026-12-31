@@ -324,15 +324,17 @@ export function portalChecks(portals: readonly Portal[], changed: Readonly<Recor
 }
 
 /** One line after "Publică": what went to the queue and what was refused. */
-export function publishSummary(results: readonly PortalOutcome[], extras: readonly ExtraOutcome[] = []): { message: string; refused: string[] } {
+export function publishSummary(results: readonly PortalOutcome[], extras: readonly ExtraOutcome[] = []): { message: string; refused: string[]; notes: string[] } {
   const queued = results.filter((r) => r.queued).length;
   const saved = extras.filter((extra) => extra.saved).length;
   // What was not saved on the cards comes first, then what the portals refused.
   const refused = [...new Set([...extras.filter((extra) => !extra.saved).map((extra) => extra.message), ...results.filter((r) => !r.queued && r.message).map((r) => r.message as string)])];
+  // An accepted portal can carry a note (BF2: the withdrawal starts once the running publication ends).
+  const notes = [...new Set(results.filter((r) => r.queued && r.message).map((r) => r.message as string))];
   const sent = queued === 0 ? null : queued === 1 ? "Un portal primește anunțul în fundal" : `${queued} portaluri primesc anunțul în fundal`;
   const kept = saved === 0 ? null : saved === 1 ? "o modificare salvată" : `${saved} modificări salvate`;
   const message = sent && kept ? `${sent}; ${kept}` : (sent ?? (kept ? `${kept.charAt(0).toUpperCase()}${kept.slice(1)}` : refused.length > 0 ? (extras.length > 0 ? "Nimic nu a fost salvat" : "Nimic nu a plecat spre portaluri") : "Nimic de trimis"));
-  return { message, refused };
+  return { message, refused, notes };
 }
 
 /** The longest side the site keeps for uploaded photographs. */

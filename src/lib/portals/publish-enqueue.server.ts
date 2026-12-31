@@ -35,6 +35,16 @@ async function defaultPromotedLimit(input: { organizationId: string; propertyId:
   return limits.ensurePromotionWithinLimit(await limits.promotionLimitDeps(), { ...input, serviceKey: PROMOTED_FLAG_SERVICE, typeLabel: "Promovat" });
 }
 
+/** Răspunsul `start_portal_publish_jobs_detailed`: chei de portal pe fiecare rezultat. */
+type EnqueueAnswer = { queued?: string[]; covered?: string[]; later_off?: string[]; later_on?: string[] };
+
+/** BF2: alegerea făcută cât portalul lucrează se aplică singură după operațiunea în curs. */
+export function laterChoiceMessage(portalName: string, publish: boolean): string {
+  return publish
+    ? `${portalName}: se publică imediat ce se termină retragerea în curs.`
+    : `${portalName}: se retrage imediat ce se termină publicarea în curs.`;
+}
+
 export async function enqueuePublishJobsForOrg(input: EnqueueInput) {
   const admin = await input.loadAdmin();
   // IP4: agenția demonstrativă nu bifează, nu programează și nu promovează nimic; retragerile trec mai departe.
@@ -60,6 +70,8 @@ export async function enqueuePublishJobsForOrg(input: EnqueueInput) {
     row: Record<string, unknown>;
     wanted: EnqueueInput["data"]["selections"][number];
     wasEnabled: boolean;
+    /** Debifare repetată a unui portal deja debifat: contează doar dacă mai are o publicare activă. */
+    onlyIfActive: boolean;
   }[] = [];
 
   for (const wanted of input.data.selections) {
@@ -67,7 +79,10 @@ export async function enqueuePublishJobsForOrg(input: EnqueueInput) {
     if (!definition) continue;
     const name = portalDisplayName(definition.id as PortalId);
     const wasEnabled = previous.get(definition.id) ?? false;
-    if (!wanted.enabled && !wasEnabled) continue;
+    // BF2: un portal deja debifat mai poate avea o publicare în coadă sau în lucru; baza de date hotărăște.
+    // mvaimobiliare are mecanismul lui de retragere și rămâne neschimbat.
+    const onlyIfActive = !wanted.enabled && !wasEnabled;
+    if (onlyIfActive && definition.id === "mvaimobiliare") continue;
 
     if (wanted.enabled && demoRefusal) {
       results.push({ portalId: definition.id, portalName: name, queued: false, message: demoRefusal });
@@ -122,6 +137,7 @@ export async function enqueuePublishJobsForOrg(input: EnqueueInput) {
       row: {
         portal_key: definition.id,
         enabled: wanted.enabled,
+        ...(onlyIfActive ? { only_if_active: true } : {}),
         promoted: wanted.promoted ?? null,
         ...(definition.id === "ofera" ? { ofera_intent: wanted.oferaIntent ?? null } : {}),
         imobiliare_promotions: definition.id === "imobiliare_ro" ? wanted.imobiliarePromotions ?? null : null,
@@ -129,16 +145,19 @@ export async function enqueuePublishJobsForOrg(input: EnqueueInput) {
       },
       wanted,
       wasEnabled,
+      onlyIfActive,
     });
   }
 
   // O singură tranzacție: toate joburile portalurilor și armarea workerului.
   if (pending.length > 0) {
     // Blocajul reciproc (40P01) se reîncearcă; utilizatorul vede un singur mesaj doar la epuizare.
-    let keys: string[] | null = null;
+    let answer: EnqueueAnswer | null = null;
     let error: unknown = null;
+    // Portalurile deja debifate nu sunt o cerere a agentului: nu primesc mesaj de eroare.
+    const asked = pending.filter((p) => !p.onlyIfActive);
     try {
-      const out = await withDeadlockRetry<{ data: string[] | null; error: unknown }>(() => admin.rpc("start_portal_publish_jobs", {
+      const out = await withDeadlockRetry<{ data: EnqueueAnswer | null; error: unknown }>(() => admin.rpc("start_portal_publish_jobs_detailed", {
         _org: input.organizationId,
         _property: input.data.propertyId,
         _actor: input.actorId,
@@ -149,21 +168,29 @@ export async function enqueuePublishJobsForOrg(input: EnqueueInput) {
         // Debifarea se salvează în aceeași tranzacție cu jobul de retragere.
         _deselect_now: true,
       }), input.deadlockRetry);
-      keys = out.data;
+      // Forma veche a răspunsului (listă de chei) rămâne înțeleasă.
+      answer = Array.isArray(out.data) ? { queued: out.data as string[] } : out.data;
       error = out.error;
     } catch (e) {
       if (!(e instanceof Error) || e.message !== DEADLOCK_BUSY_MESSAGE) throw e;
-      for (const p of pending) results.push({ portalId: p.portalId, portalName: p.name, queued: false, message: DEADLOCK_BUSY_MESSAGE });
+      for (const p of asked) results.push({ portalId: p.portalId, portalName: p.name, queued: false, message: DEADLOCK_BUSY_MESSAGE });
       return { results };
     }
     if (error) {
-      for (const p of pending) results.push({ portalId: p.portalId, portalName: p.name, queued: false, message: `${p.name}: nu a putut fi pus în coadă.` });
+      for (const p of asked) results.push({ portalId: p.portalId, portalName: p.name, queued: false, message: `${p.name}: nu a putut fi pus în coadă.` });
       return { results };
     }
-    const queuedKeys = new Set<string>((keys ?? []) as string[]);
+    const queuedKeys = new Set<string>([...(answer?.queued ?? []), ...(answer?.covered ?? [])]);
+    const laterOff = new Set<string>(answer?.later_off ?? []);
+    const laterOn = new Set<string>(answer?.later_on ?? []);
     for (const p of pending) {
+      // BF2: alegerea e salvată; operațiunea pornește singură după cea aflată în lucru.
+      if (laterOff.has(p.portalId) || laterOn.has(p.portalId)) {
+        results.push({ portalId: p.portalId, portalName: p.name, queued: true, message: laterChoiceMessage(p.name, laterOn.has(p.portalId)) });
+        continue;
+      }
       if (!queuedKeys.has(p.portalId)) {
-        results.push({ portalId: p.portalId, portalName: p.name, queued: false, message: `${p.name}: se sincronizează deja.` });
+        if (!p.onlyIfActive) results.push({ portalId: p.portalId, portalName: p.name, queued: false, message: `${p.name}: se sincronizează deja.` });
         continue;
       }
       if (p.portalId === "imobiliare_ro" && typeof p.wanted.imobiliarePromotions?.promote_imoradar === "boolean") {

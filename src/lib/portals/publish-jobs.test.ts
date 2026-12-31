@@ -40,7 +40,7 @@ function fakeDb(initial: Partial<Job>[] = []) {
     rpc: async (name: string, args: { _limit: number; _lease_seconds: number; _jobs?: { portal_key: string; enabled: boolean }[] }) => {
       rpcs.push(name);
       if (name === "record_portal_alert") { notifications.push(args); return { data: null, error: null }; }
-      if (name === "start_portal_publish_jobs") {
+      if (name === "start_portal_publish_jobs_detailed") {
         const keys: string[] = [];
         for (const row of args._jobs ?? []) {
           if (jobs.some((j) => j.portal_key === row.portal_key && ["queued", "running"].includes(j.status))) continue;
@@ -49,7 +49,7 @@ function fakeDb(initial: Partial<Job>[] = []) {
             next_attempt_at: new Date(0).toISOString(), ...row } as Job);
           keys.push(row.portal_key);
         }
-        return { data: keys, error: null };
+        return { data: { queued: keys }, error: null };
       }
       if (name !== "claim_portal_publish_jobs") return { data: null, error: null };
       const now = Date.now();
@@ -132,7 +132,7 @@ describe("înscrierea joburilor", () => {
     expect(out.results[0]?.queued).toBe(true);
     expect(db.jobs).toHaveLength(1);
     expect(db.jobs[0]?.status).toBe("queued");
-    expect(db.rpcs).toEqual(["start_portal_publish_jobs"]);
+    expect(db.rpcs).toEqual(["start_portal_publish_jobs_detailed"]);
   });
 
   it("un singur job activ per proprietate + portal", async () => {

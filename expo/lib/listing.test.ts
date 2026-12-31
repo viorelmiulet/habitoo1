@@ -80,6 +80,16 @@ describe("publicarea pe portaluri", () => {
     expect(summary.refused).toEqual(["B nu este activat pentru agenția ta."]);
   });
 
+  test("BF2: un portal acceptat cu mesaj este o notă, nu un refuz", () => {
+    const summary = publishSummary([
+      { portalId: "a", name: "A", queued: true, message: "A: se retrage imediat ce se termină publicarea în curs." },
+      { portalId: "b", name: "B", queued: false, message: "B nu este activat pentru agenția ta." },
+    ]);
+    expect(summary.message).toBe("Un portal primește anunțul în fundal");
+    expect(summary.notes).toEqual(["A: se retrage imediat ce se termină publicarea în curs."]);
+    expect(summary.refused).toEqual(["B nu este activat pentru agenția ta."]);
+  });
+
   test("doar „Vândut” și „Închiriat” retrag anunțul de pe portaluri", () => {
     expect(statusWithdraws("sold")).toBe(true);
     expect(statusWithdraws("rented")).toBe(true);

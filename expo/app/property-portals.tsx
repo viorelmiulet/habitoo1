@@ -33,6 +33,7 @@ export default function PropertyPortalsScreen() {
   const [loadProblem, setLoadProblem] = useState<string | null>(null);
   const [changed, setChanged] = useState<Record<string, boolean>>({});
   const [refused, setRefused] = useState<string[]>([]);
+  const [notes, setNotes] = useState<string[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -77,11 +78,13 @@ export default function PropertyPortalsScreen() {
     setSending(true);
     setProblem(null);
     setRefused([]);
+    setNotes([]);
     store
       .publishProperty(id, checks, extraChanges)
       .then(async (answer) => {
         const summary = publishSummary(answer.results, answer.extras);
         setRefused(summary.refused);
+        setNotes(summary.notes);
         setChanged({});
         if (answer.results.some((result) => result.queued) || answer.extras.some((extra) => extra.saved)) success();
         toast.show({ message: summary.message });
@@ -212,6 +215,11 @@ export default function PropertyPortalsScreen() {
               {problem ? <Text className="font-m text-[15px] leading-[20px] text-destructive">{problem}</Text> : null}
               {refused.map((message) => (
                 <Text key={message} className="font-m text-[15px] leading-[20px] text-destructive">
+                  {message}
+                </Text>
+              ))}
+              {notes.map((message) => (
+                <Text key={message} className="font-m text-[15px] leading-[20px] text-foreground">
                   {message}
                 </Text>
               ))}

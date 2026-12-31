@@ -122,10 +122,10 @@ describe('debifarea mvaimobiliare.ro la salvare — PostgreSQL izolat, fără ap
   });
 
   it('salvarea formularului cere debifarea în aceeași operație cu jobul', async () => {
-    const rpc = vi.fn(async () => ({ data: ['mvaimobiliare'], error: null }));
+    const rpc = vi.fn(async () => ({ data: { queued: ['mvaimobiliare'] }, error: null }));
     const out = await enqueuePublishJobsForOrg({ organizationId: ORG, superadmin: true, actorId: ACTOR, loadAdmin: async () => ({ ...admin, rpc }),
       activatedPortalIds: async () => new Set<string>(), data: { propertyId: PROP, syncExisting: true, selections: [{ portalId: 'mvaimobiliare', enabled: false }] } });
     expect(out.results).toEqual([expect.objectContaining({ portalId: 'mvaimobiliare', queued: true })]);
-    expect(rpc).toHaveBeenCalledWith('start_portal_publish_jobs', expect.objectContaining({ _deselect_now: true, _jobs: [expect.objectContaining({ portal_key: 'mvaimobiliare', enabled: false })] }));
+    expect(rpc).toHaveBeenCalledWith('start_portal_publish_jobs_detailed', expect.objectContaining({ _deselect_now: true, _jobs: [expect.objectContaining({ portal_key: 'mvaimobiliare', enabled: false })] }));
   });
 });
