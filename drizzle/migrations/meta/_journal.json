@@ -3396,6 +3396,13 @@
       "when": 1798795990375,
       "tag": "0484_ac3_home_new_owner_listings",
       "breakpoints": true
+    },
+    {
+      "idx": 485,
+      "version": "7",
+      "when": 1798797011771,
+      "tag": "0485_sec1_internal_function_grants",
+      "breakpoints": true
     }
   ]
 }
