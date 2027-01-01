@@ -1,6 +1,6 @@
 /**
- * Pagina Acasă (admin și agent), sub conținutul din model: mesajul zilei, cifre, recomandări, etape și ultimele
- * proprietăți/lead-uri. Datele vin din `useHomeDashboard` (RLS decide ce vede fiecare).
+ * Pagina Acasă (admin și agent), sub conținutul din model: mesajul zilei, cifre, „Calculator rapid” cu „Proprietari noi
+ * în zona ta”, etape, anunțul necitit, recomandări și ultimele proprietăți/lead-uri (ordinea din AC4). Datele vin din `useHomeDashboard` (RLS decide ce vede fiecare).
  */
 import { useHabiCopy } from "@/components/habi/habi-look-context";
 import type { CSSProperties, ReactNode } from "react";
@@ -222,20 +222,14 @@ export function HomeDashboard({ organizationId }: { organizationId?: string | nu
             <MetricCard label="Contacte" metric={data.metrics.contacts} icon={UserRound} to="/app/contacts" now={now} />
           </Stagger>
 
-          {/* 4. Recomandări (programul zilei este în partea din model) */}
-          <section className={cn(CARD, "min-w-0 border-ai/30")} data-testid="home-recommendations">
-            <div className="mb-4 flex min-w-0 items-center justify-between gap-3">
-              <h2 className="flex items-center gap-2 text-base font-semibold"><Sparkles className="size-4 text-ai" aria-hidden />{habiCopy.recommends}</h2>
-              <span className={MONO}>reguli din datele tale</span>
-            </div>
-            {recs.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">Totul e la zi.</p>
-            ) : (
-              <Stagger as="ul" className="space-y-3">{recs.map((r) => <RecommendationRow key={r.kind} rec={r} />)}</Stagger>
-            )}
-          </section>
+          {/* 4. AC4: „Calculator rapid” și, în dreapta, „Proprietari noi în zona ta” (AC3), imediat sub indicatori.
+              Fără drept la „Anunțuri particulari” cardul din dreapta lipsește, iar calculatorul ocupă tot rândul. */}
+          <div className="grid gap-4 lg:grid-cols-2 lg:[&>:only-child]:col-span-2" data-testid="home-tools-row">
+            <HomeCalculatorCard className={CARD} />
+            <HomeOwnersCard className={CARD} />
+          </div>
 
-          {/* 6. Pipeline lead-uri */}
+          {/* 5. Pipeline lead-uri */}
           <section className={cn(CARD, "min-w-0")}>
             <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <h2 className="min-w-0 text-base font-semibold">Pipeline lead-uri</h2>
@@ -259,14 +253,23 @@ export function HomeDashboard({ organizationId }: { organizationId?: string | nu
             </Stagger>
           </section>
 
-          {/* AC2: cel mai nou anunț necitit, ca rând subțire; apoi „Calculator rapid” și, în dreapta, „Proprietari noi în zona ta” (AC3).
-              Fără drept la „Anunțuri particulari” cardul din dreapta lipsește, iar calculatorul ocupă tot rândul. */}
+          {/* AC2: cel mai nou anunț necitit, ca rând subțire. */}
           <HomeNewsStrip />
-          <div className="grid gap-4 lg:grid-cols-2 lg:[&>:only-child]:col-span-2" data-testid="home-tools-row">
-            <HomeCalculatorCard className={CARD} />
-            <HomeOwnersCard className={CARD} />
-          </div>
-          {/* 5. Ultimele proprietăți și cereri */}
+
+          {/* 6. Recomandări, sub pipeline din AC4 (programul zilei este în partea din model) */}
+          <section className={cn(CARD, "min-w-0 border-ai/30")} data-testid="home-recommendations">
+            <div className="mb-4 flex min-w-0 items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2 text-base font-semibold"><Sparkles className="size-4 text-ai" aria-hidden />{habiCopy.recommends}</h2>
+              <span className={MONO}>reguli din datele tale</span>
+            </div>
+            {recs.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">Totul e la zi.</p>
+            ) : (
+              <Stagger as="ul" className="space-y-3">{recs.map((r) => <RecommendationRow key={r.kind} rec={r} />)}</Stagger>
+            )}
+          </section>
+
+          {/* 7. Ultimele proprietăți și lead-uri */}
           <div className="grid gap-4 lg:grid-cols-2">
             <section className={cn(CARD, "min-w-0")}>
               <CardTitle icon={Building2} title="Ultimele proprietăți" action={<SeeAll to="/app/properties" />} />
